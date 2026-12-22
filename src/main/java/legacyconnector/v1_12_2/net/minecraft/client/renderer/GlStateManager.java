@@ -672,7 +672,9 @@ public class GlStateManager {
     /** Through the modern state (a core profile rejects widths above 1 when set directly). */
     public static void glLineWidth(float width) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GSM.glLineWidth", width);
-        if (RenderSystem.isOnRenderThread()) RenderSystem.lineWidth(width);
+        // the width the legacy line pipeline reads (as GL11.glLineWidth sets it): LucraftCore's speed trails set theirs here and were drawn
+        // one pixel wide
+        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.setLineWidth(width);
     }
 
     public static void callList(int list) {
