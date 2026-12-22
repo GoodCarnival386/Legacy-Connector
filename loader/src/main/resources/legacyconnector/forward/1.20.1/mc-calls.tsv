@@ -2167,6 +2167,7 @@ java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;Ljava/util/Map;)Lja
 java/nio/file/FileSystems	newFileSystem	(Ljava/nio/file/Path;Ljava/util/Map;Ljava/lang/ClassLoader;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
 java/nio/file/FileSystems	newFileSystem	(Ljava/net/URI;Ljava/util/Map;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
 java/nio/file/FileSystems	newFileSystem	(Ljava/net/URI;Ljava/util/Map;Ljava/lang/ClassLoader;)Ljava/nio/file/FileSystem;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	newFileSystem	-
+java/net/JarURLConnection	getJarFile	()Ljava/util/jar/JarFile;	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	getJarFile	(Ljava/net/JarURLConnection;)Ljava/util/jar/JarFile;
 java/util/zip/ZipFile	<init>	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
 java/util/zip/ZipFile	<init>	(Ljava/io/File;)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
 java/util/zip/ZipFile	<init>	(Ljava/io/File;I)V	org/kylepitcock/legacyconnector/compat/jdk/ModJarFiles	zipFile	-
