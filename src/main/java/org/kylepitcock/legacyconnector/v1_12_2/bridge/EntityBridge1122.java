@@ -47,9 +47,10 @@ public final class EntityBridge1122 {
         }
         // legacy fired EntityConstructing and attached capabilities for every entity
         view.mcc$fireConstructing();
-        if (view.mcc$hasCaps()) {
-            var saved = modern.getPersistentData().getCompound(CAPS_KEY);
-            if (!saved.isEmpty()) view.mcc$readCaps(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(saved));
+        if ((view.mcc$hasCaps() || view.mcc$hasExtended()) && modern.getPersistentData().contains(CAPS_KEY, 10)) {
+            var saved = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(modern.getPersistentData().getCompound(CAPS_KEY));
+            view.mcc$loadExtended(saved);
+            view.mcc$readCaps(saved);
         }
         // a vanilla class that mods' mixins changed: the view gets back what it saved
         org.kylepitcock.legacyconnector.v1_12_2.entity.MixedViews1122.restore(view, modern);
@@ -287,13 +288,15 @@ public final class EntityBridge1122 {
         for (var e : entities) if (!e.level().isClientSide()) saveCaps(e);
     }
 
-    /** Writes the capabilities of a vanilla entity's view into its persistent data (before it is saved). */
+    /** Writes the capabilities and extended properties of a vanilla entity's view into its persistent data (before it is saved). */
     public static void saveCaps(net.minecraft.world.entity.Entity modern) {
         Entity view = ENTITIES.get(modern);
-        if (view == null || view.mcc$hosted() || !view.mcc$hasCaps()) return;
+        if (view == null || view.mcc$hosted() || !view.mcc$hasCaps() && !view.mcc$hasExtended()) return;
         var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        view.mcc$saveExtended(tag);
         view.mcc$writeCaps(tag);
-        if (tag.hasKey("ForgeCaps")) modern.getPersistentData().put(CAPS_KEY, tag.mcc$modern());
+        // kept when empty too: a loaded entity asks its extended properties even if they saved nothing
+        if (view.mcc$hasExtended() || tag.hasKey("ForgeCaps")) modern.getPersistentData().put(CAPS_KEY, tag.mcc$modern());
     }
 
     /** Client: the local player's view, or null (also on a dedicated server). */

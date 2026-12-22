@@ -314,7 +314,20 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("EntityConstructing handler failed for {}: {}", getClass().getName(), e.toString());
         }
+        mcc$initExtended();
         mcc$attachCapabilities();
+    }
+
+    /** Forge 1.8: the properties registered during EntityConstructing are told their entity once, after all of them are registered. */
+    private void mcc$initExtended() {
+        if (mcc$extended == null) return;
+        for (var e : new java.util.ArrayList<>(mcc$extended.entrySet())) {
+            try {
+                e.getValue().init(this, mcc$get$world(this));
+            } catch (RuntimeException | LinkageError x) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to initialize: {}", e.getKey(), x.toString());
+            }
+        }
     }
 
     // ------------------------------------------------------------------ phantom field accessors
@@ -1140,6 +1153,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             if (!context.writeCallback) mcc$writeLegacyName(tag, context);
         }
         if (!mcc$hosted()) {
+            mcc$saveExtended(tag);
             writeEntityToNBT(tag);
             mcc$writeCaps(tag);
         }
@@ -1170,6 +1184,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         // coremod hook site (no-op unless listed): after the position was set
         org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entityNbt(org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.ENTITY_READ, this, tag);
         if (!mcc$hosted()) {
+            mcc$loadExtended(tag);
             readEntityFromNBT(tag);
             mcc$readCaps(tag);
         }
@@ -1348,12 +1363,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public final boolean mcc$hasCaps() {
-        return mcc$caps != null && !mcc$caps.isEmpty() || mcc$extended != null;
+        return mcc$caps != null && !mcc$caps.isEmpty();
     }
 
-    // Forge 1.8's extended properties, the capabilities' predecessor: saved beside them, each in a compound of its own
+    // Forge 1.8's extended properties, the capabilities' predecessor. As in Forge they read and write the entity's own tag, before the entity does
 
-    private static final String MCC_EXTENDED = "ExtendedProperties";
     private java.util.Map<String, legacyconnector.v1_12_2.net.minecraftforge.common.IExtendedEntityProperties> mcc$extended;
 
     /** 1.8.9 Forge: returns the id the properties were registered under (a taken id gets a number). */
@@ -1363,7 +1377,6 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         String id = identifier;
         for (int i = 1; mcc$extended.containsKey(id); i++) id = identifier + i;
         mcc$extended.put(id, properties);
-        properties.init(this, mcc$get$world(this));
         return id;
     }
 
@@ -1371,28 +1384,28 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$extended == null ? null : mcc$extended.get(identifier);
     }
 
-    private void mcc$writeExtended(NBTTagCompound caps) {
+    public final boolean mcc$hasExtended() {
+        return mcc$extended != null;
+    }
+
+    /** Each property writes into {@code tag}, the entity's own. */
+    public final void mcc$saveExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
-        NBTTagCompound all = new NBTTagCompound();
         mcc$extended.forEach((id, p) -> {
             try {
-                NBTTagCompound own = new NBTTagCompound();
-                p.saveNBTData(own);
-                if (!own.getKeySet().isEmpty()) all.setTag(id, own);
+                p.saveNBTData(tag);
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to save: {}", id, e.toString());
             }
         });
-        if (!all.getKeySet().isEmpty()) caps.setTag(MCC_EXTENDED, all);
     }
 
-    private void mcc$readExtended(NBTTagCompound caps) {
-        if (mcc$extended == null || !caps.hasKey(MCC_EXTENDED, 10)) return;
-        NBTTagCompound all = caps.getCompoundTag(MCC_EXTENDED);
+    /** Every load asks every property, also when it saved nothing (mods set their defaults there). */
+    public final void mcc$loadExtended(NBTTagCompound tag) {
+        if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            if (!all.hasKey(id, 10)) return;
             try {
-                p.loadNBTData(all.getCompoundTag(id));
+                p.loadNBTData(tag);
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
             }
@@ -1424,8 +1437,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$writeCaps(NBTTagCompound tag) {
         if (!mcc$hasCaps()) return;
         NBTTagCompound caps = new NBTTagCompound();
-        mcc$writeExtended(caps);
-        if (mcc$caps != null) mcc$caps.forEach((key, p) -> {
+        mcc$caps.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
             try {
                 var nbt = s.serializeNBT();
@@ -1441,8 +1453,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$readCaps(NBTTagCompound tag) {
         if (!mcc$hasCaps() || !tag.hasKey("ForgeCaps", 10)) return;
         NBTTagCompound caps = tag.getCompoundTag("ForgeCaps");
-        mcc$readExtended(caps);
-        if (mcc$caps != null) mcc$caps.forEach((key, p) -> {
+        mcc$caps.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s) || !caps.hasKey(key.toString())) return;
             try {
                 s.deserializeNBT(caps.getTag(key.toString()));

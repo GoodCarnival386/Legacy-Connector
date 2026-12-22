@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 /** Forge 1.8.9's entity properties: found again by their id, and saved and loaded with the entity. */
 class ExtendedProperties189Test {
     static final class Mana implements IExtendedEntityProperties {
-        int value;
+        int value, air, loads;
         Entity owner;
 
         @Override
@@ -33,6 +33,8 @@ class ExtendedProperties189Test {
         @Override
         public void loadNBTData(NBTTagCompound compound) {
             value = compound.getInteger("mana");
+            air = compound.getInteger("Air");
+            loads++;
         }
 
         @Override
@@ -59,26 +61,43 @@ class ExtendedProperties189Test {
     }
 
     @Test
-    void propertiesAreFoundByTheirIdAndSavedWithTheEntity() throws ReflectiveOperationException {
-        Entity first = entity();
-        assertNull(first.getExtendedProperties("mod:mana"));
+    void propertiesAreFoundByTheirId() throws ReflectiveOperationException {
+        Entity entity = entity();
+        assertNull(entity.getExtendedProperties("mod:mana"));
         Mana a = new Mana(), b = new Mana();
-        assertEquals("mod:mana", first.registerExtendedProperties("mod:mana", a));
-        assertEquals("mod:mana1", first.registerExtendedProperties("mod:mana", b));
-        assertSame(a, first.getExtendedProperties("mod:mana"));
-        assertSame(first, a.owner);
-        assertTrue(first.mcc$hasCaps());
+        assertEquals("mod:mana", entity.registerExtendedProperties("mod:mana", a));
+        assertEquals("mod:mana1", entity.registerExtendedProperties("mod:mana", b));
+        assertEquals("", entity.registerExtendedProperties(null, b));
+        assertSame(a, entity.getExtendedProperties("mod:mana"));
+        assertTrue(entity.mcc$hasExtended());
+        assertNull(a.owner, "Forge calls init after EntityConstructing, not on registration");
+    }
+
+    @Test
+    void theyShareTheEntitysOwnTag() throws ReflectiveOperationException {
+        Entity first = entity();
+        Mana a = new Mana();
         a.value = 7;
-        b.value = 9;
-        NBTTagCompound saved = new NBTTagCompound();
-        first.mcc$writeCaps(saved);
+        first.registerExtendedProperties("mod:mana", a);
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("Air", 300);
+        first.mcc$saveExtended(tag);
+        assertEquals(7, tag.getInteger("mana"));
 
         Entity second = entity();
-        Mana c = new Mana(), d = new Mana();
-        second.registerExtendedProperties("mod:mana", c);
-        second.registerExtendedProperties("mod:mana", d);
-        second.mcc$readCaps(saved);
-        assertEquals(7, c.value);
-        assertEquals(9, d.value);
+        Mana b = new Mana();
+        second.registerExtendedProperties("mod:mana", b);
+        second.mcc$loadExtended(tag);
+        assertEquals(7, b.value);
+        assertEquals(300, b.air, "the entity's own keys are there");
+    }
+
+    @Test
+    void aLoadAsksThemAlsoWhenNothingWasSaved() throws ReflectiveOperationException {
+        Entity entity = entity();
+        Mana a = new Mana();
+        entity.registerExtendedProperties("mod:mana", a);
+        entity.mcc$loadExtended(new NBTTagCompound());
+        assertEquals(1, a.loads);
     }
 }
