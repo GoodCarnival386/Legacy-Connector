@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Overrides that nothing calls any more: methods a legacy jar's classes override (declared under a func_ id below a Minecraft class) whose method 1.21.1 no longer has, and
+"""Overrides that nothing calls any more: methods a legacy jar's classes override (declared under a func_ or m_ id below a Minecraft class) whose method 1.21.1 no longer has, and
 which no bridge or rename row of the version's forward tables carries on. Such a method links and loads, and is silently ignored (1.14's Block.isSolid, say).
 
 usage: dead_overrides.py <version> <jar dir> [--top 80]     (offline, no Gradle run; needs loader/build from `:loader:genSrgMojang<version>`)
@@ -75,6 +75,7 @@ def main():
             f = line.split()
             m = mojang.get(f[0], f[1])
             final[f[1]] = renames.get(m, m)
+            final[m] = renames.get(m, m)   # Forge has Mojang's class names at run time since 1.17
     now, up = audit.host(), audit.supers()
     chain = audit.STAGES[audit.STAGES.index(v):]
     dead = collections.defaultdict(set)
@@ -116,7 +117,7 @@ def main():
             if not roots or unknown:
                 continue
             for access, m, d in methods:
-                if not m.startswith("func_") or access & 0x100A:   # private, static, a compiler's bridge
+                if not re.match(r"func_\d+_|m_\d+_$", m) or access & 0x100A:   # private, static, a compiler's bridge
                     continue
                 d = re.sub(r"L([^;]+);", lambda x: "L" + final.get(x[1], x[1]) + ";", d)
                 if not any(alive((r, names.get(m, m), d)) for r in roots):

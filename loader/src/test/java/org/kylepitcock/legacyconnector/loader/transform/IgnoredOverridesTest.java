@@ -24,7 +24,7 @@ class IgnoredOverridesTest {
     private static final String ENTITY = "net/minecraft/world/entity/Entity", BLOCK_ENTITY = "net/minecraft/world/level/block/entity/BlockEntity";
     private static final String STATE = "Lnet/minecraft/world/level/block/state/BlockState;", LEVEL = "Lnet/minecraft/world/level/Level;", POS = "Lnet/minecraft/core/BlockPos;";
     private static final String HIT = "Lnet/minecraft/world/phys/BlockHitResult;", STACK = "Lnet/minecraft/world/item/ItemStack;";
-    private static final String[] ALL = {"1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2"};
+    private static final String[] ALL = {"1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1"};
 
     @Test
     void solidityAndOwnLight() {
@@ -36,6 +36,11 @@ class IgnoredOverridesTest {
     void offsetAndLootTable() {
         marked(BLOCK, "getOffsetType", "()Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetType;", "BlockAnswers1182$OffsetSource", 5);
         marked(BLOCK, "getLootTable", "()Lnet/minecraft/resources/ResourceLocation;", "BlockAnswers1182$LootSource", 2);
+    }
+
+    @Test
+    void anItemThatSurvivesFire() {
+        marked("net/minecraft/world/item/Item", "isFireResistant", "()Z", "ItemComponentFields1201$FireResistance", 7);
     }
 
     @Test
