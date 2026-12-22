@@ -99,13 +99,15 @@ public final class Structures1171 {
                         || shared.structureConfig.get(vanilla) == StructureSettings1171.DEFAULTS.get(vanilla))) continue;
             StructureFeatureConfiguration1171 grid = grid((StructureFeature1171<?>) c.feature);
             // a 1.14/1.15 structure has no grid in the settings: it is asked for every chunk, as those versions did
-            boolean asked = grid == null && ((StructureFeature1171<?>) c.feature).asksEveryChunk1152();
+            // and one that overrides 1.16's or 1.17's generate has one that those versions never looked at
+            StructureFeature1171<?> feature = (StructureFeature1171<?>) c.feature;
+            boolean asked = grid == null ? feature.asksEveryChunk1152() : feature.startsItself();
             if (grid == null && !asked) {
                 noGrid(e.getKey());
                 continue;
             }
             JsonObject set = asked ? everyChunkSet(e.getKey().toString())
-                    : structureSet(e.getKey().toString(), grid, FeatureGridPlacement1171.picksOwnChunk((StructureFeature1171<?>) c.feature));
+                    : structureSet(e.getKey().toString(), grid, FeatureGridPlacement1171.picksOwnChunk(feature));
             byte[] bytes = set.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + e.getKey().getNamespace() + "/worldgen/structure_set/" + e.getKey().getPath() + ".json", () -> bytes);
         }
@@ -139,7 +141,7 @@ public final class Structures1171 {
         return set;
     }
 
-    /** The structure set of a 1.14/1.15 structure ({@link org.kylepitcock.legacyconnector.v1_15_2.migrate.FeatureChunkPlacement1152}). */
+    /** The structure set of a structure that is asked for every chunk, a 1.14/1.15 one or one with a {@code generate} of its own ({@link org.kylepitcock.legacyconnector.v1_15_2.migrate.FeatureChunkPlacement1152}). */
     static JsonObject everyChunkSet(String structure) {
         JsonObject set = structureSet(structure, new StructureFeatureConfiguration1171(1, 0, 0));
         JsonObject placement = new JsonObject();
@@ -157,7 +159,7 @@ public final class Structures1171 {
         if (NO_GRID.add(structure)) LOG.info("Legacy Connector: the structure {} has no spacing in the structure settings before the world loads; it is not placed", structure);
     }
 
-    private static StructureFeatureConfiguration1171 grid(StructureFeature1171<?> feature) {
+    static StructureFeatureConfiguration1171 grid(StructureFeature1171<?> feature) {
         StructureSettings1171 s = shared;
         if (s != null && s.structureConfig != null && s.structureConfig.get(feature) != null) return s.structureConfig.get(feature);
         return StructureSettings1171.DEFAULTS.get(feature);
