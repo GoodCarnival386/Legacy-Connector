@@ -82,6 +82,9 @@ public final class Notch125To147 {
             return classes.isEmpty();
         }
 
+        /** The rows of the dedicated server's jar (1.0 to 1.2.5). */
+        boolean server;
+
         private Set<String> loose;
 
         /** True when the table has the member (any row kind: joined, unjoined, bridged) under the table's own obfuscated owner, name and descriptor. */
@@ -143,6 +146,7 @@ public final class Notch125To147 {
     /** Parses {@code notch-to-147.tsv} rows into the client and the server table. */
     public static Table[] parse(BufferedReader in) throws IOException {
         Table client = new Table(), server = new Table();
+        server.server = true;
         for (String line = in.readLine(); line != null; line = in.readLine()) {
             String[] p = line.split("\t");
             if (p.length < 4) continue;
@@ -255,7 +259,8 @@ public final class Notch125To147 {
         Map<String, Map<String, Local>> peers = setClasses.getOrDefault(jar == null || jar.sourceVersion == null ? org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_2_5 : jar.sourceVersion, Map.of());
         if (peers.isEmpty()) return own;
         Map<String, Local> all = new HashMap<>();
-        for (var e : peers.entrySet()) if (jar == null || !e.getKey().equals(jar.fileName())) for (var c : e.getValue().entrySet()) if (!table.classes.containsKey(c.getKey()) && !org.kylepitcock.legacyconnector.loader.Mc125Jars.MODLOADER_API.contains(c.getKey())) all.put(c.getKey(), c.getValue()); // a peer's copy of a game class is a base class edit: dropped, not a hierarchy
+        for (var e : peers.entrySet()) if (jar == null || !e.getKey().equals(jar.fileName())) for (var c : e.getValue().entrySet()) if (!table.classes.containsKey(c.getKey()) && !org.kylepitcock.legacyconnector.loader.Mc125Jars.MODLOADER_API.contains(c.getKey())
+                && !org.kylepitcock.legacyconnector.loader.Mc125Jars.PLAYER_HOOK_API.contains(c.getKey())) all.put(c.getKey(), c.getValue()); // a peer's copy of a game class is a base class edit: dropped, not a hierarchy
         all.putAll(own);
         return all;
     }
@@ -310,10 +315,22 @@ public final class Notch125To147 {
         if (!stale.isEmpty()) {
             notes.add("Left out " + stale.size() + " class(es) of an older build of the mod that nothing in the jar uses (compiled for another Minecraft release): " + String.join(", ", stale));
         }
+        byte[] dimensions = classes.containsKey(DimensionTables.CLASS) ? DimensionTables.patch(classes.get(DimensionTables.CLASS)) : null;
+        if (dimensions != null) {
+            classes.put(DimensionTables.CLASS, dimensions);
+            notes.add("The dimensions this jar enters in its client-side table (DimensionBase) are registered on the server, which moves the player through its portals");
+        }
+        TreeSet<String> playerApiCopies = new TreeSet<>();
+        boolean playerApi = classes.containsKey("PlayerAPI") && classes.containsKey("PlayerBase"); // the API itself, not a mod's own class of one of the names
         for (String name : List.copyOf(classes.keySet())) {
             if (org.kylepitcock.legacyconnector.loader.Mc125Jars.MODLOADER_API.contains(name)) {
                 // a mod that ships its own copy of ModLoader / ModLoaderMP: the shim provides them (a copy would shadow it and name unrenamed game classes)
                 bundledApi.add(name);
+                classes.remove(name);
+                continue;
+            }
+            if (playerApi && (org.kylepitcock.legacyconnector.loader.Mc125Jars.PLAYER_HOOK_API.contains(name) || org.kylepitcock.legacyconnector.loader.Mc125Jars.PLAYER_HOOK_HELPERS.contains(name))) {
+                playerApiCopies.add(name);
                 classes.remove(name);
                 continue;
             }
@@ -422,6 +439,9 @@ public final class Notch125To147 {
         if (!bundledApi.isEmpty()) {
             notes.add("Dropped " + bundledApi.size() + " bundled ModLoader/ModLoaderMP class(es) (" + String.join(", ", bundledApi) + "): the layer provides that API");
         }
+        if (!playerApiCopies.isEmpty()) {
+            notes.add("Dropped the bundled player hook API (" + String.join(", ", playerApiCopies) + "): the layer provides it and runs the callbacks registered with it");
+        }
         if (!baseEdits.isEmpty()) {
             notes.add("Dropped " + baseEdits.size() + " modified Minecraft class(es) (base class edits of a jar mod; the layer cannot apply them): "
                     + String.join(", ", baseEdits.stream().limit(8).toList()) + (baseEdits.size() > 8 ? ", ..." : ""));
@@ -527,6 +547,8 @@ public final class Notch125To147 {
             if (m != null) return m;
             // ModLoaderMP's and Forge 3.x's own classes (not obfuscated: default package and {@code forge/}) live in net/minecraft/src of the shim
             if (!local.containsKey(internalName)) {
+                // the player hook API's server build has the client build's class names over the server player
+                if (table.server && (internalName.equals("PlayerAPI") || internalName.equals("PlayerBase"))) return "Server" + internalName;
                 if (MODLOADER_MP.contains(internalName)) return "net/minecraft/src/" + internalName;
                 if (internalName.startsWith("forge/")) return "net/minecraft/src/" + internalName;
                 // FML 2.x's ModLoader-style annotation (net.minecraft.src.SidedProxy, the default package in a mod jar) is the FML annotation the platform injects

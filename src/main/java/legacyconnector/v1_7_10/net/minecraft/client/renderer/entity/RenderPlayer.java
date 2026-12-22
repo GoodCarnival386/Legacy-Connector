@@ -16,6 +16,9 @@ public class RenderPlayer extends RendererLivingEntity {
     public ModelBiped modelArmorChestplate;
     public ModelBiped modelArmor;
 
+    /** The objects of the 1.3 to 1.4.7 player renderer hook API ({@code RenderPlayerHooks}). */
+    public Object mcc$hookBases;
+
     public RenderPlayer() {
         super(new ModelBiped(0.0F), 0.5F);
         this.modelBipedMain = (ModelBiped) this.mainModel;

@@ -290,7 +290,7 @@ public final class LegacyRemapper extends Remapper {
 
     /** A default-package class of another jar, which that jar moved to {@code to}; vanilla (notch) and ModLoader names are not taken for it. */
     public void peerDefaultPackage(String from, String to) {
-        if (MODLOADER_CLASSES.contains(from) || (notch != null && notch.mcpClass(from) != null)) return;
+        if (MODLOADER_CLASSES.contains(from) || playerHookApi(from) || (notch != null && notch.mcpClass(from) != null)) return;
         overrides.putIfAbsent(from, to);
     }
 
@@ -474,6 +474,7 @@ public final class LegacyRemapper extends Remapper {
             // ModLoader's classes are not obfuscated; a reobfuscated jar names them in the default package (mod_X extends BaseMod)
             return map("net/minecraft/src/" + internalName);
         }
+        if (playerHookApi(internalName) && !notchLocals.containsKey(internalName)) return map("net/minecraft/src/" + internalName);
         String jdk = JDK_RELOCATIONS.get(internalName);
         if (jdk != null) return jdk;
         for (Map.Entry<String, String> e : JDK_PACKAGE_RELOCATION_LIST) {
@@ -520,6 +521,11 @@ public final class LegacyRemapper extends Remapper {
         } finally {
             recording = wasRecording;
         }
+    }
+
+    /** The player hook API of 1.0 to 1.4.7 (default package there; later versions have another one, a coremod), which the layer provides beside ModLoader. */
+    private boolean playerHookApi(String internalName) {
+        return version == LegacyVersion.V1_4_7 && org.kylepitcock.legacyconnector.loader.Mc125Jars.PLAYER_HOOK_API.contains(internalName);
     }
 
     /** The ModLoader emulation classes a reobfuscated 1.4.x jar references by their bare names (see {@code legacyconnector/v1_6_4/net/minecraft/src}). */
