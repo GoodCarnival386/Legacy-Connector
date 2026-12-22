@@ -80,6 +80,78 @@ class ItemCharge1122Test {
         assertEquals(14, energy(modern));
     }
 
+    private static net.minecraft.world.item.ItemStack charged(int energy) {
+        var stack = new net.minecraft.world.item.ItemStack(Items.STICK);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putInt("Energy", energy);
+        stack.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        return stack;
+    }
+
+    private static ItemStack bound(Item item, net.minecraft.world.item.ItemStack modern) {
+        var view = new ItemStack(item);
+        view.mcc$rebind(modern);
+        return view;
+    }
+
+    private static void charge(ItemStack stack) {
+        ((Runnable) (Object) stack.getCapability(null, null)).run();
+    }
+
+    @Test
+    void aViewWritesItsChangesBeforeItFollowsAnotherStack() {
+        Item item = new Charged();
+        var a = charged(100);
+        var viewA = bound(item, a);
+        charge(viewA);
+        assertEquals(100, energy(a), "nothing was flushed yet");
+        var b = charged(20);
+        ItemStack.mcc$moveCaps(a, b);
+        var viewB = bound(item, b);
+        viewB.getCapability(null, null); // the shared provider's stack moves to b
+        assertEquals(107, energy(a));
+        assertEquals(20, energy(b));
+        assertEquals(20, viewB.getTagCompound().getInteger("Energy"));
+        Stacks1122.flushViews();
+        assertEquals(107, energy(a));
+        assertEquals(20, energy(b));
+    }
+
+    @Test
+    void twoStacksWithOneProviderKeepTheirOwnCharge() {
+        for (boolean moved : new boolean[] {true, false}) {
+            Item item = new Charged();
+            var a = charged(100);
+            var b = charged(20);
+            var viewA = bound(item, a);
+            viewA.getCapability(null, null);
+            if (moved) ItemStack.mcc$moveCaps(a, b);
+            else viewA.mcc$shareCaps(b);
+            for (int i = 1; i <= 3; i++) {
+                charge(bound(item, b));
+                charge(bound(item, a));
+                if (i == 2) Stacks1122.flushViews();
+            }
+            Stacks1122.flushViews();
+            assertEquals(121, energy(a));
+            assertEquals(41, energy(b));
+        }
+    }
+
+    @Test
+    void aStackAndItsProviderSeeEachOthersChanges() {
+        Item item = new Charged();
+        var modern = charged(10);
+        charge(bound(item, modern));
+        var view = bound(item, modern);
+        view.getCapability(null, null);
+        view.getTagCompound().setInteger("Energy", 50);
+        charge(view);
+        assertEquals(57, view.getTagCompound().getInteger("Energy"));
+        Stacks1122.flushViews();
+        assertEquals(57, energy(modern));
+    }
+
     @Test
     void aProviderFollowsTheStackThatReplacesItsOwn() {
         var first = new net.minecraft.world.item.ItemStack(Items.STICK);

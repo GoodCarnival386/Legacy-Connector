@@ -132,6 +132,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     private void mcc$refreshTag(boolean markTouched) {
         var b = mcc$backing;
         if (b == null) return;
+        var maker = mcc$capMaker == null ? null : mcc$capMaker.get();
+        if (maker != null && maker != this && maker.mcc$backing == b) maker.mcc$commit(); // what the capabilities changed is the stack's too
         // a stack's patch is the same map until a component is written: the stack is as this view last read it
         if (mcc$seenPatch != null && b.getComponentsPatch().equals(mcc$seenPatch)) {
             if (markTouched) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.touched(this);
@@ -823,12 +825,15 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
      */
     private void mcc$follow(net.minecraft.world.item.ItemStack key) {
         ItemStack maker = mcc$capMaker == null ? null : mcc$capMaker.get();
-        if (maker == null || maker == this || key == null || key.isEmpty() || maker.mcc$backing == key || maker.item != item) return;
+        if (maker == null || maker == this || key == null || key.isEmpty() || maker.item != item) return;
+        if (mcc$backing == key) mcc$commit(); // what this view changed is what the provider reads
+        if (maker.mcc$backing == key) return;
         if (maker.mcc$backing != null || mcc$backing != null) maker.mcc$rebind(key);
     }
 
-    /** Makes this stack, whatever it says, the live view of a modern stack. */
+    /** Makes this stack, whatever it says, the live view of a modern stack. What it still had to write goes to the stack it was the view of. */
     public void mcc$rebind(net.minecraft.world.item.ItemStack modern) {
+        if (mcc$backing != modern) mcc$commit();
         mcc$bind(modern);
         mcc$seenData = this; // nothing the stack holds: it is read again before the next use
         mcc$seenPatch = null;
