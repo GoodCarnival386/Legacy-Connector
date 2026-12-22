@@ -4,10 +4,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The refmaps of a 1.20.1 jar, read for one thing: the old descriptor of a mixin target the annotation names without one. The refmap value of an
@@ -24,11 +27,9 @@ public final class Refmaps {
      */
     public static Map<String, Map<String, String>> parseNames(Map<String, byte[]> resources) {
         Map<String, Map<String, String>> out = new HashMap<>();
-        Set<String> named = configRefmaps(resources);
-        for (var e : resources.entrySet()) {
-            if (!named.contains(e.getKey()) && !e.getKey().endsWith("refmap.json")) continue;
+        for (byte[] file : files(resources)) {
             try {
-                JsonObject root = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
+                JsonObject root = JsonParser.parseString(new String(file, StandardCharsets.UTF_8)).getAsJsonObject();
                 JsonObject mappings = root.has("mappings") && root.get("mappings").isJsonObject() ? root.getAsJsonObject("mappings") : null;
                 if (mappings == null) continue;
                 for (var cls : mappings.entrySet()) {
@@ -48,11 +49,9 @@ public final class Refmaps {
     /** Mixin class (internal name) to annotation string to old method descriptor. */
     public static Map<String, Map<String, String>> parse(Map<String, byte[]> resources) {
         Map<String, Map<String, String>> out = new HashMap<>();
-        Set<String> named = configRefmaps(resources);
-        for (var e : resources.entrySet()) {
-            if (!named.contains(e.getKey()) && !e.getKey().endsWith("refmap.json")) continue;
+        for (byte[] file : files(resources)) {
             try {
-                JsonObject root = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
+                JsonObject root = JsonParser.parseString(new String(file, StandardCharsets.UTF_8)).getAsJsonObject();
                 JsonObject mappings = root.has("mappings") && root.get("mappings").isJsonObject() ? root.getAsJsonObject("mappings") : null;
                 if (mappings == null) continue;
                 for (var cls : mappings.entrySet()) {
@@ -73,6 +72,24 @@ public final class Refmaps {
         }
         return out;
     }
+
+    /**
+     * The jar's refmaps, the ones its configs name first (the first entry of an annotation string counts). Another one is read too, unless it holds Fabric's
+     * intermediary names: a multi-loader mod's Forge jar may carry the refmap of its Fabric build beside its own, and {@code method_11007(Lnet/minecraft/class_2487;)V}
+     * says nothing here (the hook on {@code saveAdditional} kept its old parameters and Mixin refused the whole class).
+     */
+    private static List<byte[]> files(Map<String, byte[]> resources) {
+        Set<String> named = configRefmaps(resources);
+        List<byte[]> out = new ArrayList<>(), others = new ArrayList<>();
+        for (var e : resources.entrySet()) {
+            if (named.contains(e.getKey())) out.add(e.getValue());
+            else if (e.getKey().endsWith("refmap.json") && !INTERMEDIARY.matcher(new String(e.getValue(), StandardCharsets.UTF_8)).find()) others.add(e.getValue());
+        }
+        out.addAll(others);
+        return out;
+    }
+
+    private static final Pattern INTERMEDIARY = Pattern.compile("net/minecraft/class_\\d+");
 
     /**
      * The refmap files the jar's mixin configs name ({@code "refmap": "refmap.defaultoptions.json"}). Mixin reads the file a config names, whatever its
