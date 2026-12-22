@@ -142,6 +142,35 @@ class ParseTest(unittest.TestCase):
                 client.parse_scenario(f, fh.read())
 
 
+class ActingExpectTest(unittest.TestCase):
+    """An expect within runs its JavaScript once a second: JavaScript that acts must keep a wait and a plain expect."""
+
+    def parse(self, js):
+        return client.parse_scenario("x", "expect within 20 ^ok :: " + js)
+
+    def test_acting_calls_are_refused(self):
+        for js in ["e.legacy().switchOrientation()", "l.setBlock(p, s, 3)", "l.addFreshEntity(z)", "p.teleportTo(0,0,0)",
+                   "mc.options.setCameraType(x)", "z.discard()", "mc.execute(function(){})", "w.useOn(ctx)", "t.removePlayerTeam(t)"]:
+            with self.assertRaises(client.ScenarioError, msg=js) as cm:
+                self.parse(js)
+            self.assertIn("acts", str(cm.exception))
+
+    def test_reads_pass(self):
+        for js in ["server.executeBlocking(function(){r=l.getBlockState(p)})", "f.setAccessible(true); f.get(o)", "server.submit(s).get()",
+                   "p.onGround()", "o.push(x); m.put('a', 1)"]:
+            self.assertEqual(self.parse(js).steps[0].within, 20, js)
+
+    def test_plain_expect_may_act(self):
+        # a plain expect keeps its short retry after a wait: the rule is about expect within only
+        self.assertEqual(client.parse_scenario("x", "wait 100\nexpect ^ok :: e.switchOrientation()").steps[1].kind, "expect")
+
+    def test_check_command(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(client.check_main(["bc147-mining-below-zero"]), 0)
+        self.assertIn("1 scenario(s) checked, 0 bad", out.getvalue())
+
+
 class GroupTest(unittest.TestCase):
     """plan_units: scenarios with the same mods and world share one client; solo_reason keeps the others apart."""
 
@@ -296,6 +325,22 @@ class MatchTest(unittest.TestCase):
 
 
 class JarTest(unittest.TestCase):
+    def test_search_extra_splits_on_semicolon_everywhere(self):
+        # a remote run maps each folder of a ';' list to the container (/home/x/cdrive/...): spaces stay inside one folder
+        self.assertEqual(client.split_search_extra("/home/u/cdrive/C/GIT WORK/a;/home/u/lc/b"), ["/home/u/cdrive/C/GIT WORK/a", "/home/u/lc/b"])
+        self.assertEqual(client.split_search_extra("a b"), ["a", "b"])   # the old whitespace form, when no folder of that name exists
+
+    def test_find_jar_skips_translation_outputs(self):
+        # a pack's game folder searched as a root holds the layer's translated copies under .legacyconnector/cache: only mods/ is an input
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, ".legacyconnector", "cache"))
+            os.makedirs(os.path.join(d, "mods", "1.20.1"))
+            open(os.path.join(d, ".legacyconnector", "cache", "alltheores-1.20.1-2.2.4-0a1b2c3d.jar"), "w").close()
+            real = os.path.join(d, "mods", "1.20.1", "alltheores-1.20.1-2.2.4.jar")
+            open(real, "w").close()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(client.find_jar("alltheores-1.20.1", [d], "1.20.1"), real)
+
     def test_find_jar(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "sub"))
