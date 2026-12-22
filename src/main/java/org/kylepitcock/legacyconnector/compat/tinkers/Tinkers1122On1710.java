@@ -32,9 +32,10 @@ import org.slf4j.LoggerFactory;
  * <li>after postInit, every registered material becomes a 1.7.10 tool material (head stats on 1.7.10's scale, part builder items, part
  *     casting from its fluid), every melting, alloy, casting and fuel recipe becomes the 1.7.10 one, through Tinkers 1.7.10's own IMC handler
  *     and smeltery API.</li>
- * <li>a 1.7.10 tool made of such a material runs the material's own 1.12.2 trait code ({@link Traits1122On1710}).</li>
+ * <li>a 1.7.10 tool made of such a material runs the material's own 1.12.2 trait code ({@link Traits1122On1710}), and add-ons' 1.12.2 modifiers
+ *     work at its stations ({@link Modifiers1122On1710}).</li>
  * </ul>
- * Not carried over: 1.12.2 modifiers, and tools built on the 1.12.2 tool classes (they need 1.12.2 Tinkers' own stations).
+ * Not carried over: tools built on the 1.12.2 tool classes (they need 1.12.2 Tinkers' own stations).
  */
 public final class Tinkers1122On1710 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Tinkers1122On1710");
