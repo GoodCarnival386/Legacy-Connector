@@ -80,7 +80,9 @@ final class ItemCallbacks1122 {
         use = o("onItemUse", P, W, B, H, F, f, f, f) || o("placeBlockAt", S, P, W, B, F, f, f, f, IBlockState.class);
         useFirst = o("onItemUseFirst", P, W, B, F, f, f, f, H);
         update = o("onUpdate", S, W, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, int.class, boolean.class);
-        useFinish = o("onItemUseFinish", S, W, L);
+        // food is eaten through its modern food component; only a mod's own onItemUseFinish replaces that, not the one the shim's ItemFood has for super calls
+        useFinish = legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemFood
+                ? LegacyOverrideLookup1122.overridesBeforeConnectorBase(legacy.getClass(), "onItemUseFinish", S, W, L) : o("onItemUseFinish", S, W, L);
         foodEaten = o("onFoodEaten", S, W, P);
         stoppedUsing = o("onPlayerStoppedUsing", S, W, L, int.class);
         usingTick = o("onUsingTick", S, L, int.class);

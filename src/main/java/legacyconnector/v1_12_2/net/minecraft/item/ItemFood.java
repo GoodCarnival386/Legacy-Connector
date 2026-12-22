@@ -89,6 +89,50 @@ public class ItemFood extends Item {
         return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL, held);
     }
 
+    /**
+     * 1.12's ItemFood.onItemUseFinish: the food's points, the burp, its effect, {@link #onFoodEaten}, one item used up. The layer eats through the
+     * modern food component unless a mod's class overrides this method; such a class calls super for the eating itself.
+     */
+    @Override
+    public ItemStack onItemUseFinish(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
+        return mcc$eat(stack, world, entity);
+    }
+
+    /** 1.8's form, reached by a 1.8.9 food's super call. It must not call the 1.12 form: that one is the bridge to the mod's own override there. */
+    @Override
+    public ItemStack onItemUseFinish(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        return mcc$eat(stack, world, player);
+    }
+
+    /** 1.8's form of the right click (one hand), reached by a 1.8.9 food's super call: starts eating when the player can. */
+    @Override
+    public ItemStack onItemRightClick(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        if (player.canEat(alwaysEdible)) player.setActiveHand(legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND);
+        return stack;
+    }
+
+    private ItemStack mcc$eat(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
+        boolean creative = false;
+        if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player && player.mcc$player() != null) {
+            var modern = player.mcc$player();
+            creative = modern.hasInfiniteMaterials();
+            player.getFoodStats().addStats(this, stack);
+            modern.level().playSound(null, modern.getX(), modern.getY(), modern.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_BURP,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, modern.getRandom().nextFloat() * 0.1F + 0.9F);
+            if (!modern.level().isClientSide && potionId != null && modern.getRandom().nextFloat() < potionEffectProbability) player.addPotionEffect(potionId);
+            onFoodEaten(stack, world, player);
+            player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectUseStats(this));
+            if (modern instanceof net.minecraft.server.level.ServerPlayer sp) {
+                net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM.trigger(sp, org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
+            }
+        }
+        if (!creative) stack.shrink(1); // the modern game lets a creative player eat and keeps the item
+        return stack;
+    }
+
     @Override
     public int getMaxItemUseDuration(ItemStack stack) {
         return itemUseDuration;
