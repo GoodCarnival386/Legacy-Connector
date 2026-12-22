@@ -726,6 +726,10 @@ public final class TargetRemap {
                     PINNED.put(f[1] + "." + f[2] + "|" + f[3].trim(), Integer.valueOf(f[4].trim()));
                     continue;
                 }
+                if (f[0].equals("P") && f.length >= 6) {
+                    COUNTED.put(f[1] + "." + f[2] + "|" + f[3].trim(), new String[] {f[4].trim(), f[5].trim()});
+                    continue;
+                }
                 if (f[0].equals("K") && f.length >= 5) {
                     CONSTRUCTORS.put(f[1] + "." + f[2] + f[3], f[4].trim());
                     continue;
@@ -815,6 +819,17 @@ public final class TargetRemap {
         return WHOLE.get(owner);
     }
     private static final Map<String, Integer> PINNED = new HashMap<>();
+    /** {@code P} rows: {the call, its ordinal in 1.21.1}. */
+    private static final Map<String, String[]> COUNTED = new HashMap<>();
+
+    /**
+     * A P row: the call an {@code @At("INVOKE")} without a target meant by its place among all calls of the old {@code owner.method}: {the call as an
+     * {@code @At} target, its ordinal among the calls of that target in 1.21.1}. Null when there is no row.
+     */
+    public static synchronized String[] countedCall(String owner, String method, int place) {
+        load();
+        return COUNTED.get(owner + "." + method + "|" + place);
+    }
 
     /**
      * An O row: the ordinal of the call {@code atTarget} inside {@code owner.method} that 1.20.1 had alone, where 1.21.1 (NeoForge) added more calls

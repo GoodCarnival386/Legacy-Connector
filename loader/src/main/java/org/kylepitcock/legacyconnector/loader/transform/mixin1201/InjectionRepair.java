@@ -3107,6 +3107,11 @@ public final class InjectionRepair {
             counts.notes.add("Mixin " + id + ": ObjectHolderRegistry.applyObjectHolders injection point moved to the end of each RegisterEvent dispatch");
             return true;
         }
+        if (nameCountedCall(injector, at, hosts)) {
+            counts.atRepaired++;
+            counts.notes.add("Mixin " + id + ": @At INVOKE counted all calls of the old method; it names the one it meant now, " + string(at, "target"));
+            changed = true;
+        }
         if (pinOrdinal(injector, at, hosts)) {
             counts.atRepaired++;
             counts.notes.add("Mixin " + id + ": @At " + string(at, "target") + " pinned to the call 1.20.1 had (1.21.1 added more of it)");
@@ -3141,6 +3146,24 @@ public final class InjectionRepair {
             }
         }
         if (!shifted) at.visitEnum("shift", "Lorg/spongepowered/asm/mixin/injection/At$Shift;", "AFTER");
+        return true;
+    }
+
+    /**
+     * P rows of mixin-targets.tsv: an {@code @At("INVOKE")} without a target picks a call by its place among all calls of the method, which 1.21.1 changed
+     * (NeoForge asks {@code canSustainPlant} first in {@code ChorusFlowerBlock.canSurvive}): a {@code @Redirect} there would meet a call its handler does not
+     * fit, and Mixin would leave out the whole class.
+     */
+    static boolean nameCountedCall(AnnotationNode injector, AnnotationNode at, List<String> hosts) {
+        Integer place = intValue(at, "ordinal");
+        if (place == null || has(at, "target") || !"INVOKE".equals(string(at, "value")) || hosts == null || hosts.size() != 1) return false;
+        List<Object> methods = stringList(injector, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
+        Matcher m = SELECTOR.matcher(sel);
+        String[] call = m.matches() ? TargetRemap.countedCall(hosts.get(0), m.group(2), place) : null;
+        if (call == null) return false;
+        setValue(at, "target", call[0]);
+        setValue(at, "ordinal", Integer.valueOf(call[1]));
         return true;
     }
 
