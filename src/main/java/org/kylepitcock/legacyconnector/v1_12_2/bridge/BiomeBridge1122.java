@@ -124,8 +124,8 @@ public final class BiomeBridge1122 {
         java.util.List<ResourceLocation> out = new java.util.ArrayList<>();
         var name = biome == null ? null : biome.getRegistryName();
         if (name == null || !"minecraft".equals(name.getNamespace())) return out;
-        String field = name.getPath().toUpperCase(java.util.Locale.ROOT);
-        for (String candidate : new String[] {field, field.replace("_HILLS", "").replace("_EDGE", ""), field.replace("MUTATED_", ""),
+        String field = VanillaBiomeNames1122.constant(name.getPath());
+        for (String candidate : new String[] {field, field.replace("_EDGE", ""), field.replace("_HILLS", "").replace("_EDGE", ""), field.replace("MUTATED_", ""),
                 field.replace("MUTATED_", "").replace("_HILLS", "").replace("_EDGE", "").replace("_ROCK", "")}) {
             for (var e : VANILLA.entrySet()) {
                 if (e.getValue().equals(candidate)) out.add(ResourceLocation.withDefaultNamespace(e.getKey()));
@@ -145,7 +145,7 @@ public final class BiomeBridge1122 {
         if (!org.kylepitcock.legacyconnector.core.LegacyConfig.biomeClimate()) return;
         for (Biome b : Registries1122.BIOMES.getValuesCollection()) {
             var change = b == null || b.getRegistryName() == null ? null : b.mcc$climateChange();
-            String modern = change == null ? null : MAIN.get(b.getRegistryName().getPath().toUpperCase(java.util.Locale.ROOT));
+            String modern = change == null ? null : MAIN.get(VanillaBiomeNames1122.constant(b.getRegistryName().getPath()));
             if (modern != null) org.kylepitcock.legacyconnector.core.worldgen.LegacyClimateModifier.contribute(out, "1122", ResourceLocation.withDefaultNamespace(modern), change);
         }
     }
@@ -181,7 +181,7 @@ public final class BiomeBridge1122 {
         Biome legacy = legacy(modern);
         if (legacy == null || legacy.getRegistryName() == null) return null;
         if (isModBiome(legacy)) return modern.equals(modernId(legacy)) ? legacy : null;
-        String main = MAIN.get(legacy.getRegistryName().getPath().toUpperCase(java.util.Locale.ROOT));
+        String main = MAIN.get(VanillaBiomeNames1122.constant(legacy.getRegistryName().getPath()));
         return main != null && modern.equals(ResourceLocation.withDefaultNamespace(main)) ? legacy : null;
     }
 
