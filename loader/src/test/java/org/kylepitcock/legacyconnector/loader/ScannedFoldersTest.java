@@ -1,21 +1,30 @@
 package org.kylepitcock.legacyconnector.loader;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
-import java.util.Set;
+import java.util.List;
 import java.util.TreeSet;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** A legacy jar is moved from mods/ into mods/(version)/ on its first launch: every such folder must also be scanned, or the mod is gone on the second. */
+/** A version whose jars are sorted into {@code mods/<version>/} is read from there: a folder missing in the scan lost its mods at the second launch. */
 class ScannedFoldersTest {
     @Test
-    void everyFolderJarsAreSortedIntoIsScanned() {
+    void everyVersionFolderIsScanned() {
         Path mods = Path.of("mods");
-        Set<String> scanned = LegacyModLocator.scannedFolders(mods).stream().map(p -> p.getFileName().toString()).collect(Collectors.toSet());
-        Set<String> missing = new TreeSet<>(LegacyModLocator.VERSION_FOLDERS);
-        missing.removeAll(scanned);
-        assertEquals(Set.of(), missing, "folders jars are sorted into but never scanned");
+        List<Path> scanned = LegacyModLocator.scannedFolders(mods);
+        assertEquals(mods, scanned.get(0));
+        var missing = new TreeSet<String>();
+        for (String folder : LegacyModLocator.VERSION_FOLDERS) if (!scanned.contains(mods.resolve(folder))) missing.add(folder);
+        assertTrue(missing.isEmpty(), "mods folders jars are sorted into but never read from: " + missing);
+    }
+
+    @Test
+    void everyHostedVersionIsScanned() {
+        Path mods = Path.of("mods");
+        var missing = new TreeSet<String>();
+        for (LegacyVersion v : LegacyVersion.values()) if (!LegacyModLocator.scannedFolders(mods).contains(mods.resolve(v.id()))) missing.add(v.id());
+        assertTrue(missing.isEmpty(), "versions without a mods folder in the scan: " + missing);
     }
 }
