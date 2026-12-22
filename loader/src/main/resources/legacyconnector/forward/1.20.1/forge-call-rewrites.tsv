@@ -236,6 +236,8 @@ net/neoforged/fml/ModList.getModContainerByObject(Ljava/lang/Object;)Ljava/util/
 net/neoforged/fml/loading/FMLLoader.getLaunchHandler()Lnet/neoforged/fml/loading/targets/CommonLaunchHandler;	Early.launchHandler
 # a translated jar is a released build: FMLLoader.isProduction() is true for it, also in a development run of the layer
 net/neoforged/fml/loading/FMLLoader.isProduction()Z	Early.isProduction
+# the method behind FMLEnvironment.naming (1.20.1/mc-fields.tsv): "srg"
+net/neoforged/fml/loading/FMLLoader.getNaming()Ljava/lang/String;	Early.naming
 # a register under a registry 1.21.1 made data driven (enchantments) registers into the layer's legacy registry
 net/neoforged/neoforge/registries/DeferredRegister.create(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredRegister;	createDeferredKey
 net/neoforged/neoforge/registries/DeferredRegister.createOptional(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;)Lnet/neoforged/neoforge/registries/DeferredRegister;	createDeferredOptional

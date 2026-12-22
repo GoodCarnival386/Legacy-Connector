@@ -107,7 +107,7 @@ The first structure run on a server built all 12 asked structures of need_more_s
 
 Known: the other tree classes 1.15 removed (`MegaPineTreeFeature`, ...), `ModelDynBucket`, `ItemTextureQuadConverter`, `TRSRDeserializer`, a mod's own `ModelState.getRotation`,
 `BakedQuad` subclasses that name a format in the super constructor, code that reads quads with a hard-coded 7 ints a vertex, fast renderers drawn in one batch,
-`BufferBuilder` post-editing, overrides of the End and overworld biome sources.
+`BufferBuilder` post-editing, overrides of the overworld biome source.
 
 ## SRG ids that name two methods (MCPConfig 1.14.4 and 1.15.2)
 
@@ -125,3 +125,11 @@ Both versions have the same single conflicting id (measured 2026-12-21):
 | `func_175456_n` | `net.minecraft.entity.monster.ZombiePigmanEntity` | `addBehaviourGoals` |
 
 Tests: `SrgMojangTableTest.conflictingIdsKeepEveryOwnersNameWhenTolerated`, `Mcp1165ConflictingIdTest`.
+
+## Mod dimensions (2026-12-22)
+
+They use 1.15.2's stand-ins (`v1_15_2/world`, `LegacyDimension1152`), which also have 1.14.4's shapes: the two-argument `Dimension` constructor with
+`updateLightRamp()`, biome source types and settings made empty, biome sources with `super()` asked `getBiome(x, z)` or `getNoiseBiome(x, z)`, generator steps
+without a region or biome manager. Carvers (`WorldCarver1165`) are asked in the shape the mod wrote: no biome function in 1.14.4, an `AtomicBoolean` for the opened
+surface before 1.16. A 1.14.4 biome source never says which biomes it has: the layer samples it and adds the other biomes of the same mods
+(`LegacyBiomeSource1152.sampled`). Not run on a server yet.

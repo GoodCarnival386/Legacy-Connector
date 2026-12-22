@@ -34,15 +34,21 @@ public class LegacyEndSource1152 extends LegacyBiomeSource1152 {
         this.islandNoise = new SimplexNoise(random);
     }
 
+    /** The biome of a block column (1.14.4's question; 1.15's of a cell comes here through the base class, so an override of either is asked). */
     @Override
-    public Biome getNoiseBiome(int x, int y, int z) {
-        int cx = x >> 2;
-        int cz = z >> 2;
+    public Biome getBiome(int x, int z) {
+        int cx = x >> 4;
+        int cz = z >> 4;
         if ((long) cx * cx + (long) cz * cz <= 4096L) return end;
         float height = getHeightValue(cx * 2 + 1, cz * 2 + 1);
         if (height > 40.0F) return highlands;
         if (height >= 0.0F) return midlands;
         return height < -20.0F ? smallIslands : barrens;
+    }
+
+    @Override
+    protected boolean moreThanTold() {
+        return getClass() != LegacyEndSource1152.class;
     }
 
     @Override
