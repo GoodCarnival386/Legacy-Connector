@@ -478,6 +478,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     if (config.startsWith(LEGACY_PREFIX)) AsmMixinMetadata.prepare(mixin);
                     boolean translated = config.startsWith(LEGACY_PREFIX) || fromTranslatedJar(config);
                     if (translated) translatedMixin = true;
+                    // a method the class only inherits in 1.21.1, hooked inside its body: the class gets a copy of the inherited body before any mixin applies
+                    if (translated) InheritedBodies.apply(context.getClassNode(), mixin.getClassNode(0), InheritedBodies::readClass);
                     // a put-back that takes 1.20.1's path only when a legacy mixin hooks it (Sheep.onSheared, ...) asks LegacyHookTargets
                     if (translated && LegacyHookTargets.watched(name)) LegacyHookTargets.record(name, mixin.getClassNode(0));
                 }

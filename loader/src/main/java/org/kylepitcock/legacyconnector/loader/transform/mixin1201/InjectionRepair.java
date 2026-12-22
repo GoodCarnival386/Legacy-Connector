@@ -1903,9 +1903,22 @@ public final class InjectionRepair {
                 Outcome retyped = INJECT.equals(injector) && d != null && !lk.chain().contains(d) && atEdges(a) && TargetRemap.emulated(owner, name).isEmpty()
                         ? inheritedByRow(idx, handler, owner, prefix, name, d, lk, a) : null;
                 if (retyped != null) return retyped;
+                // a point inside the body (a call): the class gets a copy of the inherited method's 1.21.1 body, made at run time where Mixin reads the
+                // class above (LegacyMixinPlugin, inherited bodies), so the body's own calls are there to inject at. Only where an S row placed the point
+                // in that body (MOVED_POINT): the loader does not read 1.21.1 bodies, and an old call kept as it is may not be in the new one. A body
+                // the copy cannot carry (private members, super calls, lambdas) is refused at run time with a log line
+                String fromBody = d != null && lk.chain().contains(d) && MOVED_POINT.containsKey(a) && TargetRemap.emulated(owner, name).isEmpty()
+                        ? idx.overridableFrom(owner, name, d) : null;
+                if (fromBody != null) {
+                    INHERITED_OVERRIDES.put(a, owner + "." + name + d + "\t" + fromBody + "\t" + COPY);
+                    return Outcome.KEEP;
+                }
                 if (TargetRemap.emulated(owner, name).isEmpty())
                     return Outcome.silent(owner.replace('/', '.') + " only inherits " + name + " (Mixin injects only into methods a class declares"
-                            + (INJECT.equals(injector) && atEdges(a) && d != null && lk.chain().contains(d) ? "; the inherited one is final, static or not visible there" : "")
+                            + (d == null || !lk.chain().contains(d) ? "" : idx.overridableFrom(owner, name, d) == null
+                                    ? "; the inherited one is final, static or not visible there, so the class cannot declare it"
+                                    : INJECT.equals(injector) ? "; the point lies inside the body and no row places it in the inherited 1.21.1 body"
+                                    : "; a call or constant inside the body, which no row places in the inherited 1.21.1 body")
                             + ")").at(owner + "." + name + (desc != null ? desc : hint != null ? hint : ""));
             }
             return Outcome.KEEP;
@@ -2468,6 +2481,9 @@ public final class InjectionRepair {
     public static String inheritedOverride(AnnotationNode injector) {
         return INHERITED_OVERRIDES.get(injector);
     }
+
+    /** The third field of an {@link #inheritedOverride} entry whose point lies inside the body: the class needs a copy of the inherited body, not a super call. */
+    public static final String COPY = "copy";
 
     /** Every point of the injector is the method's head, a return or its tail: places an override that only calls the inherited method also has. */
     static boolean atEdges(AnnotationNode a) {
