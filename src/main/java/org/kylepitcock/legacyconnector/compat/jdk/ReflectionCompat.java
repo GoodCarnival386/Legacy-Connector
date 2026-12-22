@@ -80,15 +80,13 @@ public final class ReflectionCompat {
         if (method.equals(RUN_TRANSFORMERS) && !(method.getDeclaringClass().isInstance(target))) return args[2];
         args = adaptResourceLocationToResourceKey(method, args);
         try {
-            return restoreModuleReaderList(method, target, args, method.invoke(target, args));
-        } catch (IllegalAccessException inaccessible) {
-            // Java 8 had no module boundary. A legacy Method.invoke call can target a public method on a
-            // non-public helper class in a named dependency module (ClassGraph's AntClassLoaderHandler is
-            // one example). The original caller lived in that module; this redirect lives in the connector
-            // module, so retry after opening only the declaring package to this compatibility helper.
-            if (!openDeclaringPackage(method.getDeclaringClass())) throw inaccessible;
-            if (!method.trySetAccessible()) throw inaccessible;
-            return restoreModuleReaderList(method, target, args, method.invoke(target, args));
+            try {
+                return invokeOpening(method, target, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                Object[] cleaned = RepeatedMethods.withoutRepeats(method, args, e.getCause());
+                if (cleaned == null) throw e;
+                return invokeOpening(method, target, cleaned);
+            }
         } catch (java.lang.reflect.InvocationTargetException e) {
             if (e.getCause() != null && INVOCATION_FAILURES.incrementAndGet() <= 40) {
                 // mods' event dispatchers swallow these: name the root cause and where it happened
@@ -106,6 +104,21 @@ public final class ReflectionCompat {
                         e.getCause().toString(), root == e.getCause() ? "" : " (root: " + root + at + ")");
             }
             throw e;
+        }
+    }
+
+    private static Object invokeOpening(java.lang.reflect.Method method, Object target, Object[] args)
+            throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
+        try {
+            return restoreModuleReaderList(method, target, args, method.invoke(target, args));
+        } catch (IllegalAccessException inaccessible) {
+            // Java 8 had no module boundary. A legacy Method.invoke call can target a public method on a
+            // non-public helper class in a named dependency module (ClassGraph's AntClassLoaderHandler is
+            // one example). The original caller lived in that module; this redirect lives in the connector
+            // module, so retry after opening only the declaring package to this compatibility helper.
+            if (!openDeclaringPackage(method.getDeclaringClass())) throw inaccessible;
+            if (!method.trySetAccessible()) throw inaccessible;
+            return restoreModuleReaderList(method, target, args, method.invoke(target, args));
         }
     }
 
@@ -198,6 +211,8 @@ public final class ReflectionCompat {
             }
             java.lang.reflect.Method notch = notchMethod(owner, name, true, types);
             if (notch != null) return notch;
+            java.lang.reflect.Method forward = forwardMethod(owner, name, true, types);
+            if (forward != null) return forward;
             java.lang.reflect.Method near = shimNear(owner, name, true, types);
             if (near != null) return near;
             throw e;
@@ -386,6 +401,29 @@ public final class ReflectionCompat {
         }
     }
 
+    /** A field a 1.6.4-or-older mod names by its own version's name on a class or field 1.7.10 renamed (NotchNames.forwardField). */
+    private static Field forwardField(Class<?> owner, String name, boolean declared) {
+        String now = NotchNames.forwardField(owner, name);
+        if (now == null) return null;
+        try {
+            return declared ? owner.getDeclaredField(now) : owner.getField(now);
+        } catch (NoSuchFieldException e) {
+            return null;
+        }
+    }
+
+    /** A method a 1.6.4-or-older mod names by its own version's name on a class or method 1.7.10 renamed (NotchNames.forwardMethods). */
+    private static java.lang.reflect.Method forwardMethod(Class<?> owner, String name, boolean declared, Class<?>[] types) {
+        for (String now : NotchNames.forwardMethods(owner, name)) {
+            try {
+                return declared ? owner.getDeclaredMethod(now, types) : owner.getMethod(now, types);
+            } catch (NoSuchMethodException next) {
+                // another candidate
+            }
+        }
+        return null;
+    }
+
     private static java.lang.reflect.Method notchMethod(Class<?> owner, String name, boolean declared, Class<?>[] types) {
         if (!maybeNotch(name)) return null;
         for (String mcp : NotchNames.methods(owner, name)) {
@@ -413,6 +451,8 @@ public final class ReflectionCompat {
             }
             Field notch = notchField(owner, name, true);
             if (notch != null) return notch;
+            Field forward = forwardField(owner, name, true);
+            if (forward != null) return forward;
             Field beta = betaField(owner, name);
             if (beta != null) return beta;
             // a field a legacy coremod's transformer added to this game class: a stand-in over the per-object coremod state
@@ -436,6 +476,8 @@ public final class ReflectionCompat {
             }
             Field notch = notchField(owner, name, false);
             if (notch != null) return notch;
+            Field forward = forwardField(owner, name, false);
+            if (forward != null) return forward;
             Field beta = betaField(owner, name);
             if (beta != null && java.lang.reflect.Modifier.isPublic(beta.getModifiers())) return beta;
             Field added = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, false);
@@ -513,6 +555,8 @@ public final class ReflectionCompat {
             }
             java.lang.reflect.Method notch = notchMethod(owner, name, false, types);
             if (notch != null) return notch;
+            java.lang.reflect.Method forward = forwardMethod(owner, name, false, types);
+            if (forward != null) return forward;
             java.lang.reflect.Method near = shimNear(owner, name, false, types);
             if (near != null) return near;
             throw e;

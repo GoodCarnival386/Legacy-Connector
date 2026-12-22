@@ -226,7 +226,7 @@ public final class LegacyJarTransformer {
         // Beta 1.7.3 jars are obfuscated: named first, then relocated like the other families
         if (jar.version == LegacyVersion.VB1_7_3) c.notes.addAll(BetaDeobfuscator.apply(jar, c.classes,shim));
         // Minecraft 1.2.5 jars (opt-in) are renamed to 1.4.7's obfuscation first and are 1.4.7 jars from here on
-        if (jar.sourceVersion == LegacyVersion.V1_2_5) {
+        if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) {
             if (!jar.droppedClasses.isEmpty()) {
                 int before = c.classes.size();
                 c.classes.keySet().removeAll(jar.droppedClasses);
@@ -583,9 +583,21 @@ public final class LegacyJarTransformer {
         return out;
     }
 
+    /** The interfaces without repeats, in their order. */
+    static String[] distinct(String[] interfaces) {
+        return interfaces == null || interfaces.length < 2 ? interfaces : new java.util.LinkedHashSet<>(java.util.Arrays.asList(interfaces)).toArray(new String[0]);
+    }
+
     /** The class visitor that relocates and renames a legacy class (1.5.2 jars keep the real EntityLiving where they mean the class itself). */
     private static ClassRemapper classRemapper(org.objectweb.asm.ClassVisitor next, LegacyRemapper remapper) {
-        return (remapper.version() == LegacyVersion.V1_5_2 || remapper.version() == LegacyVersion.V1_4_7) ? new Living152ClassRemapper(next, remapper) : new ClassRemapper(next, remapper);
+        // two legacy interfaces may have become one (IPerspectiveAwareModel and IBakedModel): the JVM refuses a class that names an interface twice
+        org.objectweb.asm.ClassVisitor once = new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9, next) {
+            @Override
+            public void visit(int classVersion, int access, String name, String signature, String superName, String[] interfaces) {
+                super.visit(classVersion, access, name, signature, superName, distinct(interfaces));
+            }
+        };
+        return (remapper.version() == LegacyVersion.V1_5_2 || remapper.version() == LegacyVersion.V1_4_7) ? new Living152ClassRemapper(once, remapper) : new ClassRemapper(once, remapper);
     }
 
     /** 1.6.4 jars that name Minecraft by its obfuscated names need the jar's own class hierarchy to find inherited members (see NotchNames). */

@@ -46,6 +46,9 @@ net/minecraftforge/fml/event/lifecycle/GatherDataEvent	net/minecraftforge/forge/
 net/minecraftforge/fml/client/gui/GuiUtils	net/minecraftforge/client/gui/GuiUtils	hand
 net/minecraftforge/fml/client/gui/widget/ExtendedButton	net/minecraftforge/client/gui/widget/ExtendedButton	hand
 net/minecraftforge/common/extensions/IForgeWorld	net/minecraftforge/common/extensions/IForgeLevel	gen
+net/minecraftforge/client/extensions/IForgeKeybinding	net/minecraftforge/client/extensions/IForgeKeyMapping	hand
+net/minecraftforge/fml/loading/progress/StartupMessageManager	org/kylepitcock/legacyconnector/v1_16_5/migrate/StartupMessageManager1165	hand
+net/minecraftforge/fml/loading/progress/StartupMessageManager$Message	net/neoforged/fml/loading/progress/Message	hand
 net/minecraftforge/common/extensions/IForgeWorldServer	net/minecraft/world/level/ServerLevelAccessor	hand
 net/minecraftforge/event/entity/living/EntityTeleportEvent	net/minecraftforge/event/entity/EntityTeleportEvent	gen
 net/minecraftforge/event/entity/living/EntityTeleportEvent$ChorusFruit	net/minecraftforge/event/entity/EntityTeleportEvent$ChorusFruit	gen

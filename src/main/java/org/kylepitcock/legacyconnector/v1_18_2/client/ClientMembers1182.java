@@ -123,4 +123,78 @@ public final class ClientMembers1182 {
         consumer.addVertex(pose, x, (float) y, z).setColor(r, g, b, a).setUv(u, v)
                 .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(pose, 0.0F, 1.0F, 0.0F);
     }
+
+    /**
+     * 1.18.2's {@code CompiledChunk.hasLayer} (the layers a buffer was started for): 1.21.1's compiled section keeps one set, {@code hasBlocks}, of the
+     * layers it draws, and a layer a mod marks started is one it fills.
+     */
+    public static java.util.Set<net.minecraft.client.renderer.RenderType> startedLayers(net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection section) {
+        return section.hasBlocks;
+    }
+
+    /** 1.18.2's {@code CompiledChunk.isCompletelyEmpty} write: 1.21.1 derives that from {@code hasBlocks}, which the mod fills as well. */
+    public static void setCompletelyEmpty(net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection section, boolean empty) {
+    }
+
+    /**
+     * 1.18.2's {@code CreateWorldScreen.difficultyButton}: 1.21.1 builds that cycle button in the game tab, a child of the screen while the tab shows
+     * (the first tab, so at init). A detached button stands in when the tab is not showing, so a mod setting its value or lock changes nothing.
+     */
+    public static net.minecraft.client.gui.components.CycleButton<net.minecraft.world.Difficulty> difficultyButton(
+            net.minecraft.client.gui.screens.worldselection.CreateWorldScreen screen) {
+        for (net.minecraft.client.gui.components.events.GuiEventListener child : screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.CycleButton<?> button && button.getValue() instanceof net.minecraft.world.Difficulty) {
+                @SuppressWarnings("unchecked")
+                net.minecraft.client.gui.components.CycleButton<net.minecraft.world.Difficulty> found = (net.minecraft.client.gui.components.CycleButton<net.minecraft.world.Difficulty>) button;
+                return found;
+            }
+        }
+        return net.minecraft.client.gui.components.CycleButton.builder(net.minecraft.world.Difficulty::getDisplayName)
+                .withValues(net.minecraft.world.Difficulty.values()).withInitialValue(screen.getUiState().getDifficulty())
+                .create(0, 0, 0, 0, net.minecraft.network.chat.Component.translatable("options.difficulty"));
+    }
+
+    /** 1.18.2's {@code CreateWorldScreen.difficulty} write: 1.21.1 keeps the world's settings in the screen's UI state, which updates the button. */
+    public static void setDifficulty(net.minecraft.client.gui.screens.worldselection.CreateWorldScreen screen, net.minecraft.world.Difficulty difficulty) {
+        screen.getUiState().setDifficulty(difficulty);
+    }
+
+    /**
+     * 1.16 to 1.18's {@code VideoSettingsScreen.OPTIONS}, the option list the screen laid out: 1.21.1 builds its list from {@code options(Options)} at
+     * each init, so a mod replacing entries (TipTheScales: the GUI scale cycle with a slider, which 1.21.1's own GUI scale already is) gets a list of
+     * its own, empty, and the screen keeps 1.21.1's options.
+     */
+    public static org.kylepitcock.legacyconnector.v1_16_5.client.Option1165[] videoOptions() {
+        return new org.kylepitcock.legacyconnector.v1_16_5.client.Option1165[0];
+    }
+
+    /** Forge's {@code TransformationHelper.toTransformation(itemTransform)} (gone in NeoForge): translation, XYZ degrees rotation, scale, right rotation. */
+    public static com.mojang.math.Transformation toTransformation(net.minecraft.client.renderer.block.model.ItemTransform t) {
+        if (t == null || t == net.minecraft.client.renderer.block.model.ItemTransform.NO_TRANSFORM) return com.mojang.math.Transformation.identity();
+        return new com.mojang.math.Transformation(new org.joml.Vector3f(t.translation), xyzDegrees(t.rotation), new org.joml.Vector3f(t.scale),
+                xyzDegrees(t.rightRotation));
+    }
+
+    private static org.joml.Quaternionf xyzDegrees(org.joml.Vector3f r) {
+        return new org.joml.Quaternionf().rotationXYZ((float) Math.toRadians(r.x()), (float) Math.toRadians(r.y()), (float) Math.toRadians(r.z()));
+    }
+
+    /** {@code listener.handleChat(packet)} with a mod's own chat packet ({@code ChatPacket1182.chatPacket}): 1.19's system chat handler shows it. */
+    public static void handleChat(net.minecraft.client.multiplayer.ClientPacketListener listener,
+            net.minecraft.network.protocol.game.ClientboundSystemChatPacket packet) {
+        listener.handleSystemChat(packet);
+    }
+
+    /** 1.18.2's {@code PresetFlatWorldScreen.fromString(biomes, structureSets, preset, fallback)}: a flat world from its preset string. */
+    public static net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings flatFromString(
+            net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> biomes,
+            net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.StructureSet> structureSets, String preset,
+            net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings fallback) {
+        return org.kylepitcock.legacyconnector.v1_16_5.client.WorldCreation1165.fromString(biomes, preset, fallback);
+    }
+
+    /** The tessellator 1.18.2 handed a list's {@code renderHeader(pose, x, y, tesselator)} (1.20 passes a GuiGraphics only): the shared one, whatever the list. */
+    public static com.mojang.blaze3d.vertex.Tesselator tesselator(Object list) {
+        return com.mojang.blaze3d.vertex.Tesselator.getInstance();
+    }
 }

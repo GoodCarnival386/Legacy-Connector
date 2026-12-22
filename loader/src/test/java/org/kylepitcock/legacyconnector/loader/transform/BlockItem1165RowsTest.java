@@ -155,4 +155,41 @@ class BlockItem1165RowsTest {
         assertTrue(t.bridges.stream().anyMatch(b -> b.owner().equals("net/minecraft/world/level/block/entity/ChestBlockEntity") && b.oldName().equals("signalOpenCount")
                 && b.newDesc().startsWith("(Lnet/minecraft/world/level/Level;")));
     }
+
+    private static final String STACK = "(Lnet/minecraft/world/item/ItemStack;)";
+
+    private static MethodNode constant(String name, String ret, int constant, int returns) {
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, name, STACK + ret, null, null);
+        m.instructions.add(new InsnNode(constant));
+        m.instructions.add(new InsnNode(returns));
+        m.maxStack = 2;
+        m.maxLocals = 2;
+        return m;
+    }
+
+    private static List<MethodInsnNode> barColor(ClassNode node) {
+        MethodNode found = null;
+        for (MethodNode m : node.methods) if (m.name.equals("getBarColor")) found = m;
+        return found == null ? null : calls(found);
+    }
+
+    /** #708: Forge 36's default bar colour followed getDurabilityForDisplay, also for a subclass of the item; an item's own colour stays. */
+    @Test
+    void theBarColourFollowsTheItemsOwnDurability() {
+        ClassNode charged = modClass("mod/Charged", "net/minecraft/world/item/Item");
+        charged.methods.add(constant("getDurabilityForDisplay", "D", Opcodes.DCONST_0, Opcodes.DRETURN));
+        ClassNode coloured = modClass("mod/Coloured", "mod/Charged");
+        coloured.methods.add(constant("getRGBDurabilityForDisplay", "I", Opcodes.ICONST_1, Opcodes.IRETURN));
+        ClassNode child = modClass("mod/ColouredChild", "mod/Coloured");
+        ClassNode plain = modClass("mod/Plain", "net/minecraft/world/item/Item");
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        List<ClassNode> all = List.of(child, coloured, charged, plain);
+        for (ClassNode n : all) h.add(n);
+        // the child first: its parent has no bridge yet
+        for (ClassNode n : all) Mc1201Migration.apply(n, h, Mc1201Tables.load(ForwardStage.A1_1165));
+        assertEquals("barColor", barColor(charged).get(0).name);
+        assertTrue(barColor(coloured).stream().anyMatch(i -> i.name.equals("getRGBDurabilityForDisplay")));
+        assertEquals(null, barColor(child));
+        assertEquals(null, barColor(plain));
+    }
 }

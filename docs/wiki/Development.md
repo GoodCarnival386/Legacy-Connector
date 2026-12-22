@@ -379,7 +379,9 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   reports SETUP (the suite is not run and counts as a failure) when the pick is ambiguous (differently named unlabelled jars compete, or a `lib` line
   matches several versions). `tools/dev/verify.sh --list [suite ...]` is the dry run that prints the pick per line without starting anything; a
   real run prints the picks into the suite log (`build/devtools/verify-<suite>-jars.txt`, `run-verify/<suite>/logs/verify-jars.txt`). A suite
-  with a missing jar is reported as SKIP with the missing fragment, not as a failure. Fragments take `*` and `[`/`]` as wildcards.
+  with a missing jar is reported as SKIP with the missing fragment, not as a failure. A jar whose name starts with the fragment (a leading
+  `[1.7.10]` tag or version aside) wins over one that only holds it inside (`Baubles` is not `ActuallyBaubles`), which stays the fallback and is
+  named in the NOTE. Fragments take `*` and `[`/`]` as wildcards.
 - **Run:** each suite gets a fresh game directory `run-verify/<suite>` (mods copied into `mods/<version>/`, eula and `server.properties` taken from the
   main checkout's `run-subtest` with a free port, no world, no translation cache) and runs `./gradlew runServerSubTest -PsubTestDir=... -PautostopTicks=700`
   (`AUTOSTOP`, `SUITE_TIMEOUT` override). Only the server of this checkout is killed on a timeout (`verify/kill-server.ps1`).
@@ -398,9 +400,16 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   The block self test places each legacy block (metadata 0 and 1) on an 80 by 80 grid around spawn and counts those still there after 60 ticks.
   Its chunks are force-loaded for the test (a server with no player ticks only the chunks around spawn, so a block further out was counted as kept
   without ever ticking), and each legacy fluid block's cell is walled with glass (a denser neighbour's flow displaced it, as Forge 1.7.10 does). The
-  blocks gone after 60 ticks are listed (`Blocks gone after 60 ticks:`); most are meant to go in the original too: flowing fluid levels (a mod's
-  own fluid class may keep its source at another metadata, PowerCrystalsCore's at `quantaPerBlock - 1`), plants and blocks without support,
-  falling blocks, lights and markers. The village test counts a legacy building overlapping another building or a street; the water tiles under a
+  blocks gone after 60 ticks are listed (`Blocks gone after 60 ticks:`) and split by why (`BLOCK SELF TEST GONE:`), decided by the block's class and
+  behaviour, never by mod or name, for 1.7.10 and 1.12.2 alike:
+  - `blocks_fell`: a falling block entity left the spot with that block, or a `BlockFalling` rests below the grid;
+  - `blocks_flowed`: the fluid was not a source when placed (flowing level), or the same fluid stands next to or above the spot;
+  - `blocks_unsupported`: the block's own `canPlaceBlockAt` / `canBlockStay` refuses the empty spot (a plant without soil, a torch without a face);
+  - `blocks_lost`: everything else, without a reason. This one is compared (a baseline can hold it at 0); read the names on the line. A few
+    original behaviours land here too (a self-removing marker or light, one half of a two-block piece, a mod's fluid class that reports a level
+    that drains as a source). A falling block of a class of its own that uses its own entity also does.
+  `blocks_ok` (still there) stays compared as before, so a block that starts to fall or to refuse its spot still shows. Beta 1.7.3 and 1.20.1 have no such count.
+  The village test counts a legacy building overlapping another building or a street; the water tiles under a
   village with legacy buildings (`LegacyMarkerPiece`, they place nothing) do not count, and an overlap names the pieces it hits.
   When the server stops, the self test logs one `LEDGER SUMMARY:` line (`LedgerSummary`) with the diagnostics ledgers' totals as
   `name=keys/occurrences` (swallowed exceptions, stub hits, missed classes/names, events never posted, dropped packets, generation writes
@@ -412,12 +421,17 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   A baseline compares the keys it holds; `--update` stores the pairs and drops the summary count, so older baselines move over on their
   next update.
 - **Baseline:** `tools/dev/verify/baseline.json`. A suite FAILS when a "bad" metric (failed mods, problems, failed or unspawned entities, silent
-  failures, crash reports, VerifyErrors) is higher than the baseline, when a "good" metric (blocks still there, entities alive, placed items, content
+  failures, crash reports, VerifyErrors, blocks gone without a reason, 1.20.1 entries replaced by stand-ins) is higher than the baseline, when a "good" metric (blocks still there, entities alive, placed items, content
   counts) is more than 2 percent lower (10 percent for entities alive, which varies between identical runs; a drop of one entity never counts,
   since the self test places them at random spots; a suite whose count spreads wider keeps `entities_alive_min` in its baseline, the
   lowest count of several identical runs, and then fails only below that floor, which `--update` keeps), when a ledger other than missed reflection and missed names rises by more than
   max(2, 5 percent) keys, or when the self test was not reached. A suite without a baseline entry is NEW. After an intended change run
-  `tools/dev/verify.sh --update [suite]` and commit `baseline.json`. The table is also written to `build/devtools/verify-report.txt`; the exit code is
+  `tools/dev/verify.sh --update [suite]` and commit `baseline.json`. A jar the run placed that neither the log nor `legacyconnector-report.txt` names (`jars_not_located`: the layer never
+  looked at it, for example in a folder it does not scan) fails too, baseline or not; `lib` lines are not checked, and a jar skipped on purpose is named
+  with its reason. An archive that holds no mod, only API code (decided from its contents: `ApiOnlyArchive` / `api_only`), is
+  only a note; the loader also reports it. A server that ran out of memory (`out_of_memory`, any
+  `OutOfMemoryError` in the log) always fails, baseline or not, and `--update` does not store it. Under a NEW or FAIL row the table names what did
+  not load: failed and partly loaded mods, the count of stand-ins (`stand_ins`), out of memory. Read that line before accepting a new suite. The table is also written to `build/devtools/verify-report.txt`; the exit code is
   non-zero when a suite failed.
 - **Resumable runs:** every run has an id (`YYYYMMDD-HHMMSS`, printed first with the git revision). Each suite writes
   `build/devtools/verify-<suite>-result.json` the moment it finishes, so a run that dies midway (Git Bash fork errors, RAM pressure) loses
@@ -431,6 +445,9 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   needs the same line.)
 - **Entity self test determinism:** the test pins the world to night with the daylight/weather cycles and mob griefing off (undead no longer burn
   in sunlight, whose timing made `entOk` vary between identical runs); the AI still runs, so an entity that dies from its own code counts as removed.
+  Test spawns cannot hurt each other: damage with another entity behind it (a neighbouring mob, what it threw) and explosions are refused for them
+  while the test runs (`ENTITY SELF TEST SHIELD:` logs how many, metric `entity_hits_blocked`, not compared). Who reached or hit whom differed
+  between identical runs. `SUITE_SLACK` in `verify.py` is for older baselines only: it does not apply to a suite whose baseline holds that metric.
 - **Entity self test in a void level:** the entities spawn in `legacyconnector:selftest_void` (made at runtime: overworld dimension type, void
   biome, no terrain, features or structures) on a stone floor walled with barriers, at x 1000. Mods' explosives and bosses read and clear
   blocks far around them (a Shadow World asteroid's impact, Alfheim's Flügel arena around 0,0,0); in the real world that made the server
@@ -494,6 +511,7 @@ world: minecraft:flat                 optional (default flat)
 script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
 server: [port]                        optional: a dedicated server with the same jars (port VERIFY_SERVER_PORT, default 25760) for the scenario to join
+steps: smartmoving1710                the steps of another scenario run here, with this file's jars and world (one check list for two jar sets); logged as "steps from <name>"; a missing or circular reference fails
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
 cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, forcekey/forcebutton n on|off, ...)
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
@@ -505,11 +523,12 @@ serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/l
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
 and passes when `re.search(regex, answer)` matches; it is retried for 15 s. A step whose answer starts with `error:`, `unknown command` or
-`use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar under a
-folder named for that version (`1.4.7/`, also spelt `1_4_7/` or `1-4-7/`), or whose file name's first whole dotted Minecraft version is it (`forestry_1.12.2-5.8.2`; `1.12` serves
-1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), wins over a jar that names no version; a jar marked for another version is
-never taken (`forestry` in a 1.4.7 line took Forestry 1.12.2 before) and the next root is searched; for `.` a jar naming 1.21.1 or nothing is
-taken. The run prints `jar: <version> <fragment> -> <path>` per line (what a PASS ran on), a line when several different jars tie (the sorted
+`use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar marked
+for that version wins over a jar that names no version. A jar is marked by its file name's first whole dotted Minecraft version
+(`forestry_1.12.2-5.8.2`; `1.12` serves 1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), else by a folder named for one
+(`1.4.7/`, also spelt `1_4_7/` or `1-4-7/`): the file name comes first, so a native `jei-1.21.1-...` filed in `1.12.2/` is a 1.21.1 jar. A jar
+marked for another version is never taken (`forestry` in a 1.4.7 line took Forestry 1.12.2 before) and the next root is searched; for `.` a jar
+marked 1.21.1, then one marked nowhere, is taken. The run prints `jar: <version> <fragment> -> <path>` per line (what a PASS ran on), a line when several different jars tie (the sorted
 first is taken), and one when only other versions' jars match (the jar then counts as missing). A missing jar gives SKIP; the first failing step gives `FAIL step line N '<step>': <answer>` and a `failure.png`.
 
 The runner (`tools/dev/verify/client.py`, unit tests `python -m unittest discover -s tools/dev/verify`) prepares `run-verify-client/<scenario>`
@@ -785,6 +804,9 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
 ```
 
 - `--mc 1.20.1` (Forge 1.20.1 jars) runs `./gradlew gap1201` instead (no shim to link against: the jar is renamed like the layer does and every reference is resolved against Minecraft 1.21.1 + NeoForge + the other jars) and records the same kinds; corpus: `tools/compat/corpus1201.py test-mods-1201`, ranking: `tools/compat/gap1201_rank.py`, results in [Legacy-1.20.1-Corpus](Legacy-1.20.1-Corpus.md).
+- A 1.16.5 to 1.20.1 probe (and `tools/compat/atm9_run.py`, which calls it) needs `build/moddev/artifacts/neoforge-*-merged.jar` and the layer's classes: in a
+  checkout without an earlier build (a fresh clone, a remote job's worktree) run `./gradlew -q createMinecraftArtifacts compileJava generateShimIndex` first, or the
+  probe stops with "no build/moddev/artifacts/neoforge-*-merged.jar" (wiki [ATM 9 run](Legacy-1.20.1-ATM9-Run.md), "How to re-run").
 - It runs `./gradlew checkLegacyMod -PlegacyJar=... -PcheckJson=<file>` on all jars as ONE mod set (mods that extend each other link), then
   merges the per-jar records into `docs/data/mods.json` with source `probe`.
 - `links` (every reference resolves; missing legacy API is synthesized) becomes status `loads`, `unresolved` becomes `fails` with the first
@@ -798,6 +820,12 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
     its coremod, mixins, tweaker and access transformer stay off, and the log says so) and `tools/compat/engine_mods.py` feeds the site, so the two cannot drift. Client conveniences (Inventory Tweaks, JourneyMap...) are never in it. To add one, add a row
     (check it is engine-only), then `python tools/compat/migrate_engine_status.py` applies it to the existing `docs/data` files. An `engine` entry outranks a probe or startup-test
     result; a maintainer, client or community rating of works/partial (the mod really runs when hosted) outranks it.
+    An engine mod's add-on that only works through it (Colorwheel for Oculus) goes on the list too: a required dependency on the engine mod would
+    otherwise host it as a library with its mixins off, while the add-on's mixins still run into its half set-up classes (Oculus' batched entity
+    rendering, null segments in a client's world rendering). An optional 6th column, `<native mod id>:<file>><file>` (comma separated, under
+    `config/`), names settings the installed native replacement reads under another name: the layer copies the old file once when the new one does
+    not exist (Oculus' `oculus.properties` to Iris' `iris.properties`, so the pack's shader pack choice carries over); without the replacement
+    nothing is written. A pack without native Iris has no shaders: Oculus replaces the 1.20.1 renderer and cannot run translated.
     Finding candidates: `EngineSignature` (loader) flags 1.16.5 to 1.20.1 jars that look like engine mods but are not on the list. Such a jar registers no content
     (no Forge, FML or Architectury registry calls) and ships no gameplay data (recipes, loot tables, world generation, block/item tags). Many of its classes are mixins,
     and most of those mixins target the engine (renderer, chunks, lighting, storage, networking, the chat and connection machinery, data fixers), not gameplay classes.
@@ -872,6 +900,11 @@ python -I tools/compat/mixin_check_summary.py ATM6=<abs>/atm6-mixins.txt
 
 `<targets.txt>`: Minecraft 1.21.1 + NeoForge + the game's libraries, one path per line, from `tools/compat/probe.py` `gap1201_targets()`; keep ONE NeoForge version in it
 (`build/moddev/artifacts` may hold several).
+
+**Libraries with a native build.** A library jar that has a native NeoForge 1.21.1 build (`libraries.tsv`, e.g. Create) is left out of the set by default, as if the
+native build replaced it (`Gap1201.nativeReplaced`): it is neither translated nor a peer of the other jars. For a pack that runs its original jars, add
+`-Pgap.keepNativeLibs=true` (every library jar is translated with the set, as in the game); `-Pgap.nativeMods=<jars or folders>` instead names the native mods
+actually installed beside the set, and only their libraries are left out.
 
 **Temporary folders.** Without `-Pgap.translated.dir` the gap tools translate into a temporary folder (`gap1201-*`), and the offline check (`checkLegacyMod`, `probe.py`)
 into `legacyconnector-check*` folders; a run over a few hundred jars fills gigabytes. The tools (`loader/.../tools/ToolTemp`) delete these folders when they end, after a
@@ -955,6 +988,8 @@ Every mixin of the layer was checked against the mixin targets of Sodium, Iris, 
 parameter or `@Shadow` typed `Reference2ObjectArrayMap` crashed every pack with FerriteCore at boot (JVM verification), because FerriteCore changes the field's type.
 Prefer injectors that need no such type (inject at `RETURN`/`NEW`, public accessors, MixinExtras `WrapOperation`) and check the table in the audit. The suite
 `atm9-1201-stable` carries FerriteCore as a guard, so a regression of this kind fails `tools/dev/verify.sh` without a manual pack test.
+
+**Rule for layer helpers (learned 2026-12-21):** a helper class that the forward tables name must not touch a Minecraft class in its static initialiser. Mods call helpers very early (a config read while mixins are still being prepared); a Minecraft class loaded then cannot take mixins any more and ModernFix aborts the launch (`MixinTargetAlreadyLoaded`). Build such values on first use (a holder class). `HelperStaticInitTest` scans every table-named helper; the ones that broke the rule when it came in are listed in `src/test/resources/legacyconnector/helper-clinit-baseline.txt`, which may only shrink. Not counted: `ResourceLocation`, `ResourceKey` and `Registries` (the loader loads them before any mod), and a helper that extends a Minecraft class (loading it loads that class anyway, where the original class was loaded). Stand-ins whose public constants mirror the original class's own may keep them (`SurfaceBuilder1165.CONFIG_GRASS` loads `Blocks` as 1.16's `SurfaceBuilder` did).
 
 ## State across world loads
 

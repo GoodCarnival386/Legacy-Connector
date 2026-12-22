@@ -249,9 +249,31 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return false;
     }
 
+    public ItemStack onItemUseFinish(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        return stack;
+    }
+
     /** The stacks the creative inventory lists for this item: one, or one per subtype for items with subtypes (override). */
     public void getSubItems(CreativeTabs tab, NonNullList<ItemStack> items) {
         mcc$defaultSubItems(tab, items);
+    }
+
+    /**
+     * 1.8 to 1.10's {@code item.getSubItems(item, tab, list)} on a vanilla item: the item listed itself for any tab it was asked about (a mod's tab that
+     * shows the dyes), where 1.11+ lists only for the item's own tab. The stacks for any tab when the ordinary call gave none.
+     */
+    public final void mcc$subItemsAnyTab(CreativeTabs tab, NonNullList<ItemStack> items) {
+        int before = items.size();
+        getSubItems(tab, items);
+        if (items.size() != before || mcc$vanilla == null) return;
+        String subs = mcc$vanilla.get("subs");
+        if (subs != null && !subs.isEmpty()) {
+            for (String m : subs.split(",")) {
+                if (!m.isEmpty()) items.add(new ItemStack(this, 1, Integer.parseInt(m)));
+            }
+        } else {
+            items.add(new ItemStack(this));
+        }
     }
 
     /** What {@link #getSubItems} does without an override: the target of a 1.11.2 mod's {@code super.getSubItems(item, tab, list)} (see Redirects1112). */

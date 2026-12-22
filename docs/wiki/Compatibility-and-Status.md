@@ -77,7 +77,7 @@ The README keeps one sentence per version; the longer notes it used to carry are
 
 ### README status paragraph
 
-**Status: beta (0.4.x).** The point is mods that **only exist on these old versions** and never got a 1.21.1 port.
+**Status: beta (0.4.x).**
 1.7.10 is in beta: Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods (RotaryCraft, ReactorCraft, ChromatiCraft),
 OreSpawn, Fisk's Superheroes, Morph, and Galacticraft with its addons (per-planet gravity, silent space) run with their blocks, items,
 entities, recipes, GUIs, world generation, and dimensions, and large tech packs like GT New Horizons load most of their mods.

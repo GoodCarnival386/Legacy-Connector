@@ -54,6 +54,11 @@ public final class Mc1201Hierarchy {
         LAYER_MARKERS.add(name);
     }
 
+    /** Whether {@code name} is an interface the migration itself adds to classes (see {@link #LAYER_MARKERS}). */
+    static boolean isLayerMarker(String name) {
+        return LAYER_MARKERS.contains(name);
+    }
+
     /**
      * The layer's own classes (the Forge 1.20.1 facades a mod extends, {@code legacyconnector/v1_20_1/net/minecraftforge/...}): their supertypes lead on to
      * the Minecraft classes the rules are keyed by. Without it a mod item extending Forge's {@code ItemFluidContainer} never reached {@code Item}, and
@@ -601,7 +606,9 @@ public final class Mc1201Hierarchy {
                 && !standInSupers().containsKey(name) && (shim == null || !shim.contains(name)) && generatedRecordBase(name) == null) {
             // the mod loader (FancyModLoader) does not depend on Minecraft: none of its types leads to a game class. A mod's own config spec (Forge's
             // IConfigSpec, NeoForge's now) was taken for a class of an absent library and got no validateSpec
-            if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/")) return 0;
+            // Night Config (the config library the loader ships) depends on neither: a mod's config spec extending its UnmodifiableConfigWrapper got a
+            // bridge forwarding super calls to a 1.21.1 acceptConfig the wrapper never declares
+            if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/") || name.startsWith("com/electronwill/nightconfig/")) return 0;
             if (NativeClasses1201.info(name) == null) return 2;
         }
         int unknown = 0;

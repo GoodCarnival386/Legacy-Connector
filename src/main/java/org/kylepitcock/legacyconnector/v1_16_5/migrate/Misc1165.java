@@ -52,8 +52,8 @@ public final class Misc1165 {
         return BLOCK_RANDOMS.computeIfAbsent(block, b -> new java.util.Random());
     }
 
-    private static final org.apache.logging.log4j.Logger ENTITY_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.entity.Entity.class);
-    private static final org.apache.logging.log4j.Logger BLOCK_LOGGER = org.apache.logging.log4j.LogManager.getLogger(net.minecraft.world.level.block.Block.class);
+    private static final org.apache.logging.log4j.Logger ENTITY_LOGGER = org.apache.logging.log4j.LogManager.getLogger("net.minecraft.world.entity.Entity");
+    private static final org.apache.logging.log4j.Logger BLOCK_LOGGER = org.apache.logging.log4j.LogManager.getLogger("net.minecraft.world.level.block.Block");
 
     /** 1.16's {@code Entity.LOGGER} (protected log4j logger; 1.21.1's is a private slf4j one). */
     public static org.apache.logging.log4j.Logger entityLogger() {
@@ -284,9 +284,17 @@ public final class Misc1165 {
         return item.getBarColor(stack);
     }
 
-    /** {@code super.getRGBDurabilityForDisplay(stack)}: Forge 36's default, green to red by the damage share. */
+    /** {@code super.getRGBDurabilityForDisplay(stack)}: Forge 36's default, green to red by the item's own getDurabilityForDisplay (now its bar width). */
     public static int getRGBDurabilityForDisplayDefault(Item item, ItemStack stack) {
-        return Mth.hsvToRgb(Math.max(0.0F, (float) (1.0 - getDurabilityForDisplayDefault(item, stack))) / 3.0F, 1.0F, 1.0F);
+        return Mth.hsvToRgb(Mth.clamp((float) (1.0 - getDurabilityForDisplay(item, stack)), 0.0F, 1.0F) / 3.0F, 1.0F, 1.0F);
+    }
+
+    /**
+     * {@code getBarColor} of an item that overrides getDurabilityForDisplay but no colour: Forge 36 coloured the bar from that value, 1.21.1 colours it from
+     * the damage, which an item that shows a charge does not have (its bar was red at any charge).
+     */
+    public static int barColor(Object item, ItemStack stack) {
+        return getRGBDurabilityForDisplayDefault((Item) item, stack);
     }
 
     /**
@@ -688,24 +696,27 @@ public final class Misc1165 {
         if (tag != null) held.merge(tag);
     }
 
-    private static final java.lang.invoke.VarHandle LOOK_AT_COOLDOWN;
-    static {
-        try {
-            LOOK_AT_COOLDOWN = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.ai.control.LookControl.class,
-                    java.lang.invoke.MethodHandles.lookup()).findVarHandle(net.minecraft.world.entity.ai.control.LookControl.class, "lookAtCooldown", int.class);
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class LookCooldown {
+        static final java.lang.invoke.VarHandle LOOK_AT_COOLDOWN;
+        static {
+            try {
+                LOOK_AT_COOLDOWN = java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.ai.control.LookControl.class,
+                        java.lang.invoke.MethodHandles.lookup()).findVarHandle(net.minecraft.world.entity.ai.control.LookControl.class, "lookAtCooldown", int.class);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
         }
     }
 
     /** 1.16's {@code LookController.hasWanted} (a look target set for the next tick): 1.17 made it a countdown, set to 2 by {@code setLookAt}. */
     public static boolean lookHasWanted(net.minecraft.world.entity.ai.control.LookControl control) {
-        return (int) LOOK_AT_COOLDOWN.get(control) > 0;
+        return (int) LookCooldown.LOOK_AT_COOLDOWN.get(control) > 0;
     }
 
     /** A write of {@code hasWanted}: true as {@code setLookAt} sets the countdown, false clears it. */
     public static void setLookHasWanted(net.minecraft.world.entity.ai.control.LookControl control, boolean wanted) {
-        LOOK_AT_COOLDOWN.set(control, wanted ? 2 : 0);
+        LookCooldown.LOOK_AT_COOLDOWN.set(control, wanted ? 2 : 0);
     }
 
     /** {@code LootPool.Builder.bonusRolls(min, max)}. */
@@ -1088,5 +1099,28 @@ public final class Misc1165 {
     /** {@code playerProvider.getPlayers(pos, boundaryOnly)} on the interface (1.16 answered a stream). */
     public static Stream<ServerPlayer> providerPlayers(net.minecraft.server.level.ChunkHolder.PlayerProvider provider, ChunkPos pos, boolean boundaryOnly) {
         return provider.getPlayers(pos, boundaryOnly).stream();
+    }
+
+    /**
+     * 1.16's {@code ProtocolType.createPacket(direction, id)}: an empty packet of that id, built with its no-argument constructor, or null for an id
+     * without one. 1.17 made packets read their contents in the constructor and 1.20.5 builds them only from stream codecs, so no packet can be made
+     * empty by id: null, as 1.16 answered past the last id. Callers are packet-id listings (a mod's debug dump stops at the first null).
+     */
+    public static net.minecraft.network.protocol.Packet<?> createPacket(net.minecraft.network.ConnectionProtocol protocol,
+            net.minecraft.network.protocol.PacketFlow flow, int id) {
+        return null;
+    }
+
+    /**
+     * 1.16's {@code Entity.yChunk}: the chunk section (y) the entity was filed in, which followed it as it moved (1.17 files entities in section
+     * storage by position): the section of its position now.
+     */
+    public static int yChunk(net.minecraft.world.entity.Entity entity) {
+        return net.minecraft.core.SectionPos.blockToSectionCoord(entity.getBlockY());
+    }
+
+    /** Forge 36's {@code entity.getDimensionsForge(pose)} (a hook over vanilla's size; Forge 37 dropped it): the entity's size in that pose. */
+    public static net.minecraft.world.entity.EntityDimensions dimensionsForge(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Pose pose) {
+        return entity.getDimensions(pose);
     }
 }

@@ -201,10 +201,27 @@ public final class LegacyJarInspector {
                     c = supers.get(c);
                 }
             }
+            // Minecraft 1.3.2 (obfuscation of its own, fingerprinted by its join table): asked before the 1.2.5 and 1.4.7 paths, which would take or reject such a jar
+            String mc132Evidence = null;
+            if ((refs17 > 0 || !modLoaderMods.isEmpty() || !found.isEmpty()) && refs112 == 0 && jar.coreModClass == null) {
+                mc132Evidence = Mc132Jars.evidence(zip, jar, found, path, infoById, () -> NotchFingerprint.scores(zip));
+            }
+            if (mc132Evidence != null) {
+                String apiDist = found.isEmpty() ? Mc125Jars.apiDistribution(zip) : null;
+                if (apiDist != null) {
+                    Mc125Jars.recordApiDistribution(path, apiDist + " for Minecraft 1.3.2");
+                    return null;
+                }
+                if (found.isEmpty() && modLoaderMods.isEmpty()) return null;
+                if (!Mc132Jars.enabled()) {
+                    Mc125Jars.record132(path, mc132Evidence);
+                    return null;
+                }
+            }
             // 1.2.5 mods that touch FML's optional classes (IC2, Forestry, PortalGun, LogisticsPipes) have cpw/mods/fml references but no @Mod: ModLoader mods of 1.2.5 all the same
             boolean bare = found.isEmpty() && refs17 == 0 && refs112 == 0 && infoById.isEmpty() && jar.coreModClass == null;
             boolean fml125Candidate = !bare && found.isEmpty() && refs112 == 0 && jar.coreModClass == null && !modLoaderMods.isEmpty();
-            if (bare || fml125Candidate) {
+            if (mc132Evidence == null && (bare || fml125Candidate)) {
                 // no FML at all: a Beta 1.7.3 ModLoader / Forge 1.0 mod (in mods/b1.7.3/, or linking to b1.7.3's names), else a 1.4.7
                 // ModLoader mod (BaseMod subclasses: decided below) or not a legacy mod; mods/1.4.7/ never holds b1.7.3 jars
                 Path folder = path.getParent() == null ? null : path.getParent().getFileName();
@@ -282,6 +299,13 @@ public final class LegacyJarInspector {
             if (unique.isEmpty() && jar.coreModClass != null && !jar.coreModClass.isBlank()) jar.containerModIds.addAll(infoById.keySet());
             if (jar.coreModClass != null && !jar.coreModClass.isBlank()) addCoreModContainerIds(zip, jar);
             if (unique.isEmpty() && jar.coreModClass != null && !jar.coreModClass.isBlank()) CoreModContainers.read(zip, jar);
+            if (mc132Evidence != null) {
+                // Minecraft 1.3.2: hosted as 1.4.7 once Notch125To147 has renamed it with the 1.3.2 table
+                jar.version = LegacyVersion.V1_4_7;
+                jar.sourceVersion = LegacyVersion.V1_3_2;
+                jar.versionEvidence = "Minecraft 1.3.2, " + mc132Evidence + " (hosted as 1.4.7 after the 1.3.2 to 1.4.7 name rewrite)";
+                return jar.mods.isEmpty() ? null : jar;
+            }
             if (mc125Evidence != null) {
                 // Minecraft 1.2.5 (opt-in): hosted as 1.4.7 once Notch125To147 has renamed it
                 jar.version = LegacyVersion.V1_4_7;
@@ -605,11 +629,14 @@ public final class LegacyJarInspector {
         // (1.19.2 to 1.20.1) in front (Mc1182Jars, Mc1192Jars). 1.18.2 first: a wide-range 1.18.2 jar also carries 1.19.2's class markers.
         // 1.17.1 (Forge 37, forward stage A2 in front of B) before both: its jars also carry the 1.18.2 markers of API 1.19 removed
         // 1.16.5 (Forge 36, MCP names; forward stage A1 in front of A2) first of all: asked before 1.17.1, whose markers it does not carry
-        String evidence1165 = Mc1165Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1171 = evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1182 = evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1192 = evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence = evidence1165 != null ? "Minecraft 1.16.5, " + evidence1165 + " (hosted through the 1.20.1 chain after forward stages A1, A2, B and C)"
+        // 1.15.2 (Forge 29 to 31, MCP names; forward stage A0 in front of A1) before all of them: its MCP names look like 1.16.5's to Mc1165Jars
+        String evidence1152 = Mc1152Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1165 = evidence1152 != null ? null : Mc1165Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1171 = evidence1152 != null || evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1182 = evidence1152 != null || evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence1192 = evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        String evidence = evidence1152 != null ? "Minecraft 1.15.2, " + evidence1152 + " (hosted through the 1.20.1 chain after forward stages A0, A1, A2, B and C)"
+                : evidence1165 != null ? "Minecraft 1.16.5, " + evidence1165 + " (hosted through the 1.20.1 chain after forward stages A1, A2, B and C)"
                 : evidence1171 != null ? "Minecraft 1.17.1, " + evidence1171 + " (hosted through the 1.20.1 chain after forward stages A2, B and C)"
                 : evidence1182 != null ? "Minecraft 1.18.2, " + evidence1182 + " (hosted through the 1.20.1 chain after forward stages B and C)"
                 : evidence1192 != null ? "Minecraft 1.19.2, " + evidence1192 + " (hosted through the 1.20.1 chain after forward stage C)"
@@ -634,6 +661,7 @@ public final class LegacyJarInspector {
         }
         if (evidence1171 != null) jar.sourceVersion = LegacyVersion.V1_17_1;
         if (evidence1165 != null) jar.sourceVersion = LegacyVersion.V1_16_5;
+        if (evidence1152 != null) jar.sourceVersion = LegacyVersion.V1_15_2;
         jar.versionEvidence = evidence;
         return jar;
     }

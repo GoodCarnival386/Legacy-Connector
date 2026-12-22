@@ -518,7 +518,7 @@ public final class InjectionRepair {
                 if (p < 0) continue;
                 // a row that also converts the return value (Camera.getMaxZoom: double -> float) leaves the parameter to its rewrap flag; without one the
                 // @ModifyVariable is not repaired here
-                if ((e.valueAdapted() || e.returnConverted()) && e.rewrap(p) == null) continue;
+                if ((e.valueAdapted() || e.returnConverted()) && e.rewrap(p) == null && e.rewrapSelf(p) == null) continue;
                 String prefix = m.group(1) == null ? "" : m.group(1);
                 String newSel = prefix + newName + e.newDesc();
                 String tok = e.argMap().get(p).trim();

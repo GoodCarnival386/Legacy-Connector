@@ -53,6 +53,19 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.item = item;
         this.stackSize = item == null ? 0 : amount;
         this.itemDamage = meta;
+        if (meta > 0 && meta != 32767 && item != null && item.mcc$vanillaModern == net.minecraft.world.item.Items.POTION) mcc$potion18(meta);
+    }
+
+    /**
+     * 1.8 kept a potion's kind in its damage value (8193 regeneration, 16384 and up: splash; the low bits alone name the effect); a 1.9+ potion's is
+     * 0, or the recipe wildcard 32767, which stays. The stack becomes the potion 1.9+ names in the {@code Potion} tag.
+     */
+    private void mcc$potion18(int meta) {
+        if ((meta & 0x4000) != 0) this.item = legacyconnector.v1_12_2.net.minecraft.init.Items.SPLASH_POTION;
+        this.itemDamage = 0;
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setString("Potion", "minecraft:" + org.kylepitcock.legacyconnector.v1_8_9.bridge.PotionMeta189.type(meta));
+        this.stackTagCompound = tag;
     }
 
     public ItemStack(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
@@ -325,15 +338,20 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     /** The stored damage/metadata value (read through to a view's modern stack for damageable items). */
     public int mcc$rawDamage() {
         var b = mcc$backing;
-        if (b != null && b.isDamageableItem()) itemDamage = b.getDamageValue();
+        if (b != null && (b.isDamageableItem() || mcc$stackDurability())) itemDamage = b.getDamageValue();
         return itemDamage;
+    }
+
+    /** The item's durability depends on the stack: its damage lives in the modern stack's damage value although that item has no durability. */
+    private boolean mcc$stackDurability() {
+        return item != null && org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(item);
     }
 
     public void mcc$setRawDamage(int damage) {
         this.itemDamage = damage;
         mcc$changed();
         var b = mcc$backing;
-        if (b != null && b.isDamageableItem()) b.setDamageValue(Math.max(0, damage));
+        if (b != null && (b.isDamageableItem() || mcc$stackDurability())) b.setDamageValue(Math.max(0, damage));
         else if (b != null && !b.isEmpty() && item != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.followSubtype(this, b, damage);
     }
 
@@ -354,7 +372,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public boolean isItemDamaged() {
-        return isItemStackDamageable() && getItemDamage() > 0;
+        return isItemStackDamageable() && item.isDamaged(this); // Forge asks the item (default: its damage is above 0)
     }
 
     public boolean hasTagCompound() {

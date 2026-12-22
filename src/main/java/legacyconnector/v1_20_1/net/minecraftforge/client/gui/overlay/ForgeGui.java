@@ -61,6 +61,16 @@ public class ForgeGui extends Gui {
         RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
     }
 
+    /**
+     * 1.19.2's {@code Gui.renderHeart(pose, type, x, y, v, blinking, half)}, which Forge's overlays could call on this class: one 9 x 9 heart from the
+     * texture bound now (a mod binds its own heart sheet first) at the column of the heart type and the row {@code v}. 1.21.1's renderHeart is private and
+     * draws sprites, so a mod's own sheet would be lost there.
+     */
+    public void renderHeart(com.mojang.blaze3d.vertex.PoseStack pose, Gui.HeartType type, int x, int y, int v, boolean blinking, boolean half) {
+        org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.blit(this, pose, x, y,
+                org.kylepitcock.legacyconnector.v1_20_1.migrate.Round15ClientCompat.heartTypeX(type, half, blinking), v, 9, 9);
+    }
+
     private static ForgeGui instance;
 
     /** The shared instance handed to overlays. */

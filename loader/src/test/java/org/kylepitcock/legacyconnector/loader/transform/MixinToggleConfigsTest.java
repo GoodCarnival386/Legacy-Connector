@@ -129,6 +129,8 @@ class MixinToggleConfigsTest implements Opcodes {
         MixinToggleConfigs.configure(dir);
         byte[] off = digest(jar);
         Files.writeString(dir.resolve("config/examplemod.cfg"), "B:plainOff=true\n", StandardCharsets.UTF_8);
+        assertArrayEquals(off, digest(jar), "a file rewritten during the launch does not change this launch's key");
+        MixinToggleConfigs.configure(dir); // the next launch
         byte[] on = digest(jar);
         assertFalse(java.util.Arrays.equals(off, on), "switching a toggle changes the translation key");
         assertArrayEquals(on, digest(jar));

@@ -27,7 +27,7 @@ The 111 jars include libraries and client mods: Curios, SilentLib, Bookshelf, Ha
 Biomes O' Plenty 8.0.0.164, Futurepack, SecurityCraft 1.8.13, Silent Gear, Scaling Health, Tombstone, Solar Flux Reborn, Industrial Foregoing 2.0.2, Waddles, Comforts, Weaponmod, Pets,
 Essentials, Snowmancy. About 45 jars have 10 or fewer classes (small tweaks, recipes, tools).
 
-**Mods that never got a later version** (the only reason to support 1.13.2): not established. Modrinth's `game_versions` of a project lists every version it ever had, and all 110
+**Mods that never got a later version**: not established. Modrinth's `game_versions` of a project lists every version it ever had, and all 110
 projects show a later one (only `stuff-a-sock-in-it` stops at 1.14.4), because Modrinth holds the projects that were kept alive; mods that died at 1.13.2 are on CurseForge, which has
 no key-less per-file listing for a whole version. The `fetch_curseforge.py <slug> --mc 1.14.4 --list` check (cfwidget) answers it per mod; not run for the whole list. From memory, unverified:
 Biomes O' Plenty skipped 1.14/1.15 (came back at 1.16.1), and Futurepack's 1.13.2 line is its own. Treat the dead-end pool as "some tens of mods, a few popular", not hundreds.

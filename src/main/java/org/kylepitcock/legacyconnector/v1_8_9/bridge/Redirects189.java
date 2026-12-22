@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_8_9.bridge;
 
 import java.lang.reflect.Constructor;
-import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
@@ -41,98 +40,6 @@ import org.slf4j.LoggerFactory;
  */
 public final class Redirects189 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.8.9");
-
-    /** 1.8 sound names that 1.9 renamed, for the most common ones; the rest is tried as given. */
-    private static final Map<String, String> SOUNDS = Map.ofEntries(
-            Map.entry("random.click", "ui.button.click"),
-            Map.entry("random.pop", "entity.item.pickup"),
-            Map.entry("random.orb", "entity.experience_orb.pickup"),
-            Map.entry("random.levelup", "entity.player.levelup"),
-            Map.entry("random.explode", "entity.generic.explode"),
-            Map.entry("random.fizz", "block.fire.extinguish"),
-            Map.entry("random.bow", "entity.arrow.shoot"),
-            Map.entry("random.break", "entity.item.break"),
-            Map.entry("random.door_open", "block.wooden_door.open"),
-            Map.entry("random.door_close", "block.wooden_door.close"),
-            Map.entry("random.chestopen", "block.chest.open"),
-            Map.entry("random.chestclosed", "block.chest.close"),
-            Map.entry("random.anvil_use", "block.anvil.use"),
-            Map.entry("random.anvil_land", "block.anvil.land"),
-            Map.entry("random.anvil_break", "block.anvil.destroy"),
-            Map.entry("random.eat", "entity.generic.eat"),
-            Map.entry("random.burp", "entity.player.burp"),
-            Map.entry("random.drink", "entity.generic.drink"),
-            Map.entry("random.fuse", "entity.tnt.primed"),
-            Map.entry("random.splash", "entity.generic.splash"),
-            Map.entry("random.successful_hit", "entity.arrow.hit_player"),
-            Map.entry("random.bowhit", "entity.arrow.hit"),
-            Map.entry("random.hurt", "entity.player.hurt"),
-            Map.entry("random.wood_click", "block.wood_button.click_on"),
-            Map.entry("random.toast", "entity.player.levelup"),
-            Map.entry("fire.fire", "block.fire.ambient"),
-            Map.entry("fire.ignite", "item.flintandsteel.use"),
-            Map.entry("liquid.water", "block.water.ambient"),
-            Map.entry("liquid.lava", "block.lava.ambient"),
-            Map.entry("liquid.lavapop", "block.lava.pop"),
-            Map.entry("step.stone", "block.stone.step"),
-            Map.entry("step.grass", "block.grass.step"),
-            Map.entry("step.gravel", "block.gravel.step"),
-            Map.entry("step.sand", "block.sand.step"),
-            Map.entry("step.wood", "block.wood.step"),
-            Map.entry("step.cloth", "block.cloth.step"),
-            Map.entry("step.snow", "block.snow.step"),
-            Map.entry("dig.stone", "block.stone.break"),
-            Map.entry("dig.grass", "block.grass.break"),
-            Map.entry("dig.gravel", "block.gravel.break"),
-            Map.entry("dig.sand", "block.sand.break"),
-            Map.entry("dig.wood", "block.wood.break"),
-            Map.entry("dig.cloth", "block.cloth.break"),
-            Map.entry("dig.glass", "block.glass.break"),
-            Map.entry("dig.snow", "block.snow.break"),
-            Map.entry("note.harp", "block.note.harp"),
-            Map.entry("note.bd", "block.note.basedrum"),
-            Map.entry("note.snare", "block.note.snare"),
-            Map.entry("note.hat", "block.note.hat"),
-            Map.entry("note.bassattack", "block.note.bass"),
-            Map.entry("portal.portal", "block.portal.ambient"),
-            Map.entry("portal.travel", "block.portal.travel"),
-            Map.entry("portal.trigger", "block.portal.trigger"),
-            Map.entry("mob.zombie.say", "entity.zombie.ambient"),
-            Map.entry("mob.zombie.hurt", "entity.zombie.hurt"),
-            Map.entry("mob.zombie.death", "entity.zombie.death"),
-            Map.entry("mob.skeleton.say", "entity.skeleton.ambient"),
-            Map.entry("mob.skeleton.hurt", "entity.skeleton.hurt"),
-            Map.entry("mob.skeleton.death", "entity.skeleton.death"),
-            Map.entry("mob.creeper.say", "entity.creeper.hurt"),
-            Map.entry("mob.creeper.death", "entity.creeper.death"),
-            Map.entry("mob.spider.say", "entity.spider.ambient"),
-            Map.entry("mob.spider.death", "entity.spider.death"),
-            Map.entry("mob.endermen.portal", "entity.endermen.teleport"),
-            Map.entry("mob.ghast.fireball", "entity.ghast.shoot"),
-            Map.entry("mob.blaze.breathe", "entity.blaze.ambient"),
-            Map.entry("mob.cow.say", "entity.cow.ambient"),
-            Map.entry("mob.cow.hurt", "entity.cow.hurt"),
-            Map.entry("mob.pig.say", "entity.pig.ambient"),
-            Map.entry("mob.pig.death", "entity.pig.death"),
-            Map.entry("mob.sheep.say", "entity.sheep.ambient"),
-            Map.entry("mob.chicken.say", "entity.chicken.ambient"),
-            Map.entry("mob.chicken.plop", "entity.chicken.egg"),
-            Map.entry("mob.wolf.bark", "entity.wolf.ambient"),
-            Map.entry("mob.villager.yes", "entity.villager.yes"),
-            Map.entry("mob.villager.no", "entity.villager.no"),
-            Map.entry("mob.villager.haggle", "entity.villager.trading"),
-            Map.entry("mob.enderdragon.growl", "entity.enderdragon.growl"),
-            Map.entry("mob.wither.spawn", "entity.wither.spawn"),
-            Map.entry("mob.bat.takeoff", "entity.bat.takeoff"),
-            Map.entry("mob.irongolem.throw", "entity.irongolem.attack"),
-            Map.entry("mob.horse.death", "entity.horse.death"),
-            Map.entry("ambient.cave.cave", "ambient.cave"),
-            Map.entry("game.neutral.hurt", "entity.generic.hurt"),
-            Map.entry("game.hostile.hurt", "entity.generic.hurt"),
-            Map.entry("game.player.hurt", "entity.player.hurt"),
-            Map.entry("game.player.die", "entity.player.death"),
-            Map.entry("tile.piston.out", "block.piston.extend"),
-            Map.entry("tile.piston.in", "block.piston.contract"));
 
     private Redirects189() {}
 
@@ -192,8 +99,7 @@ public final class Redirects189 {
     /** The event of a 1.8 sound name ("random.click", "modid:name"). */
     public static SoundEvent sound(String name) {
         if (name == null) return null;
-        String mapped = SOUNDS.get(name);
-        ResourceLocation id = new ResourceLocation(mapped != null ? mapped : name);
+        ResourceLocation id = new ResourceLocation(SoundNames189.modern(name));
         SoundEvent known = SoundEvent.REGISTRY.getObject(id);
         return known != null ? known : new SoundEvent(id);
     }
@@ -228,7 +134,7 @@ public final class Redirects189 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void getSubItems(Object receiver, Item item, legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
         legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> out = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create();
-        ((Item) receiver).getSubItems(tab, out);
+        ((Item) receiver).mcc$subItemsAnyTab(tab, out);
         list.addAll(out);
     }
 
@@ -252,9 +158,12 @@ public final class Redirects189 {
 
     /** {@code BiomeGenBase.getBiomeGenArray()}: the biomes by numeric id (null where none). */
     public static legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[] getBiomeGenArray() {
-        legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[] all = new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[256];
-        for (int i = 0; i < all.length; i++) all[i] = legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getBiomeForId(i);
-        return all;
+        return legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$biomeArray();
+    }
+
+    /** {@code biome.biomeID = id}: claims the numeric id (see Biome.mcc$claimId). */
+    public static void setBiomeId(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome, int id) {
+        legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$claimId(biome, id);
     }
 
     /** {@code block.getRegistryName()} / {@code item.getRegistryName()} of 1.8 answered a String ("modid:name"). */
@@ -312,6 +221,65 @@ public final class Redirects189 {
         java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> out = new java.util.ArrayList<>();
         out.add(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(potion, duration, amp));
         return out;
+    }
+
+    /**
+     * {@code stack.getMetadata()} / {@code getItemDamage()} of 1.8: a vanilla potion carried its kind in the damage value (8193 regeneration,
+     * 8225 its tier II, 8257 its extended form); the modern potion keeps it in its contents, so the value is rebuilt from them.
+     */
+    public static int itemMeta(Object receiver) {
+        return itemMeta(receiver, "getMetadata");
+    }
+
+    /** {@code getItemDamage()} of any shim type (see {@link #itemMeta(Object)}). */
+    public static int itemDamage(Object receiver) {
+        return itemMeta(receiver, "getItemDamage");
+    }
+
+    /** The rewritten calls name the method on every shim type (a block's EnumType has getMetadata too): other receivers answer as they did. */
+    private static int itemMeta(Object receiver, String method) {
+        if (!(receiver instanceof ItemStack stack)) {
+            try {
+                return (Integer) receiver.getClass().getMethod(method).invoke(receiver);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        int damage = stack.getItemDamage();
+        if (damage != 0 || stack.isEmpty() || stack.getItem() == null
+                || stack.getItem().mcc$vanillaModern != net.minecraft.world.item.Items.POTION) return damage;
+        try {
+            var contents = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class.isInstance(stack)
+                    ? org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack).get(net.minecraft.core.component.DataComponents.POTION_CONTENTS) : null;
+            if (contents == null || contents.potion().isEmpty()) return 0;
+            var key = contents.potion().get().unwrapKey();
+            if (key.isEmpty()) return 0;
+            String name = key.get().location().getPath();
+            int flags = 0;
+            if (name.startsWith("long_")) { flags = 64; name = name.substring(5); }
+            else if (name.startsWith("strong_")) { flags = 32; name = name.substring(7); }
+            return switch (name) {
+                case "awkward" -> 16;
+                case "thick" -> 32;
+                case "mundane" -> 64;
+                case "regeneration" -> 8192 | 1 | flags;
+                case "swiftness" -> 8192 | 2 | flags;
+                case "fire_resistance" -> 8192 | 3 | flags;
+                case "poison" -> 8192 | 4 | flags;
+                case "healing" -> 8192 | 5 | flags;
+                case "night_vision" -> 8192 | 6 | flags;
+                case "weakness" -> 8192 | 8 | flags;
+                case "strength" -> 8192 | 9 | flags;
+                case "slowness" -> 8192 | 10 | flags;
+                case "leaping" -> 8192 | 11 | flags;
+                case "harming" -> 8192 | 12 | flags;
+                case "water_breathing" -> 8192 | 13 | flags;
+                case "invisibility" -> 8192 | 14 | flags;
+                default -> 0;
+            };
+        } catch (RuntimeException | LinkageError e) {
+            return 0;
+        }
     }
 
     /** {@code biome.biomeID} (a static read of the field in 1.8, here by the instance): the registry id. */

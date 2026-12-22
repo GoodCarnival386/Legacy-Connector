@@ -76,6 +76,7 @@ G	net/minecraft/world/biome/Biome	TAIGA	Lnet/minecraft/world/biome/Biome;	sfield
 G	net/minecraft/world/biome/Biome	TAIGA_HILLS	Lnet/minecraft/world/biome/Biome;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Biomes189	TAIGA_HILLS
 G	net/minecraft/world/biome/Biome	VOID	Lnet/minecraft/world/biome/Biome;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Biomes189	VOID
 G	net/minecraft/world/biome/Biome	biomeID	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	biomeId	(Lnet/minecraft/world/biome/Biome;)I
+S	net/minecraft/world/biome/Biome	biomeID	I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setBiomeId	(Lnet/minecraft/world/biome/Biome;I)V
 C	net/minecraft/item/ItemArmor	(Lnet/minecraft/item/ItemArmor$ArmorMaterial;II)V	(Lnet/minecraft/item/ItemArmor$ArmorMaterial;ILnet/minecraft/inventory/EntityEquipmentSlot;)V	args	0	1	2:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#armorSlot#(I)Lnet/minecraft/inventory/EntityEquipmentSlot;
 G	net/minecraft/potion/Potion	potionTypes	[Lnet/minecraft/potion/Potion;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/PotionTypes189	potionTypes
 M	net/minecraft/server/MinecraftServer	getConfigurationManager	()Lnet/minecraft/server/management/PlayerList;	getPlayerList
@@ -142,3 +143,6 @@ C	net/minecraft/potion/PotionEffect	(III)V	(Lnet/minecraft/potion/Potion;II)V	ar
 C	net/minecraft/potion/PotionEffect	(II)V	(Lnet/minecraft/potion/Potion;I)V	args	0:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#potionById#(I)Lnet/minecraft/potion/Potion;	1
 C	net/minecraft/potion/PotionEffect	(IIIZZ)V	(Lnet/minecraft/potion/Potion;IIZZ)V	args	0:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#potionById#(I)Lnet/minecraft/potion/Potion;	1	2	3	4
 M	net/minecraft/entity/EntityLivingBase	getHeldItem	()Lnet/minecraft/item/ItemStack;	getHeldItemMainhand
+# 1.8 had one hand: its two camera transform types are the main hand's
+G	net/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType	THIRD_PERSON	Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;	sfield	net/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType	THIRD_PERSON_RIGHT_HAND
+G	net/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType	FIRST_PERSON	Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;	sfield	net/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType	FIRST_PERSON_RIGHT_HAND

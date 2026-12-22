@@ -352,6 +352,37 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return overridesTotalArmor() ? ((EntityLivingBase) legacy).getTotalArmorValue() : super.getArmorValue();
     }
 
+    /** True while the legacy getHeldItem runs: its own super call (the shim's, which reads the modern main hand) gets the stored stack. */
+    private boolean heldLookup;
+
+    /**
+     * 1.7.10 mobs that compute their held item (Invasion's zombies return a sword picked by their tier from {@code getHeldItem}, with nothing
+     * in the equipment array) show and report what the legacy method answers: the modern renderer, the equipment tracker and
+     * {@code getMainHandItem} read the main hand here. The stored stack (and the saved NBT, which reads the array directly) is
+     * left alone; a class that does not override getHeldItem is untouched. Runs on both sides, and each side answers what its own copy of the
+     * mob holds: a mod that reloads its item from the watcher only once per client copy (Invasion: watcher 29 against its own mark) keeps the
+     * old one there until the mob is tracked again, as on 1.7.10, whose equipment packet filled the array that getHeldItem override does not read.
+     */
+    @Override
+    public net.minecraft.world.item.ItemStack getItemBySlot(net.minecraft.world.entity.EquipmentSlot slot) {
+        net.minecraft.world.item.ItemStack own = super.getItemBySlot(slot);
+        if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND || heldLookup || !(legacy instanceof EntityLivingBase l)
+                || !LegacyHosts.overrides(legacy.getClass(), "getHeldItem")) return own;
+        heldLookup = true;
+        try {
+            net.minecraft.world.item.ItemStack held = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(l.getHeldItem());
+            // the mod computed this item itself and its own damage already counts it: the modern equipment scan must not add the item's attribute modifiers (a sword's +damage) on top
+            if (held.isEmpty() || held.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers().isEmpty()) return held;
+            net.minecraft.world.item.ItemStack shown = held.copy();
+            shown.set(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+            return shown;
+        } catch (RuntimeException e) {
+            return own;
+        } finally {
+            heldLookup = false;
+        }
+    }
+
     @Override
     public int mcc$superArmorValue() {
         return super.getArmorValue();

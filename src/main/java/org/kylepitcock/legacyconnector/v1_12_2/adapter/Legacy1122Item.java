@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** The modern item for one metadata variant of a 1.12.2 item. */
-public class Legacy1122Item extends net.minecraft.world.item.Item implements CustomUseAction1122 {
+public class Legacy1122Item extends net.minecraft.world.item.Item implements CustomUseAction1122, org.kylepitcock.legacyconnector.util.HeldStackSwap.Hosted {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -309,6 +309,12 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
         return cb().swing && cb().entitySwing(stack, entity);
     }
 
+    /** Whether the hook is asked about every replaced stack (it may carry client state over), see HeldStackSwap. */
+    @Override
+    public boolean legacyconnector$ownReequipHook() {
+        return cb().reequip;
+    }
+
     /** Forge's Item.shouldCauseReequipAnimation: whether a changed stack in hand lowers and raises the held item. */
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
@@ -395,6 +401,44 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     public boolean isFoil(ItemStack stack) {
         boolean modern = super.isFoil(stack);
         return cb().effect ? cb().effect(stack, modern) : modern;
+    }
+
+    /** Reading a stack-dependent maximum converts the stack, which reads its damage: nested reads answer the component's value. */
+    private static final ThreadLocal<Boolean> READING_MAX = new ThreadLocal<>();
+
+    private boolean stackDurability() {
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(legacy);
+    }
+
+    /** A stack-dependent maximum ({@code Item.getMaxDamage(ItemStack)} of the legacy item): Tinkers' tools read theirs from their stats. */
+    @Override
+    public int getMaxDamage(ItemStack stack) {
+        if (!stackDurability() || READING_MAX.get() != null) return super.getMaxDamage(stack);
+        READING_MAX.set(Boolean.TRUE);
+        try {
+            return Math.max(0, legacy.getMaxDamage(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack)));
+        } catch (RuntimeException | LinkageError e) {
+            return super.getMaxDamage(stack);
+        } finally {
+            READING_MAX.remove();
+        }
+    }
+
+    /** With a stack-dependent maximum the damage is kept as the legacy item set it: 1.12 stored it as it was, the legacy item clamps it itself. */
+    @Override
+    public int getDamage(ItemStack stack) {
+        if (!stackDurability()) return super.getDamage(stack);
+        return Math.max(0, stack.getOrDefault(net.minecraft.core.component.DataComponents.DAMAGE, 0));
+    }
+
+    @Override
+    public void setDamage(ItemStack stack, int damage) {
+        if (!stackDurability()) {
+            super.setDamage(stack, damage);
+            return;
+        }
+        if (damage > 0) stack.set(net.minecraft.core.component.DataComponents.DAMAGE, damage);
+        else stack.remove(net.minecraft.core.component.DataComponents.DAMAGE);
     }
 
     @Override

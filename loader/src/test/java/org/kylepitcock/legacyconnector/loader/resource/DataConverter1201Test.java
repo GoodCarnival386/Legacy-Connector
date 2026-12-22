@@ -86,6 +86,10 @@ class DataConverter1201Test {
         assertEquals("data/m/structure/house.nbt", DataConverter1201.mapPath("data/m/structures/house.nbt"));
         assertEquals("data/m/tags/block/ores.json", DataConverter1201.mapPath("data/m/tags/blocks/ores.json"));
         assertEquals("data/m/tags/entity_type/x.json", DataConverter1201.mapPath("data/m/tags/entity_types/x.json"));
+        // Forge 36's own tag folders of three vanilla registries
+        assertEquals("data/m/tags/block_entity_type/x.json", DataConverter1201.mapPath("data/m/tags/tile_entity_types/x.json"));
+        assertEquals("data/m/tags/potion/x.json", DataConverter1201.mapPath("data/m/tags/potions/x.json"));
+        assertEquals("data/m/tags/enchantment/x.json", DataConverter1201.mapPath("data/m/tags/enchantments/x.json"));
         assertEquals("data/m/tags/worldgen/biome/x.json", DataConverter1201.mapPath("data/m/tags/worldgen/biome/x.json"));
         assertEquals("data/m/worldgen/biome/x.json", DataConverter1201.mapPath("data/m/worldgen/biome/x.json"));
         assertEquals("assets/m/models/block/x.json", DataConverter1201.mapPath("assets/m/models/block/x.json"));
@@ -1377,5 +1381,31 @@ class DataConverter1201Test {
 
         Map<String, byte[]> none = DataConverter1201.convertAll(Map.of("data/m/tags/items/other.json", "{\"values\":[]}".getBytes(StandardCharsets.UTF_8)), new DataConverter1201.Stats());
         assertFalse(none.containsKey("data/c/tags/item/music_discs.json"), "no old tag, no copy");
+    }
+
+    /**
+     * ATM9 census: Caupona's cooking recipes key their conditions by item tag ({"type": "forge:raw_beef"}, a tag the jar ships). Read as a Forge id it
+     * became "neoforge:raw_beef" and the recipe failed to parse ("null"). A type naming a forge: tag the jar ships is that tag in its converted name;
+     * a Forge id (here a condition) stays a NeoForge id.
+     */
+    @Test
+    void aTypeNamingATagTheJarShipsIsThatTag() {
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("data/forge/tags/items/raw_beef.json", "{\"values\":[\"minecraft:beef\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("data/caupona/recipes/cooking/goulash.json", ("{\"type\":\"caupona:cooking\",\"allow\":[{\"type\":\"forge:raw_beef\",\"cond\":\"mainly\"},"
+                + "{\"type\":\"caupona:vegetables\",\"cond\":\"contains\"}],\"conditions\":[{\"type\":\"forge:mod_loaded\",\"modid\":\"caupona\"}],"
+                + "\"output\":\"caupona:goulash\"}").getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = DataConverter1201.convertAll(in, new DataConverter1201.Stats());
+        JsonObject recipe = JsonParser.parseString(new String(out.get("data/caupona/recipe/cooking/goulash.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        String tag = "c:" + DataConverter1201.conventionTagPath("raw_beef");
+        assertEquals(tag, recipe.getAsJsonArray("allow").get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals("caupona:vegetables", recipe.getAsJsonArray("allow").get(1).getAsJsonObject().get("type").getAsString());
+        assertEquals("neoforge:mod_loaded", recipe.getAsJsonArray("neoforge:conditions").get(0).getAsJsonObject().get("type").getAsString());
+        // the converted tag file is where that name points
+        assertTrue(out.containsKey("data/c/tags/item/" + DataConverter1201.conventionTagPath("raw_beef") + ".json"), out.keySet().toString());
+        // outside convertAll (a single file) nothing is known about the jar: the old reading
+        String single = new String(DataConverter1201.convert("data/caupona/recipes/cooking/goulash.json", in.get("data/caupona/recipes/cooking/goulash.json"),
+                new DataConverter1201.Stats()).get(0).data(), StandardCharsets.UTF_8);
+        assertTrue(single.contains("neoforge:raw_beef"), single);
     }
 }
