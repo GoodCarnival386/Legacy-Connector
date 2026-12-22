@@ -8,7 +8,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -21,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
  * created by {@code ModDimension} factories, which 1.21.1's data-driven dimensions have no place for (see docs/wiki/Legacy-1.15.2.md, limits).
  */
 public abstract class LegacyDimension1152 {
-    protected static final float[] MOON_BRIGHTNESS_PER_PHASE = DimensionType.MOON_BRIGHTNESS_PER_PHASE;
+    /** Vanilla's table (the same in 1.15.2 and 1.21.1), written out so this class's initialiser does not load DimensionType. */
+    protected static final float[] MOON_BRIGHTNESS_PER_PHASE = {1.0F, 0.75F, 0.5F, 0.25F, 0.0F, 0.25F, 0.5F, 0.75F};
 
     protected final Level level;
     private final LegacyDimensionType1152 type;

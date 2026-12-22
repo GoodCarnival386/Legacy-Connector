@@ -26,9 +26,10 @@ public class LegacyDimensionType1152 {
     private static final Map<Integer, LegacyDimensionType1152> BY_ID = new ConcurrentHashMap<>();
     private static final AtomicInteger NEXT_ID = new AtomicInteger(2);
 
-    public static final LegacyDimensionType1152 OVERWORLD = register(Level.OVERWORLD, 0, "");
-    public static final LegacyDimensionType1152 NETHER = register(Level.NETHER, -1, "_nether");
-    public static final LegacyDimensionType1152 THE_END = register(Level.END, 1, "_end");
+    // vanilla's own keys by name (ResourceKey.create answers one object per name), so this class's initialiser does not load Level (HelperStaticInitTest)
+    public static final LegacyDimensionType1152 OVERWORLD = register(vanilla("overworld"), 0, "");
+    public static final LegacyDimensionType1152 NETHER = register(vanilla("the_nether"), -1, "_nether");
+    public static final LegacyDimensionType1152 THE_END = register(vanilla("the_end"), 1, "_end");
 
     private final ResourceKey<Level> key;
     private final int id;
@@ -38,6 +39,10 @@ public class LegacyDimensionType1152 {
         this.key = key;
         this.id = id;
         this.fileSuffix = fileSuffix;
+    }
+
+    private static ResourceKey<Level> vanilla(String name) {
+        return ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace(name));
     }
 
     private static LegacyDimensionType1152 register(ResourceKey<Level> key, int id, String suffix) {
