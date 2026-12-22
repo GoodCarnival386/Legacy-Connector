@@ -76,7 +76,8 @@ public final class BlockSelfTest {
     private static boolean unusedTileState1122(ServerLevel level, org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block block, int meta) {
         try {
             var legacy = block.legacy();
-            var state = legacy.getStateFromMeta(meta);
+            // the state the layer reads this metadata as (the host follows it), not the raw getStateFromMeta
+            var state = org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.stateOfMeta(legacy, meta);
             if (!legacy.hasTileEntity(state)) return false;
             return legacy.createTileEntity(org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level), state) == null;
         } catch (RuntimeException | LinkageError e) {
@@ -205,7 +206,7 @@ public final class BlockSelfTest {
                         // 1.12.2: World.setBlockState creates the tile entity at once, so a block that has one must host it right after the placement
                         boolean wants;
                         try {
-                            wants = m1122.legacy().hasTileEntity(m1122.legacy().getStateFromMeta(meta));
+                            wants = m1122.legacy().hasTileEntity(org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.stateOfMeta(m1122.legacy(), meta));
                             // (Forge's default hasTileEntity already answers true for an ITileEntityProvider; a mod that overrides it per state decides)
                         } catch (RuntimeException | LinkageError e) {
                             wants = false;
