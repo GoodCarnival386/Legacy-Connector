@@ -132,6 +132,12 @@ final class Mixin1201 {
         Map<String, Map<String, String>> refmaps = Map.of();
         /** the whole refmap values (mixin class to annotation string to SRG member text), for accessors/invokers whose name is implied by the handler's name */
         Map<String, Map<String, String>> refmapNames = Map.of();
+        /** The Forge member rename of a selector's or {@code @At} target's member (owner, name, descriptor text or empty), null for none; null when unknown. */
+        ForgeMembers forgeMembers;
+
+        interface ForgeMembers {
+            String rename(String owner, String name, String rest);
+        }
         /** the jar's mixin classes by name, set by the transformer (a mixin extending another mixin of the jar) */
         Map<String, ClassNode> jarMixins = Map.of();
 
@@ -4561,6 +4567,16 @@ final class Mixin1201 {
             if (mojang != null) name = mojang;
         }
         String desc = rest;
+        // a member a later Forge renamed, by the owner the string or the mixin names (forge-members.tsv)
+        if (ctx.st.forgeMembers != null) {
+            for (String o : owner != null ? List.of(owner) : ctx.targets) {
+                String r = ctx.st.forgeMembers.rename(o, name, desc);
+                if (r == null || r.equals(name)) continue;
+                name = r;
+                ctx.st.membersRenamed++;
+                break;
+            }
+        }
         // member renames: the owner is the 1.20.1 class (annotation owner, or a mixin target)
         List<String> owners = new ArrayList<>();
         if (owner != null) owners.add(owner);
