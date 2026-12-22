@@ -121,12 +121,17 @@ public final class Enchantments1710 {
             if (id == null) continue;
             try {
                 String itemsTag = id.getNamespace() + ":enchantable/" + id.getPath();
-                JsonObject tag = new JsonObject();
-                JsonArray values = new JsonArray();
-                for (String item : applicableItems(enchantment)) values.add(item);
-                tag.add("values", values);
-                put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/" + id.getPath() + ".json", tag);
-                put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", json(enchantment, "#" + itemsTag));
+                Set<String> table = items(enchantment::canApplyAtEnchantingTable);
+                Set<String> items = items(enchantment::canApply);
+                items.addAll(table); // 1.21.1 enchants no item outside supported_items, 1.7.10 asked the table's rule alone
+                put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/" + id.getPath() + ".json", itemTag(items));
+                JsonObject definition = json(enchantment, "#" + itemsTag);
+                if (!table.equals(items)) {
+                    String tableTag = id.getNamespace() + ":enchantable/table/" + id.getPath();
+                    put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/table/" + id.getPath() + ".json", itemTag(table));
+                    definition.addProperty("primary_items", "#" + tableTag);
+                }
+                put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", definition);
                 String key = id.toString();
                 if (safe(enchantment::isAllowedOnBooks, true)) {
                     tags.computeIfAbsent("in_enchanting_table", k -> new LinkedHashSet<>()).add(key);
@@ -185,8 +190,16 @@ public final class Enchantments1710 {
         }
     }
 
-    /** The modern ids of every item the enchantment applies to: the legacy canApply over the vanilla items and every legacy mod item. */
-    private static Set<String> applicableItems(Enchantment enchantment) {
+    private static JsonObject itemTag(Set<String> items) {
+        JsonObject tag = new JsonObject();
+        JsonArray values = new JsonArray();
+        for (String item : items) values.add(item);
+        tag.add("values", values);
+        return tag;
+    }
+
+    /** The modern ids of every item whose stack passes one of the enchantment's rules, over the vanilla items and every legacy mod item. */
+    private static Set<String> items(java.util.function.Predicate<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> rule) {
         Set<String> out = new TreeSet<>();
         for (net.minecraft.world.item.Item modern : BuiltInRegistries.ITEM) {
             var key = BuiltInRegistries.ITEM.getKey(modern);
@@ -196,7 +209,7 @@ public final class Enchantments1710 {
             boolean applies;
             try {
                 var legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(modern));
-                applies = legacy != null && enchantment.canApply(legacy);
+                applies = legacy != null && rule.test(legacy);
             } catch (RuntimeException | LinkageError e) {
                 applies = false;
             }

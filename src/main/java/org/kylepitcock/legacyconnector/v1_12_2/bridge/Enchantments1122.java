@@ -20,7 +20,8 @@ import org.slf4j.LoggerFactory;
 /**
  * 1.12.2 mod enchantments -> data-driven modern enchantments. 1.21 enchantments live in a data pack registry, so each mod enchantment is
  * written as an enchantment file of its modern id (its weight, levels, costs, slots and translation key from the legacy object), the items
- * it applies to as an item tag (the legacy {@code canApply} over every item), and it joins the enchanting-table, loot and treasure tags as
+ * it applies to as an item tag (the legacy {@code canApply} over every item; the enchanting table's items as {@code primary_items} when
+ * {@code canApplyAtEnchantingTable} answers differently), and it joins the enchanting-table, loot and treasure tags as
  * the legacy flags say. That gives the enchantment its enchanted books (creative tab, loot, villagers) and lets it be put on items; the
  * legacy code reads its level back through {@code EnchantmentHelper}.
  */
@@ -45,13 +46,17 @@ public final class Enchantments1122 {
             if (id == null) continue;
             try {
                 String itemsTag = id.getNamespace() + ":enchantable/" + id.getPath();
-                Set<String> items = applicableItems(enchantment);
-                JsonObject tag = new JsonObject();
-                JsonArray values = new JsonArray();
-                for (String item : items) values.add(item);
-                tag.add("values", values);
-                put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/" + id.getPath() + ".json", tag);
-                put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", json(enchantment, "#" + itemsTag));
+                Set<String> table = items(enchantment::canApplyAtEnchantingTable);
+                Set<String> items = items(enchantment::canApply);
+                items.addAll(table); // 1.21.1 enchants no item outside supported_items, 1.12 asked the table's rule alone
+                put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/" + id.getPath() + ".json", itemTag(items));
+                JsonObject definition = json(enchantment, "#" + itemsTag);
+                if (!table.equals(items)) {
+                    String tableTag = id.getNamespace() + ":enchantable/table/" + id.getPath();
+                    put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/table/" + id.getPath() + ".json", itemTag(table));
+                    definition.addProperty("primary_items", "#" + tableTag);
+                }
+                put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", definition);
                 String key = id.toString();
                 boolean treasure = safe(enchantment::isTreasureEnchantment, false);
                 if (treasure) tags.computeIfAbsent("treasure", k -> new LinkedHashSet<>()).add(key);
@@ -124,14 +129,22 @@ public final class Enchantments1122 {
         }
     }
 
-    /** The modern ids of every item the enchantment applies to (each subtype item of a legacy item with subtypes). */
-    private static Set<String> applicableItems(Enchantment enchantment) {
+    private static JsonObject itemTag(Set<String> items) {
+        JsonObject tag = new JsonObject();
+        JsonArray values = new JsonArray();
+        for (String item : items) values.add(item);
+        tag.add("values", values);
+        return tag;
+    }
+
+    /** The modern ids of every item whose stack passes one of the enchantment's rules (each subtype item of a legacy item with subtypes). */
+    private static Set<String> items(java.util.function.Predicate<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> rule) {
         Set<String> out = new java.util.TreeSet<>();
         for (Item item : Registries1122.ITEMS.getValues()) {
             if (item == null) continue;
             boolean applies;
             try {
-                applies = enchantment.canApply(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
+                applies = rule.test(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
             } catch (RuntimeException | LinkageError e) {
                 applies = false;
             }

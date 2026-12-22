@@ -663,8 +663,9 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return true;
     }
 
+    /** Forge: whether the enchanting table may put the enchantment on this item; by default when the enchantment's type takes the item. */
     public boolean canApplyAtEnchantingTable(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment) {
-        return true;
+        return enchantment.type != null && enchantment.type.canEnchantItem(stack.getItem());
     }
 
     /** Forge: the damage of a stack (its metadata unless the item stores it elsewhere). */
