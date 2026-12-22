@@ -1435,6 +1435,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += BlockEntity1165Pass.apply(node, hierarchy);
                 // 1.15.2: a living entity's registerAttributes() ran in LivingEntity's constructor (1.16: the type's attribute supplier)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152)) viaCalls += Attributes1152Pass.apply(node, hierarchy);
+                // 1.15.2: block methods 1.16 made block properties (redstone, suffocation, spawning, light, hardness)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152)) viaCalls += BlockOverrides1152Pass.apply(node, hierarchy);
                 // 1.16.5: renderer constructors take a provider context instead of the dispatcher
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RendererContext1165Pass.apply(node, hierarchy);
                 // 1.16.5: a mod's carver keeps its 1.16 hooks, on a stand-in super class; configured(config) takes 1.16's configuration
