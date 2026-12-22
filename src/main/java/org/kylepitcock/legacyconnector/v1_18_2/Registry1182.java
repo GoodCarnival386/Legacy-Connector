@@ -67,6 +67,13 @@ public final class Registry1182 {
         // a 1.16 mod's RegistryEvent.Register<ForgeWorldType> registers into it, and its types become world presets (WorldTypePresets1165)
         TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "world_type_1165")),
                 org.kylepitcock.legacyconnector.v1_16_5.migrate.ForgeWorldType1165.class);
+        // Forge 31's dimension maker registries (Registries1152, spelled out for the same reason)
+        TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "mod_dimension_1152")),
+                org.kylepitcock.legacyconnector.v1_15_2.world.LegacyModDimension1152.class);
+        TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "chunk_generator_type_1152")),
+                org.kylepitcock.legacyconnector.v1_15_2.world.LegacyGeneratorType1152.class);
+        TYPES.put(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "biome_source_type_1152")),
+                org.kylepitcock.legacyconnector.v1_15_2.world.LegacyBiomeSourceType1152.class);
         // Forge 36's surface builder registry: no registry in 1.21.1, only its legacy event (SurfaceBuilders1165)
         TYPES.put(org.kylepitcock.legacyconnector.v1_16_5.world.SurfaceBuilders1165.KEY, org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.class);
         // Forge 36/37's decorator registry (Features1171.DECORATOR_KEY, spelled out so this class does not initialize Features1171): mods filed their

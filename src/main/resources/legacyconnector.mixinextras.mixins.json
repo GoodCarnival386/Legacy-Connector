@@ -8,6 +8,7 @@
   "mixins": [
     "AttackArrowCheckHookMixin",
     "ArrowEmptyPickupSave1201Mixin",
+    "ChunkMapGeneratorLevelMixin",
     "CommandResultContext1201Mixin",
     "BlockPredicateLegacyBlocksMixin",
     "EntityPushthrough1165Mixin",

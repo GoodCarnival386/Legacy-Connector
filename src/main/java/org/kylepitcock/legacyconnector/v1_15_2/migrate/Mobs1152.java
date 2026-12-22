@@ -167,6 +167,7 @@ public final class Mobs1152 {
     /** 1.15's {@code generator.getMobsAt(category, pos)}: the generator knew its level then; here the level that runs this generator is looked up. */
     public static java.util.List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> getMobsAt(net.minecraft.world.level.chunk.ChunkGenerator generator,
             net.minecraft.world.entity.MobCategory category, net.minecraft.core.BlockPos pos) {
+        if (generator instanceof org.kylepitcock.legacyconnector.v1_15_2.world.LegacyChunkGenerator1152 own) return own.getMobsAt(category, pos);
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
             for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {

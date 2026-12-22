@@ -599,3 +599,9 @@ net/minecraft/world/level/block/WallBlock	SOUTH	Lnet/minecraft/world/level/block
 net/minecraft/world/level/block/WallBlock	WEST	Lnet/minecraft/world/level/block/state/properties/BooleanProperty;	net/minecraft/world/level/block/state/properties/BlockStateProperties.WEST	-	-
 net/minecraft/core/Registry	REGISTRY	Lnet/minecraft/core/WritableRegistry;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.rootRegistry
 net/neoforged/neoforge/common/Tags$Items	MUSIC_DISCS	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagWrapper1152.forgeItemField
+# --- batch 16: Forge 31's registries of dimension makers (Registries1152)
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	MOD_DIMENSIONS	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_15_2/world/Registries1152.modDimensions
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	CHUNK_GENERATOR_TYPES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_15_2/world/Registries1152.generatorTypes
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	BIOME_PROVIDER_TYPES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylepitcock/legacyconnector/v1_15_2/world/Registries1152.sourceTypes
+net/minecraft/core/Registry	CHUNK_GENERATOR_TYPE	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_15_2/world/Registries1152.generatorTypeRegistry
+net/minecraft/core/Registry	BIOME_SOURCE_TYPE	Lnet/minecraft/core/Registry;	-	none	org/kylepitcock/legacyconnector/v1_15_2/world/Registries1152.sourceTypeRegistry

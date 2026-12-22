@@ -62,6 +62,14 @@ cache key carries the source version.
   `Biome.Builder`) extends `LegacyBiome1152` (`SuperStandIn1165Pass`): its water colours, surface builder, depth, scale and category are kept, what it adds in and after its
   constructor (features, carvers, spawns, `BiomeDefaultFeatures.addXxx(biome)`: `BiomeDefaults1152`) joins the game's biome of its id when that loads, and `level.getBiome(pos)`
   answers the mod's object. Overridden sky, grass and foliage colours become constants. Not run in a game yet; the spawn biome list has no counterpart.
+- Trees: 1.15's tree configurations of plain heights, a mod's own tree feature (`LegacyTreeFeature1152`, its `doPlace` places the blocks) and saplings whose grower names one.
+  Not run in a game yet.
+- Mod dimensions (`ModDimensions1152`): what a mod registers with `DimensionManager.registerDimension` in `RegisterDimensionsEvent` becomes a dimension type and a dimension of
+  the layer's data pack. The type comes from the answers of the mod's `Dimension` made without a level (one that needs its level gets the overworld's rules); the generator is the
+  one `createRandomLevelGenerator()` makes. 1.15's generators and biome sources are in `v1_15_2/world`: `LegacyChunkGenerator1152` calls the mod's 1.15 steps from 1.21.1's,
+  the overworld, nether and end terrains are written after 1.15's formula without the ground shaped under villages. A step that throws is logged once and leaves the chunk.
+  The client's fog, sunrise and clouds ask the mod's `Dimension`. Not run on a server or seen in a client yet. A dimension registered after the world's data was read
+  exists from the next start on.
 - Block answers 1.16 made block properties (hardness, redstone conduction, suffocation, valid spawns, light) and a 1.15 block still overrides:
   `BlockOverrides1152Pass` hands them to the states after registration (`Blocks1152.overrides`). An answer that depends on the position is asked with the real level where
   1.21.1 passes one; hardness and light are taken once per state.
@@ -92,7 +100,7 @@ Offline link probe, `tools/compat/probe.py test-mods-1152 --mc 1.15.2` (200 Modr
 
 ## Limits
 
-Realms classes are not carried. Mod dimensions and mod world types need adapters not written yet.
+Realms classes are not carried. Mod world types need an adapter not written yet. A mod dimension's own sky and cloud renderers are not called.
 `BlockEvent.HarvestDropsEvent` exists but is never posted (its stand-in explains why). Codecs made from 1.15 deserializers read but cannot write. A 1.15 `PlantType`
 created by a mod has no stable ordinal in a switch. `Biome.getMobs` and `addFeature` only add. Attribute values a 1.15 mob sets outside `registerAttributes` are kept, but
 every 1.15 mod entity type gets all registered attributes (Mob's defaults otherwise).

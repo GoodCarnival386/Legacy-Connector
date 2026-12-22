@@ -12,3 +12,6 @@ net/minecraftforge/common/extensions/IForgeDimension$SleepResult	org/kylepitcock
 net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152	hand
 net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent$Pre	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152$Pre	hand
 net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent$Post	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152$Post	hand
+# --- batch 16: mods' dimensions (ModDimensions1152)
+net/minecraftforge/common/ModDimension	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyModDimension1152	hand
+net/minecraftforge/event/world/RegisterDimensionsEvent	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyRegisterDimensions1152	hand
