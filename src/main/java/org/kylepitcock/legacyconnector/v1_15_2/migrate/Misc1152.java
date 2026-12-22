@@ -235,6 +235,37 @@ public final class Misc1152 {
         projectile.setOwner(owner);
     }
 
+    private static final java.lang.reflect.Field OWNER_UUID = field("ownerUUID");
+    private static final java.lang.reflect.Field CACHED_OWNER = field("cachedOwner");
+
+    private static java.lang.reflect.Field field(String name) {
+        try {
+            var f = net.minecraft.world.entity.projectile.Projectile.class.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (NoSuchFieldException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /** 1.14's and 1.15's public field {@code AbstractArrow.ownerUUID} (MCP {@code shootingEntity}); private in the projectile since 1.16. */
+    public static java.util.UUID arrowOwnerUuid(net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+        try {
+            return (java.util.UUID) OWNER_UUID.get(arrow);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static void setArrowOwnerUuid(net.minecraft.world.entity.projectile.AbstractArrow arrow, java.util.UUID owner) {
+        try {
+            OWNER_UUID.set(arrow, owner);
+            CACHED_OWNER.set(arrow, null); // looked up again by the new id
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** 1.15's {@code configuredFeature.place(world, generator, random, pos)}: the 1.21.1 placement into the generation level, with the caller's random. */
     public static boolean placeConfigured(net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> feature, net.minecraft.world.level.LevelAccessor level,
                                           net.minecraft.world.level.chunk.ChunkGenerator generator, java.util.Random random, net.minecraft.core.BlockPos pos) {
