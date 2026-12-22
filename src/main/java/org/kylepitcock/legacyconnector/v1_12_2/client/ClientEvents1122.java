@@ -384,12 +384,7 @@ public final class ClientEvents1122 {
         // 1.12 drew this event relative to the view entity's interpolated feet (the camera transform held the eye height and the third-person
         // distance), and handlers subtract that position themselves (Techguns' particles take lastTickPos + (pos - lastTickPos) * partial):
         // relative to the eye, everything they drew was an eye height too high
-        var origin = cam;
-        var viewer = e.getCamera().getEntity();
-        if (viewer != null) {
-            origin = new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partial, viewer.xOld, viewer.getX()),
-                    net.minecraft.util.Mth.lerp(partial, viewer.yOld, viewer.getY()), net.minecraft.util.Mth.lerp(partial, viewer.zOld, viewer.getZ()));
-        }
+        var origin = renderOrigin(e.getCamera(), partial);
         setCamera(origin);
         var manager = legacyMc().getRenderManager();
         double[] saved = {Particle.interpPosX, Particle.interpPosY, Particle.interpPosZ};
@@ -471,7 +466,57 @@ public final class ClientEvents1122 {
                 net.minecraft.util.Mth.lerp(partial, entity.yo, entity.getY()) - cam.y, net.minecraft.util.Mth.lerp(partial, entity.zo, entity.getZ()) - cam.z};
     }
 
-    /** A pose at the camera (the modern pose is at the entity; legacy handlers translate by x/y/z themselves). */
+    /**
+     * Where 1.12 had its GL origin while it drew the world: the view entity's interpolated position (the camera transform held the eye height
+     * and the third-person distance). Handlers subtract that position themselves (Techguns' particles, LucraftCore's trail lines), so relative
+     * to the camera everything they drew was an eye height too high, and behind the camera in third person.
+     */
+    private static net.minecraft.world.phys.Vec3 renderOrigin(net.minecraft.client.Camera camera, float partial) {
+        var viewer = camera.getEntity();
+        if (viewer == null) return camera.getPosition();
+        return new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partial, viewer.xOld, viewer.getX()),
+                net.minecraft.util.Mth.lerp(partial, viewer.yOld, viewer.getY()), net.minecraft.util.Mth.lerp(partial, viewer.zOld, viewer.getZ()));
+    }
+
+    /**
+     * The frame of an entity render event: the legacy origin with the camera statics on it, the entity's position {@code at} relative to
+     * it and a pose there. Closing puts the statics back.
+     */
+    private record EntityFrame(double[] at, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.phys.Vec3 before, double[] viewer)
+            implements AutoCloseable {
+        static EntityFrame open(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.entity.Entity entity, float partial) {
+            var origin = renderOrigin(Minecraft.getInstance().gameRenderer.getMainCamera(), partial);
+            double[] at = {net.minecraft.util.Mth.lerp(partial, entity.xOld, entity.getX()) - origin.x,
+                    net.minecraft.util.Mth.lerp(partial, entity.yOld, entity.getY()) - origin.y,
+                    net.minecraft.util.Mth.lerp(partial, entity.zOld, entity.getZ()) - origin.z};
+            var before = new net.minecraft.world.phys.Vec3(
+                    legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.staticPlayerX,
+                    legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.staticPlayerY,
+                    legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.staticPlayerZ);
+            var manager = legacyMc().getRenderManager();
+            double[] viewer = manager == null ? null : new double[] {manager.viewerPosX, manager.viewerPosY, manager.viewerPosZ};
+            setCamera(origin);
+            if (manager != null) {
+                manager.viewerPosX = origin.x;
+                manager.viewerPosY = origin.y;
+                manager.viewerPosZ = origin.z;
+            }
+            return new EntityFrame(at, atCamera(pose, at), before, viewer);
+        }
+
+        @Override
+        public void close() {
+            setCamera(before);
+            var manager = legacyMc().getRenderManager();
+            if (manager != null && viewer != null) {
+                manager.viewerPosX = viewer[0];
+                manager.viewerPosY = viewer[1];
+                manager.viewerPosZ = viewer[2];
+            }
+        }
+    }
+
+    /** A pose at the legacy origin (the modern pose is at the entity; legacy handlers translate by x/y/z themselves). */
     private static com.mojang.blaze3d.vertex.PoseStack atCamera(com.mojang.blaze3d.vertex.PoseStack pose, double[] at) {
         var out = new com.mojang.blaze3d.vertex.PoseStack();
         out.last().pose().set(pose.last().pose());
@@ -483,33 +528,10 @@ public final class ClientEvents1122 {
     /** Tracks whether {@link #onLivingPre} pushed a legacy matrix transform onto {@code e.getPoseStack()} to pop in {@link #onLivingPost}. */
     private static final java.util.ArrayDeque<Boolean> LIVING_POSE_PUSHED = new java.util.ArrayDeque<>();
 
-    /** The shadow size each legacy renderer handed to RenderLivingEvent had before a handler wrote it. */
-    private static final java.util.Map<Object, Float> LEGACY_SHADOWS = new java.util.WeakHashMap<>();
-    /** The own shadow radius of each modern renderer whose radius a handler's shadow size has replaced. */
-    private static final java.util.Map<Object, Float> MODERN_SHADOWS = new java.util.WeakHashMap<>();
-
-    /**
-     * 1.12 handlers resize the shadow by writing {@code Render.shadowSize} of the event's renderer (LucraftCore's size changing). The game
-     * draws the shadow from the modern renderer's radius, right after this entity's model, so the radius is scaled by the same factor.
-     */
-    private static void forwardShadow(net.minecraft.client.renderer.entity.EntityRenderer<?> modern, float base, float now) {
-        if (base <= 0.0F || (now == base && !MODERN_SHADOWS.containsKey(modern))) return;
-        try {
-            var field = net.minecraft.client.renderer.entity.EntityRenderer.class.getDeclaredField("shadowRadius");
-            field.setAccessible(true);
-            Float own = MODERN_SHADOWS.get(modern);
-            if (own == null) MODERN_SHADOWS.put(modern, own = field.getFloat(modern));
-            field.setFloat(modern, own * Math.max(0.0F, now / base));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     private static void onLivingPre(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
         if (!wants(RenderLivingEvent.Pre.class) && !wants(RenderLivingEvent.Specials.Pre.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)) return;
         float partial = e.getPartialTick();
-        double[] at = relative(e.getEntity(), partial);
         var renderer = livingRenderer(e.getEntity(), living);
         // 1.12 posted this after RenderPlayer.setModelVisibilities had set the arm poses for the held items, and drew the model with what handlers
         // left there (Techguns raises both arms for its two-handed guns); the modern model draws the same poses
@@ -519,16 +541,18 @@ public final class ClientEvents1122 {
             biped.leftArmPose = legacyPose(humanoid.leftArmPose);
             biped.rightArmPose = legacyPose(humanoid.rightArmPose);
         }
-        var cam = atCamera(e.getPoseStack(), at);
+        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial);
+        double[] at = frame.at();
+        var cam = frame.pose();
         var before = new org.joml.Matrix4f(cam.last().pose());
         org.joml.Matrix4f left;
         org.joml.Matrix3f leftNormal;
-        if (renderer != null) LEGACY_SHADOWS.putIfAbsent(renderer, renderer.mcc$shadowSize());
+        if (renderer != null) org.kylepitcock.legacyconnector.core.client.LegacyShadows.remember(renderer, renderer.mcc$shadowSize());
         RenderContext.beginWorld(cam, e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
-        try {
+        try (frame) {
             boolean canceled = post(new RenderLivingEvent.Pre<>(living, renderer, partial, at[0], at[1], at[2]), "living render");
             // also for a canceled render: the shadow is drawn apart from the model, as 1.12 drew it
-            if (renderer != null) forwardShadow(e.getRenderer(), LEGACY_SHADOWS.get(renderer), renderer.mcc$shadowSize());
+            if (renderer != null) org.kylepitcock.legacyconnector.core.client.LegacyShadows.forward(e.getRenderer(), renderer, renderer.mcc$shadowSize());
             if (canceled) {
                 e.setCanceled(true);
                 return;
@@ -614,9 +638,10 @@ public final class ClientEvents1122 {
         if (!wants(RenderLivingEvent.Post.class) && !wants(RenderLivingEvent.Specials.Post.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)) return;
         float partial = e.getPartialTick();
-        double[] at = relative(e.getEntity(), partial);
-        RenderContext.beginWorld(atCamera(e.getPoseStack(), at), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
-        try {
+        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial);
+        double[] at = frame.at();
+        RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        try (frame) {
             var renderer = livingRenderer(e.getEntity(), living);
             if (wants(RenderLivingEvent.Specials.Post.class)) post(new RenderLivingEvent.Specials.Post<>(living, renderer, at[0], at[1], at[2]), "living specials");
             post(new RenderLivingEvent.Post<>(living, renderer, partial, at[0], at[1], at[2]), "living render");
@@ -642,11 +667,15 @@ public final class ClientEvents1122 {
         if (!wants(RenderPlayerEvent.Pre.class) && !wants(RenderPlayerEvent.Specials.Pre.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
         float partial = e.getPartialTick();
-        double[] at = relative(e.getEntity(), partial);
         var renderer = playerRenderer(e.getEntity());
-        RenderContext.beginWorld(atCamera(e.getPoseStack(), at), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
-        try {
-            if (post(new RenderPlayerEvent.Pre(player, renderer, partial, at[0], at[1], at[2]), "player render")) {
+        if (renderer != null) org.kylepitcock.legacyconnector.core.client.LegacyShadows.remember(renderer, renderer.mcc$shadowSize());
+        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial);
+        double[] at = frame.at();
+        RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        try (frame) {
+            boolean canceled = post(new RenderPlayerEvent.Pre(player, renderer, partial, at[0], at[1], at[2]), "player render");
+            if (renderer != null) org.kylepitcock.legacyconnector.core.client.LegacyShadows.forward(e.getRenderer(), renderer, renderer.mcc$shadowSize());
+            if (canceled) {
                 e.setCanceled(true);
                 return;
             }
@@ -660,10 +689,11 @@ public final class ClientEvents1122 {
         if (!wants(RenderPlayerEvent.Post.class) && !wants(RenderPlayerEvent.Specials.Post.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
         float partial = e.getPartialTick();
-        double[] at = relative(e.getEntity(), partial);
         var renderer = playerRenderer(e.getEntity());
-        RenderContext.beginWorld(atCamera(e.getPoseStack(), at), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
-        try {
+        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial);
+        double[] at = frame.at();
+        RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        try (frame) {
             if (wants(RenderPlayerEvent.Specials.Post.class)) post(new RenderPlayerEvent.Specials.Post(player, renderer, partial), "player specials");
             post(new RenderPlayerEvent.Post(player, renderer, partial, at[0], at[1], at[2]), "player render");
         } finally {

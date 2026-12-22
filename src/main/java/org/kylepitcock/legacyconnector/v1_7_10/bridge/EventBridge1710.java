@@ -1024,28 +1024,47 @@ public final class EventBridge1710 {
     }
 
     /**
+     * How far 1.7.10's drawing origin is from the camera for a world render ({@code at[3]} set): zero in first person; in third person the
+     * origin stays at the viewing player (see {@link org.kylepitcock.legacyconnector.v1_7_10.client.RenderEvents1710#legacyOrigin}), so a
+     * handler that offsets by the player's position drew behind the camera. The events' x, y, z are relative to that origin.
+     */
+    private static double[] originShift(double[] at, float partial) {
+        if (at.length <= 3 || at[3] == 0) return new double[3];
+        var camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+        var shift = org.kylepitcock.legacyconnector.v1_7_10.client.RenderEvents1710.legacyOrigin(camera, partial).subtract(camera.getPosition());
+        return new double[] {shift.x, shift.y, shift.z};
+    }
+
+    /**
      * Posts a legacy render event with the drawing context its listeners expect: 1.7.10 fired these inside the entity renderer, with
      * the GL matrix at the camera and the entity at x, y, z, and listeners draw there (Witchery cancels the player's render and
      * draws its werewolf, wolf or bat form instead, which drew nothing without a context). The modern pose is at the entity, so it
      * is moved back to the camera first.
      */
     private static boolean postInWorld(legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event event, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource buffers, int light, double[] at) {
+            net.minecraft.client.renderer.MultiBufferSource buffers, int light, double[] at, double[] shift) {
         pose.pushPose();
         if (at.length > 3 && at[3] != 0) {
             // back to the camera, unscaled and unrotated: 1.7.10 events were posted with the GL matrix at the camera
             pose.last().pose().identity();
             pose.last().normal().identity();
+            pose.translate(shift[0], shift[1], shift[2]);
         } else {
             pose.translate(-at[0], -at[1], -at[2]);
         }
         org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginWorld(pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        double renderPosX = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX;
         double renderPosY = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY;
-        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY = renderPosY - viewerShiftY; // one START shift: a handler sees the same (posY - renderPosY) as in 1.7.10, where camera, player and renderPosY moved together
+        double renderPosZ = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ;
+        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX = renderPosX + shift[0];
+        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ = renderPosZ + shift[2];
+        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY = renderPosY + shift[1] - viewerShiftY;
         try {
             return forge().post(event);
         } finally {
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX = renderPosX;
             legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY = renderPosY;
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ = renderPosZ;
             org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.end();
             pose.popPose();
         }
@@ -1307,13 +1326,18 @@ public final class EventBridge1710 {
             if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player)) return;
             float partial = e.getPartialTick();
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), partial);
-            double x = at[0], y = at[1], z = at[2];
+            double[] shift = originShift(at, partial);
+            double x = at[0] - shift[0], y = at[1] - shift[1], z = at[2] - shift[2];
             viewerShiftY = e.getEntity() == net.minecraft.client.Minecraft.getInstance().player ? frameShiftY : 0;
             boolean prevInRenderPlayer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent;
             legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent = true;
             try {
-                var pre = new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Pre(player, legacyRenderPlayer(), partial, x, y, z);
-                if (postInWorld(pre, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at)) {
+                var shown = legacyRenderPlayer();
+                org.kylepitcock.legacyconnector.core.client.LegacyShadows.remember(shown, shown.mcc$shadowSize());
+                var pre = new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Pre(player, shown, partial, x, y, z);
+                boolean canceled = postInWorld(pre, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift);
+                org.kylepitcock.legacyconnector.core.client.LegacyShadows.forward(e.getRenderer(), shown, shown.mcc$shadowSize());
+                if (canceled) {
                     e.setCanceled(true);
                     return;
                 }
@@ -1324,7 +1348,7 @@ public final class EventBridge1710 {
                     // a handler bound its own model parts: 1.7.10 drew the player through them; the modern post event will not come, so it is posted here
                     e.setCanceled(true);
                     postInWorld(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post(player, renderer, partial, x, y, z),
-                            e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at);
+                            e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift);
                     return;
                 }
                 // Specials.Pre/Post are posted from the specials layer (inside the model's matrix, as 1.7.10's renderSpecials did), see postPlayerSpecials
@@ -1345,13 +1369,14 @@ public final class EventBridge1710 {
             if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player)) return;
             float partial = e.getPartialTick();
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), partial);
-            double x = at[0], y = at[1], z = at[2];
+            double[] shift = originShift(at, partial);
+            double x = at[0] - shift[0], y = at[1] - shift[1], z = at[2] - shift[2];
             viewerShiftY = e.getEntity() == net.minecraft.client.Minecraft.getInstance().player ? frameShiftY : 0;
             boolean prevInRenderPlayer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent;
             legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent = true;
             try {
                 postInWorld(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post(player, legacyRenderPlayer(), partial, x, y, z),
-                        e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at);
+                        e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift);
             } finally {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent = prevInRenderPlayer;
                 viewerShiftY = 0;
@@ -1361,14 +1386,21 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Pre.class)) return;
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
-            var legacy = livingRenderEvent(e.getEntity(), true, at);
-            if (legacy != null && postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at)) e.setCanceled(true);
+            double[] shift = originShift(at, e.getPartialTick());
+            var legacy = livingRenderEvent(e.getEntity(), true, new double[] {at[0] - shift[0], at[1] - shift[1], at[2] - shift[2]});
+            if (legacy == null) return;
+            var shown = legacy.renderer;
+            if (shown != null) org.kylepitcock.legacyconnector.core.client.LegacyShadows.remember(shown, shown.mcc$shadowSize());
+            boolean canceled = postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift);
+            if (shown != null) org.kylepitcock.legacyconnector.core.client.LegacyShadows.forward(e.getRenderer(), shown, shown.mcc$shadowSize());
+            if (canceled) e.setCanceled(true);
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Post.class)) return;
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
-            var legacy = livingRenderEvent(e.getEntity(), false, at);
-            if (legacy != null) postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at);
+            double[] shift = originShift(at, e.getPartialTick());
+            var legacy = livingRenderEvent(e.getEntity(), false, new double[] {at[0] - shift[0], at[1] - shift[1], at[2] - shift[2]});
+            if (legacy != null) postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift);
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
             if (wants(fml(), TickEvent.ClientTickEvent.class)) fml().post(new TickEvent.ClientTickEvent(TickEvent.Phase.START));

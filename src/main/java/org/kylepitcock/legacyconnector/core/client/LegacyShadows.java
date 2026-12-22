@@ -1,0 +1,40 @@
+package org.kylepitcock.legacyconnector.core.client;
+
+import net.minecraft.client.renderer.entity.EntityRenderer;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Legacy render event handlers resize or hide an entity's shadow by writing {@code Render.shadowSize} of the event's renderer
+ * (LucraftCore's size changing from RenderLivingEvent.Pre, Morph from RenderPlayerEvent.Pre). The game draws the shadow from the
+ * modern renderer's radius, right after the entity's model, so that radius is scaled by the factor the handlers applied.
+ */
+public final class LegacyShadows {
+    /** The shadow size each legacy renderer had before any handler saw it. */
+    private static final Map<Object, Float> BASE = new WeakHashMap<>();
+    /** The own shadow radius of each modern renderer whose radius a handler's size has replaced. */
+    private static final Map<Object, Float> OWN = new WeakHashMap<>();
+
+    private LegacyShadows() {}
+
+    /** Call with the legacy renderer's size before an event carrying it is posted. */
+    public static void remember(Object legacyRenderer, float size) {
+        BASE.putIfAbsent(legacyRenderer, size);
+    }
+
+    /** Call with the size after the handlers ran. */
+    public static void forward(EntityRenderer<?> modern, Object legacyRenderer, float now) {
+        Float base = BASE.get(legacyRenderer);
+        if (base == null || base <= 0.0F || (now == base && !OWN.containsKey(modern))) return;
+        try {
+            var field = EntityRenderer.class.getDeclaredField("shadowRadius");
+            field.setAccessible(true);
+            Float own = OWN.get(modern);
+            if (own == null) OWN.put(modern, own = field.getFloat(modern));
+            field.setFloat(modern, own * Math.max(0.0F, now / base));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}
