@@ -127,6 +127,13 @@ public final class ForgeApiTail1201 {
         return stack.getFluid();
     }
 
+    /**
+     * Forge's protected {@code FluidStack.updateEmpty()}, which a subclass called after changing its fluid or amount to refresh Forge's cached (private)
+     * empty flag. NeoForge's stack works out {@code isEmpty()} from its fluid and amount on every call, so there is nothing to refresh.
+     */
+    public static void fluidUpdateEmpty(net.neoforged.neoforge.fluids.FluidStack stack) {
+    }
+
     // ---- interaction events
 
     private static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result fromTri(net.neoforged.neoforge.common.util.TriState s) {
@@ -553,10 +560,42 @@ public final class ForgeApiTail1201 {
 
     /** {@code Ingredient.Value.serialize()} (an item or tag entry as JSON; 1.21.1 describes them through the value codec). */
     public static com.google.gson.JsonObject ingredientValueSerialize(net.minecraft.world.item.crafting.Ingredient.Value value) {
+        // a mod's own value class implemented 1.20.1's abstract serialize(): it still has it, and only it knows its own fields (a counted tag value's
+        // count); the game's value codec knows the item and tag values only and failed on any other
+        java.lang.reflect.Method own = value == null ? null : OWN_VALUE_SERIALIZE.get(value.getClass());
+        if (own != null) {
+            try {
+                return (com.google.gson.JsonObject) own.invoke(value);
+            } catch (ReflectiveOperationException e) {
+                Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
+                if (cause instanceof RuntimeException re) throw re;
+                if (cause instanceof Error er) throw er;
+                throw new IllegalStateException(cause);
+            }
+        }
         com.google.gson.JsonElement json = net.minecraft.world.item.crafting.Ingredient.Value.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, value)
                 .getOrThrow(msg -> new IllegalStateException(msg));
         return json.getAsJsonObject();
     }
+
+    /** The {@code serialize()} a value class of a mod declares (1.20.1's abstract method of {@code Ingredient.Value}), or null for the game's own values. */
+    private static final ClassValue<java.lang.reflect.Method> OWN_VALUE_SERIALIZE = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Method computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                if (c.getName().startsWith("net.minecraft.") || c.getName().startsWith("net.neoforged.")) return null;
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("serialize");
+                    if (!com.google.gson.JsonObject.class.isAssignableFrom(m.getReturnType()) || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
+                    org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(m, true);
+                    return m;
+                } catch (NoSuchMethodException ignored) {
+                    // look in the superclass
+                }
+            }
+            return null;
+        }
+    };
 
     // ---- mod list
 
@@ -565,6 +604,7 @@ public final class ForgeApiTail1201 {
      * runs before any mod loads): the loading list answers, as Forge's mod list was complete from the start.
      */
     public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
+        modId = forgeModId(modId);
         if (list != null) {
             return list.isLoaded(modId) || (!fmlId(modId).equals(modId) && list.isLoaded(fmlId(modId))) || (reservedHostId(modId) != null && list.isLoaded(reservedHostId(modId)));
         }
@@ -596,8 +636,39 @@ public final class ForgeApiTail1201 {
         return VALID_MOD_ID.matcher(fixed).matches() ? fixed : modId;
     }
 
+    /**
+     * The id a legacy lookup of Forge's own mod uses here: Forge 1.20.1's mod list answers {@code "forge"} (its mod file, container, isLoaded), NeoForge
+     * has the same mod as {@code "neoforge"}. A mod reading Forge's file in a static initializer (Ender IO's conduit bundle reads its mod info to tell
+     * Forge from NeoForge 1.20.1) otherwise got null and failed, and with it every conduit placed. What the mod then reads of that mod answers as Forge
+     * 1.20.1's: {@link #modInfoDisplayName}, {@link #modInfoVersion}, the file's {@code versionString()} ({@link #modFileVersionString}).
+     */
+    static String forgeModId(String modId) {
+        return "forge".equals(modId) ? "neoforge" : modId;
+    }
+
+    /**
+     * {@code IModInfo.getDisplayName()} in legacy code: NeoForge's own mod answers as Forge 1.20.1's ({@code "Forge"}). Legacy lookups of {@code "forge"}
+     * find NeoForge's mod ({@link #forgeModId}); mods tell Forge from NeoForge 1.20.1 by this name (Tinkers' {@code Util.isNeo()}), and on Forge 1.20.1
+     * it never said NeoForge.
+     */
+    public static String modInfoDisplayName(net.neoforged.neoforgespi.language.IModInfo info) {
+        return "neoforge".equals(info.getModId()) ? "Forge" : info.getDisplayName();
+    }
+
+    private static volatile org.apache.maven.artifact.versioning.ArtifactVersion forgeVersion;
+
+    /** {@code IModInfo.getVersion()} in legacy code: NeoForge's own mod answers with the Forge 1.20.1 build (mods gate on "47.x or higher"), any other its own. */
+    public static org.apache.maven.artifact.versioning.ArtifactVersion modInfoVersion(net.neoforged.neoforgespi.language.IModInfo info) {
+        if (!"neoforge".equals(info.getModId())) return info.getVersion();
+        var v = forgeVersion;
+        if (v == null) forgeVersion = v = new org.apache.maven.artifact.versioning.DefaultArtifactVersion(
+                legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION);
+        return v;
+    }
+
     /** {@code ModList.getModContainerById(id)}, also for an id Forge 1.16 allowed and NeoForge loads under its valid form ({@link #fmlId}). */
     public static java.util.Optional<? extends net.neoforged.fml.ModContainer> modContainerById(net.neoforged.fml.ModList list, String modId) {
+        modId = forgeModId(modId);
         var c = list.getModContainerById(modId);
         if (c.isEmpty() && !fmlId(modId).equals(modId)) c = list.getModContainerById(fmlId(modId));
         String hosted = c.isEmpty() ? reservedHostId(modId) : null;
@@ -609,7 +680,7 @@ public final class ForgeApiTail1201 {
      * apply). NeoForge's file is the same thing under the id {@code neoforge}; its version is answered as the Forge 1.20.1 build ({@link #modFileVersionString}).
      */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo loadingFileById(net.neoforged.fml.loading.LoadingModList list, String modId) {
-        if ("forge".equals(modId)) return list.getModFileById("neoforge");
+        modId = forgeModId(modId);
         var f = list.getModFileById(modId);
         return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));
     }
@@ -658,6 +729,7 @@ public final class ForgeApiTail1201 {
 
     /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */
     public static net.neoforged.neoforgespi.language.IModFileInfo modListFileById(net.neoforged.fml.ModList list, String modId) {
+        modId = forgeModId(modId);
         if (list != null) {
             var f = list.getModFileById(modId);
             return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));
@@ -667,7 +739,6 @@ public final class ForgeApiTail1201 {
         var f = loading.getModFileById(modId);
         return f != null || fmlId(modId).equals(modId) ? f : loading.getModFileById(fmlId(modId));
     }
-
 
     /** {@code ModList.getModContainerByObject(mod)} (removed in NeoForge): the container whose jar holds the class of the mod instance. */
     public static java.util.Optional<? extends net.neoforged.fml.ModContainer> modContainerByObject(net.neoforged.fml.ModList list, Object mod) {
@@ -681,70 +752,6 @@ public final class ForgeApiTail1201 {
             }
         }
         return java.util.Optional.empty();
-    }
-
-    // ---- the mods folder
-
-    /**
-     * Forge 1.20.1 loaded every mod from {@code mods/}; Legacy Connector takes 1.20.1 jars from {@code mods/1.20.1/}. A mod that finds its own jar (or
-     * its add-ons' jars) by listing the mods folder ({@code new File("./mods").listFiles()}, {@code Files.list}) sees the jars of that subfolder too,
-     * after the folder's own entries, as it did on Forge. Any other folder lists as before.
-     */
-    public static java.io.File[] fileListFiles(java.io.File dir) {
-        return withLegacyJars(dir, dir.listFiles(), f -> true, modsDir());
-    }
-
-    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FileFilter filter) {
-        return withLegacyJars(dir, dir.listFiles(filter), f -> filter == null || filter.accept(f), modsDir());
-    }
-
-    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FilenameFilter filter) {
-        return withLegacyJars(dir, dir.listFiles(filter), f -> filter == null || filter.accept(f.getParentFile(), f.getName()), modsDir());
-    }
-
-    public static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir) throws java.io.IOException {
-        return filesList(dir, modsDir());
-    }
-
-    static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir, java.nio.file.Path mods) throws java.io.IOException {
-        java.util.stream.Stream<java.nio.file.Path> own = java.nio.file.Files.list(dir);
-        // a folder inside a jar (a mod listing its own bundled packs) is never the mods folder, and has no File to compare
-        if (mods == null || dir.getFileSystem() != java.nio.file.FileSystems.getDefault() || !sameDir(dir.toFile(), mods)) return own;
-        java.nio.file.Path legacy = mods.resolve(LEGACY_FOLDER);
-        if (!java.nio.file.Files.isDirectory(legacy)) return own;
-        // the subfolder's paths under the caller's own spelling of the mods folder (a relative "./mods" stays relative)
-        java.util.List<java.nio.file.Path> extra = new java.util.ArrayList<>();
-        try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.list(legacy)) {
-            s.filter(java.nio.file.Files::isRegularFile).forEach(f -> extra.add(dir.resolve(LEGACY_FOLDER).resolve(f.getFileName().toString())));
-        }
-        return java.util.stream.Stream.concat(own, extra.stream()).onClose(own::close);
-    }
-
-    static final String LEGACY_FOLDER = "1.20.1";
-
-    static java.io.File[] withLegacyJars(java.io.File dir, java.io.File[] listed, java.util.function.Predicate<java.io.File> accept, java.nio.file.Path mods) {
-        if (listed == null || mods == null || !sameDir(dir, mods)) return listed;
-        java.io.File[] legacy = new java.io.File(dir, LEGACY_FOLDER).listFiles(java.io.File::isFile);
-        if (legacy == null || legacy.length == 0) return listed;
-        java.util.List<java.io.File> all = new java.util.ArrayList<>(java.util.Arrays.asList(listed));
-        for (java.io.File f : legacy) if (accept.test(f)) all.add(f);
-        return all.toArray(new java.io.File[0]);
-    }
-
-    private static boolean sameDir(java.io.File dir, java.nio.file.Path mods) {
-        try {
-            return dir.toPath().toAbsolutePath().normalize().equals(mods);
-        } catch (RuntimeException e) {
-            return false;
-        }
-    }
-
-    private static java.nio.file.Path modsDir() {
-        try {
-            return net.neoforged.fml.loading.FMLPaths.MODSDIR.get().toAbsolutePath().normalize();
-        } catch (RuntimeException | LinkageError e) {
-            return null;   // FML paths not set up (a test, a tool run outside the game): nothing to add
-        }
     }
 
     /**
@@ -805,5 +812,33 @@ public final class ForgeApiTail1201 {
      */
     public static boolean onLivingTick(net.minecraft.world.entity.LivingEntity entity) {
         return false;
+    }
+
+    // Kept for translations made before these helpers moved to Early1201 (the shim-member snapshot): each forwards there.
+    // New translations call Early1201 directly, so loading this class is no longer needed to list the mods folder.
+    static final String LEGACY_FOLDER = Early1201.LEGACY_FOLDER;
+
+    public static java.io.File[] fileListFiles(java.io.File dir) {
+        return Early1201.fileListFiles(dir);
+    }
+
+    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FileFilter filter) {
+        return Early1201.fileListFiles(dir, filter);
+    }
+
+    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FilenameFilter filter) {
+        return Early1201.fileListFiles(dir, filter);
+    }
+
+    public static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir) throws java.io.IOException {
+        return Early1201.filesList(dir);
+    }
+
+    static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir, java.nio.file.Path mods) throws java.io.IOException {
+        return Early1201.filesList(dir, mods);
+    }
+
+    static java.io.File[] withLegacyJars(java.io.File dir, java.io.File[] listed, java.util.function.Predicate<java.io.File> accept, java.nio.file.Path mods) {
+        return Early1201.withLegacyJars(dir, listed, accept, mods);
     }
 }

@@ -90,10 +90,13 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         builder.add(META);
     }
 
-    /** Render type -1 is drawn by the tile entity renderer (signs), not as a block model. */
+    /**
+     * Render type -1 is drawn by the tile entity renderer (signs), not as a block model. Beta's renderer drew types 0 to 17 and asked ModLoader for the
+     * others, so any other number without a mod's renderer (-2, an unregistered id) draws nothing either.
+     */
     @Override public net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state){
         int type=legacy.getRenderType();
-        return type==-1?net.minecraft.world.level.block.RenderShape.INVISIBLE:super.getRenderShape(state);
+        return type<0||type>17&&!BlockRenderB173.hasRenderer(type)?net.minecraft.world.level.block.RenderShape.INVISIBLE:super.getRenderShape(state);
     }
 
     @Override

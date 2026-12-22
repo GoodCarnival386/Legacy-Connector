@@ -27,15 +27,45 @@ public final class PacketCompat1201 {
         return packet.effect().value();
     }
 
-    /** {@code MerchantOffers.writeToStream(buf)}. */
+    /** {@code MerchantOffers.writeToStream(buf)}: through the put-back method (legacy injections into it append), as the merchant offers packet writes it. */
     public static void writeOffers(MerchantOffers offers, FriendlyByteBuf buf) {
+        if ((Object) offers instanceof LegacyNbtHooks1201.Streamed s) s.writeToStream(buf);
+        else encodeOffers(offers, buf);
+    }
+
+    /** {@code MerchantOffers.createFromStream(buf)}: through the put-back static method (legacy injections into it read what theirs appended). */
+    public static MerchantOffers readOffers(FriendlyByteBuf buf) {
+        java.lang.invoke.MethodHandle read = CREATE_FROM_STREAM.get();
+        if (read == null) return decodeOffers(buf);
+        try {
+            return (MerchantOffers) read.invokeExact(buf);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** The list as 1.21.1 writes it: the put-back {@code writeToStream} itself. */
+    public static void encodeOffers(MerchantOffers offers, FriendlyByteBuf buf) {
         MerchantOffers.STREAM_CODEC.encode(registryView(buf), offers);
     }
 
-    /** {@code MerchantOffers.createFromStream(buf)}. */
-    public static MerchantOffers readOffers(FriendlyByteBuf buf) {
+    /** The list as 1.21.1 reads it: the put-back {@code createFromStream} itself. */
+    public static MerchantOffers decodeOffers(FriendlyByteBuf buf) {
         return MerchantOffers.STREAM_CODEC.decode(registryView(buf));
     }
+
+    /** The put-back {@code MerchantOffers.createFromStream} (private static: Mixin adds no other static), null without the layer's mixin. */
+    private static final java.util.function.Supplier<java.lang.invoke.MethodHandle> CREATE_FROM_STREAM = com.google.common.base.Suppliers.memoize(() -> {
+        try {
+            java.lang.reflect.Method m = MerchantOffers.class.getDeclaredMethod("createFromStream", FriendlyByteBuf.class);
+            m.setAccessible(true);
+            return java.lang.invoke.MethodHandles.lookup().unreflect(m);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    })::get;
 
     /** {@code ParticleArgument.readParticle(reader, particleTypeLookup)}: 1.21.1 takes the whole registry provider. */
     public static ParticleOptions readParticle(StringReader reader, HolderLookup<?> particleTypes) throws CommandSyntaxException {

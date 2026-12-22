@@ -6,6 +6,8 @@ import tempfile
 import unittest
 import unittest.mock
 import shutil
+import subprocess
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import client
@@ -68,6 +70,32 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((e.pattern, e.js, e.no), ("^a", "b :: c", 8))
         self.assertEqual(sc.steps[4].text, "one")
 
+    def test_expect_within(self):
+        sc = client.parse_scenario("x", "expect within 90 ^done :: a()\nexpect ^b :: c()")
+        self.assertEqual([(s.within, s.pattern, s.js) for s in sc.steps], [(90, "^done", "a()"), (None, "^b", "c()")])
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("x", "expect within 90 ^done")
+
+    def test_expect_within_asks_until_the_answer_matches(self):
+        answers = iter(["not yet", "not yet", "done 3"])
+        sent = []
+
+        class Cl:
+            def send(self, line, timeout):
+                sent.append(line)
+                return next(answers)
+        saved = client.time.sleep
+        client.time.sleep = lambda s: None
+        try:
+            st = client.parse_scenario("x", "expect within 30 ^done :: f()").steps[0]
+            self.assertIsNone(client.run_step(Cl(), st))
+            self.assertEqual(sent, ["js f()"] * 3)
+            st = client.parse_scenario("x", "expect within 0 ^done :: f()").steps[0]   # the limit passed: one ask, then the failure
+            answers = iter(["not yet"])
+            self.assertIn("expected /^done/", client.run_step(Cl(), st))
+        finally:
+            client.time.sleep = saved
+
     def test_scripts(self):
         sc = client.parse_scenario("x", "mods: . kubejs-neoforge\nscript: 1.12.2 a.zs\nwait 1")
         self.assertEqual(sc.mods, [(".", "kubejs-neoforge")])
@@ -114,6 +142,100 @@ class ParseTest(unittest.TestCase):
         for f in os.listdir(d):
             with open(os.path.join(d, f), encoding="utf-8") as fh:
                 client.parse_scenario(f, fh.read())
+
+
+class ActingExpectTest(unittest.TestCase):
+    """An expect within runs its JavaScript once a second: JavaScript that acts must keep a wait and a plain expect."""
+
+    def parse(self, js):
+        return client.parse_scenario("x", "expect within 20 ^ok :: " + js)
+
+    def test_acting_calls_are_refused(self):
+        for js in ["e.legacy().switchOrientation()", "l.setBlock(p, s, 3)", "l.addFreshEntity(z)", "p.teleportTo(0,0,0)",
+                   "mc.options.setCameraType(x)", "z.discard()", "mc.execute(function(){})", "w.useOn(ctx)", "t.removePlayerTeam(t)"]:
+            with self.assertRaises(client.ScenarioError, msg=js) as cm:
+                self.parse(js)
+            self.assertIn("acts", str(cm.exception))
+
+    def test_reads_pass(self):
+        for js in ["server.executeBlocking(function(){r=l.getBlockState(p)})", "f.setAccessible(true); f.get(o)", "server.submit(s).get()",
+                   "p.onGround()", "o.push(x); m.put('a', 1)"]:
+            self.assertEqual(self.parse(js).steps[0].within, 20, js)
+
+    def test_plain_expect_may_act(self):
+        # a plain expect keeps its short retry after a wait: the rule is about expect within only
+        self.assertEqual(client.parse_scenario("x", "wait 100\nexpect ^ok :: e.switchOrientation()").steps[1].kind, "expect")
+
+    def test_check_command(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(client.check_main(["bc147-mining-below-zero"]), 0)
+        self.assertIn("1 scenario(s) checked, 0 bad", out.getvalue())
+
+
+class GroupTest(unittest.TestCase):
+    """plan_units: scenarios with the same mods and world share one client; solo_reason keeps the others apart."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.tmp, "scenarios"))
+        self.saved_here, self.env = client.HERE, dict(os.environ)
+        client.HERE = self.tmp
+        for k in ("VERIFY_KEEP_SAVES", "VERIFY_EXTRA", "VERIFY_GROUP_MAX"):
+            os.environ.pop(k, None)
+
+    def tearDown(self):
+        client.HERE = self.saved_here
+        os.environ.clear()
+        os.environ.update(self.env)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def write(self, name, text):
+        with open(os.path.join(self.tmp, "scenarios", name + ".txt"), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_same_mods_and_world_share_a_client(self):
+        self.write("a", "mods: 1.7.10 X\nwait 1")
+        self.write("b", "mods: 1.7.10 Y\nwait 1")
+        self.write("c", "mods: 1.7.10 X\nexpect ^x :: 1")
+        self.write("d", "mods: 1.7.10 X\nworld: minecraft:normal\nwait 1")
+        self.write("e", "wait 1")   # no mods: alone
+        self.assertEqual(client.plan_units(["a", "b", "c", "d", "e", "zz"]), [["a", "c"], ["b"], ["d"], ["e"], ["zz"]])
+        self.assertEqual(client.plan_units(["a", "c"], group=False), [["a"], ["c"]])
+        os.environ["VERIFY_KEEP_SAVES"] = "1"
+        self.assertEqual(client.plan_units(["a", "c"]), [["a"], ["c"]])
+
+    def test_group_size_cap(self):
+        for n in "abc":
+            self.write(n, "mods: 1.7.10 X\nwait 1")
+        os.environ["VERIFY_GROUP_MAX"] = "2"
+        self.assertEqual(client.plan_units(["a", "b", "c"]), [["a", "b"], ["c"]])
+
+    def test_solo_reasons(self):
+        def reason(text):
+            return client.solo_reason(client.parse_scenario("x", "mods: 1.7.10 X\n" + text))
+        self.assertIsNone(reason("cmd /gamerule doMobSpawning true\nexpect ^1 :: server.overworld().getGameTime()"))
+        self.assertEqual(reason("server:\nwait 1"), "server")
+        self.assertEqual(reason("script: 1.7.10 a.zs\nwait 1"), "scripts or data")
+        self.assertEqual(reason("js mc.options.narrator().set(x)"), "mc.options")
+        self.assertEqual(reason("title"), "title")
+        self.assertEqual(reason("expect ^a :: java.lang.System.setProperty('a','b')"), "System.setProperty")
+        self.assertEqual(reason("expect ^a :: read('config/x.toml')"), "config/")
+
+    def test_new_world_clock_stops_before_it_is_set(self):
+        # a clock set to noon and stopped a few ticks later stands at 6051, not 6000 (BuildCraft 1.4.7's redstone engine then never runs)
+        setup = list(client.WORLD_SETUP)
+        self.assertLess(setup.index("cmd /gamerule doDaylightCycle false"), setup.index("cmd /time set noon"))
+
+    def test_log_leaves_out_the_earlier_scenarios_of_a_group(self):
+        d = os.path.join(self.tmp, "game")
+        os.makedirs(os.path.join(d, "logs"))
+        with open(os.path.join(d, "logs", "latest.log"), "w", encoding="utf-8") as f:
+            f.write("launch|first scenario|second scenario")
+        cl = client.Client(d)
+        self.assertEqual(cl.log(), "launch|first scenario|second scenario")
+        cl.log_skip = (len("launch|"), len("launch|first scenario|"))
+        self.assertEqual(cl.log(), "launch|second scenario")
 
 
 class ServerTest(unittest.TestCase):
@@ -205,6 +327,22 @@ class MatchTest(unittest.TestCase):
 
 
 class JarTest(unittest.TestCase):
+    def test_search_extra_splits_on_semicolon_everywhere(self):
+        # a remote run maps each folder of a ';' list to the container (/home/x/cdrive/...): spaces stay inside one folder
+        self.assertEqual(client.split_search_extra("/home/u/cdrive/C/GIT WORK/a;/home/u/lc/b"), ["/home/u/cdrive/C/GIT WORK/a", "/home/u/lc/b"])
+        self.assertEqual(client.split_search_extra("a b"), ["a", "b"])   # the old whitespace form, when no folder of that name exists
+
+    def test_find_jar_skips_translation_outputs(self):
+        # a pack's game folder searched as a root holds the layer's translated copies under .legacyconnector/cache: only mods/ is an input
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, ".legacyconnector", "cache"))
+            os.makedirs(os.path.join(d, "mods", "1.20.1"))
+            open(os.path.join(d, ".legacyconnector", "cache", "alltheores-1.20.1-2.2.4-0a1b2c3d.jar"), "w").close()
+            real = os.path.join(d, "mods", "1.20.1", "alltheores-1.20.1-2.2.4.jar")
+            open(real, "w").close()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(client.find_jar("alltheores-1.20.1", [d], "1.20.1"), real)
+
     def test_find_jar(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "sub"))
@@ -626,6 +764,113 @@ class KillTest(unittest.TestCase):
     def test_gradle_started_client_still_found(self):
         procs = [(21, "java -Dx=/r/build @/r/build/moddev/screenshotTestRunProgramArgs.txt"), (22, "java -jar other.jar")]
         self.assertEqual(self.run_kill(procs, "/g/a"), [21])
+
+
+def _java_exe():
+    """A java of 11 or newer (the dummy processes run a single source file): JAVA_HOME's first, then the one on PATH; None if neither is."""
+    import re as _re
+    for j in (os.path.join(os.environ.get("JAVA_HOME", ""), "bin", "java.exe") if os.environ.get("JAVA_HOME") else None, shutil.which("java")):
+        if not j or not os.path.isfile(j):
+            continue
+        try:
+            out = subprocess.run([j, "-version"], capture_output=True, text=True, timeout=60).stderr
+        except (OSError, subprocess.SubprocessError):
+            continue
+        m = _re.search(r'version "(\d+)(?:\.(\d+))?', out)
+        if m and (int(m.group(1)) >= 11 or False):
+            return j
+    return None
+
+
+_JAVA = _java_exe() if os.name == "nt" else None
+
+
+@unittest.skipUnless(os.name == "nt" and _JAVA and shutil.which("powershell"), "the Windows kill path: needs Windows, java 11+ and powershell")
+class WindowsKillTest(unittest.TestCase):
+    """kill_client on Windows (kill-client.ps1) against real, idle java.exe processes whose command lines carry what a client's carries: the
+    checkout and the game directory (direct start: <game>\\.lc-launch\\...), or the checkout's shared Gradle arguments file. No game starts:
+    each process runs a one-line sleeping Java program. Everything lives in a fresh temporary folder, so only the test's own processes match.
+    Covers a group's client (the group runs in its first scenario's game directory) and the look-alike directory of another scenario."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="lc-killtest-")
+        self.root = os.path.join(self.tmp, "Check[out] 1")   # brackets and a space: matched as plain text, not as a wildcard class
+        self.games = os.path.join(self.root, "run-verify-client")
+        os.makedirs(self.games)
+        self.src = os.path.join(self.tmp, "Idle.java")
+        with open(self.src, "w") as f:
+            f.write("public class Idle { public static void main(String[] a) throws Exception { Thread.sleep(120000); } }\n")
+        self.procs = []
+        self.saved_root = client.ROOT
+        client.ROOT = self.root
+
+    def tearDown(self):
+        client.ROOT = self.saved_root
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+            p.wait(30)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def start(self, *marks):
+        p = subprocess.Popen([_JAVA] + ["-Dlc.mark%d=%s" % (i, m) for i, m in enumerate(marks)] + [self.src],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.procs.append(p)
+        return p
+
+    def wait_until_listed(self, procs):
+        # the command line is readable as soon as the process exists; give the launcher a moment so none exits before the check
+        time.sleep(3)
+        for p in procs:
+            self.assertIsNone(p.poll(), "a dummy java process ended by itself")
+
+    def test_kills_only_the_group_client(self):
+        group_dir = os.path.join(self.games, "quark1201-chestitems")         # a group runs in its first scenario's game directory
+        mine = self.start(os.path.join(self.root, "build"), os.path.join(group_dir, ".lc-launch", "screenshotTestRunProgramArgs.txt"))
+        look_alike = self.start(os.path.join(self.root, "build"),
+                                os.path.join(self.games, "quark1201-chestitems-2", ".lc-launch", "screenshotTestRunProgramArgs.txt"))
+        other_checkout = self.start(os.path.join(self.tmp, "other", "build"),   # the same scenario in another worktree: its own game directory
+                                    os.path.join(self.tmp, "other", "run-verify-client", "quark1201-chestitems", ".lc-launch",
+                                                 "screenshotTestRunProgramArgs.txt"))
+        solo_rerun = self.start(os.path.join(self.root, "build"),   # a scenario after a group failure runs alone in its own directory
+                                os.path.join(self.games, "quark1201-runetooltip", ".lc-launch", "screenshotTestRunProgramArgs.txt"))
+        self.wait_until_listed([mine, look_alike, other_checkout, solo_rerun])
+        client.kill_client(group_dir)
+        mine.wait(30)
+        time.sleep(1)
+        self.assertIsNotNone(mine.poll(), "the group's client was not stopped")
+        for p, what in ((look_alike, "the look-alike game directory's client"), (other_checkout, "another checkout's client"),
+                        (solo_rerun, "the solo rerun's client")):
+            self.assertIsNone(p.poll(), what + " was stopped too")
+        client.kill_client(os.path.join(self.games, "quark1201-runetooltip"))   # and that one is found by its own directory
+        solo_rerun.wait(30)
+        self.assertIsNone(look_alike.poll())
+
+    def test_server_of_this_checkout_only(self):
+        # kill-server.ps1 (verify.sh suite timeouts, corpus runs): this checkout's serverSubTest java, never a worktree below it, another
+        # checkout whose path starts the same, or a java without the server's arguments file
+        args = os.path.join("build", "moddev", "serverSubTestRunProgramArgs.txt")
+        mine = self.start(os.path.join(self.root, args))
+        nested = self.start(os.path.join(self.root, ".claude", "worktrees", "w1", args))
+        prefix = self.start(os.path.join(self.root + "-2", args))
+        other = self.start(os.path.join(self.tmp, "other", args))
+        not_server = self.start(os.path.join(self.root, "build", "moddev", "clientRunProgramArgs.txt"))
+        self.wait_until_listed([mine, nested, prefix, other, not_server])
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(client.HERE, "kill-server.ps1"),
+                        "-Root", self.root.replace("\\", "/")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+        mine.wait(30)
+        time.sleep(1)
+        for p, what in ((nested, "a worktree's server"), (prefix, "the look-alike checkout's server"), (other, "another checkout's server"),
+                        (not_server, "a java without the server's arguments")):
+            self.assertIsNone(p.poll(), what + " was stopped too")
+
+    def test_gradle_started_client_of_this_checkout(self):
+        gradle = self.start(os.path.join(self.root, "build", "moddev", "screenshotTestRunProgramArgs.txt"))
+        foreign = self.start(os.path.join(self.tmp, "other", "build", "moddev", "screenshotTestRunProgramArgs.txt"))
+        self.wait_until_listed([gradle, foreign])
+        client.kill_client(os.path.join(self.games, "x"))
+        gradle.wait(30)
+        self.assertIsNone(foreign.poll(), "another checkout's Gradle-started client was stopped")
 
 
 class MemoryTest(unittest.TestCase):

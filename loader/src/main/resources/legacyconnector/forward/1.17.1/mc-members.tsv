@@ -44,3 +44,11 @@ net/minecraft/commands/arguments/blocks/BlockStateParser	getTag	()Lnet/minecraft
 # worldgen gaps of 2026-12-17: berry bush features renamed in 1.18
 net/minecraft/data/worldgen/BiomeDefaultFeatures	addSparseBerryBushes	(Lnet/minecraft/world/level/biome/BiomeGenerationSettings$Builder;)V	addRareBerryBushes	hand
 net/minecraft/data/worldgen/BiomeDefaultFeatures	addBerryBushes	(Lnet/minecraft/world/level/biome/BiomeGenerationSettings$Builder;)V	addCommonBerryBushes	hand
+# 1.18 merged the chunk and light packets: ClientPacketListener.handleLevelChunk(ClientboundLevelChunkPacket) became handleLevelChunkWithLight
+# (ClientboundLevelChunkWithLightPacket). Newest stage whose source still has the method (1.17.1); one overload, so any descriptor (a mixin
+# selector reaches the lookup with the packet class already moved; the old 1.16.5 row named the descriptor without its L and never matched).
+net/minecraft/client/multiplayer/ClientPacketListener	handleLevelChunk	*	handleLevelChunkWithLight	hand
+net/minecraft/network/protocol/game/ClientGamePacketListener	handleLevelChunk	*	handleLevelChunkWithLight	hand
+# item constants renamed in 1.18 (the first was a spelling mistake)
+net/minecraft/world/item/Items	GLOBE_BANNER_PATTER	:*	GLOBE_BANNER_PATTERN	hand
+net/minecraft/world/item/Items	AZALEA_LEAVES_FLOWERS	:*	FLOWERING_AZALEA_LEAVES	hand

@@ -523,6 +523,11 @@ public class Block {
         return this.opaque;
     }
 
+    /** What furnaces, dispensers and chests turn away from: 1.7.10 read the opaque field ({@code func_149730_j}), which a mod may set; the game's blocks answer live. */
+    public final boolean mcc$turnsFronts() {
+        return mcc$vanilla != null ? isOpaqueCube() : isFullBlock();
+    }
+
     public boolean isCollidable() {
         return true;
     }

@@ -76,6 +76,13 @@ class Gap1201DuplicatesTest {
     }
 
     @Test
+    void aCommentedModsHeaderStillDeclares() {
+        // the Forge template's "[[mods]] #mandatory" (ModernFix's 1.18 build): the survey missed its id and surveyed an engine mod
+        String toml = "modLoader = \"javafml\" #mandatory\n[[mods]] #mandatory\nmodId = \"modernfix\" #mandatory\n";
+        assertEquals(java.util.Set.of("modernfix"), Gap1201.declaredModIds(toml));
+    }
+
+    @Test
     void aDependencyIsNoDeclaredMod() throws IOException {
         String toml = "modLoader=\"javafml\"\n[[mods]]\nmodId=\"ae2things\"\nversion=\"1.2.1\"\n"
                 + "[[dependencies.ae2things]]\n    modId=\"ae2\"\n    mandatory=true\n";

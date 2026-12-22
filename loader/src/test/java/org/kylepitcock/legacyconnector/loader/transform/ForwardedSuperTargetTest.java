@@ -24,8 +24,6 @@ import org.objectweb.asm.tree.VarInsnNode;
  * links nowhere: NoSuchMethodError on the first super call.
  */
 class ForwardedSuperTargetTest {
-    /** Rows a parallel branch rewrites at the moment (the 1.14.4 stage's); delete the entry when that is merged. */
-    private static final java.util.Set<String> PENDING = java.util.Set.of("net/minecraft/world/level/levelgen/feature/Feature.place");
     private static final List<String> SOURCES = ForwardStage.ALL.stream().map(ForwardStage::dir).toList();
 
     /** Every chain: a forwarded target exists in 1.21.1, or returns nothing and is bridged no further (the forward then just ends). */
@@ -38,7 +36,6 @@ class ForwardedSuperTargetTest {
             Mc1201Tables t = Mc1201Tables.forSource(source);
             for (Mc1201Tables.Bridge b : t.bridges) {
                 if (b.ret() != null && b.ret().startsWith("mark:") || !t.superCallNeedsMark(b.owner(), b.oldName(), b.oldDesc(), h)) continue;
-                if (PENDING.contains(b.owner() + "." + b.oldName())) continue;
                 var found = index.methods(b.owner(), b.newName());
                 if (found == null || !found.chainComplete() || found.chain().contains(b.newDesc())) continue;
                 boolean again = t.bridges.stream().anyMatch(o -> o != b && o.oldName().equals(b.newName()) && o.oldDesc().equals(b.newDesc())

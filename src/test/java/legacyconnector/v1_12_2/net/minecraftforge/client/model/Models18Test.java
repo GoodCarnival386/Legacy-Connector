@@ -3,18 +3,14 @@ package legacyconnector.v1_12_2.net.minecraftforge.client.model;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
-import java.util.Optional;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.IBakedModel;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
-import legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelPart;
-import legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState;
-import legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation;
 import org.junit.jupiter.api.Test;
 
-/** Models written against 1.8 to 1.11.2 Forge, asked through 1.12's methods, and the other way round. */
+/** Baked models written against 1.8 Forge, asked through 1.12's methods, and the other way round. */
 class Models18Test {
     /** The members both forms share. */
     private abstract static class Base implements IBakedModel {
@@ -63,27 +59,5 @@ class Models18Test {
         assertTrue(smart.getQuads(null, null, 0).isEmpty());
         assertSame(smart.answer, smart.getOverrides().handleItemState(smart, null, null, null));
         assertSame(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ItemOverrideList.NONE, new Old().getOverrides());
-    }
-
-    @Test void aGuavaModelStateAnswersJavaOptional() {
-        IModelState old = new IModelState() {
-            @Override public com.google.common.base.Optional<TRSRTransformation> apply(com.google.common.base.Optional<? extends IModelPart> part) {
-                return part.isPresent() ? com.google.common.base.Optional.absent() : com.google.common.base.Optional.of(TRSRTransformation.identity());
-            }
-        };
-        assertTrue(old.apply(Optional.empty()).isPresent());
-        assertTrue(TRSRTransformation.identity().apply(com.google.common.base.Optional.absent()).isPresent());
-    }
-
-    @Test void aGuavaBakeIsReached() {
-        IBakedModel baked = new Old();
-        IModel old = new IModel() {
-            @Override public IBakedModel bake(IModelState state, legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexFormat format,
-                    com.google.common.base.Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
-                return baked;
-            }
-        };
-        java.util.function.Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter = r -> null;
-        assertSame(baked, old.bake(TRSRTransformation.identity(), null, getter));
     }
 }

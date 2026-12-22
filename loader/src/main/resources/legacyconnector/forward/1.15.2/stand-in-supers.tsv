@@ -18,3 +18,4 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyFrequencyChance1152	java/l
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyItemProperty1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyHarvestDrops1152	net/neoforged/neoforge/event/level/BlockEvent
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/SleepResult1152	java/lang/Enum

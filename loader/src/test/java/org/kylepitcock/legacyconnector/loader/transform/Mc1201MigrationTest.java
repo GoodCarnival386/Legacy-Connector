@@ -3567,6 +3567,69 @@ class Mc1201MigrationTest implements Opcodes {
         for (MethodNode m : client) assertEquals(1, m.visibleAnnotations.size(), m.name + m.desc + " stays client-only");
     }
 
+    /**
+     * An item that reaches a layer stand-in keeps {@code @OnlyIn(CLIENT)} on a screen factory whose lambda returns a client-only type of another jar of
+     * the set: the method itself names none, but without the marker the verifier loaded that type with the item on a dedicated server.
+     */
+    @Test
+    void onlyInStaysWhenALambdaOfTheMethodNamesAClassOfTheSet() {
+        ClassNode item = cls("mod/Hammer", "java/lang/Object");
+        item.interfaces.add("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial");
+        MethodNode lambda = method(item, ACC_PRIVATE | ACC_STATIC | Opcodes.ACC_SYNTHETIC, "lambda$screens$0", "()Llib/client/Addon;");
+        lambda.instructions.add(new InsnNode(ACONST_NULL));
+        lambda.instructions.add(new InsnNode(ARETURN));
+        MethodNode screens = method(item, ACC_PUBLIC, "screens", "()Ljava/util/List;");
+        org.objectweb.asm.Handle meta = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        screens.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("get", "()Ljava/util/function/Supplier;", meta, Type.getType("()Ljava/lang/Object;"),
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "mod/Hammer", lambda.name, lambda.desc, false), Type.getType(lambda.desc)));
+        screens.instructions.add(new InsnNode(ACONST_NULL));
+        screens.instructions.add(new InsnNode(ARETURN));
+        MethodNode name = method(item, ACC_PUBLIC, "getName", "()Ljava/lang/String;");
+        name.instructions.add(new InsnNode(ACONST_NULL));
+        name.instructions.add(new InsnNode(ARETURN));
+        for (MethodNode m : List.of(screens, name)) m.visitAnnotation("Lnet/neoforged/api/distmarker/OnlyIn;", true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+        Mc1201Hierarchy h = hierarchy(item).peers(java.util.Map.of("lib/client/Addon", new org.kylepitcock.legacyconnector.loader.shim.ClassInfo("lib/client/Addon", "java/lang/Object",
+                List.of(), Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT)));
+
+        Mc1201Migration.keepLayerReadOnlyInMethods(item, h);
+
+        assertEquals(1, screens.visibleAnnotations.size(), "its lambda returns a client-only type of the set: the server must still strip it");
+        assertTrue(name.visibleAnnotations.isEmpty(), "a server-safe method still loses the marker");
+    }
+
+    /**
+     * Forge's server had no {@code @OnlyIn(CLIENT) ArmorRenderer supplyRenderer()}. The renderer is a class of a library in another jar of the set that
+     * extends a client model: without the marker the verifier loaded it with every armor item of the mod, and the items could not be created on a
+     * dedicated server. The abstract declaration in the base item keeps its marker too: reading the methods of the base class loads the same type.
+     */
+    @Test
+    void onlyInStaysWhenTheSignatureNamesAClientTypeOfAnotherJar() {
+        ClassNode base = cls("mod/BaseArmor", "java/lang/Object");
+        base.interfaces.add("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial");
+        MethodNode declared = new MethodNode(ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "supplyRenderer", "()Llib/ArmorRenderer;", null, null);
+        MethodNode data = new MethodNode(ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "data", "()Llib/Data;", null, null);
+        base.methods.add(declared);
+        base.methods.add(data);
+        ClassNode item = cls("mod/Armor", "mod/BaseArmor");
+        MethodNode supply = method(item, ACC_PUBLIC, "supplyRenderer", "()Llib/ArmorRenderer;");
+        supply.instructions.add(new TypeInsnNode(NEW, "mod/PumpkinRenderer"));
+        supply.instructions.add(new InsnNode(ARETURN));
+        for (MethodNode m : List.of(declared, data, supply)) m.visitAnnotation("Lnet/neoforged/api/distmarker/OnlyIn;", true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+        Mc1201Hierarchy h = hierarchy(base, item).peers(java.util.Map.of(
+                "lib/ArmorRenderer", new org.kylepitcock.legacyconnector.loader.shim.ClassInfo("lib/ArmorRenderer", "net/minecraft/client/model/HumanoidModel", List.of(), ACC_PUBLIC),
+                "lib/Data", new org.kylepitcock.legacyconnector.loader.shim.ClassInfo("lib/Data", "java/lang/Object", List.of(), ACC_PUBLIC)));
+
+        for (ClassNode n : List.of(base, item)) {
+            Mc1201Migration.keepAbstractOnlyInMethods(n, h);
+            Mc1201Migration.keepLayerReadOnlyInMethods(n, h);
+        }
+
+        assertEquals(1, supply.visibleAnnotations.size(), "the server must still strip the method, as Forge's did");
+        assertEquals(1, declared.visibleAnnotations.size(), "the abstract declaration names the same client type");
+        assertTrue(data.visibleAnnotations.isEmpty(), "an abstract method over a server-safe type still loses the marker");
+    }
+
     /** A mod effect extending a stand-in (AttackDamageMobEffect) calls the 1.20.1 MobEffect.addAttributeModifier on itself: the MobEffect rule still applies. */
     @Test
     void callOnASubclassOfAnEffectStandInReachesTheMobEffectRule() {
