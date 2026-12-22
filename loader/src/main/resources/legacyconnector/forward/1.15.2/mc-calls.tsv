@@ -978,3 +978,5 @@ net/minecraft/world/entity/projectile/ProjectileUtil	getHitResult	(Lnet/minecraf
 net/minecraft/world/entity/projectile/ProjectileUtil	forwardsRaycast	(Lnet/minecraft/world/entity/Entity;ZZLnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/ClipContext$Block;)Lnet/minecraft/world/phys/HitResult;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Raycasts1152	forwards	(Lnet/minecraft/world/entity/Entity;ZZLnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/ClipContext$Block;)Lnet/minecraft/world/phys/HitResult;
 net/minecraft/world/entity/Entity	updateInWaterState	()Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/Members1152	updateInWaterState	(Lnet/minecraft/world/entity/Entity;)Z
 net/minecraft/world/entity/Entity	updateInWaterState	()Z@special	=	updateInWaterStateAndDoFluidPushing	-
+# batch 22: members of layer classes are renamed here (mc-members.tsv only reaches the game's own classes)
+org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165	getSurfaceBuilderConfiguration	()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfiguration1165;	=	config	-

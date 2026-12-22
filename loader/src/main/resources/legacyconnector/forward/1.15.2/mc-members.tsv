@@ -198,7 +198,6 @@ net/minecraft/world/level/pathfinder/Path	next	()V	advance	gen
 net/minecraft/world/level/pathfinder/Path	set	(ILnet/minecraft/world/level/pathfinder/Node;)V	replaceNode	gen
 net/minecraft/world/level/pathfinder/Path	setIndex	(I)V	setNextNodeIndex	gen
 net/minecraft/world/level/pathfinder/Path	truncate	(I)V	truncateNodes	gen
-org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165	getSurfaceBuilderConfiguration	()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfiguration1165;	config	gen
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	lastUpdate	:J	lastCanUseCheck	gen
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	timeToRecalcPath	:I	ticksUntilNextPathRecalculation	gen
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	trackTarget	:Z	followingTargetEvenIfNotSeen	gen
