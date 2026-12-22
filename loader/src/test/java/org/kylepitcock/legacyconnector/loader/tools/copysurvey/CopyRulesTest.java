@@ -82,6 +82,10 @@ class CopyRulesTest {
         int id2() {
             return id * 2;
         }
+
+        void setId() {
+            id = 5;
+        }
     }
 
     static class Old_Screen {
@@ -312,6 +316,7 @@ class CopyRulesTest {
         CopyRules.Verdict v = rules.judge(key("View", "id2()I"), false, false);
         assertEquals(CopyRules.Reason.INSTANCE_STATE, v.reason(), v.detail());
         assertTrue(v.detail().contains("keeps its state elsewhere"), v.detail());
+        assertEquals(CopyRules.Reason.INSTANCE_STATE, rules.judge(key("View", "setId()V"), false, false).reason(), "the modern object would not hear of it");
     }
 
     @Test
