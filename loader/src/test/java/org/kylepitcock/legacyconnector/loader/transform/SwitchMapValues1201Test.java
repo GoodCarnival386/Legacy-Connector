@@ -113,4 +113,41 @@ class SwitchMapValues1201Test {
         for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode call) return call;
         throw new AssertionError("no call left");
     }
+
+    /** A value the table does not know (a data pack's banner pattern, another mod's plant type) takes the default branch; a mod's own array lookup stays. */
+    @Test
+    void theLookupOfAFormerEnumIsBounded() {
+        String banner = "net/minecraft/world/level/block/entity/BannerPattern";
+        String plant = "legacyconnector/v1_20_1/net/minecraftforge/common/PlantType";
+        for (String source : java.util.List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2")) assertEquals(java.util.List.of("ordinal", "at"), lookup(source, banner, true), source);
+        for (String source : java.util.List.of("1.14.4", "1.15.2")) assertEquals(java.util.List.of("plantOrdinal", "at"), lookup(source, plant, true), source);
+        assertEquals(java.util.List.of("ordinal"), lookup("1.16.5", banner, false));
+        assertEquals(java.util.List.of("ordinal"), lookup("1.15.2", "net/minecraft/core/Direction", true));
+    }
+
+    private static java.util.List<String> lookup(String source, String type, boolean inSwitch) {
+        org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+        node.version = org.objectweb.asm.Opcodes.V1_8;
+        node.name = "mod/Own";
+        node.superName = "java/lang/Object";
+        var m = new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_STATIC, "f", "(L" + type + ";)V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETSTATIC, "mod/Own$1", "$SwitchMap$x", "[I"));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEVIRTUAL, type, "ordinal", "()I", false));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.IALOAD));
+        var end = new org.objectweb.asm.tree.LabelNode();
+        if (inSwitch) m.instructions.add(new org.objectweb.asm.tree.LookupSwitchInsnNode(end, new int[] {1}, new org.objectweb.asm.tree.LabelNode[] {end}));
+        else m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        m.instructions.add(end);
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode call) out.add(call.name);
+        return out;
+    }
 }
