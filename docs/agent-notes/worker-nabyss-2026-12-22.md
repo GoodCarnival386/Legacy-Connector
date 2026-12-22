@@ -20,7 +20,7 @@ Regression since 0.5.8 (lycanitesmobs 2.0.8.10, "Unsupported file scheme: union"
 again". Offline scan of 3629 local jars: 83 have a class that gets a resource URL and compares its scheme or protocol with jar/file (1.12.2 audit set 39 of
 1425, 1.7.10 32 of 825); 94 counting users of FileSystems and JarURLConnection. Candidates, not confirmed failures.
 
-Open point, not changed: on 1.12.2 an item whose onItemUse answers FAIL still got its onItemRightClick; modern Minecraft stops at FAIL, and
+Fixed later in d78b48a5c4 (see `worker-n189-2026-12-21n.md`); was open: on 1.12.2 an item whose onItemUse answers FAIL still got its onItemRightClick; modern Minecraft stops at FAIL, and
 `ItemCallbacks1122.result` passes FAIL on. AbyssalCraft 2.0.0's keys answer PASS, so they are not affected.
 
 ## Server checks owed
