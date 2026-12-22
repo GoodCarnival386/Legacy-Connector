@@ -70,6 +70,11 @@ public final class Variants1165 {
         return new Rabbit.RabbitGroupData(Rabbit.Variant.byId(type));
     }
 
+    /** The variant of a rabbit type id, for {@code super(type)} of a mod's group data. */
+    public static Rabbit.Variant rabbitVariant(int type) {
+        return Rabbit.Variant.byId(type);
+    }
+
     /** {@code groupData.rabbitType}: the variant's id. */
     public static int rabbitGroupType(Rabbit.RabbitGroupData data) {
         return data.variant.id();
