@@ -56,6 +56,7 @@ final class ToolStandIns1122 {
 
     /** 1.7.10 material id to the 1.12.2 material it was made from (add-ons' materials only). */
     private static final Map<Integer, Object> MATERIALS = new ConcurrentHashMap<>();
+    private static final Set<Integer> TRAITS_ONLY = ConcurrentHashMap.newKeySet();
     /** The 1.12.2 tool objects made here. */
     private static final Set<Object> TOOLS = ConcurrentHashMap.newKeySet();
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
@@ -66,6 +67,16 @@ final class ToolStandIns1122 {
 
     static void material(int id, Object material) {
         MATERIALS.put(id, material);
+    }
+
+    /** A material of 1.7.10 itself that an add-on also has: only its traits come from the add-on. The first add-on's counts. */
+    static void traitsOnly(int id, Object material) {
+        if (MATERIALS.putIfAbsent(id, material) == null) TRAITS_ONLY.add(id);
+    }
+
+    /** The add-on's material behind a 1.7.10 material id, or null for a material of 1.7.10 itself. */
+    static Object carriedMaterial(int id) {
+        return TRAITS_ONLY.contains(id) ? null : MATERIALS.get(id);
     }
 
     /** Whether one of the tool's parts is made of an add-on's material. */
@@ -82,7 +93,7 @@ final class ToolStandIns1122 {
 
     /** Makes the stand-ins; the 1.7.10 items must have their modern items. @return how many tools have one */
     static int install(ClassLoader loader) throws ReflectiveOperationException {
-        if (MATERIALS.isEmpty()) return 0;
+        if (MATERIALS.isEmpty() && Tools1122On1710.tools().isEmpty()) return 0;
         parts(loader);
         Class<?> toolBuilder = Class.forName(API + "library.utils.ToolBuilder", true, loader);
         Class<?> trait = Class.forName(API + "library.traits.ITrait", true, loader);
@@ -154,6 +165,9 @@ final class ToolStandIns1122 {
         Method register = tools.getDeclaredMethod("registerToolParts", IForgeRegistry.class);
         register.setAccessible(true);
         register.invoke(tools.getConstructor().newInstance(), registry);
+        // add-ons put their parts' stencils on it (OwnParts1122On1710 makes the patterns that work here)
+        var pattern = tools.getField("pattern");
+        if (pattern.get(null) == null) pattern.set(null, Class.forName(API + "library.tools.Pattern", true, loader).getConstructor().newInstance());
         modifiers(loader);
     }
 

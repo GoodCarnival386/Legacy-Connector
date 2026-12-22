@@ -54,6 +54,7 @@ public final class Traits1122On1710 {
     static void install(ClassLoader loader) {
         if (installed) return;
         try {
+            Tools1122On1710.find(loader);
             int tools = ToolStandIns1122.install(loader);
             if (tools == 0) return;
             var stack = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class;
@@ -71,6 +72,7 @@ public final class Traits1122On1710 {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) -> {
                 for (String line : tooltip(event.getItemStack())) event.getToolTip().add(text(line));
             });
+            Tools1122On1710.install(loader);
             LOG.info("Traits of Tinkers' Construct 1.12.2 add-ons run on the tools of Tinkers 1.7.10 ({} tools)", tools);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             LOG.warn("Traits of Tinkers' Construct 1.12.2 add-ons do not run on the tools of Tinkers 1.7.10", e);

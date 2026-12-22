@@ -34,8 +34,9 @@ import org.slf4j.LoggerFactory;
  *     and smeltery API.</li>
  * <li>a 1.7.10 tool made of such a material runs the material's own 1.12.2 trait code ({@link Traits1122On1710}), and add-ons' 1.12.2 modifiers
  *     work at its stations ({@link Modifiers1122On1710}).</li>
+ * <li>add-ons' own tools are made at the 1.7.10 stations ({@link Tools1122On1710}), of 1.7.10's parts and of add-ons' own kinds of parts
+ *     ({@link OwnParts1122On1710}).</li>
  * </ul>
- * Not carried over: tools built on the 1.12.2 tool classes (they need 1.12.2 Tinkers' own stations).
  */
 public final class Tinkers1122On1710 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Tinkers1122On1710");
@@ -88,9 +89,11 @@ public final class Tinkers1122On1710 {
     /** Before the 1.12.2 preInit: the API's molten fluid holders, registered as 1.12.2 fluids so add-ons find them. */
     public static void createFluidHolders() {
         if (!active()) return;
+        FoundryClientApi1122.modelLoaders(Thread.currentThread().getContextClassLoader());
         try {
             // the tools of add-ons are built from these parts in their item registration
             ToolStandIns1122.parts(Thread.currentThread().getContextClassLoader());
+            toolsLoaded(Thread.currentThread().getContextClassLoader());
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             LOG.warn("The Tinkers' Construct 1.12.2 tool parts are missing for add-ons", e.getCause() == null ? e : e.getCause());
         }
@@ -127,8 +130,45 @@ public final class Tinkers1122On1710 {
         }
     }
 
+    /** Runs original code that asks Forge which mod is active (the owner of a material, the mod of the module manager) with the original as that mod. */
+    static <T> T asOriginal(java.util.concurrent.Callable<T> code) throws ReflectiveOperationException {
+        var metadata = new com.google.gson.JsonObject();
+        for (String key : new String[] {"modernId", "name"}) metadata.addProperty(key, "tconstruct");
+        metadata.addProperty("version", "");
+        var before = org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122.active();
+        try {
+            org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122.setActive(new org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122(
+                    new org.kylepitcock.legacyconnector.core.LegacyModRecord("1.12.2", "tconstruct", API + "TConstruct", null, null, metadata)));
+            return code.call();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ReflectiveOperationException(e);
+        } finally {
+            org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122.setActive(before);
+        }
+    }
+
+    /** Add-ons ask whether the original's tool module runs before they register their tools. Its parts exist, and the 1.7.10 mod has the stations. */
+    private static void toolsLoaded(ClassLoader loader) throws ReflectiveOperationException {
+        // the original's class makes its module manager for the mod that is starting: itself, not the add-on that happens to ask first
+        Object manager = asOriginal(() -> Class.forName(API + "TConstruct", true, loader).getField("pulseManager").get(null));
+        if (!(field(manager, "pulses") instanceof Map<?, ?> pulses)) return;
+        @SuppressWarnings("unchecked") Map<Object, Object> open = (Map<Object, Object>) pulses;
+        Class<?> meta = Class.forName(manager.getClass().getPackageName().replaceFirst("control$", "pulse") + ".PulseMeta", true, manager.getClass().getClassLoader());
+        open.put(new Object(), meta.getConstructor(String.class, String.class, boolean.class, boolean.class, boolean.class)
+                .newInstance("TinkerTools", "Tools of Tinkers' Construct 1.7.10", true, true, true));
+    }
+
     /** Before the 1.12.2 fluids get modern fluids: each holder becomes the 1.7.10 Tinkers fluid of the same metal. */
     public static void bindFluidHolders() {
+        if (active()) {
+            try {
+                OwnParts1122On1710.register(Thread.currentThread().getContextClassLoader());
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                LOG.warn("The parts of 1.12.2 add-ons' own kinds have no patterns and casts in Tinkers 1.7.10", e.getCause() == null ? e : e.getCause());
+            }
+        }
         if (HOLDERS.isEmpty()) return;
         int bound = 0;
         for (var e : HOLDERS.entrySet()) {
@@ -149,7 +189,7 @@ public final class Tinkers1122On1710 {
     }
 
     /** The 1.7.10 fluid of a 1.12.2 one: a bound holder's original, else the 1.7.10 view of its modern fluid. */
-    private static legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluid1710(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid fluid) {
+    static legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluid1710(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid fluid) {
         if (fluid == null) return null;
         String original = BOUND.get(fluid.getName());
         if (original != null) return legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidRegistry.getFluid(original);
@@ -162,7 +202,7 @@ public final class Tinkers1122On1710 {
         return f == null ? null : new legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack(f, s.amount);
     }
 
-    private static legacyconnector.v1_7_10.net.minecraft.item.ItemStack item1710(Object stack) {
+    static legacyconnector.v1_7_10.net.minecraft.item.ItemStack item1710(Object stack) {
         if (!(stack instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s)) return null;
         try {
             var modern = Stacks1122.toModern(s);
@@ -206,7 +246,7 @@ public final class Tinkers1122On1710 {
         try {
             for (Object integration : (Collection<?>) registry.getMethod("getMaterialIntegrations").invoke(null)) {
                 try {
-                    integration.getClass().getMethod("preInit").invoke(integration);
+                    asOriginal(() -> integration.getClass().getMethod("preInit").invoke(integration)); // the owner of what it registers
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                     LOG.debug("A material integration failed: {}", e.toString());
                 }
@@ -220,10 +260,14 @@ public final class Tinkers1122On1710 {
         Class<?> tc = Class.forName("tconstruct.library.TConstructRegistry", true, loader);
         Set<Integer> usedIds = new HashSet<>();
         Set<String> usedNames = new HashSet<>();
+        Map<String, Integer> ownIds = new HashMap<>();
+        Set<Object> originals = Materials1122On1710.originals(loader);
         for (Map.Entry<?, ?> e : ((Map<?, ?>) tc.getField("toolMaterials").get(null)).entrySet()) {
             usedIds.add(((Number) e.getKey()).intValue());
             Object name = field(e.getValue(), "materialName");
-            if (name != null) usedNames.add(key(name.toString()));
+            if (name == null) continue;
+            usedNames.add(key(name.toString()));
+            ownIds.put(key(name.toString()), ((Number) e.getKey()).intValue());
         }
         Map<String, Object> oreSuffixes = new HashMap<>();
         Map<String, Object> fluids = new HashMap<>();
@@ -241,7 +285,13 @@ public final class Tinkers1122On1710 {
         for (Object material : new LinkedHashSet<>(all.values())) {
             if (material == null) continue;
             String identifier = (String) field(material, "identifier");
-            if (identifier == null || usedNames.contains(key(identifier))) continue;
+            if (identifier == null) continue;
+            if (usedNames.contains(key(identifier))) {
+                // 1.7.10 has this material: its numbers, items and castings stay, the add-on's traits run on its tools
+                Integer own = ownIds.get(key(identifier));
+                if (own != null && !originals.contains(material)) ToolStandIns1122.traitsOnly(own, material);
+                continue;
+            }
             Method stats = material.getClass().getMethod("getStats", String.class);
             Object head = stats.invoke(material, "head");
             if (head == null) continue;
@@ -454,7 +504,7 @@ public final class Tinkers1122On1710 {
     }
 
     /** A stable id for a material name: hashed into 1000-9999, probing past taken ids. */
-    private static int id(String name, Set<Integer> used) {
+    static int id(String name, Set<Integer> used) {
         CRC32 crc = new CRC32();
         crc.update(("1122:" + name).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         int id = 1000 + (int) (crc.getValue() % 9000);
