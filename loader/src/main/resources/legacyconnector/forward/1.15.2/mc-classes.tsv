@@ -77,3 +77,7 @@ net/minecraft/server/packs/AbstractResourcePack	net/minecraft/server/packs/Abstr
 net/minecraft/server/packs/FileResourcePack	net/minecraft/server/packs/FilePackResources	hand
 net/minecraft/server/packs/FolderResourcePack	net/minecraft/server/packs/FolderPackResources	hand
 net/minecraft/world/level/block/state/properties/AbstractProperty	net/minecraft/world/level/block/state/properties/Property	hand
+# --- world types and the tag manager (1.16: TagContainer, its collections plain TagCollections)
+net/minecraft/world/level/LevelType	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152	hand
+net/minecraft/tags/TagManager	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171	hand
+net/minecraft/tags/SynchronizableTagCollection	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171	hand

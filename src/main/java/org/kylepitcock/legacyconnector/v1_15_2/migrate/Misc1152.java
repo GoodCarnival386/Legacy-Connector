@@ -18,9 +18,17 @@ public final class Misc1152 {
         return entity.blockPosition();
     }
 
-    /** {@code new Vec3(Vec3i)}: the corner of the block position (1.15 did not centre it). */
-    public static Vec3 vec3(Vec3i v) {
-        return Vec3.atLowerCornerOf(v);
+    /** 1.15's {@code new Vec3(corner)}, also as a super constructor call: the corner's coordinates one by one. */
+    public static double cornerX(net.minecraft.core.Vec3i corner) {
+        return corner.getX();
+    }
+
+    public static double cornerY(net.minecraft.core.Vec3i corner) {
+        return corner.getY();
+    }
+
+    public static double cornerZ(net.minecraft.core.Vec3i corner) {
+        return corner.getZ();
     }
 
     /** {@code new BlockPos.MutableBlockPos(BlockPos)}. */
@@ -347,5 +355,35 @@ public final class Misc1152 {
         java.nio.file.Path temporary = to.resolveSibling(to.getFileName() + "_tmp");
         net.minecraft.nbt.NbtIo.write(tag, temporary);
         java.nio.file.Files.move(temporary, to, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** 1.15's {@code registry.getRandom(random)}: an entry, null for an empty registry. */
+    public static <T> T randomEntry(net.minecraft.core.Registry<T> registry, java.util.Random random) {
+        return registry.getRandom(org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.source(random)).map(net.minecraft.core.Holder::value).orElse(null);
+    }
+
+    /** 1.15's {@code level.setDayTime(time)} on either side. */
+    public static void setDayTime(net.minecraft.world.level.Level level, long time) {
+        if (level instanceof net.minecraft.server.level.ServerLevel server) server.setDayTime(time);
+        else if (level.isClientSide) ClientOnly.setDayTime(level, time);
+    }
+
+    /** Client classes, loaded on a client only. */
+    private static final class ClientOnly {
+        static void setDayTime(net.minecraft.world.level.Level level, long time) {
+            if (level instanceof net.minecraft.client.multiplayer.ClientLevel client) client.setDayTime(time);
+        }
+    }
+
+    public static net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket forgetChunk(int x, int z) {
+        return new net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket(new net.minecraft.world.level.ChunkPos(x, z));
+    }
+
+    public static net.minecraft.advancements.critereon.RecipeUnlockedTrigger.TriggerInstance recipeUnlocked(net.minecraft.resources.ResourceLocation recipe) {
+        return new net.minecraft.advancements.critereon.RecipeUnlockedTrigger.TriggerInstance(java.util.Optional.empty(), recipe);
+    }
+
+    public static void serverWarn(net.minecraft.server.MinecraftServer server, String message) {
+        org.slf4j.LoggerFactory.getLogger("MinecraftServer").warn(message);
     }
 }
