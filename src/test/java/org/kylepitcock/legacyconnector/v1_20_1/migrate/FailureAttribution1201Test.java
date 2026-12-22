@@ -41,6 +41,22 @@ class FailureAttribution1201Test {
         return t;
     }
 
+    /** In tests the translated mod is the frame's module named legacymod (the game's mod list is not there). */
+    private static final java.util.function.Function<StackTraceElement, String> MODULE_OWNER = f -> "legacymod".equals(f.getModuleName()) ? "legacymod" : null;
+
+    /** ModernFix logs new Exception() where a renderer layer is added off the render thread (Nature's Aura's setup): the mod's call went on. */
+    @Test
+    void aStackMarkerAnotherModLoggedIsNotTheLegacyModsFailure() {
+        StackTraceElement renderer = frame("minecraft", "net.minecraft.client.renderer.entity.LivingEntityRenderer");
+        StackTraceElement legacy = frame("legacymod", "legacy.mod.ClientProxy");
+        assertTrue(FailureAttribution1201.isStackMarker(raisedAt(new Exception(), renderer, legacy), "legacymod", MODULE_OWNER));
+        // the mod's own bare exception, a message, a cause or another type: a failure
+        assertFalse(FailureAttribution1201.isStackMarker(raisedAt(new Exception(), legacy, renderer), "legacymod", MODULE_OWNER));
+        assertFalse(FailureAttribution1201.isStackMarker(raisedAt(new Exception("bad"), renderer, legacy), "legacymod", MODULE_OWNER));
+        assertFalse(FailureAttribution1201.isStackMarker(raisedAt(new Exception(new IllegalStateException()), renderer, legacy), "legacymod", MODULE_OWNER));
+        assertFalse(FailureAttribution1201.isStackMarker(raisedAt(new NullPointerException(), renderer, legacy), "legacymod", MODULE_OWNER));
+    }
+
     /**
      * A native mod's optional compat looks a member of another mod up by name and logs the failure itself: the legacy mod whose code was running further
      * down the stack (it first touched the class with that compat) is not blamed. A missing implementation, or a lookup by Minecraft code, still counts.
