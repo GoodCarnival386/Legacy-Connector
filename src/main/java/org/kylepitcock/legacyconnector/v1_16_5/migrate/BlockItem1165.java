@@ -429,6 +429,23 @@ public final class BlockItem1165 {
         if (counter != null) counter.openCount = count;
     }
 
+    /** 1.16's {@code barrel.openCount} (a mod's barrel subclass): the players that have it open, 1.21.1's openers counter. */
+    public static int barrelOpenCount(net.minecraft.world.level.block.entity.BarrelBlockEntity barrel) {
+        ContainerOpenersCounter counter = barrel.openersCounter;
+        return counter == null ? 0 : counter.getOpenerCount();
+    }
+
+    /** 1.16's {@code barrel.openCount = n}: the count of the openers counter, which the barrel's own rechecks keep correcting as 1.16's did. */
+    public static void setBarrelOpenCount(net.minecraft.world.level.block.entity.BarrelBlockEntity barrel, int count) {
+        ContainerOpenersCounter counter = barrel.openersCounter;
+        if (counter != null) counter.openCount = count;
+    }
+
+    /** Forge 36's {@code IForgeTileEntity.getTileEntity()} reached through a mod's own interface or class: the block entity itself. */
+    public static BlockEntity selfOf(net.neoforged.neoforge.common.extensions.IBlockEntityExtension be) {
+        return (BlockEntity) be;
+    }
+
     /**
      * 1.16's {@code chest.signalOpenCount()} (called after the count changed; 1.17 passes the counts): the lid event with the current count to the
      * clients, and the neighbours (a trapped chest's comparators) are updated, as 1.16 did for a chest block.

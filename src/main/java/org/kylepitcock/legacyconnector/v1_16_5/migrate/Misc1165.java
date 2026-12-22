@@ -1110,4 +1110,15 @@ public final class Misc1165 {
     public static int yChunk(net.minecraft.world.entity.Entity entity) {
         return net.minecraft.core.SectionPos.blockToSectionCoord(entity.getBlockY());
     }
+
+    /** Forge 36's {@code entity.getDimensionsForge(pose)} (a hook over vanilla's size; Forge 37 dropped it): the entity's size in that pose. */
+    public static net.minecraft.world.entity.EntityDimensions dimensionsForge(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Pose pose) {
+        return entity.getDimensions(pose);
+    }
+
+    /** 1.16's {@code FishingBobberEntity.bringInHookedEntity()} (later {@code pullEntity(entity)}): pulls the hooked entity towards the angler. */
+    public static void bringInHookedEntity(net.minecraft.world.entity.projectile.FishingHook hook) {
+        net.minecraft.world.entity.Entity hooked = hook.getHookedIn();
+        if (hooked != null) hook.pullEntity(hooked);
+    }
 }

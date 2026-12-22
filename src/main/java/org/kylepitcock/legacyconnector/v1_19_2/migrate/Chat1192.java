@@ -42,6 +42,15 @@ public final class Chat1192 {
      * Forge 43's {@code ServerChatEvent.canChangeMessage()}: false only where a signed message's preview had to match what was sent. The later chat
      * event decorates the signed message on the server, so a listener can always set the message.
      */
+    /**
+     * 1.19.2's {@code PlayerChatMessage.unsigned(signer, content)}: an unsigned message of the signer's sender with the plain text, showing the
+     * decorated text when the content has one.
+     */
+    public static net.minecraft.network.chat.PlayerChatMessage unsigned(LegacyMessageSigner1192 signer, LegacyChatMessageContent1192 content) {
+        var message = net.minecraft.network.chat.PlayerChatMessage.unsigned(signer.profileId(), content.plain());
+        return content.isDecorated() ? message.withUnsignedContent(content.decorated()) : message;
+    }
+
     public static boolean canChangeMessage(net.neoforged.neoforge.event.ServerChatEvent event) {
         return true;
     }
