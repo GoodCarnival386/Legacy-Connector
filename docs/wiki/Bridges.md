@@ -366,11 +366,15 @@ translated in place) meet through that modern object. One copy of a mod serves t
   coremod field stand-ins, `CoremodFields.standIn`), so later indices stay right; the shim's own extra fields come last. 1.6.4 and older
   mods, which run on the 1.7.10 shim, get Forge 1.6.4's order from a 1.6.4 table built the same way (keyed by the 1.7.10 class names
   through the forward layer's class renames; Thermal Expansion 1.5.2 reads `FurnaceRecipes` field 3, Forge's `metaSmeltingList`); for a
-  class that table lacks, the 1.7.10 order without the fields 1.7 added to most classes (`logger`, `__OBFID`). 1.5.2 and 1.4.7 mods (1.2.5
-  ones too, as 1.4.7 mods) count their own version's fields: 1.6 rewrote classes such as `StringTranslate`, whose field 1 was the
-  `translateTable` RedPower's `Config` reads. Their tables come from the 1.5.2 / 1.4.7 client with Forge's patched classes laid over it (its
-  universal zip holds them whole), named through the loader's `legacy/<version>/notch.txt`; a class those tables lack answers as for a 1.6.4
-  mod. Methods keep the JVM's order, which never matched the source order.
+  class that table lacks, the 1.7.10 order without the fields 1.7 added to most classes (`logger`, `__OBFID`). 1.5.2 and 1.4.7 mods
+  count their own version's fields: 1.6 rewrote classes such as `StringTranslate`, whose field 1 was the `translateTable` RedPower's
+  `Config` reads. Their tables come from the 1.5.2 / 1.4.7 client with Forge's patched classes laid over it (its universal zip holds them
+  whole), named through the loader's `legacy/<version>/notch.txt`; a class those tables lack answers as for a 1.6.4 mod. 1.2.5 mods (hosted
+  as 1.4.7 ones) get Forge 1.2.5's table (its client zip over the 1.2.5 client, named through the 1.2.5 -> 1.4.7 join table): 1.3 to 1.4.7
+  rewrote `InventoryPlayer` (field 4, the cursor stack), `Minecraft` (field 1, the static instance 1.2.5's
+  `ModLoader.getMinecraftInstance` read), `RenderEngine`, `RenderGlobal` and `EntityLiving` (field 78, `jumpTicks`). The run time tells a
+  1.2.5 mod's frames from 1.4.7 ones (`Ids.sourceVersionOnStack`); the shim declares the fields those reads name (`theMinecraft`, the
+  phantoms `InventoryPlayer.itemStack` and `EntityLivingBase.jumpTicks`). Methods keep the JVM's order, which never matched the source order.
 - **Fields by their old names (1.6.4 and older).** A mod of 1.6.4 or older that asks for a game field by name (`getDeclaredField`, its own
   version's MCP name, SRG id or notch name) on a class or field 1.7.10 renamed gets the 1.7.10 field through the same forward tables the loader
   renames its bytecode with (`NotchNames.forwardField`; methods the same way, `forwardMethods`, each candidate tried with the given parameter types; the runtime carries copies of the tables under `legacyconnector/forward-names/`):

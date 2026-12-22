@@ -343,4 +343,18 @@ public final class Tags1171 {
     public static TagContainer1171 tagManager(Object levelOrServer) {
         return TagContainer1171.HOST;
     }
+
+    /** A fluid tag argument of a 1.17 call ({@code super.jumpInLiquid(tag)}): its key. */
+    public static TagKey<net.minecraft.world.level.material.Fluid> fluidKey(Tag1171<net.minecraft.world.level.material.Fluid> tag) {
+        return key(tag, Registries.FLUID);
+    }
+
+    /**
+     * The fluid tag Forge 36/37 passed to {@code jumpInLiquid(tag)} for the fluid type NeoForge now jumps in: lava's for lava, water's otherwise (the
+     * fluids an entity swam in then were the water- or lava-tagged ones).
+     */
+    public static Tag1171<net.minecraft.world.level.material.Fluid> fluidTagOf(net.neoforged.neoforge.fluids.FluidType type) {
+        return new NamedTag1171<>(type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value()
+                ? net.minecraft.tags.FluidTags.LAVA : net.minecraft.tags.FluidTags.WATER);
+    }
 }
