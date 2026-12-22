@@ -287,16 +287,21 @@ public final class DeferredGenWrites {
 
     /** A Beta generation callback already handled this write before it entered the deferred queue. */
     public static void interceptedBlock(ServerLevel level, BlockPos pos, BlockState state) {
+        interceptedBlock(level, pos, state, false);
+    }
+
+    /** @param fromWalls whether the facing came from the walls known so far; it is judged again when the block is placed */
+    public static void interceptedBlock(ServerLevel level, BlockPos pos, BlockState state, boolean fromWalls) {
         if(!reserveIntercepted()){dropped("Beta 1.7.3 generation",1);return;}
         BlockPos key=pos.immutable();
         // what the same population builds over takes the place of the earlier write
-        if(org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).replace(key,state)){
+        if(org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).replace(key,state,fromWalls)){
             COUNT.decrementAndGet();
             STATES.computeIfAbsent(level,l->new ConcurrentHashMap<>()).put(key,state);
             return;
         }
         long durable;
-        try{durable=org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).record(key,state,false);}
+        try{durable=org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level).recordBlock(key,state,fromWalls);}
         catch(RuntimeException|Error error){COUNT.decrementAndGet();throw error;}
         STATES.computeIfAbsent(level,l->new ConcurrentHashMap<>()).put(key,state);
         add(level,new Write(key,state,-1,null,true,durable));
@@ -972,6 +977,11 @@ public final class DeferredGenWrites {
             return w;
         });
     }
+    /** Beta's waiting torches and fronts against the terrain they are placed into: only what had no direction of its own is turned. */
+    static BlockState settleIntercepted(net.minecraft.world.level.LevelReader level,BlockPos pos,BlockState state,boolean fromWalls){
+        state=org.kylepitcock.legacyconnector.core.LegacyTorchSupport.settle(level,pos,state);
+        return fromWalls?org.kylepitcock.legacyconnector.core.LegacyFrontFacing.settle(level,pos,state,true):state;
+    }
     private static void applyIntercepted(ServerLevel level,net.minecraft.world.level.LevelAccessor access,Write write,long key){
         try{
             var data=org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level);
@@ -983,10 +993,11 @@ public final class DeferredGenWrites {
                 write.attach.accept(entity);
                 var tiles=TILES.get(level);if(tiles!=null)tiles.remove(write.pos);
             }else{
+                BlockState placed=settleIntercepted(access,write.pos,state,data.fromWalls(write.durable));
                 boolean accepted=access instanceof ServerLevel
-                        ?org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,write.pos,state,WRITE_FLAGS,512)
-                        :access.setBlock(write.pos,state,2);
-                if(!accepted&&access.getBlockState(write.pos)!=state){retain(level,write,key);return;}
+                        ?org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,write.pos,placed,WRITE_FLAGS,512)
+                        :access.setBlock(write.pos,placed,2);
+                if(!accepted&&access.getBlockState(write.pos)!=placed){retain(level,write,key);return;}
                 refreshShapes(access,write.pos);
                 var states=STATES.get(level);if(states!=null)states.remove(write.pos,state);
             }
