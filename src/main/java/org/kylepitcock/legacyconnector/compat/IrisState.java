@@ -153,8 +153,23 @@ public final class IrisState {
     }
 
     private static volatile boolean groupsResolved;
-    private static Class<?> groupable;
-    private static MethodHandle maybeStartGroup, endGroup;
+    private static Class<?> groupable, wrapper;
+    private static MethodHandle maybeStartGroup, endGroup, original;
+
+    /**
+     * The buffer source behind {@code buffers}: under a shader pack Iris hands each entity and block entity renderer a wrapper, which marks the
+     * types it is asked for. Geometry still goes through the wrapper; only what batches it is asked for here.
+     */
+    public static net.minecraft.client.renderer.MultiBufferSource unwrapped(net.minecraft.client.renderer.MultiBufferSource buffers) {
+        if (!groupsResolved) resolveGroups();
+        try {
+            for (int i = 0; i < 4 && wrapper != null && wrapper.isInstance(buffers); i++)
+                buffers = (net.minecraft.client.renderer.MultiBufferSource) original.invoke(buffers);
+        } catch (Throwable t) {
+            // as it is
+        }
+        return buffers;
+    }
 
     /** The buffer source is Iris's batching one: it sorts render types by class and cannot be flushed while the level is drawn. */
     public static boolean batches(Object source) {
@@ -189,6 +204,13 @@ public final class IrisState {
             groupable = c;
         } catch (Throwable t) {
             groupable = null; // no Iris
+        }
+        try {
+            Class<?> c = Class.forName("net.irisshaders.iris.layer.BufferSourceWrapper");
+            original = MethodHandles.publicLookup().findVirtual(c, "getOriginal", MethodType.methodType(net.minecraft.client.renderer.MultiBufferSource.class));
+            wrapper = c;
+        } catch (Throwable t) {
+            wrapper = null;
         }
         groupsResolved = true;
     }

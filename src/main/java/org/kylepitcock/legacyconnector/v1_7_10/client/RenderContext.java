@@ -850,8 +850,8 @@ public final class RenderContext {
         MultiBufferSource buffers = buffers(s);
         Frame f = s.frames.peek();
         if (f == null || f.gui != null || f.kind != KIND_WORLD || !RenderSystem.isOnRenderThread() || IrisState.compatShadowPass()) return buffers;
-        MultiBufferSource.BufferSource source = batched(buffers);
-        return source == null ? buffers : type -> buffers.getBuffer(f.order.next(type, s.blend, source, held -> {
+        MultiBufferSource.BufferSource source = batched(IrisState.unwrapped(buffers));
+        return source == null ? buffers : type -> buffers.getBuffer(f.order.next(type, s.blend, buffers, source, held -> {
             s.drawBuffer = null;
             s.lineBuffer = null;
             held.endLastBatch();
