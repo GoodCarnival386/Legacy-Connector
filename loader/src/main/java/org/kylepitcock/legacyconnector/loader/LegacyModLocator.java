@@ -56,9 +56,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     /**
      * 1.12 jars may carry libraries and coremods as nested jars named by the {@code ContainedDeps} manifest attribute (stored under
-     * {@code META-INF/libraries/}); Forge unpacked them next to the mods. They are extracted and handled as legacy jars of their own.
+     * {@code META-INF/libraries/}); Forge unpacked them next to the mods. They are extracted and handled as legacy jars of their own. The entry is
+     * looked up under the name the manifest gives (Immersive Engineering's has a folder in it) and stored under its plain file name.
      */
-    private static void addContainedDeps(Path jarPath, Path nestedDir, List<LegacyJar> legacy, java.util.Set<String> seenNames) {
+    static void addContainedDeps(Path jarPath, Path nestedDir, List<LegacyJar> legacy, java.util.Set<String> seenNames) {
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jarPath.toFile())) {
             var entry = zip.getEntry("META-INF/MANIFEST.MF");
             if (entry == null) return;
@@ -67,18 +68,26 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 deps = new Manifest(in).getMainAttributes().getValue("ContainedDeps");
             }
             if (deps == null || deps.isBlank()) return;
+            ArchiveBudget budget = new ArchiveBudget();
             for (String dep : deps.trim().split("\\s+")) {
+                String name = ArchivePaths.plainArchiveName(dep);
+                Path target = ArchivePaths.child(nestedDir, name);
+                if (target == null) {
+                    LOG.warn("Legacy Connector: {} names a contained library \"{}\", which is not a usable file name; it is not unpacked", jarPath.getFileName(), ArchivePaths.shown(dep));
+                    continue;
+                }
                 var nested = zip.getEntry("META-INF/libraries/" + dep);
                 if (nested == null) nested = zip.getEntry(dep);
-                if (nested == null || !seenNames.add(dep.toLowerCase())) continue;
+                if (nested == null || !seenNames.add(name.toLowerCase(Locale.ROOT))) continue;
                 Files.createDirectories(nestedDir);
-                Path target = nestedDir.resolve(dep);
                 try (var in = zip.getInputStream(nested)) {
-                    Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    budget.copyTo(in, target);
                 }
                 LegacyJar jar = LegacyJarInspector.inspect(target);
                 if (jar != null) legacy.add(jar);
             }
+        } catch (ArchiveBudget.LimitException e) {
+            LOG.warn("Legacy Connector: the contained libraries of {} are not unpacked any further: {}", jarPath.getFileName(), e.getMessage());
         } catch (IOException | RuntimeException e) {
             LOG.debug("Legacy Connector: could not read the contained dependencies of {}", jarPath, e);
         }
@@ -93,6 +102,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      */
     static Set<String> nestedForge1201ModIds(LegacyJar parent, Path scanDir) {
         Set<String> ids = new java.util.LinkedHashSet<>();
+        ArchiveBudget budget = new ArchiveBudget();
         try (ZipFile zip = new ZipFile(parent.existing().toFile())) {
             var entries = zip.entries();
             while (entries.hasMoreElements()) {
@@ -106,8 +116,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 Files.createDirectories(scanDir);
                 Path nestedPath = Files.createTempFile(scanDir, "legacyconnector-forge1201-modid-", ".jar");
                 try {
-                    try (InputStream in = zip.getInputStream(entry)) {
-                        Files.copy(in, nestedPath, StandardCopyOption.REPLACE_EXISTING);
+                    try (InputStream in = zip.getInputStream(entry); OutputStream out = Files.newOutputStream(nestedPath)) {
+                        budget.copy(in, out);
                     }
                     LegacyJar nested = LegacyJarInspector.inspect(nestedPath);
                     if (nested == null || nested.version != LegacyVersion.V1_20_1) continue;
@@ -124,6 +134,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     Files.deleteIfExists(nestedPath);
                 }
             }
+        } catch (ArchiveBudget.LimitException e) {
+            LOG.warn("Legacy Connector: the nested mods of {} are not looked at any further: {}", parent.fileName(), e.getMessage());
         } catch (IOException | RuntimeException e) {
             LOG.debug("Legacy Connector: could not inspect nested Forge 1.20.1 mod IDs in {}", parent.fileName(), e);
         }
@@ -175,12 +187,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 if (lower.endsWith(".jar") || lower.endsWith(".zip")) inner.add(e);
             }
             String base = archive.getFileName().toString().replaceAll("(?i)[.](zip|jar)$", "");
+            ArchiveBudget budget = new ArchiveBudget();
             for (ZipEntry e : inner) {
-                String n = e.getName();
+                Path target = innerArchive(archive, base, e.getName(), nestedDir);
+                if (target == null) continue;
                 Files.createDirectories(nestedDir);
-                Path target = nestedDir.resolve(base + "-" + n.substring(n.lastIndexOf('/') + 1));
                 try (InputStream in = zip.getInputStream(e)) {
-                    Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                    budget.copyTo(in, target);
+                } catch (ArchiveBudget.LimitException limit) {
+                    LOG.warn("Legacy Connector: the mods inside {} are not unpacked any further: {}", archive.getFileName(), limit.getMessage());
+                    break;
                 }
                 try {
                     if (LegacyJarInspector.inspect(target) != null) out.add(target);
@@ -196,25 +212,38 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return out;
     }
 
+    /** Where the archive {@code entryName} inside {@code archive} is unpacked: {@code <nestedDir>/<base>-<plain name>}, or null (logged) for an unusable name. */
+    private static Path innerArchive(Path archive, String base, String entryName, Path nestedDir) {
+        String name = ArchivePaths.plainArchiveName(entryName);
+        Path target = name == null ? null : ArchivePaths.child(nestedDir, base + "-" + name);
+        if (target == null) {
+            LOG.warn("Legacy Connector: {} holds an archive \"{}\", which is not a usable file name; it is not unpacked", archive.getFileName(), ArchivePaths.shown(entryName));
+        }
+        return target;
+    }
+
     /**
      * Distribution archives of the 1.6 era carried the mod itself as an archive in a folder named "Put contents into the Mods Folder" next to a
      * server-jar patch (Goblins! Mod: the patch has the classes only, the textures and sounds are in the inner zip). Users unzipped them; this extracts
      * the inner archive and loads that instead of the wrapper. Null when the archive is not such a wrapper.
      */
-    private static Path packagedMod(Path archive, Path nestedDir) {
+    static Path packagedMod(Path archive, Path nestedDir) {
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive.toFile())) {
             var entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
                 String n = e.getName();
                 if (e.isDirectory() || !n.matches("(?i)[^/]*mods?[ _-]?folder[^/]*/[^/]+[.](zip|jar)")) continue;
+                Path target = innerArchive(archive, archive.getFileName().toString().replaceAll("[.](zip|jar)$", ""), n, nestedDir);
+                if (target == null) continue;
                 Files.createDirectories(nestedDir);
-                Path target = nestedDir.resolve(archive.getFileName().toString().replaceAll("[.](zip|jar)$", "") + "-" + n.substring(n.lastIndexOf('/') + 1));
                 try (var in = zip.getInputStream(e)) {
-                    Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    new ArchiveBudget().copyTo(in, target);
                 }
                 return target;
             }
+        } catch (ArchiveBudget.LimitException e) {
+            LOG.warn("Legacy Connector: the mod inside {} is not unpacked: {}", archive.getFileName(), e.getMessage());
         } catch (IOException | RuntimeException e) {
             LOG.debug("Legacy Connector: could not look for a packaged mod in {}", archive, e);
         }
@@ -344,6 +373,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      * null when the archive is not shaped like that.
      */
     static Path[] unwrapRootFolder(Path archive, Path nestedDir) {
+        return unwrapRootFolder(archive, nestedDir, new ArchiveBudget());
+    }
+
+    static Path[] unwrapRootFolder(Path archive, Path nestedDir, ArchiveBudget budget) {
         String lower = archive.getFileName().toString().toLowerCase(Locale.ROOT);
         if (!lower.endsWith(".zip") && !lower.endsWith(".jar")) return null;
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive.toFile())) {
@@ -373,29 +406,37 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 return new Path[] {target, dir};
             }
             Files.createDirectories(dir);
-            try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(target))) {
+            Path tmp = Files.createTempFile(nestedDir, "unwrap-", ".tmp");
+            try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(tmp))) {
                 entries = zip.entries();
                 while (entries.hasMoreElements()) {
                     ZipEntry e = entries.nextElement();
                     String n = e.getName();
                     if (n.startsWith("__MACOSX/") || n.endsWith(".DS_Store") || n.equals(root) || e.isDirectory()) continue;
                     String rel = n.substring(root.length());
-                    byte[] bytes;
-                    try (var in = zip.getInputStream(e)) {
-                        bytes = in.readAllBytes();
+                    Path dest = ArchivePaths.inside(dir, rel);
+                    if (dest == null) {
+                        LOG.warn("Legacy Connector: {} holds a file \"{}\", which is not a usable name; it is left out", archive.getFileName(), ArchivePaths.shown(n));
+                        continue;
                     }
+                    Files.createDirectories(dest.getParent());
                     out.putNextEntry(new ZipEntry(rel));
-                    out.write(bytes);
-                    out.closeEntry();
-                    Path dest = dir.resolve(rel).normalize();
-                    if (dest.startsWith(dir)) {
-                        Files.createDirectories(dest.getParent());
-                        Files.write(dest, bytes);
+                    Files.deleteIfExists(dest); // written anew, never through a link that is there
+                    try (var in = zip.getInputStream(e); OutputStream file = Files.newOutputStream(dest)) {
+                        budget.copy(in, out, file);
                     }
+                    out.closeEntry();
                 }
+            } catch (IOException | RuntimeException e) {
+                Files.deleteIfExists(tmp);
+                throw e;
             }
+            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
             Files.writeString(stampFile, stamp);
             return new Path[] {target, dir};
+        } catch (ArchiveBudget.LimitException e) {
+            LOG.warn("Legacy Connector: {} is not unpacked: {}", archive.getFileName(), e.getMessage());
+            return null;
         } catch (IOException | RuntimeException e) {
             LOG.debug("Legacy Connector: could not unwrap the root folder of {}", archive, e);
             return null;
@@ -621,8 +662,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             if (jar != null) {
                                 if (unwrappedDir != null) jar.sourceDir = unwrappedDir;
                                 legacy.add(jar);
+                                // a legacy mod's libraries only: an archive that is not one of ours is not unpacked
+                                addContainedDeps(p, nestedRoot, legacy, seenNames);
                             }
-                            addContainedDeps(p, gameDir.resolve(".legacyconnector").resolve("nested"), legacy, seenNames);
                         } catch (IOException | RuntimeException e) {
                             // a truncated or corrupt archive: skipped with a warning and a report line, the other mods are translated as usual
                             noteUnreadable(p, e);
