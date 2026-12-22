@@ -227,13 +227,32 @@ def read(path):
         return ""
 
 
+def searches(run, root=ROOT):
+    """The extra jar folders of a run. A folder can change what another suite's lines pick, so suites only share a verify.sh call with the same ones."""
+    out = []
+    for c in run["checks"]:
+        out += [os.path.dirname(jar_path(c, v, root)[1]) for v in c.get("jar", [])]
+        out += [s if os.path.isabs(s) else os.path.join(root, s) for s in c.get("search", [])]
+    return list(dict.fromkeys(s.replace("\\", "/") for s in out))
+
+
+def calls(runs, root=ROOT):
+    """[(extra jar folders, [runs])]: one verify.sh call each. Generated suites pin file names and share one."""
+    out = {}
+    for run in runs:
+        key = ("jars",) if not run["repo"] else ("repo",) + tuple(searches(run, root))
+        folders, members = out.setdefault(key, ([], []))
+        folders += [s for s in searches(run, root) if s not in folders]
+        members.append(run)
+    return list(out.values())
+
+
 def execute(runs, label, root=ROOT):
-    """Writes the suite files, runs verify.sh once over all of them, returns {suite name: (metrics or None, log, why not run)}."""
+    """Writes the suite files, runs verify.sh over them, returns {suite name: (metrics or None, log, why not run)}."""
     out_dir = os.path.join(root, "build", "devtools")
     suites = os.path.join(out_dir, "owed-suites-" + label)
     shutil.rmtree(suites, ignore_errors=True)
     os.makedirs(suites)
-    search = []
     for run in runs:
         target = os.path.join(suites, run["name"] + ".txt")
         if run["repo"]:
@@ -243,17 +262,14 @@ def execute(runs, label, root=ROOT):
         else:
             with open(target, "w", encoding="utf-8", newline="\n") as f:
                 f.write(suite_text(run))
-        for c in run["checks"]:
-            search += [os.path.dirname(jar_path(c, v, root)[1]) for v in c.get("jar", [])]
-            search += [s if os.path.isabs(s) else os.path.join(root, s) for s in c.get("search", [])]
         for old in glob.glob(os.path.join(out_dir, "verify-%s-*" % run["name"])):
             if re.search(r"-(result\.json|metrics\.json|gradle(-launch\d+)?\.log)$", old):
                 os.remove(old)
-    env = dict(os.environ, VERIFY_SUITES_DIR=suites.replace("\\", "/"))
-    if search:
-        old = env.get("SEARCH_EXTRA", "")
-        env["SEARCH_EXTRA"] = ";".join(dict.fromkeys(s.replace("\\", "/") for s in search)) + ";" + old
-    subprocess.run([bash(), "tools/dev/verify.sh"] + [r["name"] for r in runs], cwd=root, env=env)
+    for folders, members in calls(runs, root):
+        env = dict(os.environ, VERIFY_SUITES_DIR=suites.replace("\\", "/"))
+        if folders:
+            env["SEARCH_EXTRA"] = ";".join(folders) + ";" + env.get("SEARCH_EXTRA", "")
+        subprocess.run([bash(), "tools/dev/verify.sh"] + [r["name"] for r in members], cwd=root, env=env)
     results = {}
     for run in runs:
         name = run["name"]

@@ -71,6 +71,11 @@ class OwedChecksTest(unittest.TestCase):
         self.assertEqual([[c["check"] for c in r["checks"]] for r in runs], [["gone"], ["loads-a", "loads-b"], ["other-a"], ["counts"]])
         self.assertIn("1.7.10 b-1.0.jar", owed.suite_text(runs[1]))
 
+    def test_search_folders_are_not_shared_between_repo_suites(self):
+        checks, _ = self.parse("## Server checks owed\n\n```checks\ncheck: a\nsuite: one\nsearch: extra\n\ncheck: b\nsuite: two\n\n"
+                               "check: c\nsuite: three\n```\n")
+        self.assertEqual([[r["name"] for r in members] for _, members in owed.calls(owed.plan(checks))], [["one"], ["two", "three"]])
+
     def test_evaluate(self):
         checks, _ = self.parse(NOTE)
         gone, a = checks[0], checks[1]
