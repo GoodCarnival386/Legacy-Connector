@@ -421,6 +421,26 @@ public final class TargetRemap {
             this(owner, name, oldDesc, newName, newDesc, atPrefix, atNew, null, null, null, null, null, null, null);
         }
 
+        /**
+         * The new method is a lambda named without its number ({@code lambda$startSleepInBed$*}): javac counts the lambdas of a class, so a NeoForge build
+         * that adds one before it moves the number.
+         */
+        boolean anyLambda() {
+            return newName.startsWith("lambda$") && newName.endsWith("$*");
+        }
+
+        /**
+         * Mixin's selector of that lambda: every one of the method with the descriptor. The injection lands in the one that makes the row's call; the others
+         * hold no point for it.
+         */
+        String lambdaSelector() {
+            return "name=/^" + regex(newName.substring(0, newName.length() - 1)) + "\\d+$/ desc=/^" + regex(newDesc) + "$/";
+        }
+
+        private static String regex(String text) {
+            return text.replaceAll("[\\\\$()\\[\\]./]", "\\\\$0");
+        }
+
         /** The point the row moves to is the head of the new method ({@code atNew} {@code HEAD}). */
         public boolean head() {
             return HEAD.equals(atNew);
@@ -1285,6 +1305,7 @@ public final class TargetRemap {
             e = unreadConsumed(handler, e);
             if (e == null) return false;
         }
+        if (WRAP_METHOD.equals(annotation.desc)) return wrapMethod(node, handler, annotation, e);
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
         if (cb < 0 && e.capture() >= 0) return wrapCapture(node, handler, annotation, e, e.capture());
@@ -2032,6 +2053,103 @@ public final class TargetRemap {
         if (!moveAnnotation(handler, w, annotation)) return false;
         node.methods.add(w);
         return true;
+    }
+
+    private static final String OPERATION = CallShape1201.OPERATION;
+    private static final String WRAP_METHOD = "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;";
+
+    /** Whether a {@code @WrapMethod} of the old method {@code shape} can wrap the row's: every old parameter is given, the value is the same, and the row runs always. */
+    static boolean wrapsMethod(Entry e, String shape) {
+        return !e.overwriteOnly() && e.onlyIf() == null && e.oldReturn().isEmpty() && e.argMap().size() == Type.getArgumentTypes(shape).length
+                && Type.getReturnType(shape).equals(Type.getReturnType(e.newDesc()));
+    }
+
+    /**
+     * A {@code @WrapMethod} handler {@code (the method's parameters..., Operation)} of a method whose parameters 1.21.1 reshaped: the wrapper takes the new
+     * parameters, rebuilds the old ones from the row's argmap, and gives the handler an {@code Operation} that takes the old values and runs the method with
+     * the new ones ({@code MethodWraps1201.oldArguments}; a {@code rewrap<p>} flag names the way back for a rebuilt parameter, a holder needs none).
+     * Sugar after the operation is passed on. False when an old parameter cannot be rebuilt with its type.
+     */
+    private static boolean wrapMethod(ClassNode node, MethodNode handler, AnnotationNode annotation, Entry e) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        Type[] newArgs = Type.getArgumentTypes(e.newDesc());
+        Type ret = Type.getReturnType(handler.desc);
+        int op = e.argMap().size();
+        if (op >= ha.length || !ha[op].getInternalName().equals(OPERATION) || !wrapsMethod(e, Type.getMethodDescriptor(ret, java.util.Arrays.copyOf(ha, op)))) return false;
+        if (ha.length > op + 1 && !sugarOnly(handler, op, ha.length, null)) return false;
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        boolean wrapperStatic = isStatic && !e.instance();
+        Type[] wa = new Type[newArgs.length + ha.length - op];
+        System.arraycopy(newArgs, 0, wa, 0, newArgs.length);
+        System.arraycopy(ha, op, wa, newArgs.length, ha.length - op);
+        String desc = Type.getMethodDescriptor(ret, wa);
+        String name = handler.name + "$mcc1201";
+        for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
+        int[] slots = new int[wa.length];
+        int slot = wrapperStatic ? 0 : 1;
+        for (int i = 0; i < wa.length; i++) {
+            slots[i] = slot;
+            slot += wa[i].getSize();
+        }
+        InsnList il = new InsnList();
+        // the old parameters, each made once: the handler gets the very objects its operation compares with
+        int[] old = new int[op];
+        StringBuilder map = new StringBuilder();
+        for (int p = 0; p < op; p++) {
+            if (!loadOldArg(il, e, p, ha[p], newArgs, slots, wrapperStatic)) return false;
+            old[p] = slot;
+            il.add(new VarInsnNode(ha[p].getOpcode(Opcodes.ISTORE), slot));
+            slot += ha[p].getSize();
+            int same = e.passedAs(p), from = e.source(p);
+            map.append(p == 0 ? "" : ",").append(same >= 0 ? String.valueOf(same) : from >= 0 ? "~" + from : "-");
+        }
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (int p = 0; p < op; p++) il.add(new VarInsnNode(ha[p].getOpcode(Opcodes.ILOAD), old[p]));
+        il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
+        array(il, ha, old, op);
+        array(il, newArgs, slots, newArgs.length);
+        il.add(new org.objectweb.asm.tree.LdcInsnNode(map.toString()));
+        il.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.SIPUSH, op));
+        il.add(new TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
+        for (int p = 0; p < op; p++) {
+            String back = e.rewrap(p);
+            int from = e.source(p);
+            if (back == null || from < 0) continue;
+            int dot = back.lastIndexOf('.');
+            String cls = back.substring(0, dot);
+            il.add(new InsnNode(Opcodes.DUP));
+            il.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.SIPUSH, p));
+            il.add(new org.objectweb.asm.tree.LdcInsnNode(new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, cls.contains("/") ? cls : HELPER_PACKAGE + cls,
+                    back.substring(dot + 1), Type.getMethodDescriptor(newArgs[from], newArgs[from], ha[p]), false)));
+            il.add(new InsnNode(Opcodes.AASTORE));
+        }
+        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MethodWraps1201", "oldArguments",
+                "(L" + OPERATION + ";[Ljava/lang/Object;[Ljava/lang/Object;Ljava/lang/String;[Ljava/lang/Object;)L" + OPERATION + ";", false));
+        for (int i = newArgs.length + 1; i < wa.length; i++) il.add(new VarInsnNode(wa[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        il.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
+        MethodNode w = new MethodNode(wrapperStatic ? handler.access : handler.access & ~Opcodes.ACC_STATIC, name, desc, null, null);
+        w.instructions = il;
+        w.maxLocals = slot;
+        w.maxStack = 16 + ha.length * 2;
+        if (!moveAnnotation(handler, w, annotation)) return false;
+        if (ha.length > op + 1) moveSugar(handler, op, w, newArgs.length + 1);
+        node.methods.add(w);
+        return true;
+    }
+
+    /** An {@code Object[]} of the first {@code n} variables. */
+    private static void array(InsnList il, Type[] types, int[] slots, int n) {
+        il.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.SIPUSH, n));
+        il.add(new TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
+        for (int i = 0; i < n; i++) {
+            il.add(new InsnNode(Opcodes.DUP));
+            il.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.SIPUSH, i));
+            il.add(new VarInsnNode(types[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            box(il, types[i]);
+            il.add(new InsnNode(Opcodes.AASTORE));
+        }
     }
 
     private static final String[][] BOXES = {

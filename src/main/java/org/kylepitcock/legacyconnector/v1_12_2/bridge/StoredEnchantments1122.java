@@ -73,6 +73,10 @@ public final class StoredEnchantments1122 {
         }
     };
 
+    static {
+        EnchantmentLists.host(NAMES, java.util.Map.of(ENCH, DataComponents.ENCHANTMENTS, KEY, DataComponents.STORED_ENCHANTMENTS));
+    }
+
     private static boolean toModern(CompoundTag tag, net.minecraft.world.item.ItemStack stack, String key,
             net.minecraft.core.component.DataComponentType<ItemEnchantments> type) {
         if (tag == null || !tag.contains(key, 9)) return true;

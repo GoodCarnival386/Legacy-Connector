@@ -1033,7 +1033,7 @@ public final class ForgeApi1201 {
     /** The value a deferred register's entry supplied, as the 1.21.1 registry holds it (see {@link #drRegister}). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static Object deferredValue(net.minecraft.resources.ResourceKey registryKey, Object value) {
-        value = org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructureEntry1152.entry(registryKey, value);
+        value = org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructures1152.entry(registryKey, value);
         if (value instanceof String texture && registryKey.equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(registryKey, texture);
         // a Forge 1.18.2 loot modifier serializer (JSON read/write) is registered as its map codec, as on the registry's own register path
         if (net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS.equals(registryKey)) {
@@ -1139,7 +1139,7 @@ public final class ForgeApi1201 {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object legacyCodecValue(net.minecraft.resources.ResourceKey key, Object value) {
-        value = org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructureEntry1152.entry(key, value);
+        value = org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructures1152.entry(key, value);
         // 1.20.1's decorated pot pattern registry held the texture name (a String); 1.21.1 holds DecoratedPotPattern(assetId)
         if (value instanceof String texture && net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN.equals(key)) {
             return new net.minecraft.world.level.block.entity.DecoratedPotPattern(ResourceLocation.parse(texture));

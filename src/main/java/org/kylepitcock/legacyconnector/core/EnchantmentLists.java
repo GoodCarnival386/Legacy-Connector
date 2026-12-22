@@ -2,7 +2,9 @@ package org.kylepitcock.legacyconnector.core;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
@@ -43,6 +45,43 @@ public final class EnchantmentLists {
         }
     }
 
+    /** The old versions that are hosted, by the keys their lists are under. */
+    private record Version(Names names, Map<String, DataComponentType<ItemEnchantments>> keys) {}
+
+    private static final List<Version> VERSIONS = new CopyOnWriteArrayList<>();
+    /** Whether a list was ever written without a world: until then no stack can have one waiting. */
+    private static volatile boolean waiting;
+
+    public static void host(Names names, Map<String, DataComponentType<ItemEnchantments>> keys) {
+        VERSIONS.add(new Version(names, keys));
+    }
+
+    /**
+     * After {@code ItemStack.copy()}: a recipe hands out copies of a result its mod wrote while it loaded, and nothing of the mod need ever look at them. A
+     * list that means something else in another hosted version stays for the mod to read.
+     */
+    public static void copied(ItemStack copy) {
+        if (!waiting || copy.isComponentsPatchEmpty()) return;
+        CustomData data = copy.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data == null || data.isEmpty() || registry() == null) return;
+        for (Version version : VERSIONS) {
+            for (var key : version.keys.entrySet()) {
+                if (data.getUnsafe().get(key.getKey()) instanceof ListTag list && sameForAll(list)) adopt(copy, key.getKey(), key.getValue(), version.names);
+            }
+            data = copy.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        }
+    }
+
+    private static boolean sameForAll(ListTag list) {
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            if (!entry.contains("id", Tag.TAG_ANY_NUMERIC)) return false;
+            ResourceLocation first = VERSIONS.get(0).names.modern(entry.getShort("id"));
+            for (Version version : VERSIONS) if (!Objects.equals(first, version.names.modern(entry.getShort("id")))) return false;
+        }
+        return true;
+    }
+
     /** The enchantment registry of the side this thread runs on, or null: it is data-driven and does not exist before a world or connection. */
     public static Registry<Enchantment> registry() {
         return MigrateContext.registries().registry(Registries.ENCHANTMENT).orElse(null);
@@ -70,7 +109,10 @@ public final class EnchantmentLists {
         ItemEnchantments old = stack.getOrDefault(type, ItemEnchantments.EMPTY);
         if (list.isEmpty() && old.isEmpty()) return true;
         Registry<Enchantment> registry = registry();
-        if (registry == null && !list.isEmpty()) return false;
+        if (registry == null && !list.isEmpty()) {
+            waiting = true;
+            return false;
+        }
         var result = new ItemEnchantments.Mutable(old);
         for (var entry : old.entrySet()) {
             ResourceLocation id = id(entry);

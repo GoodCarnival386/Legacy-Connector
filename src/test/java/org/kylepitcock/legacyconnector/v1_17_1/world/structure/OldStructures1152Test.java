@@ -25,7 +25,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.v1_15_2.migrate.FeatureChunkPlacement1152;
-import org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructureEntry1152;
+import org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructures1152;
 import org.kylepitcock.legacyconnector.v1_15_2.migrate.ScatteredFeature1152;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182;
 
@@ -167,11 +167,11 @@ class OldStructures1152Test {
     @Test
     void aStructureRegisteredAsAFeatureKeepsItsPlaceThere() {
         Of114 feature = new Of114();
-        Object entry = LegacyStructureEntry1152.entry(Registries.FEATURE, feature);
+        Object entry = LegacyStructures1152.entry(Registries.FEATURE, feature);
         assertInstanceOf(net.minecraft.world.level.levelgen.feature.Feature.class, entry);
-        assertSame(entry, LegacyStructureEntry1152.entry(Registries.FEATURE, feature));
-        assertSame(feature, LegacyStructureEntry1152.unwrap(entry));
-        assertSame(feature, LegacyStructureEntry1152.entry(Registries.STRUCTURE_TYPE, feature));
+        assertSame(entry, LegacyStructures1152.entry(Registries.FEATURE, feature));
+        assertSame(feature, LegacyStructures1152.unwrap(entry));
+        assertSame(feature, LegacyStructures1152.entry(Registries.STRUCTURE_TYPE, feature));
     }
 
     @Test

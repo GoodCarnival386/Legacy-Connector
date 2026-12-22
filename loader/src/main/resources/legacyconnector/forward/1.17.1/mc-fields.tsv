@@ -482,7 +482,6 @@ net/minecraft/data/worldgen/Features	FLOWER_PLAIN	Lnet/minecraft/world/level/lev
 net/minecraft/data/worldgen/Features	FLOWER_PLAIN_DECORATED	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/world/VanillaFeatures1171.field
 net/minecraft/data/worldgen/Features	FLOWER_SWAMP	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/world/VanillaFeatures1171.field
 net/minecraft/data/worldgen/Features	FLOWER_WARM	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/world/VanillaFeatures1171.field
-net/minecraft/data/worldgen/Features	FOREST_FLOWER_FEATURES	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/world/VanillaFeatures1171.field
 net/minecraft/data/worldgen/Features	FOREST_FLOWER_TREES	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/world/VanillaFeatures1171.field
 net/minecraft/data/worldgen/Features	FOREST_FLOWER_VEGETATION	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/world/VanillaFeatures1171.field
 net/minecraft/data/worldgen/Features	FOREST_FLOWER_VEGETATION_COMMON	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/world/VanillaFeatures1171.field

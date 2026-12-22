@@ -973,7 +973,7 @@ public final class InjectionRepair {
             if (s == null || !s.atNew().equals(target)) continue;
             if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
-            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            setList(a, "method", new ArrayList<>(List.of(s.anyLambda() ? s.lambdaSelector() : prefix + s.newName() + s.newDesc())));
             if (s.ordinal() != null) {
                 for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
                     if (!"ordinal".equals(at.values.get(i))) continue;
@@ -2111,12 +2111,17 @@ public final class InjectionRepair {
 
     /** Whether a {@code @WrapMethod} handler (the method's parameters, then the operation) has the shape of one of the methods; Mixin refuses the class otherwise. */
     private static boolean wrapsAny(MethodNode handler, java.util.Collection<String> declared) {
+        String shape = wrappedShape(handler);
+        return shape == null || declared.contains(shape);
+    }
+
+    /** The descriptor of the method a {@code @WrapMethod} handler wraps; null when its parameters do not say. */
+    private static String wrappedShape(MethodNode handler) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int op = 0;
         while (op < ha.length && !ha[op].getDescriptor().equals("Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;")) op++;
-        if (op == ha.length || hasParamAnnotations(handler, 0, op)) return true;
-        String shape = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(ha, op));
-        return declared.contains(shape);
+        if (op == ha.length || hasParamAnnotations(handler, 0, op)) return null;
+        return Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(ha, op));
     }
 
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
@@ -2169,8 +2174,13 @@ public final class InjectionRepair {
             }
             return Outcome.KEEP;
         }
-        if (WRAP_METHOD.equals(injector) && !wrapsAny(handler, lk.declared()))
+        if (WRAP_METHOD.equals(injector) && !wrapsAny(handler, lk.declared())) {
+            // the shape an M row gives the 1.21.1 parameters of: a wrapper of the new shape runs the handler with the old ones (TargetRemap.wrapMethod)
+            String shape = wrappedShape(handler);
+            TargetRemap.Entry re = shape == null ? null : TargetRemap.method(owner, name, shape, idx.allSupers(owner));
+            if (re != null && lk.declared().contains(re.newDesc()) && TargetRemap.wrapsMethod(re, shape)) return Outcome.remap(prefix + name + re.newDesc(), re);
             return Outcome.dead("the parameters or the value of " + name + " changed in 1.21.1 and the method wrapper " + handler.name + " takes the old ones");
+        }
         // a static target needs a static handler; an instance target takes either
         List<String> decl = new ArrayList<>();
         for (String d : lk.declared()) if (!Boolean.TRUE.equals(idx.isStatic(owner, name, d)) || (handler.access & Opcodes.ACC_STATIC) != 0) decl.add(d);

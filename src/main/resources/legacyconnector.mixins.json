@@ -471,6 +471,7 @@
     "LegacyFeatureGuardMixin",
     "TargetingConditionsMixin",
     "ItemStackLegacyNbtMixin",
+    "ItemStackWaitingEnchantmentsMixin",
     "BlockLootSupplierMixin",
     "JigsawStructureLegacyVillageMixin",
     "PlaceCommandLegacyStructureMixin", "StructureTemplateSpawnersMixin", "ChunkMapStructureSpacing1165Mixin", "ChunkGeneratorStructureStateAccess", "ChunkStatusTasksLegacyGuardMixin",

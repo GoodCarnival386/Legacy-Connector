@@ -26,6 +26,9 @@ public final class OreDictBridge {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/OreDictionary");
     private static final Map<String, String> PREFIXES = new LinkedHashMap<>();
     private static final Map<String, String> SPECIAL = new LinkedHashMap<>();
+    /** The colours of the ore names, by dye metadata. */
+    private static final String[] ORE_COLORS = {"Black", "Red", "Green", "Brown", "Blue", "Purple", "Cyan", "LightGray", "Gray", "Pink", "Lime", "Yellow",
+            "LightBlue", "Magenta", "Orange", "White"};
 
     static {
         PREFIXES.put("ingot", "c:ingots/");
@@ -88,6 +91,8 @@ public final class OreDictBridge {
         SPECIAL.put("chest", "c:chests");
         SPECIAL.put("chestEnder", "c:chests/ender");
         SPECIAL.put("chestTrapped", "c:chests/trapped");
+        // stained glass is no storage block, which the prefix rule would make it
+        for (String color : ORE_COLORS) SPECIAL.put("blockGlass" + color, "legacyconnector:oredict/block_glass_" + snake(color));
     }
 
     private OreDictBridge() {}
@@ -414,12 +419,25 @@ public final class OreDictBridge {
         reg("blockEmerald", new ItemStack(Blocks.emerald_block));
         reg("blockRedstone", new ItemStack(Blocks.redstone_block));
         reg("blockLapis", new ItemStack(Blocks.lapis_block));
-        reg("blockGlass", new ItemStack(Blocks.glass));
-        reg("paneGlass", new ItemStack(Blocks.glass_pane));
+        reg("blockQuartz", new ItemStack(Blocks.quartz_block));
+        reg("blockCoal", new ItemStack(Blocks.coal_block));
+        reg("blockGlassColorless", new ItemStack(Blocks.glass));
+        reg("blockGlass", new ItemStack(Blocks.glass), new ItemStack(Blocks.stained_glass, 1, w));
+        reg("paneGlassColorless", new ItemStack(Blocks.glass_pane));
+        reg("paneGlass", new ItemStack(Blocks.glass_pane), new ItemStack(Blocks.stained_glass_pane, 1, w));
+        reg("ingotBrick", new ItemStack(Items.brick));
+        reg("ingotBrickNether", new ItemStack(Items.netherbrick));
+        reg("nuggetGold", new ItemStack(Items.gold_nugget));
+        reg("dye", new ItemStack(Items.dye, 1, w));
+        reg("record", new ItemStack(Items.record_13), new ItemStack(Items.record_cat), new ItemStack(Items.record_blocks), new ItemStack(Items.record_chirp),
+                new ItemStack(Items.record_far), new ItemStack(Items.record_mall), new ItemStack(Items.record_mellohi), new ItemStack(Items.record_stal),
+                new ItemStack(Items.record_strad), new ItemStack(Items.record_ward), new ItemStack(Items.record_11), new ItemStack(Items.record_wait));
         reg("chestWood", new ItemStack(Blocks.chest));
-        String[] dyes = {"Black", "Red", "Green", "Brown", "Blue", "Purple", "Cyan", "LightGray", "Gray", "Pink", "Lime", "Yellow", "LightBlue",
-                "Magenta", "Orange", "White"};
-        for (int i = 0; i < 16; i++) reg("dye" + dyes[i], new ItemStack(Items.dye, 1, i));
+        for (int i = 0; i < 16; i++) {
+            reg("dye" + ORE_COLORS[i], new ItemStack(Items.dye, 1, i));
+            reg("blockGlass" + ORE_COLORS[i], new ItemStack(Blocks.stained_glass, 1, 15 - i));
+            reg("paneGlass" + ORE_COLORS[i], new ItemStack(Blocks.stained_glass_pane, 1, 15 - i));
+        }
     }
 
     private static void reg(String name, ItemStack... stacks) {

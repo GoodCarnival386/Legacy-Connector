@@ -72,6 +72,8 @@ class ItemData1710Test {
     enum Kind {
         NAME(Items.diamond_sword, DataComponents.CUSTOM_NAME, "{display:{Name:\"§6Old §lblade\"}}", Component.literal("§6Old §lblade"),
                 "{display:{Name:\"Anvil\"}}", Component.literal("Anvil")),
+        MAP_SCALE(Items.filled_map, DataComponents.MAP_POST_PROCESSING, "{map_is_scaling:1b}", net.minecraft.world.item.component.MapPostProcessing.SCALE,
+                "{map_is_scaling:1b}", net.minecraft.world.item.component.MapPostProcessing.SCALE),
         LORE(Items.diamond_sword, DataComponents.LORE, "{display:{Lore:[\"§7one\",\"two\"]}}", lore("§7one", "two"),
                 "{display:{Lore:[\"three\"]}}", lore("three")),
         COLOUR(Items.leather_chestplate, DataComponents.DYED_COLOR, "{display:{color:1193046}}", new DyedItemColor(0x123456, true),
@@ -358,6 +360,7 @@ class ItemData1710Test {
     @ParameterizedTest
     @EnumSource(Kind.class)
     void aSaveKeepsIt(Kind kind) {
+        if (kind.type.isTransient()) return; // the game acts on it at once and never saves it
         for (ItemStack stack : List.of(kind.fromMod(), kind.fromGame())) {
             var ops = net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
             Tag saved = net.minecraft.world.item.ItemStack.CODEC.encodeStart(ops, stack.mcc$modern()).getOrThrow();
@@ -562,5 +565,70 @@ class ItemData1710Test {
         stack.setTagCompound(new NBTTagCompound(mods.copy()));
         assertEquals(2, ((net.minecraft.world.item.component.Fireworks) stack.mcc$modern().get(DataComponents.FIREWORKS)).flightDuration());
         assertEquals(mods, ItemStack.mcc$wrap(stack.mcc$modern().copy()).getTagCompound().mcc$modern());
+    }
+
+    private static net.minecraft.world.item.ItemStack waiting() {
+        var stack = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.diamond_sword, 1, 0);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        var list = new net.minecraft.nbt.ListTag();
+        var entry = new net.minecraft.nbt.CompoundTag();
+        entry.putShort("id", (short) 16);
+        entry.putShort("lvl", (short) 3);
+        list.add(entry);
+        tag.put("ench", list);
+        stack.setTagCompound(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(tag));
+        return stack.mcc$modern();
+    }
+
+    /** A recipe result written while mods load: the game hands out copies of it, which the mod need never look at. */
+    @Test
+    void aCopyMadeInAWorldHasTheEnchantmentsWrittenBeforeIt() {
+        EnchantmentWorld.leave();
+        net.minecraft.world.item.ItemStack result = waiting();
+        var before = result.copy();
+        org.kylepitcock.legacyconnector.core.EnchantmentLists.copied(before);
+        assertTrue(before.getOrDefault(net.minecraft.core.component.DataComponents.ENCHANTMENTS, net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY).isEmpty(), "no world yet");
+        EnchantmentWorld now = new EnchantmentWorld("minecraft:sharpness").join();
+        var crafted = result.copy();
+        org.kylepitcock.legacyconnector.core.EnchantmentLists.copied(crafted); // the mixin on ItemStack.copy
+        assertEquals(3, now.level(crafted, net.minecraft.core.component.DataComponents.ENCHANTMENTS, "minecraft:sharpness"));
+        assertNull(crafted.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA));
+    }
+
+    @Test
+    void theGamesLevelCountsWhereAnEntryStillWaits() {
+        EnchantmentWorld.leave();
+        net.minecraft.world.item.ItemStack stack = waiting();
+        EnchantmentWorld now = new EnchantmentWorld("minecraft:sharpness").join();
+        now.enchant(stack, net.minecraft.core.component.DataComponents.ENCHANTMENTS, "minecraft:sharpness", 5);
+        org.kylepitcock.legacyconnector.core.EnchantmentLists.copied(stack);
+        assertEquals(5, now.level(stack, net.minecraft.core.component.DataComponents.ENCHANTMENTS, "minecraft:sharpness"));
+    }
+
+    /** A mod's robe: armour of its own material that says its colour itself. */
+    private static final class Robe extends ItemArmor {
+        Robe() {
+            super(ArmorMaterial.IRON, 0, 1);
+        }
+
+        @Override
+        public int getColor(ItemStack stack) {
+            var tag = stack.getTagCompound();
+            return tag != null && tag.getCompoundTag("display").hasKey("color") ? tag.getCompoundTag("display").getInteger("color") : 6961280;
+        }
+    }
+
+    @Test
+    void aDyedRobesIconHasItsColour() {
+        ItemStack dyed = new ItemStack(Items.leather_chestplate, 1, 0);
+        dyed.setTagCompound(new NBTTagCompound(tag("{display:{color:2121983}}")));
+        Robe robe = new Robe();
+        assertTrue(robe.mcc$coloured());
+        assertEquals(2121983, robe.getColorFromItemStack(dyed, 0));
+        assertEquals(16777215, robe.getColorFromItemStack(dyed, 1), "the layer over the cloth");
+        assertEquals(6961280, robe.getColorFromItemStack(new ItemStack(Items.leather_chestplate, 1, 0), 0));
+        ItemArmor iron = new ItemArmor(ItemArmor.ArmorMaterial.IRON, 0, 1);
+        assertFalse(iron.mcc$coloured());
+        assertEquals(16777215, iron.getColorFromItemStack(dyed, 0));
     }
 }

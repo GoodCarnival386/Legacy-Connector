@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_12_2.bridge;
 import com.mojang.serialization.DynamicOps;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -40,8 +41,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.MapDecorations;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.saveddata.maps.MapDecorationType;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import org.kylepitcock.legacyconnector.core.LegacyText;
 import org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening;
 import org.kylepitcock.legacyconnector.core.itemdata.ItemTagParts;
@@ -55,13 +59,15 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext;
  * signed books {@link WrittenBooks1122}.
  */
 public final class ItemTags1122 {
-    private static final String BLOCK_ENTITY = "BlockEntityTag";
-    private static final Map<String, Holder<Attribute>> ATTRIBUTES = attributes();
+    static final String BLOCK_ENTITY = "BlockEntityTag";
+    static final Map<String, Holder<Attribute>> ATTRIBUTES = attributes();
 
     /** The flags are last: they are set on what the others made. */
     public static final ItemTagParts PARTS = new ItemTagParts(PlainItemData.name(ItemTags1122::text), PlainItemData.lore(ItemTags1122::text), PlainItemData.locName(),
             PlainItemData.colour(), PlainItemData.quill(), PlainItemData.repairCost(), PlainItemData.unbreakable(), PlainItemData.modifiers(ATTRIBUTES, true),
             new Potion(), PlainItemData.head(), PlainItemData.star(), PlainItemData.rocket(), new Contents(), new Patterns(), new ShieldBase(),
+            new PlacedData1122.Loot(), new PlacedData1122.Lock(), new PlacedData1122.Block(), new PlacedData1122.Entity(),
+            new MapIcons(), PlainItemData.mapColour(), PlainItemData.mapScale("map_scale_direction"),
             new Blocks("CanDestroy", DataComponents.CAN_BREAK), new Blocks("CanPlaceOn", DataComponents.CAN_PLACE_ON), PlainItemData.hideFlags());
 
     private ItemTags1122() {}
@@ -248,6 +254,62 @@ public final class ItemTags1122 {
         protected boolean write(ItemStack stack, Tag value) {
             if (!(value instanceof NumericTag n)) return false;
             set(stack, DataComponents.BASE_COLOR, DyeColor.byId(15 - (n.getAsInt() & 15)));
+            return true;
+        }
+    }
+
+    // ------------------------------------------------------------------ maps
+
+    /** {@code Decorations}: the icons a map was made with. The type is a number, the order of 1.12.2's icons. */
+    private static final class MapIcons extends TagPart {
+        private static final List<Holder<MapDecorationType>> TYPES = List.of(MapDecorationTypes.PLAYER, MapDecorationTypes.FRAME, MapDecorationTypes.RED_MARKER,
+                MapDecorationTypes.BLUE_MARKER, MapDecorationTypes.TARGET_X, MapDecorationTypes.TARGET_POINT, MapDecorationTypes.PLAYER_OFF_MAP,
+                MapDecorationTypes.PLAYER_OFF_LIMITS, MapDecorationTypes.WOODLAND_MANSION, MapDecorationTypes.OCEAN_MONUMENT);
+
+        MapIcons() {
+            super(DataComponents.MAP_DECORATIONS, null, "Decorations");
+        }
+
+        @Override
+        protected boolean on(ItemStack stack) {
+            return stack.is(Items.FILLED_MAP);
+        }
+
+        @Override
+        protected Tag read(ItemStack stack) {
+            MapDecorations icons = own(stack, DataComponents.MAP_DECORATIONS);
+            if (icons == null) return null;
+            ListTag out = new ListTag();
+            icons.decorations().forEach((id, icon) -> {
+                int type = TYPES.indexOf(icon.type());
+                if (type < 0) return;
+                CompoundTag c = new CompoundTag();
+                c.putByte("type", (byte) type);
+                c.putString("id", id);
+                c.putDouble("x", icon.x());
+                c.putDouble("z", icon.z());
+                c.putDouble("rot", icon.rotation());
+                out.add(c);
+            });
+            return out.isEmpty() && !icons.decorations().isEmpty() ? null : out;
+        }
+
+        @Override
+        protected boolean write(ItemStack stack, Tag value) {
+            if (!(value instanceof ListTag list) || !list.isEmpty() && list.getElementType() != Tag.TAG_COMPOUND) return false;
+            Map<String, MapDecorations.Entry> icons = new LinkedHashMap<>();
+            MapDecorations now = own(stack, DataComponents.MAP_DECORATIONS);
+            if (now != null) now.decorations().forEach((id, icon) -> { // the list could not show it, so nobody took it away
+                if (!TYPES.contains(icon.type())) icons.put(id, icon);
+            });
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag c = list.getCompound(i);
+                int type = c.getByte("type");
+                if (type >= 0 && type < TYPES.size())
+                    icons.put(c.getString("id"), new MapDecorations.Entry(TYPES.get(type), c.getDouble("x"), c.getDouble("z"), (float) c.getDouble("rot")));
+            }
+            if (icons.isEmpty() && !list.isEmpty()) return false;
+            set(stack, DataComponents.MAP_DECORATIONS, new MapDecorations(icons));
             return true;
         }
     }

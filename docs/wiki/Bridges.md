@@ -1086,6 +1086,11 @@ changed, and taking a key or the tag away brings back what the item has by itsel
 | `CanDestroy`, `CanPlaceOn` | `can_break`, `can_place_on`; one old block name is all the blocks it became |
 | `BlockEntityTag.Items` of vanilla's containers | `container`; a mod's block reads its tag itself |
 | `BlockEntityTag.Patterns`, `BlockEntityTag.Base` (shield) | `banner_patterns`, `base_color` |
+| `BlockEntityTag.LootTable`, `LootTableSeed`, `Lock` of vanilla's containers | `container_loot`, `lock` |
+| the rest of `BlockEntityTag`, of vanilla's blocks | `block_entity_data`: `v1_12_2/bridge/PlacedData1122` converts what changed its form (sign lines, spawner mobs, beacon effects) both ways; the game's own save upgrade is asked only for rare keys such as owners, because its first run is slow and its tables stay in memory |
+| `EntityTag` of spawn eggs and armour stands | the egg of that entity, changed where it lies, and `entity_data` for the rest or for an entity without an egg |
+| `Decorations`, `display.MapColor` | `map_decorations`, `map_color`; an icon 1.12.2 did not have stays on the map |
+| `map_scale_direction`, `map_is_scaling` (up to 1.8.9, and 1.7.10) | `map_post_processing` |
 
 - Text is shown with 1.7.10's colour codes. What they cannot say (a font, a hover text) stays on the item until a mod writes that key.
 - What the host has no place for stays in the custom data and is shown to the mod: a modifier's name, a modifier of an attribute the host does not have, an
@@ -1094,8 +1099,8 @@ changed, and taking a key or the tag away brings back what the item has by itsel
 - An unbreakable tool keeps the damage it had, and takes none.
 
 Code: `core/itemdata` (`TagPart` holds the rules for one key, `PlainItemData` the keys), `v1_7_10/bridge/ItemTags1710` and
-`v1_12_2/bridge/ItemTags1122` (the lists of the versions). Not translated: other keys of a vanilla block's `BlockEntityTag`, a spawn egg's `EntityTag` written
-to a stack in an inventory, and a map's `Decorations`. Server
+`v1_12_2/bridge/ItemTags1122` (the lists of the versions). The game ignores a container's `CustomName` in `BlockEntityTag`: it takes the
+name of the item. Enchantments a mod gave a recipe result while it loaded become real when the game copies the stack (`EnchantmentLists.copied`). Server
 round (write, the anvil renames, another key, save and reload, remove): `tools/dev/server-scripts/scenarios/item-data-round.js`.
 
 ## Mods' tracks (1.7.10, 1.12.2)

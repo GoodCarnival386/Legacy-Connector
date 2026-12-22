@@ -171,6 +171,7 @@ public final class Platform1710 implements LegacyPlatform {
                     for (Field f : owner.getDeclaredFields()) {
                         if (!Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                         var own = f.getAnnotation(legacyconnector.v1_7_10.cpw.mods.fml.common.registry.GameRegistry.ObjectHolder.class);
+                        if (own == null && !classHolderFills(f)) continue;
                         applyHolder(f, own != null ? own.value() : e.getValue() + ":" + f.getName(), e.getValue());
                     }
                 }
@@ -184,6 +185,15 @@ public final class Platform1710 implements LegacyPlatform {
                 LOG.warn("{}: could not inject @ObjectHolder fields: {}", mod.legacyId, t.toString());
             }
         }
+    }
+
+    /**
+     * Whether an {@code @ObjectHolder} on the class fills this field: public static finals only, as in FML. A mod's ordinary static holds what the
+     * mod put there, also when another of its items is registered under the field's name.
+     */
+    static boolean classHolderFills(Field f) {
+        int mods = f.getModifiers();
+        return Modifier.isPublic(mods) && Modifier.isStatic(mods) && Modifier.isFinal(mods);
     }
 
     private static void applyHolder(Field f, String name, String defaultMod) throws Exception {

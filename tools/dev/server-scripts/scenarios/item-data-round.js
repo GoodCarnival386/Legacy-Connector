@@ -1,5 +1,5 @@
 // The other item data old mods keep in a stack's tag (name, lore, colour, books, repair cost, unbreakable, attribute modifiers, potion effects,
-// heads, fireworks) between a legacy mod's tag and the game: the mod writes it, the game reads and changes it (its own anvil renames), the mod writes
+// heads, fireworks, what a placed block or entity gets, map icons) between a legacy mod's tag and the game: the mod writes it, the game reads and changes it (its own anvil renames), the mod writes
 // another key, the server saves and loads, the mod reads and removes it. No mod needed; enchantments have their own script (enchantments-round.js).
 //   rm -rf run-subtest/world; LIBS=lib tools/dev/run-server-script.sh item-data-round 200 100   (first run: the round, stacks go in chests)
 //   LIBS=lib tools/dev/run-server-script.sh item-data-round 200 100                             (second run, same world: read back, then removed)
@@ -10,6 +10,7 @@ var AT = {"1.7.10": bp(4, 200, 6), "1.12.2": bp(8, 200, 6)};
 var MOD = "{UUIDMost:1L,UUIDLeast:2L,Name:\"Weapon modifier\",Amount:5.0d,Operation:0,AttributeName:\"generic.attackDamage\"}";
 // a whole profile: the game looks one with only a name up online
 var HEAD = "{SkullOwner:{Id:\"00000000-0000-0001-0000-000000000002\",Name:\"Someone\",Properties:{textures:[{Value:\"e30=\"}]}}}";
+var SIGN = "{BlockEntityTag:{Text1:'{\"text\":\"one\"}'}}", SPAWNER = "{BlockEntityTag:{SpawnData:{id:\"minecraft:zombie_pigman\"}}}";
 var out = "";
 function check(what, got, want) { out += (String(got) === String(want) ? "OK " : "BAD ") + what + ": " + got + (String(got) === String(want) ? "" : ", expected " + want) + "\n"; }
 var V = {
@@ -41,7 +42,7 @@ var V = {
     ]
   },
   "1.12.2": {
-    make: function (item, damage) { return new (T(S12 + "item.ItemStack"))(item === "CHEST" ? T(S12 + "item.Item").getItemFromBlock(T(S12 + "init.Blocks").CHEST) : T(S12 + "init.Items")[item], 1, damage); },
+    make: function (item, damage) { return new (T(S12 + "item.ItemStack"))(/^(CHEST|MOB_SPAWNER)$/.test(item) ? T(S12 + "item.Item").getItemFromBlock(T(S12 + "init.Blocks")[item]) : T(S12 + "init.Items")[item], 1, damage); },
     wrap: function (m) { return T(X12).view(m); },
     modern: function (l) { return T(X12).toModern(l); },
     setTag: function (l, snbt) { l.setTagCompound(new (T(S12 + "nbt.NBTTagCompound"))(TP.parseTag(snbt))); },
@@ -65,7 +66,16 @@ var V = {
       ["CHEST", 0, "{BlockEntityTag:{Items:[{Slot:2b,id:\"minecraft:diamond\",Count:3b,Damage:0s}]}}", function (m) { return m.get(DC.CONTAINER).getStackInSlot(2).toString(); }, "3 minecraft:diamond"],
       ["SHIELD", 0, "{BlockEntityTag:{Base:14,Patterns:[{Pattern:\"cr\",Color:1}]}}", function (m) {
         return m.get(DC.BASE_COLOR) + " " + m.get(DC.BANNER_PATTERNS).layers().get(0).pattern().unwrapKey().get().location() + " " + m.get(DC.BANNER_PATTERNS).layers().get(0).color();
-      }, "orange minecraft:cross red"]
+      }, "orange minecraft:cross red"],
+      ["CHEST", 0, "{BlockEntityTag:{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:5L}}", function (m) {
+        return m.get(DC.CONTAINER_LOOT).lootTable().location() + " " + m.get(DC.CONTAINER_LOOT).seed();
+      }, "minecraft:chests/simple_dungeon 5"],
+      ["SIGN", 0, SIGN, function (m) { return m.get(DC.BLOCK_ENTITY_DATA).copyTag().getCompound("front_text").getList("messages", 8).getString(0); }, "\"one\""],
+      ["MOB_SPAWNER", 0, SPAWNER, function (m) { return m.get(DC.BLOCK_ENTITY_DATA).copyTag().getCompound("SpawnData").getCompound("entity").getString("id"); }, "minecraft:zombified_piglin"],
+      ["ARMOR_STAND", 0, "{EntityTag:{Small:1b}}", function (m) { return m.get(DC.ENTITY_DATA).copyTag(); }, "{Small:1b,id:\"minecraft:armor_stand\"}"],
+      ["FILLED_MAP", 3, "{Decorations:[{type:8b,id:\"+\",x:10.0d,z:-20.0d,rot:180.0d}],display:{MapColor:5393476}}", function (m) {
+        return m.get(DC.MAP_DECORATIONS).decorations().get("+").type().unwrapKey().get().location() + " " + m.get(DC.MAP_COLOR).rgb();
+      }, "minecraft:mansion 5393476"]
     ]
   }
 };
@@ -104,16 +114,56 @@ function round(version) {
   be.setItem(20, renamed);
   be.setChanged();
 }
+/** What the items place, an egg that becomes another in the inventory it is in, and a copy of a stack enchanted before there was a world (1.12.2). */
+function used() {
+  var v = V["1.12.2"], sp = realPlayer("data1122"), level = server.overworld(), inv = sp.getInventory();
+  server.getPlayerList().op(sp.getGameProfile()); // the game takes a sign's or spawner's data from operators in creative mode only
+  sp.setGameMode(T("net.minecraft.world.level.GameType").CREATIVE);
+  [["SIGN", SIGN, function (t) { return t.getCompound("front_text").getList("messages", 8).getString(0); }, "\"one\""],
+    ["MOB_SPAWNER", SPAWNER, function (t) { return t.getCompound("SpawnData").getCompound("entity").getString("id"); }, "minecraft:zombified_piglin"]].forEach(function (row, i) {
+    var l = v.make(row[0], 0), floor = bp(4 + 2 * i, 199, 9);
+    v.setTag(l, row[1]);
+    var m = v.modern(l).copy(), Hand = T("net.minecraft.world.InteractionHand").MAIN_HAND, Vec3 = T("net.minecraft.world.phys.Vec3"), Up = T("net.minecraft.core.Direction").UP;
+    level.setBlockAndUpdate(floor, T("net.minecraft.world.level.block.Blocks").STONE.defaultBlockState());
+    level.removeBlock(floor.above(), false);
+    sp.setItemInHand(Hand, m);
+    var hit = new (T("net.minecraft.world.phys.BlockHitResult"))(Vec3.atCenterOf(floor), Up, floor, false);
+    m.useOn(new (T("net.minecraft.world.item.context.UseOnContext"))(level, sp, Hand, m, hit));
+    var be = level.getBlockEntity(floor.above());
+    check("1.12.2 placed " + row[0], be === null ? "nothing" : row[2](be.saveWithoutMetadata(server.registryAccess())), row[3]);
+  });
+  var egg = v.modern(v.make("SPAWN_EGG", 0));
+  egg.setCount(5);
+  inv.setItem(20, egg);
+  var view = v.wrap(inv.getItem(20));
+  v.setTag(view, "{EntityTag:{id:\"minecraft:zombie\",NoAI:1b}}"); v.flush(view);
+  check("1.12.2 an egg in an inventory", inv.getItem(20) + " " + inv.getItem(20).get(DC.ENTITY_DATA).copyTag(), "5 minecraft:zombie_spawn_egg {NoAI:1b,id:\"minecraft:zombie\"}");
+  v.setTag(v.wrap(inv.getItem(20)), "{EntityTag:{id:\"minecraft:pig\"}}"); v.flush(v.wrap(inv.getItem(20)));
+  check("1.12.2 and back", inv.getItem(20) + " " + inv.getItem(20).getComponentsPatch().isEmpty(), "5 minecraft:pig_spawn_egg true");
+  var wolf = v.modern(v.make("SPAWN_EGG", 0)), wolfView, start = Date.now(); // an owner is upgraded by the game itself
+  inv.setItem(21, wolf); wolfView = v.wrap(inv.getItem(21));
+  v.setTag(wolfView, "{EntityTag:{id:\"minecraft:wolf\",OwnerUUID:\"00000001-0002-0003-0004-000000000005\"}}"); v.flush(wolfView);
+  out += "1. the game's own upgrade took " + (Date.now() - start) + " ms\n";
+  check("1.12.2 an owner", inv.getItem(21).get(DC.ENTITY_DATA).copyTag().getIntArray("Owner").length, 4);
+  var early = T("org.kylepitcock.legacyconnector.core.EnchantmentLists").class.getDeclaredField("waiting"), sword = modernSword();
+  early.setAccessible(true); early.setBoolean(null, true);
+  check("a copy of a stack enchanted while mods loaded", sword.copy().has(DC.CUSTOM_DATA) + " " + sword.copy().isEnchanted(), "false true");
+}
+function modernSword() {
+  var s = new (T("net.minecraft.world.item.ItemStack"))(T("net.minecraft.world.item.Items").DIAMOND_SWORD);
+  s.set(DC.CUSTOM_DATA, T("net.minecraft.world.item.component.CustomData").of(TP.parseTag("{ench:[{id:16s,lvl:3s}]}")));
+  return s;
+}
 function reload(version) {
   var v = V[version], be = server.overworld().getBlockEntity(AT[version]);
   v.rows.forEach(function (row, i) {
+    var plain = v.modern(v.make(row[0], row[1])); // first: the old item of a vanilla block is made when it is asked for
     var m = be.getItem(i), what = version + " loaded " + row[0], view = v.wrap(m);
     check(what, row[3](m), row[4]);
     check(what + " damage", v.damage(view), row[1]);
     view.getTagCompound().removeTag("charge"); v.flush(view);
     same(what + " read by the mod", view, v, row[2]);
     view.setTagCompound(null); v.flush(view);
-    var plain = v.modern(v.make(row[0], row[1]));
     check(what + " without its tag", T("net.minecraft.world.item.ItemStack").isSameItemSameComponents(m, plain), true);
   });
   check(version + " loaded anvil name", v.wrap(be.getItem(20)).getDisplayName(), "New");
@@ -126,5 +176,6 @@ if (tick == 1) {
     var ran = P(version, function () { if (again) reload(version); else round(version); });
     out += ran;
   });
+  if (!again) { var more = P("used", used); out += more; } // the checks add to out themselves
 }
 out === "" ? null : out;

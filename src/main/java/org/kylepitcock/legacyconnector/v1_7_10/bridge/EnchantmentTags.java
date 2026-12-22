@@ -62,6 +62,10 @@ public final class EnchantmentTags {
         }
     };
 
+    static {
+        EnchantmentLists.host(NAMES, Map.of("ench", DataComponents.ENCHANTMENTS, "StoredEnchantments", DataComponents.STORED_ENCHANTMENTS));
+    }
+
     private EnchantmentTags() {}
 
     static DataComponentType<ItemEnchantments> type(String key) {

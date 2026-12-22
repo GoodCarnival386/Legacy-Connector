@@ -3619,6 +3619,18 @@ public class World implements IBlockAccess {
     }
 
     public void makeFireworks(double x, double y, double z, double motionX, double motionY, double motionZ, legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        if (!isRemote) return;
+        // the explosions as the game's own rocket item carries them
+        List<net.minecraft.world.item.component.FireworkExplosion> explosions = List.of();
+        if (tag != null) {
+            var rocket = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.fireworks);
+            var root = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+            root.setTag("Fireworks", tag);
+            rocket.setTagCompound(root);
+            var fireworks = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(rocket).get(net.minecraft.core.component.DataComponents.FIREWORKS);
+            if (fireworks != null) explosions = fireworks.explosions();
+        }
+        if (lvl() instanceof net.minecraft.world.level.Level level) level.createFireworks(x, y, z, motionX, motionY, motionZ, explosions);
     }
 
     /** Whether any fluid block is inside the box (vanilla's func_147470_e). */
