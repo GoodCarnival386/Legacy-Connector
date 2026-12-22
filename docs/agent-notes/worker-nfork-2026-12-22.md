@@ -109,7 +109,7 @@ Twelve commits. The conflicts come from the fork's merge of our batch 16 (ac6d2e
 | HUD under a projection of the mod's own | 1.12.2 through the shared `RenderContext`; its HUD events compare no pose (`ClientEvents1122`), so that half does not apply | see below |
 | camera and tooltip overloads (M rows) | every in-place version whose descriptor is the same | older versions' tooltip painter not compared |
 
-Open in `LegacyGuiDepth`: the move to the old depth happens when the projection is replaced as the first thing. After `glPushMatrix` in projection mode the emulation has
+Open in `LegacyGuiDepth` (closed in round 7): the move to the old depth happens when the projection is replaced as the first thing. After `glPushMatrix` in projection mode the emulation has
 begun already, so push, identity, `glOrtho(.., 1000, 3000)` without touching the model-view still draws at the modern depth and is clipped. No mod seen; most such code
 sets the model-view as well.
 
@@ -135,6 +135,28 @@ against the widened copy and run with the JUnit launcher. What has to be right f
   (`AddListenerSafe1201Test` and `ContainedGeometryCallSitesTest` scan the jar), and `forward/` copied to `legacyconnector/forward-names` as
   `processResources` does (`NotchNamesForwardTest`).
 
+## Round 7: up to 6452346ae6, on batch19 8616907843
+
+Thirteen commits; five of them repeat fixes batch18 had already. One path each:
+
+| fork commit | kept | why |
+|---|---|---|
+| f0fa226730 (#667) | ours (`core.client.ManualOpenWait`, `EntityPlayer.assignContainer`) | same idea; ours leaves a menu alone that a normal screen opened for the same container, the fork's would replace it on 1.12.2 |
+| b453c6424f (#666) | ours in `AbstractClientPlayer` | the same change; the fork's test is taken |
+| 5820f794d1 (#705) | ours (`core.CreativeTabLook`, bare sound names in `LegacyJarTransformer`) | from the fork: a panel image nobody ships leaves the normal panel; the search bar of 1.7.10 tabs |
+| 0a00a07c0d (#669) | ours (`RenderBlocks.mcc$itemMeta`) | identical; the fork's test is taken |
+| 4903c3040b, 6452346ae6 | the fork's `Minecraft.debug` (1.7.10 and 1.12.2 shims) | read-only text: a value a mod writes is not read back |
+| the rest | the fork's | mixin rows and accessor interfaces (every in-place version whose descriptor is the same), `glMultiTexCoord2*` of unit 0 (1.4.7 to 1.12.2; the `fv` forms and other units still draw nothing), scenarios |
+
+The damage defect of 2e4004e595 (components kept beside the stack's own damage win over a changed damage), by reading:
+- 1.7.10 family: not affected, `ComponentCarrier.VANILLA` does not carry the damage.
+- 1.13.2 to 1.20.1: not affected. The mod holds the game's own stack; `LiveItemTag` reads and writes the `Damage` component itself, there is no second copy.
+- Beta: not affected. `StacksB173.toModern` sets the legacy damage after it applied the kept components.
+
+The gap in `LegacyGuiDepth` named under round 6 is closed: the move to the old depth is made at the first projection of the code's own, also after `glPushMatrix`, as long as
+the model-view lies at the depth it had when the emulation began. It is taken back when an inner `glPopMatrix` returns to the game's projection. `glOrtho` without
+`glLoadIdentity` before it multiplies the game's projection and still moves nothing.
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
@@ -156,6 +178,10 @@ Round 6, client scenarios: `cpm1710-model-parts` (see-through body of an invisib
 `firework665`, `firework665-climb`, `irons1201-addons-native`, `airdrop680`, `xaero1710-net`, `camera1201-held-view`, `witchery1710`. Server suites: `ms1122-13` (needs
 tinkersarsenal-0.7.2.jar), `mixed`, `smoke-coremods1710` against the new baselines. By hand, for the depth writes: 1.7.10 and 1.12.2 glows, beams and see-through models in the world,
 in front of and behind water, with and without a shader pack.
+
+Round 7, client scenarios: `factory667`, `malisis1122-container`, `malisis1710`, `station666`, `furniture705`, `pistonitems669`, `glasscraft714`,
+`irons1201-circlet`, `shared-hooks1201`, `xaero1710-net`, `b173-millenaire-furnace`. By hand: a 1.7.10 or 1.12.2 HUD or screen that draws an item or model under
+`glOrtho(.., 1000, 3000)` after `glPushMatrix` in the projection (none known); a 1.7.10 creative tab with a search bar.
 
 ```checks
 check: item-data-round
