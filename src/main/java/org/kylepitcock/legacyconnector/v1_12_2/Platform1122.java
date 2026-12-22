@@ -575,7 +575,7 @@ public final class Platform1122 implements LegacyPlatform {
         injectItemStackHolders(); // Forge injects these after all registry events, before init
         // declared version bridges: another version's old names of a hosted 1.12.2 mod get its items
         org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.registerItems("1.12.2",
-                org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122::bridgeItem);
+                org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.BRIDGE_ITEMS);
         org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.itemsReady("1.12.2");
     }
 

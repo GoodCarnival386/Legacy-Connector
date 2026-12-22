@@ -204,13 +204,23 @@ public class Loader {
 
     private static final Map<String, ModContainer> PSEUDO = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** The containers of declared version bridges, by the old release's mod id. */
+    private static final Map<String, ModContainer> MCC$BRIDGED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static ModContainer mcc$container(String id, String name, String version) {
+        ModMetadata md = new ModMetadata();
+        md.modId = id;
+        md.name = name;
+        md.version = version;
+        DummyModContainer c = new DummyModContainer(md);
+        c.mcc$source = new java.io.File(id.equals("Minecraft") ? "minecraft.jar" : "minecraftforge-universal.jar");
+        return c;
+    }
+
     private static ModContainer pseudo(String id) {
         return PSEUDO.computeIfAbsent(id, k -> {
             if (k.equals("Minecraft")) return new MinecraftDummyContainer(MC_VERSION);
-            ModMetadata md = new ModMetadata();
-            md.modId = k;
-            md.name = k;
-            md.version = switch (k) {
+            return mcc$container(k, k, switch (k) {
                 case "Forge" -> "10.13.4.1614";
                 case "FML" -> "7.10.99.99";
                 case "mcp" -> "9.05";
@@ -219,10 +229,7 @@ public class Loader {
                     var record = LegacyMods.byLegacyId(k);
                     yield record == null || record.modVersion() == null || record.modVersion().isBlank() ? "1.0.0" : record.modVersion();
                 }
-            };
-            DummyModContainer c = new DummyModContainer(md);
-            c.mcc$source = new java.io.File(k.equals("Minecraft") ? "minecraft.jar" : "minecraftforge-universal.jar");
-            return c;
+            });
         });
     }
 
@@ -271,6 +278,10 @@ public class Loader {
         for (String id : new String[] {"Forge", "FML", "mcp", "Minecraft"}) out.computeIfAbsent(id, Loader::pseudo);
         for (String bridged : Flags.BRIDGED_MODS.get("").split(",")) {
             if (!bridged.isEmpty()) out.computeIfAbsent(bridged, Loader::pseudo);
+        }
+        // a declared version bridge answers for the old release of its mod, so it is in the list as that release was
+        for (var bridge : org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.active("1.7.10")) {
+            out.put(bridge.legacyId(), MCC$BRIDGED.computeIfAbsent(bridge.legacyId(), id -> mcc$container(id, bridge.legacyName(), bridge.legacyVersion())));
         }
         // While the coremods run (before any mod container exists) isModLoaded already answers true for the legacy mods found on disk:
         // the index must hold an entry for each, or code that tests isModLoaded and then reads the container dereferences null.
