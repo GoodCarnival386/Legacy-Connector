@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -69,5 +70,44 @@ class SwitchMapValues1201Test {
         cache.instructions.add(new InsnNode(Opcodes.ARRAYLENGTH));
         cache.instructions.add(new IntInsnNode(Opcodes.NEWARRAY, Opcodes.T_INT));
         assertFalse(Mc1201Migration.switchMapSize(cache, own));
+    }
+
+    /** A row for a class that is no enum any more applies in a switch map too (values() is gone there); a row that narrows an enum does not. */
+    @Test
+    void aSwitchOverAClassThatWasAnEnumSizesItsTable() {
+        assertEquals("plantTypes", switchMapCall("1.14.4", "legacyconnector/v1_20_1/net/minecraftforge/common/PlantType"));
+        assertEquals("plantTypes", switchMapCall("1.15.2", "legacyconnector/v1_20_1/net/minecraftforge/common/PlantType"));
+        for (String source : java.util.List.of("1.15.2", "1.16.5", "1.17.1", "1.18.2")) {
+            assertEquals("org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165", switchMapOwner(source, "net/minecraft/world/level/block/entity/BannerPattern"), source);
+        }
+        assertEquals("net/minecraft/world/item/ArmorItem$Type", switchMapOwner("1.20.1", "net/minecraft/world/item/ArmorItem$Type"));
+    }
+
+    private static String switchMapCall(String source, String type) {
+        return migratedSwitchMap(source, type).name;
+    }
+
+    private static String switchMapOwner(String source, String type) {
+        return migratedSwitchMap(source, type).owner;
+    }
+
+    private static org.objectweb.asm.tree.MethodInsnNode migratedSwitchMap(String source, String type) {
+        org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+        node.version = org.objectweb.asm.Opcodes.V1_8;
+        node.name = "mod/Own$1";
+        node.superName = "java/lang/Object";
+        var m = new org.objectweb.asm.tree.MethodNode(org.objectweb.asm.Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, type, "values", "()[L" + type + ";", false));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ARRAYLENGTH));
+        m.instructions.add(new org.objectweb.asm.tree.IntInsnNode(org.objectweb.asm.Opcodes.NEWARRAY, org.objectweb.asm.Opcodes.T_INT));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.PUTSTATIC, node.name, "$SwitchMap$x", "[I"));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.RETURN));
+        m.maxStack = 1;
+        node.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource(source));
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode call) return call;
+        throw new AssertionError("no call left");
     }
 }
