@@ -37,6 +37,7 @@ class ServerLinkage1201Test {
             "CuriosHumanoidRender", // Curios ICurioRenderer.HumanoidRender (client API)
             "LegacyBookAccess", // BookViewScreen.BookAccess (client screen API)
             "LegacyBookAccess$Wrapped",
+            "LegacyLoomScreen1201", // LoomScreen field (a mixin shadow of a client screen)
             "LegacyMultipartBuilder", // MultipartModelData.Builder (client model data)
             "LegacySkins", // SkinManager calls (client skin API)
             "LegacySearchRegistry"); // client SearchRegistry
@@ -47,14 +48,22 @@ class ServerLinkage1201Test {
 
     /** Loads the package's classes itself (so their links resolve here) and refuses the client packages; everything else comes from the test class path. */
     private static final class ServerLoader extends ClassLoader {
+        private final String own;
+
         ServerLoader(ClassLoader parent) {
+            this(parent, PACKAGE);
+        }
+
+        /** {@code own}: the prefix of the classes it loads itself. */
+        ServerLoader(ClassLoader parent, String own) {
             super(parent);
+            this.own = own;
         }
 
         @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
             if (clientName(name)) throw new ClassNotFoundException(name + " (client class on a server)");
-            if (!name.startsWith(PACKAGE)) return super.loadClass(name, resolve);
+            if (!name.startsWith(own)) return super.loadClass(name, resolve);
             synchronized (getClassLoadingLock(name)) {
                 Class<?> c = findLoadedClass(name);
                 if (c == null) {
@@ -107,6 +116,23 @@ class ServerLinkage1201Test {
         }
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    /** The mod's constructor registers these on a dedicated server too: one client class the verifier has to load stops the server's start. */
+    @Test
+    void theEventBridgesOfTheModConstructorLinkWithoutClientClasses() {
+        ClassLoader normal = ServerLinkage1201Test.class.getClassLoader();
+        String layer = "org.kylepitcock.legacyconnector.";
+        for (String name : List.of(layer + "LegacyConnector", layer + "v1_7_10.bridge.EventBridge1710", layer + "v1_7_10.bridge.ForgeEvents1710",
+                layer + "v1_7_10.bridge.DimensionPhysics1710", layer + "v1_12_2.bridge.DimensionPhysics1122", layer + "v1_12_2.entity.Entities1122")) {
+            Throwable client = null;
+            try {
+                Class.forName(name, true, new ServerLoader(normal, name));
+            } catch (Throwable t) {
+                client = rootClientError(t);
+            }
+            assertEquals(null, client == null ? null : client.getMessage(), name);
+        }
     }
 
     @Test

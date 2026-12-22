@@ -26,7 +26,7 @@ import net.minecraft.world.phys.HitResult;
  * walk forward|back|left|right [ticks] [sprint]   jump [ticks]   sneak [ticks]   attack [ticks]   slot &lt;0-8&gt;   (play like a player)
  * </pre>
  */
-public final class RemoteControl {
+public final class RemoteControl implements java.util.function.Consumer<Minecraft> {
     private final File in;
     private final File out;
     private String current;      // id of the command in progress
@@ -41,6 +41,11 @@ public final class RemoteControl {
         out.mkdirs();
     }
 
+    @Override
+    public void accept(Minecraft mc) {
+        tick(mc);
+    }
+
     /** Called every client tick. */
     public void tick(Minecraft mc) {
         if (connecting) {
@@ -48,18 +53,18 @@ public final class RemoteControl {
             if (mc.level != null && mc.player != null && mc.getSingleplayerServer() == null && mc.getConnection() != null) {
                 if (++connectTicks > 60) {
                     connecting = false;
-                    switchingServer = false;
+                    WorldScreenshotTest.switchingServer = false;
                     finish("connected " + connectAddress);
                 }
             } else if (mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen screen) {
                 connecting = false;
-                switchingServer = false;
+                WorldScreenshotTest.switchingServer = false;
                 String reason = screen.getTitle().getString();
                 mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
                 finish("connect failed: " + reason);
             } else if (++connectWaited > 20 * 60) {
                 connecting = false;
-                switchingServer = false;
+                WorldScreenshotTest.switchingServer = false;
                 finish("connect failed: not in the server's world after 60 s");
             }
             return;
@@ -365,7 +370,7 @@ public final class RemoteControl {
                         new net.minecraft.client.multiplayer.ServerData("test server", connectAddress, net.minecraft.client.multiplayer.ServerData.Type.OTHER),
                         false, null);
                 connecting = true;
-                switchingServer = true;
+                WorldScreenshotTest.switchingServer = true;
                 connectTicks = 0;
                 connectWaited = 0;
             }
@@ -383,12 +388,6 @@ public final class RemoteControl {
     private int newWorldTicks;
     private int newWorldWaited;
     private boolean connecting;
-    /** True while a "connect" step leaves one world for a server's: the screenshot test must not end the game on that disconnect. */
-    private static volatile boolean switchingServer;
-
-    public static boolean switchingServer() {
-        return switchingServer;
-    }
     private int connectTicks, connectWaited;
     private String connectAddress;
     private int reloadTicks;

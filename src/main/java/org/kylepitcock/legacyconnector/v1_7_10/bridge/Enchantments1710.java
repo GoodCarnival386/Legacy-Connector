@@ -255,6 +255,64 @@ public final class Enchantments1710 {
         return bonus;
     }
 
+    /** The protection points of the mod enchantments the entity wears ({@code Enchantment.calcModifierDamage}), through the shim's helper. */
+    public static float protection(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+        boolean any = false;
+        for (var stack : entity.getAllSlots()) if (!stack.isEmpty()) any = true;
+        if (!any) return 0.0F;
+        try {
+            var living = EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l ? l : null;
+            return living == null ? 0.0F : protection(living.getLastActiveItems(), legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source));
+        } catch (RuntimeException | LinkageError ex) {
+            failed("protection", ex);
+            return 0.0F;
+        }
+    }
+
+    static int protection(legacyconnector.v1_7_10.net.minecraft.item.ItemStack[] worn, legacyconnector.v1_7_10.net.minecraft.util.DamageSource source) {
+        int[] points = new int[1];
+        org.kylepitcock.legacyconnector.core.EnchantmentCalls.run(worn,
+                () -> points[0] = legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentModifierDamage(worn, source));
+        return points[0];
+    }
+
+    /**
+     * What the mod enchantments of both sides do after a hit: the hurt entity's {@code func_151367_b}, then the attacker's {@code func_151368_a} (1.7.x;
+     * 1.6.4 and older had no such hooks, their mods' enchantments do not override them).
+     */
+    public static void afterHit(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.LivingEntity attacker) {
+        try {
+            if (EntityBridge.wrap(attacker) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase by) afterHit(EntityBridge.wrap(target), by);
+        } catch (RuntimeException | LinkageError ex) {
+            failed("after-hit effects", ex);
+        }
+    }
+
+    static void afterHit(legacyconnector.v1_7_10.net.minecraft.entity.Entity target, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase attacker) {
+        if (target instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase hurt) {
+            org.kylepitcock.legacyconnector.core.EnchantmentCalls.run(hurt,
+                    () -> legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151384_a(hurt, attacker));
+        }
+        org.kylepitcock.legacyconnector.core.EnchantmentCalls.run(attacker,
+                () -> legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151385_b(attacker, target));
+    }
+
+    /** One enchantment's hook in the engine's call: vanilla's have their data effects, and a failure is told once and stays with that enchantment. */
+    public static void engineCall(Enchantment enchantment, Runnable hook) {
+        if (vanilla(enchantment)) return;
+        try {
+            hook.run();
+        } catch (RuntimeException | LinkageError ex) {
+            failed(enchantment.getClass().getName(), ex);
+        }
+    }
+
+    private static final Set<String> FAILED_CALLS = ConcurrentHashMap.newKeySet();
+
+    private static void failed(String what, Throwable ex) {
+        if (FAILED_CALLS.add(what)) LOG.warn("a mod enchantment's combat hook failed ({}): {}", what, ex.toString());
+    }
+
     private static final Set<ResourceLocation> FAILED = ConcurrentHashMap.newKeySet();
     private static final Map<Class<?>, java.util.Optional<java.lang.reflect.Method>> BY_TARGET = new ConcurrentHashMap<>();
 

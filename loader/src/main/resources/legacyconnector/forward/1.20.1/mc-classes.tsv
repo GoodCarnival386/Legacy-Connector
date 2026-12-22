@@ -184,6 +184,9 @@ net/minecraft/client/searchtree/SearchRegistry$TreeBuilderSupplier	org/kylepitco
 net/minecraft/client/searchtree/RefreshableSearchTree	net/minecraft/client/searchtree/SearchTree
 # 1.20.2 dropped SkinManager's callback API (skins are answered as CompletableFuture<PlayerSkin>); the callback type is the layer's own
 net/minecraft/client/resources/SkinManager$SkinTextureCallback	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySkinTextureCallback
+# 1.20.2 folded the default skin list's own records into PlayerSkin (texture() and model() kept, the array is still DefaultPlayerSkin.DEFAULT_SKINS)
+net/minecraft/client/resources/DefaultPlayerSkin$SkinType	net/minecraft/client/resources/PlayerSkin
+net/minecraft/client/resources/DefaultPlayerSkin$ModelType	net/minecraft/client/resources/PlayerSkin$Model
 net/minecraft/world/item/enchantment/ArrowDamageEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowDamageEnchantment
 net/minecraft/world/item/enchantment/ArrowFireEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowFireEnchantment
 net/minecraft/world/item/enchantment/ArrowInfiniteEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArrowInfiniteEnchantment

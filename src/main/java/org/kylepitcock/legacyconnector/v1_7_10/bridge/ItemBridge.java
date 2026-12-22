@@ -1461,14 +1461,14 @@ public final class ItemBridge {
      * (The cache is declared next to BY_NAME.)
      */
     private static Item legacyOfModern(net.minecraft.world.item.Item modern) {
-        if (!org.kylepitcock.legacyconnector.core.perf.Perf.ITEM_LOOKUP_CACHE) {
+        // (no slot: unit tests, which run without the mixins)
+        if (!org.kylepitcock.legacyconnector.core.perf.Perf.ITEM_LOOKUP_CACHE || !(modern instanceof org.kylepitcock.legacyconnector.core.perf.LegacySlot slot)) {
             Item known = LEGACY_OF_MODERN.get(modern);
             if (known != null) return known;
             return legacyOfModernLocked(modern);
         }
         // perf.itemLookupCache: the answer kept on the modern item (asked for every equipment slot of every living entity each tick
         // and for every inventory stack DragonAPI's events wrap: the map lookup was ~1% of the ATM10 server thread)
-        var slot = (org.kylepitcock.legacyconnector.core.perf.LegacySlot) modern;
         int generation = cacheGeneration;
         if (slot.legacyconnector$slot1710() instanceof KnownLegacy k && k.generation == generation) return k.item;
         Item known = LEGACY_OF_MODERN.get(modern);

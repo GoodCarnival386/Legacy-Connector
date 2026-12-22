@@ -33,6 +33,7 @@ public final class ClientGui1122 {
     }
 
     private static LegacyContainerScreen1122 screenFor(LegacyMenu1122 menu, Inventory inv, net.minecraft.network.chat.Component title) {
+        if (menu.clientGui() instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiEnchantment table) table.mcc$title(title.getString());
         var screen = new LegacyContainerScreen1122(menu, inv, title);
         GuiScreen plain = PLAIN.remove(menu);
         if (plain != null) {
@@ -50,6 +51,18 @@ public final class ClientGui1122 {
 
     private static EntityPlayer player(net.minecraft.world.entity.player.Player p) {
         return EntityBridge1122.wrap(p) instanceof EntityPlayer ep ? ep : null;
+    }
+
+    /** The game's enchanting table opened with 1.12.2's container (see {@code EnchantingTable1122}). */
+    public static LegacyMenu1122 enchantingTable(MenuType<LegacyMenu1122> type, int windowId, Inventory inv) {
+        try {
+            var gui = new legacyconnector.v1_12_2.net.minecraft.client.gui.GuiEnchantment(EntityPlayer.mcc$get$inventory(player(inv.player)),
+                    WorldBridge1122.wrap(inv.player.level()), null);
+            return new LegacyMenu1122(type, windowId, inv, gui.inventorySlots, gui);
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Gui").error("The 1.12.2 enchanting table screen failed to construct", e);
+            return new LegacyMenu1122(type, windowId, inv, new Empty(), null);
+        }
     }
 
     public static LegacyMenu1122 createMenu(MenuType<LegacyMenu1122> type, IGuiHandler handler, int windowId, Inventory inv, int id, int x, int y, int z) {

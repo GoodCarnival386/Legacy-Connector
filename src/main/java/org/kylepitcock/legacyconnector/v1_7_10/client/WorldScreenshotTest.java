@@ -147,6 +147,20 @@ public final class WorldScreenshotTest {
         }
     }
 
+    /** True while a remote "connect" step leaves one world for a server's: the test must not end the game on that disconnect. */
+    static volatile boolean switchingServer;
+
+    /** The command file console of development builds; the release jar leaves its class out (the {@code jar} task in build.gradle). */
+    @SuppressWarnings("unchecked")
+    private static java.util.function.Consumer<Minecraft> remoteControl() {
+        try {
+            return (java.util.function.Consumer<Minecraft>) Class.forName("org.kylepitcock.legacyconnector.v1_7_10.client.RemoteControl")
+                    .getConstructor(File.class).newInstance(new File(dir.getParentFile(), "control"));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("the control scenarios are only part of development builds", e);
+        }
+    }
+
     private static void begin() {
         Minecraft mc = Minecraft.getInstance();
         dir = new File(Flags.SCREENSHOT_DIR.get(new File(mc.gameDirectory, "shots").getPath()));
@@ -185,9 +199,9 @@ public final class WorldScreenshotTest {
             // stays on the title screen (whatever a mod's menu made of it), shoots it and quits
             int[] quiet = {0};
             if (Flags.SHOT_SCENARIO.get().equals("titlecontrol")) {
-                var control = new RemoteControl(new File(dir.getParentFile(), "control"));
+                var control = remoteControl();
                 add(m -> (quiet[0] = m.getOverlay() == null ? quiet[0] + 1 : 0) > 100, m -> {
-                    control.tick(m);
+                    control.accept(m);
                     return false;
                 });
                 return;
@@ -486,10 +500,10 @@ public final class WorldScreenshotTest {
         int perModItems = intProp(Flags.SHOT_ITEMS_PER_MOD, 36);
         if ("controlkeep".equals(Flags.SHOT_SCENARIO.get())) {
             // reload checks: the world is opened as saved (no game mode, time or position change), then RemoteControl takes over
-            var control = new RemoteControl(new File(dir.getParentFile(), "control"));
+            var control = remoteControl();
             add(waitForWorld(), wait(60));
             add(mc -> {
-                control.tick(mc);
+                control.accept(mc);
                 return false;
             });
             return;
@@ -504,11 +518,11 @@ public final class WorldScreenshotTest {
         }
         if ("control".equals(Flags.SHOT_SCENARIO.get())) {
             // an interactive session: RemoteControl executes command files until it is told to quit
-            var control = new RemoteControl(new File(dir.getParentFile(), "control"));
+            var control = remoteControl();
             add(command("gamemode creative"), command("time set noon"), command("weather clear"), command("gamerule doDaylightCycle false"),
                     command("gamerule doMobSpawning false"), command("tp @s 0 150 0"), waitForTerrain(100));
             add(mc -> {
-                control.tick(mc);
+                control.accept(mc);
                 return false;
             });
             return;
@@ -1441,7 +1455,7 @@ public final class WorldScreenshotTest {
         // (an interactive control session opens the pause screen on purpose)
         if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen && !"control".equals(Flags.SHOT_SCENARIO.get())) mc.setScreen(null);
         confirmWarnings(mc);
-        if (mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen && !RemoteControl.switchingServer()) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen && !switchingServer) {
             LOG.error("The game disconnected during the screenshot test");
             shotNow(mc, "disconnected");
             mc.stop();

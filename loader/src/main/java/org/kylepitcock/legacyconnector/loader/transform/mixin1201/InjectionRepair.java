@@ -60,7 +60,7 @@ public final class InjectionRepair {
             "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", "Lcom/llamalad7/mixinextras/injector/ModifyReceiver;",
             "Lcom/llamalad7/mixinextras/injector/WrapWithCondition;", "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;",
             "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
-    private static final Pattern SELECTOR = Pattern.compile("^(L[^;]+;)?([A-Za-z0-9_$<>]+)(\\(.*)?$");
+    static final Pattern SELECTOR = Pattern.compile("^(L[^;]+;)?([A-Za-z0-9_$<>]+)(\\(.*)?$");
     private static final Pattern AT_TARGET = Pattern.compile("^L([^;]+);([A-Za-z0-9_$<>]+)(\\(.*|:.*)?$");
 
     /** What the proof found, summed over the mod. */
@@ -168,6 +168,12 @@ public final class InjectionRepair {
                 injectors = injectorAnnotations(handler);
                 if (injectors.isEmpty()) continue;
             }
+            for (MethodNode bridge : InstanceToStatic.bridge(node, handler, injectors, hosts, idx, hints, counts)) {
+                changed = true;
+                repairHandler(node, bridge, injectorAnnotations(bridge), hosts, idx, hints, counts);
+            }
+            injectors = injectorAnnotations(handler);
+            if (injectors.isEmpty()) continue;
             changed |= repairHandler(node, handler, injectors, hosts, idx, hints, counts);
         }
         return changed;
@@ -303,6 +309,7 @@ public final class InjectionRepair {
         trimmed |= graphicsCaptures(handler, injectors, hosts, idx, id, counts);
         trimmed |= restoreLostLocals(handler, injectors, hosts, idx, id, counts);
         if (retypedLocal(node, handler, injectors, hosts, idx, id, counts)) return true;
+        if (removedParameter(node, handler, injectors, hosts, idx, hints, id, counts)) return true;
         // pass 1: judge every selector and @At; the handler is re-signed once, so all repairs of it must agree on the inserted parameters
         record Item(AnnotationNode a, List<Object> methods, List<Outcome> outcomes) {}
         List<Item> items = new ArrayList<>();
@@ -399,7 +406,7 @@ public final class InjectionRepair {
                         changed = true;
                     }
                     case DEAD -> {
-                        String cover = TargetRemap.covered(eff.target);
+                        String cover = TargetRemap.covered(eff.target, null, handler);
                         if (cover != null) {
                             counts.covered++;
                             counts.notes.add("Mixin " + id + ": injection into " + sel + " removed, covered by 1.21.1 (" + cover + ")");
@@ -1050,7 +1057,7 @@ public final class InjectionRepair {
         return false;
     }
 
-    private static AnnotationNode singleAt(AnnotationNode a) {
+    static AnnotationNode singleAt(AnnotationNode a) {
         if (a.values == null) return null;
         for (int i = 0; i + 1 < a.values.size(); i += 2) {
             if (!"at".equals(a.values.get(i))) continue;
@@ -1326,6 +1333,92 @@ public final class InjectionRepair {
         counts.handlersChanged++;
         counts.notes.add("Mixin " + id + ": @ModifyVariable of a " + oldT.getClassName() + " in " + t[1] + " goes through a wrapper of 1.21.1's "
                 + newT.getClassName() + " (converted for the handler and back)");
+        return true;
+    }
+
+    /**
+     * An {@code @Inject} handler of a method that only lost parameters since (1.16's {@code ThrownPotion.dowseFire(pos, direction)}: the direction went, as
+     * vanilla never used it), when the handler never reads the lost ones: a wrapper takes the parameters 1.21.1 still passes and hands the handler a zero
+     * or null for those it does not look at. One declared method of the name, one possible alignment and no table row for it, or nothing is changed.
+     */
+    private static boolean removedParameter(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx,
+            Map<AnnotationNode, List<String>> hints, String id, Counts counts) {
+        if (injectors.size() != 1 || hosts.size() != 1 || !INJECT.equals(injectors.get(0).desc)) return false;
+        AnnotationNode a = injectors.get(0);
+        List<Object> methods = stringList(a, "method");
+        if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String text)) return false;
+        Matcher m = SELECTOR.matcher(text);
+        String owner = hosts.get(0);
+        if (!m.matches() || m.group(2).startsWith("<") || m.group(1) != null && !m.group(1).equals("L" + owner + ";")) return false;
+        List<String> hs = hints.getOrDefault(a, List.of());
+        String old = m.group(3) != null ? m.group(3) : hs.isEmpty() ? null : hs.get(0);
+        String name = m.group(2);
+        List<String> supers = idx.allSupers(owner);
+        if (old == null || !name.equals(TargetRemap.renamed(owner, name, supers))) return false;
+        HostIndex.Lookup lk = idx.methods(owner, name);
+        if (lk == null || lk.declared().size() != 1 || lk.chain().contains(old) || !TargetRemap.emulated(owner, name).isEmpty()) return false;
+        String now = lk.declared().iterator().next();
+        List<ParamAlignment.Insert> lost = ParamAlignment.pureInsertions(now, old);
+        Type[] before = ParamAlignment.args(old), ha = ParamAlignment.args(handler.desc);
+        if (lost == null || before == null || ha == null || ha.length != before.length + 1 || HandlerResigner.callbackIndex(ha) != before.length
+                || !Arrays.equals(before, Arrays.copyOf(ha, before.length)) || hasParamAnnotations(handler, 0, ha.length)) return false;
+        if (TargetRemap.uniqueOldDescriptor(owner, name, Arrays.asList(before), supers) != null) return false;
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        if (isStatic != Boolean.TRUE.equals(idx.isStatic(owner, name, now))) return false;
+        Type[] after = Type.getArgumentTypes(now);
+        boolean[] gone = new boolean[before.length];
+        for (int i = 0, kept = 0, l = 0; i < before.length; i++) {
+            // the insertions are listed in order, each with the number of kept parameters in front of it
+            if (l < lost.size() && lost.get(l).index() == kept && lost.get(l).desc().equals(before[i].getDescriptor())) {
+                gone[i] = true;
+                l++;
+            } else {
+                kept++;
+            }
+        }
+        int slot = isStatic ? 0 : 1;
+        for (int i = 0; i < before.length; slot += before[i++].getSize()) {
+            if (!gone[i]) continue;
+            for (AbstractInsnNode insn = handler.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                int v = insn instanceof VarInsnNode vi ? vi.var : insn instanceof org.objectweb.asm.tree.IincInsnNode ii ? ii.var : -1;
+                if (v >= slot && v < slot + before[i].getSize()) return false;
+            }
+        }
+        List<Type> args = new ArrayList<>(Arrays.asList(after));
+        args.add(ha[before.length]);
+        MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | (isStatic ? Opcodes.ACC_STATIC : 0), handler.name + "$lcLost",
+                Type.getMethodDescriptor(Type.VOID_TYPE, args.toArray(new Type[0])), null, null);
+        InsnList il = w.instructions;
+        int in = 0;
+        if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, in++));
+        for (int i = 0; i < ha.length; i++) {
+            if (i < gone.length && gone[i]) {
+                il.add(new InsnNode(switch (ha[i].getSort()) {
+                    case Type.OBJECT, Type.ARRAY -> Opcodes.ACONST_NULL;
+                    case Type.LONG -> Opcodes.LCONST_0;
+                    case Type.FLOAT -> Opcodes.FCONST_0;
+                    case Type.DOUBLE -> Opcodes.DCONST_0;
+                    default -> Opcodes.ICONST_0;
+                }));
+                continue;
+            }
+            il.add(new VarInsnNode(ha[i].getOpcode(Opcodes.ILOAD), in));
+            in += ha[i].getSize();
+        }
+        il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, (node.access & Opcodes.ACC_INTERFACE) != 0));
+        il.add(new InsnNode(Opcodes.RETURN));
+        w.maxLocals = in;
+        w.maxStack = 1 + 2 * ha.length;
+        if (handler.visibleAnnotations != null && handler.visibleAnnotations.remove(a)) w.visibleAnnotations = new ArrayList<>(List.of(a));
+        else if (handler.invisibleAnnotations != null && handler.invisibleAnnotations.remove(a)) w.invisibleAnnotations = new ArrayList<>(List.of(a));
+        else return false;
+        methods.set(0, name + now);
+        TargetRemap.retire(handler);
+        node.methods.add(w);
+        counts.repaired++;
+        counts.handlersChanged++;
+        counts.notes.add("Mixin " + id + ": injection into " + text + " goes through a wrapper for 1.21.1's " + name + now
+                + " (the parameters it lost are never read by the handler)");
         return true;
     }
 
@@ -2034,7 +2127,7 @@ public final class InjectionRepair {
             // the handler's parameters take a stand-in where the selector keeps the old class name (HostIndex.classOf)
             if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && (isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld))) || isPrefix(captured, standIns(Type.getArgumentTypes(remapOld), idx)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
-                            : callbackFits(voidCb, re.newDesc()) || voidCb && re.voidCancel() != null && re.oldReturn().isEmpty())
+                            : callbackFits(voidCb, re.newDesc()) || voidCb && (re.voidCancel() != null || re.cancelHook() != null) && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
                 if (heads.size() > 1 && re == heads.get(0)) EXTRA_HEADS.put(a, heads.subList(1, heads.size()));
                 return Outcome.remap(prefix + (re.newName() != null ? re.newName() : TargetRemap.renamed(owner, name, idx.allSupers(owner))) + re.newDesc(), re);
@@ -2212,6 +2305,8 @@ public final class InjectionRepair {
         if (!Type.getReturnType(desc).equals(Type.getReturnType(re.newDesc())) && MODIFY_RETURN.equals(injector)) return null;
         AnnotationNode at = singleAt(a);
         String gone = callGone(idx, at);
+        // a call with a W row is made in another shape: its wrapper is built once the selector has moved
+        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector)) && callShapeNatural(injector, at, name) >= 0) gone = null;
         if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
         int natural = switch (injector) {
             case MODIFY_CONSTANT, MODIFY_ARGS, MODIFY_EXPRESSION, MODIFY_RETURN -> 1;
@@ -2833,6 +2928,15 @@ public final class InjectionRepair {
                         changed = true;
                     }
                     case DEAD -> {
+                        String cover = coveredPoint(injector, handler, at, o);
+                        if (cover != null) {
+                            counts.covered++;
+                            counts.notes.add("Mixin " + id + ": injection point at " + string(at, "target") + " removed, covered by 1.21.1 (" + cover + ")");
+                            counts.coveredTargets.add("at " + (o.target != null ? o.target : string(at, "target")) + "\t" + cover);
+                            it.remove();
+                            changed = true;
+                            break;
+                        }
                         counts.atDropped++;
                         counts.notes.add("Mixin " + id + ": injection point dropped: " + o.reason);
                         counts.droppedTargets.add("at	" + (o.target != null ? o.target : string(at, "target")) + "	" + o.reason + "	" + injector.desc.substring(injector.desc.lastIndexOf('/') + 1));
@@ -2845,6 +2949,24 @@ public final class InjectionRepair {
             if (ats.isEmpty()) setList(injector, "at", ats);
         }
         return changed;
+    }
+
+    /** The proof of a {@code covered} row for a dead injection point: every method the injector names must have one ({@code in=method}). */
+    private static String coveredPoint(AnnotationNode injector, MethodNode handler, AnnotationNode at, Outcome o) {
+        String target = o.target;
+        if (target == null) {
+            Matcher m = string(at, "target") == null ? null : AT_TARGET.matcher(string(at, "target"));
+            if (m == null || !m.matches()) return null;
+            target = m.group(1) + "." + m.group(2) + (m.group(3) == null ? "" : m.group(3));
+        }
+        List<Object> methods = stringList(injector, "method");
+        if (methods == null || methods.isEmpty()) return null;
+        String proof = null;
+        for (Object sel : methods) {
+            Matcher m = SELECTOR.matcher(String.valueOf(sel));
+            if (!m.matches() || (proof = TargetRemap.covered(target, m.group(2), handler)) == null) return null;
+        }
+        return proof;
     }
 
     private static boolean singleAtProof(AnnotationNode injector, MethodNode handler, AnnotationNode at, String id, HostIndex idx, Counts counts, List<String> hosts) {
@@ -3062,7 +3184,7 @@ public final class InjectionRepair {
     }
 
     /** The mutable list value of an annotation key, or null (a single string is turned into a list). */
-    private static List<Object> stringList(AnnotationNode a, String key) {
+    static List<Object> stringList(AnnotationNode a, String key) {
         if (a.values == null) return null;
         for (int i = 0; i + 1 < a.values.size(); i += 2) {
             if (!key.equals(a.values.get(i))) continue;
@@ -3085,7 +3207,7 @@ public final class InjectionRepair {
         a.values.addAll(List.of(key, value));
     }
 
-    private static void setList(AnnotationNode a, String key, List<Object> value) {
+    static void setList(AnnotationNode a, String key, List<Object> value) {
         for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) a.values.set(i + 1, value);
     }
 
@@ -3095,7 +3217,7 @@ public final class InjectionRepair {
         return false;
     }
 
-    private static String string(AnnotationNode a, String key) {
+    static String string(AnnotationNode a, String key) {
         if (a.values == null) return null;
         for (int i = 0; i + 1 < a.values.size(); i += 2) {
             if (!key.equals(a.values.get(i))) continue;

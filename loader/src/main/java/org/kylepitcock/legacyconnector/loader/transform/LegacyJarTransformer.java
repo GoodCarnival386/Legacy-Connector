@@ -764,6 +764,9 @@ public final class LegacyJarTransformer {
             int bridgedAccessors = 0;
             for (ClassNode node : nodes.values()) bridgedAccessors += LegacyMixinConfigs.bridgeVirtualAccessors(node, hierarchy);
             if (bridgedAccessors > 0) result.notes.add(bridgedAccessors + " mixin accessor(s) use live shim field bridges");
+            int fieldPoints = 0;
+            for (ClassNode node : nodes.values()) fieldPoints += LegacyMixinConfigs.bridgeVirtualFieldPoints(node, hierarchy);
+            if (fieldPoints > 0) result.notes.add(fieldPoints + " mixin injection point(s) on virtual fields use their accessors");
         }
 
         if (version == LegacyVersion.V1_12_2) {

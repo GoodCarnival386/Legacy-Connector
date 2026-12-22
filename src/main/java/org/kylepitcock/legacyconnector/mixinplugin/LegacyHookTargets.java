@@ -25,6 +25,11 @@ public final class LegacyHookTargets {
             "net/minecraft/client/multiplayer/ClientPacketListener",
             "mezz/jei/neoforge/platform/FluidHelper",
             "net/neoforged/neoforge/client/ClientHooks",
+            // 1.12.2's living entity and Forge's armour formula: the steps run for players and vanilla mobs only when hooked (LivingSteps1122)
+            "legacyconnector/v1_12_2/net/minecraft/entity/EntityLivingBase",
+            "legacyconnector/v1_12_2/net/minecraftforge/common/ISpecialArmor$ArmorProperties",
+            // 1.12.2's enchanting container: the game's table opens it only when a mod gives it slots or values of its own (EnchantingTable1122)
+            "legacyconnector/v1_12_2/net/minecraft/inventory/ContainerEnchantment",
             // the stand-in of PotionUtils: its put-back addPotionTooltip takes the potion items' tooltips only when hooked (PotionTooltipLegacy1201Mixin)
             "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils",
             // zip packs: 1.21.1 reads through the put-back 1.19.2 reads only when hooked (FilePackResourcesLegacy1201Mixin, LegacyPackReads1201)
@@ -49,6 +54,9 @@ public final class LegacyHookTargets {
     /** {@code owner.selector} of every injector or overwrite of a translated mixin on a watched class (selector without its owner part). */
     private static final Set<String> HOOKS = ConcurrentHashMap.newKeySet();
 
+    /** {@code target mixin} (internal names) to the names of the methods that mixin hooks or overwrites there. */
+    private static final java.util.Map<String, Set<String>> BY_MIXIN = new ConcurrentHashMap<>();
+
     private LegacyHookTargets() {}
 
     static boolean watched(String target) {
@@ -62,12 +70,32 @@ public final class LegacyHookTargets {
             for (List<AnnotationNode> list : List.of(m.visibleAnnotations == null ? List.<AnnotationNode>of() : m.visibleAnnotations,
                     m.invisibleAnnotations == null ? List.<AnnotationNode>of() : m.invisibleAnnotations)) {
                 for (AnnotationNode a : list) {
-                    if (a.desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")) HOOKS.add(target + "." + m.name + m.desc);
+                    if (a.desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")) hook(target, mixin.name, m.name + m.desc);
                     Object methods = value(a, "method");
-                    if (methods instanceof List<?> l) for (Object s : l) if (s instanceof String sel) HOOKS.add(target + "." + bare(sel));
+                    if (methods instanceof List<?> l) for (Object s : l) if (s instanceof String sel) hook(target, mixin.name, bare(sel));
                 }
             }
         }
+    }
+
+    private static void hook(String target, String mixin, String selector) {
+        HOOKS.add(target + "." + selector);
+        int paren = selector.indexOf('(');
+        BY_MIXIN.computeIfAbsent(target + " " + mixin, k -> ConcurrentHashMap.newKeySet()).add(paren < 0 ? selector : selector.substring(0, paren));
+    }
+
+    /** Whether any translated mixin hooks a method of {@code owner} (internal name) with one of these names. */
+    public static boolean hooksAny(String owner, Set<String> names) {
+        for (var e : BY_MIXIN.entrySet()) {
+            if (e.getKey().startsWith(owner + " ") && !java.util.Collections.disjoint(e.getValue(), names)) return true;
+        }
+        return false;
+    }
+
+    /** Whether the mixin (class name) hooks methods of {@code owner} (internal name) and all of them are among {@code names}. */
+    public static boolean hooksOnly(String owner, String mixin, Set<String> names) {
+        Set<String> hooked = BY_MIXIN.get(owner + " " + mixin.replace('.', '/'));
+        return hooked != null && names.containsAll(hooked);
     }
 
     /**

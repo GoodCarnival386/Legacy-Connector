@@ -193,44 +193,55 @@ public class EnchantmentHelper {
         return out;
     }
 
-    /** Thorns-like enchantments of the hurt entity's equipment answer the attacker ({@code Enchantment.onUserHurt}). */
+    /**
+     * The stack's enchantments for a hook. In the engine's own call ({@code EnchantmentCalls}) vanilla's are left out, 1.21.1 runs theirs from their data,
+     * and a failing enchantment does not stop the others.
+     */
+    private static void mcc$each(ItemStack stack, boolean engine, java.util.function.ObjIntConsumer<Enchantment> hook) {
+        if (isBook(stack)) return; // a book in the hand only stores its enchantments
+        for (Map.Entry<Enchantment, Integer> e : getEnchantments(stack).entrySet()) {
+            Enchantment enchantment = e.getKey();
+            if (enchantment == null) continue;
+            if (engine) org.kylepitcock.legacyconnector.v1_12_2.bridge.Enchantments1122.engineCall(enchantment, () -> hook.accept(enchantment, e.getValue()));
+            else hook.accept(enchantment, e.getValue());
+        }
+    }
+
+    /**
+     * Thorns-like enchantments of the hurt entity's equipment answer the attacker ({@code Enchantment.onUserHurt}). Each piece answers once: 1.12.2 asked
+     * the hurt entity's main hand a second time when the attacker was a player, on top of the whole equipment.
+     */
     public static void applyThornEnchantments(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase user, legacyconnector.v1_12_2.net.minecraft.entity.Entity attacker) {
         if (user == null) return;
-        for (ItemStack stack : mcc$equipment(user)) {
-            for (Map.Entry<Enchantment, Integer> e : getEnchantments(stack).entrySet()) {
-                if (e.getKey() != null) e.getKey().onUserHurt(user, attacker, e.getValue());
-            }
-        }
-        if (attacker instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer p) {
-            ItemStack held = p.getHeldItemMainhand();
-            for (Map.Entry<Enchantment, Integer> e : getEnchantments(held).entrySet()) {
-                if (e.getKey() != null) e.getKey().onUserHurt(user, attacker, e.getValue());
-            }
-        }
+        boolean engine = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(user);
+        for (ItemStack stack : mcc$equipment(user)) mcc$each(stack, engine, (e, level) -> e.onUserHurt(user, attacker, level));
     }
 
-    /** Bane-of-arthropods-like enchantments of the attacker's equipment act on the target ({@code Enchantment.onEntityDamaged}). */
+    /** Bane-of-arthropods-like enchantments of the attacker's equipment act on the target ({@code Enchantment.onEntityDamaged}), each piece once. */
     public static void applyArthropodEnchantments(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase user, legacyconnector.v1_12_2.net.minecraft.entity.Entity target) {
         if (user == null) return;
-        for (ItemStack stack : mcc$equipment(user)) {
-            for (Map.Entry<Enchantment, Integer> e : getEnchantments(stack).entrySet()) {
-                if (e.getKey() != null) e.getKey().onEntityDamaged(user, target, e.getValue());
-            }
-        }
+        boolean engine = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(user);
+        for (ItemStack stack : mcc$equipment(user)) mcc$each(stack, engine, (e, level) -> e.onEntityDamaged(user, target, level));
     }
 
-    /** The total protection the entity's armour gives against a damage source ({@code Enchantment.calcModifierDamage}), capped as vanilla does at the caller. */
+    /**
+     * The total protection the entity's armour gives against a damage source ({@code Enchantment.calcModifierDamage}), capped as vanilla does at the caller.
+     * In the engine's call the points of 1.8.9 mods' enchantments are rolled, as 1.8.9 did.
+     */
     public static int getEnchantmentModifierDamage(Iterable<ItemStack> stacks, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
-        int total = 0;
+        boolean engine = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(stacks);
+        int[] total = new int[2];
         for (ItemStack stack : stacks) {
-            for (Map.Entry<Enchantment, Integer> e : getEnchantments(stack).entrySet()) {
-                if (e.getKey() != null) total += e.getKey().calcModifierDamage(e.getValue(), source);
-            }
+            mcc$each(stack, engine, (e, level) -> {
+                int points = e.calcModifierDamage(level, source);
+                total[engine && org.kylepitcock.legacyconnector.v1_12_2.bridge.Enchantments1122.rolledProtection(e) ? 1 : 0] += points;
+            });
         }
+        // the engine's result goes through the coremod site of the modern method
+        if (engine) return total[0] + (total[1] > 0 ? org.kylepitcock.legacyconnector.core.EnchantmentCalls.roll(total[1], java.util.concurrent.ThreadLocalRandom.current()::nextInt) : total[1]);
         // coremod hook site (no-op unless listed)
-        return org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.legacyProtection(total, stacks, source);
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.legacyProtection(total[0], stacks, source);
     }
-
 
     /** A random piece of the entity's equipment carrying the enchantment (EMPTY when none does). */
     public static ItemStack getEnchantedItem(Enchantment enchantment, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
