@@ -3081,6 +3081,7 @@ final class Mixin1201 {
     static boolean rerouteShadowedField(ClassNode node, FieldNode f, String target, Mc1201Tables t) {
         Mc1201Tables.Call get = t.calls.get(target + ".$get$" + f.name + "()" + f.desc);
         Mc1201Tables.Call set = t.calls.get(target + ".$set$" + f.name + "(" + f.desc + ")V");
+        if (get == null) get = helperOfStaticField(t.fields.get(target + "." + f.name + ":" + f.desc));
         // a field the mixin only reads needs only the read helper (1.16's final BoatRenderer.model, ModelPart.children)
         boolean writes = false;
         for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
@@ -3130,6 +3131,17 @@ final class Mixin1201 {
         return true;
     }
 
+    /**
+     * The helper an {@code mc-fields.tsv} row gives the reads of a static field 1.21.1 no longer has (CreativeModeInventoryScreen.selectedTab, an index
+     * until 1.19.3), as a call; null for any other row.
+     */
+    private static Mc1201Tables.Call helperOfStaticField(Mc1201Tables.Field row) {
+        if (row == null || !"none".equals(row.newDesc()) || row.post().lastIndexOf('.') <= 0) return null;
+        int dot = row.post().lastIndexOf('.');
+        String cls = row.post().substring(0, dot);
+        return new Mc1201Tables.Call(row.owner(), row.name(), row.desc(), cls.contains("/") ? cls : Mc1201Tables.HELPER_PACKAGE + cls, row.post().substring(dot + 1), "()" + row.desc());
+    }
+
     /** An instruction that pushes a constant and nothing else (a field initialiser's value). */
     private static boolean constantPush(org.objectweb.asm.tree.AbstractInsnNode in) {
         if (in == null) return false;
@@ -3163,7 +3175,11 @@ final class Mixin1201 {
                 call = t.calls.get(o + "." + s.name + s.desc);
                 if (call != null) break;
             }
-            if (call == null || call.helper().startsWith("=") || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            if (call != null && call.helper().startsWith("=")) {
+                if (rewriteShadowedCalls(node, s, target, call, h)) gone.add(s);
+                continue;
+            }
+            if (call == null || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
             String hdesc = call.helperDesc();
             if (hdesc == null) hdesc = "(L" + call.owner() + ";" + s.desc.substring(1);
             for (MethodNode m : node.methods) {
@@ -3179,6 +3195,43 @@ final class Mixin1201 {
         }
         node.methods.removeAll(gone);
         return gone.size();
+    }
+
+    /**
+     * The same for a method that only changed its parameters and whose row rewrites the call in place ({@code =args}, {@code =pop}: ServerPlaceRecipe's
+     * handleRecipeClicked takes the recipe's holder, clearGrid lost its flag): the mixin's calls get the new form and the shadow takes the new name and
+     * descriptor. True when the shadow is to go because the mixin already declares the new one; nothing changes when 1.21.1 lacks the new form.
+     */
+    private static boolean rewriteShadowedCalls(ClassNode node, MethodNode s, String target, Mc1201Tables.Call row, Mc1201Hierarchy h) {
+        String oldName = s.name, oldDesc = s.desc;
+        List<MethodNode> users = new ArrayList<>();
+        List<org.objectweb.asm.tree.MethodInsnNode> calls = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(oldName) && mi.desc.equals(oldDesc)) {
+                    users.add(m);
+                    calls.add(mi);
+                }
+            }
+        }
+        if (calls.isEmpty()) return false;
+        // what the row makes of one call, tried on a throwaway method first
+        MethodNode trial = new MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC, "trial", "()V", null, null);
+        var probe = new org.objectweb.asm.tree.MethodInsnNode(calls.get(0).getOpcode(), node.name, oldName, oldDesc, false);
+        trial.instructions.add(probe);
+        Mc1201Migration.rewriteInPlace(trial, probe, row);
+        if (probe.name.equals(oldName) && probe.desc.equals(oldDesc) || !probe.owner.equals(node.name)
+                || !Boolean.TRUE.equals(hasMember(target, probe.name + probe.desc, true, h, new java.util.HashSet<>()))) return false;
+        for (int i = 0; i < calls.size(); i++) {
+            MethodNode m = users.get(i);
+            Mc1201Migration.rewriteInPlace(m, calls.get(i), row);
+            m.maxStack += Type.getArgumentsAndReturnSizes(probe.desc) >> 2;
+        }
+        for (MethodNode o : node.methods) if (o != s && o.name.equals(probe.name) && o.desc.equals(probe.desc)) return true;
+        s.name = probe.name;
+        s.desc = probe.desc;
+        s.signature = null;
+        return false;
     }
 
     private static final String CAPABILITY_PROVIDER = "legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityProvider";
