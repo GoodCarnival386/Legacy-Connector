@@ -31,6 +31,25 @@ public class GuiToast extends Gui {
         this.mc = mcIn;
     }
 
+    /**
+     * Set while the game's own stack passes a call on to the installed one. A mod's stack may wrap the one it replaced and hand every call back
+     * to it (Aether's): that call is for the 1.12.2 stack this object was, with its own slots. Passed on once more it never came back.
+     */
+    private static final ThreadLocal<Boolean> mcc$PASSING = ThreadLocal.withInitial(() -> false);
+
+    /** Lets the installed stack answer a call to the game's own one; false when this stack has to answer itself. */
+    private boolean mcc$passOn(java.util.function.Consumer<GuiToast> call) {
+        GuiToast stack = mcc$installed;
+        if (this != mcc$INSTANCE || stack == null || mcc$PASSING.get()) return false;
+        mcc$PASSING.set(true);
+        try {
+            call.accept(stack);
+        } finally {
+            mcc$PASSING.set(false);
+        }
+        return true;
+    }
+
     /** Whether this is the game's own stack, shown by the modern toast manager. */
     private boolean mcc$modernStack() {
         return this == mcc$INSTANCE && mcc$installed == null;
@@ -54,9 +73,8 @@ public class GuiToast extends Gui {
 
     public void add(IToast toastIn) {
         if (toastIn == null) return;
-        if (this == mcc$INSTANCE && mcc$installed != null) {
-            mcc$installed.add(toastIn);
-        } else if (mcc$modernStack()) {
+        if (mcc$passOn(stack -> stack.add(toastIn))) return;
+        if (mcc$modernStack()) {
             org.kylepitcock.legacyconnector.v1_12_2.client.LegacyToasts1122.add(this, toastIn);
         } else {
             toastsQueue.add(toastIn);
@@ -65,7 +83,8 @@ public class GuiToast extends Gui {
 
     @SuppressWarnings("unchecked")
     public <T extends IToast> T getToast(Class<? extends T> toastClass, Object type) {
-        if (this == mcc$INSTANCE && mcc$installed != null) return mcc$installed.getToast(toastClass, type);
+        Object[] found = new Object[1];
+        if (mcc$passOn(stack -> found[0] = stack.getToast(toastClass, type))) return (T) found[0];
         if (mcc$modernStack()) return org.kylepitcock.legacyconnector.v1_12_2.client.LegacyToasts1122.find(toastClass, type);
         for (ToastInstance<?> instance : visible) {
             if (instance != null && toastClass.isInstance(instance.getToast()) && Objects.equals(instance.getToast().getType(), type)) {
@@ -79,9 +98,8 @@ public class GuiToast extends Gui {
     }
 
     public void clear() {
-        if (this == mcc$INSTANCE && mcc$installed != null) {
-            mcc$installed.clear();
-        } else if (mcc$modernStack()) {
+        if (mcc$passOn(GuiToast::clear)) return;
+        if (mcc$modernStack()) {
             net.minecraft.client.Minecraft.getInstance().getToasts().clear();
         } else {
             Arrays.fill(visible, null);
@@ -94,10 +112,7 @@ public class GuiToast extends Gui {
      * stack runs 1.12.2's loop: each slot draws its toast, a finished one frees the slot, a free slot takes the next queued toast.
      */
     public void drawToast(legacyconnector.v1_12_2.net.minecraft.client.gui.ScaledResolution resolution) {
-        if (this == mcc$INSTANCE && mcc$installed != null) {
-            mcc$installed.drawToast(resolution);
-            return;
-        }
+        if (mcc$passOn(stack -> stack.drawToast(resolution))) return;
         if (mcc$modernStack()) {
             var gui = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.gui();
             if (gui != null) net.minecraft.client.Minecraft.getInstance().getToasts().render(gui);
