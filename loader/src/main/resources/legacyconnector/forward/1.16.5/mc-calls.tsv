@@ -786,6 +786,7 @@ net/minecraft/data/recipes/ShapedRecipeBuilder	shaped	(Lnet/minecraft/world/leve
 net/minecraft/world/entity/Entity	isGlowing	()Z	=	isCurrentlyGlowing	()Z
 net/minecraft/world/entity/Entity	outOfWorld	()V	=	onBelowWorld	()V
 net/minecraft/world/entity/Entity	setPosAndOldPos	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setPosAndOldPos
+net/minecraft/world/entity/Entity	setLocationFromBoundingbox	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	setLocationFromBoundingbox
 net/minecraft/world/entity/Entity	getEntity	()Lnet/minecraft/world/entity/Entity;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	self
 net/minecraft/world/entity/Entity	canBeRiddenInWater	(Lnet/minecraft/world/entity/Entity;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	canBeRiddenInWater
 net/minecraft/world/entity/LivingEntity	onEffectAdded	(Lnet/minecraft/world/effect/MobEffectInstance;)V	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.noEntity@	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)V
