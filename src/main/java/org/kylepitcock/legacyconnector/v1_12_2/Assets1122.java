@@ -504,7 +504,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /** Whether the namespace belongs to a mod made for 1.8.x. */
-    private static boolean source189(String ns) {
+    public static boolean source189(String ns) {
         for (org.kylepitcock.legacyconnector.core.LegacyModRecord r : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
             if (r.legacyId != null && r.metadata != null && r.metadata.has("sourceVersion") && "1.8.9".equals(r.metadata.get("sourceVersion").getAsString())
                     && ns.equals(Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT)))) return true;
