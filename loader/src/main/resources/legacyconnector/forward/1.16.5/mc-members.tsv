@@ -118,8 +118,8 @@ net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	play
 net/minecraft/client/renderer/entity/ItemRenderer	ENCHANT_GLINT_LOCATION	:Lnet/minecraft/resources/ResourceLocation;	ENCHANTED_GLINT_ITEM	hand
 
 # chunk packet (round 10, wide rows): the client handler of the merged packet (mixins into it)
-net/minecraft/client/multiplayer/ClientPacketListener	handleLevelChunk	(net/minecraft/network/protocol/game/ClientboundLevelChunkPacket;)V	handleLevelChunkWithLight	hand
-net/minecraft/network/protocol/game/ClientGamePacketListener	handleLevelChunk	(net/minecraft/network/protocol/game/ClientboundLevelChunkPacket;)V	handleLevelChunkWithLight	hand
+net/minecraft/client/multiplayer/ClientPacketListener	handleLevelChunk	(Lnet/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket;)V	handleLevelChunkWithLight	hand
+net/minecraft/network/protocol/game/ClientGamePacketListener	handleLevelChunk	(Lnet/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket;)V	handleLevelChunkWithLight	hand
 
 # server levels and players (round 10, fork B): renamed in 1.17-1.21 with the same work
 net/minecraft/server/MinecraftServer	getAverageTickTime	()F	getCurrentSmoothedTickTime	hand

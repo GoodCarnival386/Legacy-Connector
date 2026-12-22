@@ -3495,3 +3495,8 @@ net/minecraft/world/entity/ai/behavior/GateBehavior	$get$behaviors	()Lorg/kylepi
 net/minecraft/world/entity/projectile/FishingHook	bringInHookedEntity	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	bringInHookedEntity	-
 net/minecraft/world/level/levelgen/DebugLevelSource	<init>	(Lnet/minecraft/core/Registry;)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/world/Levels1165.debugBiome@0	(Lnet/minecraft/core/Holder$Reference;)V
 net/minecraft/client/renderer/texture/TextureManager	getTexture	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/texture/AbstractTexture;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	getTexture	-
+# The empty custom payload packets of 1.16 (no-arg constructors; 1.17 read packets in their constructors), which Forge's ICustomPacket setters then named and filled
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	<init>	()V	org/kylepitcock/legacyconnector/v1_20_1/migrate/FacadeCompat	newEmptyClientboundPayload	()Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	<init>	()V	org/kylepitcock/legacyconnector/v1_20_1/migrate/FacadeCompat	newEmptyServerboundPayload	()Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;
+# chunk.getEntities(entityType, box, out, filter) (1.17 moved entities out of chunks; the other two forms are above)
+net/minecraft/world/level/chunk/LevelChunk	getEntities	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/phys/AABB;Ljava/util/List;Ljava/util/function/Predicate;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkQueries1165	getEntitiesOfType	-

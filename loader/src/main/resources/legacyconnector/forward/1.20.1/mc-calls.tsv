@@ -2626,3 +2626,12 @@ net/minecraft/world/item/FireworkStarItem	appendHoverText	(Lnet/minecraft/nbt/Co
 net/neoforged/neoforge/event/EventHooks	onItemTooltip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)Lnet/neoforged/neoforge/event/entity/player/ItemTooltipEvent;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	onItemTooltip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)Lnet/neoforged/neoforge/event/entity/player/ItemTooltipEvent;
 # RealmsMainScreen.realmsServers (a List in 1.20.1) is the private RealmsServerList serverList in 1.21.1: read as a list (a map mod's world name on a realm)
 com/mojang/realmsclient/RealmsMainScreen	$get$realmsServers	()Ljava/util/List;	ClientCompat	realmsServers	(Lcom/mojang/realmsclient/RealmsMainScreen;)Ljava/util/List;
+# Forge's ICustomPacket.setName/setData on the vanilla payload packets (Forge mixed the interface in up to 1.20.1; the payload is a record since 1.20.2)
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	setName	(Lnet/minecraft/resources/ResourceLocation;)V	FacadeCompat	clientboundSetName	-
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	setData	(Lnet/minecraft/network/FriendlyByteBuf;)V	FacadeCompat	clientboundSetData	-
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	setName	(Lnet/minecraft/resources/ResourceLocation;)V	FacadeCompat	serverboundSetName	-
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	setData	(Lnet/minecraft/network/FriendlyByteBuf;)V	FacadeCompat	serverboundSetData	-
+# ServerPlayer.untrackChunk(pos) (1.20.2 sends chunks through the player's chunk sender)
+net/minecraft/server/level/ServerPlayer	untrackChunk	(Lnet/minecraft/world/level/ChunkPos;)V	Members1201Compat	untrackChunk	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;)V
+# Path.targetNodes (the debug renderer's targets; in the path's debug data since 1.20.5)
+net/minecraft/world/level/pathfinder/Path	$get$targetNodes	()Ljava/util/Set;	Members1201Compat	pathTargetNodes	(Lnet/minecraft/world/level/pathfinder/Path;)Ljava/util/Set;

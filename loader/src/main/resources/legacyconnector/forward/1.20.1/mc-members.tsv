@@ -95,6 +95,7 @@ net/minecraft/network/chat/ClickEvent$Action	getName	*	getSerializedName
 net/minecraft/world/level/block/ChangeOverTimeBlock	onRandomTick	*	changeOverTime
 net/minecraft/server/level/ChunkHolder	getLastAvailableStatus	*	getLatestStatus
 net/minecraft/client/renderer/ViewArea	chunks	:*	sections
+net/minecraft/client/renderer/ViewArea	getRenderChunkAt	*	getRenderSectionAt	hand
 net/minecraft/world/effect/MobEffect	isDurationEffectTick	*	shouldApplyEffectTickThisTick
 net/minecraft/server/level/ChunkHolder	getLastAvailable	*	getLatestChunk
 net/minecraft/world/level/storage/PlayerDataStorage	getPlayerDataFolder	*	getPlayerDir

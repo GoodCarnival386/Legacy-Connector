@@ -107,9 +107,33 @@ class SplitPackageResolverTest {
     void hostProvidedPackagesAreDropped() {
         assertTrue(SplitPackageResolver.droppedWith("org/openjdk/nashorn/api/scripting", Set.of()));
         assertTrue(SplitPackageResolver.droppedWith("org/openjdk/nashorn/internal/objects", Set.of()));
+        // NeoForge's own MixinExtras (a GAME-layer library, in no layer above the locator): a legacy jar's unrelocated copy goes
+        assertTrue(SplitPackageResolver.droppedWith("com/llamalad7/mixinextras", Set.of()));
+        assertTrue(SplitPackageResolver.droppedWith("com/llamalad7/mixinextras/injector/wrapoperation", Set.of()));
+        assertFalse(SplitPackageResolver.droppedWith("com/llamalad7/mixinextrasfork", Set.of()));
+        // a package of the layer's runtime jar (a translated jar's class renamed to the layer's copy), only while it is set
+        try {
+            SplitPackageResolver.layerPackages(Set.of("legacyconnector/v1_12_2/com/google/common/collect"));
+            assertTrue(SplitPackageResolver.droppedWith("legacyconnector/v1_12_2/com/google/common/collect", Set.of()));
+            assertFalse(SplitPackageResolver.droppedWith("legacyconnector/v1_12_2/com/google/common/base", Set.of()));
+        } finally {
+            SplitPackageResolver.layerPackages(Set.of());
+        }
+        assertFalse(SplitPackageResolver.droppedWith("legacyconnector/v1_12_2/com/google/common/collect", Set.of()));
         assertTrue(SplitPackageResolver.droppedWith("some/lib", Set.of("some/lib")));
         assertFalse(SplitPackageResolver.droppedWith("some/lib", Set.of("other/lib")));
         assertFalse(SplitPackageResolver.droppedWith("com/example/mod", Set.of()));
+    }
+
+    @Test
+    void classPackagesReadsAClassFolder(@TempDir Path dir) throws IOException {
+        // a development run's runtime is its build folder, not a jar: its packages are the layer's own (layerPackages)
+        Files.createDirectories(dir.resolve("legacyconnector/v1_12_2/com/google/common/collect"));
+        Files.write(dir.resolve("legacyconnector/v1_12_2/com/google/common/collect/TreeTraverser.class"), new byte[] {0});
+        Files.createDirectories(dir.resolve("META-INF/versions/21/x"));
+        Files.write(dir.resolve("META-INF/versions/21/x/A.class"), new byte[] {0});
+        Files.write(dir.resolve("Top.class"), new byte[] {0});
+        assertEquals(Set.of("legacyconnector/v1_12_2/com/google/common/collect"), SplitPackageResolver.classPackages(dir));
     }
 
     @Test
