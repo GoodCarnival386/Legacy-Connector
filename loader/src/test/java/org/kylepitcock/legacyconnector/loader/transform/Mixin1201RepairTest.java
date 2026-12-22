@@ -1204,6 +1204,25 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(List.of("cameraPose", "partialTick", "noTime", "renderBlockDamage"), callNames(w));
     }
 
+    /** Valkyrien Skies: @WrapMethod of GameEventDispatcher.post, which takes the event's holder now; Mixin refuses the class ("invalid signature"). */
+    @Test
+    void aMethodWrapperOfTheOldParametersGoesAlone() {
+        ClassNode n = mixin("m/ShipListeners", "net/minecraft/world/level/gameevent/GameEventDispatcher");
+        String rest = "Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)V";
+        String wrap = "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;";
+        MethodNode old = handler(n, "old", "(Lnet/minecraft/world/level/gameevent/GameEvent;" + rest);
+        MethodNode now = handler(n, "now", "(Lnet/minecraft/core/Holder;" + rest);
+        for (MethodNode m : List.of(old, now)) {
+            AnnotationNode a = new AnnotationNode(wrap);
+            a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("post"))));
+            m.invisibleAnnotations = new ArrayList<>(List.of(a));
+        }
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, st.repair.dropped);
+        assertTrue(old.invisibleAnnotations.stream().noneMatch(a -> a.desc.equals(wrap)));
+        assertTrue(now.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(wrap)));
+    }
+
     @Test
     void aShadowOfTheOldOuterSpriteReadsTheContentsAndItsOwnerAndTheFrameOrdinalFollows() {
         // Steam 'n' Rails: @Mixin(TextureAtlasSprite.AnimatedTexture) shadows its outer sprite and modifies uploadFrame(frame)'s frame (ordinal 0 int);

@@ -2107,6 +2107,18 @@ public final class InjectionRepair {
         return Outcome.remap(prefix + name + re.newDesc(), re);
     }
 
+    private static final String WRAP_METHOD = "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;";
+
+    /** Whether a {@code @WrapMethod} handler (the method's parameters, then the operation) has the shape of one of the methods; Mixin refuses the class otherwise. */
+    private static boolean wrapsAny(MethodNode handler, java.util.Collection<String> declared) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        int op = 0;
+        while (op < ha.length && !ha[op].getDescriptor().equals("Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;")) op++;
+        if (op == ha.length || hasParamAnnotations(handler, 0, op)) return true;
+        String shape = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(ha, op));
+        return declared.contains(shape);
+    }
+
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
         String prefix = ownerPart == null ? "" : ownerPart;
         String original = prefix + name + (desc == null ? "" : desc);
@@ -2157,6 +2169,8 @@ public final class InjectionRepair {
             }
             return Outcome.KEEP;
         }
+        if (WRAP_METHOD.equals(injector) && !wrapsAny(handler, lk.declared()))
+            return Outcome.dead("the parameters or the value of " + name + " changed in 1.21.1 and the method wrapper " + handler.name + " takes the old ones");
         // a static target needs a static handler; an instance target takes either
         List<String> decl = new ArrayList<>();
         for (String d : lk.declared()) if (!Boolean.TRUE.equals(idx.isStatic(owner, name, d)) || (handler.access & Opcodes.ACC_STATIC) != 0) decl.add(d);
