@@ -49,6 +49,7 @@ net/minecraft/client/renderer/entity/layers/LayerCustomHead	net/minecraft/client
 net/minecraft/client/renderer/entity/layers/LayerEntityOnShoulder	net/minecraft/client/renderer/entity/layers/ParrotVariantLayer
 net/minecraft/client/renderer/entity/layers/LayerHeldItemWitch	net/minecraft/client/renderer/entity/layers/WitchHeldItemLayer
 net/minecraft/client/renderer/entity/layers/LayerIronGolemFlower	net/minecraft/client/renderer/entity/layers/IronGolenFlowerLayer
+net/minecraft/client/renderer/entity/model/ModelBase	net/minecraft/client/renderer/entity/model/EntityModel
 net/minecraft/client/renderer/entity/model/ModelHorseArmorBase	net/minecraft/client/renderer/entity/model/HorseModel
 net/minecraft/client/renderer/entity/model/ModelSkeletonHead	net/minecraft/client/renderer/entity/model/GenericHeadModel
 net/minecraft/client/renderer/texture/TextureUtil	com/mojang/blaze3d/platform/TextureUtil
