@@ -157,9 +157,33 @@ public final class Worldgen189 {
         return GenLayer.initializeAllBiomeGenerators(seed, type, type == WorldType.CUSTOMIZED ? settings(json) : null);
     }
 
-    /** 1.8 offered the generators as an array, 1.12 as a typed context a handler of that version casts: a 1.8 generator keeps its own. */
+    /** {@code TerrainGen.getModdedNoiseGenerators(world, rand, original)}: the array as the 1.12 context it corresponds to, so handlers of both versions see it. */
     public static NoiseGenerator[] moddedNoiseGenerators(World world, java.util.Random rand, NoiseGenerator[] original) {
-        return original;
+        return TerrainGen.getModdedNoiseGenerators(world, rand, noiseContext(original)).mcc$toArray();
+    }
+
+    static legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.InitNoiseGensEvent.Context noiseContext(NoiseGenerator[] a) {
+        boolean octaves = true;
+        for (int i = 0; i < a.length; i++) if (!(a[i] instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves) && i != 3) octaves = false;
+        if (octaves && a.length == 7) {
+            var o = new legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves[7];
+            for (int i = 0; i < 7; i++) o[i] = a[i] instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves n ? n : null;
+            if (a[3] instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorPerlin height) return new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.InitNoiseGensEvent.ContextOverworld(o[0], o[1], o[2], height, o[4], o[5], o[6]);
+            if (o[3] != null) return new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.InitNoiseGensEvent.ContextHell(o[0], o[1], o[2], o[3], o[4], o[5], o[6]);
+        }
+        return new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.InitNoiseGensEvent.mcc$ContextArray(a);
+    }
+
+    public static NoiseGenerator[] newNoiseGens(legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.InitNoiseGensEvent<?> event) {
+        return event.mcc$newNoiseGens();
+    }
+
+    public static void setNewNoiseGens(legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.InitNoiseGensEvent<?> event, NoiseGenerator[] generators) {
+        event.mcc$newNoiseGens(generators);
+    }
+
+    public static NoiseGenerator[] originalNoiseGens(legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.InitNoiseGensEvent<?> event) {
+        return event.mcc$originalNoiseGens();
     }
 
     // ------------------------------------------------------------------ structures, chunks and biomes
@@ -168,11 +192,6 @@ public final class Worldgen189 {
     @SuppressWarnings("unchecked")
     public static java.util.LinkedList<legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureComponent> components(legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureStart start) {
         return (java.util.LinkedList<legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureComponent>) start.getComponents();
-    }
-
-    /** 1.8 turned a block's metadata with the piece before placing it; since 1.9 setBlockState turns the state itself, so it stays as designed here. */
-    public static int metadataWithOffset(legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureComponent piece, legacyconnector.v1_12_2.net.minecraft.block.Block block, int meta) {
-        return meta;
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.block.Block block(Chunk chunk, int x, int y, int z) {
