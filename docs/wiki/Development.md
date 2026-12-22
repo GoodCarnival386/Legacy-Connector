@@ -186,6 +186,9 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     translation it answers the same union the game reads (`OverlayJars.fileSystem`, listing absolute folders as absolute paths like the
     JDK's zip filesystem), `TranslatedJars.open`/`openJar`; any other file opens as before. Not covered: a raw byte stream of the jar
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
+    `Class.getResource` of a file the original serves answers the original's `jar:file:` URL (`ResourceCompat`), under the name it has there,
+    never a `union:` URL: mods open the jar such a URL names to list the folder around the file (Lycanites Mobs' spawners, looked up beside
+    `assets/lycanitesmobs/.root`) and refuse other schemes. `JarURLConnection.getJarFile()` on a class-only jar answers the joined jar.
   - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
     (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
     `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused

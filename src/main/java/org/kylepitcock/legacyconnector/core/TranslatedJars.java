@@ -100,6 +100,11 @@ public final class TranslatedJars {
         }
     }
 
+    /** The name under which the original of the translated {@code jar} holds file {@code name}, or null when it does not serve that file. */
+    public static String originalName(Path jar, String name) throws IOException {
+        return served(jar).get(name);
+    }
+
     /** The names {@code jar}'s index lists, each with the original's name for it (empty for a whole jar). */
     static Map<String, String> served(Path jar) throws IOException {
         Path key = jar.toAbsolutePath().normalize();

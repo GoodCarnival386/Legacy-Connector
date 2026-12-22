@@ -286,11 +286,41 @@ public final class ResourceCompat {
         // A union file system may serve a resource from another layer than the jar file it is named after (Beta mods' images
         // are served beside their translated jar, which holds none): a jar:file: URL to an entry that jar lacks cannot be
         // opened (ImageIO.read failed and the mod's texture animation never loaded), so such a resource keeps its union URL.
-        if (entry.length() > 1 && !entry.endsWith("/") && !jarHolds(m.group(1), entry.substring(1))) return url;
+        if (entry.length() > 1 && !entry.endsWith("/") && !jarHolds(m.group(1), entry.substring(1))) {
+            URL installed = installedFile(m.group(1), entry.substring(1));
+            return installed != null ? installed : url;
+        }
         try {
             return new URL("jar:file:" + m.group(1) + "!" + entry);
         } catch (MalformedURLException e) {
             return url;
+        }
+    }
+
+    /**
+     * A file the class-only cache left in the user's jar ({@code TranslatedJars}): that jar's own URL. Mods open the jar such a URL names to list
+     * a folder of theirs (Lycanites Mobs finds its spawners beside {@code assets/lycanitesmobs/.root}) and take no other scheme. Null when the
+     * jar is whole or its original does not serve the file.
+     */
+    private static URL installedFile(String encodedPath, String entry) {
+        try {
+            Path translated = Path.of(URI.create("file:" + encodedPath));
+            Path in = org.kylepitcock.legacyconnector.core.TranslatedJars.originalOf(translated);
+            String source = in == null ? null : org.kylepitcock.legacyconnector.core.TranslatedJars.originalName(translated, decoded(entry));
+            if (source == null) return null;
+            return new URL("jar:" + in.toUri().toURL().toExternalForm() + "!/" + new URI(null, null, "/" + source, null).getRawPath().substring(1));
+        } catch (IOException | URISyntaxException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The entry name of a union URL, whose special characters may be percent-encoded. */
+    private static String decoded(String entry) {
+        if (entry.indexOf('%') < 0) return entry;
+        try {
+            return URI.create("/" + entry).getPath().substring(1);
+        } catch (IllegalArgumentException e) {
+            return entry;
         }
     }
 
