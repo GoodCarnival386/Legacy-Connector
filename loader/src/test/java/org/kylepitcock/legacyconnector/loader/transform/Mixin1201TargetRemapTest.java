@@ -1501,6 +1501,26 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
     }
 
+    /** 1.16's flag of a night to skip: a hook after its second write runs after 1.21.1 has counted the sleepers, and its shadow reads and writes the layer's. */
+    @Test
+    void aHookOfTheSleepFlagRunsAfterTheCount() {
+        String level = "net/minecraft/server/level/ServerLevel";
+        ClassNode n = mixin("m/SleepMixin", level);
+        MethodNode h = handler(n, "flag", "(" + CI + ")V", "updateSleepingPlayerList()V");
+        AnnotationNode at = (AnnotationNode) ((List<?>) h.invisibleAnnotations.get(0).values.get(h.invisibleAnnotations.get(0).values.indexOf("at") + 1)).get(0);
+        at.values = new ArrayList<>(List.of("value", "FIELD", "target", "L" + level + ";allPlayersSleeping:Z", "ordinal", 1,
+                "shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", "AFTER"}));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+        assertEquals("INVOKE", at.values.get(at.values.indexOf("value") + 1));
+        assertTrue(at.values.get(at.values.indexOf("target") + 1).toString().contains("SleepStatus;update("), at.values.toString());
+        assertEquals("AFTER", ((String[]) at.values.get(at.values.indexOf("shift") + 1))[1]);
+        assertTrue(!at.values.contains("ordinal"), at.values.toString());
+        Mc1201Tables t = Mc1201Tables.forSource("1.16.5");
+        assertEquals("allPlayersSleeping", t.calls.get(level + ".$get$allPlayersSleeping()Z").helperName());
+        assertEquals("setAllPlayersSleeping", t.calls.get(level + ".$set$allPlayersSleeping(Z)V").helperName());
+    }
+
     private static String flat(Object o) {
         if (o instanceof AnnotationNode a) return flat(a.values);
         if (o instanceof List<?> l) return l.stream().map(x -> flat(x)).toList().toString();

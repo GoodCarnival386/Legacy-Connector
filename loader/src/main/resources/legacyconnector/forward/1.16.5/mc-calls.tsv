@@ -3183,6 +3183,8 @@ net/minecraft/server/level/ServerLevel	getWorldServer	()Lnet/minecraft/server/le
 net/minecraft/server/level/ServerLevel	$get$entitiesById	()Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	entitiesById	-
 net/minecraft/server/level/ServerLevel	$get$tickingEntities	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	tickingEntities	-
 net/minecraft/server/level/ServerLevel	$set$tickingEntities	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	setTickingEntities	-
+net/minecraft/server/level/ServerLevel	$get$allPlayersSleeping	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/SleepFlag1165	allPlayersSleeping	-
+net/minecraft/server/level/ServerLevel	$set$allPlayersSleeping	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/SleepFlag1165	setAllPlayersSleeping	-
 net/minecraft/server/MinecraftServer	getMaxBuildHeight	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	getMaxBuildHeight	-
 net/minecraft/server/MinecraftServer	$get$nextTickTime	()J	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	nextTickTime	-
 net/minecraft/server/MinecraftServer	$set$nextTickTime	(J)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	setNextTickTime	-
