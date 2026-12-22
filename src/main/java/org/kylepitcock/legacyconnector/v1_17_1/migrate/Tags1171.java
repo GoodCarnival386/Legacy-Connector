@@ -38,7 +38,7 @@ public final class Tags1171 {
     static <T> NamedTag1171<T> field(Class<?> owner, ResourceKey<? extends Registry<T>> registry, String name) {
         try {
             Object v = owner.getField(name).get(null);
-            if (v instanceof TagKey<?> k) return new NamedTag1171<>((TagKey<T>) k);
+            if (v instanceof TagKey<?> k) return NamedTag1171.of((TagKey<T>) k);
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             // a field the host dropped: the tag of the same name
         }
@@ -80,7 +80,7 @@ public final class Tags1171 {
         // while recipes parse, the tags this reload loaded (1.21.1 binds them only once the reload is done)
         for (ResourceLocation name : PendingTags1171.of(registry).keySet()) keys.add(TagKey.create(registry, name));
         java.util.List<Tag1171.Named<T>> out = new java.util.ArrayList<>(keys.size());
-        for (TagKey<T> k : keys) out.add(new NamedTag1171<>(k));
+        for (TagKey<T> k : keys) out.add(NamedTag1171.of(k));
         return out;
     }
 
@@ -113,7 +113,7 @@ public final class Tags1171 {
     static <T> NamedTag1171<T> forgeField(Class<?> owner, ResourceKey<? extends Registry<T>> registry, String name) {
         try {
             Object v = owner.getField(name).get(null);
-            if (v instanceof TagKey<?> k) return new NamedTag1171<>((TagKey<T>) k);
+            if (v instanceof TagKey<?> k) return NamedTag1171.of((TagKey<T>) k);
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             // a constant NeoForge dropped: the Forge tag it named
         }
@@ -336,10 +336,10 @@ public final class Tags1171 {
      * (one a mod put there, as 1.16 mods assigned their own tag), else null.
      */
     public static Tag1171<net.minecraft.world.level.material.Fluid> fluidOnEyes(Entity entity) {
-        if (entity.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) return new NamedTag1171<>(net.minecraft.tags.FluidTags.WATER);
-        if (entity.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA)) return new NamedTag1171<>(net.minecraft.tags.FluidTags.LAVA);
+        if (entity.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) return NamedTag1171.of(net.minecraft.tags.FluidTags.WATER);
+        if (entity.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA)) return NamedTag1171.of(net.minecraft.tags.FluidTags.LAVA);
         java.util.Set<TagKey<net.minecraft.world.level.material.Fluid>> set = fluidSet(entity);
-        return set == null || set.isEmpty() ? null : new NamedTag1171<>(set.iterator().next());
+        return set == null || set.isEmpty() ? null : NamedTag1171.of(set.iterator().next());
     }
 
     /**
@@ -396,7 +396,7 @@ public final class Tags1171 {
      * fluids an entity swam in then were the water- or lava-tagged ones).
      */
     public static Tag1171<net.minecraft.world.level.material.Fluid> fluidTagOf(net.neoforged.neoforge.fluids.FluidType type) {
-        return new NamedTag1171<>(type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value()
+        return NamedTag1171.of(type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value()
                 ? net.minecraft.tags.FluidTags.LAVA : net.minecraft.tags.FluidTags.WATER);
     }
 }

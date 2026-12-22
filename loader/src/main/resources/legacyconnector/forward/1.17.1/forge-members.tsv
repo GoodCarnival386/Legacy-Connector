@@ -164,3 +164,16 @@ net/minecraftforge/client/event/sound/PlayStreamingSourceEvent	getManager	getEng
 net/minecraftforge/client/event/sound/SoundEvent$SoundSourceEvent	getSource	getChannel	hand
 net/minecraftforge/client/event/sound/PlaySoundSourceEvent	getSource	getChannel	hand
 net/minecraftforge/client/event/sound/PlayStreamingSourceEvent	getSource	getChannel	hand
+# the same accessors under the class name some Forge 37 builds already used (a 1.17.1 mod of the probe set calls them)
+net/minecraftforge/client/event/DrawSelectionEvent	getBuffers	getMultiBufferSource	hand
+net/minecraftforge/client/event/DrawSelectionEvent	getContext	getLevelRenderer	hand
+net/minecraftforge/client/event/DrawSelectionEvent	getInfo	getCamera	hand
+net/minecraftforge/client/event/DrawSelectionEvent	getMatrix	getPoseStack	hand
+net/minecraftforge/client/event/DrawSelectionEvent$HighlightBlock	getBuffers	getMultiBufferSource	hand
+net/minecraftforge/client/event/DrawSelectionEvent$HighlightBlock	getContext	getLevelRenderer	hand
+net/minecraftforge/client/event/DrawSelectionEvent$HighlightBlock	getInfo	getCamera	hand
+net/minecraftforge/client/event/DrawSelectionEvent$HighlightBlock	getMatrix	getPoseStack	hand
+net/minecraftforge/client/event/DrawSelectionEvent$HighlightEntity	getBuffers	getMultiBufferSource	hand
+net/minecraftforge/client/event/DrawSelectionEvent$HighlightEntity	getContext	getLevelRenderer	hand
+net/minecraftforge/client/event/DrawSelectionEvent$HighlightEntity	getInfo	getCamera	hand
+net/minecraftforge/client/event/DrawSelectionEvent$HighlightEntity	getMatrix	getPoseStack	hand

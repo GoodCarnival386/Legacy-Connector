@@ -1986,6 +1986,7 @@ net/minecraft/world/item/Item$Properties	$get$category	()Lorg/kylepitcock/legacy
 net/minecraft/world/item/Item$Properties	$set$category	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setPropsCategory
 net/minecraft/world/entity/animal/Rabbit	getRabbitType	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165	rabbitType	-
 net/minecraft/world/entity/animal/Rabbit	setRabbitType	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165	setRabbitType	-
+net/minecraft/world/entity/animal/Rabbit$RabbitGroupData	$get$rabbitType	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165	rabbitGroupType	-
 net/minecraft/world/entity/animal/Rabbit$RabbitGroupData	<init>	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165	rabbitGroupData	-
 net/minecraft/world/entity/animal/horse/Llama	getVariant	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165	llamaVariant	-
 net/minecraft/world/entity/animal/horse/Llama	setVariant	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165	setLlamaVariant	-
