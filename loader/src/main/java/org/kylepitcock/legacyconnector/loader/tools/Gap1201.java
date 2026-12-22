@@ -883,7 +883,7 @@ public final class Gap1201 {
         for (Cls c : own.values()) {
             Set<String> ms = new HashSet<>(), fs = new HashSet<>();
             for (String k : c.methods) {
-                int at = k.indexOf('(');
+                int at = k.lastIndexOf('(');
                 try {
                     ms.add(member(k.substring(0, at)) + desc(k.substring(at)));
                 } catch (RuntimeException ex) {
@@ -1217,7 +1217,7 @@ public final class Gap1201 {
      */
     static String absentRoot(String sym, Set<String> provided) {
         java.util.List<String> classes = new ArrayList<>();
-        int paren = sym.indexOf('('), colon = sym.indexOf(':');
+        int paren = sym.lastIndexOf('('), colon = sym.indexOf(':');
         int cut = paren >= 0 ? paren : colon;
         if (cut < 0) classes.add(sym);
         else {
@@ -1238,7 +1238,7 @@ public final class Gap1201 {
 
     /** The owner class of {@code owner.name(desc)} or {@code owner.name:desc}. */
     static String ownerOf(String sym) {
-        int paren = sym.indexOf('('), colon = sym.indexOf(':');
+        int paren = sym.lastIndexOf('('), colon = sym.indexOf(':');
         int cut = paren >= 0 ? paren : colon;
         String head = cut < 0 ? sym : sym.substring(0, cut);
         int dot = head.lastIndexOf('.');
@@ -1298,7 +1298,7 @@ public final class Gap1201 {
     static boolean onlyDatagenSites(Set<String> sites, Set<String> datagenClasses, Set<String> datagenMethods) {
         if (sites == null || sites.isEmpty()) return false;
         for (String site : sites) {
-            int paren = site.indexOf('(');
+            int paren = site.lastIndexOf('(');
             int dot = site.lastIndexOf('.', paren < 0 ? site.length() : paren);
             if (dot < 0) return false;
             if (!datagenClasses.contains(site.substring(0, dot)) && !datagenMethods.contains(site)) return false;
@@ -1487,9 +1487,9 @@ public final class Gap1201 {
         return n.equals("<init>") || n.equals("<clinit>") || n.equals("<class>");
     }
 
-    /** The method name of {@code class.name(desc)}. */
+    /** The method name of {@code class.name(desc)}; the descriptor starts at the LAST paren (a JVM method name may hold parentheses: Kotlin backtick names). */
     static String methodName(String key) {
-        int paren = key.indexOf('(');
+        int paren = key.lastIndexOf('(');
         int dot = key.lastIndexOf('.', paren < 0 ? key.length() : paren);
         return key.substring(dot + 1, paren < 0 ? key.length() : paren);
     }
@@ -1537,7 +1537,7 @@ public final class Gap1201 {
         java.util.function.BiPredicate<String, String> related = (owner, cls) -> ancestors.apply(owner).contains(cls) || ancestors.apply(cls).contains(owner);
         java.util.function.Predicate<String> datagenCaller = key -> {
             String cls = key.substring(0, key.indexOf('.'));
-            int paren = key.indexOf('(');
+            int paren = key.lastIndexOf('(');
             return dataProvider(cls, own) || onlyFromDatagen.contains(family(cls)) || paren > 0 && takesDataProvider(key.substring(paren), own);
         };
         // a mixin's method, or one overriding a method of a type outside the set (the game or a library calls it), is never judged by its callers

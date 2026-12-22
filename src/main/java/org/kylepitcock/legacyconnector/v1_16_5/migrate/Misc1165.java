@@ -1110,4 +1110,9 @@ public final class Misc1165 {
     public static int yChunk(net.minecraft.world.entity.Entity entity) {
         return net.minecraft.core.SectionPos.blockToSectionCoord(entity.getBlockY());
     }
+
+    /** Forge 36's {@code entity.getDimensionsForge(pose)} (a hook over vanilla's size; Forge 37 dropped it): the entity's size in that pose. */
+    public static net.minecraft.world.entity.EntityDimensions dimensionsForge(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Pose pose) {
+        return entity.getDimensions(pose);
+    }
 }
