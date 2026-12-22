@@ -2828,3 +2828,5 @@ net/minecraft/client/gui/Gui	renderHeart	(Lnet/minecraft/client/gui/GuiGraphics;
 # EnchantmentHelper's private iteration, opened by mods' access transformers and invokers
 net/minecraft/world/item/enchantment/EnchantmentHelper	runIterationOnItem	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor;Lnet/minecraft/world/item/ItemStack;)V	MemberGaps1201	visitEnchantments	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	runIterationOnInventory	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor;Ljava/lang/Iterable;)V	MemberGaps1201	visitEnchantments	-
+# a mod that builds advancements from JSON of its own
+net/minecraft/advancements/Advancement$Builder	fromJson	(Lcom/google/gson/JsonObject;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	builderFromJson	-

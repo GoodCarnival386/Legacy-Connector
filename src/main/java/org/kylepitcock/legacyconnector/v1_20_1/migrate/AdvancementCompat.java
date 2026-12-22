@@ -189,6 +189,21 @@ public final class AdvancementCompat {
         return Advancement.CODEC.encodeStart(ops, builder.build(BUILDER_ID).value()).getOrThrow().getAsJsonObject();
     }
 
+    /**
+     * {@code Builder.fromJson(json, context)}: a builder of an advancement file's content. The file is read with 1.21.1's codec, after the icon's item key took
+     * its 1.21.1 name; an icon's {@code nbt} is left out (the icon shows the plain item). {@link AdvancementJson1201#fromJson} is the mixin side of this method.
+     */
+    public static Advancement.Builder builderFromJson(com.google.gson.JsonObject json, LegacyDeserializationContext context) {
+        com.google.gson.JsonObject copy = json.deepCopy();
+        if (copy.get("display") instanceof com.google.gson.JsonObject display && display.get("icon") instanceof com.google.gson.JsonObject icon && !icon.has("id")) {
+            if (icon.has("item")) icon.add("id", icon.remove("item"));
+            icon.remove("nbt");
+        }
+        Advancement advancement = CritCompat.decode(Advancement.CODEC, copy);
+        if (advancement == null) throw new com.google.gson.JsonSyntaxException("Invalid advancement " + context.getAdvancementId());
+        return deconstruct(advancement);
+    }
+
     /** Kept apart so the dedicated server never loads the client classes. */
     private static final class Client {
         @Nullable
