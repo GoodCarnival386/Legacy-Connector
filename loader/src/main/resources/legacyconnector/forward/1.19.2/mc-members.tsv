@@ -1,5 +1,10 @@
 # Renamed methods and fields (owner TAB name TAB descriptor (fields: ':' + descriptor) TAB new name TAB provenance); gen rows are replaced on every run,
 # hand rows win.
+# Forge 43's TransformType.getSerializeName(): the JSON name of the display context, 1.21.1's ItemDisplayContext.getSerializedName() (same names)
+# ChunkAccess/LevelChunk.getEventDispatcher(sectionY) of 1.19.2 is the later getListenerRegistry (a mod's own chunk class overrides it)
+net/minecraft/world/level/chunk/ChunkAccess	getEventDispatcher	(I)Lnet/minecraft/world/level/gameevent/GameEventListenerRegistry;	getListenerRegistry	hand
+net/minecraft/world/level/chunk/LevelChunk	getEventDispatcher	(I)Lnet/minecraft/world/level/gameevent/GameEventListenerRegistry;	getListenerRegistry	hand
+net/minecraft/client/renderer/block/model/ItemTransforms$TransformType	getSerializeName	()Ljava/lang/String;	getSerializedName	hand
 com/mojang/realmsclient/exception/RealmsServiceException	toString	()Ljava/lang/String;	getMessage	gen
 com/mojang/realmsclient/gui/screens/RealmsBackupInfoScreen	TEXT_UNKNOWN	:Lnet/minecraft/network/chat/Component;	UNKNOWN	gen
 net/minecraft/client/GuiMessage	headerSignature	()Lnet/minecraft/network/chat/MessageSignature;	signature	gen

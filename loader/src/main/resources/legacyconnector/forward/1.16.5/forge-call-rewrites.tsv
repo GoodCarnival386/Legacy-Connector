@@ -10,6 +10,8 @@ net/neoforged/neoforge/common/CommonHooks.canHarvestBlock(Lnet/minecraft/world/l
 net/neoforged/fml/ModLoadingContext.registerExtensionPoint(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ExtensionPoint1165;Ljava/util/function/Supplier;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165.registerExtensionPoint
 net/neoforged/fml/ModContainer.registerExtensionPoint(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ExtensionPoint1165;Ljava/util/function/Supplier;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165.registerExtensionPoint
 net/neoforged/fml/ModContainer.getCustomExtension(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ExtensionPoint1165;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165.getCustomExtension
+# ModContainer.dispatchConfigEvent (Forge 36: posted to the mod bus; NeoForge: acceptEvent)
+net/neoforged/fml/ModContainer.dispatchConfigEvent(Lnet/neoforged/fml/event/config/ModConfigEvent;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165.dispatchConfigEvent
 # batch 4: Forge 36 helpers Forge 37 removed or reshaped (names after the class renames)
 net/neoforged/neoforge/client/gui/ScreenUtils.drawHoveringText(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/List;IIIIILnet/minecraft/client/gui/Font;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165.drawHoveringText
 net/neoforged/fml/DeferredWorkQueue.runLater(Ljava/lang/Runnable;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.runLater
@@ -49,3 +51,5 @@ net/neoforged/neoforge/client/ForgeWorldTypeScreens.registerFactory(Lorg/kylepit
 net/neoforged/fml/loading/moddiscovery/ModFile.findResource(Ljava/lang/String;)Ljava/nio/file/Path;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.modFileFindResource
 # Forge 36 RegistryObject.of(name, Supplier<Class>) (Forge 37 kept only the class forms): the registry of the supplied entry class
 net/neoforged/neoforge/registries/DeferredHolder.create(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.registryObjectOf
+# ConfigGuiHandler.getGuiFactoryFor(ModInfo): Forge 39 renamed it getScreenFactoryFor(IModInfo) (a mod opening another mod's config screen)
+legacyconnector/v1_20_1/net/minecraftforge/client/ConfigScreenHandler.getGuiFactoryFor(Lnet/neoforged/fml/loading/moddiscovery/ModInfo;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Forge1165.guiFactoryFor

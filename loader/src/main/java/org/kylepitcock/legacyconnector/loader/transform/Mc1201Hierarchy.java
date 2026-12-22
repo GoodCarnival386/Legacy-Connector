@@ -601,7 +601,9 @@ public final class Mc1201Hierarchy {
                 && !standInSupers().containsKey(name) && (shim == null || !shim.contains(name)) && generatedRecordBase(name) == null) {
             // the mod loader (FancyModLoader) does not depend on Minecraft: none of its types leads to a game class. A mod's own config spec (Forge's
             // IConfigSpec, NeoForge's now) was taken for a class of an absent library and got no validateSpec
-            if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/")) return 0;
+            // Night Config (the config library the loader ships) depends on neither: a mod's config spec extending its UnmodifiableConfigWrapper got a
+            // bridge forwarding super calls to a 1.21.1 acceptConfig the wrapper never declares
+            if (name.startsWith("java/") || name.startsWith("net/neoforged/fml/") || name.startsWith("com/electronwill/nightconfig/")) return 0;
             if (NativeClasses1201.info(name) == null) return 2;
         }
         int unknown = 0;

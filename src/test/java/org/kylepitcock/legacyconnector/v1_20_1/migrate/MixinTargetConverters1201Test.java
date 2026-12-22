@@ -37,7 +37,9 @@ class MixinTargetConverters1201Test {
         Map<String, String> standIns = new HashMap<>();
         List<Path> maps = new ArrayList<>(List.of(FORWARD.resolve("mc-classes.tsv")));
         try (var dirs = Files.list(FORWARD.getParent())) {
-            dirs.map(dir -> dir.resolve("mc-classes.tsv")).filter(Files::isRegularFile).filter(m -> !m.equals(maps.get(0))).sorted().forEach(maps::add);
+            // not the pre-1.16 stages: their renames are keyed by names 1.16 reused for other classes (1.15's DimensionType), and no row has a pre-1.16 shape
+            dirs.filter(dir -> !java.util.Set.of("1.15.2", "1.14.4", "1.13.2").contains(dir.getFileName().toString()))
+                    .map(dir -> dir.resolve("mc-classes.tsv")).filter(Files::isRegularFile).filter(m -> !m.equals(maps.get(0))).sorted().forEach(maps::add);
         }
         for (Path map : maps) {
             for (String line : Files.readAllLines(map, StandardCharsets.UTF_8)) {

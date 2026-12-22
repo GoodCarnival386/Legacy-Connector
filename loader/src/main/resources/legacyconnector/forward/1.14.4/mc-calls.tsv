@@ -126,14 +126,13 @@ net/minecraft/client/model/geom/ModelPart	$get$children	()Ljava/util/List;	org/k
 net/minecraft/client/model/geom/ModelPart$Cube	<init>	(Lnet/minecraft/client/model/geom/ModelPart;IIFFFIIIFZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	cube	-
 net/minecraft/client/model/geom/ModelPart$Cube	<init>	(Lnet/minecraft/client/model/geom/ModelPart;IIFFFIIIF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	cube	-
 
-# 1.14 public entity position fields x, y, z and new BlockPos(entity) (Pos1144)
+# 1.14 public entity position fields x, y, z (Pos1144; new BlockPos(entity): the 1.15.2 stage has it)
 net/minecraft/world/entity/Entity	$get$x	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	x	-
 net/minecraft/world/entity/Entity	$set$x	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	setX	-
 net/minecraft/world/entity/Entity	$get$y	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	y	-
 net/minecraft/world/entity/Entity	$set$y	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	setY	-
 net/minecraft/world/entity/Entity	$get$z	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	z	-
 net/minecraft/world/entity/Entity	$set$z	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	setZ	-
-net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/world/entity/Entity;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	blockPos	-
 
 # the enum blend functions 1.15 moved to RenderSystem
 com/mojang/blaze3d/platform/GlStateManager	blendFunc	(Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V	com/mojang/blaze3d/systems/RenderSystem	blendFunc	(Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V

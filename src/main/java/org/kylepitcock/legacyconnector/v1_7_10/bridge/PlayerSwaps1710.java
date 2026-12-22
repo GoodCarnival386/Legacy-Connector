@@ -124,6 +124,8 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
             case JUMP -> "jump";
             case LADDER -> "isOnLadder";
             case ACTION_STATE -> "updateEntityActionState";
+            case EXHAUSTION -> "addExhaustion";
+            case MOVEMENT_STAT -> "addMovementStat";
         };
     }
 
@@ -131,6 +133,8 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
     protected int arity(SwapSlot slot) {
         return switch (slot) {
             case MOVE -> 3;
+            case EXHAUSTION -> 1;
+            case MOVEMENT_STAT -> 3;
             case WAKE -> 3;
             case TRAVEL -> 2;
             case KNOCKBACK -> 4;
@@ -197,6 +201,8 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
             case SERVER_WORLD -> {
                 return ((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) view).isClientWorld();
             }
+            case EXHAUSTION -> ((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) view).addExhaustion((Float) a);
+            case MOVEMENT_STAT -> ((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) view).addMovementStat((Double) a, (Double) b, (Double) c);
             default -> {
                 return PlayerSwapRuntime.NOT_HANDLED;
             }

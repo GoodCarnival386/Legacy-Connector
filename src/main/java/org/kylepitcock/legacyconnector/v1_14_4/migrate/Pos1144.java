@@ -34,9 +34,4 @@ public final class Pos1144 {
     public static void setZ(Entity e, double v) {
         e.setPosRaw(e.getX(), e.getY(), v);
     }
-
-    /** {@code new BlockPos(entity)}: the block the entity stands in. */
-    public static BlockPos blockPos(Entity e) {
-        return e.blockPosition();
-    }
 }

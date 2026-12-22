@@ -28,12 +28,16 @@ class MixinTargetHelpers1201Test {
      * The class renames of every stage's {@code mc-classes.tsv} (old TAB new): the handler's old parameter types are renamed before the wrapper is
      * built (a 1.20.1 {@code Enchantment} parameter is a {@code LegacyEnchantment} by then), so the helper returns the renamed type.
      */
+    /** Forward stages older than 1.16.5: their class renames are keyed by names 1.16 reused, and no mixin-target row has a pre-1.16 shape. */
+    static final java.util.Set<String> PRE_116_STAGES = java.util.Set.of("1.15.2", "1.14.4", "1.13.2");
+
     private static java.util.Map<String, String> renames() throws IOException {
         java.util.Map<String, String> out = new java.util.HashMap<>();
         try (var dirs = Files.list(TABLE.getParent().getParent())) {
             for (Path dir : (Iterable<Path>) dirs::iterator) {
                 Path f = dir.resolve("mc-classes.tsv");
-                if (!Files.isRegularFile(f)) continue;
+                // the rows describe 1.16.5+ shapes; a 1.15 table renames 1.15 classes whose names 1.16 gave to other classes (DimensionType)
+                if (!Files.isRegularFile(f) || PRE_116_STAGES.contains(dir.getFileName().toString())) continue;
                 for (String line : Files.readAllLines(f, StandardCharsets.UTF_8)) {
                     if (line.isBlank() || line.startsWith("#")) continue;
                     String[] c = line.split("\t");

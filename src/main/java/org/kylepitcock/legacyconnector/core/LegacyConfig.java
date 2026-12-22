@@ -117,11 +117,15 @@ public final class LegacyConfig {
             # uses the current formula.
             combat.legacyArmor = true
 
-            # true (default): legacy weapons (swords, tools and any other item that deals damage, from 1.7.10 and older mods) hit as they did
-            # in the old game: full damage on every click, no attack cooldown or recharge bar, no sweep attack (the victim's own 10 tick
-            # invulnerability after a hit still limits the hit rate, as it did). Vanilla and modern items keep the current rules. false:
-            # legacy weapons swing at the bare hand's speed with the current recharge, as before this option existed. items.modernCombat = true
-            # wins over this: it gives legacy weapons the 1.9 cooldown (sword 1.6, pickaxe 1.2, axe and shovel 1.0) whatever this says.
+            # How legacy swords and tools (1.7.10 and older mods) fight. true (default): they follow the current game's combat, fitted the
+            # way 1.9 fitted vanilla's: an attack cooldown with the recharge bar (sword 1.6 attacks per second and 1 less damage, pickaxe 1.2,
+            # axe and shovel 1.0) and the sword's sweep attack. false: the old game's combat, see combat.legacyAttacks below.
+            items.modernCombat = true
+
+            # Only read while items.modernCombat = false. true (default): legacy weapons (swords, tools and any other item that deals damage,
+            # from 1.7.10 and older mods) hit as they did in the old game: full damage on every click, no attack cooldown or recharge bar, no
+            # sweep attack (the victim's own 10 tick invulnerability after a hit still limits the hit rate, as it did). Vanilla and modern
+            # items keep the current rules either way. false: legacy weapons swing at the bare hand's speed with the current recharge.
             combat.legacyAttacks = true
 
             # Names of legacy mod dimensions, comma separated modid:dimensionId:name entries: lotr:100:middle_earth makes LOTR's dimension 100
@@ -697,7 +701,7 @@ public final class LegacyConfig {
 
     /**
      * {@code combat.legacyAttacks} (on): legacy weapons hit with the old game's rules, no attack cooldown (ItemBridge). Ignored while
-     * {@link #modernWeaponCombat()} is on.
+     * {@link #modernWeaponCombat()} is on, which is the default: the old combat is the opt-in ({@code items.modernCombat = false}).
      */
     public static boolean legacyAttacks() {
         return bool("combat.legacyAttacks", true);
@@ -940,10 +944,11 @@ public final class LegacyConfig {
 
     /**
      * {@code items.modernCombat}: legacy swords and tools join 1.21's attack cooldown as 1.9 fitted vanilla's (a sword swings at 1.6 and
-     * deals 1 less, pickaxes 1.2, shovels and axes 1.0). Off: they keep the bare-hand speed (no cooldown), as before.
+     * deals 1 less, pickaxes 1.2, shovels and axes 1.0). On by default since 0.6.1; off: {@link #legacyAttacks()} decides (the old game's
+     * combat without a cooldown, or the bare hand's speed).
      */
     public static boolean modernWeaponCombat() {
-        return bool("items.modernCombat", false);
+        return bool("items.modernCombat", true);
     }
 
     /**

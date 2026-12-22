@@ -21,8 +21,11 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls;
 public final class Ticks1144 {
     private Ticks1144() {}
 
-    private static final MethodType TICK = MethodType.methodType(void.class, BlockState.class, ServerLevel.class, BlockPos.class, RandomSource.class);
-    private static final MethodType BONEMEAL = MethodType.methodType(void.class, ServerLevel.class, RandomSource.class, BlockPos.class, BlockState.class);
+    /** Built on first use: a class constant in this helper's own initialiser would load Minecraft classes before mixins are ready. */
+    private static final class Types {
+        static final MethodType TICK = MethodType.methodType(void.class, BlockState.class, ServerLevel.class, BlockPos.class, RandomSource.class);
+        static final MethodType BONEMEAL = MethodType.methodType(void.class, ServerLevel.class, RandomSource.class, BlockPos.class, BlockState.class);
+    }
 
     // ------------------------------------------------------------------ plain calls
 
@@ -51,16 +54,16 @@ public final class Ticks1144 {
     // ------------------------------------------------------------------ super calls (the mod's class extends a Minecraft block)
 
     public static void superTick(Object self, BlockState state, Level level, BlockPos pos, Random random) {
-        superCall(self, "tick", TICK, state, level, pos, random);
+        superCall(self, "tick", Types.TICK, state, level, pos, random);
     }
 
     public static void superRandomTick(Object self, BlockState state, Level level, BlockPos pos, Random random) {
-        superCall(self, "randomTick", TICK, state, level, pos, random);
+        superCall(self, "randomTick", Types.TICK, state, level, pos, random);
     }
 
     public static void superPerformBonemeal(Object self, Level level, Random random, BlockPos pos, BlockState state) {
         if (!(level instanceof ServerLevel server)) return;
-        MethodHandle h = handle(self, "performBonemeal", BONEMEAL);
+        MethodHandle h = handle(self, "performBonemeal", Types.BONEMEAL);
         if (h == null) return;
         try {
             h.invoke(server, Random1182.source(random), pos, state);

@@ -43,3 +43,8 @@ if (tick == 81 && invZ != null) {
   out("merged; server legacy getHeldItem=" + LE.getHeldItem() + " modern mainhand=" + invZ.getItemBySlot(Java.type("net.minecraft.world.entity.EquipmentSlot").MAINHAND));
 }
 if (tick > 81 && tick <= 100 && invZ != null) drain("t+" + (tick - 81));
+// attack damage attribute before the merge and after the mirrored sword had ticks to be noticed (a doubled modifier would show as +4)
+var ATK = Java.type("net.minecraft.world.entity.ai.attributes.Attributes").ATTACK_DAMAGE;
+function atk() { var a = invZ.getAttribute(ATK); return a == null ? "none" : a.getValue() + " base=" + a.getBaseValue() + " mods=" + a.getModifiers().size(); }
+if (tick == 80 && invZ != null) out("attack damage before: " + atk());
+if (tick == 95 && invZ != null) out("attack damage after: " + atk());
