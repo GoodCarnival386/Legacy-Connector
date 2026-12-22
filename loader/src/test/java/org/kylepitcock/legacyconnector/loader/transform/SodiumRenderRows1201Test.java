@@ -125,6 +125,11 @@ class SodiumRenderRows1201Test {
         assertTrue((w.access & Opcodes.ACC_STATIC) != 0);
         assertTrue(calls(w, "hook"));
         assertEquals(LOCAL, w.invisibleParameterAnnotations[9].get(0).desc);
+        // 0.8 fills a batch once and keeps it, where the hook counted frames: the batch is emptied as render fetches it
+        MethodNode e = n.methods.stream().filter(m -> m.name.equals("legacyconnector$emptyKept$getCachedBatch")).findFirst().orElseThrow();
+        assertEquals("(L" + NEW + "gl/device/MultiDrawBatch;)L" + NEW + "gl/device/MultiDrawBatch;", e.desc);
+        assertTrue(calls(e, "clear"));
+        assertTrue(e.visibleAnnotations.get(0).values.toString().contains("render("), e.visibleAnnotations.get(0).values.toString());
     }
 
     @Test
@@ -134,6 +139,7 @@ class SodiumRenderRows1201Test {
         ClassNode n = mixin(RENDERER, "render", "(" + render + CI + "L" + NEW + "render/chunk/shader/ChunkShaderInterface;" + REGION + ")V", Opcodes.ACC_PRIVATE);
         run(n);
         assertEquals("render(" + render + "Z)V", selector(injected(n)));
+        assertTrue(n.methods.stream().noneMatch(m -> m.name.contains("emptyKept")), "a hook of render runs every frame as it is");
 
         String entity = "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderBuffers;Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;F"
                 + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;DDDLnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;"

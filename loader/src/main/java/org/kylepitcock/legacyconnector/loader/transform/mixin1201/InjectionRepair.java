@@ -226,11 +226,43 @@ public final class InjectionRepair {
                     setList(a, "method", new ArrayList<>(List.of(now)));
                     counts.repaired++;
                     counts.notes.add("Mixin " + id + ": injection into " + sel + " moved to " + now + " through a wrapper handler (the library's 1.21.1 build)");
+                    String[] kept = TargetRemap.perCall(owner, now);
+                    if (kept != null && emptyKeptResult(node, kept)) {
+                        counts.notes.add("Mixin " + id + ": " + kept[0].substring(0, kept[0].indexOf('(')) + " empties the result it keeps, so that " + m.group(2)
+                                + " runs every time as the mod expects");
+                    }
                 }
                 // left as it is: LibraryMixinFit1201 then gives the whole mixin class up, with one line in the report
             }
         }
         return changed;
+    }
+
+    private static final String EMPTY_KEPT = "legacyconnector$emptyKept$";
+
+    /**
+     * The hooked method runs only while the result its caller keeps is empty (Sodium 0.8 fills a region's draw batch once and draws it until the region
+     * changes; a mod that counted the frames there saw one): the mixin empties the result as its caller fetches it, which is what the old build did.
+     */
+    private static boolean emptyKeptResult(ClassNode node, String[] kept) {
+        String call = kept[1], reset = kept[2];
+        String type = Type.getReturnType(call.substring(call.indexOf('('))).getDescriptor();
+        String name = EMPTY_KEPT + call.substring(call.indexOf(';') + 1, call.indexOf('('));
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, name, "(" + type + ")" + type, null, null);
+        h.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        h.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, Type.getType(type).getInternalName(), reset, "()V", false));
+        h.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        h.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.ARETURN));
+        h.maxStack = 1;
+        h.maxLocals = 1;
+        AnnotationNode at = new AnnotationNode(AT);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", call));
+        AnnotationNode a = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(kept[0])), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        node.methods.add(h);
+        return true;
     }
 
     /** The owner class of an injector's single {@code @At(target)} call, or null. */
