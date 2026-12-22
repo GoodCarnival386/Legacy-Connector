@@ -35,9 +35,8 @@ public final class EntityRenderers1165 {
     private record Early(Object provider, EntityRenderer<?> renderer, int own) {}
 
     private static final Map<EntityType<?>, Early> EARLY = new LinkedHashMap<>();
-    private static final Field PROVIDERS = field(EntityRenderers.class, "PROVIDERS");
-    private static final Field LAYERS = field(LivingEntityRenderer.class, "layers");
-    private static final Field MODEL = field(LivingEntityRenderer.class, "model");
+    /** The game's private fields, looked up on first use: no static initialiser of a helper may touch a game class. */
+    private static final Map<String, java.util.Optional<Field>> FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private EntityRenderers1165() {}
 
@@ -114,7 +113,8 @@ public final class EntityRenderers1165 {
             if (!(event.getRenderer(e.getKey()) instanceof LivingEntityRenderer<?, ?> game) || game == early) continue;
             if (!addMissing(layers(early), e.getValue().own(), layers(game))) continue;
             try {
-                if (MODEL != null) MODEL.set(early, game.getModel());
+                Field model = field(LivingEntityRenderer.class, "model");
+                if (model != null) model.set(early, game.getModel());
             } catch (IllegalAccessException | RuntimeException ex) {
                 LOG.debug("The layers mods added to {} keep an early model: {}", e.getKey(), ex.toString());
             }
@@ -131,7 +131,8 @@ public final class EntityRenderers1165 {
     @SuppressWarnings("unchecked")
     private static Map<EntityType<?>, EntityRendererProvider<?>> providers() {
         try {
-            if (PROVIDERS != null) return (Map<EntityType<?>, EntityRendererProvider<?>>) PROVIDERS.get(null);
+            Field providers = field(EntityRenderers.class, "PROVIDERS");
+            if (providers != null) return (Map<EntityType<?>, EntityRendererProvider<?>>) providers.get(null);
         } catch (IllegalAccessException | RuntimeException e) {
             LOG.debug("The entity renderer providers cannot be read: {}", e.toString());
         }
@@ -141,7 +142,8 @@ public final class EntityRenderers1165 {
     @SuppressWarnings("unchecked")
     private static List<Object> layers(LivingEntityRenderer<?, ?> renderer) {
         try {
-            if (LAYERS != null) return (List<Object>) LAYERS.get(renderer);
+            Field layers = field(LivingEntityRenderer.class, "layers");
+            if (layers != null) return (List<Object>) layers.get(renderer);
         } catch (IllegalAccessException | RuntimeException e) {
             LOG.debug("The layers of {} cannot be read: {}", renderer, e.toString());
         }
@@ -149,6 +151,10 @@ public final class EntityRenderers1165 {
     }
 
     private static Field field(Class<?> owner, String name) {
+        return FIELDS.computeIfAbsent(name, n -> java.util.Optional.ofNullable(find(owner, n))).orElse(null);
+    }
+
+    private static Field find(Class<?> owner, String name) {
         try {
             Field f = owner.getDeclaredField(name);
             f.setAccessible(true);
