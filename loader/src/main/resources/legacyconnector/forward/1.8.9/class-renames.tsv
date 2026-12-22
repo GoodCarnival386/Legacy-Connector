@@ -230,6 +230,11 @@ net/minecraft/network/status/client/C01PacketPing	net/minecraft/network/status/c
 net/minecraft/network/status/server/S00PacketServerInfo	net/minecraft/network/status/server/SPacketServerInfo
 net/minecraft/network/status/server/S01PacketPong	net/minecraft/network/status/server/SPacketPong
 net/minecraft/pathfinding/PathEntity	net/minecraft/pathfinding/Path
+net/minecraft/scoreboard/GoalColor	net/minecraft/scoreboard/ScoreCriteriaColored
+net/minecraft/scoreboard/IScoreObjectiveCriteria	net/minecraft/scoreboard/IScoreCriteria
+net/minecraft/scoreboard/IScoreObjectiveCriteria$EnumRenderType	net/minecraft/scoreboard/IScoreCriteria$EnumRenderType
+net/minecraft/scoreboard/ScoreDummyCriteria	net/minecraft/scoreboard/ScoreCriteria
+net/minecraft/scoreboard/ScoreHealthCriteria	net/minecraft/scoreboard/ScoreCriteriaHealth
 net/minecraft/server/management/ItemInWorldManager	net/minecraft/server/management/PlayerInteractionManager
 net/minecraft/server/management/LowerStringMap	net/minecraft/util/LowerStringMap
 net/minecraft/server/management/ServerConfigurationManager	net/minecraft/server/management/PlayerList
@@ -303,3 +308,9 @@ net/minecraft/world/pathfinder/NodeProcessor	net/minecraft/pathfinding/NodeProce
 net/minecraft/world/pathfinder/SwimNodeProcessor	net/minecraft/pathfinding/SwimNodeProcessor
 net/minecraft/world/pathfinder/WalkNodeProcessor	net/minecraft/pathfinding/WalkNodeProcessor
 net/minecraft/world/storage/SaveFormatComparator	net/minecraft/world/storage/WorldSummary
+# Forge's own classes are not in the SRG list; these are the hand rows of tools/gen_forward_189.py (FORGE)
+net/minecraftforge/client/model/IFlexibleBakedModel	net/minecraft/client/renderer/block/model/IBakedModel
+net/minecraftforge/client/model/IModelPart	net/minecraftforge/common/model/IModelPart
+net/minecraftforge/client/model/IModelState	net/minecraftforge/common/model/IModelState
+net/minecraftforge/client/model/ITransformation	net/minecraftforge/common/model/ITransformation
+net/minecraftforge/client/model/TRSRTransformation	net/minecraftforge/common/model/TRSRTransformation

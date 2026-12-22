@@ -3,3 +3,7 @@
 org/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_14_4/migrate/CullFace1144	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_14_4/migrate/Profile1144	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_14_4/migrate/TreeFeature1144	net/minecraft/world/level/levelgen/feature/Feature
+org/kylepitcock/legacyconnector/v1_14_4/migrate/ChestModel1144	net/minecraft/client/model/Model
+org/kylepitcock/legacyconnector/v1_14_4/migrate/LargeChestModel1144	org/kylepitcock/legacyconnector/v1_14_4/migrate/ChestModel1144
+org/kylepitcock/legacyconnector/v1_14_4/migrate/BedModel1144	net/minecraft/client/model/Model

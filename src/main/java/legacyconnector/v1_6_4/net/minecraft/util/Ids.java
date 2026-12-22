@@ -33,6 +33,8 @@ public final class Ids {
 
     private static final java.util.Map<String, Space> SPACES = new java.util.LinkedHashMap<>();
     private static final java.util.Map<Object, String> LOADER_VERSION = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Mods hosted as another version's (1.2.5 ones run as 1.4.7 mods): their own version, keyed as {@link #LOADER_VERSION}. */
+    private static final java.util.Map<Object, String> SOURCE_VERSION = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile String phaseVersion;
     private static Space current;
     private static String currentVersion;
@@ -54,6 +56,28 @@ public final class Ids {
         String previous = phaseVersion;
         phaseVersion = version;
         return previous;
+    }
+
+    /** Marks a mod hosted as another version's (a 1.2.5 mod, hosted as 1.4.7) with its own version, for {@link #sourceVersionOnStack}. */
+    public static void markSource(String source, ClassLoader modLoader, Class<?> mainClass) {
+        if (mainClass != null && mainClass.getModule().isNamed()) SOURCE_VERSION.putIfAbsent(mainClass.getModule(), source);
+        else if (modLoader != null) SOURCE_VERSION.putIfAbsent(modLoader, source);
+    }
+
+    /**
+     * {@link #modVersionOnStack}, but a mod hosted as another version's answers its own ("1.2.5" for a 1.2.5 mod): what a mod counted
+     * when it read fields by position.
+     */
+    public static String sourceVersionOnStack() {
+        if (LOADER_VERSION.isEmpty()) return null;
+        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
+                .map(f -> {
+                    Class<?> c = f.getDeclaringClass();
+                    Object key = spaceKey(c);
+                    if (key == null || !LOADER_VERSION.containsKey(key)) return null;
+                    String source = SOURCE_VERSION.get(key);
+                    return source != null ? source : LOADER_VERSION.get(key);
+                }).filter(java.util.Objects::nonNull).findFirst().orElse(null));
     }
 
     public static void leave(String previous) {

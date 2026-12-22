@@ -284,9 +284,17 @@ public final class Misc1165 {
         return item.getBarColor(stack);
     }
 
-    /** {@code super.getRGBDurabilityForDisplay(stack)}: Forge 36's default, green to red by the damage share. */
+    /** {@code super.getRGBDurabilityForDisplay(stack)}: Forge 36's default, green to red by the item's own getDurabilityForDisplay (now its bar width). */
     public static int getRGBDurabilityForDisplayDefault(Item item, ItemStack stack) {
-        return Mth.hsvToRgb(Math.max(0.0F, (float) (1.0 - getDurabilityForDisplayDefault(item, stack))) / 3.0F, 1.0F, 1.0F);
+        return Mth.hsvToRgb(Mth.clamp((float) (1.0 - getDurabilityForDisplay(item, stack)), 0.0F, 1.0F) / 3.0F, 1.0F, 1.0F);
+    }
+
+    /**
+     * {@code getBarColor} of an item that overrides getDurabilityForDisplay but no colour: Forge 36 coloured the bar from that value, 1.21.1 colours it from
+     * the damage, which an item that shows a charge does not have (its bar was red at any charge).
+     */
+    public static int barColor(Object item, ItemStack stack) {
+        return getRGBDurabilityForDisplayDefault((Item) item, stack);
     }
 
     /**
@@ -1114,5 +1122,11 @@ public final class Misc1165 {
     /** Forge 36's {@code entity.getDimensionsForge(pose)} (a hook over vanilla's size; Forge 37 dropped it): the entity's size in that pose. */
     public static net.minecraft.world.entity.EntityDimensions dimensionsForge(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Pose pose) {
         return entity.getDimensions(pose);
+    }
+
+    /** 1.16's {@code FishingBobberEntity.bringInHookedEntity()} (later {@code pullEntity(entity)}): pulls the hooked entity towards the angler. */
+    public static void bringInHookedEntity(net.minecraft.world.entity.projectile.FishingHook hook) {
+        net.minecraft.world.entity.Entity hooked = hook.getHookedIn();
+        if (hooked != null) hook.pullEntity(hooked);
     }
 }

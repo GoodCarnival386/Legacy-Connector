@@ -555,4 +555,43 @@ public final class ClientCompat {
         return net.minecraft.client.model.geom.builders.LayerDefinition.create(
                 net.minecraft.client.model.WolfModel.createMeshDefinition(net.minecraft.client.model.geom.builders.CubeDeformation.NONE), 64, 32);
     }
+
+    /**
+     * 1.20.1's {@code Minecraft.addCustomNbtData(stack, blockEntity)} (a block-picking tooltip mod copies a block entity's data onto the picked stack): 1.21.1
+     * keeps it private with the registries as a third argument; the same steps with the client level's registries.
+     */
+    public static void addCustomNbtData(net.minecraft.client.Minecraft mc, net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        net.minecraft.core.HolderLookup.Provider registries = mc.level != null ? mc.level.registryAccess() : blockEntity.getLevel() != null ? blockEntity.getLevel().registryAccess() : null;
+        if (registries == null) return;
+        net.minecraft.nbt.CompoundTag tag = blockEntity.saveCustomAndMetadata(registries);
+        blockEntity.removeComponentsFromTag(tag);
+        net.minecraft.world.item.BlockItem.setBlockEntityData(stack, blockEntity.getType(), tag);
+        stack.applyComponents(blockEntity.collectComponents());
+    }
+
+    private static volatile java.lang.reflect.Field realmsServerList;
+
+    /**
+     * 1.20.1's {@code RealmsMainScreen.realmsServers} list (a map mod names its folder after the realm the player joined): 1.21.1 keeps the realms in the
+     * private {@code serverList}, a {@code RealmsServerList}; its servers as a list. Empty when the field cannot be read (the mod then names the world
+     * by the server data, as for any other server).
+     */
+    public static java.util.List<com.mojang.realmsclient.dto.RealmsServer> realmsServers(com.mojang.realmsclient.RealmsMainScreen screen) {
+        java.util.List<com.mojang.realmsclient.dto.RealmsServer> out = new java.util.ArrayList<>();
+        try {
+            java.lang.reflect.Field f = realmsServerList;
+            if (f == null) {
+                f = com.mojang.realmsclient.RealmsMainScreen.class.getDeclaredField("serverList");
+                f.setAccessible(true);
+                realmsServerList = f;
+            }
+            Object list = f.get(screen);
+            if (list instanceof Iterable<?> servers) {
+                for (Object s : servers) if (s instanceof com.mojang.realmsclient.dto.RealmsServer server) out.add(server);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return out;
+        }
+        return out;
+    }
 }

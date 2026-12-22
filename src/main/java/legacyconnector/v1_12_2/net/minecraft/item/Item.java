@@ -249,6 +249,10 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return false;
     }
 
+    public ItemStack onItemUseFinish(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        return stack;
+    }
+
     /** The stacks the creative inventory lists for this item: one, or one per subtype for items with subtypes (override). */
     public void getSubItems(CreativeTabs tab, NonNullList<ItemStack> items) {
         mcc$defaultSubItems(tab, items);
@@ -663,8 +667,9 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return true;
     }
 
+    /** Forge: whether the enchanting table may put the enchantment on this item; by default when the enchantment's type takes the item. */
     public boolean canApplyAtEnchantingTable(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment) {
-        return true;
+        return enchantment.type != null && enchantment.type.canEnchantItem(stack.getItem());
     }
 
     /** Forge: the damage of a stack (its metadata unless the item stores it elsewhere). */

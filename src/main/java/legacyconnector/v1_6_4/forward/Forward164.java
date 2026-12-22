@@ -183,7 +183,7 @@ public final class Forward164 {
             byte[] bytes = new byte[length];
             in.readFully(bytes);
             if (stack != null) {
-                net.minecraft.nbt.CompoundTag tag = net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(bytes), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                net.minecraft.nbt.CompoundTag tag = org.kylepitcock.legacyconnector.core.network.PeerNbt.readCompressed(bytes);
                 stack.setTagCompound(new NBTTagCompound(tag));
             }
         }

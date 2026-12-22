@@ -355,7 +355,7 @@ public final class Platform1122 implements LegacyPlatform {
                 org.kylepitcock.legacyconnector.core.SafeLog.repairAfter(mod.legacyId + " (container bus " + event.getClass().getSimpleName() + ")");
                 LOG.warn("{}: a lifecycle listener on the container bus failed for {}: {}", mod.legacyId, event.getClass().getSimpleName(), e.toString());
             }
-            for (Method m : handlers(mod.mainClass)) {
+            for (Method m : LifecycleHandlers1122.of(mod.mainClass, FMLEnvironment.dist.isClient())) {
                 if (m.getParameterTypes()[0].isInstance(event)) {
                     m.setAccessible(true);
                     org.kylepitcock.legacyconnector.core.SafeLog.repairAfter("the code before " + mod.legacyId + "'s " + event.getClass().getSimpleName());
@@ -388,22 +388,6 @@ public final class Platform1122 implements LegacyPlatform {
             org.kylepitcock.legacyconnector.core.SafeLog.repairAfter("1.12.2 event " + event.getClass().getSimpleName());
             LegacyModContainer1122.setActive(null);
         }
-    }
-
-    private static List<Method> handlers(Class<?> cls) {
-        List<Method> out = new ArrayList<>();
-        java.util.Set<String> seen = new java.util.HashSet<>();
-        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Method m : c.getDeclaredMethods()) {
-                // FML's SideTransformer removes methods of the other physical side before dispatch (a @SideOnly(CLIENT) initClient does not exist on a server)
-                legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.SideOnly so = m.getAnnotation(legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.SideOnly.class);
-                if (so != null && so.value() != (FMLEnvironment.dist.isClient() ? legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.CLIENT
-                        : legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.SERVER)) continue;
-                if (m.isAnnotationPresent(Mod.EventHandler.class) && m.getParameterCount() == 1
-                        && seen.add(m.getName() + ":" + m.getParameterTypes()[0].getName())) out.add(m);
-            }
-        }
-        return out;
     }
 
     /** The capabilities Forge itself registers exist before any mod's preInit. */
@@ -751,6 +735,8 @@ public final class Platform1122 implements LegacyPlatform {
     @Override
     public void afterPostInit() {
         Loader.mcc$distributeState(LoaderState.AVAILABLE);
+        legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$registerNumbered(); // 1.8 biomes, registered by number only
+        legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$fillArrays(org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems());
         org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.completeSubtypes(); // mods' own registries are filled by now
         org.kylepitcock.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.register(); // ore blocks whose subtypes need different block tags: one block each
         org.kylepitcock.legacyconnector.v1_12_2.bridge.TwinOres1122.register(); // the ore dictionary is complete by now

@@ -85,4 +85,17 @@ class ForwardRedirectsTest {
         assertEquals("getAABBPool", call(box).name);
         assertEquals("org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects164", call(box).owner);
     }
+
+    @Test
+    void theStaticNodeTypeLookupOf19And110GoesToTheShimsHelper() {
+        String s = "legacyconnector/v1_12_2/net/minecraft/";
+        String desc = "(L" + s + "world/IBlockAccess;III)L" + s + "pathfinding/PathNodeType;";
+        for (LegacyVersion v : new LegacyVersion[] {LegacyVersion.V1_9_4, LegacyVersion.V1_10_2}) {
+            ClassNode node = withCall(Opcodes.INVOKESTATIC, s + "pathfinding/WalkNodeProcessor", "getPathNodeType", desc);
+            assertEquals(1, ForwardRedirects.apply(node, v), v.id());
+            assertEquals(s + "pathfinding/WalkNodeProcessor.mcc$nodeType" + desc, call(node).owner + "." + call(node).name + call(node).desc);
+            ClassNode virtual = withCall(Opcodes.INVOKEVIRTUAL, s + "pathfinding/WalkNodeProcessor", "getPathNodeType", desc);
+            assertEquals(0, ForwardRedirects.apply(virtual, v), "an instance call stays");
+        }
+    }
 }

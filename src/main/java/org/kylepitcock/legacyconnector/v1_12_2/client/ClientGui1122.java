@@ -84,6 +84,7 @@ public final class ClientGui1122 {
         // a mod that swaps the title screen from its tick would put a broken screen back every time
         if (mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen && org.kylepitcock.legacyconnector.v1_7_10.client.ScreenGuard.broken(replace[0])) return;
         mc.setScreen(host(replace[0]));
+        tickManual();
     }
 
     /**
@@ -225,10 +226,37 @@ public final class ClientGui1122 {
      * clicks and closing find it.
      */
     public static void manualOpen(int windowId) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.screen instanceof LegacyContainerScreen1122 cs && cs.getMenu() instanceof ClientMenu1122 menu && menu.mcc$adopt(windowId)) return;
-        // no screen to take the menu (the mod's packet failed): tell the server so that its menu does not swallow the inventory clicks
-        if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(windowId));
+        MANUAL.opened(windowId, MANUAL_HOST);
+    }
+
+    /** A manually opened container waiting for the screen the mod's own packet builds (IC2 builds it a client tick later). */
+    private static final ManualOpenWait1122 MANUAL = new ManualOpenWait1122();
+
+    private static final ManualOpenWait1122.Host MANUAL_HOST = new ManualOpenWait1122.Host() {
+        @Override
+        public boolean adopt(int windowId) {
+            Minecraft mc = Minecraft.getInstance();
+            return mc.player != null && mc.screen instanceof LegacyContainerScreen1122 cs && cs.getMenu() instanceof ClientMenu1122 menu && menu.mcc$adopt(windowId);
+        }
+
+        @Override
+        public void resync(int windowId) {
+            var buf = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.buffer().writeInt(windowId);
+            byte[] data = new byte[buf.readableBytes()];
+            buf.readBytes(data);
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new org.kylepitcock.legacyconnector.core.network.LegacyPayload("1.12.2-gui", "resync", 0, data));
+        }
+
+        @Override
+        public void close(int windowId) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(windowId));
+        }
+    };
+
+    /** Each client tick and after a legacy screen opens: see {@link ManualOpenWait1122}. */
+    public static void tickManual() {
+        MANUAL.tick(MANUAL_HOST);
     }
 
     public static void openFromServer(IGuiHandler handler, int id, int x, int y, int z) {

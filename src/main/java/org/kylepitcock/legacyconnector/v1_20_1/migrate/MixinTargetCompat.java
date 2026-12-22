@@ -371,6 +371,37 @@ public final class MixinTargetCompat {
         return potion == null ? null : potion.value();
     }
 
+    /** 1.16-1.18.1 passed a {@code Biome}, 1.18.2+ pass its holder ({@code ChunkGenerator.getMobsAt}). */
+    public static net.minecraft.world.level.biome.Biome biomeOf(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+        return biome == null ? null : biome.value();
+    }
+
+    /**
+     * A boolean whose meaning 1.21.1 inverted (1.16-1.17 {@code ChunkMap.noPlayersCloseForSpawning} is 1.18+ {@code anyPlayerCloseEnoughForSpawning}):
+     * the value in the other meaning (null stays null: no value yet at HEAD).
+     */
+    public static Object notBoolean(Object value) {
+        return value instanceof Boolean b ? (Object) !b : value;
+    }
+
+    /** {@link #notBoolean(Object)} for a value the handler set (the original value plays no part). */
+    public static Object notBoolean(Object value, Object original) {
+        return notBoolean(value);
+    }
+
+    /** 1.21.1's spawn list ({@code WeightedRandomList}) as the plain list 1.16 {@code getMobsAt} returned (null stays null: no value yet at HEAD). */
+    public static Object spawnsAsList(Object spawns) {
+        return spawns instanceof net.minecraft.util.random.WeightedRandomList<?> w ? w.unwrap() : spawns;
+    }
+
+    /** The handler's plain spawn list back as 1.21.1's weighted list (entries that are not spawner data are left out: the list holds nothing else). */
+    public static Object listAsSpawns(Object list, Object original) {
+        if (!(list instanceof java.util.List<?> l)) return list;
+        java.util.List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> out = new java.util.ArrayList<>(l.size());
+        for (Object o : l) if (o instanceof net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData d) out.add(d);
+        return net.minecraft.util.random.WeightedRandomList.create(out);
+    }
+
     /** 1.20.1 passed a {@code MobEffect}, 1.21.1 passes its holder. */
     public static net.minecraft.world.effect.MobEffect effectOf(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
         return effect.value();
@@ -431,6 +462,14 @@ public final class MixinTargetCompat {
     /** 1.20.1 {@code ReloadableServerResources.updateRegistryTags(RegistryAccess)}: the access 1.21.1's no-argument method updates (the resources' full registries). */
     public static net.minecraft.core.RegistryAccess registryAccessOf(Object resources) {
         return ((net.minecraft.server.ReloadableServerResources) resources).fullRegistries().get();
+    }
+
+    /**
+     * 1.16 {@code TileEntity.load(BlockState, CompoundTag)} was handed the block state at the block entity's position (the chunk's state when a chunk
+     * loads it, the placed state otherwise); 1.17+ block entities hold that state themselves.
+     */
+    public static net.minecraft.world.level.block.state.BlockState blockStateOf(Object blockEntity) {
+        return ((net.minecraft.world.level.block.entity.BlockEntity) blockEntity).getBlockState();
     }
 
     /** 1.20.1 {@code RegistryDataLoader.loadRegistryContents} was given the registry's key next to the registry. */

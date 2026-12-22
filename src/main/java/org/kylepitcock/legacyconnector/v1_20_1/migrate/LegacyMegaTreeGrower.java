@@ -15,7 +15,9 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 /** Stands in for 1.20.1's {@code AbstractMegaTreeGrower}: a 2x2 patch of saplings grows the mega feature, anything else the normal one. */
 public abstract class LegacyMegaTreeGrower extends LegacyTreeGrower {
     @Nullable
-    protected abstract ResourceKey<ConfiguredFeature<?, ?>> getConfiguredMegaFeature(RandomSource random);
+    protected ResourceKey<ConfiguredFeature<?, ?>> getConfiguredMegaFeature(RandomSource random) {
+        return null;
+    }
 
     @Override
     public boolean growTree(ServerLevel level, ChunkGenerator generator, BlockPos pos, BlockState state, RandomSource random) {

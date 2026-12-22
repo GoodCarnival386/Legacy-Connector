@@ -20,7 +20,8 @@ import org.slf4j.LoggerFactory;
 /**
  * 1.12.2 mod enchantments -> data-driven modern enchantments. 1.21 enchantments live in a data pack registry, so each mod enchantment is
  * written as an enchantment file of its modern id (its weight, levels, costs, slots and translation key from the legacy object), the items
- * it applies to as an item tag (the legacy {@code canApply} over every item), and it joins the enchanting-table, loot and treasure tags as
+ * it applies to as an item tag (the legacy {@code canApply} over every item; the enchanting table's items as {@code primary_items} when
+ * {@code canApplyAtEnchantingTable} answers differently), and it joins the enchanting-table, loot and treasure tags as
  * the legacy flags say. That gives the enchantment its enchanted books (creative tab, loot, villagers) and lets it be put on items; the
  * legacy code reads its level back through {@code EnchantmentHelper}.
  */
@@ -45,18 +46,24 @@ public final class Enchantments1122 {
             if (id == null) continue;
             try {
                 String itemsTag = id.getNamespace() + ":enchantable/" + id.getPath();
-                Set<String> items = applicableItems(enchantment);
-                JsonObject tag = new JsonObject();
-                JsonArray values = new JsonArray();
-                for (String item : items) values.add(item);
-                tag.add("values", values);
-                put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/" + id.getPath() + ".json", tag);
-                put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", json(enchantment, "#" + itemsTag));
+                Set<String> table = items(enchantment::canApplyAtEnchantingTable);
+                Set<String> items = items(enchantment::canApply);
+                items.addAll(table); // 1.21.1 enchants no item outside supported_items, 1.12 asked the table's rule alone
+                put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/" + id.getPath() + ".json", itemTag(items));
+                JsonObject definition = json(enchantment, "#" + itemsTag);
+                if (!table.equals(items)) {
+                    String tableTag = id.getNamespace() + ":enchantable/table/" + id.getPath();
+                    put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/table/" + id.getPath() + ".json", itemTag(table));
+                    definition.addProperty("primary_items", "#" + tableTag);
+                }
+                boolean books = safe(enchantment::isAllowedOnBooks, true);
+                if (!books) org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeNotOnBooks(definition);
+                put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", definition);
                 String key = id.toString();
                 boolean treasure = safe(enchantment::isTreasureEnchantment, false);
                 if (treasure) tags.computeIfAbsent("treasure", k -> new LinkedHashSet<>()).add(key);
-                else if (safe(enchantment::isAllowedOnBooks, true)) tags.computeIfAbsent("in_enchanting_table", k -> new LinkedHashSet<>()).add(key);
-                if (safe(enchantment::isAllowedOnBooks, true)) {
+                else if (books || !table.isEmpty()) tags.computeIfAbsent("in_enchanting_table", k -> new LinkedHashSet<>()).add(key);
+                if (books) {
                     tags.computeIfAbsent("on_random_loot", k -> new LinkedHashSet<>()).add(key);
                     tags.computeIfAbsent("tradeable", k -> new LinkedHashSet<>()).add(key);
                 }
@@ -103,6 +110,7 @@ public final class Enchantments1122 {
         if (names.isEmpty()) names.add("any");
         for (String s : names) slots.add(s);
         o.add("slots", slots);
+        org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeMinLevel(o, safe(enchantment::getMinLevel, 1), max);
         return o;
     }
 
@@ -124,14 +132,22 @@ public final class Enchantments1122 {
         }
     }
 
-    /** The modern ids of every item the enchantment applies to (each subtype item of a legacy item with subtypes). */
-    private static Set<String> applicableItems(Enchantment enchantment) {
+    private static JsonObject itemTag(Set<String> items) {
+        JsonObject tag = new JsonObject();
+        JsonArray values = new JsonArray();
+        for (String item : items) values.add(item);
+        tag.add("values", values);
+        return tag;
+    }
+
+    /** The modern ids of every item whose stack passes one of the enchantment's rules (each subtype item of a legacy item with subtypes). */
+    private static Set<String> items(java.util.function.Predicate<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> rule) {
         Set<String> out = new java.util.TreeSet<>();
         for (Item item : Registries1122.ITEMS.getValues()) {
             if (item == null) continue;
             boolean applies;
             try {
-                applies = enchantment.canApply(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
+                applies = rule.test(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
             } catch (RuntimeException | LinkageError e) {
                 applies = false;
             }
@@ -160,6 +176,33 @@ public final class Enchantments1122 {
             return fallback;
         }
     }
+
+    /**
+     * The extra melee damage of the weapon's mod enchantments against the target ({@code Enchantment.calcDamageByCreature}): 1.12 added it to a player's
+     * and a mob's own hit, not to projectiles. Vanilla's enchantments are left out, 1.21.1 adds theirs from their data.
+     */
+    public static float meleeBonus(net.minecraft.world.item.ItemStack tool, net.minecraft.world.entity.Entity target) {
+        float bonus = 0.0F;
+        legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute kind = null;
+        for (var e : tool.getTagEnchantments().entrySet()) {
+            var key = e.getKey().unwrapKey().orElse(null);
+            if (key == null || "minecraft".equals(key.location().getNamespace())) continue;
+            try {
+                Enchantment legacy = org.kylepitcock.legacyconnector.v1_12_2.adapter.ItemCallbacks1122.legacyEnchantment(e.getKey());
+                if (legacy == null) continue;
+                if (kind == null) {
+                    kind = EntityBridge1122.wrap(target) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living ? living.getCreatureAttribute()
+                            : legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute.UNDEFINED;
+                }
+                bonus += legacy.calcDamageByCreature(e.getIntValue(), kind);
+            } catch (RuntimeException | LinkageError ex) {
+                if (FAILED.add(key.location())) LOG.warn("{} failed while adding its melee damage: {}", key.location(), ex.toString());
+            }
+        }
+        return bonus;
+    }
+
+    private static final Set<ResourceLocation> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private static void put(Map<String, Supplier<byte[]>> out, String path, JsonObject json) {
         byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);

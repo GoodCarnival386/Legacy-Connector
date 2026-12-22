@@ -321,7 +321,7 @@ class Forge1201ApiTest {
     @Test
     void getCapabilityOnAnyReceiverGoesToTheCapabilityHelper() {
         String desc = "(" + CAP + "Lnet/minecraft/core/Direction;)" + LAZY;
-        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/world/level/block/entity/BlockEntity", "getCapability", desc, false));
+        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/world/level/block/entity/ChestBlockEntity", "getCapability", desc, false));
         assertEquals(1, ForgeApiRewrites1201.apply(node));
         MethodInsnNode call = firstCall(node);
         assertEquals("legacyconnector/v1_20_1/Caps1201", call.owner);
@@ -413,9 +413,23 @@ class Forge1201ApiTest {
     @Test
     void superCallOfAMinecraftParentUsesTheSuperHelper() {
         String desc = "(" + CAP + "Lnet/minecraft/core/Direction;)" + LAZY;
-        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKESPECIAL, "net/minecraft/world/level/block/entity/BlockEntity", "getCapability", desc, false));
+        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKESPECIAL, "net/minecraft/world/level/block/entity/BaseContainerBlockEntity", "getCapability", desc, false));
         assertEquals(1, ForgeApiRewrites1201.apply(node));
         assertEquals("superGetCapability", firstCall(node).name);
+    }
+
+    @Test
+    void aSuperCallNamingBlockEntityItselfSkipsTheContainerDefault() {
+        // Forge's BaseContainerBlockEntity.getCapability overrode BlockEntity's: a mixin into the former answering super.getCapability wants the latter
+        String owner = "net/minecraft/world/level/block/entity/BlockEntity", desc = "(" + CAP + "Lnet/minecraft/core/Direction;)" + LAZY;
+        ClassNode sup = with(new MethodInsnNode(Opcodes.INVOKESPECIAL, owner, "getCapability", desc, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(sup));
+        assertEquals("legacyconnector/v1_20_1/Caps1201", firstCall(sup).owner);
+        assertEquals("superBlockEntityGetCapability", firstCall(sup).name);
+        assertEquals("(L" + owner + ";" + CAP + "Lnet/minecraft/core/Direction;)" + LAZY, firstCall(sup).desc);
+        ClassNode call = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, owner, "getCapability", desc, false));
+        assertEquals(1, ForgeApiRewrites1201.apply(call));
+        assertEquals("blockEntityGetCapability", firstCall(call).name);
     }
 
     @Test

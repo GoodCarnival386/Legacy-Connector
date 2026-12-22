@@ -13,6 +13,9 @@ import org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165;
 public final class Gl1144 {
     private Gl1144() {}
 
+    /** {@code pixelTransferf}: scaled pixel uploads; the core profile has no pixel transfer stage. */
+    public static void pixelTransfer(int name, float value) {}
+
     public static void rotated(double angle, double x, double y, double z) {
         RawGl1165.glRotated(angle, x, y, z);
     }

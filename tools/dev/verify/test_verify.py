@@ -40,6 +40,141 @@ class ParseTest(unittest.TestCase):
         self.assertNotIn("blocks_ok", m)
 
 
+class FailureTest(unittest.TestCase):
+    """Lines copied from real runs: a suite without a baseline must say what failed."""
+    DISABLED = ("[21:23:55] [modloading-worker-0/ERROR] [Legacy Connector/]: === 3 legacy mod(s) failed to load and are disabled: Cloud Storage (preInit), "
+                "MineFactoryReloaded|CompatForestry (construction), RedLogic (preInit). 1 legacy mod(s) partly loaded (their content is in the game, loading "
+                "stopped in the phase shown): MineFactoryReloaded|CompatVanilla (init). ===\n")
+    CONTAINED = ("[22:10:10] [x/ERROR] [LegacyConnector/LoadGuard/]: Legacy 1.20.1 mod blueprint cannot run here (SoftLinkException in its handler)\n"
+                 "[22:10:27] [x/INFO] [LegacyConnector/Forge1201/]: Legacy 1.20.1 mods: 15 loaded, 1 failed\n")
+    STAND = "[x/ERROR] [LegacyConnector/Registry/]: Legacy Connector: minecraft:item entry mod:%s could not be created on 1.21.1, a plain stand-in keeps its id\n"
+
+    def test_failed_mod_names(self):
+        m = verify.parse_log(self.DISABLED, None)
+        self.assertEqual(m["failed_mods"], ["Cloud Storage (preInit)", "MineFactoryReloaded|CompatForestry (construction)", "RedLogic (preInit)"])
+        self.assertEqual(m["partly_loaded_mods"], ["MineFactoryReloaded|CompatVanilla (init)"])
+        m = verify.parse_log(self.CONTAINED, None)
+        self.assertEqual((m["mods_failed_1201"], m["contained_mods_1201"]), (1, ["blueprint"]))
+
+    def test_stand_ins_counted_once_each(self):
+        m = verify.parse_log(self.STAND % "a" + self.STAND % "b" + self.STAND % "a", None)
+        self.assertEqual(m["stand_ins"], 2)
+        self.assertEqual(verify.compare({"stand_ins": 1, "reached_selftest": 1}, dict(m, reached_selftest=1))[0], "FAIL")
+
+    def test_out_of_memory_fails_with_and_without_a_baseline(self):
+        m = verify.parse_log("BLOCK SELF TEST\njava.lang.OutOfMemoryError: Java heap space\n", None)
+        self.assertEqual(m["out_of_memory"], 1)
+        self.assertEqual(verify.compare(None, m)[0], "FAIL")
+        self.assertEqual(verify.compare({"reached_selftest": 1}, m)[0], "FAIL")
+        self.assertEqual(verify.parse_log("fine", None)["out_of_memory"], 0)
+
+    def test_update_refuses_a_run_out_of_memory(self):
+        import contextlib
+        import io
+        import json
+        with tempfile.TemporaryDirectory() as d:
+            base, results = os.path.join(d, "b.json"), os.path.join(d, "r.json")
+            with open(base, "w") as f:
+                json.dump({}, f)
+            with open(results, "w") as f:
+                json.dump([{"suite": "s", "metrics": {"reached_selftest": 1, "out_of_memory": 1}}], f)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(verify.main(["verify.py", "report", base, results, "--update"]), 1)
+            with open(base) as f:
+                self.assertEqual(json.load(f), {})
+
+    JARS = ("  jar [ok] 1.14.4 a -> C:/m/A mod-1.0.jar\n  jar [ok] 1.12.2 Baubles -> C:/m/Baubles.jar   NOTE: passed over: x.jar\n"
+            "  jar [ok] 1.4.7 tf -> C:/m/forest-1.0.zip\n  jar [ok] lib geckolib -> C:/m/geckolib.jar\n  jar [ok] 1.12.2 e -> C:/m/Engine.jar\n")
+
+    def test_a_jar_the_layer_never_names_fails(self):
+        log = ("[x] Legacy Connector: translated forest-1.0-unwrapped.jar (3 classes)\n[x] Legacy Connector skipped Engine.jar: engine mod\n"
+               "SILENT FAILURE CHECKS: 1 passed, 0 failed\n")
+        report = "ActuallyBaubles.jar  [1.12.2]\n"
+        m = verify.parse_log(log, None, jars_text=self.JARS, report_text=report)
+        self.assertEqual(m["not_located_jars"], ["A mod-1.0.jar", "Baubles.jar"])
+        for base in (None, {"jars_not_located": 2, "reached_selftest": 1}):
+            status, regs = verify.compare(base, m)
+            self.assertEqual(status, "FAIL")
+            self.assertIn("A mod-1.0.jar", regs[0])
+        found = verify.parse_log(log, None, jars_text=self.JARS, report_text="A mod-1.0.jar  [1.14.4]\nBaubles.jar  [1.12.2]\n")
+        self.assertEqual(found["jars_not_located"], 0)
+
+    def test_an_api_only_archive_is_a_note_and_a_mod_stays_lost(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            def jar(name, entries):
+                path = os.path.join(d, name).replace("\\", "/")
+                with zipfile.ZipFile(path, "w") as z:
+                    for entry, data in entries.items():
+                        z.writestr(entry, data)
+                return path
+
+            paths = [jar("api.zip", {"com/x/api/Thing.java": "interface Thing {}"}),
+                     jar("annotated.jar", {"com/x/api/Mod.class": b"Lcpw/mods/fml/common/Mod;"}),
+                     jar("info.jar", {"com/x/api/A.class": b"", "mcmod.info": '[{"modid": "x"}]'}),
+                     jar("plain.jar", {"com/x/Thing.class": b""}),
+                     jar("resources.jar", {"assets/a.png": b""})]
+            jars = "".join("  jar [ok] 1.6.4 f -> %s\n" % p for p in paths)
+            m = verify.parse_log("SILENT FAILURE CHECKS: 1 passed, 0 failed", None, jars_text=jars, report_text="")
+            self.assertEqual(m["api_only_jars"], ["api.zip"])
+            self.assertEqual(m["not_located_jars"], ["annotated.jar", "info.jar", "plain.jar", "resources.jar"])
+            table = verify.format_table([{"suite": "s", "status": "PASS", "metrics": m, "regressions": []}])
+            self.assertIn("no mod in it (API only), not named by the layer: api.zip", table)
+
+    def test_two_launches(self):
+        ok = {"server_done": 1, "reached_selftest": 1}
+        report = "a.jar  [1.15.2]\n  mod a -> a  (A 1)\n  mod b -> b  (B 1)\n"
+        log = "Loading 2 legacy mod(s): [a [1.12.2], b [1.12.2]]\n"
+        same = verify.launch_metrics([(ok, log, report), (ok, log + "[x] Legacy Connector: translated a.jar (3 classes, 0 JDK fixes) in 1 ms\n"
+                                                           "[x] Legacy Connector: a.jar is translated again: the mod set changed\n", report)])
+        self.assertEqual(same["launch_problems"], [])
+        self.assertEqual(same["launch_notes"], ["launch 2: translated again: a.jar (the mod set changed)"])
+        self.assertEqual(verify.compare(None, same)[0], "NEW")
+        # the second launch no longer finds a jar
+        lost = dict(ok, jars_not_located=1, not_located_jars=["a.jar"])
+        m = verify.launch_metrics([(ok, log, report), (lost, "Loading 1 legacy mod(s): [b [1.12.2]]\n", "  mod b -> b  (B 1)\n")])
+        status, regs = verify.compare(None, m)
+        self.assertEqual(status, "FAIL")
+        self.assertIn("launch 2: never named: a.jar", regs)
+        self.assertIn("launch 2: other mods than launch 1: missing [a], new []", regs)
+        # the first launch loses everything
+        dead = verify.parse_log("Legacy Connector: legacy mod discovery failed\n", None)
+        self.assertEqual(dead["discovery_failed"], 1)
+        m = verify.launch_metrics([(dict(ok, **{"discovery_failed": 1}), "", ""), (ok, log, report)])
+        self.assertIn("launch 1: legacy mod discovery failed", verify.compare(None, m)[1])
+
+    def test_a_jar_left_in_mods_is_a_launch_problem(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "1.12.2"))
+            open(os.path.join(d, "1.12.2", "a.jar"), "w").close()
+            jars = "  jar [ok] 1.12.2 a.jar -> C:/m/a.jar\n  jar [ok] 1.15.2 b.jar -> C:/m/b.jar\n"
+            ok = {"server_done": 1, "reached_selftest": 1}
+            m = verify.launch_metrics([(ok, "Loading 1 legacy mod(s): [a [1.12.2]]", "")], jars, d, "root")
+            self.assertEqual(m["launch_problems"], ["not sorted into mods/1.15.2/: b.jar"])
+
+    def test_new_names_the_failures(self):
+        m = verify.parse_log(self.DISABLED + "Legacy mods loaded in 5 ms (4 failed)\nSILENT FAILURE CHECKS: 1 passed, 0 failed\n" + self.STAND % "a", None)
+        status, regs = verify.compare(None, m)
+        table = verify.format_table([{"suite": "s", "status": status, "metrics": m, "regressions": regs}])
+        self.assertEqual(status, "NEW")
+        for part in ("s NEW: 4 legacy mod(s) failed: Cloud Storage (preInit)", "RedLogic", "partly loaded: MineFactoryReloaded|CompatVanilla",
+                     "1 entries replaced by stand-ins"):
+            self.assertIn(part, table)
+
+    def test_gone_blocks_are_split_and_only_the_unexplained_ones_compared(self):
+        m = verify.parse_log("BLOCK SELF TEST GONE: 77 fell, 1 flowed away, 2 without support, 3 without a reason: [a]\nSILENT FAILURE CHECKS: 1 passed, 0 failed", None)
+        self.assertEqual((m["blocks_fell"], m["blocks_flowed"], m["blocks_unsupported"], m["blocks_lost"]), (77, 1, 2, 3))
+        base = {"blocks_lost": 0, "blocks_fell": 0, "reached_selftest": 1}
+        status, regs = verify.compare(base, m)
+        self.assertEqual((status, regs), ("FAIL", ["blocks_lost: baseline 0, measured 3"]))
+
+    def test_no_suite_slack_once_the_baseline_was_recorded_shielded(self):
+        base = {"entities_alive": 19, "reached_selftest": 1}
+        low = {"entities_alive": 16, "reached_selftest": 1}
+        self.assertEqual(verify.compare(base, low, suite="smoke-small1122")[0], "PASS")
+        self.assertEqual(verify.compare(dict(base, entity_hits_blocked=0), low, suite="smoke-small1122")[0], "FAIL")
+
+
 class CompareTest(unittest.TestCase):
     BASE = {"mods_failed": 0, "blocks_ok": 100, "blocks_problems": 1, "reached_selftest": 1}
 
@@ -49,6 +184,19 @@ class CompareTest(unittest.TestCase):
         # only the named metric: another drop in the same suite still fails
         self.assertEqual(verify.compare(base, {"village_blocks": 163, "blocks_ok": 90, "reached_selftest": 1}, {"village_blocks"})[0], "FAIL")
         self.assertEqual(verify.compare(base, {"village_blocks": 163, "blocks_ok": 100, "reached_selftest": 1})[0], "FAIL")
+
+    def test_villages_per_village_are_recorded_and_the_totals_compared(self):
+        line = "[x] VILLAGE TEST SUMMARY: %d villages, %d legacy pieces, %d blocks of mods in them, 0 overlapping, 0 away from a street, 9 vanilla buildings\n"
+        base = dict(verify.parse_log(line % (14, 87, 36)), reached_selftest=1)
+        self.assertEqual((base["village_count"], base["village_pieces_per_village"], base["village_blocks_per_village"]), (14, 6.21, 2.57))
+        # the same villages with a lower ratio by itself is no regression (its spread is not known), fewer pieces in all is one
+        self.assertEqual(verify.compare(base, dict(base, village_pieces_per_village=5.0, village_blocks_per_village=1.0)), ("PASS", []))
+        status, regs = verify.compare(base, dict(verify.parse_log(line % (14, 60, 36)), reached_selftest=1))
+        self.assertEqual((status, regs), ("FAIL", ["village_pieces: baseline 87, measured 60"]))
+        # no village at all: no ratio, and the totals report it
+        none = verify.parse_log(line % (0, 0, 0))
+        self.assertNotIn("village_pieces_per_village", none)
+        self.assertEqual(verify.compare(base, dict(none, reached_selftest=1))[0], "FAIL")
 
     def test_unstable_marker_needs_a_reason(self):
         import tempfile

@@ -252,7 +252,7 @@ public class EnchantmentHelper {
 
     /** The enchanting table level offered in a row (0, 1, 2) for a bookshelf power, as 1.12 rolled it. */
     public static int calcItemStackEnchantability(java.util.Random rand, int enchantNum, int power, ItemStack stack) {
-        int enchantability = stack.getItem().getItemEnchantability();
+        int enchantability = stack.getItem().getItemEnchantability(stack);
         if (enchantability <= 0) return 0;
         if (power > 15) power = 15;
         int j = rand.nextInt(8) + 1 + (power >> 1) + rand.nextInt(power + 1);
@@ -278,7 +278,7 @@ public class EnchantmentHelper {
     /** The enchantments the enchanting table would roll for the stack at a level. */
     public static java.util.List<EnchantmentData> buildEnchantmentList(java.util.Random randomIn, ItemStack itemStackIn, int level, boolean allowTreasure) {
         java.util.List<EnchantmentData> list = new java.util.ArrayList<>();
-        int enchantability = itemStackIn.getItem().getItemEnchantability();
+        int enchantability = itemStackIn.getItem().getItemEnchantability(itemStackIn);
         if (enchantability <= 0) return list;
         level = level + 1 + randomIn.nextInt(enchantability / 4 + 1) + randomIn.nextInt(enchantability / 4 + 1);
         float f = (randomIn.nextFloat() + randomIn.nextFloat() - 1.0F) * 0.15F;

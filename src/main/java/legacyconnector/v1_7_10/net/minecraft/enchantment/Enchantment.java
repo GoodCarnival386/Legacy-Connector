@@ -177,9 +177,9 @@ public class Enchantment {
     public void func_151367_b(EntityLivingBase user, Entity attacker, int level) {
     }
 
-    /** Forge 1.7.10: the table only offers the enchantment's own type (canApply may allow more, for the anvil). */
+    /** Forge 1.7.10: whether the enchanting table may put it on the stack; the same as {@link #canApply} unless the enchantment says otherwise. */
     public boolean canApplyAtEnchantingTable(ItemStack stack) {
-        return type != null && stack != null && stack.getItem() != null && type.canEnchantItem(stack.getItem());
+        return canApply(stack);
     }
 
     public boolean isAllowedOnBooks() {
