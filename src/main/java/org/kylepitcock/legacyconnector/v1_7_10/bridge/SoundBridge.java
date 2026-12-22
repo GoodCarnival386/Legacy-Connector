@@ -96,6 +96,12 @@ public final class SoundBridge {
     static {
         String[][] renames = {
             {"gui.button.press", "ui.button.click"},
+            {"creeper.primed", "entity.creeper.primed"},
+            {"music.game.creative", "music.creative"},
+            {"music.game.end", "music.end"},
+            {"music.game.end.credits", "music.credits"},
+            {"music.game.end.dragon", "music.dragon"},
+            {"music.game.nether", "music.nether.nether_wastes"},
             {"ambient.cave.cave", "ambient.cave"},
             {"damage.fallbig", "entity.player.big_fall"},
             {"damage.fallsmall", "entity.player.small_fall"},
