@@ -1126,6 +1126,18 @@ class DataConverter1201Test {
         assertEquals("data/c/tags/worldgen/biome/is_cold.json", DataConverter1201.mapPath("data/forge/tags/worldgen/biome/is_cold.json"));
     }
 
+    /** The whole paths a script's template tag under a category may name ({@code `#forge:ingots/${m}`}): only those the category rule does not give. */
+    @Test
+    void wholePathsUnderACategoryAreTheOnesItsRuleDoesNotGive() {
+        Map<String, String> ingots = DataConverter1201.tagPathsUnder("ingots/");
+        assertEquals("bricks/normal", ingots.get("ingots/brick"));
+        assertEquals("bricks/nether", ingots.get("ingots/nether_brick"));
+        assertEquals(2, ingots.size(), ingots.toString());
+        assertTrue(DataConverter1201.tagPathsUnder("ores/").isEmpty());
+        // the segment rule gives cobblestone/mossy -> cobblestones/mossy: not listed
+        assertFalse(DataConverter1201.tagPathsUnder("cobblestone/").containsKey("cobblestone/mossy"));
+    }
+
     @Test
     void everyPairTargetIsAConventionTagNeoForgeShips() throws Exception {
         java.util.Set<String> known = new java.util.HashSet<>();

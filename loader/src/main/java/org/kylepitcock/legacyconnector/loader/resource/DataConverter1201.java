@@ -278,6 +278,27 @@ public final class DataConverter1201 {
         return Worldgen1165.configuredDecorator(json);
     }
 
+    /**
+     * The tag paths under {@code prefix} (no namespace, {@code ingots/}) whose {@code c:} path is not the category rule applied to them (a paired or
+     * renamed whole path, {@code ingots/brick} -> {@code bricks/normal}), each with that path. The runtime's pack script rewriter asks it for a tag a
+     * script builds from a fixed category and a value ({@code `#forge:ingots/${m}`}).
+     */
+    public static Map<String, String> tagPathsUnder(String prefix) {
+        Map<String, String> out = new java.util.TreeMap<>();
+        if (prefix == null) return out;
+        java.util.Set<String> keys = new java.util.HashSet<>(tagPairs().keySet());
+        keys.addAll(TAG_PATHS.keySet());
+        int slash = prefix.indexOf('/');
+        String probe = conventionTagPath(prefix + "lcprobe");
+        String mappedPrefix = probe.endsWith("lcprobe") ? probe.substring(0, probe.length() - 7) : null;
+        for (String k : keys) {
+            if (!k.startsWith(prefix) || slash < 0) continue;
+            String mapped = conventionTagPath(k);
+            if (mappedPrefix == null || !mapped.equals(mappedPrefix + k.substring(prefix.length()))) out.put(k, mapped);
+        }
+        return out;
+    }
+
     public static String mapTag(String s) {
         boolean hash = s.startsWith("#");
         String id = hash ? s.substring(1) : s;
