@@ -245,6 +245,16 @@ public final class WorldScreenshotTest {
 
     // ------------------------------------------------------------------ script
 
+    /**
+     * Drives the create-world screen (already opened with {@code CreateWorldScreen.openFresh}) to a new world of this type, as the test does
+     * at start; true once the create button was pressed (or the screen never showed). For RemoteControl's {@code newworld}: client scenarios
+     * that load the same mods run one after another in one client, each in a world of its own.
+     */
+    static java.util.function.Predicate<Minecraft> createWorldDriver(String type) {
+        Action a = createWorld(type, String.valueOf(Long.parseLong(Flags.SHOT_SEED.get("20241022"))), "LegacyConnectorShots" + System.currentTimeMillis());
+        return a::tick;
+    }
+
     private static Action createWorld(String type, String seed, String worldName) {
         int[] waited = {0};
         return mc -> {
