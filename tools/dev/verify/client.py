@@ -366,7 +366,9 @@ def find_jar(fragment, roots=None, version=None):
         if not os.path.isdir(r):
             continue
         hits = []
-        for dp, _, fn in os.walk(r):
+        for dp, dirs, fn in os.walk(r):
+            # a game folder's .legacyconnector holds the layer's translation outputs (cache/<name>-<hash>.jar): never a scenario's input jar
+            dirs[:] = [x for x in dirs if x != ".legacyconnector"]
             for f in fn:
                 if f.lower().endswith(EXT) and frag in f.lower():
                     hits.append(os.path.join(dp, f))

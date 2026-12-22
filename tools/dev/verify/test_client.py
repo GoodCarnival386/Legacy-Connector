@@ -330,6 +330,17 @@ class JarTest(unittest.TestCase):
         self.assertEqual(client.split_search_extra("/home/u/cdrive/C/GIT WORK/a;/home/u/lc/b"), ["/home/u/cdrive/C/GIT WORK/a", "/home/u/lc/b"])
         self.assertEqual(client.split_search_extra("a b"), ["a", "b"])   # the old whitespace form, when no folder of that name exists
 
+    def test_find_jar_skips_translation_outputs(self):
+        # a pack's game folder searched as a root holds the layer's translated copies under .legacyconnector/cache: only mods/ is an input
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, ".legacyconnector", "cache"))
+            os.makedirs(os.path.join(d, "mods", "1.20.1"))
+            open(os.path.join(d, ".legacyconnector", "cache", "alltheores-1.20.1-2.2.4-0a1b2c3d.jar"), "w").close()
+            real = os.path.join(d, "mods", "1.20.1", "alltheores-1.20.1-2.2.4.jar")
+            open(real, "w").close()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(client.find_jar("alltheores-1.20.1", [d], "1.20.1"), real)
+
     def test_find_jar(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "sub"))
