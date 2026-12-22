@@ -95,9 +95,12 @@ final class ItemCallbacks1122 {
         effect = o("hasEffect", S);
         // an item with subtypes that also has a maximum damage (Galacticraft's canisters: damage = how empty) is not a modern damageable item, so
         // its modern stacks draw no bar by themselves; 1.12's defaults (damage / max damage) answer through the legacy methods
-        boolean damageBar = legacy.getHasSubtypes() && legacy.getMaxDamage() > 0;
+        // so does an item that answers its damage or maximum per stack and leaves the bar to 1.12's defaults, which ask those methods
+        boolean damageBar = legacy.getHasSubtypes() && legacy.getMaxDamage() > 0 || o("isDamaged", S) || o("getDamage", S) || o("getMaxDamage", S);
         durabilityBar = damageBar || o("showDurabilityBar", S);
-        durability = damageBar || o("getDurabilityForDisplay", S);
+        // an item that decides itself when the bar shows (showDurabilityBar) may keep its damage elsewhere (a maximum per stack, a tag), so it
+        // may have no modern max damage to size the bar from: the width is 1.12's getDurabilityForDisplay (default: damage / max damage of the stack)
+        durability = durabilityBar || o("getDurabilityForDisplay", S);
         // 1.12 colours the bar from getDurabilityForDisplay; an item that answers that itself (charge) has no modern max damage to colour from
         durabilityColor = durabilityBar || durability || o("getRGBDurabilityForDisplay", S);
         created = o("onCreated", S, W, P);
