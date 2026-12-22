@@ -167,5 +167,7 @@ class ResourceCompatClassOnlyTest {
         };
         assertEquals(inOriginal("assets/mod/.root"), ResourceCompat.getResource(loader, "assets/mod/.root").toString());
         assertEquals(inOriginal("assets/mod/.root"), ResourceCompat.getResources(loader, "assets/mod/.root").nextElement().toString());
+        // getResources reads the URL through the JDK's shared jar; Windows cannot delete the temporary folder while that is open
+        ((JarURLConnection) new URL(inOriginal("assets/mod/.root")).openConnection()).getJarFile().close();
     }
 }
