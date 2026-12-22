@@ -361,6 +361,17 @@ public final class Structures1165 {
         return new BoundingBox(0, 0, 0, 0, 0, 0);
     }
 
+    /**
+     * The tag of {@code StructurePiece(type, tag)}: 1.16 read the box only from a tag that had one (a mod's piece made from an empty tag sets its box
+     * afterwards), 1.17 and later refuse a tag without it.
+     */
+    public static net.minecraft.nbt.CompoundTag withBox(net.minecraft.nbt.CompoundTag tag) {
+        if (tag.contains("BB")) return tag;
+        net.minecraft.nbt.CompoundTag with = tag.copy();
+        with.put("BB", createTag(box()));
+        return with;
+    }
+
     /** A 1.16 start's piece list as the accessor 1.17's assembly fills. */
     public static StructurePieceAccessor accessor(List<StructurePiece> pieces) {
         return new StructurePieceAccessor() {

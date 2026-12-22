@@ -15,7 +15,9 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    from a launcher's libraries or downloads it once from Forge's Maven (same `coremods.downloadVanilla` switch, only the exact file by SHA-1), and
    `ForgeBinPatches` applies its `binpatches.pack.lzma` (LZMA, Pack200 through the game's Commons Compress, GDiff per class) to the client classes
    before the scan; the result is cached in `.legacyconnector/vanilla/forge-<version>-binpatches.jar`. Without that jar the classes are scanned
-   unpatched, as before. The loader diffs
+   unpatched. A scan that lacked one of the two jars (no internet at the first start) is noted in the cache (`coremod-scan-missed.txt`,
+   `CoremodScanNotes`): the game shows a loading warning (only a log line when `coremods.downloadVanilla` is off), the translations are not published to a shared cache, and the first start that finds or
+   downloads the jar translates the mods of that Minecraft version again, because what the scan finds is part of each of them. A start waits at most 2 seconds to learn that the download host does not answer. The loader diffs
    every method before and after and records each static hook call the transformer inserted, with a **site key**
    (`<class>.<method><desc>#head-cancel | tail | const:<v> | replace:<call> | after:<insn> | cancel-after:<insn>`), in
    `.legacyconnector/cache/coremod-hooks-<mc>.txt`. Classes, fields and methods a transformer *adds* are recorded in `coremod-structure-<mc>.txt`.
@@ -132,7 +134,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      `World` one. Client scenario `fisk1710-shadow-dome` (with and without Sodium).
    - The base `Block.shouldSideBeRendered` (tail), answered by hooks (Fisk's Superheroes shows the faces a phasing player looks through) ->
      `SIDE_RENDERED`, in the shim's `Block.shouldSideBeRendered` and in 1.21's face culling (`Block.shouldRenderFace`, `BlockFaceCoremodHookMixin`;
-     Sodium's `BlockOcclusionCache.shouldDrawSide`, compat `SodiumOcclusionSideMixin`) for blocks whose legacy class keeps the base method. Client
+     Sodium's `BlockOcclusionCache.shouldDrawSide`, compat `SodiumOcclusionSideMixin`; both applied only when a coremod hooks the site, `LegacyMixinPlugin.ONLY_WITH_HOOK`) for blocks whose legacy class keeps the base method. Client
      scenario `fisk1710-side-rendered`.
    - `GuiInventory.drawEntityOnScreen`, right after the scale: a hook's model lift (Fisk's Superheroes answers `yOffset - 1.62`; only the local client
      player had yOffset 1.62 in 1.7.10, and its legacy view keeps it) -> `INVENTORY_ENTITY_LIFT`, added to the post-scale model translation of
@@ -238,6 +240,21 @@ one place without equivalent. Every hook of a 70-jar 1.12.2 set, checked offline
 103 bridged (Fluidlogged API, see `Bridges`), none left documented, one row each in `tools/dev/agent-tasks/coremod-hooks-1122-triage.tsv`. 1.6.4 re-scan (OpenBlocks, OpenModsLib, NEI, Tinkers' Construct;
 2026-12-10): 1 hook key, replayed (OpenBlocks' in-bed check); 1.5.2 and 1.4.7 are counted from earlier records (no official jars to re-scan), 1.2.5 and
 Beta 1.7.3 have none. Counts of the other sets are in `coremod-sites-1710.md` and `coremod-sites-pre17.md`.
+
+## Coremods of 1.8.9 to 1.11.2 jars
+
+These jars are hosted as 1.12.2, so their coremods are run against 1.12.2's classes. SRG ids (`func_78087_a`) are the same in every version that has the
+method; obfuscated names are not. `SourceCoremodNames` reads the string constants of a coremod's patching code (nothing is run) and sorts it:
+
+- **Names its targets by SRG id** (Quark, Tough As Nails, Lucraft Core): it is told `runtimeDeobfuscationEnabled = true` and is shown 1.12.2's classes in SRG
+  names only, never the obfuscated ones, where a name of its own version would match another member. Its hooks go to the same places as a 1.12.2
+  coremod's; class names in the hook descriptors are brought to 1.12.2's (`VertexBuffer` to `BufferBuilder`). A patch that still writes obfuscated names is
+  left out and logged.
+- **Names them otherwise** (Render Player API, issue 704; also a coremod with more than twice as many obfuscated descriptors as SRG ids, Customizable Player
+  Models): told `false` as before; only what it adds to game classes takes effect.
+
+A method 1.12 dropped, code 1.12 changed inside a method and a target descriptor with a renamed class are not found. Suite: `tools/dev/verify.sh coremods1102`.
+Not yet run in a game (2026-12-22): checked with made-up coremods in `SourceCoremodSrgNamesTest`.
 
 ## What cannot be replayed
 

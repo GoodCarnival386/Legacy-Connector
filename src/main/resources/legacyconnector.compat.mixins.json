@@ -42,6 +42,7 @@
     "SodiumOcclusionSideMixin",
     "SodiumSectionDirtyMixin",
     "SodiumExpFogMixin",
+    "SodiumReplacedPolygonsMixin",
     "IrisExpFogMixin"
   ],
   "injectors": {

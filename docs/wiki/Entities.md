@@ -65,12 +65,19 @@ left out, so nothing counts twice, also not for a mod's subclass of a vanilla en
 The 1.7.10 and 1.12.2 families go through their own `EnchantmentHelper`, so mods' mixins on it take part. Each equipment piece is asked once per hit; the old
 versions asked the main hand a second time when a player attacked. Entities a sweep only grazes get no after-hit call, as before 1.21.
 
-### Levels a mod adds to a vanilla enchantment (1.8.9 to 1.12.2)
+### Levels a mod adds to a vanilla enchantment
 
 A mod's "advanced looting" is a mixin on `EnchantmentHelper.getLootingModifier`. The game reads the vanilla enchantment's data instead, so `EnchantmentGetters1122`
 adds the difference a hooked getter makes to the modern value: looting (loot tables), knockback, efficiency, fire aspect, lure, luck of the sea, and
 `EnchantmentProtection`'s burning time and explosion knockback (these two can only get stronger). A getter nobody hooks is never asked. A hook that lowers fire
 aspect does not take vanilla's own fire away.
+
+1.8.9 to 1.11.2 asked the angler for lure and luck of the sea (`getLureModifier`, `getLuckOfSeaModifier`); calls of mods' own fishing hooks reach 1.12's getters
+of the rod (`forward/1.11.2/call-redirects.tsv`).
+
+1.14.4 to 1.20.1: hooks on `getMobLooting`, `getSweepingDamageRatio`, `getSneakingSpeedBonus` and `ProtectionEnchantment.getExplosionKnockbackAfterDampener` count
+the same way (`EnchantmentQueries1201`), next to `getFireAspect`, `getKnockbackBonus` and `hasAquaAffinity`. Hooks on `getBlockEfficiency`, `getFishingLuckBonus`
+and `getFireAfterDampener` are not asked: no mod with one is known.
 
 ## Mixins on 1.12.2's living entity
 

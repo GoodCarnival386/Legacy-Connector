@@ -29,7 +29,7 @@ final class EarlyHolder1201<R, T extends R> extends DeferredHolder<R, T> {
     @Override
     @SuppressWarnings("unchecked")
     public T value() {
-        return (T) org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructureEntry1152.unwrap(held());
+        return (T) org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructures1152.unwrap(held());
     }
 
     private T held() {

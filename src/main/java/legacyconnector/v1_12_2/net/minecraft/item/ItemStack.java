@@ -132,6 +132,35 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     private void mcc$refreshTag(boolean markTouched) {
         var b = mcc$backing;
         if (b == null) return;
+        // a stack's patch is the same map until a component is written: the stack is as this view last read it
+        if (mcc$seenPatch != null && b.getComponentsPatch().equals(mcc$seenPatch)) {
+            if (markTouched) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.touched(this);
+            return;
+        }
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemTags1122.PARTS.adopt(b);
+        mcc$refreshLists(b);
+        mcc$refreshParts(b);
+        if (item != null && item.mcc$stackView != null && stackTagCompound != null) item.mcc$stackView.read(stackTagCompound.mcc$modern());
+        if (markTouched) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.touched(this);
+    }
+
+    /** The components the view last read, or null when it has to look again. */
+    private net.minecraft.core.component.DataComponentPatch mcc$seenPatch;
+
+    /** The keys that are components ({@code ItemTags1122}), in the tag object legacy code holds. */
+    private void mcc$refreshParts(net.minecraft.world.item.ItemStack b) {
+        var data = b.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        var held = stackTagCompound == null ? new NBTTagCompound() : stackTagCompound;
+        var seen = mcc$seenTag == null ? new net.minecraft.nbt.CompoundTag() : mcc$seenTag;
+        boolean said = !held.isEmpty();
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemTags1122.PARTS.follow(b, held.mcc$modern(), seen, data);
+        if (stackTagCompound != null || !held.isEmpty()) stackTagCompound = held.isEmpty() && said ? null : held;
+        mcc$seenTag = seen.isEmpty() ? null : seen;
+        mcc$seenPatch = b.getComponentsPatch();
+    }
+
+    /** The custom data, and the enchantments and signed book, which have their own rules. */
+    private void mcc$refreshLists(net.minecraft.world.item.ItemStack b) {
         var data = b.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         boolean dataChanged = data != mcc$seenData;
         var currentTag = stackTagCompound == null ? null : stackTagCompound.mcc$modern();
@@ -150,13 +179,13 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             mcc$seenTag = nativeTag == null || nativeTag.isEmpty() ? null : nativeTag.copy();
             mcc$seenData = data;
             mcc$seenBook = b.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
-            if (markTouched) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.touched(this);
             return;
         }
         if (dataChanged) {
             mcc$seenData = data;
-            stackTagCompound = data == null ? null : new NBTTagCompound(data.copyTag());
-            mcc$seenTag = stackTagCompound == null ? null : stackTagCompound.mcc$modern().copy();
+            var fresh = data == null ? null : data.copyTag();
+            mcc$hold(mcc$merge(mcc$seenTag, currentTag, fresh));
+            mcc$seenTag = fresh;
         }
         {
             // a book's stored enchantments, any other item's own enchantments (ench)
@@ -170,7 +199,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 if (waiting != null) base.put(key, waiting);
                 else base.remove(key);
                 var merged = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.mergeFromModern(b, base);
-                stackTagCompound = merged == null || merged.isEmpty() ? null : new NBTTagCompound(merged);
+                mcc$hold(merged);
                 mcc$seenTag = merged == null || merged.isEmpty() ? null : merged.copy();
                 mcc$seenStored = stored;
             }
@@ -184,12 +213,48 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                     merged = merged.copy();
                     for (String key : new String[]{"title", "author", "pages", "generation", "resolved"}) merged.remove(key);
                 }
-                stackTagCompound = merged == null || merged.isEmpty() ? null : new NBTTagCompound(merged);
+                mcc$hold(merged);
                 mcc$seenTag = merged == null || merged.isEmpty() ? null : merged.copy();
                 mcc$seenBook = book;
             }
         }
-        if (markTouched) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.touched(this);
+    }
+
+    /** Makes the tag say {@code content}, in place: legacy code keeps the tag object it got from getTagCompound and goes on editing it. */
+    private void mcc$hold(net.minecraft.nbt.CompoundTag content) {
+        if (content == null || content.isEmpty()) stackTagCompound = null;
+        else if (stackTagCompound == null) stackTagCompound = new NBTTagCompound(content.copy());
+        else mcc$become(stackTagCompound.mcc$modern(), content);
+    }
+
+    private static void mcc$become(net.minecraft.nbt.CompoundTag held, net.minecraft.nbt.CompoundTag content) {
+        for (String k : new java.util.ArrayList<>(held.getAllKeys())) if (!content.contains(k)) held.remove(k);
+        for (String k : content.getAllKeys()) {
+            net.minecraft.nbt.Tag was = held.get(k), now = content.get(k);
+            if (java.util.Objects.equals(was, now)) continue;
+            if (was instanceof net.minecraft.nbt.CompoundTag a && now instanceof net.minecraft.nbt.CompoundTag c) mcc$become(a, c);
+            else held.put(k, now.copy());
+        }
+    }
+
+    /** {@code current} with what legacy code changed in {@code now} against {@code before}; in the compounds vanilla shares with mods key by key. */
+    private static net.minecraft.nbt.CompoundTag mcc$merge(net.minecraft.nbt.CompoundTag before, net.minecraft.nbt.CompoundTag now, net.minecraft.nbt.CompoundTag current) {
+        net.minecraft.nbt.CompoundTag merged = current == null ? new net.minecraft.nbt.CompoundTag() : current.copy();
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        if (before != null) keys.addAll(before.getAllKeys());
+        if (now != null) keys.addAll(now.getAllKeys());
+        for (String k : keys) {
+            net.minecraft.nbt.Tag was = before == null ? null : before.get(k), mine = now == null ? null : now.get(k);
+            if (java.util.Objects.equals(was, mine)) continue;
+            if ((k.equals("display") || k.equals("BlockEntityTag")) && merged.get(k) instanceof net.minecraft.nbt.CompoundTag there
+                    && (was == null || was instanceof net.minecraft.nbt.CompoundTag) && (mine == null || mine instanceof net.minecraft.nbt.CompoundTag)) {
+                var both = mcc$merge((net.minecraft.nbt.CompoundTag) was, (net.minecraft.nbt.CompoundTag) mine, there);
+                if (both.isEmpty() && mine == null) merged.remove(k);
+                else merged.put(k, both);
+            } else if (mine == null) merged.remove(k);
+            else merged.put(k, mine.copy());
+        }
+        return merged;
     }
 
     /** Writes the tag of a view back into its modern stack. */
@@ -198,6 +263,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (b == null || b.isEmpty()) return;
         // Refresh immediately before flush to merge modern changes made since the last legacy read.
         if (b.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) mcc$refreshTag(false);
+        if (item != null && item.mcc$stackView != null && stackTagCompound != null) item.mcc$stackView.write(stackTagCompound.mcc$modern());
         net.minecraft.nbt.CompoundTag now = stackTagCompound == null || stackTagCompound.isEmpty() ? null : stackTagCompound.mcc$modern();
         if (java.util.Objects.equals(now, mcc$seenTag == null || mcc$seenTag.isEmpty() ? null : mcc$seenTag)) {
             if (mcc$storedPending) {
@@ -215,41 +281,34 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         }
         var before = mcc$seenTag;
         var current = b.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        var parts = org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemTags1122.PARTS;
+        if (now != null && before != null && current == mcc$seenData && !mcc$storedPending && mcc$ownKeysOnly(b, before, now, current)) return;
+        var none = new net.minecraft.nbt.CompoundTag();
+        // the keys that are components go there; only the rest is custom data
+        var written = parts.strip(b, now == null ? none : now).copy();
         if (current != mcc$seenData) {
             // the stack's data changed since this view read it (modern code, another view): only the keys the legacy code changed go over
             // it, as the 1.7.10 view does; writing the whole stale tag put old values back (rerolled affixes, lost charges)
-            net.minecraft.nbt.CompoundTag merged = current == null ? new net.minecraft.nbt.CompoundTag() : current.copyTag();
-            java.util.Set<String> keys = new java.util.HashSet<>();
-            if (before != null) keys.addAll(before.getAllKeys());
-            if (now != null) keys.addAll(now.getAllKeys());
-            for (String k : keys) {
-                net.minecraft.nbt.Tag mine = now == null ? null : now.get(k);
-                if (java.util.Objects.equals(before == null ? null : before.get(k), mine)) continue;
-                if (mine == null) merged.remove(k);
-                else merged.put(k, mine.copy());
-            }
+            written = mcc$merge(before == null ? null : parts.strip(b, before), written, current == null ? null : parts.strip(b, current.getUnsafe()));
             // the enchantments are in their component, not in the data: the list stays as this view has it
             String key = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.keyFor(b);
-            if (now != null && now.contains(key)) merged.put(key, now.get(key).copy());
-            else merged.remove(key);
-            now = merged.isEmpty() ? null : merged;
-            // in place: legacy code keeps the tag object it got from getTagCompound and goes on editing it
-            if (stackTagCompound == null) {
-                if (now != null) stackTagCompound = new NBTTagCompound(now.copy());
-            } else {
-                net.minecraft.nbt.CompoundTag back = stackTagCompound.mcc$modern();
-                for (String k : new java.util.ArrayList<>(back.getAllKeys())) if (!merged.contains(k)) back.remove(k);
-                for (String k : merged.getAllKeys()) if (!java.util.Objects.equals(back.get(k), merged.get(k))) back.put(k, merged.get(k).copy());
-            }
+            if (now != null && now.contains(key)) written.put(key, now.get(key).copy());
+            else written.remove(key);
         }
+        parts.write(b, now == null ? none : now, parts.values(b, before == null ? none : before), null, current == null ? null : current.getUnsafe(), written);
+        // the copy of a later item's components that its legacy tag carries is not the item's data
+        var carried = written.get(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.COMPONENTS);
+        written.remove(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.COMPONENTS);
+        if (written.isEmpty()) b.remove(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        else b.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(written));
+        // the tag as it is now: the data as merged, with what the components say
+        var plain = parts.show(b, written.copy());
+        if (carried != null) plain.put(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.COMPONENTS, carried);
+        if (stackTagCompound == null) mcc$hold(plain);
+        else mcc$become(stackTagCompound.mcc$modern(), plain); // an empty tag a mod just set is there for it to write to
+        now = plain.isEmpty() ? null : plain;
         mcc$seenTag = now == null ? null : now.copy();
-        if (stackTagCompound == null || stackTagCompound.isEmpty()) b.remove(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        else b.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(stackTagCompound.mcc$modern()));
-        // the display tag's name and lore are the modern components too (removed again when legacy code removed them)
-        if (now != null) {
-            org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.displayToModern(now, b);
-            org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.bookToModern(now, b); // writable books; written books go through WrittenBooks1122
-        }
+        mcc$seenPatch = null; // read again: the enchantments and the book are written below
         if (b.is(net.minecraft.world.item.Items.WRITTEN_BOOK) && now != null
                 && (before == null || !java.util.Objects.equals(before.get("title"), now.get("title"))
                 || !java.util.Objects.equals(before.get("author"), now.get("author"))
@@ -261,12 +320,6 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 && org.kylepitcock.legacyconnector.v1_12_2.bridge.WrittenBooks1122.hasLegacyBook(before)
                 && org.kylepitcock.legacyconnector.v1_12_2.bridge.WrittenBooks1122.missingRequiredField(now))
             b.remove(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
-        if (before != null && before.contains("display", 10)) {
-            var was = before.getCompound("display");
-            var is = now != null && now.contains("display", 10) ? now.getCompound("display") : new net.minecraft.nbt.CompoundTag();
-            if (was.contains("Name", 8) && !is.contains("Name", 8)) b.remove(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
-            if (was.contains("Lore", 9) && !is.contains("Lore", 9)) b.remove(net.minecraft.core.component.DataComponents.LORE);
-        }
         String enchKey = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.keyFor(b);
         if (!java.util.Objects.equals(before == null ? null : before.get(enchKey), now == null ? null : now.get(enchKey))) {
             if (now == null || !now.contains(enchKey, 9)) {
@@ -279,7 +332,29 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (!mcc$storedPending) org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.dropExpressed(b);
         if (!org.kylepitcock.legacyconnector.v1_12_2.bridge.WrittenBooks1122.sameFields(before, now))
             mcc$seenBook = b.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+        parts.adopt(b); // a flag that hides the enchantments just written
         mcc$seenData = b.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+    }
+
+    /** A mod's own keys written on an unchanged stack (a charge counted every tick) are only custom data. @return whether that was all, and is done */
+    private boolean mcc$ownKeysOnly(net.minecraft.world.item.ItemStack b, net.minecraft.nbt.CompoundTag before, net.minecraft.nbt.CompoundTag now,
+            net.minecraft.world.item.component.CustomData current) {
+        var parts = org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemTags1122.PARTS;
+        String key = org.kylepitcock.legacyconnector.v1_12_2.bridge.StoredEnchantments1122.keyFor(b);
+        if (mcc$seenPatch == null || !b.getComponentsPatch().equals(mcc$seenPatch) || b.is(net.minecraft.world.item.Items.WRITTEN_BOOK)
+                || current != null && (parts.any(current.getUnsafe()) || current.contains(key)) || !java.util.Objects.equals(before.get(key), now.get(key))
+                || now.contains(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.COMPONENTS) || !parts.same(before, now)) return false;
+        var written = parts.strip(b, now);
+        if (now.contains(key)) {
+            if (written == now) written = now.copy();
+            written.remove(key); // it is in its component: the data had none to keep
+        }
+        if (written.isEmpty()) b.remove(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        else b.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(written));
+        mcc$seenTag = now.copy();
+        mcc$seenData = b.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        mcc$seenPatch = b.getComponentsPatch();
+        return true;
     }
 
     private void mcc$writeCount() {
@@ -289,6 +364,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     /** Minecraft 1.9 to 1.10: replaces the stack's item. */
     public void setItem(Item item) {
         this.item = item;
+        if (mcc$backing != null && item != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.followItem(this, mcc$backing);
+        mcc$changed();
     }
 
     /** The item of the stack; an empty stack has the air item (mods read the registry name of any stack's item). */
@@ -352,9 +429,18 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     /** The stored damage/metadata value (read through to a view's modern stack for damageable items). */
     public int mcc$rawDamage() {
+        if (item != null && item.mcc$stackView != null && getTagCompound() != null) {
+            int shown = item.mcc$stackView.damage(stackTagCompound.mcc$modern());
+            if (shown >= 0) return shown;
+        }
         var b = mcc$backing;
-        if (b != null && (b.isDamageableItem() || mcc$stackDurability())) itemDamage = b.getDamageValue();
+        if (b != null && (mcc$worn(b) || mcc$stackDurability())) itemDamage = b.getDamageValue();
         return itemDamage;
+    }
+
+    /** The modern stack's damage is wear; an unbreakable one keeps what it had, though the game no longer calls it damageable. */
+    private static boolean mcc$worn(net.minecraft.world.item.ItemStack b) {
+        return b.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
     }
 
     /** The item's durability depends on the stack: its damage lives in the modern stack's damage value although that item has no durability. */
@@ -363,10 +449,15 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public void mcc$setRawDamage(int damage) {
+        if (item != null && item.mcc$stackView != null && getTagCompound() != null
+                && item.mcc$stackView.setDamage(stackTagCompound.mcc$modern(), Math.max(0, damage))) {
+            mcc$changed();
+            return;
+        }
         this.itemDamage = damage;
         mcc$changed();
         var b = mcc$backing;
-        if (b != null && (b.isDamageableItem() || mcc$stackDurability())) b.setDamageValue(Math.max(0, damage));
+        if (b != null && (mcc$worn(b) || mcc$stackDurability())) b.setDamageValue(Math.max(0, damage));
         else if (b != null && !b.isEmpty() && item != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.followSubtype(this, b, damage);
     }
 
@@ -379,7 +470,9 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public boolean isItemStackDamageable() {
-        return item != null && item.getMaxDamage(this) > 0;
+        if (item == null || item.getMaxDamage(this) <= 0) return false;
+        NBTTagCompound tag = getTagCompound();
+        return tag == null || !tag.getBoolean("Unbreakable");
     }
 
     public boolean isStackable() {
@@ -1040,5 +1133,31 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             if (name != null) list.add("\u00a78" + name);
         }
         return list;
+    }
+
+    /**
+     * 1.8: uses the stack on a block. 1.12 items read the stack from the player's hand, so it is put there for the call when it is another one (mods use
+     * stacks of their own through a fake player); what the hand holds after the call is what is left of it.
+     */
+    public boolean onItemUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, float hitX, float hitY, float hitZ) {
+        if (isEmpty() || player == null) return false;
+        var hand = legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND;
+        ItemStack held = player.getHeldItem(hand);
+        boolean swap = held != this;
+        if (swap) player.setHeldItem(hand, this);
+        try {
+            return onItemUse(player, world, pos, hand, side, hitX, hitY, hitZ) == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+        } finally {
+            if (swap) {
+                ItemStack left = player.getHeldItem(hand);
+                if (left != this) setCount(left.isEmpty() ? 0 : left.getItem() == getItem() ? left.getCount() : getCount());
+                player.setHeldItem(hand, held);
+            }
+        }
+    }
+
+    /** 1.8 had one list for every slot: here the one of the slot the item is made for. */
+    public com.google.common.collect.Multimap<String, legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier> getAttributeModifiers() {
+        return getAttributeModifiers(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.getSlotForItemStack(this));
     }
 }

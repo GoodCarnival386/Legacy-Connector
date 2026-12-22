@@ -33,6 +33,14 @@
 - Hooked `EnchantmentHelper`/`EnchantmentProtection` getters (1.12.2 family) count since the second branch (`EnchantmentGetters1122`, wiki Entities). A hook that
   lowers fire aspect does not remove vanilla's fire; a hook on the first `setFire` of `attackTargetEntityWithCurrentItem` has no counterpart (the fire of a
   killing hit is lit before the loot instead).
+- Correction to commit 0909c5aa8f, which calls 1.7.10 "not affected": 1.7.10 has the same gap for efficiency, lure and luck of the sea. Coremod hooks on looting,
+  fortune, fire aspect, silk touch, melee knockback, fire protection and explosion knockback have sites; those three have none, because no 1.7.10 jar at hand
+  (5,688 jars of all versions scanned) hooks them. A mod that does needs a site in `CoremodSitesWorld`.
+- Bookshelf 1.7.10 changes looting with inline code (it builds and posts its own `LootingEvent`), not a static hook call, so the looting site does not see it.
+- 1.12.2 family coremods: only Bookshelf 1.8.9 patches these getters, and hooks of 1.8.9 to 1.11.2 coremods into the game's code are not replayed at all
+  (`SourceCoremodNotes`), so a site would never be asked.
+- 1.14.4 to 1.20.1: a mod's `@Redirect` of the `getSweepingDamageRatio` call in `Player.attack` (Spartan Weaponry 1.16.5 and 1.20.1) still finds no call: 1.21.1
+  reads an attribute there, and `W` rows carry redirects between instance calls only.
 - `ForgeRegistry.register` is declared by the class (mods hook it to keep entries out); `EntityZombieVillager.finishConversion` ends the modern conversion.
 
 ## Server checks owed

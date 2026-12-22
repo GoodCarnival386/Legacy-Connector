@@ -119,6 +119,18 @@ public class RegistryBuilder<T> {
         return add(cb);
     }
 
+    /** Forge's {@code addCallback(Object)}: the object under each callback kind it implements. */
+    public RegistryBuilder<T> addCallback(Object cb) {
+        if (cb instanceof IForgeRegistry.AddCallback c) add(c);
+        if (cb instanceof org.kylepitcock.legacyconnector.v1_18_2.migrate.AddCallback1182 c) add(c);
+        if (cb instanceof IForgeRegistry.ClearCallback c) add(c);
+        if (cb instanceof IForgeRegistry.CreateCallback c) add(c);
+        if (cb instanceof IForgeRegistry.ValidateCallback c) add(c);
+        if (cb instanceof IForgeRegistry.BakeCallback c) add(c);
+        if (cb instanceof IForgeRegistry.MissingFactory c) add(c);
+        return this;
+    }
+
     public RegistryBuilder<T> add(IForgeRegistry.ClearCallback<T> cb) {
         clear.add(cb);
         return this;

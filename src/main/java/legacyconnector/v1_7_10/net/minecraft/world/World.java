@@ -706,30 +706,18 @@ public class World implements IBlockAccess {
         return out;
     }
 
+    private List mcc$tileList;
+
+    /** The tile entities the world ticks: a live view that costs nothing until it is read (see LoadedTiles1710). */
     public static List mcc$get$loadedTileEntityList(World w) {
-        return new ModTickList();
-    }
-
-    /**
-     * What a mod does to the world's tile entity ticking list: a tile entity it adds is ticked by the layer's host, one it removes is
-     * not (IndustrialCraft 2 adds its tiles to the list from a world tick callback on the server only and never on the client, which
-     * does not simulate them; {@code canUpdate()} is false for all of them). Nothing is kept, so it holds no tile entity alive.
-     */
-    private static final class ModTickList extends ArrayList<Object> {
-        @Override
-        public boolean add(Object o) {
-            if (o instanceof TileEntity te) {
-                te.mcc$modTicked = true;
-                if (te.mcc$host instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity be) be.mcc$tickingChanged();
-            }
-            return true;
+        LevelAccessor in = w.lvl();
+        // a generation region holds no loaded tile entities; what a generator adds is still marked as ticked
+        if (in != null && !(in instanceof Level)) return org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.mcc$listOf(null);
+        if (w.mcc$tileList == null) {
+            // a mod's own world without a level keeps what is put into its list
+            w.mcc$tileList = in == null ? new ArrayList<>() : org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.mcc$listOf((Level) in);
         }
-
-        @Override
-        public boolean remove(Object o) {
-            if (o instanceof TileEntity te) te.mcc$modTicked = false;
-            return false;
-        }
+        return w.mcc$tileList;
     }
 
     // ------------------------------------------------------------------ blocks
@@ -809,14 +797,32 @@ public class World implements IBlockAccess {
     public BlockState mcc$pendingFarWrite(int x, int y, int z) {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return null;
         var center = region.getCenter();
-        if (Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1) return null;
+        if (Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1) return mcc$waitingInReach(region, x, y, z);
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.pendingState(region.getLevel(), new BlockPos(x, y, z));
+    }
+
+    /**
+     * The block an earlier generator run left waiting for a neighbour of the chunk being decorated: 1.7.10 had it in that chunk already, so a
+     * generator sees it, and what it writes there replaces it ({@code DeferredGenWrites.overwritten}). Null when there is none, and in the deep
+     * passes, whose heights are not the real ones and which place ores only.
+     */
+    private static BlockState mcc$waitingInReach(net.minecraft.server.level.WorldGenRegion region, int x, int y, int z) {
+        return inDeepPass() ? null : org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.waitingInReach(region.getLevel(), new BlockPos(x, y, z));
+    }
+
+    private boolean mcc$waitsInRegion(BlockPos p) {
+        return lvl() instanceof net.minecraft.server.level.WorldGenRegion region && mcc$waitingInReach(region, p.getX(), p.getY(), p.getZ()) != null;
+    }
+
+    /** A direct write of a generator: an older block that still waits for the position must not be placed over it later. */
+    private static void mcc$replacesWaiting(LevelAccessor level, BlockPos p) {
+        if (level instanceof net.minecraft.server.level.WorldGenRegion region && !inDeepPass()) org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.overwritten(region.getLevel(), p);
     }
 
     private BlockState mcc$farGenState(int x, int y, int z) {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return null;
         var center = region.getCenter();
-        if (Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1) return null;
+        if (Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1) return mcc$waitingInReach(region, x, y, z);
         return org.kylepitcock.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(region, mcc$readPos(x, y, z));
     }
 
@@ -1048,6 +1054,7 @@ public class World implements IBlockAccess {
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);
             return false; // into a modern structure
         }
+        mcc$replacesWaiting(genLevel, p);
         state = mcc$pairDoorHalves(p, state);
         state = mcc$turnFromWalls(p, state);
         state = mcc$pairChests(p, state, flags);
@@ -1076,6 +1083,7 @@ public class World implements IBlockAccess {
         }
         BlockState before = genLevel instanceof net.minecraft.server.level.WorldGenRegion ? genLevel.getBlockState(p) : null;
         boolean placed = genLevel.setBlock(p, state, flags);
+        if (placed) org.kylepitcock.legacyconnector.core.ClickAim.wrote(genLevel, p, flags);
         if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
             mcc$tickGeneratedFluid(region, p, state);
@@ -1309,6 +1317,9 @@ public class World implements IBlockAccess {
             deferOutsideRegion(p, null, meta);
             return false;
         }
+        if (mcc$waitsInRegion(p)) {
+            return org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.metaInReach(((net.minecraft.server.level.WorldGenRegion) lvl()).getLevel(), p, meta);
+        }
         BlockState current = lvl().getBlockState(p);
         // a metadata change (a stair turned, a trapdoor opened) keeps the water of a waterlogged block
         BlockState next = BlockBridge.withMeta(current, meta);
@@ -1316,7 +1327,9 @@ public class World implements IBlockAccess {
         next = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(mcc$pairDoorHalves(p, next), lvl(), p);
         if (next == current) return false;
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, next)) return false;
-        return lvl().setBlock(p, next, flags);
+        boolean changed = lvl().setBlock(p, next, flags);
+        if (changed) org.kylepitcock.legacyconnector.core.ClickAim.wrote(lvl(), p, flags);
+        return changed;
     }
 
     public boolean setBlockToAir(int x, int y, int z) {
@@ -1325,6 +1338,7 @@ public class World implements IBlockAccess {
             return false;
         }
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), pos(x, y, z), Blocks.AIR.defaultBlockState())) return false;
+        mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
         return lvl().setBlock(pos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
     }
@@ -1332,6 +1346,7 @@ public class World implements IBlockAccess {
     /** {@code func_147480_a}: break a block, optionally dropping its items. */
     public boolean breakBlock(int x, int y, int z, boolean drop) {
         if (outsideRegion(pos(x, y, z))) return false;
+        mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
         return lvl().destroyBlock(pos(x, y, z), drop);
     }
@@ -1805,17 +1820,14 @@ public class World implements IBlockAccess {
 
     /** Every loaded tile entity inside the box (inclusive corners). */
     public List func_147486_a(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-        List out = new java.util.ArrayList();
-        for (Object o : new java.util.ArrayList((List) mcc$get$loadedTileEntityList(this))) {
-            TileEntity te = (TileEntity) o;
-            if (te.xCoord >= minX && te.xCoord <= maxX && te.yCoord >= minY && te.yCoord <= maxY && te.zCoord >= minZ && te.zCoord <= maxZ) out.add(te);
-        }
-        return out;
+        if (!(lvl() instanceof Level level)) return new java.util.ArrayList();
+        return org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.mcc$inBox(level, minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     @Override
     public TileEntity getTileEntity(int x, int y, int z) {
         if (outsideRegion(pos(x, y, z))) return inDeepPass() ? mcc$deepStandIn(pos(x, y, z)) : deferredTile(pos(x, y, z));
+        if (mcc$waitsInRegion(pos(x, y, z))) return deferredTile(pos(x, y, z));
         TileEntity te = TileEntityBridge.legacyAt(this, pos(x, y, z));
         te = te == null && DEEP_REFUSED.get() != null ? mcc$deepStandIn(pos(x, y, z)) : te;
         return te;
@@ -1905,7 +1917,9 @@ public class World implements IBlockAccess {
     }
 
     public void setTileEntity(int x, int y, int z, TileEntity te) {
-        if (outsideRegion(pos(x, y, z))) {
+        boolean waits = mcc$waitsInRegion(pos(x, y, z));
+        if (waits || outsideRegion(pos(x, y, z))) {
+            if (waits) deferredTile(pos(x, y, z)); // the stand-in to replace
             if (te != null && lvl() instanceof net.minecraft.server.level.WorldGenRegion r) {
                 // the populator hands its own tile entity to a block it deferred: that one is placed instead of the stand-in
                 te.worldObj = this;
@@ -3466,7 +3480,11 @@ public class World implements IBlockAccess {
         if (outsideRegion(p) || lvl().isOutsideBuildHeight(p)) return;
         if (tile.worldObj == null) tile.worldObj = this;
         legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity there = TileEntityBridge.legacyAt(this, p);
-        if (there == tile) return;
+        if (there == tile) {
+            // in the world already: 1.7.10 only put it (back) into the ticking list
+            if (tile.mcc$unlisted) mcc$get$loadedTileEntityList(this).add(tile);
+            return;
+        }
         if (there == null || there.getClass() == tile.getClass()) TileEntityBridge.setAt(this, p, tile);
     }
 
@@ -3557,11 +3575,18 @@ public class World implements IBlockAccess {
     /** Plays the record of that song name at the position (null or empty stops it), as the client's RenderGlobal did. */
     public void playRecord(String name, int x, int y, int z) {
         if (name == null || name.isEmpty()) {
+            if (isRemote) org.kylepitcock.legacyconnector.v1_7_10.client.NamedRecords.play(null, x, y, z);
             playAuxSFX(1005, x, y, z, 0);
             return;
         }
         var disc = legacyconnector.v1_7_10.net.minecraft.item.ItemRecord.getRecord(name.startsWith("records.") ? name.substring(8) : name);
-        if (disc != null) playAuxSFX(1005, x, y, z, legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(disc));
+        if (disc != null) {
+            if (isRemote) org.kylepitcock.legacyconnector.v1_7_10.client.NamedRecords.play(null, x, y, z);
+            playAuxSFX(1005, x, y, z, legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(disc));
+        } else if (isRemote) {
+            // no disc of that name: 1.7.10's client renderer played the name itself as a sound event
+            org.kylepitcock.legacyconnector.v1_7_10.client.NamedRecords.play(name, x, y, z);
+        }
     }
 
     /** How full the moon is (1 full .. 0 new), vanilla's per-phase table. */
@@ -3601,6 +3626,11 @@ public class World implements IBlockAccess {
     }
 
     public void makeFireworks(double x, double y, double z, double motionX, double motionY, double motionZ, legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        if (!isRemote) return;
+        var root = new net.minecraft.nbt.CompoundTag();
+        if (tag != null) root.put("Fireworks", tag.mcc$modern());
+        var explosions = org.kylepitcock.legacyconnector.core.itemdata.PlainItemData.rocketOf(root).get(net.minecraft.core.component.DataComponents.FIREWORKS).explosions();
+        if (lvl() instanceof net.minecraft.world.level.Level level) level.createFireworks(x, y, z, motionX, motionY, motionZ, explosions);
     }
 
     /** Whether any fluid block is inside the box (vanilla's func_147470_e). */

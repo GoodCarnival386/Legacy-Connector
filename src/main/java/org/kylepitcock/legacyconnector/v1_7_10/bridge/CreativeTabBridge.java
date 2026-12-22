@@ -73,14 +73,40 @@ public final class CreativeTabBridge {
                 TAB_IDS.put(tab, id);
             }
             if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) continue;
-            CreativeModeTab modern = CreativeModeTab.builder()
+            CreativeModeTab.Builder builder = CreativeModeTab.builder()
                     .title(tabTitle(tab))
                     .icon(() -> icon(tab).copy())
                     .displayItems((params, output) -> {
-                        for (net.minecraft.world.item.ItemStack s : contents(tab)) acceptWithTwin(output, s);
+                        List<net.minecraft.world.item.ItemStack> listing = new ArrayList<>();
+                        for (net.minecraft.world.item.ItemStack s : contents(tab, listing)) acceptWithTwin(output, s);
+                        org.kylepitcock.legacyconnector.core.CreativeGaps.listed(modernTabId(tab), listing);
                     })
-                    .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
-                    .build();
+                    .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
+            org.kylepitcock.legacyconnector.core.LegacyModRecord owner = org.kylepitcock.legacyconnector.core.LegacyMods.find(OWNER.get(tab));
+            boolean flatImages = owner != null && ("1.5.2".equals(owner.version) || "1.4.7".equals(owner.version));
+            org.kylepitcock.legacyconnector.core.CreativeTabLook.apply(builder, tab.getTabLabel(), new org.kylepitcock.legacyconnector.core.CreativeTabLook.Look() {
+                @Override
+                public String background() {
+                    // 1.5.2 and older kept the panels elsewhere under other names (/gui/creative_inv/list_items.png)
+                    return flatImages ? null : org.kylepitcock.legacyconnector.core.CreativeTabLook.image(tab.getBackgroundImageName());
+                }
+
+                @Override
+                public boolean title() {
+                    return tab.drawInForegroundOfTab();
+                }
+
+                @Override
+                public boolean scrollBar() {
+                    return tab.shouldHidePlayerInventory();
+                }
+
+                @Override
+                public int titleColor() {
+                    return 0x404040;
+                }
+            });
+            CreativeModeTab modern = builder.build();
             LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
         }
         registerUnlistedTabs();
@@ -350,6 +376,12 @@ public final class CreativeTabBridge {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     static List<net.minecraft.world.item.ItemStack> contents(CreativeTabs tab) {
+        return contents(tab, null);
+    }
+
+    /** {@code listing} (or null) receives the same stacks with an empty one for each null the mod listed (a blank slot, see CreativeGaps). */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static List<net.minecraft.world.item.ItemStack> contents(CreativeTabs tab, List<net.minecraft.world.item.ItemStack> listing) {
         List raw = new ArrayList();
         try {
             tab.displayAllReleventItems(raw);
@@ -362,7 +394,9 @@ public final class CreativeTabBridge {
             if (o instanceof ItemStack s && safeNonEmpty(s)) {
                 net.minecraft.world.item.ItemStack m = s.mcc$modern().copy();
                 m.setCount(1);
-                out.add(m);
+                if (out.add(m) && listing != null) listing.add(m);
+            } else if (o == null && listing != null) {
+                listing.add(net.minecraft.world.item.ItemStack.EMPTY);
             }
         }
         return new ArrayList<>(out);

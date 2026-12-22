@@ -560,6 +560,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The legacy tile entities of the loaded chunks (a snapshot, built once per tick). */
     public static List<TileEntity> mcc$get$loadedTileEntityList(World w) {
+        if (w.level != null && w.level.isClientSide()) {
+            if (!org.kylepitcock.legacyconnector.core.EntityUpdates.onOwnThread(w.level)) return new ArrayList<>();
+            long clientKey = mcc$tickKey(w.level);
+            if (w.mcc$tileList == null || w.mcc$tileListKey != clientKey) {
+                w.mcc$tileList = org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$loadedOnClient(w.level);
+                w.mcc$tileListKey = clientKey;
+            }
+            return w.mcc$tileList;
+        }
         // the chunk map is the server thread's: another thread walking it raced chunk loads and unloads
         if (w.serverLevel() == null || !w.serverLevel().getServer().isSameThread()) return new ArrayList<>();
         long key = mcc$tickKey(w.serverLevel());
@@ -590,7 +599,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /**
      * The ticked tile entities as a list: the hosts tick them, so taking one out (or putting it back) is what stops (or restarts) its
-     * ticking. A client world's list is empty, and a removal there still counts.
+     * ticking; a removal of one the list does not show counts too.
      */
     private static final class TickableList extends ArrayList<TileEntity> {
         @Override
@@ -880,7 +889,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (org.kylepitcock.legacyconnector.core.PlacementBudget.refuses(acc(), p)) return false;
         org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
         try {
-            return acc().setBlock(p, modernState, flags);
+            return mcc$writeLevel(p, modernState, flags);
         } finally {
             org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(null);
         }
@@ -1020,7 +1029,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             }
             return placed;
         }
-        return acc().setBlock(p, modernState, flags);
+        return mcc$writeLevel(p, modernState, flags);
+    }
+
+    private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
+        var level = acc();
+        boolean placed = level.setBlock(p, modernState, flags);
+        if (placed) org.kylepitcock.legacyconnector.core.ClickAim.wrote(level, p, flags);
+        return placed;
     }
 
     /** Generation only records a stub for a placed block entity, but legacy generators fill theirs right away (chest loot, spawners). */
@@ -2424,6 +2440,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void playRecord(BlockPos pos, SoundEvent sound) {
         for (IWorldEventListener l : mcc$listeners()) l.playRecord(sound, pos);
+        // 1.12's client renderer was one of the listeners and played it; the server's listener did nothing
+        if (isRemote && pos != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.playRecord(sound, pos);
+    }
+
+    /** 1.8's form, the sound by name (null stops the record). */
+    public void playRecord(BlockPos pos, String name) {
+        playRecord(pos, name == null ? null : org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound(name));
     }
 
     /** Level event ids are the same as 1.12's; the block-break event's data is a block state id, translated. */
@@ -3270,5 +3293,39 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             for (TileEntity t : tiles) add(t);
             return !tiles.isEmpty();
         }
+    }
+
+    // ------------------------------------------------------------------ 1.8 forms
+
+    /** 1.8, client only: a sound by its name. */
+    public void playSound(double x, double y, double z, String name, float volume, float pitch, boolean distanceDelay) {
+        SoundEvent sound = org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound(name);
+        if (sound != null) playSound(x, y, z, sound, SoundCategory.BLOCKS, volume, pitch, distanceDelay);
+    }
+
+    /** 1.8: whether the block there has a solid top face. */
+    public static boolean doesBlockHaveSolidTopSurface(IBlockAccess access, BlockPos pos) {
+        var state = access.getBlockState(pos);
+        return state.getBlock().isSideSolid(state, access, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP);
+    }
+
+    public EntityPlayer getClosestPlayer(double x, double y, double z, double distance) {
+        return getClosestPlayer(x, y, z, distance, false);
+    }
+
+    public void notifyNeighborsRespectDebug(BlockPos pos, Block blockType) {
+        notifyNeighborsRespectDebug(pos, blockType, true);
+    }
+
+    /** 1.8: whether the box reaches below the surface of that liquid. */
+    public boolean isAABBInMaterial(AxisAlignedBB bb, Material material) {
+        for (BlockPos pos : BlockPos.getAllInBox(new BlockPos(bb.minX, bb.minY, bb.minZ), new BlockPos(Math.ceil(bb.maxX) - 1, Math.ceil(bb.maxY) - 1, Math.ceil(bb.maxZ) - 1))) {
+            IBlockState state = getBlockState(pos);
+            if (state.getMaterial() != material) continue;
+            int level = state.getBlock().getMetaFromState(state);
+            double surface = pos.getY() + 1 - (level < 8 ? level / 8.0 : 0.0);
+            if (surface >= bb.minY) return true;
+        }
+        return false;
     }
 }

@@ -550,6 +550,7 @@ public final class Platform1122 implements LegacyPlatform {
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES));
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ENTITIES));
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.SOUND_EVENTS));
+        org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122.flush();
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS));
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS));
         injectObjectHolders(); // Forge posted the recipes event last, in init: recipe code reads the potion, sound and enchantment holders
@@ -575,7 +576,7 @@ public final class Platform1122 implements LegacyPlatform {
         injectItemStackHolders(); // Forge injects these after all registry events, before init
         // declared version bridges: another version's old names of a hosted 1.12.2 mod get its items
         org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.registerItems("1.12.2",
-                org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122::bridgeItem);
+                org.kylepitcock.legacyconnector.v1_12_2.bridge.CrossVersion1122.BRIDGE_ITEMS);
         org.kylepitcock.legacyconnector.core.crossversion.VersionBridges.itemsReady("1.12.2");
     }
 
@@ -639,10 +640,9 @@ public final class Platform1122 implements LegacyPlatform {
                     if (member.equals(a.clazz().getClassName()) || member.isEmpty()) {
                         var holder = owner.getAnnotation(legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class);
                         if (holder == null) continue;
-                        for (Field f : owner.getDeclaredFields()) {
-                            if (Modifier.isStatic(f.getModifiers()) && !f.isAnnotationPresent(legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class)) {
-                                holderField(f, holder.value() + ":" + f.getName().toLowerCase(java.util.Locale.ROOT));
-                            }
+                        for (Field f : org.kylepitcock.legacyconnector.core.HolderFields.ofClass(owner,
+                                legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class)) {
+                            holderField(f, holder.value() + ":" + f.getName().toLowerCase(java.util.Locale.ROOT));
                         }
                     } else {
                         Field f = owner.getDeclaredField(member);

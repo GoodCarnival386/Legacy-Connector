@@ -272,7 +272,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         var host = org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.takeBinding();
         // an exact vanilla class (new EntityItem(world, ...)) is a view of a real modern entity
         net.minecraft.world.entity.Entity vanilla = host == null ? org.kylepitcock.legacyconnector.v1_12_2.entity.VanillaEntities1122.create(this, world) : null;
-        if (vanilla != null) EntityBridge1122.bind(this, vanilla);
+        if (vanilla != null) {
+            EntityBridge1122.bind(this, vanilla);
+            org.kylepitcock.legacyconnector.core.EntityKinds.made(vanilla);
+        }
         else if (host == null && world != null && !mcc$isView()) host = org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.adopt(this, world);
         if (host != null) {
             this.mcc$entity = host.mcc$self();
@@ -1063,6 +1066,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** Client: a data value arrived from the server. */
     public void notifyDataManagerChange(legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<?> key) {
+    }
+
+    /** 1.8's form of {@link #notifyDataManagerChange}, for the values a mod added to the entity's {@code dataWatcher}. */
+    public void onDataWatcherUpdate(int id) {
     }
 
     protected void readEntityFromNBT(NBTTagCompound tag) {
@@ -2664,8 +2671,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     @Override
     public BlockPos getPosition() {
         if (mcc$entity == null) return new BlockPos(mcc$local_posX, mcc$local_posY + 0.5D, mcc$local_posZ);
-        var p = mcc$entity.blockPosition();
-        return new BlockPos(p.getX(), p.getY(), p.getZ());
+        // half a block up, as 1.8 to 1.12.2 answered it (an entity in the upper half of a block is in the one above)
+        return mcc$blockAt(mcc$entity.getX(), mcc$entity.getY(), mcc$entity.getZ());
+    }
+
+    static BlockPos mcc$blockAt(double x, double y, double z) {
+        return new BlockPos(net.minecraft.util.Mth.floor(x), net.minecraft.util.Mth.floor(y + 0.5D), net.minecraft.util.Mth.floor(z));
     }
 
     @Override
@@ -3074,5 +3085,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public static void mcc$set$boundingBox(Entity e, AxisAlignedBB box) {
         e.setEntityBoundingBox(box);
+    }
+
+    /** 1.8: plays a sound by its name. */
+    public void playSound(String name, float volume, float pitch) {
+        org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.playSound(this, name, volume, pitch);
+    }
+
+    /** 1.8: the numbered view of the data manager. */
+    public DataWatcher getDataWatcher() {
+        return org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.dataWatcher(this);
     }
 }

@@ -217,7 +217,7 @@ public final class Forge1201Transformer {
     /** The MCP to Mojang renaming of a 1.16.5 jar ({@link Mcp1165Names}) while one is translated (its chain starts with stage A1), else null. */
     private Mcp1165Names mcpNames() {
         if (!ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) return null;
-        String v = ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144) ? "1.14.4" : ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152) ? "1.15.2" : "1.16.5";
+        String v = ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132) ? "1.13.2" : ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144) ? "1.14.4" : ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152) ? "1.15.2" : "1.16.5";
         Mcp1165Names names = Mcp1165Names.get(v);
         if (!names.available()) throw new IllegalStateException("This build has no " + v + " name tables (legacyconnector/mappings/" + v + "): Forge " + v + " jars cannot be translated");
         return names;
@@ -799,6 +799,12 @@ public final class Forge1201Transformer {
                 if (m != null) name = m;
             }
             return tables().renamedMember(owner, name, descriptor);
+        }
+
+        /** The element of one of the game's annotations ({@code @BeforeBatch(m_177037_ = "...")}): its method by SRG id. */
+        @Override
+        public String mapAnnotationAttributeName(String descriptor, String name) {
+            return descriptor.startsWith("Lnet/minecraft/") ? srgOnly(name) : name;
         }
 
         @Override
@@ -1567,7 +1573,9 @@ public final class Forge1201Transformer {
                 // 1.16.5: a mod's carver keeps its 1.16 hooks, on a stand-in super class; configured(config) takes 1.16's configuration
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += Carver1165Pass.apply(node, hierarchy);
                 // 1.16.5: a mod's subclass of a game class whose 1.16 constructor 1.17 removed extends the class below that still has it
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += SuperStandIn1165Pass.apply(node);
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) {
+                    viaCalls += SuperStandIn1165Pass.apply(node, ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144));
+                }
                 // 1.16.5: a raw OpenGL call the core profile does not have and no row routes is skipped (LWJGL aborted the JVM at it)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += GlRemoved1165Pass.apply(node);
                 // 1.16.5: GameType.NOT_SET (null since 1.17) as the key of a map put: an EnumMap leaves the entry out instead of throwing
@@ -1576,6 +1584,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RegistryCodec1165Pass.apply(node);
                 // 1.16.5: static Level.isInWorldBounds / isOutsideBuildHeight answer the height of the level the calling method holds
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += LevelHeight1165Pass.apply(node);
+                // 1.17.1 and older: the text of a biome's name in the spelling the mod knows (1.18 renamed twelve vanilla biomes)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += OldBiomeNames1171Pass.apply(node, ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152));
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += CapabilityInjectPass.apply(node);
             }
@@ -1991,7 +2001,10 @@ public final class Forge1201Transformer {
         {
             // a mixin that mentions a class which is not there at run time (an API generation of an installed library) makes Mixin throw and the game stop: drop that member
             Set<String> own = new HashSet<>(jarClasses);
-            int missingRefs = MixinMissingRefs1201.apply(nodes, n -> MixinMissingRefs1201.provenMissing(n, k -> own.contains(k) || peerNames.contains(k) || hierarchy.knows(k)), mixinStats);
+            java.util.function.Predicate<String> inSet = k -> own.contains(k) || peerNames.contains(k) || hierarchy.knows(k);
+            // "in no jar at all" only with the whole mod set at hand: a jar translated alone does not know the other jars
+            int missingRefs = MixinMissingRefs1201.apply(nodes, n -> MixinMissingRefs1201.provenMissing(n, inSet),
+                    n -> setPeers != null && MixinMissingRefs1201.absent(n, inSet), mixinStats);
             if (missingRefs > 0) result.notes.add("Mixins: " + missingRefs + " member(s) removed because they reference a class that does not exist at run time (see mixin report lines)");
         }
         for (ClassNode node : nodes) {
@@ -2894,12 +2907,28 @@ public final class Forge1201Transformer {
     static int addLegacySerializable(List<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
         int added = 0;
         for (ClassNode node : nodes) {
-            if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.superName == null || !hierarchy.isMinecraft(node.superName)) continue;
-            if (node.interfaces.contains(LEGACY_SERIALIZABLE) || !hierarchy.isSubclassOf(node.superName, NEO_SERIALIZABLE)) continue;
+            if (node.superName == null || node.interfaces.contains(LEGACY_SERIALIZABLE)) continue;
+            boolean minecraft = (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0 && hierarchy.isMinecraft(node.superName)
+                    && hierarchy.isSubclassOf(node.superName, NEO_SERIALIZABLE);
+            if (!minecraft && !nativeSerializable(node, hierarchy)) continue;
             node.interfaces.add(LEGACY_SERIALIZABLE);
             added++;
         }
         return added;
+    }
+
+    /**
+     * The same for a super type from an installed native library (a spell library's cast data interface): its 1.20.1 build extended Forge's interface, so the
+     * mod wrote the methods without a provider, which nothing calls on the native type (an {@code AbstractMethodError} when the library saves the object).
+     */
+    private static boolean nativeSerializable(ClassNode node, Mc1201Hierarchy hierarchy) {
+        List<String> supers = new ArrayList<>(node.interfaces);
+        supers.add(node.superName);
+        for (String s : supers) {
+            if (hierarchy.isMinecraft(s) || hierarchy.isMod(s) || NativeClasses1201.info(s) == null) continue;
+            if (hierarchy.isSubclassOf(s, NEO_SERIALIZABLE)) return true;
+        }
+        return false;
     }
 
     /** The {@code bus} of an {@code @EventBusSubscriber} ({@code GAME} when absent: Forge's default was its game bus, NeoForge's is too). */

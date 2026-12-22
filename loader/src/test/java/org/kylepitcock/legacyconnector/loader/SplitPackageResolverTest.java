@@ -221,46 +221,87 @@ class SplitPackageResolverTest {
         return w.toByteArray();
     }
 
-    /** Two mods shading two versions of one library unrelocated: the probe's view is the game's shared library (one decision, SplitPackageResolver). */
+    /** {@link #classWithMethods} whose {@code init} calls the given no-argument methods ({@code owner.name}). */
+    private static byte[] caller(String name, String... calls) {
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+        w.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        org.objectweb.asm.MethodVisitor v = w.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "init", "()V", null, null);
+        v.visitCode();
+        for (String c : calls) {
+            v.visitInsn(org.objectweb.asm.Opcodes.ACONST_NULL);
+            v.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKEVIRTUAL, c.substring(0, c.indexOf('.')), c.substring(c.indexOf('.') + 1), "()V", false);
+        }
+        v.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+        v.visitMaxs(0, 0);
+        v.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    /**
+     * Two mods shading two versions of one library: the jar whose copy loses in the game is listed with the members it uses and the served copy lacks
+     * (the decision of a launch), and only those.
+     */
     @Test
-    void checkViewGivesEachJarTheCopyTheGameLoads(@TempDir Path dir) throws IOException {
-        byte[] oldJson = classWithMethods("lib/json/Json", "read");
-        byte[] newJson = classWithMethods("lib/json/Json", "read", "write");
+    void conflictsNameTheMembersTheServedCopyLacks(@TempDir Path dir) throws IOException {
         java.util.Map<String, byte[]> a = new java.util.TreeMap<>();
-        a.put("moda/ModA.class", classWithMethods("moda/ModA", "init"));
-        a.put("lib/json/Json.class", oldJson);
-        a.put("lib/json/OnlyOld.class", classWithMethods("lib/json/OnlyOld", "x"));
+        a.put("moda/ModA.class", caller("moda/ModA", "lib/json/Json.read", "lib/json/Json.old", "lib/json/Json.toString"));
+        a.put("lib/json/Json.class", classWithMethods("lib/json/Json", "read", "old", "unused"));
         java.util.Map<String, byte[]> b = new java.util.TreeMap<>();
-        b.put("modb/ModB.class", classWithMethods("modb/ModB", "init"));
-        b.put("lib/json/Json.class", newJson);
-        b.put("lib/json/Parser.class", classWithMethods("lib/json/Parser", "parse"));
+        b.put("modb/ModB.class", caller("modb/ModB", "lib/json/Json.write"));
+        b.put("lib/json/Json.class", classWithMethods("lib/json/Json", "read", "write", "flush", "close"));
         Path ja = jarWith(dir, "a.jar", a);
         Path jb = jarWith(dir, "b.jar", b);
-
-        java.util.Map<Path, Path> view = SplitPackageResolver.checkView(List.of(ja, jb), dir.resolve("view"));
-        // b's copy is the richer one: a links against b's Json; both see the classes only one copy had, as in the shared library
-        assertEquals(Set.of(ja, jb), view.keySet());
-        try (ZipFile z = new ZipFile(view.get(jb).toFile())) {
-            assertTrue(java.util.Arrays.equals(newJson, z.getInputStream(z.getEntry("lib/json/Json.class")).readAllBytes()), "b keeps its own copy");
-            assertNotNull(z.getEntry("lib/json/OnlyOld.class"));
-        }
-        Path copy = view.get(ja);
-        assertEquals("a.jar", copy.getFileName().toString(), "reports name the jar by its file name");
-        try (ZipFile z = new ZipFile(copy.toFile())) {
-            assertTrue(java.util.Arrays.equals(newJson, z.getInputStream(z.getEntry("lib/json/Json.class")).readAllBytes()));
-            assertNotNull(z.getEntry("lib/json/Parser.class"));
-            assertNotNull(z.getEntry("lib/json/OnlyOld.class"));
-            assertNotNull(z.getEntry("moda/ModA.class"), "the mod's own classes stay");
-            assertNull(z.getEntry("modb/ModB.class"));
-        }
-
-        // the same decision as a launch: the shared library holds exactly the classes the view gives a
+        assertEquals(List.of(new SplitPackageResolver.Conflict(ja, jb, List.of("lib.json.Json.old()V"))),
+                SplitPackageResolver.conflicts(List.of(ja, jb), java.util.Map.of(ja, Set.of("moda"), jb, Set.of("modb"))));
+        // the same decision as a launch: the shared library holds b's copy
         SplitPackageResolver.Outcome launch = SplitPackageResolver.resolve(List.of(ja, jb), Files.createDirectories(dir.resolve("cache")));
-        try (ZipFile shared = new ZipFile(launch.sharedLibrary().toFile()); ZipFile z = new ZipFile(copy.toFile())) {
-            for (String n : List.of("lib/json/Json.class", "lib/json/Parser.class", "lib/json/OnlyOld.class")) {
-                assertTrue(java.util.Arrays.equals(shared.getInputStream(shared.getEntry(n)).readAllBytes(), z.getInputStream(z.getEntry(n)).readAllBytes()), n);
-            }
+        try (ZipFile shared = new ZipFile(launch.sharedLibrary().toFile())) {
+            assertTrue(java.util.Arrays.equals(b.get("lib/json/Json.class"), shared.getInputStream(shared.getEntry("lib/json/Json.class")).readAllBytes()));
         }
+    }
+
+    /** A mod and its fork (one mod id, one package, different code) are never installed together: neither is judged by the other's classes. */
+    @Test
+    void alternativesOfOneModAreNoConflict(@TempDir Path dir) throws IOException {
+        java.util.Map<String, byte[]> mod = new java.util.TreeMap<>();
+        mod.put("com/ntm/Main.class", caller("com/ntm/Main", "com/ntm/dim/Body.level"));
+        mod.put("com/ntm/dim/Body.class", classWithMethods("com/ntm/dim/Body", "level"));
+        java.util.Map<String, byte[]> fork = new java.util.TreeMap<>();
+        fork.put("com/ntm/Main.class", caller("com/ntm/Main", "com/ntm/dim/Body.space"));
+        fork.put("com/ntm/dim/Body.class", classWithMethods("com/ntm/dim/Body", "space", "orbit"));
+        Path jm = jarWith(dir, "mod.jar", mod);
+        Path jf = jarWith(dir, "fork.jar", fork);
+        java.util.Map<Path, Set<String>> ids = java.util.Map.of(jm, Set.of("ntm"), jf, Set.of("NTM", "ntmspace"));
+        assertEquals(List.of(jm), SplitPackageResolver.withoutAlternatives(List.of(jm, jf), ids));
+        assertEquals(List.of(), SplitPackageResolver.conflicts(List.of(jm, jf), ids));
+    }
+
+    /** A member the served copy inherits, or may inherit from a class outside the set, is no conflict; a constructor is never inherited. */
+    @Test
+    void inheritedMembersAreNoConflict(@TempDir Path dir) throws IOException {
+        java.util.Map<String, byte[]> a = new java.util.TreeMap<>();
+        a.put("moda/ModA.class", caller("moda/ModA", "lib/x/Child.go", "lib/x/Block.tick"));
+        a.put("lib/x/Child.class", classWithMethods("lib/x/Child", "go"));
+        a.put("lib/x/Block.class", classWithMethods("lib/x/Block", "tick"));
+        java.util.Map<String, byte[]> b = new java.util.TreeMap<>();
+        b.put("lib/x/Child.class", subclass("lib/x/Child", "lib/x/Base", "a", "b"));
+        b.put("lib/x/Base.class", classWithMethods("lib/x/Base", "go"));
+        b.put("lib/x/Block.class", subclass("lib/x/Block", "net/minecraft/Block", "c", "d"));
+        Path ja = jarWith(dir, "a.jar", a);
+        Path jb = jarWith(dir, "b.jar", b);
+        assertEquals(List.of(), SplitPackageResolver.conflicts(List.of(ja, jb), java.util.Map.of()));
+    }
+
+    private static byte[] subclass(String name, String superName, String... methods) {
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(0);
+        new org.objectweb.asm.ClassReader(classWithMethods(name, methods)).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9, w) {
+            @Override
+            public void visit(int version, int access, String n, String signature, String s, String[] interfaces) {
+                super.visit(version, access, n, signature, superName, interfaces);
+            }
+        }, 0);
+        return w.toByteArray();
     }
 
     /** A library two jars ship in two versions: core richer in a, type richer in b. Picked per package the game served a mix of both versions. */
@@ -293,11 +334,6 @@ class SplitPackageResolverTest {
         assertTrue(line.endsWith("[1 member(s) the winner lacks: lib.json.type.Type.t3()V]"), line);
         // a warm launch reads the decision back (the log names it every launch)
         assertEquals(out.libraries(), SplitPackageResolver.resolve(List.of(ja, jb), dir.resolve("cache")).libraries());
-        // the offline view makes the same decision
-        java.util.Map<Path, Path> view = SplitPackageResolver.checkView(List.of(ja, jb), dir.resolve("view"));
-        try (ZipFile z = new ZipFile(view.get(jb).toFile())) {
-            assertTrue(java.util.Arrays.equals(a.get("lib/json/type/Type.class"), z.getInputStream(z.getEntry("lib/json/type/Type.class")).readAllBytes()));
-        }
     }
 
     @Test
@@ -399,10 +435,10 @@ class SplitPackageResolverTest {
     }
 
     @Test
-    void checkViewLeavesJarsWithoutSharedPackagesAlone(@TempDir Path dir) throws IOException {
+    void jarsWithoutSharedPackagesHaveNoConflict(@TempDir Path dir) throws IOException {
         Path ja = jarWith(dir, "a.jar", java.util.Map.of("moda/ModA.class", classWithMethods("moda/ModA", "init")));
         Path jb = jarWith(dir, "b.jar", java.util.Map.of("modb/ModB.class", classWithMethods("modb/ModB", "init")));
-        assertTrue(SplitPackageResolver.checkView(List.of(ja, jb), dir.resolve("view")).isEmpty());
+        assertTrue(SplitPackageResolver.conflicts(List.of(ja, jb), java.util.Map.of()).isEmpty());
     }
 
     /** A minimal generated mod entry: its own class literal in the constructor (as ModConstructors1201 writes for injectSubscribers). */

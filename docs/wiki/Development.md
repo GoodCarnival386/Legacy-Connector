@@ -166,7 +166,8 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     name stays hidden.
   - Kept whole: a jar whose code asks for its own file (`ModContainer.getSource`, `FMLPreInitializationEvent.getSourceFile`,
     `ModCandidate.getModContainer`, `ProtectionDomain.getCodeSource`, `IModFile`/`ModFile.getFilePath`, `SecureJar.getPrimaryPath`, Guava
-    `ClassPath.from`): it may open the file as a zip and list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
+    `ClassPath.from`) or opens a resource's URL with `FileSystems` by URI: it may open the file as a zip and
+    list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
     folder mods, nested jars), and a jar that would save under 64 KiB. A file stays in the translated jar when it sits in a folder with
     classes (data files move with their package), the original holds its name twice, or the zip filesystem would spell the name differently.
   - Validity: the cache key already holds the jar's content digest. On top of that, each launch checks every listed file's CRC and size in
@@ -186,6 +187,9 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     translation it answers the same union the game reads (`OverlayJars.fileSystem`, listing absolute folders as absolute paths like the
     JDK's zip filesystem), `TranslatedJars.open`/`openJar`; any other file opens as before. Not covered: a raw byte stream of the jar
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
+  - Resource URLs: `compat/jdk/ResourceCompat` turns the `union:` URL of a resource into a `jar:file:` URL into the file that holds it, the
+    translated jar or, for an unchanged file, the user's jar (under its name there). Mods branch on the scheme and refuse `union`. Only a
+    resource neither file holds keeps its `union:` URL. `JarURLConnection.getJarFile()` on a class-only jar answers the joined jar. Tests: `ResourceCompatClassOnlyTest`, `ResourceCompatUnionEntryTest`, `OverlayJarsListsByUrlTest`.
   - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
     (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
     `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused
@@ -483,7 +487,7 @@ checkout; without them the pre-flight lists them as MISSING-JARS. Two metrics ma
 
 On Windows (Git Bash) nothing else is needed: `JAR_ROOT` defaults to the main checkout (the parent of the shared `.git`, also from a worktree), the picker searches
 `test-mods*`, `test-mods-audit/<version>`, `test-mods-1201-corpus`, `run-servertest/mods`, ...; `ATM9_MODS` falls back to the 1.20.1 corpus folder. Each server start takes one of
-the three shared slots `/tmp/legacyconnector-server.lock[.2|.3]` (`VERIFY_SLOTS` overrides, `VERIFY_NOLOCK=1` skips it) and releases it when the suite ends; the server is stopped by
+the three shared slots `/tmp/legacyconnector-server.lock[.2|.3]` (`VERIFY_SLOTS` overrides, `VERIFY_NOLOCK=1` skips it) and releases it when the suite ends; the slot's `owner` file names the run, so a slot left by a killed run is taken over (a slot without that file is not: remove it by hand once its owner is known to be gone); the server is stopped by
 `kill-server.ps1` (only the java of this checkout). Set `VERIFY_PORT_BASE` per worker. Baseline numbers depend on which jar versions the picker takes: when a jar name matches several files,
 the first in folder order is used (the NOTE column of `--list`); differences of a few percent in one suite can be a different jar, so compare against a run of the previous release (`git worktree add ../x v0.5.6`) with the same jars.
 
@@ -875,6 +879,11 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
     other mod (the maintainer wants the 1.16.5-1.20.1 numbers to cover every jar) and only carries the `nativeUrl` hint; only the libraries the layer itself skips for
     their native build are still counted as `native`. Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
     describes the lookup, which is unchanged, and the old status.
+  - Packages several jars of the set ship (a fork beside the original mod, two mods shading two versions of a library): every jar is linked against its
+    OWN copy, because the set is a download and no pack. What a game with both jars would break is listed beside the rating, never in it
+    (`SplitPackageResolver.conflicts`: the launch's own choice of the copy, only members the jar really uses): `sharedConflicts` in the records, a
+    "Conflict:" sentence in the mod's note, and a list in the probe's output. Jars with a common mod id are alternatives; only the first takes part.
+    `checkLegacyMod` prints the same lines (`shared packages: A together with B: ...`) for a pack.
   - `native` ("Use the native 1.21.1 version", 1.20.1 only for now: `native_lookup.NATIVE_MC`): a NeoForge 1.21.1 build exists on Modrinth (lookup by file hash, then by project slug = mod
     id; `loaders=neoforge`, `game_versions=1.21.1`). Answers are cached in `tools/compat/native-modrinth.tsv` (sha1 or `id:<modid>` to project, slug, yes/no), so a probe
     runs offline with `--no-native` and does not hammer the API (one request at a time, own User-Agent); `--refresh-native` asks again. A mod that has a better-sourced rating keeps
@@ -917,6 +926,18 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
 - **CI.** `.github/workflows/probe.yml` runs fetch + probe for every supported version (1.2.5 in a separate, non-failing step: MCArchive jars, mapping download at build time; 1.15.2, 1.14.4, 1.3.2, 1.1 and 1.0 in the second job `probe-new`, which starts after the first because both write the same data files) on every published release, weekly and on demand
   (`workflow_dispatch`, input `limit`), then commits `docs/data/mods.json` and `docs/data/probe.json`. The jars exist only on the runner.
   Local runs against your own corpus (`test-mods2`) work the same way, only the committed results matter.
+
+## Copy survey (could the old game's own code fill the stubs?)
+
+`tools/compat/copy_survey.py --mc 1.12.2 <probe records>... --client <old client jar> --forge <Forge universal jar> [--limit 40] [--tsv verdicts.tsv] [--out report.md]`
+takes the `stubbed` lists of `checkLegacyMod -PcheckJson` and asks of every stubbed Minecraft member whether its original code could be copied from the player's own old
+jar at translation time instead. It only measures: nothing is copied and the loader does not use it. The judge is `CopyRules` (Gradle task `copySurvey`, loader tools,
+package `copysurvey`); it follows everything the old method uses and checks each reference with the real `ShimLinker`. A wrong copy is worse than a stub, so it refuses with
+one reason: `STUB` (reaches something the layer lacks or only has empty), `STATIC_STATE` (a copy would have its own disconnected state), `INSTANCE_STATE` (a field the shim
+object lacks or never fills), `CLIENT`, `REGISTERS`, `CALLBACK` (only called as `super.x()`: the game has to call it), `OVERRIDDEN` (an old subclass had its own version),
+`GAME_OBJECT` (blocks, items, entities, packets ... need a bridge), `CONSTRUCTOR`, `NO_INSTANCE`, `LOCKS`, `TOO_LARGE` (`--limit`, in methods). `STUB_RIGHT` means the
+old code does what the stub does, `ANSWERED` that a runtime resolver already answers, `FORGE` that the member is Forge's own. The records and the report hold names
+and counts only; never commit a Minecraft, Forge or mod jar, or code taken from one.
 
 ## Translated gap surveys (1.16.5 to 1.20.1 jars)
 
@@ -1085,6 +1106,9 @@ Problems that existed when the check was added are frozen in `tools/dev/forward-
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
 chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
 (`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them). A row in a too old stage is a gap for the newer sources:
+`python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
+never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
+
 `python3 tools/dev/audit_stage_rows.py` compares the call, field and bridge rows with the member lists of every source version and lists those whose member a later
 version still had (`--apply` moves them up; then run the dedup tool). Run it after adding rows to a stage older than 1.20.1.
 

@@ -67,6 +67,8 @@ public final class Early1201 {
     /** {@code Item.maxDamage}/{@code maxStackSize} looked up by reflection (names only: this class runs in mixin config plugins). */
     private static final String REFLECTED_FIELDS_1165 = "org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165";
 
+    private static final String ADVANCEMENTS = "net.minecraft.advancements.";
+
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.get(field, target);
         if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
@@ -85,25 +87,28 @@ public final class Early1201 {
             value = field.get(target);
         }
         if (value instanceof java.util.List<?> list && field.getDeclaringClass().getName().equals(LOOT_POOL)) {
-            return !"functions".equals(field.getName()) && forgeLootListsCaller() ? value : LootPoolArrays1201.toArray(field.getName(), list, value);
+            return !"functions".equals(field.getName()) && forgeLootListsCaller() ? LootPoolArrays1201.changeable(field, target, list) : LootPoolArrays1201.toArray(field.getName(), list, value);
         }
         if (value instanceof java.util.List<?> list && LOOT_NESTED.contains(field.getDeclaringClass().getName())) return LootPoolArrays1201.toArray(field.getName(), list, value);
         if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
         if (value != null && FLUID_DELEGATES.contains(field)) return fluidHolder(value);
+        if (value != null && field.getDeclaringClass().getName().startsWith(ADVANCEMENTS)) {
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.AdvancementFields1201.old(field, target, value);
+        }
         return value;
     }
 
     /**
-     * Whether the mod code that read a {@code LootPool} list was written for 1.16.5 or 1.17.1: Forge 36 had patched the pool's entries and
-     * conditions into lists, which its mods cast to (functions stayed an array). Forge 40 (1.18.2) kept vanilla's arrays (its patched
+     * Whether the mod code that read a {@code LootPool} list was written for 1.17.1 or older: Forge 28 to 36 had patched the pool's entries and
+     * conditions into lists, which their mods cast to and add to (functions stayed an array). Forge 40 (1.18.2) kept vanilla's arrays (its patched
      * {@code LootPool} only adds a name and a frozen flag; Aquaculture casts the entries to an array), as 1.19 and 1.20.1 did, so that code gets
-     * arrays. 1.17.1 is kept with 1.16.5 (not checked against Forge 37).
+     * arrays. 1.17.1 is kept with 1.16.5 (not checked against Forge 37), 1.13.2 with 1.14.4 (not checked against Forge 25).
      */
     private static boolean forgeLootListsCaller() {
         Class<?> caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
                 .walk(frames -> frames.map(StackWalker.StackFrame::getDeclaringClass).filter(c -> c != Early1201.class).findFirst().orElse(null));
         String v = org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(caller);
-        return v.startsWith("1.16") || v.startsWith("1.17");
+        return v.startsWith("1.13") || v.startsWith("1.14") || v.startsWith("1.15") || v.startsWith("1.16") || v.startsWith("1.17");
     }
 
     private static final String GUAVA_MEMOIZER = "com.google.common.base.Suppliers$";
@@ -140,6 +145,9 @@ public final class Early1201 {
         if (value instanceof Object[] array && field.getType() == java.util.List.class
                 && (field.getDeclaringClass().getName().equals(LOOT_POOL) || LOOT_NESTED.contains(field.getDeclaringClass().getName()))) {
             value = java.util.List.of(array);
+        }
+        if (field.getDeclaringClass().getName().startsWith(ADVANCEMENTS)) {
+            value = org.kylepitcock.legacyconnector.v1_20_1.migrate.AdvancementFields1201.current(field, value);
         }
         // Forge's FluidStack.fluidDelegate (a Holder.Reference) is NeoForge's FluidStack.fluid (the fluid itself): see classGetDeclaredField. Names only:
         // this runs in mixin config plugins, and resolving Holder here (an instanceof) loaded it before KubeJS's Holder mixin was prepared
@@ -301,7 +309,10 @@ public final class Early1201 {
             if (forgeFirst != null) return forgeFirst;
         }
         try {
-            return owner.getDeclaredField(name);
+            java.lang.reflect.Field found = owner.getDeclaredField(name);
+            // a game field 1.21.1 kept by name but not by type: the access row's stand-in, in the type the mod was written for
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.gameField(found)
+                    ? org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.retyped(found) : found;
         } catch (NoSuchFieldException e) {
             if ("capNBT".equals(name) && owner.getName().equals("net.minecraft.world.item.ItemStack")) {
                 java.lang.reflect.Field f = Early1201.class.getDeclaredField("forgeItemStackCapNBT");

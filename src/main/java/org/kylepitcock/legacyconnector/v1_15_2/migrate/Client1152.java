@@ -25,6 +25,13 @@ public final class Client1152 {
                 (net.minecraft.client.renderer.item.ItemPropertyFunction) (stack, level, holder, seed) -> getter.call(stack, level, holder));
     }
 
+    /** The game's model property of an item, as a 1.15 getter ({@link Items1152#getProperty}). */
+    static LegacyItemProperty1152 getProperty(net.minecraft.world.item.Item item, net.minecraft.resources.ResourceLocation id) {
+        var property = net.minecraft.client.renderer.item.ItemProperties.getProperty(new net.minecraft.world.item.ItemStack(item), id);
+        if (property == null) return null;
+        return (stack, level, holder) -> property.call(stack, level instanceof net.minecraft.client.multiplayer.ClientLevel client ? client : null, holder, 0);
+    }
+
     /** 1.15's {@code widget.getNarrationMessage()}: its message as text. */
     public static String widgetNarration(net.minecraft.client.gui.components.AbstractWidget widget) {
         return widget.getMessage().getString();

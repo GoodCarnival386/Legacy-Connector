@@ -100,4 +100,40 @@ public class EntityPotion extends EntityThrowable {
         level.levelEvent(lingering ? 2007 : 2002, mcc$entity.blockPosition(), legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getColor(stack));
         setDead();
     }
+
+    /** 1.8: made and thrown at once. */
+    public EntityPotion(World world, EntityLivingBase thrower, Void thrown) {
+        super(world, thrower, thrown);
+    }
+
+    /** 1.8: made and thrown at once. */
+    public EntityPotion(World world, EntityLivingBase thrower, legacyconnector.v1_12_2.net.minecraft.item.ItemStack potion, Void thrown) {
+        super(world, thrower, thrown);
+        setItem(potion);
+    }
+
+    @Override
+    protected float getVelocity() {
+        return 0.5F;
+    }
+
+    @Override
+    protected float getInaccuracy() {
+        return -20.0F;
+    }
+
+    /** 1.8: the potion by its damage value, made and thrown at once. */
+    public EntityPotion(World world, EntityLivingBase thrower, int damage) {
+        this(world, thrower, org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage), null);
+    }
+
+    /** 1.8: the potion by its damage value. */
+    public EntityPotion(World world, double x, double y, double z, int damage) {
+        this(world, x, y, z, org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage));
+    }
+
+    /** 1.8: the potion by its damage value. */
+    public void setPotionDamage(int damage) {
+        setItem(org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage));
+    }
 }

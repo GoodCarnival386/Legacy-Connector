@@ -77,7 +77,8 @@ public final class Trees1165 {
      * did, the configuration's decorators, the leaves' distances and the shape update at the tree's edges. A throwing tree is logged once per class
      * and places nothing more (world generation never throws).
      */
-    public static boolean placeLegacy(TreeFeature feature, Method doPlace, net.minecraft.world.level.levelgen.feature.FeaturePlaceContext<TreeConfiguration> context) {
+    public static boolean placeLegacy(net.minecraft.world.level.levelgen.feature.Feature<?> feature, Method doPlace,
+            net.minecraft.world.level.levelgen.feature.FeaturePlaceContext<? extends TreeConfiguration> context) {
         WorldGenLevel level = context.level();
         net.minecraft.util.RandomSource random = context.random();
         TreeConfiguration config = context.config();

@@ -1033,7 +1033,7 @@ public final class ForgeApi1201 {
     /** The value a deferred register's entry supplied, as the 1.21.1 registry holds it (see {@link #drRegister}). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static Object deferredValue(net.minecraft.resources.ResourceKey registryKey, Object value) {
-        value = org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructureEntry1152.entry(registryKey, value);
+        value = org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructures1152.entry(registryKey, value);
         if (value instanceof String texture && registryKey.equals(net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN)) return legacyCodecValue(registryKey, texture);
         // a Forge 1.18.2 loot modifier serializer (JSON read/write) is registered as its map codec, as on the registry's own register path
         if (net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS.equals(registryKey)) {
@@ -1139,7 +1139,7 @@ public final class ForgeApi1201 {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object legacyCodecValue(net.minecraft.resources.ResourceKey key, Object value) {
-        value = org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructureEntry1152.entry(key, value);
+        value = org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructures1152.entry(key, value);
         // 1.20.1's decorated pot pattern registry held the texture name (a String); 1.21.1 holds DecoratedPotPattern(assetId)
         if (value instanceof String texture && net.minecraft.core.registries.Registries.DECORATED_POT_PATTERN.equals(key)) {
             return new net.minecraft.world.level.block.entity.DecoratedPotPattern(ResourceLocation.parse(texture));
@@ -2039,10 +2039,9 @@ public final class ForgeApi1201 {
         return net.neoforged.neoforge.fluids.FluidStack.OPTIONAL_STREAM_CODEC.decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
     }
 
-    /** A fluid stack's NBT is its {@code CUSTOM_DATA} component; the compound handed out is a copy (changes need {@code setTag}). */
+    /** A fluid stack's NBT is its {@code CUSTOM_DATA} component; the compound handed out writes through to it ({@code LiveFluidTag}). */
     public static net.minecraft.nbt.CompoundTag fluidGetTag(net.neoforged.neoforge.fluids.FluidStack stack) {
-        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        return data == null ? null : data.copyTag();
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.LiveFluidTag.getTag(stack);
     }
 
     public static boolean fluidHasTag(net.neoforged.neoforge.fluids.FluidStack stack) {
@@ -2050,8 +2049,7 @@ public final class ForgeApi1201 {
     }
 
     public static net.minecraft.nbt.CompoundTag fluidGetOrCreateTag(net.neoforged.neoforge.fluids.FluidStack stack) {
-        net.minecraft.nbt.CompoundTag tag = fluidGetTag(stack);
-        return tag != null ? tag : new net.minecraft.nbt.CompoundTag();
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.LiveFluidTag.getOrCreateTag(stack);
     }
 
     public static void fluidSetTag(net.neoforged.neoforge.fluids.FluidStack stack, net.minecraft.nbt.CompoundTag tag) {

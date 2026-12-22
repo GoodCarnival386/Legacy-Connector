@@ -2,6 +2,10 @@
 static	net/minecraft/item/ItemStack	loadItemStackFromNBT	(L{S}net/minecraft/nbt/NBTTagCompound;)L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	loadItemStackFromNBT
 static	net/minecraft/util/math/AxisAlignedBB	fromBounds	(DDDDDD)L{S}net/minecraft/util/math/AxisAlignedBB;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	fromBounds
 virtual	*	playSoundAtEntity	(L{S}net/minecraft/entity/Entity;Ljava/lang/String;FF)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	playSoundAtEntity
+# 1.9 renumbered the level events (playAuxSFX is playEvent under the 1.12.2 names)
+virtual	*	playEvent	(IL{S}net/minecraft/util/math/BlockPos;I)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	playAuxSFX
+virtual	*	playEvent	(L{S}net/minecraft/entity/player/EntityPlayer;IL{S}net/minecraft/util/math/BlockPos;I)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	playAuxSFXAtEntity
+virtual	*	playBroadcastSound	(IL{S}net/minecraft/util/math/BlockPos;I)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	playBroadcastSound
 virtual	*	playSoundEffect	(DDDLjava/lang/String;FF)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	playSoundEffect
 virtual	*	playSound	(Ljava/lang/String;FF)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	playSound
 virtual	*	markBlockForUpdate	(L{S}net/minecraft/util/math/BlockPos;)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	markBlockForUpdate
@@ -24,3 +28,5 @@ static	net/minecraftforge/common/DimensionManager	getProviderType	(I)I	org/kylep
 static	net/minecraftforge/event/terraingen/TerrainGen	getModdedNoiseGenerators	(L{S}net/minecraft/world/World;Ljava/util/Random;[L{S}net/minecraft/world/gen/NoiseGenerator;)[L{S}net/minecraft/world/gen/NoiseGenerator;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	moddedNoiseGenerators
 static	net/minecraftforge/event/terraingen/TerrainGen	populate	(L{S}net/minecraft/world/chunk/IChunkProvider;L{S}net/minecraft/world/World;Ljava/util/Random;IIZL{S}net/minecraftforge/event/terraingen/PopulateChunkEvent$Populate$EventType;)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	terrainPopulate
 static	net/minecraft/world/gen/layer/GenLayer	initializeAllBiomeGenerators	(JL{S}net/minecraft/world/WorldType;Ljava/lang/String;)[L{S}net/minecraft/world/gen/layer/GenLayer;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	biomeLayers
+static	net/minecraftforge/event/ForgeEventFactory	onBucketUse	(L{S}net/minecraft/entity/player/EntityPlayer;L{S}net/minecraft/world/World;L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/util/math/RayTraceResult;)L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	onBucketUse
+static	net/minecraftforge/fml/common/registry/GameRegistry	registerItem	(L{S}net/minecraft/item/Item;Ljava/lang/String;Ljava/lang/String;)L{S}net/minecraft/item/Item;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	registerItem

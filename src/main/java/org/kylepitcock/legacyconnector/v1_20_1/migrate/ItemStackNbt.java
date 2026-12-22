@@ -61,7 +61,7 @@ public final class ItemStackNbt {
     }
 
     private static net.minecraft.nbt.Tag plain(net.minecraft.nbt.Tag t) {
-        return LiveItemTag.isView(t) ? t.copy() : t;
+        return LiveItemTag.isView(t) || t instanceof LiveFluidTag ? t.copy() : t;
     }
 
     public static CompoundTag getTag(ItemStack stack) {
@@ -246,7 +246,9 @@ public final class ItemStackNbt {
     /** The 1.20.1 {@code setTag}: null clears; converted keys go to their components, the rest to custom data. */
     public static void setTag(ItemStack stack, CompoundTag tag) {
         if (stack.isEmpty()) return;
-        LiveItemTag.replace(stack, tag);
+        // through the put-back method, where mods inject into setTag
+        if ((Object) stack instanceof LegacyStackTag s) s.setTag(tag);
+        else LiveItemTag.replace(stack, tag);
     }
 
     public static void addTagElement(ItemStack stack, String key, Tag value) {

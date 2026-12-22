@@ -112,6 +112,7 @@ net/minecraft/world/item/ArmorItem	getSlot	()Lnet/minecraft/world/entity/Equipme
 net/minecraft/world/level/Explosion	getSourceMob	()Lnet/minecraft/world/entity/LivingEntity;	getIndirectSourceEntity	gen
 net/minecraft/world/level/block/FlowerBlock	getSuspiciousStewEffect	()Lnet/minecraft/world/effect/MobEffect;	getSuspiciousEffect	gen
 net/minecraft/world/level/block/entity/JukeboxBlockEntity	setRecord	(Lnet/minecraft/world/item/ItemStack;)V	setRecordWithoutPlaying	gen
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	record	:Lnet/minecraft/world/item/ItemStack;	item	hand
 net/minecraft/world/level/block/entity/SkullBlockEntity	dragonHeadAnimation	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/SkullBlockEntity;)V	animation	gen
 net/minecraft/world/level/block/entity/SkullBlockEntity	getMouthAnimation	(F)F	getAnimation	gen
 net/minecraft/world/level/block/entity/SkullBlockEntity	mouthTickCount	:I	animationTickCount	gen

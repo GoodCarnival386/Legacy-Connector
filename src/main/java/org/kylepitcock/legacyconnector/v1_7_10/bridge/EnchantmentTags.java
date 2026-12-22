@@ -62,6 +62,10 @@ public final class EnchantmentTags {
         }
     };
 
+    static {
+        EnchantmentLists.host(NAMES, Map.of("ench", DataComponents.ENCHANTMENTS, "StoredEnchantments", DataComponents.STORED_ENCHANTMENTS));
+    }
+
     private EnchantmentTags() {}
 
     static DataComponentType<ItemEnchantments> type(String key) {
@@ -85,6 +89,14 @@ public final class EnchantmentTags {
     /** Whether lists written before a world existed can become components now. */
     public static boolean ready() {
         return EnchantmentLists.registry() != null;
+    }
+
+    /** Whether the stack's custom data has a list, which becomes a component once there is a world. */
+    public static boolean waiting(ItemStack stack) {
+        var data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) return false;
+        for (String key : KEYS) if (data.getUnsafe().get(key) instanceof ListTag list && !list.isEmpty()) return true;
+        return false;
     }
 
     /** Lists waiting in the custom data become components, if there is a world. */

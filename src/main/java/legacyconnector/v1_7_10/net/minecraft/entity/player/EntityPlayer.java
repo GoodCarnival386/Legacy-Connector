@@ -241,6 +241,10 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             org.kylepitcock.legacyconnector.v1_7_10.bridge.GuiBridge.openManual(sp, mp.currentWindowId, c);
             mp.mcc$unhostedContainer = sp instanceof net.neoforged.neoforge.common.util.FakePlayer
                     && c != null && !(c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerPlayer) ? c : null;
+        } else if (p.mcc$entity instanceof Player m && m.level() != null && m.level().isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            // the client half of a container opened by hand: the mod's messages name the window id of the open container
+            org.kylepitcock.legacyconnector.v1_7_10.client.ClientGui.assignContainer(m, c == p.mcc$inventoryContainer
+                    || c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerPlayer ? null : c);
         }
     }
 
@@ -904,7 +908,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     @Override
     public ChunkCoordinates getPlayerCoordinates() {
         BlockPos p = mcc$player().blockPosition();
-        return new ChunkCoordinates(p.getX(), p.getY(), p.getZ());
+        // 1.7.10's server player answered half a block up (standing on a slab, it is in the block above)
+        int y = mcc$player().level().isClientSide() ? p.getY() : net.minecraft.util.Mth.floor(mcc$player().getY() + 0.5D);
+        return new ChunkCoordinates(p.getX(), y, p.getZ());
     }
 
     public void onEnchantmentCritical(legacyconnector.v1_7_10.net.minecraft.entity.Entity target) {

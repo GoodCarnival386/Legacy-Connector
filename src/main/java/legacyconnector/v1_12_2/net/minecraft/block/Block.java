@@ -790,6 +790,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return world == null || world.mcc$state(pos.mcc$modern()).canBeReplaced();
     }
 
+    /** Whether water next to this side falls faster (1.8's {@code isBlockSolid}, the same method). */
+    public boolean causesDownwardCurrent(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        return world.getBlockState(pos).getMaterial().isSolid();
+    }
+
     public boolean canPlaceBlockOnSide(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
         return canPlaceBlockAt(world, pos);
     }
@@ -2093,5 +2098,66 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             return new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(0.6F, 0.1F, 0.0F);
         }
         return originalColor;
+    }
+
+    // ------------------------------------------------------------------ 1.8 forms
+
+    /** 1.8: the tint of the block's item and of a block without a place. */
+    public int getRenderColor(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        return org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.renderColor(this, state);
+    }
+
+    /** 1.8: the damage of the item the block at the position gives. */
+    public int getDamageValue(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return damageDropped((legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState) org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.stateAt(this, world, pos));
+    }
+
+    /** 1.8's block bounds: what {@code setBlockBounds} set, else the outline of the default state. */
+    public double[] mcc$bounds18() {
+        double[] v = mcc$bounds18;
+        if (v != null) return v.clone();
+        try {
+            var b = mcc$vanilla != null ? mcc$vanillaBox(getDefaultState(), "bb") : null;
+            if (b != null && b.isPresent()) return new double[] {b.get().minX, b.get().minY, b.get().minZ, b.get().maxX, b.get().maxY, b.get().maxZ};
+        } catch (RuntimeException | LinkageError e) {
+            // a block that needs its place to answer: the full cube
+        }
+        return new double[] {0, 0, 0, 1, 1, 1};
+    }
+
+    /** 1.8: a write of one of the fields {@code minX} to {@code maxZ}. */
+    public void mcc$bound18(int index, double value) {
+        double[] v = mcc$bounds18();
+        v[index] = value;
+        mcc$bounds18 = v;
+    }
+
+    public double getBlockBoundsMinX() {
+        return mcc$bounds18()[0];
+    }
+
+    public double getBlockBoundsMinY() {
+        return mcc$bounds18()[1];
+    }
+
+    public double getBlockBoundsMinZ() {
+        return mcc$bounds18()[2];
+    }
+
+    public double getBlockBoundsMaxX() {
+        return mcc$bounds18()[3];
+    }
+
+    public double getBlockBoundsMaxY() {
+        return mcc$bounds18()[4];
+    }
+
+    public double getBlockBoundsMaxZ() {
+        return mcc$bounds18()[5];
+    }
+
+    /** 1.8: the opacity without a state. */
+    public int getLightOpacity() {
+        return getLightOpacity(getDefaultState());
     }
 }

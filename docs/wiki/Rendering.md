@@ -56,6 +56,8 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
 - **Render types with no shape.** 1.7.10's dispatcher drew 0 to 41 itself and sent every other id to FML's handlers, which drew nothing without one:
   so a negative type other than -1 (Wintercraft's snow globe uses -2) is a block only its tile entity renderer draws, like -1, not a cube.
 - Handler quads of one colour get modern face shading and ambient occlusion (1.7.10's baked-in face shade is divided out).
+- **Models larger than their block** (a two block high machine) are smooth-lit from the nearest corner of their own cell (`CellLight`, legacy blocks only). The
+  game extrapolates past the cell, which overflowed the brightness and drew the top black; Forge's own light pipeline of 1.12.2 kept it in range.
 - The Tessellator keeps 1.7.10's `color` (ABGR) and `brightness` fields current, and `RenderBlocks` records each untinted face's shade in `color`: mods read
   them by reflection to cache lighting (AE2's cable bus parts restore the cached colour per face; an unreadable field drew them black).
 - **Threads:** the emulated GL state (`RenderContext.State`: frames, colour, bound texture, enables, blend and depth state, matrix modes, glBegin vertices,
@@ -468,6 +470,21 @@ on the client. `playRecord` always plays, because no world plays records itself.
 open screen as their parent (`ClientGui1122`): options, language, sounds, video, controls, and since 2026-12-21 skin customization
 (`GuiCustomizeSkin`), chat settings (`ScreenChatOptions`) and the snooper settings (`GuiSnooper`, shown as the modern telemetry screen, its
 successor). Not tested in a game client.
+
+## 1.8 to 1.12.2 item and block models (client)
+
+- **Blended block items.** 1.12's item renderer blended every item; the game cuts out a block item unless its block is on the translucent layer.
+  A block item drawn with the cutout sheet only, whose own textures have half-transparent texels (a stained pane), gets the translucent
+  item sheet (`BlendedBlockItems1122`). 1.13.2 and 1.14.4 mods too: the game went over to the block's layer in 1.15.
+- **Metadata an item never lists.** A model registered for a damage value outside the item's `getSubItems` (the paint on a brush) has no
+  modern item of its own; the listed item carries all of them and picks one by the stack's metadata (`ModelLoader.mcc$unlistedModels`).
+- **UVs past the texture.** `ModelUv1122` ends a face's uv at the edge of its texture. Past it lies whatever the atlas put there.
+- **Paintings.** `RenderPainting` draws an `EntityPainting` a mod made only to draw it (no modern entity behind it) with the art set on it.
+
+## Selection boxes larger than their block (1.7.10)
+
+A block with its own `collisionRayTrace` and a `getSelectedBoundingBoxFromPool` that leaves its cell (a hatch of 2x3x2 cells answers one 2x2
+lid from each) is hit and outlined by that whole box where the look meets it, as in 1.7.10 (`LegacyBlockCore.wholeSelection`).
 
 ## 1.12.2 chat screens, toast stacks and the server ping (client)
 

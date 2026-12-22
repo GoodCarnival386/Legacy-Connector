@@ -285,6 +285,17 @@ public final class ForwardCalls {
 
     private static String[] findCall(MethodInsnNode m, ForwardMembers table, Normalizer norm) {
         String desc = norm.strip(m.desc);
+        // a mod class on the way that declares the method itself (an override of the old one) answers the call; a static helper would pass it by
+        String c0 = m.getOpcode() == Opcodes.INVOKEVIRTUAL ? m.owner : null;
+        for (int i = 0; c0 != null && i < 48 && !norm.hierarchy.isShim(c0) && !c0.startsWith(norm.synth); i++) {
+            ClassInfo info = norm.hierarchy.find(c0);
+            if (info == null) break;
+            if (info.hasMethod(m.name, m.desc)) {
+                String[] own = walk(m.owner, c -> table.callRules().get(norm.strip(c) + "." + m.name + desc), norm);
+                return own != null && own[4].equals("static") ? null : own;
+            }
+            c0 = info.superName;
+        }
         return walk(m.owner, c -> table.callRules().get(norm.strip(c) + "." + m.name + desc), norm);
     }
 

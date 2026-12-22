@@ -48,7 +48,9 @@ public final class CreativeTabBridge1122 {
                     .title(title(tab, label))
                     .icon(() -> icon(tab))
                     .displayItems((params, output) -> {
-                        for (var s : contents(tab)) output.accept(s);
+                        var listing = new ArrayList<net.minecraft.world.item.ItemStack>();
+                        for (var s : contents(tab, listing)) output.accept(s);
+                        org.kylepitcock.legacyconnector.core.CreativeGaps.listed(id, listing);
                     })
                     .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
             try {
@@ -56,6 +58,28 @@ public final class CreativeTabBridge1122 {
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label, e);
             }
+            org.kylepitcock.legacyconnector.core.CreativeTabLook.apply(builder, label, new org.kylepitcock.legacyconnector.core.CreativeTabLook.Look() {
+                @Override
+                public String background() {
+                    var image = tab.getBackgroundImage();
+                    return image == null ? null : image.toString();
+                }
+
+                @Override
+                public boolean title() {
+                    return tab.drawInForegroundOfTab();
+                }
+
+                @Override
+                public boolean scrollBar() {
+                    return tab.hasScrollbar();
+                }
+
+                @Override
+                public int titleColor() {
+                    return tab.getLabelColor();
+                }
+            });
             CreativeModeTab modern = builder.build();
             LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
         }
@@ -181,6 +205,11 @@ public final class CreativeTabBridge1122 {
 
     /** Each stack once: a tab rejects duplicates (several legacy stacks can become the same modern one, Charm lists its barrel twice). */
     private static List<net.minecraft.world.item.ItemStack> contents(CreativeTabs tab) {
+        return contents(tab, null);
+    }
+
+    /** {@code listing} (or null) receives the same stacks with the empty ones the mod listed (a blank slot, see CreativeGaps). */
+    private static List<net.minecraft.world.item.ItemStack> contents(CreativeTabs tab, List<net.minecraft.world.item.ItemStack> listing) {
         var out = net.minecraft.world.item.ItemStackLinkedSet.createTypeAndComponentsSet();
         NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> raw = NonNullList.create();
         try {
@@ -190,8 +219,9 @@ public final class CreativeTabBridge1122 {
         }
         for (var s : raw) {
             var modern = Stacks1122.toModern(s);
+            if (listing != null && (s == null || s.isEmpty())) listing.add(net.minecraft.world.item.ItemStack.EMPTY);
             if (!modern.isEmpty() && registered(modern)) {
-                out.add(modern);
+                if (out.add(modern) && listing != null) listing.add(modern);
                 var deep = deepslate(modern);
                 if (deep != null) out.add(deep);
             }

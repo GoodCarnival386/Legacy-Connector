@@ -208,7 +208,8 @@ public final class Client1710 {
             try {
                 boolean tintedBlock = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib && ib.mcc$block() != null
                         && org.kylepitcock.legacyconnector.v1_7_10.Assets1710.tinted(ib.mcc$block());
-                if (!tintedBlock && !org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(item, "getColorFromItemStack",
+                boolean colouredArmour = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armour && armour.mcc$coloured();
+                if (!tintedBlock && !colouredArmour && !org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(item, "getColorFromItemStack",
                         legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class)) continue;
             } catch (RuntimeException | LinkageError e) {
                 continue;

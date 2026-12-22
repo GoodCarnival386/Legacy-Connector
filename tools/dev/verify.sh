@@ -27,7 +27,7 @@ SUITES_DIR="${VERIFY_SUITES_DIR:-tools/dev/verify/suites}"  # (tools/dev/owed_ch
 BASELINE=tools/dev/verify/baseline.json
 TIMEOUT="${SUITE_TIMEOUT:-900}"
 AUTOSTOP="${AUTOSTOP:-700}"
-SEARCH="${SEARCH_EXTRA:-} test-mods-launch test-mods-172 test-mods-1102 test-mods-194 test-mods-189 test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus test-mods-1165 test-mods-1152 test-mods-1144 run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5 test-mods-mcarchive/1.3.2 test-mods-mcarchive/1.1 test-mods-mcarchive/1.0"
+SEARCH="${SEARCH_EXTRA:-} test-mods-launch test-mods-172 test-mods-1102 test-mods-194 test-mods-189 test-mods-audit/1.7.10 test-mods-audit/1.12.2 test-mods-audit/1.6.4 test-mods-audit/1.5.2 test-mods-audit/1.4.7 test-mods-audit/1.2.5 test-mods-audit/b1.7.3 test-mods-1201 test-mods-1201-corpus test-mods-1165 test-mods-1152 test-mods-1144 test-mods-1132 run-servertest/mods test-mods-issues/344 test-mods-issues/298 test-mods-issues test-mods test-mods2 test-mods3 test-mods-1122 test-mods-1112 test-mods-147 test-mods-152 test-mods-164 test-mods-1710-extra test-mods-1201-a test-mods-1201-terramity test-mods-b173 run-subtest/mods run-subtest/mods.aside-20261113 run-screenshots/mods run-screenshots/mods.aside-20261113 test-mods-mcarchive/b1.7.3 test-mods-mcarchive/1.2.5 test-mods-mcarchive/1.3.2 test-mods-mcarchive/1.1 test-mods-mcarchive/1.0"
 # read-only jar folders outside the checkout (absolute): ATM 9 holds the 1.20.1 mods, ATM 10 the native 1.21.1 libraries a 1.20.1 mod needs (suite lines `lib <fragment>`)
 # (on a machine without them the 1.20.1 corpus folder of the main checkout is used; a suite whose jars are absent reports MISSING per jar)
 ATM9_SET="${ATM9_MODS:-}"; ATM10_SET="${ATM10_MODS:-}"
@@ -94,11 +94,8 @@ kill_server() {
   powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/tools/dev/verify/kill-server.ps1")" -Root "$(cygpath -w "$ROOT")" >&2 2>/dev/null
 }
 
-# server slots shared by all workers on the machine (at most three headless servers at once): take one before a server start, always release it
-SLOTS="${VERIFY_SLOTS:-/tmp/legacyconnector-server.lock /tmp/legacyconnector-server.lock.2 /tmp/legacyconnector-server.lock.3}"
-MYSLOT=""
-take_slot() { local sl; while :; do for sl in $SLOTS; do if mkdir "$sl" 2>/dev/null; then MYSLOT="$sl"; return; fi; done; sleep 5; done; }
-drop_slot() { [ -n "$MYSLOT" ] && rmdir "$MYSLOT" 2>/dev/null; MYSLOT=""; }
+# server slots shared by all workers on the machine: take one before a server start, always release it (take_slot, drop_slot, MYSLOT)
+. "$ROOT/tools/dev/verify/slots.sh"
 trap 'drop_slot' EXIT
 
 emit() { # emit <suite> <json object>: the suite's result file is written right away (resumable runs)

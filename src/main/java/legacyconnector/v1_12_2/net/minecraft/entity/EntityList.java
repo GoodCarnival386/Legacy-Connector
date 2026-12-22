@@ -346,4 +346,32 @@ public class EntityList {
     public static boolean isMatchingName(Entity entity, ResourceLocation name) {
         return entity != null && name != null && name.equals(getKey(entity));
     }
+
+    /** 1.8: the name of a numeric entity id. */
+    public static String getStringFromID(int id) {
+        Class<? extends Entity> cls = getClassFromID(id);
+        ResourceLocation key = cls == null ? null : getKey(cls);
+        return key == null ? null : getTranslationName(key);
+    }
+
+    // ------------------------------------------------------------------ by old name (1.8 to 1.10)
+
+    /** The numeric id of an old name; an unknown one gave the pig's. */
+    public static int getIDFromString(String name) {
+        Class<?> cls = org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.NAME_TO_CLASS.get(name);
+        int id = cls == null ? -1 : getID(cls.asSubclass(Entity.class));
+        return id < 0 ? 90 : id;
+    }
+
+    public static int getEntityID(Entity entity) {
+        return entity == null ? 0 : Math.max(0, getID(entity.getClass()));
+    }
+
+    public static boolean isRegistered(String name) {
+        return "LightningBolt".equals(name) || org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.NAME_TO_CLASS.containsKey(name);
+    }
+
+    public static Entity createEntityByIDFromName(String name, legacyconnector.v1_12_2.net.minecraft.world.World world) {
+        return org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.createEntityByName(name, world);
+    }
 }

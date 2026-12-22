@@ -77,6 +77,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 return false;
             }
         }
+        if (hookMissing(simple)) return false; // no coremod hooks that place: its per-face method is not wrapped for nothing
         String[] mods = onlyWithMod(mixinClassName);
         if (mods != null && !anyModPresent(mods, System.getProperty(PRESENT_LEGACY_MODS_PROPERTY, ""), LegacyMixinPlugin::nativeModLoaded)) {
             return false; // its mod is not installed: a compat mixin on a game class must not touch the game for everyone else (#701)
@@ -99,8 +100,43 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         }).orElse(null);
     }
 
-    /** True when the mixin carries {@link OnlyWithMod} and none of its mods is installed: {@link #shouldApplyMixin} skips it on purpose. */
+    /**
+     * {mixin simple name, start of a 1.7.10 coremod hook site}: mixins of a very hot method (asked for every block face a chunk mesh looks at) apply only
+     * when a coremod hooks that site, by its key or its earlier key ({@code CoremodHookIndex}).
+     */
+    static final String[][] ONLY_WITH_HOOK = {
+        {"BlockFaceCoremodHookMixin", "net/minecraft/block/Block.func_149646_a("},
+        {"SodiumOcclusionSideMixin", "net/minecraft/block/Block.func_149646_a("},
+    };
+
+    /** The loader's hook lists ({@code Flags.COREMOD_HOOKS}; read here as a plain property, no layer class may load this early). */
+    static final String COREMOD_HOOKS_PROPERTY = "legacyconnector.coremodHooks";
+
+    /** Whether the mixin is one of {@link #ONLY_WITH_HOOK} and no coremod hooks its site. */
+    static boolean hookMissing(String simpleMixinName) {
+        for (String[] r : ONLY_WITH_HOOK) {
+            if (r[0].equals(simpleMixinName)) return !hooked(System.getProperty(COREMOD_HOOKS_PROPERTY), r[1]);
+        }
+        return false;
+    }
+
+    /** Whether one of the hook lists {@code files} names {@code site}; a list that cannot be read counts as naming it. */
+    static boolean hooked(String files, String site) {
+        if (files == null) return false;
+        for (String file : files.split(Pattern.quote(java.io.File.pathSeparator))) {
+            try {
+                java.nio.file.Path path = java.nio.file.Path.of(file);
+                if (java.nio.file.Files.isRegularFile(path) && java.nio.file.Files.readString(path, StandardCharsets.UTF_8).contains(site)) return true;
+            } catch (IOException | RuntimeException e) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** True when {@link #shouldApplyMixin} skips the mixin on purpose: none of the mods of its {@link OnlyWithMod} is installed, or {@link #hookMissing}. */
     static boolean gatedOff(org.objectweb.asm.tree.ClassNode mixin) {
+        if (hookMissing(mixin.name.substring(mixin.name.lastIndexOf('/') + 1))) return true;
         String[] mods = onlyWithMod(mixin);
         return mods != null && !anyModPresent(mods, System.getProperty(PRESENT_LEGACY_MODS_PROPERTY, ""), LegacyMixinPlugin::nativeModLoaded);
     }

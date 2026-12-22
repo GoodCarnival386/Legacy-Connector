@@ -18,6 +18,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 | Better Questing 3 quest state (1.12.2) | FTB Quests and FTB Teams on 1.21.1 | Addons can resolve migrated quest IDs, read prerequisites, and query or change their player’s team progress and reward claims. See [Migrated quest state](#migrated-quest-state). |
 | Fluidlogged API (`git.jbredwards.fluidlogged_api`, 1.12.2 only) | 1.21 waterlogging and `FluidState` (built in) | Always on: the Fluidlogged jar and its coremod are not loaded; mods' calls (`FluidloggedUtils`, `FluidState`, `IFluidloggable`, the events) read and write the block's waterlogged state, and fluids flow and render through the 1.21 path. Water sources only; a block needs a waterlogged state (legacy blocks that implement `IFluidloggable` get one); 1.21.1 doors cannot be waterlogged; legacy world generation does not waterlog. Hook replay: `tools/dev/agent-tasks/coremod-sites-1122.md`, round 7. |
 | Patchouli 1.12 (`vazkii.patchouli.api`, 1.12.2 only) | [Patchouli](https://modrinth.com/mod/patchouli) | The legacy Patchouli is skipped; legacy mods' books are shown by the modern one ([details](#patchouli-books)). |
+| Iron's Spells 'n Spellbooks 1.20.1 (`irons_spellbooks`, with Iron's Lib) | [Iron's Spells 'n Spellbooks](https://modrinth.com/mod/irons-spells-n-spellbooks) for NeoForge 1.21.1 | With the 1.21.1 build installed, 1.20.1 add-ons run on it and a 1.20.1 copy of the mod is skipped; without it the 1.20.1 mod is translated as usual ([details](#irons-spells-1201-add-ons)). |
 | CoFH RF API (`cofh.api.energy` 1.6.4/1.7.10, shaded by most tech mods; Redstone Flux `cofh.redstoneflux` 1.12.2, a separate mod) | NeoForge Energy capability (built in) | Always on: RF tiles and items expose `IEnergyStorage` (1 RF = 1 FE), so modern cables and machines connect. The API is re-implemented in the shim of each version, so the Redstone Flux library jar is not loaded either (`bridges.cofhEnergy.enabled=false` loads it). See [Energy per version](#energy-per-version). |
 | MixinBooter 1.12.2 (`zone.rong.mixinbooter`) | NeoForge’s Mixin runtime | The shim exposes early and late loader interfaces, the configuration context and the hijacker API. Legacy Connector selects mixin resources during translation. MixinBooter’s dynamic queue and hijacking callbacks are not executed by that selector. |
 | GTNH Mixins API (`com.gtnewhorizon.gtnhmixins`: `IEarlyMixinLoader`, `ILateMixinLoader`, `LateMixin`, the `IMixins`/`ITransformers` catalogues and their builders; 90+ GTNH mods implement it) | none (the library is an engine mod, never loaded) | Always on (`bridges.gtnhmixins.enabled=false` leaves the references unresolved): the API lives in the 1.7.10 shim so the mods link and load; the layer does not apply their 1.7.10 mixins, so the catalogues only report which classes apply. |
@@ -53,6 +54,14 @@ links with 0 unresolved references and no synthesized classes.
 | MineTweaker 3 (`minetweaker.*`, mod id `MineTweaker3`) | CraftTweaker | `MineTweakerAPI.apply(IUndoableAction)` goes through CraftTweaker's action pipeline (outside a script run it applies directly, as the 1.12.2 bridge does); `IIngredient`, `IItemStack`, `IOreDictEntry`, `ILiquidStack`, `IngredientAny/Or/Stack`, `WeightedItemStack`, `MineTweakerMC` conversions in both directions; `MineTweakerAPI.server.addCommand/addMineTweakerCommand` and `MineTweakerImplementationAPI.addMineTweakerCommand` attach add-on commands as children of `/ct` (never replacing a native child); `registerClass`, `registerBracketHandler` and `registerRemover` are accepted and logged. The MineTweaker3 jar is skipped while CraftTweaker is installed. Toggle `bridges.minetweaker1710.enabled`. Code: shim `legacyconnector/v1_7_10/minetweaker`, runtime `compat/minetweaker/MineTweakerHost1710`, loader entries in `CompatLibraryBridges`. | ZenScript is not executed: MineTweaker 3 scripts (`recipes.addShaped`, `mods.*` bindings of ModTweaker2) are not translated to CraftTweaker 21's language, so those add-ons' script bindings do nothing; NBT `IData` accessors, `IBlock`, world and recipe-manager APIs are absent. Not run in a game. |
 | Thaumcraft 4 (`thaumcraft.api`) | Thaumaturge | Provider mod `examples/thaumaturge-tc4-api` (standalone build; no Thaumcraft class is in its jar: `META-INF/legacyconnector/legacy-classes.txt` lists `thaumcraft/api/**`, `common/**`, `client/**`, `codechicken/**` and the loader takes them from your own Thaumcraft 4 jar in `mods/1.7.10/api/`, `LegacyApiDonors`; the classes load as code, Thaumcraft's own mod never runs). `getObjectAspects`/`generateTags` answer what add-ons registered with `registerObjectTag` first, then Thaumaturge's item aspect index (an add-on that reads its own registrations back, as Thaumic Energistics does for AE2 items, would otherwise search for minutes: its postInit went from 297 s to 0.15 s); warp maps to `WarpHelper`; research keys resolve through `Tc4ResearchKeys` and the six TC4 categories exist (`Tc4Research`), research an add-on registered itself counts as known; wand vis is taken from Thaumaturge wands (`WandAccess`); `hasDiscoveredAspect` is always true. `ConfigItems`/`ConfigBlocks` are filled with unregistered stand-ins (the original class of that name where it builds without arguments, so add-ons' casts such as `ItemWandCasting` or `ItemJarNode` work); `thaumcraft4-roles.tsv` lets 49 of them stand for Thaumaturge items per damage value (`LegacyItems.legacyItemOf`/`setBlockItem`), and recipes that use the ones that keep their own class (`itemResource`) are translated through the same table. Data pack content written from what add-ons registered: arcane workbench (shaped, shapeless), crucible and infusion altar recipes in Thaumaturge's recipe types (research gating is not written; arcane vis is the sum of the primal costs, no crystals), and item aspects into the `base_aspects` data map. TC4 aspects map by tag to Thaumaturge's (`compat/thaumcraft/Tc4Aspects`). Tiles implementing `IEssentiaTransport` get Thaumaturge's essentia transport capability. It stands down when a real Thaumcraft 4 is in the pack. Toggle `bridges.thaumcraft1710.enabled`. | Server-tested only (headless server, no client): Automagy, Forbidden Magic, Thaumic Exploration, Thaumic Horizons, Thaumic Tinkerer and Thaumic Energistics (with Applied Energistics 2) load and reach postInit with the bridge; add-on recipes: arcane 155/23, infusion 107/31, crucible 96/0 (written/skipped). Not bridged: infusion enchantment recipes (Thaumaturge has no infusion enchantments), `registerEntityTag`, infusion recipes with an NBT output, research gating of recipes and add-on book entries, wand caps, rods and foci of add-ons (Thaumaturge's foci are components of one focus item), golem cores and upgrades, wisp essence, crystal cluster blocks, `generateVisEffect`, the crafting-grid helper. Recipes whose inputs have no Thaumaturge item are skipped and listed by field name in the log (`Thaumcraft 4 skipped recipe input`). No client run. |
 | Tinkers' Construct 1.7.10 | [Modern Foundry](https://www.curseforge.com/minecraft/mc-mods/modern-foundry) or [Neo Tinkers'](https://www.curseforge.com/minecraft/mc-mods/neotinkers) | The old mod is not run: no blocks, items or recipes of its own. Its classes stay available to add-ons, and the materials, melting, casting, alloys, fuels and material items that add-ons register through them are written as data for the installed mod. Content holders add-ons read (`TinkerSmeltery.moltenIronFluid`, `TinkerTools.toolRod`, the smeltery controller, the crafting stations, ...) hold the installed mod's objects before the add-ons' preInit (`compat/tinkers/TinkersStatics1710`, generic filler `LibraryStatics1710`); a molten fluid the installed mod lacks (tin, ardite, aluminum brass, ...) is the 1.7.10 fluid of that name, registered as the original did, and the smeltery's named fluid types (`FluidType.getFluidType("Iron")`) are registered for them. Holders with no single counterpart (`searedBlock`, `metalPattern` part casts, the `ToolCore` tools) stay null, so add-on code that needs them still fails (Mariculture's Titanium tool parts stop its Tinkers plugin in postInit). `bridges.tconstruct1710.enabled=false` turns the data export off. |
+
+### 1.12.2 Tinkers' Construct add-ons on Tinkers' Construct 1.7.10
+
+With the original 1.7.10 Tinkers' Construct in the pack, the 1.12.2 Tinkers' Construct and Mantle jars go to `mods/1.12.2/api/` as class libraries, and what 1.12.2 add-ons register in that API reaches the 1.7.10 mod (`compat/tinkers/Tinkers1122On1710`). Nothing here applies when the 1.12.2 Tinkers' Construct runs as a mod of its own, or with Modern Foundry or Neo Tinkers'.
+
+- **Materials.** 1.7.10's numbers are the ones that count. One formula (`TinkersStats1710`) maps every 1.12.2 material: durability and harvest level stay, mining speed is multiplied by 100, attack is halved, and the durability a 1.12.2 handle or binding adds becomes a share of the 1.7.10 handle modifier (200 durability = 1.0). A material 1.12.2 only casts is only cast here too.
+- **Traits.** A 1.7.10 tool of such a material runs the material's original trait code (`Traits1122On1710`). The trait gets the real tool as a live 1.12.2 stack: its `Stats` are a view of the 1.7.10 `InfiTool` numbers, and changes to durability, damage, `Broken` and the stats go back into `InfiTool`. Each hook has one source, so it runs once: tick, critical hit, knockback and after a block break through Tinkers' own `ActiveToolMod`; damage, before and after a hit and damage to the tool through calls the loader adds to its `AbilityHelper`; mining speed, before a block break, drops, blocking and being hurt through the original `TraitEvents`. The names are in the tooltip. A tool gets its trait list when it is first seen, so tools from chests, commands and old worlds work; tools of 1.7.10's own materials are not touched.
+- **Modifiers.** An add-on's modifiers work at the 1.7.10 Tool Station and Tool Forge with the add-on's own items (`Modifiers1122On1710`): its own `matches`, `canApply` and `apply` decide, it uses the tool's 1.7.10 modifier slots, and 1.7.10's modifiers keep working on the same tool. The modifiers 1.12.2 Tinkers' Construct itself brings are not offered on 1.7.10 tools, which have their own kinds. An add-on modifier's texture overlay is not drawn on a 1.7.10 tool.
 
 ### Optional Tinkers stand-ins (trait and modifier code)
 
@@ -105,7 +114,9 @@ When an addon needs original Java classes that a native mod no longer ships, pla
 A 1.12.2 mod jar whose mod id a native mod of the pack already holds (the same mod, ported: Twilight Forest 1.12.2 beside Twilight Forest
 1.21.1) is not run: it serves its 1.12.2 add-ons as the native mod's API library from where it is (loader `NativeSuccessorApis1122`,
 switch `experimental.nativeApiLibraries`, on by default); the jar is not moved, renamed or written. With the switch `false` both copies are
-left as they are and the log names the clash. Jars a library bridge replaces are left to the bridge, and `mods.nativeApi.exclude = id, id` keeps a jar running as a mod. The 1.12.2 Tinkers' Construct
+left as they are and the log names the clash. Jars a library bridge replaces are left to the bridge, and `mods.nativeApi.exclude = id, id` keeps a jar running as a mod. A jar that registers
+nothing itself (no blockstate or item model file, no use of Forge's registry event or `GameRegistry`: a pure code library such as CodeChickenLib) and that another 1.12.2 mod requires runs beside the native
+build as `<id>_legacy`, because its add-ons need what its own startup sets up (its blockstate loader, sprite lists). The 1.12.2 Tinkers' Construct
 and Mantle jars beside Modern Foundry or a modern Mantle also serve in place.
 
 ### Providers that take classes from your own copy (`legacy-classes.txt`)
@@ -159,7 +170,7 @@ A legacy library (any jar other legacy mods depend on) can clash with a native N
 version's copy. For every version the layer decides, in this order:
 
 1. **Native bridge**: the library is re-implemented in the shim on top of the modern mod (Baubles to Curios, Waila to Jade, NEI to JEI, RF to NeoForge energy), or
-   it is a 1.20.1 library of `libraries.tsv` whose native build is API compatible (Architectury, Curios, GeckoLib, Patchouli, Cloth Config, Resourceful Lib,
+   it is a 1.20.1 library of `libraries.tsv` whose native build is API compatible (Architectury, Curios, GeckoLib, Patchouli, Iron's Spells, Cloth Config, Resourceful Lib,
    Jade, ...): the legacy jar is skipped and its dependents link against the native build. Report: `native bridge: replaced by <id>`.
    **Automatic fallback for code-only libraries.** Whether a bridged library is *code only* is decided from the 1.20.1 jar (`LibraryState1201`): no use of
    `DeferredRegister`/`RegisterEvent`/`NewRegistryEvent`/`RegistryBuilder` or Architectury's registries, no network channels, no capabilities and no mixin config
@@ -291,6 +302,12 @@ translated in place) meet through that modern object. One copy of a mod serves t
   for that version, as before, and the log names one missing member. A rewritten API needs an adapter in `compat/` that feeds the
   other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
   result is cached in `.legacyconnector/cache/cross-version-fit.txt` and reaches the runtime as `legacyconnector.crossVersionMods`.
+- **Optional interfaces of a mod hosted in another version.** An `@Optional.Interface` stays on a class when only another version's jar holds
+  the interface (it was removed as absent). The class gets the interface's methods in that version's shape, which call its own: RFTools
+  1.7.10's machines answer 1.12.2 Ender IO's `IRedstoneConnectable` (a position and a facing for three coordinates and a direction). Class
+  files older than Java 7 reach the conversion through the same kind of generated helper as their calls. A method the class has no
+  counterpart for answers nothing (false, 0, null). In the other direction, a tile another version's code gets from its world is a view, and a
+  check for an interface sees the hosted mod's own tile behind it (1.7.10 RFTools' power monitor on a 1.12.2 capacitor bank).
 - **A dependency installed only for another version.** A required dependency that only another version's jar provides, whose API there
   does not link for the dependent (EnderIO 1.12.2 given only EnderCore 1.7.10), is a missing dependency: NeoForge's missing-dependency
   screen names it with the folder to put the right build in (`LegacyDependencies.otherVersionOnly`, run once the fit is known). Before, the
@@ -301,9 +318,18 @@ translated in place) meet through that modern object. One copy of a mod serves t
   (`core.crossversion.VersionBridges`: old names and metas and the hosted items they became) makes the hosted release answer them while it runs
   and the add-ons' own release is not installed: the mod counts as loaded for their version, its old names are items and blocks from their
   preInit on (`VersionBridges1710`, bound to the hosted items once that version's registry events ran), the ore dictionary already answers
-  across versions, and old message formats go through `CrossImc.registerTranslator`. EnderIO 1.7.10 over a hosted EnderIO 1.12.2 is one
+  across versions, and old message formats go through `CrossImc.registerTranslator`. The bridge also gives the old release's name and version,
+  and the add-ons' mod list (`Loader.getIndexedModList`) holds that entry while the bridge is active, so a version check reads the release the
+  add-on was written for. A target may also be a modern id (`=enderio:hootch_bucket`), for a filled bucket or a block without an item. When the
+  hosted release takes a metadata value but lists no subtype for it (tin powder in a pack without tin), the stack is the hosted item's first
+  variant with the hosted meta on it, as that version's own stacks are, and reads back as the old name and meta.
+  Add-ons that do link to the mod's old classes are served by rows of `cross-fills.tsv`, which `include`s the table a bridge keeps in its own
+  folder (`legacyconnector/compat/enderio/cross-fills.tsv`): `class` rows name the class that took an old one's place, `members` rows a method
+  whose shape changed too much to convert, and `static` rows the old main class's item and block fields, whose reads answer the bridged item of
+  that name. None of these rows applies when a jar of the add-ons' own version holds the class. EnderIO 1.7.10 over a hosted EnderIO 1.12.2 is one
   (`compat/enderio/EnderIO1710On1122`): 1.7.10 Simply Jetpacks' Dark Soularium alloy and flight control unit soul binding reach the 1.12.2
-  alloy smelter and soul binder, and JEI. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat`, `recipe:enchanter`, `recipe:slicensplice`
+  alloy smelter and soul binder, and JEI. Flaxbeard's Steam Power reads `EnderIO.itemAlloy` and `itemMaterial`, RFTools the capacitor bank's
+  stored power (`IPowerStorage`), and BuildCraft Compat the item conduit's connections. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat`, `recipe:enchanter`, `recipe:slicensplice`
   (XML) and `recipe:soulbinder` (NBT) are rewritten as 1.12.2 recipe XML and sent as `recipe:xml`, which 1.12.2 EnderIO's own loader reads.
   They go under the sender's id marked `(1.7.10)`: 1.12.2 EnderIO groups IMC recipes by sender and refuses a duplicate name inside a group,
   and a mod present in both releases (EnderCore) sends its own 1.12.2 recipe for the same enchantment.
@@ -660,6 +686,27 @@ With the modern Patchouli (NeoForge 1.21.1) installed, 1.12.2 mods' Patchouli bo
   1.14 to 1.20 the files are already in `data/` with the modern structure, and the converter has to turn `mod:item{nbt}` stacks into
   `mod:item[components]`, move the contents to the resource pack (`use_resource_pack`), and map renamed fields (`extend`, multiblock `pattern`
   keys, `advancement`/`flag`). No converter is registered for them yet because those layers do not exist.
+
+## Iron's Spells 1.20.1 add-ons
+
+With the NeoForge 1.21.1 build of Iron's Spells 'n Spellbooks installed, 1.20.1 add-ons are linked to it (compared for 3.16.5 on both sides). Without that build
+nothing here applies: the 1.20.1 jar and its add-ons are translated together. With both copies present the 1.21.1 one runs, and the log names the jar left out.
+
+* **Registry fields.** `RegistryObject` constants of any bridged library that are a `DeferredHolder`, `Supplier` or `Holder` in its 1.21.1 build are found by
+  comparing with the installed jar (`LibraryRegistryFields1201`), not by table rows.
+* **Items.** Staffs, magic swords, spell books, curios, upgrade orbs and armour keep the damage, speed, spell slots and attributes the add-on's constructor gave
+  them; they become 1.21.1 attribute components or armour materials (`compat/ironsspells/IronsSpellsCompat`). The attribute ids are derived from the 1.20.1 UUIDs.
+* **Dropped classes** (`MagicSummon`, `OwnerGetter`, `SimpleAttributeCurio`, `SimpleAttributeSpellBook`, `IronsExtendedArmorMaterial`, `UpgradeOrbTypeData`,
+  `Messages`, `PacketDistributor`, ...) have stand-ins in the same package.
+* **Item data.** The keys the 1.20.1 mod wrote to a stack's tag (spell container, upgrades, affinity, casting implement, upgrade orb type, ink bottle type,
+  furled map, clothing variant, and the older `ISB_Spells`) are the 1.21.1 components, both ways (`compat/ModTagKeys1201`). The same table
+  (`legacyconnector/compat/mod-data-1201.tsv`) converts recipes, loot functions and registry files in add-ons' data packs. Spell configs and Curios slot files have the
+  same format in both versions. A spell filter of a loot function that names a spell school no installed mod has is left out, as the 1.20.1 mod did, so the
+  rest of the chest's loot stays (`migrate/LootRegistryRefs`).
+
+Not covered: the still older keys `ISBUpgrades`, `ISBEnhance` and `furledMapData`; loot and advancement predicates that test these keys in item NBT; a 1.20.1 world's
+own stacks with `ISB_Spells`; add-ons' mixins into code the 1.21.1 build changed (each such hook is left out and named in the log); add-on recipes with
+`irons_spellbooks:arcane_salvage` or `arcane_debris`, which the 1.21.1 build no longer has (such a recipe is left out with an error in the log).
 
 ## 1.7.10 fluids in the world
 
@@ -1041,6 +1088,50 @@ sides know: the tag a mod reads shows the component's current entries, and a key
 Code: `core/EnchantmentLists` (shared rules for numeric ids), `v1_7_10/bridge/EnchantmentTags` (1.4.7 to 1.7.10, and 1.2.5), `v1_12_2/bridge/StoredEnchantments1122`
 (1.8.9 to 1.12.2). Server round (a mod's book, anvils, Mending, another key, save and reload):
 `tools/dev/server-scripts/scenarios/enchantments-round.js`.
+
+## Other item data in a stack's NBT
+
+The other keys the old versions gave a meaning follow the same rules: the component is the truth, the tag shows it, a write changes only the keys the mod
+changed, and taking a key or the tag away brings back what the item has by itself.
+
+| Key | Component |
+| --- | --- |
+| `display.Name`, `display.Lore`, `display.color` | `custom_name`, `lore`, `dyed_color` |
+| `title`, `author`, `generation`, `pages` (signed book) | `written_book_content` |
+| `pages` (book and quill) | `writable_book_content` |
+| `RepairCost`, `Unbreakable` | `repair_cost`, `unbreakable` |
+| `AttributeModifiers` | `attribute_modifiers`, in every slot, as 1.7.10 knew no slots; a weapon keeps its attack speed, which 1.7.10 has no name for |
+| `CustomPotionEffects` | the custom effects of `potion_contents`; the potion itself is the stack's damage |
+| `SkullOwner` (a name or a profile) | `profile` |
+| `Fireworks`, `Explosion` | `fireworks`, `firework_explosion` |
+
+1.8.9 to 1.12.2 also have these:
+
+| Key | Component |
+| --- | --- |
+| `display.LocName` | `item_name` |
+| `AttributeModifiers` with `Slot` | `attribute_modifiers`, for that slot; the list replaces all of the item's own |
+| `Potion`, `CustomPotionColor`, `CustomPotionEffects` | `potion_contents` |
+| `HideFlags` | the tooltip flag of each component, and `hide_additional_tooltip`; a bit written before there is anything to hide is kept for it |
+| `CanDestroy`, `CanPlaceOn` | `can_break`, `can_place_on`; one old block name is all the blocks it became |
+| `BlockEntityTag.Items` of vanilla's containers | `container`; a mod's block reads its tag itself |
+| `BlockEntityTag.Patterns`, `BlockEntityTag.Base` (shield) | `banner_patterns`, `base_color` |
+| `BlockEntityTag.LootTable`, `LootTableSeed`, `Lock` of vanilla's containers | `container_loot`, `lock` |
+| the rest of `BlockEntityTag`, of vanilla's blocks | `block_entity_data`: `v1_12_2/bridge/PlacedData1122` converts what changed its form (sign lines, spawner mobs, beacon effects) both ways; the game's own save upgrade is asked only for rare keys such as owners, because its first run is slow and its tables stay in memory |
+| `EntityTag` of spawn eggs and armour stands | the egg of that entity, changed where it lies, and `entity_data` for the rest or for an entity without an egg |
+| `Decorations`, `display.MapColor` | `map_decorations`, `map_color`; an icon 1.12.2 did not have stays on the map |
+| `map_scale_direction`, `map_is_scaling` (up to 1.8.9, and 1.7.10) | `map_post_processing` |
+
+- Text is shown with 1.7.10's colour codes. What they cannot say (a font, a hover text) stays on the item until a mod writes that key.
+- What the host has no place for stays in the custom data and is shown to the mod: a modifier's name, a modifier of an attribute the host does not have, an
+  effect id nobody registered, a player name longer than the game can save, a mod's own keys inside `Fireworks`. It is shown as long as the component
+  still says what the mod wrote; once the game has changed that, the tag shows the game's value.
+- An unbreakable tool keeps the damage it had, and takes none.
+
+Code: `core/itemdata` (`TagPart` holds the rules for one key, `PlainItemData` the keys), `v1_7_10/bridge/ItemTags1710` and
+`v1_12_2/bridge/ItemTags1122` (the lists of the versions). The game ignores a container's `CustomName` in `BlockEntityTag`: it takes the
+name of the item. Enchantments a mod gave a recipe result while it loaded become real when the game copies the stack (`EnchantmentLists.copied`). Server
+round (write, the anvil renames, another key, save and reload, remove): `tools/dev/server-scripts/scenarios/item-data-round.js`.
 
 ## Mods' tracks (1.7.10, 1.12.2)
 

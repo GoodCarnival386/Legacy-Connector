@@ -296,7 +296,7 @@ public final class Legacy1122BlockCore {
             Legacy1122BlockCore core = host.mcc$core();
             try {
                 core.refreshProperties();
-                if (cachesBuilt) for (BlockState state : core.block.getStateDefinition().getPossibleStates()) state.initCache();
+                if (cachesBuilt) org.kylepitcock.legacyconnector.util.StateCaches.rebuild(core.block);
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").warn("Registry override of {}: its properties could not be read",
                         core.legacy.getClass().getName(), e);
@@ -1072,14 +1072,35 @@ public final class Legacy1122BlockCore {
         }
         if (rayTraced && level != null && !IN_LEGACY_SHAPE.get()[0] && level.getBlockState(pos).is(block)) {
             var b = sampledShape(state, level, pos);
-            if (b != null && !b.isEmpty()) return b;
+            if (b != null) return b;
         }
         if (bounds && !IN_LEGACY_SHAPE.get()[0]) {
             var b = legacyBox(state, getter, pos, false);
-            if (b != null) return b;
+            if (b != null) return level == null ? b : targeted(b, level, pos, context);
         }
         var s = staticShape(state);
         return s != null ? s : host.mcc$super$getShape(state, getter, pos, context);
+    }
+
+    /**
+     * A box larger than the block's cell (each block of a multi-block answers the whole one) for a player's look: the click names the cell the look meets
+     * the box in, see {@link org.kylepitcock.legacyconnector.core.WholeBox}.
+     */
+    private net.minecraft.world.phys.shapes.VoxelShape targeted(net.minecraft.world.phys.shapes.VoxelShape shape, Level level, BlockPos pos,
+            net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (shape.isEmpty() || !(context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec)
+                || !(ec.getEntity() instanceof net.minecraft.world.entity.player.Player player)) return shape;
+        var box = shape.bounds().move(pos);
+        if (!org.kylepitcock.legacyconnector.core.WholeBox.leaves(box, pos)) return shape;
+        var eye = player.getEyePosition();
+        var end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange() + 1.0));
+        return org.kylepitcock.legacyconnector.core.WholeBox.target(box, pos, org.kylepitcock.legacyconnector.core.WorldPositions.toFrame(level, pos, eye),
+                org.kylepitcock.legacyconnector.core.WorldPositions.toFrame(level, pos, end), met -> {
+                    var other = level.getBlockState(met);
+                    if (!other.is(block)) return false;
+                    var its = legacyBox(other, level, met, false);
+                    return its != null && !its.isEmpty() && org.kylepitcock.legacyconnector.core.WholeBox.same(its.bounds().move(met), box);
+                });
     }
 
     /**
@@ -1101,6 +1122,11 @@ public final class Legacy1122BlockCore {
     // dimensions need not have the same tile-dependent ray shape. A weak reference avoids retaining a closed world.
     private record Sampled(java.lang.ref.WeakReference<Level> level, long tick, BlockState state, net.minecraft.world.phys.shapes.VoxelShape shape) {}
 
+    /** Whether a line's hits lie wholly in the next cell (the sampling rays start a quarter block outside): when the same block stands there, a part of a multiblock's box that cell answers for. */
+    static boolean besideCell(double lo, double hi) {
+        return hi <= 0.0005 && lo < -0.0005 || lo >= 0.9995 && hi > 1.0005;
+    }
+
     /**
      * The shape a block that is selected by its own collisionRayTrace has: rays along the three axes from both sides, a 16 x 16 grid each, give the
      * voxels it hits between the entry and the exit of each line. The shape is kept for ten ticks. Null when the block never answers.
@@ -1117,7 +1143,7 @@ public final class Legacy1122BlockCore {
         try {
             int n = SAMPLES;
             boolean[][][] grid = new boolean[n][n][n];
-            boolean any = false;
+            boolean any = false, beside = false;
             var w = world(level);
             var lp = pos(pos);
             var ls = state(state);
@@ -1148,6 +1174,10 @@ public final class Legacy1122BlockCore {
                             double t = lo;
                             lo = hi;
                             hi = t;
+                        }
+                        if (besideCell(lo, hi) && level.getBlockState(pos.relative(net.minecraft.core.Direction.Axis.VALUES[axis], lo < 0 ? -1 : 1)).is(block)) {
+                            beside = true;
+                            continue;
                         }
                         int i0 = Math.max(0, Math.min(n - 1, (int) Math.floor((lo + 0.0005) * n))), i1 = Math.max(0, Math.min(n - 1, (int) Math.floor((hi - 0.0005) * n)));
                         if (i1 < i0) i1 = i0;
@@ -1181,6 +1211,8 @@ public final class Legacy1122BlockCore {
                 }
                 shape = net.minecraft.world.phys.shapes.Shapes.empty();
                 shape = net.minecraft.world.phys.shapes.Shapes.or(shape, boxes.toArray(new net.minecraft.world.phys.shapes.VoxelShape[0])).optimize();
+            } else if (beside) {
+                shape = net.minecraft.world.phys.shapes.Shapes.empty(); // answered, but only next door
             }
         } catch (RuntimeException | LinkageError e) {
             failure("collisionRayTrace", e);

@@ -3,6 +3,8 @@ package org.kylepitcock.legacyconnector.v1_17_1.world.structure;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,7 +27,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.v1_15_2.migrate.FeatureChunkPlacement1152;
-import org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructureEntry1152;
+import org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructures1152;
 import org.kylepitcock.legacyconnector.v1_15_2.migrate.ScatteredFeature1152;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182;
 
@@ -44,7 +46,7 @@ class OldStructures1152Test {
     }
 
     /** 1.14's start: the constructor with the biome, and its own work after the pieces. */
-    static final class Start extends StructureStart1171<NoneFeatureConfiguration> {
+    static class Start extends StructureStart1171<NoneFeatureConfiguration> {
         int asked;
 
         Start(StructureFeature1171<NoneFeatureConfiguration> feature, int x, int z, Biome biome, BoundingBox box, int references, long seed) {
@@ -92,6 +94,41 @@ class OldStructures1152Test {
     static final class Of116 extends Old {
     }
 
+    /** A 1.16 structure on a grid of its own: it overrides {@code generate}, which 1.16 asked for every chunk. */
+    static class OwnStart116 extends Old {
+        StructureFeatureConfiguration1171 grid;
+
+        @Override
+        public StructureStart1171<?> generate(net.minecraft.core.RegistryAccess registries, ChunkGenerator generator,
+                net.minecraft.world.level.biome.BiomeSource biomes, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates,
+                long seed, ChunkPos chunk, Biome biome, int references, WorldgenRandom random, StructureFeatureConfiguration1171 grid, NoneFeatureConfiguration config) {
+            this.grid = grid;
+            return chunk.x == 7 && chunk.z == 9 ? valid(this, chunk) : StructureStart1171.INVALID_START;
+        }
+    }
+
+    static final class OfOwnStart116 extends OwnStart116 {
+    }
+
+    static final class OwnStart117 extends Old {
+        @Override
+        public StructureStart1171<?> generate(net.minecraft.core.RegistryAccess registries, ChunkGenerator generator,
+                net.minecraft.world.level.biome.BiomeSource biomes, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates,
+                long seed, ChunkPos chunk, Biome biome, int references, WorldgenRandom random, StructureFeatureConfiguration1171 grid, NoneFeatureConfiguration config,
+                net.minecraft.world.level.LevelHeightAccessor heights) {
+            return chunk.x == 7 ? valid(this, chunk) : null;
+        }
+    }
+
+    private static StructureStart1171<?> valid(StructureFeature1171<NoneFeatureConfiguration> feature, ChunkPos chunk) {
+        return new Start(feature, chunk.x, chunk.z, null, BoundingBox.infinite(), 0, 0L) {
+            @Override
+            public boolean isValid() {
+                return true;
+            }
+        };
+    }
+
     static final class Scattered extends ScatteredFeature1152<NoneFeatureConfiguration> {
         Scattered() {
             super(NoneFeatureConfiguration.CODEC);
@@ -124,6 +161,22 @@ class OldStructures1152Test {
         assertFalse(new Of114().isFeatureChunk((BiomeManager) null, null, random, 3, 4, null));
         WorldgenRandom worldgen = new WorldgenRandom(new LegacyRandomSource(0L));
         assertTrue(new Of116().isFeatureChunk(null, null, 0L, worldgen, 1, 1, null, null, NoneFeatureConfiguration.INSTANCE));
+    }
+
+    @Test
+    void aStructureWithAStartMethodOfItsOwnIsAskedThroughIt() {
+        OwnStart116 own = new OfOwnStart116();
+        assertTrue(own.startsItself(), "the override of a superclass counts");
+        assertNotNull(own.ownStart(null, null, null, null, 1L, new ChunkPos(7, 9), null, NoneFeatureConfiguration.INSTANCE, null), "an odd chunk, off any 2-chunk grid");
+        assertNull(own.ownStart(null, null, null, null, 1L, new ChunkPos(8, 8), null, NoneFeatureConfiguration.INSTANCE, null));
+        assertNotNull(own.grid, "it is told a grid, as 1.16 did");
+        OwnStart117 of117 = new OwnStart117();
+        assertTrue(of117.startsItself());
+        assertNotNull(of117.ownStart(null, null, null, null, 1L, new ChunkPos(7, 0), null, NoneFeatureConfiguration.INSTANCE, null));
+        assertNull(of117.ownStart(null, null, null, null, 1L, new ChunkPos(6, 0), null, NoneFeatureConfiguration.INSTANCE, null), "null is no start");
+        assertFalse(new Of116().startsItself());
+        assertFalse(new Of114().startsItself());
+        assertFalse(StructureFeature1171.VILLAGE.startsItself(), "the layer's own views stay on their grid");
     }
 
     @Test
@@ -167,11 +220,11 @@ class OldStructures1152Test {
     @Test
     void aStructureRegisteredAsAFeatureKeepsItsPlaceThere() {
         Of114 feature = new Of114();
-        Object entry = LegacyStructureEntry1152.entry(Registries.FEATURE, feature);
+        Object entry = LegacyStructures1152.entry(Registries.FEATURE, feature);
         assertInstanceOf(net.minecraft.world.level.levelgen.feature.Feature.class, entry);
-        assertSame(entry, LegacyStructureEntry1152.entry(Registries.FEATURE, feature));
-        assertSame(feature, LegacyStructureEntry1152.unwrap(entry));
-        assertSame(feature, LegacyStructureEntry1152.entry(Registries.STRUCTURE_TYPE, feature));
+        assertSame(entry, LegacyStructures1152.entry(Registries.FEATURE, feature));
+        assertSame(feature, LegacyStructures1152.unwrap(entry));
+        assertSame(feature, LegacyStructures1152.entry(Registries.STRUCTURE_TYPE, feature));
     }
 
     @Test

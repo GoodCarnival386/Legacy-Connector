@@ -13,6 +13,9 @@ virtual	*	getRecipeList	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_11
 virtual	*	addRecipe	(L{S}net/minecraft/item/ItemStack;[Ljava/lang/Object;)L{S}net/minecraft/item/crafting/ShapedRecipes;	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	addRecipeShaped
 virtual	*	addShapelessRecipe	(L{S}net/minecraft/item/ItemStack;[Ljava/lang/Object;)L{S}net/minecraft/item/crafting/ShapelessRecipes;	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	addRecipeShapeless
 virtual	*	addRecipe	(L{S}net/minecraft/item/crafting/IRecipe;)V	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	addRecipeRecipe
+# --- fishing enchantments: asked of the angler until 1.11.2 (all of 1.8.9 to 1.11.2), of the rod in 1.12
+static	net/minecraft/enchantment/EnchantmentHelper	getLuckOfSeaModifier	(L{S}net/minecraft/entity/EntityLivingBase;)I	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	getLuckOfSeaModifier
+static	net/minecraft/enchantment/EnchantmentHelper	getLureModifier	(L{S}net/minecraft/entity/EntityLivingBase;)I	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	getLureModifier
 # --- super calls of the overridden 1.11 hooks (the bridge methods call the mod's override, so the shim's default must not call back)
 special	*	getSubItems	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativetab/CreativeTabs;L{S}net/minecraft/util/NonNullList;)V	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	superSubItems
 special	*	getSubBlocks	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativetab/CreativeTabs;L{S}net/minecraft/util/NonNullList;)V	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	superSubBlocks

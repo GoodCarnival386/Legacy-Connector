@@ -30,7 +30,9 @@ public final class Stacks1122 {
         // a subtype item that merely claims isDamageable (CoFH's multi-tier items, for the charge bar) has its metadata in the item, not in a damage the
         // modern item would clamp to its durability (every tier above Hardened became Hardened, #311)
         boolean subtypeItem = item.mcc$vanillaModern == null && item.getHasSubtypes() && ItemBridge1122.hasVariant(item, stack.getMetadata());
-        if ((item.isDamageable() || item.mcc$vanillaModern != null && modern.components().has(DataComponents.MAX_DAMAGE)) && stack.getMetadata() > 0
+        if (item.mcc$stackView != null) {
+            if (stack.getTagCompound() != null) item.mcc$stackView.write(stack.getTagCompound().mcc$modern());
+        } else if ((item.isDamageable() || item.mcc$vanillaModern != null && modern.components().has(DataComponents.MAX_DAMAGE)) && stack.getMetadata() > 0
                 && !(subtypeItem && !modern.components().has(DataComponents.MAX_DAMAGE))) {
             out.setDamageValue(stack.getMetadata());
         }
@@ -39,11 +41,9 @@ public final class Stacks1122 {
         NBTTagCompound tag = stack.getTagCompound();
         if (tag != null) {
             var data = tag.mcc$modern().copy();
-            if (isPotionItem(modern)) potionToModern(data, out);
-            displayToModern(data, out);
-            bookToModern(data, out);
             if (item.mcc$vanillaModern != null) restoreComponents(data, out);
             else if (data.contains(COMPONENTS)) data.remove(COMPONENTS);
+            data = ItemTags1122.PARTS.strip(out, data);
             if (!data.isEmpty()) out.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
         }
         // an item with subtypes that also uses its damage as a value (Galacticraft's canisters: damage = how empty, 0-1001, with two listed
@@ -77,30 +77,37 @@ public final class Stacks1122 {
         }
         if (tag != null && out.getItem() instanceof net.minecraft.world.item.SpawnEggItem) out = spawnEggToModern(tag.mcc$modern(), out);
         if (item.mcc$vanillaModern != null) out = org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.withForeignDamage("1.12.2", out, stack.getMetadata());
+        tagToModern(tag == null ? new net.minecraft.nbt.CompoundTag() : tag.mcc$modern(), out);
         for (Hook hook : HOOKS) out = hook.toModern(stack, out);
         return out;
     }
 
-    /** Components the conversion itself carries between the two forms (tag, damage, map id, potion). */
+    /** The tag's vanilla keys as components, over those the stack came with: what the tag says as they do stays as it is, what it no longer has goes. */
+    private static void tagToModern(net.minecraft.nbt.CompoundTag tag, net.minecraft.world.item.ItemStack out) {
+        CustomData held = out.get(DataComponents.CUSTOM_DATA);
+        var data = held == null ? new net.minecraft.nbt.CompoundTag() : held.copyTag();
+        ItemTags1122.PARTS.write(out, tag, null, null, null, data);
+        if (!data.isEmpty()) out.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+    }
+
+    /** Components the conversion itself carries between the two forms (tag, damage, map id). */
     private static final java.util.Set<net.minecraft.core.component.DataComponentType<?>> CONVERTED =
-            java.util.Set.of(DataComponents.CUSTOM_DATA, DataComponents.DAMAGE, DataComponents.MAP_ID, DataComponents.POTION_CONTENTS);
+            java.util.Set.of(DataComponents.CUSTOM_DATA, DataComponents.DAMAGE, DataComponents.MAP_ID);
 
     /**
      * The changed components of a modern stack that its legacy form has no place for. Without carrying them every round trip through legacy
      * code dropped them: right-clicking an enchanted mod bow, which hands the held stack back as the result, removed its enchantments.
-     * A name and lore that came from the legacy {@code display} tag stay with the tag. Null when there is nothing to carry.
+     * What the tag says too is written over it again ({@link #tagToModern}). Null when there is nothing to carry.
      */
     @SuppressWarnings("unchecked")
     public static net.minecraft.core.component.DataComponentPatch modernOnly(net.minecraft.world.item.ItemStack stack) {
         var patch = stack.getComponentsPatch();
         if (patch.isEmpty()) return null;
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        boolean display = data != null && data.contains("display");
         var out = net.minecraft.core.component.DataComponentPatch.builder();
         boolean any = false;
         for (var e : patch.entrySet()) {
             var type = e.getKey();
-            if (e.getValue().isEmpty() || CONVERTED.contains(type) || type == legacyMetaType() || display && (type == DataComponents.CUSTOM_NAME || type == DataComponents.LORE)) continue;
+            if (e.getValue().isEmpty() || CONVERTED.contains(type) || type == legacyMetaType()) continue;
             out.set((net.minecraft.core.component.DataComponentType<Object>) type, (Object) e.getValue().get());
             any = true;
         }
@@ -154,43 +161,13 @@ public final class Stacks1122 {
     }
 
     /**
-     * 1.12's writable book tags (pages) as the modern book components (written books: WrittenBooks1122): a book a mod writes or hands out (Thaumcraft's
-     * dream journal) opened empty. Signed pages are JSON text components or plain strings. The tag itself stays for legacy code.
-     */
-    /**
-     * 1.12's spawn egg was one item whose {@code EntityTag} named the entity (ItemMonsterPlacer.applyEntityIdToItemStack): the modern egg of that
-     * entity, or, for an entity without one, the egg with the entity in its entity data (which the modern egg spawns).
+     * 1.12's spawn egg was one item whose {@code EntityTag} named the entity (ItemMonsterPlacer.applyEntityIdToItemStack): the egg of that entity, or the
+     * same stack when there is none. What else the tag says is {@link PlacedData1122.Entity}'s.
      */
     static net.minecraft.world.item.ItemStack spawnEggToModern(net.minecraft.nbt.CompoundTag data, net.minecraft.world.item.ItemStack out) {
-        if (!data.contains("EntityTag", 10)) return out;
-        var entityTag = data.getCompound("EntityTag").copy();
-        String id = entityTag.getString("id");
-        if (id.isEmpty()) return out;
-        String modernId = Registries1122.modernEntityId(id);
-        var key = net.minecraft.resources.ResourceLocation.tryParse(modernId);
-        var type = key == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElse(null);
-        if (type == null) return out;
-        var egg = net.minecraft.world.item.SpawnEggItem.byId(type);
-        if (egg != null && egg != out.getItem()) out = out.transmuteCopy(egg, out.getCount());
-        entityTag.remove("id");
-        if (egg == null || !entityTag.isEmpty()) {
-            entityTag.putString("id", modernId);
-            out.set(DataComponents.ENTITY_DATA, CustomData.of(entityTag));
-        }
-        return out;
-    }
-
-    public static void bookToModern(net.minecraft.nbt.CompoundTag data, net.minecraft.world.item.ItemStack out) {
-        if (!data.contains("pages", 9)) return;
-        var pages = data.getList("pages", 8);
-        if (out.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) {
-            java.util.List<net.minecraft.server.network.Filterable<String>> text = new java.util.ArrayList<>();
-            for (int i = 0; i < pages.size() && i < 100; i++) {
-                String page = pages.getString(i);
-                text.add(net.minecraft.server.network.Filterable.passThrough(page.length() > 1024 ? page.substring(0, 1024) : page));
-            }
-            out.set(DataComponents.WRITABLE_BOOK_CONTENT, new net.minecraft.world.item.component.WritableBookContent(text));
-        }
+        var type = PlacedData1122.entityType(data.getCompound("EntityTag").getString("id"));
+        var egg = type == null ? null : net.minecraft.world.item.SpawnEggItem.byId(type);
+        return egg == null || egg == out.getItem() ? out : out.transmuteCopy(egg, out.getCount());
     }
 
     /** A string with section-sign formatting codes as a styled component. */
@@ -217,61 +194,6 @@ public final class Stacks1122 {
         }
         if (run.length() > 0) root.append(net.minecraft.network.chat.Component.literal(run.toString()).withStyle(style));
         return root;
-    }
-
-    private static boolean isPotionItem(net.minecraft.world.item.Item item) {
-        return item == net.minecraft.world.item.Items.POTION || item == net.minecraft.world.item.Items.SPLASH_POTION
-                || item == net.minecraft.world.item.Items.LINGERING_POTION || item == net.minecraft.world.item.Items.TIPPED_ARROW;
-    }
-
-    /** 1.12's potion tags (Potion, CustomPotionColor, CustomPotionEffects) as the modern potion contents; unknown potions stay in the tag. */
-    private static void potionToModern(net.minecraft.nbt.CompoundTag data, net.minecraft.world.item.ItemStack out) {
-        java.util.Optional<net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion>> potion = java.util.Optional.empty();
-        if (data.contains("Potion", 8)) {
-            var id = net.minecraft.resources.ResourceLocation.tryParse(data.getString("Potion"));
-            var holder = id == null ? java.util.Optional.<net.minecraft.core.Holder.Reference<net.minecraft.world.item.alchemy.Potion>>empty()
-                    : net.minecraft.core.registries.BuiltInRegistries.POTION.getHolder(id);
-            if (holder.isPresent()) {
-                potion = java.util.Optional.of(holder.get());
-                data.remove("Potion");
-            }
-        }
-        java.util.Optional<Integer> color = java.util.Optional.empty();
-        if (data.contains("CustomPotionColor", 99)) {
-            color = java.util.Optional.of(data.getInt("CustomPotionColor"));
-            data.remove("CustomPotionColor");
-        }
-        java.util.List<net.minecraft.world.effect.MobEffectInstance> effects = new java.util.ArrayList<>();
-        if (data.contains("CustomPotionEffects", 9)) {
-            var list = data.getList("CustomPotionEffects", 10);
-            boolean all = true;
-            for (int i = 0; i < list.size(); i++) {
-                var legacy = legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect.readCustomPotionEffectFromNBT(new NBTTagCompound(list.getCompound(i)));
-                var effect = legacy == null ? null : legacy.mcc$toModern();
-                if (effect != null) effects.add(effect);
-                else all = false;
-            }
-            if (all) data.remove("CustomPotionEffects");
-        }
-        if (potion.isPresent() || color.isPresent() || !effects.isEmpty()) {
-            out.set(DataComponents.POTION_CONTENTS, new net.minecraft.world.item.alchemy.PotionContents(potion, color, effects));
-        }
-    }
-
-    /** The modern potion contents as 1.12's potion tags. */
-    private static void potionFromModern(net.minecraft.world.item.alchemy.PotionContents contents, ItemStack out) {
-        NBTTagCompound tag = out.hasTagCompound() ? out.getTagCompound() : new NBTTagCompound();
-        contents.potion().flatMap(net.minecraft.core.Holder::unwrapKey).ifPresent(k -> tag.setString("Potion", k.location().toString()));
-        contents.customColor().ifPresent(c -> tag.setInteger("CustomPotionColor", c));
-        if (!contents.customEffects().isEmpty()) {
-            var list = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
-            for (var e : contents.customEffects()) {
-                var legacy = legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect.mcc$fromModern(e);
-                if (legacy != null) list.appendTag(legacy.writeCustomPotionEffectToNBT(new NBTTagCompound()));
-            }
-            if (list.tagCount() > 0) tag.setTag("CustomPotionEffects", list);
-        }
-        if (!tag.isEmpty()) out.setTagCompound(tag);
     }
 
     /** Live views by the modern stack they stand for (modern stacks compare by identity). */
@@ -372,6 +294,33 @@ public final class Stacks1122 {
         access.legacyconnector$setComponents(net.minecraft.core.component.PatchedDataComponentMap.fromPatch(variant.components(), patch));
     }
 
+    /**
+     * A mod of 1.8 to 1.11.2 gave the stack a slot holds another item ({@code stack.setItem}): the modern stack becomes that item in place and keeps its
+     * tag and other components, also while the mod has its count at 0 (used up, turned into the other item, count raised again).
+     */
+    public static void followItem(ItemStack view, net.minecraft.world.item.ItemStack backing) {
+        if (backing == net.minecraft.world.item.ItemStack.EMPTY) return;
+        int count = backing.getCount();
+        if (count <= 0) backing.setCount(1); // a stack of 0 hides its item and components
+        try {
+            if (backing.isEmpty()) return;
+            net.minecraft.world.item.ItemStack now = toModern(new ItemStack(view.getItem(), 1, view.mcc$rawDamage()));
+            if (now.isEmpty() || now.getItem() == backing.getItem()) return;
+            var patch = backing.getComponentsPatch();
+            var access = (org.kylepitcock.legacyconnector.mixin.ItemStackItemAccess) (Object) backing;
+            access.legacyconnector$setItem(now.getItem());
+            access.legacyconnector$setComponents(net.minecraft.core.component.PatchedDataComponentMap.fromPatch(now.getItem().components(), patch));
+            var meta = legacyMetaType();
+            if (meta != null) {
+                Integer value = now.get(meta);
+                if (value == null) backing.remove(meta);
+                else backing.set(meta, value);
+            }
+        } finally {
+            if (count <= 0) backing.setCount(count);
+        }
+    }
+
     public static void touched(ItemStack view) {
         TOUCHED.add(view);
     }
@@ -464,12 +413,13 @@ public final class Stacks1122 {
             dataTag.remove(DAMAGE_VALUE);
             if (dataTag.isEmpty()) dataTag = null;
         }
+        dataTag = ItemTags1122.PARTS.show(stack, dataTag == null ? new net.minecraft.nbt.CompoundTag() : dataTag);
+        if (data == null && dataTag.isEmpty()) dataTag = null;
         ItemStack out = new ItemStack(legacy, stack.getCount(), meta);
+        if (dataTag != null && legacy.mcc$stackView != null) legacy.mcc$stackView.read(dataTag);
         if (dataTag != null) out.setTagCompound(new NBTTagCompound(dataTag));
         if (stack.getItem() == net.minecraft.world.item.Items.WRITTEN_BOOK && stack.has(DataComponents.WRITTEN_BOOK_CONTENT))
             out.mcc$bookBaseline = dataTag == null ? new net.minecraft.nbt.CompoundTag() : dataTag.copy();
-        var potion = stack.get(DataComponents.POTION_CONTENTS);
-        if (potion != null && isPotionItem(stack.getItem())) potionFromModern(potion, out);
         if (stack.getItem() == net.minecraft.world.item.Items.ENCHANTED_BOOK) StoredEnchantments1122.fromModern(stack, out);
         // the item's modern enchantments (enchanting table, anvil, modern loot) as its ench list, which 1.12 code reads
         else if (stack.isEnchanted() || stack.getComponentsPatch().get(DataComponents.ENCHANTMENTS) != null) StoredEnchantments1122.enchFromModern(stack, out);
@@ -499,7 +449,8 @@ public final class Stacks1122 {
         return net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
     }
 
-    private static final String COMPONENTS = "mcc$components";
+    /** The key a stand-in's components travel under in a legacy tag; never part of the modern stack's data. */
+    public static final String COMPONENTS = "mcc$components";
 
     /** A stand-in's stack keeps the modern stack's component changes (enchantments, contents, names...) in its tag, so they come back unchanged. */
     private static void keepComponents(net.minecraft.world.item.ItemStack stack, ItemStack out) {

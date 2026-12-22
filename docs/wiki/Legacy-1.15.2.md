@@ -45,20 +45,36 @@ cache key carries the source version.
   boxes, sliders, confirm screens, `ExtendedButton`; `Font.draw*`, `GuiComponent` drawing, tooltips (also Forge's `GuiUtils.drawHoveringText`/`drawGradientRect`), key names,
   `thirdPersonView`, `fancyGraphics`, `FontManager.get` (the game's font).
 - Dimensions: 1.15's `DimensionType` and `Dimension` are stand-ins keyed by the level key (`LegacyDimensionType1152`, `LegacyDimension1152`); `getDimension`, `entity.dimension`,
-  `server.getLevel(type)`, `changeDimension`, Forge's `DimensionManager.getWorld`. Mod dimensions (`ModDimension`, `registerDimension`) are not translated.
+  `server.getLevel(type)`, `changeDimension`, Forge's `DimensionManager.getWorld`. Mod dimensions: see `ModDimensions1152` below.
 - Entities: attributes (`Attributes1152`: every 1.15 mod entity type gets a supplier, and `registerAttributes()` runs again, see the pass); `mobInteract` and
   `interactLivingEntity` answered a boolean (bridges, and `=post` call rows that also serve super calls); sitting (`isSitting`/`setSitting`, `SitGoal` stand-in).
 - Blocks and block entities: `load(CompoundTag)` gets 1.16's `load(BlockState, CompoundTag)`; `lightValue`, `getMaterial(state)`, `Material.isAlwaysDestroyable`, static
   `isFaceSturdy`, `getTickDelay`, `PooledMutableBlockPos` (a stand-in for try-with-resources).
 - Loot: 1.15's condition and function serializers (name and class) are stand-ins over the layer's JSON serializer; `register(serializer)` registers a 1.21.1 type, which the
   condition or function class answers from `getType()` (mc-defaults.tsv); `BLOCK_POS` reads as `ORIGIN`, a 1.15 jar's reads give the block position and its writes take one.
+- A mod's own decorator is asked in 1.15's shape (`getPositions(level, generator, random, config, pos)`, bridge row on `FeatureDecorator1171`; also 1.14.4). Before 2026-12-22 its
+  method was never called and its features went to the chunk's corner; not run on a server yet. `CountTopSolidDecorator`, which a mod extends, is `LegacyTopSolid1152`.
 - World generation: features, decorators, surface builders, carvers and structures built from a DFU 2 deserializer get a codec reading through it (`Worldgen1152.codec`;
   such a codec cannot write); `Feature.place` and `ConfiguredFeature.place` took an `IWorld`; the decorators 1.16 folded into composable ones (`COUNT_RANGE`, `COUNT_HEIGHTMAP`,
   `CHANCE_RANGE`, ... with their configurations) place as 1.15 did through placement modifiers (`LegacyDecorator1152`; heights 1.15 drew with headroom above a heightmap go on
   the surface); the ore filler enum is `RuleTest`. Biomes: `biome.addFeature(step, feature)` and `biome.getMobs(category).add(spawn)` are recorded per biome id and handed to the
   biome by the layer's biome modifier (the native extension point); before a world, `ForgeRegistries.BIOMES`, `Registry.BIOME` and `Biomes.X` answer the game's own biomes.
   `addCarver`, `addStructureStart` and `addSpawn` in code work the same way, and the structure constants 1.15 kept in `Feature` are found there.
-  Removals from biome lists have no effect, and biomes a 1.15 mod builds itself (`Biome.Builder`) are not translated yet.
+  Removals from biome feature lists are carried, removals from spawn lists are not. A biome a mod makes itself (`class X extends Biome` with the 1.15
+  `Biome.Builder`) extends `LegacyBiome1152` (`SuperStandIn1165Pass`): its water colours, surface builder, depth, scale and category are kept, what it adds in and after its
+  constructor (features, carvers, spawns, `BiomeDefaultFeatures.addXxx(biome)`: `BiomeDefaults1152`) joins the game's biome of its id when that loads, and `level.getBiome(pos)`
+  answers the mod's object. Overridden sky, grass and foliage colours become constants. Not run in a game yet; the spawn biome list has no counterpart.
+- Trees: 1.15's tree configurations of plain heights, a mod's own tree feature (`LegacyTreeFeature1152`, its `doPlace` places the blocks) and saplings whose grower names one.
+  Not run in a game yet.
+- Mod dimensions (`ModDimensions1152`): what a mod registers with `DimensionManager.registerDimension` in `RegisterDimensionsEvent` becomes a dimension type and a dimension of
+  the layer's data pack. The type comes from the answers of the mod's `Dimension` made without a level (one that needs its level gets the overworld's rules); the generator is the
+  one `createRandomLevelGenerator()` makes. 1.15's generators and biome sources are in `v1_15_2/world`: `LegacyChunkGenerator1152` calls the mod's 1.15 steps from 1.21.1's,
+  the overworld, nether and end terrains are written after 1.15's formula without the ground shaped under villages. A step that throws is logged once and leaves the chunk.
+  The client's fog, sunrise and clouds ask the mod's `Dimension`. Not run on a server or seen in a client yet. A dimension registered after the world's data was read
+  exists from the next start on.
+- A mod's carver may override `carveBlock` with 1.15's `AtomicBoolean` (1.16: `MutableBoolean`): `WorldCarver1165` asks the shape the mod wrote.
+- `LootTableLoadEvent` handlers that ask `LogicalSidedProvider` for the server run again when the server exists (`LootAfterStart1152`): 1.16 and later read loot before it.
+- `StructureTemplatePool.Projection.create` (Forge 1.14 to 1.20.1): `Projections1201`, for every in-place version.
 - Block answers 1.16 made block properties (hardness, redstone conduction, suffocation, valid spawns, light) and a 1.15 block still overrides:
   `BlockOverrides1152Pass` hands them to the states after registration (`Blocks1152.overrides`). An answer that depends on the position is asked with the real level where
   1.21.1 passes one; hardness and light are taken once per state.
@@ -68,6 +84,14 @@ cache key carries the source version.
   every later data reload, not the initial load, which 1.21.1 runs before the server starts).
 - Tags: the wrappers and the 1.15 tag constants. Small: about 60 removed members (`LazyOptional.filter`, `NbtUtils` UUID compounds, `PlantType` enum constants, lightning bolts,
   game event packet ids, level names, `netherBedExplosion`, projectile owners, ...).
+
+- Library members (2026-12-22): a mod's own tag entry and tag builder, state definitions with 1.15's two-argument factory, loot table maps, a list's header click,
+  `BiomeDefaultFeatures`' 59 configuration constants (`BiomeConfigs1152`, values read from the 1.15.2 server) and the plain and forest flower providers (to 1.17.1).
+- Shared members (2026-12-22, `Members1152`, `ClientMembers1152`): the DataFixerUpper's Optional answers, `Block.getMapColor`, `GameRules.register` without a category,
+  the client's `Locale` map (`I18n.locale.storage`; a text put there is used where the languages have none), `MusicManager.Music`, ray casts along the motion
+  (`Raycasts1152`), `Entity.updateInWaterState`, `LayeredTexture`. Hopper shapes and firework particles made from a tag are fixed for every in-place version.
+- Forge 28 to 31 declared `HarvestDropsEvent`, `GetCollisionBoxesEvent` and `PlayerEvent.Visibility` (this one to Forge 36) but no patch of theirs posted them. The
+  classes exist here and are not posted: a handler that never ran in 1.15.2 does not run here.
 
 ## Results
 
@@ -85,11 +109,11 @@ Offline link probe, `tools/compat/probe.py test-mods-1152 --mc 1.15.2` (200 Modr
 | A0 batch 6 (p6) | 124 | 17 | 59 |
 
 "Links" means every reference resolves, not that the mod works. The largest gaps of p5: world types (`LevelType`, 10 jars; a stand-in was added after that run), biomes built in code
-(`Biome.Builder`, 6), the 1.15 tree configurations (6), chunk generator and biome source types with their settings (5), mod dimensions (4).
+(`Biome.Builder`, 6; added after that run), the 1.15 tree configurations (6), chunk generator and biome source types with their settings (5), mod dimensions (4).
 
 ## Limits
 
-Realms classes are not carried. Mod dimensions and mod world types need adapters not written yet.
+Realms classes are not carried. Mod world types need an adapter not written yet. A mod dimension's own sky and cloud renderers are called where Forge 36's were; its weather renderer is not. No picture of either was taken yet.
 `BlockEvent.HarvestDropsEvent` exists but is never posted (its stand-in explains why). Codecs made from 1.15 deserializers read but cannot write. A 1.15 `PlantType`
 created by a mod has no stable ordinal in a switch. `Biome.getMobs` and `addFeature` only add. Attribute values a 1.15 mob sets outside `registerAttributes` are kept, but
 every 1.15 mod entity type gets all registered attributes (Mob's defaults otherwise).

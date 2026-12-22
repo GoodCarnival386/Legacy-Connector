@@ -118,6 +118,45 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(-1, a.values.indexOf("allow"));
     }
 
+    /** A hook written once with the Mojang name and once with the SRG id, one of which must match: both do after the names moved. */
+    @Test
+    void theTwinOfAGroupedHookGoesAndTheGroupWithIt() {
+        ClassNode n = mixin("m/GroupMixin", ITEM_STACK);
+        for (String[] w : new String[][] {{"named", "HEAD"}, {"srg", "HEAD"}, {"other", "RETURN"}}) {
+            MethodNode h = handler(n, w[0], "(" + CIR + ")V");
+            AnnotationNode a = injector(h, INJECT, "isEmpty()Z", w[1], null);
+            a.values.set(a.values.indexOf("method") + 1, new ArrayList<>(List.of("isEmpty()Z", "isEmpty()Z")));
+            AnnotationNode g = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Group;");
+            g.values = new ArrayList<>(List.of("name", "empty", "min", 1, "max", 1));
+            (h.visibleAnnotations != null ? h.visibleAnnotations : h.invisibleAnnotations).add(g);
+        }
+        assertEquals(3, InjectorGroups1201.apply(n));
+        List<Integer> left = new ArrayList<>();
+        for (MethodNode m : n.methods) if (List.of("named", "srg", "other").contains(m.name)) left.add((m.visibleAnnotations != null ? m.visibleAnnotations : m.invisibleAnnotations).size());
+        assertEquals(List.of(1, 0, 1), left);
+        assertEquals(0, InjectorGroups1201.apply(n));
+    }
+
+    /** NeoForge's own classes are known like the game's: an accessor of a field Forge's ModelData had goes alone, a shadow in use names the mixin that goes. */
+    @Test
+    void aMemberNeoForgesClassLacksIsFoundBeforeMixinDoes() {
+        String data = "net/neoforged/neoforge/client/model/data/ModelData";
+        ClassNode n = mixin("m/DataAccessor", data);
+        for (String field : List.of("backingMap", "properties")) {
+            MethodNode m = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "get_" + field, "()Ljava/util/Map;", null, null);
+            AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            a.values = new ArrayList<>(List.of("value", field));
+            m.invisibleAnnotations = new ArrayList<>(List.of(a));
+            n.methods.add(m);
+        }
+        assertEquals(List.of("get_backingMap()Ljava/util/Map;"), Mixin1201.removeUnresolvableAccessors(n, List.of(data), new Mc1201Hierarchy()));
+        ClassNode player = mixin("m/PlayerMixin", "net/neoforged/neoforge/common/extensions/IPlayerExtension");
+        MethodNode reach = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "getBlockReach", "()D", null, null);
+        reach.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        player.methods.add(reach);
+        assertEquals("getBlockReach()D", Mixin1201.missingShadow(player, List.of("net/neoforged/neoforge/common/extensions/IPlayerExtension"), new Mc1201Hierarchy()));
+    }
+
     @Test
     void aConstructorInvokerThatNoLongerMatchesGoesWithTheInjectorCallingIt() {
         // Item has no Item(int) constructor in 1.21.1 (and is no enum, so nothing rewrites the invoker)
@@ -1113,26 +1152,92 @@ class Mixin1201RepairTest implements Opcodes {
 
     @Test
     void anInjectHandlerReadingNoneOfItsCapturesFitsAReshapedConstructor() {
-        // Steam 'n' Rails: TextureAtlasSprite(TextureAtlas, Info, mips, w, h, x, y, NativeImage) at RETURN, the handler registers this only;
-        // 1.21.1's constructor is (ResourceLocation, SpriteContents, int, int, int, int)
+        // TextureAtlasSprite(TextureAtlas, Info, mips, w, h, x, y, NativeImage) at RETURN; 1.21.1's constructor is
+        // (ResourceLocation, SpriteContents, int, int, int, int). A handler of parameters no row gives (one more in front), which registers this only
         String sprite = "net/minecraft/client/renderer/texture/TextureAtlasSprite";
         String captures = "Lnet/minecraft/client/renderer/texture/TextureAtlas;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192;IIIII"
                 + "Lcom/mojang/blaze3d/platform/NativeImage;";
         ClassNode n = mixin("m/SpriteMixin", sprite);
-        MethodNode h = thisOnlyHandler(n, "onInit", "(" + captures + CI + ")V");
+        MethodNode h = thisOnlyHandler(n, "onInit", "(Ljava/lang/String;" + captures + CI + ")V");
         AnnotationNode a = injector(h, INJECT, "<init>", "RETURN", null);
         Mixin1201.Stats st = run(n);
         assertEquals(0, st.repair.dropped);
         assertEquals("(" + CI + ")V", h.desc, "only the callback");
-        // the callback is copied from slot 1 into the slot the body reads (after this and 1+1+5+1 captured slots)
+        // the callback is copied from slot 1 into the slot the body reads (after this and 1+1+1+5+1 captured slots)
         assertTrue(h.instructions.getFirst() instanceof VarInsnNode l && l.getOpcode() == ALOAD && l.var == 1);
-        assertTrue(h.instructions.getFirst().getNext() instanceof VarInsnNode s2 && s2.getOpcode() == ASTORE && s2.var == 9);
-        // a handler that reads a capture keeps it (and the injection is judged as before)
+        assertTrue(h.instructions.getFirst().getNext() instanceof VarInsnNode s2 && s2.getOpcode() == ASTORE && s2.var == 10);
+        // a handler of the row's parameters (Steam 'n' Rails; Copycats keeps the info and the image to build the sprite of one part of a block) gets them from the contents;
+        // its refmap still names the old Info class
+        String refmap = "<init>(" + captures.replace("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192", sprite + "$Info") + ")V";
         ClassNode n2 = mixin("m/SpriteMixin2", sprite);
         MethodNode h2 = handler(n2, "onInit", "(" + captures + CI + ")V");
         injector(h2, INJECT, "<init>", "RETURN", null);
-        run(n2);
+        Mixin1201.Stats st2 = runWithRefmap(n2, "<init>", refmap);
+        assertEquals(0, st2.repair.dropped);
         assertEquals("(" + captures + CI + ")V", h2.desc);
+        MethodNode w2 = find(n2, "onInit$mcc1201");
+        assertEquals("(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/texture/SpriteContents;IIII" + CI + ")V", w2.desc);
+        assertEquals(List.of("atlas", "info", "mipLevel", "image", "onInit"), callNames(w2));
+        // values no row gives: that hook alone is left out, not the class with it
+        ClassNode n3 = mixin("m/SpriteMixin3", sprite);
+        MethodNode h3 = handler(n3, "onInit", "(Ljava/lang/String;" + captures + CI + ")V");
+        injector(h3, INJECT, "<init>", "RETURN", null);
+        n3.methods.add(thisOnlyHandler(mixin("m/Other", sprite), "own", "(" + CI + ")V"));
+        Mixin1201.Stats st3 = runWithRefmap(n3, "<init>", "<init>(Ljava/lang/String;" + refmap.substring(7));
+        assertEquals(1, st3.repair.dropped);
+        assertEquals(List.of("own"), n3.methods.stream().map(m -> m.name).toList());
+    }
+
+    @Test
+    void aWrapOperationCapturingTheOldParametersGetsThemRebuilt() {
+        // Valkyrien Skies: @WrapOperation of renderBreakingTexture in renderLevel, the handler also takes renderLevel's 1.20.1 parameters
+        String call = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/neoforged/neoforge/client/model/data/ModelData;)V";
+        String operation = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+        String values = "(Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;" + call.substring(1, call.length() - 2) + operation;
+        String rest = "Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;";
+        ClassNode n = mixin("m/BlockDamageMixin", "net/minecraft/client/renderer/LevelRenderer");
+        MethodNode h = handler(n, "renderBlockDamage", values + "Lcom/mojang/blaze3d/vertex/PoseStack;FJZ" + rest + ")V");
+        AnnotationNode a = injector(h, "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "renderLevel", "INVOKE",
+                "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBreakingTexture" + call);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = find(n, "renderBlockDamage$mcc1201");
+        assertEquals(values + "Lnet/minecraft/client/DeltaTracker;Z" + rest + "Lorg/joml/Matrix4f;)V", w.desc);
+        assertTrue(w.invisibleAnnotations.contains(a), "the hook is the wrapper's");
+        assertTrue(h.invisibleAnnotations == null || !h.invisibleAnnotations.contains(a));
+        assertEquals(List.of("cameraPose", "partialTick", "noTime", "renderBlockDamage"), callNames(w));
+    }
+
+    /** Valkyrien Skies: @WrapMethod of GameEventDispatcher.post, which takes the event's holder now; Mixin refuses the class ("invalid signature"). */
+    @Test
+    void aMethodWrapperOfTheOldParametersGetsThemFromTheNewOnes() throws Exception {
+        ClassNode n = mixin("m/ShipListeners", "net/minecraft/world/level/gameevent/GameEventDispatcher");
+        String rest = "Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)V";
+        String wrap = "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;";
+        MethodNode old = handler(n, "old", "(Lnet/minecraft/world/level/gameevent/GameEvent;" + rest);
+        MethodNode now = handler(n, "now", "(Lnet/minecraft/core/Holder;" + rest);
+        // a shape no row knows: that hook goes alone
+        MethodNode other = handler(n, "other", "(Ljava/lang/String;" + rest);
+        for (MethodNode m : List.of(old, now, other)) {
+            AnnotationNode a = new AnnotationNode(wrap);
+            a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("post"))));
+            m.invisibleAnnotations = new ArrayList<>(List.of(a));
+        }
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, st.repair.dropped);
+        assertFalse(n.methods.contains(other));
+        assertTrue(now.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(wrap)));
+        // the old handler stays as it is, called by a wrapper of the 1.21.1 parameters that carries the annotation
+        assertTrue(n.methods.contains(old) && old.invisibleAnnotations.stream().noneMatch(a -> a.desc.equals(wrap)));
+        MethodNode w = find(n, "old$mcc1201");
+        assertEquals("(Lnet/minecraft/core/Holder;" + rest, w.desc);
+        AnnotationNode moved = w.invisibleAnnotations.stream().filter(a -> a.desc.equals(wrap)).findFirst().orElseThrow();
+        assertEquals(List.of("post(Lnet/minecraft/core/Holder;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;)V"), methods(moved));
+        List<String> calls = new ArrayList<>();
+        for (var insn : w.instructions) if (insn instanceof org.objectweb.asm.tree.MethodInsnNode c) calls.add(c.name);
+        assertEquals(List.of("gameEventOf", "oldArguments", "old"), calls);
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, w);
     }
 
     @Test

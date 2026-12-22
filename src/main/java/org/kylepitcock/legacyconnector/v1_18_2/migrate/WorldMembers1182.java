@@ -24,6 +24,23 @@ import net.minecraft.world.level.pathfinder.PathType;
 public final class WorldMembers1182 {
     private WorldMembers1182() {}
 
+    /**
+     * {@code setBlock(pos, state, flags)} of a mod made before 1.19. Without flag 2 the server tells no client; the clicking player's client had run the same
+     * code and kept its block. Since 1.19 the client takes back what the server does not confirm, so such a write is sent when a click makes it.
+     */
+    public static boolean setBlock(net.minecraft.world.level.LevelWriter level, BlockPos pos, BlockState state, int flags) {
+        boolean placed = level.setBlock(pos, state, flags);
+        if (placed && level instanceof net.minecraft.world.level.LevelAccessor written) org.kylepitcock.legacyconnector.core.ClickAim.wrote(written, pos, flags);
+        return placed;
+    }
+
+    /** 1.16-1.18 {@code setBlock(pos, state, flags, recursionLeft)}: as {@link #setBlock(net.minecraft.world.level.LevelWriter, BlockPos, BlockState, int)}. */
+    public static boolean setBlock(net.minecraft.world.level.LevelWriter level, BlockPos pos, BlockState state, int flags, int recursionLeft) {
+        boolean placed = level.setBlock(pos, state, flags, recursionLeft);
+        if (placed && level instanceof net.minecraft.world.level.LevelAccessor written) org.kylepitcock.legacyconnector.core.ClickAim.wrote(written, pos, flags);
+        return placed;
+    }
+
     /** 1.17-1.18 {@code Mob.getMeleeAttackRangeSqr(target)}: twice the mob's width, squared, plus the target's width (1.20 checks boxes instead). */
     public static double meleeAttackRangeSqr(Mob mob, LivingEntity target) {
         float reach = mob.getBbWidth() * 2.0F;
@@ -301,5 +318,26 @@ public final class WorldMembers1182 {
     public static net.minecraft.server.packs.VanillaPackResources vanillaPack(net.minecraft.server.packs.metadata.pack.PackMetadataSection metadata,
             String[] namespaces) {
         return net.minecraft.server.packs.repository.ServerPacksSource.createVanillaPackSource();
+    }
+
+    /** 1.18's {@code Entity.getPacketCoordinates()}: the position the movement packets count from (1.19: the position codec's base). */
+    public static net.minecraft.world.phys.Vec3 packetCoordinates(net.minecraft.world.entity.Entity entity) {
+        return entity.getPositionCodec().getBase();
+    }
+
+    public static void setPacketCoordinates(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.Vec3 position) {
+        entity.getPositionCodec().setBase(position);
+    }
+
+    /** {@code MultifaceBlock.canSpread(state, level, pos, face)} (glow lichen): 1.19 asks the block's spreader. */
+    public static boolean multifaceCanSpread(net.minecraft.world.level.block.MultifaceBlock block, BlockState state, BlockGetter level, BlockPos pos,
+            net.minecraft.core.Direction face) {
+        return block.getSpreader().canSpreadInAnyDirection(state, level, pos, face);
+    }
+
+    /** {@code MultifaceBlock.spreadFromFaceTowardRandomDirection(...)}: whether it spread. */
+    public static boolean multifaceSpread(net.minecraft.world.level.block.MultifaceBlock block, BlockState state, net.minecraft.world.level.LevelAccessor level,
+            BlockPos pos, net.minecraft.core.Direction face, java.util.Random random, boolean postProcess) {
+        return block.getSpreader().spreadFromFaceTowardRandomDirection(state, level, pos, face, Random1182.source(random), postProcess).isPresent();
     }
 }

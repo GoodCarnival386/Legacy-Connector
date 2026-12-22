@@ -393,6 +393,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyPropertyMatcher1201$Exact", MIG + "LegacyPropertyMatcher1201"),
             Map.entry(MIG + "LegacyPropertyMatcher1201$Ranged", MIG + "LegacyPropertyMatcher1201"),
             Map.entry(MIG + "LegacyMeleeAttackGoal", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal"),
+            Map.entry(MIG + "LegacySpiderAttackGoal", MIG + "LegacyMeleeAttackGoal"),
             Map.entry(MIG + "LegacyUserMigratedException", "com/mojang/authlib/exceptions/InvalidCredentialsException"),
             // the supplier mob bucket (a 1.20.1 MobBucketItem subclass, 1.16's FishBucketItem1165): calls on a mod's bucket reach the rules of BucketItem/Item
             Map.entry(MIG + "LegacyMobBucketItem", "net/minecraft/world/item/MobBucketItem"),
@@ -769,6 +770,11 @@ public final class Mc1201Hierarchy {
      */
     public Origin declaredInLegacyJars(String owner, String name, String desc) {
         return declaredIn(owner, name, desc, new HashSet<>(), false);
+    }
+
+    /** Like {@link #declaredIn(String, String, String)}, without what {@code base} itself declares: whether a class below it does. */
+    Origin declaredBelow(String owner, String base, String name, String desc) {
+        return declaredIn(owner, name, desc, new HashSet<>(Set.of(base)), true);
     }
 
     private Origin declaredIn(String owner, String name, String desc, Set<String> seen) {

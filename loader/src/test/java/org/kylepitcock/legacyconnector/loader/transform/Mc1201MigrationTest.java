@@ -1265,6 +1265,21 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void theSlotOfAnEquipableIsOneOfTheSixLegacyOnes() {
+        String slot = "()Lnet/minecraft/world/entity/EquipmentSlot;", equipable = "net/minecraft/world/item/Equipable";
+        ClassNode caller = cls("test/TrimModels", "java/lang/Object");
+        MethodNode read = method(caller, ACC_PUBLIC | ACC_STATIC, "slotOf", "(L" + equipable + ";)Lnet/minecraft/world/entity/EquipmentSlot;");
+        read.instructions.add(new VarInsnNode(ALOAD, 0));
+        read.instructions.add(new MethodInsnNode(INVOKEINTERFACE, equipable, "getEquipmentSlot", slot, true));
+        read.instructions.add(new InsnNode(ARETURN));
+
+        apply(caller);
+
+        assertNull(find(read, equipable, "getEquipmentSlot"));
+        assertNotNull(find(read, MIGRATE + "Round6Compat", "legacyEquipmentSlot"));
+    }
+
+    @Test
     void equipmentSlotSwitchTablesKeepTheRuntimeEnumSize() {
         String slot = "net/minecraft/world/entity/EquipmentSlot";
         String desc = "()[L" + slot + ";";
@@ -5004,6 +5019,26 @@ class Mc1201MigrationTest implements Opcodes {
             MethodNode m = node.methods.stream().filter(x -> x.name.equals(b[0]) && x.desc.equals(b[1])).findFirst().orElse(null);
             assertNotNull(m, b[0] + b[1]);
             assertNotNull(find(m, helper, b[2]), b[0] + " calls " + b[2]);
+        }
+    }
+
+    @Test
+    void everyGameEventAMountOrAShakeRaisesUnwrapsItsHolder() {
+        // read without a row, the constant was null: a mod's Set.of(GameEvent.ENTITY_MOUNT, ...) threw while its class loaded
+        String event = "net/minecraft/world/level/gameevent/GameEvent";
+        for (String[] names : new String[][] {{"ENTITY_MOUNT", "ENTITY_MOUNT"}, {"ENTITY_DISMOUNT", "ENTITY_DISMOUNT"}, {"ENTITY_SHAKE", "ENTITY_ACTION"},
+                {"ENTITY_ROAR", "ENTITY_ACTION"}}) {
+            ClassNode c = cls("mod/Events", "java/lang/Object");
+            MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "event", "()L" + event + ";");
+            m.instructions.add(new FieldInsnNode(GETSTATIC, event, names[0], "L" + event + ";"));
+            m.instructions.add(new InsnNode(ARETURN));
+            m.maxStack = 1;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(c);
+            Mc1201Migration.apply(c, h, Mc1201Tables.get());
+            FieldInsnNode f = (FieldInsnNode) m.instructions.getFirst();
+            assertEquals(names[1] + " Lnet/minecraft/core/Holder$Reference;", f.name + " " + f.desc, names[0]);
+            assertEquals("value", ((MethodInsnNode) f.getNext()).name, names[0]);
         }
     }
 

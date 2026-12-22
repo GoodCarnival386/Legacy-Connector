@@ -211,3 +211,6 @@ net/minecraft/world/entity/ai/attributes/ModifiableAttributeInstance	getAppliedM
 net/minecraft/world/entity/ai/attributes/ModifiableAttributeInstance	modifierById	:Ljava/util/Map;	permanentModifiers	hand
 net/minecraft/world/entity/ai/attributes/ModifiableAttributeInstance	modifiers	:Ljava/util/Map;	modifiersByOperation	hand
 net/minecraft/world/level/block/Block$Properties	isTicking	:Z	isRandomlyTicking	hand
+net/minecraft/world/entity/projectile/ThrowableProjectile	ownerId	:Ljava/util/UUID;	ownerUUID	hand
+# batch 21: may the player change the block (spawn protection, world border)
+net/minecraft/world/level/Level	canMineBlockBody	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;)Z	mayInteract	hand

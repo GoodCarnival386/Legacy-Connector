@@ -149,4 +149,16 @@ public class StructureFeature1182<C extends FeatureConfiguration> extends Featur
             net.minecraft.world.level.ChunkPos chunk) {
         return placement.getLocatePos(chunk);
     }
+
+    /**
+     * 1.18.2's {@code canGenerate(...)}: whether the feature has pieces for that chunk. 1.18.2 asked it when it looked for a structure without generating
+     * the chunk; 1.21.1 asks the generation point instead, so a mod's override is only reached through the mod's own calls.
+     */
+    public boolean canGenerate(net.minecraft.core.RegistryAccess registries, net.minecraft.world.level.chunk.ChunkGenerator generator,
+            net.minecraft.world.level.biome.BiomeSource biomeSource, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates,
+            long seed, net.minecraft.world.level.ChunkPos chunkPos, C config, net.minecraft.world.level.LevelHeightAccessor heightAccessor,
+            java.util.function.Predicate<net.minecraft.core.Holder<Biome>> validBiome) {
+        return pieceGeneratorSupplier().createGenerator(new PieceGeneratorSupplier1182.Context<>(generator, biomeSource, seed, chunkPos, config, heightAccessor,
+                validBiome, templates, registries)).isPresent();
+    }
 }

@@ -378,6 +378,8 @@ net/minecraft/client/renderer/entity/ItemRenderer	SPYGLASS_IN_HAND_MODEL	Lorg/ky
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_LOCATION	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	MISSING_MODEL_VARIANT	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_VARIANT	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	-	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/world/level/gameevent/GameEvent	ENTITY_ROAR	Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_ACTION	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/world/level/gameevent/GameEvent	ENTITY_SHAKE	Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_ACTION	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/world/level/gameevent/GameEvent	ENTITY_MOUNT	Lnet/minecraft/world/level/gameevent/GameEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
 # DefaultVertexFormat.POSITION_COLOR_TEX (removed in 1.20.5): the layer's format in 1.20.1's element order (position, colour, uv); a reordered stand-in fed
 # programs of another order the wrong attributes
 com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_COLOR_TEX	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	PositionColorTexClient1201.format
@@ -510,6 +512,8 @@ net/neoforged/fml/loading/FMLEnvironment	production	Z	-	none	legacyconnector/v1_
 # 2026-12-15 (recipes): Forge 1.20.1's FluidStack.CODEC read {FluidName, Amount, Tag}; NeoForge's reads {id, amount, components}. A mod's recipe or
 # block entity codec built on it reads both forms (LegacyFluidStackCodec)
 net/neoforged/neoforge/fluids/FluidStack	CODEC	Lcom/mojang/serialization/Codec;	-	none	LegacyFluidStackCodec.legacyCodec
+# the same for items: 1.20.1's ItemStack.CODEC read {id, Count, tag}, 1.21.1's passes over Count and tag (LegacyItemStackCodec)
+net/minecraft/world/item/ItemStack	CODEC	Lcom/mojang/serialization/Codec;	-	none	LegacyItemStackCodec.legacyCodec
 # FML: FMLEnvironment.naming ("srg" in a release game, as Forge answered there; Registrate's dev check reads it)
 net/neoforged/fml/loading/FMLEnvironment	naming	Ljava/lang/String;	-	none	legacyconnector/v1_20_1/Early1201.naming
 # public in Forge 1.20.1, private in NeoForge 1.21.1
@@ -590,3 +594,8 @@ net/minecraft/world/entity/LivingEntity	DATA_EFFECT_COLOR_ID	Lnet/minecraft/netw
 net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.skullSessionService
 # ResourceKey.VALUES by "<registry>:<location>" (1.20.5 keys it by a record): a view (a static accessor of it reads the same helper)
 net/minecraft/resources/ResourceKey	VALUES	Ljava/util/Map;	-	none	Members1201Compat.resourceKeyValues
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/world/level/block/entity/SkullBlockEntity	profileCache	Lnet/minecraft/server/players/GameProfileCache;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/BlockMembers1152.profileCache
+# Hopper.ABOVE, SUCK (with INSIDE above)
+net/minecraft/world/level/block/entity/Hopper	ABOVE	Lnet/minecraft/world/phys/shapes/VoxelShape;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/HopperShapes1201.above
+net/minecraft/world/level/block/entity/Hopper	SUCK	Lnet/minecraft/world/phys/shapes/VoxelShape;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/HopperShapes1201.suck

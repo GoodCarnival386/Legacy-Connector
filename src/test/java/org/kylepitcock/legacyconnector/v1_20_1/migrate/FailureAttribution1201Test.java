@@ -24,6 +24,11 @@ class FailureAttribution1201Test {
         assertFalse(FailureAttribution1201.isLinkFailure(new ExceptionInInitializerError(new NullPointerException())));
         assertFalse(FailureAttribution1201.isLinkFailure(new NoClassDefFoundError("Could not initialize class a.B")));
         assertTrue(FailureAttribution1201.isLinkFailure(new ExceptionInInitializerError(new NoSuchFieldError("a.B.c"))));
+        // the later one names the failure in words only (JDK 17 and up): a missing class then is one now
+        NoClassDefFoundError later = new NoClassDefFoundError("Could not initialize class a.B");
+        later.initCause(new ExceptionInInitializerError("Exception java.lang.NoClassDefFoundError: x/Y [in thread \"main\"]"));
+        assertTrue(FailureAttribution1201.isLinkFailure(later));
+        assertFalse(FailureAttribution1201.isLinkFailure(new ExceptionInInitializerError("Exception java.lang.NullPointerException: x [in thread \"main\"]")));
     }
 
     @Test

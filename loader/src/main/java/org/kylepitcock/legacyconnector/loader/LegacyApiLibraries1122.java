@@ -128,7 +128,7 @@ public final class LegacyApiLibraries1122 {
                     }
                 }
             }
-            extractTextures(path, workDir.resolve("assets"));
+            extractAssets(path, workDir.resolve("assets"));
             if (!Files.exists(jarPath) || Files.mismatch(tmp, jarPath) != -1) {
                 Files.move(tmp, jarPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             }
@@ -164,17 +164,17 @@ public final class LegacyApiLibraries1122 {
     }
 
     /**
-     * The API jar's textures ({@code assets/<ns>/textures/**}), extracted to {@code <work dir>/assets/<ns>/textures/**}: the library itself is classes only
-     * and no mod, so no resource pack covers it, but add-ons name its textures (TAIGA's molten fluids draw {@code tconstruct:blocks/fluids/molten_metal}).
+     * The API jar's textures and texts ({@code assets/<ns>/textures|lang/**}), extracted to {@code <work dir>/assets/<ns>/**}: the library itself is classes only
+     * and no mod, so no resource pack covers it, but add-ons draw its textures (TAIGA's molten fluids are {@code tconstruct:blocks/fluids/molten_metal}) and show its names.
      * The runtime serves the folder as a pack (GameResourcesFolderPack, "API library textures"). Files already there with the same size are kept.
      */
-    private static void extractTextures(Path source, Path assets) throws IOException {
+    private static void extractAssets(Path source, Path assets) throws IOException {
         int written = 0;
         try (ZipFile zip = new ZipFile(source.toFile())) {
             for (var entry : zip.stream().toList()) {
                 if (entry.isDirectory()) continue;
                 try (var in = zip.getInputStream(entry)) {
-                    written += extractTexture(entry.getName(), entry.getSize(), in, assets);
+                    written += extractAsset(entry.getName(), entry.getSize(), in, assets);
                 }
             }
             // textures of the ContainedDeps jars nested in the library, as its classes
@@ -183,19 +183,19 @@ public final class LegacyApiLibraries1122 {
                 if (dep == null) dep = zip.getEntry("META-INF/libraries/" + nested);
                 if (dep == null) continue;
                 try (var in = new java.util.zip.ZipInputStream(zip.getInputStream(dep))) {
-                    for (ZipEntry e; (e = in.getNextEntry()) != null; ) if (!e.isDirectory()) written += extractTexture(e.getName(), -1, in, assets);
+                    for (ZipEntry e; (e = in.getNextEntry()) != null; ) if (!e.isDirectory()) written += extractAsset(e.getName(), -1, in, assets);
                 }
             }
         }
-        if (written > 0) LOG.info("Legacy Connector: extracted {} texture file(s) of API library {} for the add-ons that draw them", written, source.getFileName());
+        if (written > 0) LOG.info("Legacy Connector: extracted {} texture and language file(s) of API library {} for its add-ons", written, source.getFileName());
     }
 
-    /** One entry: copied when it is {@code assets/<ns>/textures/**} and not already there with the same size; 1 when written. */
-    private static int extractTexture(String name, long size, java.io.InputStream in, Path assets) throws IOException {
+    /** One entry: copied when it is a texture or language file and not already there with the same size; 1 when written. */
+    private static int extractAsset(String name, long size, java.io.InputStream in, Path assets) throws IOException {
         if (!name.startsWith("assets/") || name.contains("..")) return 0;
         String rel = name.substring("assets/".length());
         int slash = rel.indexOf('/');
-        if (slash <= 0 || !rel.startsWith("textures/", slash + 1)) return 0;
+        if (slash <= 0 || !rel.startsWith("textures/", slash + 1) && !rel.startsWith("lang/", slash + 1)) return 0;
         Path target = assets.resolve(rel).normalize();
         if (!target.startsWith(assets)) return 0;
         byte[] bytes = in.readAllBytes();

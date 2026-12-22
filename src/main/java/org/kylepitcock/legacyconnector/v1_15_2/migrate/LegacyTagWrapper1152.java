@@ -125,4 +125,22 @@ public abstract class LegacyTagWrapper1152<T> implements Tag1171.Named<T> {
     public static Tag1171<?> forgeFluidField(String name) {
         return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tags1171.forgeFluidField(name);
     }
+
+    // BlockTags.bind(name) and its siblings
+
+    public static Tag1171<?> blockBind(String id) {
+        return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tags1171.blockBind(id);
+    }
+
+    public static Tag1171<?> itemBind(String id) {
+        return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tags1171.itemBind(id);
+    }
+
+    public static Tag1171<?> fluidBind(String id) {
+        return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tags1171.fluidBind(id);
+    }
+
+    public static Tag1171<?> entityTypeBind(String id) {
+        return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tags1171.entityTypeBind(id);
+    }
 }

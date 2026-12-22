@@ -365,6 +365,13 @@ public final class GeneratorBridge1165 {
      */
     public static void defaultCarvers(Object generator, WorldGenRegion region, long seed, RandomState random, net.minecraft.world.level.biome.BiomeManager biomes,
             StructureManager structures, ChunkAccess chunk, net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
+        if (generator instanceof org.kylepitcock.legacyconnector.v1_15_2.world.LegacyChunkGenerator1152 g) g.carve(region, random, biomes, structures, chunk, step);
+        else carvers(generator, region, seed, random, biomes, structures, chunk, step);
+    }
+
+    /** The carving itself (a 1.15 generator's own step comes first, then its super call here). */
+    public static void carvers(Object generator, WorldGenRegion region, long seed, RandomState random, net.minecraft.world.level.biome.BiomeManager biomes,
+            StructureManager structures, ChunkAccess chunk, net.minecraft.world.level.levelgen.GenerationStep.Carving step) {
         carve(generator, region::getChunk, region.registryAccess(), seed, random, biomes, chunk, step);
     }
 
@@ -469,16 +476,17 @@ public final class GeneratorBridge1165 {
 
     /** {@code spawnOriginalMobs(region)} of a 1.16 generator that never wrote one: 1.16's base generator spawned nothing. */
     public static void spawnOriginalMobs(Object generator, WorldGenRegion region) {
+        if (generator instanceof org.kylepitcock.legacyconnector.v1_15_2.world.LegacyChunkGenerator1152 g) g.baseSpawnOriginalMobs(region);
     }
 
     /** {@code getGenDepth()} of a 1.16 generator that never wrote one: 1.16's base generator answered 256. */
     public static int getGenDepth(Object generator) {
-        return 256;
+        return generator instanceof org.kylepitcock.legacyconnector.v1_15_2.world.LegacyChunkGenerator1152 g ? g.baseGenDepth() : 256;
     }
 
     /** {@code getSeaLevel()} of a 1.16 generator that never wrote one: 1.16's base generator answered 63. */
     public static int getSeaLevel(Object generator) {
-        return 63;
+        return generator instanceof org.kylepitcock.legacyconnector.v1_15_2.world.LegacyChunkGenerator1152 g ? g.baseSeaLevel() : 63;
     }
 
     /** {@code addDebugScreenInfo(lines, randomState, pos)} of a 1.16 generator: nothing (1.16 showed nothing from the generator). */

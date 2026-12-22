@@ -225,11 +225,57 @@ public final class Round6Compat {
     }
 
     /**
-     * {@code Tier.getTag()} (Forge): the tag of blocks that need this tier. 1.21.1 only names the blocks a tier can NOT mine, which is no substitute, so
-     * the answer is null ("no tag", which the Forge contract allows).
+     * {@code Tier.getTag()} (Forge): the tag of blocks that need this tier. A mod's tier answers with its own {@code getTag}, a vanilla tier with the
+     * tag Forge gave it; any other tier has none (null, which the Forge contract allows).
      */
+    @SuppressWarnings("unchecked")
     public static net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> tierTag(net.minecraft.world.item.Tier tier) {
-        return null;
+        Object tag = declaredTierTag(tier);
+        if (tag instanceof org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171<?> old) {
+            return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tags1171.blockKey(
+                    (org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171<net.minecraft.world.level.block.Block>) old);
+        }
+        return tag instanceof net.minecraft.tags.TagKey<?> key ? (net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block>) key : null;
+    }
+
+    /** The {@code getTag()} a mod's tier class has (Forge added it to the interface, so mods override it); null when it has none. */
+    private static final ClassValue<java.util.Optional<java.lang.reflect.Method>> TIER_TAG = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.reflect.Method> computeValue(Class<?> type) {
+            try {
+                java.lang.reflect.Method m = type.getMethod("getTag");
+                m.setAccessible(true);
+                return java.util.Optional.of(m);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return java.util.Optional.empty();
+            }
+        }
+    };
+
+    /** A tier's tag as its class declares it: a {@code TagKey}, a 1.17.1 {@code Tag1171}, or null. */
+    public static Object declaredTierTag(net.minecraft.world.item.Tier tier) {
+        if (tier instanceof net.minecraft.world.item.Tiers vanilla) {
+            return switch (vanilla) {
+                case WOOD -> net.neoforged.neoforge.common.Tags.Blocks.NEEDS_WOOD_TOOL;
+                case GOLD -> net.neoforged.neoforge.common.Tags.Blocks.NEEDS_GOLD_TOOL;
+                case STONE -> net.minecraft.tags.BlockTags.NEEDS_STONE_TOOL;
+                case IRON -> net.minecraft.tags.BlockTags.NEEDS_IRON_TOOL;
+                case DIAMOND -> net.minecraft.tags.BlockTags.NEEDS_DIAMOND_TOOL;
+                case NETHERITE -> net.neoforged.neoforge.common.Tags.Blocks.NEEDS_NETHERITE_TOOL;
+            };
+        }
+        if (tier == null) return null;
+        java.lang.reflect.Method own = TIER_TAG.get(tier.getClass()).orElse(null);
+        if (own == null) return null;
+        try {
+            return own.invoke(tier);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (IllegalAccessException e) {
+            return null;
+        }
     }
 
     /** {@code ArmorTrim.innerTexture(material)} for a 1.20.1 armor material. */
@@ -681,6 +727,12 @@ public final class Round6Compat {
     /** {@code LayeredCauldronBlock.SNOW}: the precipitation test that lets snow fill a cauldron. */
     public static java.util.function.Predicate<net.minecraft.world.level.biome.Biome.Precipitation> cauldronSnow() {
         return p -> p == net.minecraft.world.level.biome.Biome.Precipitation.SNOW;
+    }
+
+    /** {@code Equipable.getEquipmentSlot()} in 1.20.1's terms: horse armour (1.21's BODY slot) was an item of the main hand there. */
+    public static net.minecraft.world.entity.EquipmentSlot legacyEquipmentSlot(net.minecraft.world.item.Equipable equipable) {
+        net.minecraft.world.entity.EquipmentSlot slot = equipable.getEquipmentSlot();
+        return slot == net.minecraft.world.entity.EquipmentSlot.BODY ? net.minecraft.world.entity.EquipmentSlot.MAINHAND : slot;
     }
 
     /** A fresh array in 1.20.1 enum order, excluding slots added in later versions. */

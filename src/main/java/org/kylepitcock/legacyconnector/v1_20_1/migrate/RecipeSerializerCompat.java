@@ -376,4 +376,19 @@ public final class RecipeSerializerCompat {
         if (!unused.isEmpty()) throw new JsonSyntaxException("Key defines symbols that aren't used in pattern: " + unused);
         return list;
     }
+
+    /** {@code ClientboundUpdateRecipesPacket.fromNetwork(buf)}: a recipe with its serializer, as a mod's wrapping recipe sends the one inside. */
+    public static net.minecraft.world.item.crafting.Recipe<?> packetFromNetwork(FriendlyByteBuf buf) {
+        return (net.minecraft.world.item.crafting.Recipe<?>) readNetwork(net.minecraft.world.item.crafting.Recipe.STREAM_CODEC, buf);
+    }
+
+    /** {@code ClientboundUpdateRecipesPacket.toNetwork(buf, recipe)} (read back by {@link #packetFromNetwork}; a recipe has no id of its own now). */
+    public static void packetToNetwork(FriendlyByteBuf buf, net.minecraft.world.item.crafting.Recipe<?> recipe) {
+        writeNetwork(net.minecraft.world.item.crafting.Recipe.STREAM_CODEC, buf, recipe);
+    }
+
+    /** The same with 1.16's order of the arguments. */
+    public static void packetToNetwork1165(net.minecraft.world.item.crafting.Recipe<?> recipe, FriendlyByteBuf buf) {
+        packetToNetwork(buf, recipe);
+    }
 }

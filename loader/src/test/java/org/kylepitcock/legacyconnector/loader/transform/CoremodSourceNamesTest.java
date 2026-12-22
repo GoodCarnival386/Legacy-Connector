@@ -23,13 +23,13 @@ class CoremodSourceNamesTest {
     @Test
     void sourceVersionsOn1122GetMcpNames() {
         for (LegacyVersion v : new LegacyVersion[] {LegacyVersion.V1_11_2, LegacyVersion.V1_10_2, LegacyVersion.V1_9_4, LegacyVersion.V1_8_9}) {
-            assertFalse(LegacyCoreModTransformers.obfuscatedNames(jar(v)), v.id());
+            assertFalse(LegacyCoreModTransformers.obfuscatedNames(jar(v), false), v.id());
         }
     }
 
     @Test
     void nativeJarsStayObfuscated() {
-        assertTrue(LegacyCoreModTransformers.obfuscatedNames(jar(null)));
-        assertTrue(LegacyCoreModTransformers.obfuscatedNames(jar(LegacyVersion.V1_12_2)));
+        assertTrue(LegacyCoreModTransformers.obfuscatedNames(jar(null), false));
+        assertTrue(LegacyCoreModTransformers.obfuscatedNames(jar(LegacyVersion.V1_12_2), false));
     }
 }

@@ -257,6 +257,7 @@ def dotted(kind, sym):
 
 # Forward-remapped Forge versions that run through the 1.20.1 pipeline (build.gradle registerGap tasks)
 FORWARD_GAP_TASKS = {
+    "1.13.2": "gap1132",   # forward stage Y0 in front of the 1.14.4 stage (docs/wiki/Legacy-1.13.2.md)
     "1.14.4": "gap1144",   # forward stage Z0 in front of the 1.15.2 stage (docs/wiki/Legacy-1.14.4.md)
     "1.20.1": "gap1201",
     "1.19.2": "gap1192",
@@ -319,6 +320,12 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
             if "\t" in line:
                 jar, why = line.split("\t", 1)
                 suspects[jar] = why
+    conflicts = {}   # what a pack with two of the jars would break in the packages both ship (written by the gap tool beside the detail file)
+    conflict_file = detail.with_name(detail.name.replace(".detail.tsv", ".conflicts.tsv"))
+    if conflict_file != detail and conflict_file.exists():
+        for line in conflict_file.read_text(encoding="utf-8").splitlines():
+            jar, other, member = line.split("\t", 2)
+            conflicts.setdefault(jar, {}).setdefault(other, []).append(member)
     defects = mod_defects()
     for j in jars:
         with zipfile.ZipFile(j) as z:
@@ -330,6 +337,8 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
         rec = {"jar": j.name, "mc": mc, "mods": info, "classes": classes, "synthesizedMembers": 0, "references": refs.get(j.name, 0)}
         if j.name in suspects:
             rec["engineSuspect"] = suspects[j.name]
+        if j.name in conflicts:
+            rec["sharedConflicts"] = [{"with": o, "count": len(m), "members": m[:5]} for o, m in sorted(conflicts[j.name].items())]
         lookup = NATIVE["lookup"]
         if lookup and mc in native_lookup.NATIVE_MC:   # is there a native NeoForge 1.21.1 version of this mod? (cached answers, one request at a time otherwise)
             row = lookup(j, info[0]["id"] if info else "")
@@ -476,8 +485,18 @@ def stub_note(rec):
     return f" It also uses {n} empty placeholder feature(s) of the {rec.get('mc')} layer."
 
 
+def conflict_note(rec):
+    """What breaks only when another mod of the set is installed too: both ship one library unrelocated and the game serves one copy. The rating stays."""
+    found = sorted(rec.get("sharedConflicts") or [], key=lambda c: (-c["count"], c["with"]))
+    if not found:
+        return ""
+    one = found[0]
+    return (f" Conflict: together with {one['with']} the game loads that jar's copy of a library both ship, which lacks {one['count']} feature(s) this mod uses, e.g. "
+            f"{one['members'][0]}." + (f" The same kind of conflict exists with {len(found) - 1} other mod(s)." if len(found) > 1 else ""))
+
+
 def note(rec, layer):
-    return note_links(rec, layer) + stub_note(rec) + asset_note(rec)
+    return note_links(rec, layer) + stub_note(rec) + conflict_note(rec) + asset_note(rec)
 
 
 def note_links(rec, layer):
@@ -689,6 +708,8 @@ def self_test():
     assert pick("b1.7.3", "") == ["local"] and pick("b1.7.3", "local") == ["local"]
     assert pick("b1.7.3", "mcarchive") == ["mcarchive"]
     assert pick("1.12.2", "modrinth") == []
+    clash = {"mods": [{"id": "a"}], "result": "links", "sharedConflicts": [{"with": "b.jar", "count": 2, "members": ["lib.X.y()V"]}]}
+    assert kind(clash) == "links" and "together with b.jar" in note(clash, "1")
     assert compare(runs[0], [["A", "1", "stubs", ""]])["regressedCount"] == 1
     print("self-test ok")
 
@@ -843,6 +864,12 @@ def main():
     print("jars:", ", ".join(f"{v} {k}" for k, v in sorted(counts.items())))
     if a.json and a.jar_dir and not a.from_json:   # the --json file is read again (--from-json, reports): it holds the engine verdict the site uses
         pathlib.Path(path).write_text(json.dumps(records, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    clashing = [r for r in records if r.get("sharedConflicts")]
+    if clashing:
+        print(f"shared library conflicts (rating unchanged, both mods installed only): {len(clashing)} jar(s)")
+        for r in clashing:
+            for c in r["sharedConflicts"]:
+                print(f"  {r['jar']} with {c['with']}: {c['count']} member(s), e.g. {c['members'][0]}")
     data, added, refreshed, skipped = merge(records, a.mc, a.date, a.version)
     print(f"{added} added, {refreshed} refreshed, {skipped} kept (better source), {len(data['mods'])} total")
     if not a.dry_run and (added or refreshed):

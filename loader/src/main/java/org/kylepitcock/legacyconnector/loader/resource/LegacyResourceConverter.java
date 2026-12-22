@@ -57,7 +57,7 @@ public final class LegacyResourceConverter {
         return this;
     }
 
-    /** Set for jars of 1.12.2 and later ({@link #convertSounds}). */
+    /** Set for jars written for 1.9 and later ({@link #convertSounds}). */
     public LegacyResourceConverter bareSoundsAreVanilla(boolean vanilla) {
         this.bareSoundsAreVanilla = vanilla;
         return this;

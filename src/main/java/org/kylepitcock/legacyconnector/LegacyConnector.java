@@ -106,6 +106,7 @@ public final class LegacyConnector {
         /** {@code legacyconnector:random_density_1165}: 1.16's random density offset of noise settings the loader approximated (RandomDensity1165). */
         DENSITY_FUNCTION_TYPES.register("random_density_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.RandomDensity1165.CODEC);
         BLOCK_STATE_PROVIDER_TYPES.register("forest_flower_provider_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.ForestFlowerProvider1165.TYPE);
+        BLOCK_STATE_PROVIDER_TYPES.register("plain_flower_provider_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.PlainFlowers1165.TYPE);
         MATERIAL_RULES.register("surface_builder_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.LegacySurfaceRule1165.CODEC);
         // Mod dimensions (see org.kylepitcock.legacyconnector.v1_7_10.dimension): ids "legacyconnector:legacy".
         CHUNK_GENERATORS.register("legacy", () -> org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.CODEC);
@@ -130,6 +131,8 @@ public final class LegacyConnector {
         BIOME_SOURCES.register("code_dimension", () -> org.kylepitcock.legacyconnector.core.worldgen.CodeDimensionGenerator.SOURCE_CODEC);
         // 1.16 multi-noise sources of a mod's own biome points (1.16's sampling, see the class).
         BIOME_SOURCES.register("multi_noise_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.MultiNoiseBiomeSource1165.CODEC);
+        // 1.16's end biome source, when a mod's mixin of it places biomes (see the class).
+        BIOME_SOURCES.register("the_end_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.EndBiomeSource1165.CODEC);
         BIOME_SOURCES.register("legacy_layers", () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource.CODEC);
     }
 
@@ -181,6 +184,11 @@ public final class LegacyConnector {
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<org.kylepitcock.legacyconnector.vb1_7_3.LegacyB173Menu>> LEGACY_MENU_B1_7_3 =
             MENUS.register("legacy_b1_7_3", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(
                     org.kylepitcock.legacyconnector.vb1_7_3.LegacyB173Menu::client));
+
+    /** Containers of 1.13.2 mods, which had no menu types (v1_13_2.migrate.Menus1132). */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.AbstractContainerMenu>> LEGACY_MENU_1_13_2 =
+            MENUS.register("legacy_1_13_2", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(
+                    org.kylepitcock.legacyconnector.v1_13_2.migrate.Menus1132::clientMenu));
 
     public LegacyConnector(IEventBus modBus, ModContainer container) {
         // legacy ModLauncher services (1.20.1 service jars): on a client they ran before the options were read (ClientLegacyServicesMixin)
@@ -289,6 +297,7 @@ public final class LegacyConnector {
                 org.kylepitcock.legacyconnector.v1_7_10.bridge.GuiBridge.setMenuType(LEGACY_MENU_1_7_10.get());
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.GuiBridge1122.setMenuType(LEGACY_MENU_1_12_2.get());
                 org.kylepitcock.legacyconnector.vb1_7_3.MenusB173.setMenuType(LEGACY_MENU_B1_7_3.get());
+                org.kylepitcock.legacyconnector.v1_13_2.migrate.Menus1132.setMenuType(LEGACY_MENU_1_13_2.get());
             }
         });
         modBus.addListener(LegacyConnector::registerCapabilities);
@@ -306,6 +315,7 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_7_10.client.Client1710.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_12_2.client.Client1122.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.vb1_7_3.client.ClientB173.register(modBus);
+        if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.client.FaintCutout.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.client.LegacyConnectorClient.register(container);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.pack.ModernizedTextures.register();
         // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
@@ -502,6 +512,7 @@ public final class LegacyConnector {
             });
         }
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ChestLootBridge1710.register(game);
+        org.kylepitcock.legacyconnector.v1_8_9.bridge.ChestLoot189.register(game);
         game.addListener(FuelBridge::onBurnTime);
         if (FMLEnvironment.dist.isClient()) EventBridge1710.registerClient(game);
     }

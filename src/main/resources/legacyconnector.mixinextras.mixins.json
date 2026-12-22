@@ -8,6 +8,8 @@
   "mixins": [
     "AttackArrowCheckHookMixin",
     "ArrowEmptyPickupSave1201Mixin",
+    "ArrowEarlyPickup1201Mixin",
+    "ChunkMapGeneratorLevelMixin",
     "CommandResultContext1201Mixin",
     "LootingCountOlderNeoForge1201Mixin",
     "LootingChanceOlderNeoForge1201Mixin",
@@ -17,6 +19,8 @@
     "LegacyBannerUpgrade1165Mixin",
     "LegacyShield1165Mixin",
     "MappedRegistryOverrideMixin",
+    "PlacedStackNewItemMixin",
+    "PredictedPacketsMixin",
     "SurfaceExtensions1165Mixin",
     "TemptGoal1165Mixin",
     "StructureStartEmulationMixin",

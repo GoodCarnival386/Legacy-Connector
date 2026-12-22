@@ -259,6 +259,7 @@ final class Mixin1201 {
 
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
+        moveWhole(node, st, srg);
         ClassNode moved = splitMoved(node, st, srg);
         int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         changed += inheritedOverrides(node, h, st);
@@ -282,6 +283,37 @@ final class Mixin1201 {
         st.repair.notes.add("Mixin " + node.name + ": its injectors of " + String.join(", ", movedSelectors(moved)) + " moved with their methods to "
                 + String.join(", ", targetsOf(moved)) + " (copy " + moved.name + "); its other injectors stay on " + from);
         return changed + 1;
+    }
+
+    /** Retargets a mixin of a class the layer has a stand-in of the old shape for ({@link org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap#wholeClass}). */
+    static boolean moveWhole(ClassNode node, Stats st, Map<String, String> srg) {
+        List<String> targets = targetsOf(node);
+        if (targets.size() != 1) return false;
+        List<String[]> rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.wholeClass(targets.get(0));
+        if (rows == null) return false;
+        String standIn = null;
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
+                    for (String n : org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
+                        int paren = n.indexOf('(');
+                        String[] row = movedRow(rows, srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc);
+                        if (row != null) standIn = row[1];
+                    }
+                }
+            }
+        }
+        if (standIn == null) return false;
+        AnnotationNode mixin = find(node.invisibleAnnotations, MIXIN);
+        if (mixin == null) mixin = find(node.visibleAnnotations, MIXIN);
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            if ("value".equals(mixin.values.get(i))) mixin.values.set(i + 1, new ArrayList<>(List.of(Type.getObjectType(standIn))));
+            else if ("targets".equals(mixin.values.get(i))) mixin.values.set(i + 1, new ArrayList<>(List.of(standIn)));
+        }
+        st.repair.notes.add("Mixin " + node.name + ": written for an old shape of " + targets.get(0) + "; it targets the layer's stand-in of it, " + standIn);
+        return true;
     }
 
     /**
@@ -678,6 +710,7 @@ final class Mixin1201 {
             fixAll(m.invisibleAnnotations, ctx);
             fixAll(m.visibleAnnotations, ctx);
         }
+        st.requireRemoved += InjectorGroups1201.apply(node);
         for (FieldNode f : node.fields) {
             fixAll(f.invisibleAnnotations, ctx);
             fixAll(f.visibleAnnotations, ctx);
@@ -896,6 +929,8 @@ final class Mixin1201 {
                 return 0;
             }
         }
+        // names of methods 1.21.1 only renamed (the call rows of the jar's stages): selectors, call targets and overwrites take the new one
+        st.repair.repaired += MixinCallRenames1201.apply(node, targets, new McHostIndex1201(h), t, st.repair.notes);
         // an @Overwrite whose target method is gone or reshaped fails the WHOLE mixin at apply time ("was not located in the target class"): the method alone goes
         removeUnlocatedOverwrites(node, targets, new McHostIndex1201(h), st);
         widenPrivateOverwrites(node, targets, new McHostIndex1201(h));
@@ -907,6 +942,12 @@ final class Mixin1201 {
         // target proof: every injector against the 1.21.1 classes; added parameters re-signed, gone or unrepairable injections removed one by one
         int before = st.repair.handlersChanged;
         InjectionRepair.run(node, targets, new McHostIndex1201(h, t.classes::get), hints, st.repair);
+        for (String gone : NativeOverwrites1201.drop(node, targets)) {
+            String[] f = gone.split("\t");
+            st.repair.dropped++;
+            st.repair.notes.add("Mixin " + node.name + ": injection into " + f[0] + " dropped: an installed mod replaces that method");
+            st.repair.droppedTargets.add("method\t" + f[0] + "\tan installed mod replaces that method; Mixin allows other mods only its start and its returns\t" + f[1]);
+        }
         if (libraryTargets(node, targets, h, st)) return 0;
         return st.repair.handlersChanged - before;
     }
@@ -2592,7 +2633,7 @@ final class Mixin1201 {
         List<String> out = new ArrayList<>();
         if (targets.size() != 1) return out;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return out;
+        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return out;
         List<MethodNode> gone = new ArrayList<>();
         for (MethodNode m : node.methods) {
             AnnotationNode inv = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
@@ -2744,7 +2785,9 @@ final class Mixin1201 {
     static String missingShadow(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         if (targets.size() != 1) return null;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return null;
+        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return null;
+        // (Forge's custom ingredients: see removeUnusedMissingShadows)
+        if (IngredientMixins1201.isIngredientBase(node.superName)) return null;
         for (MethodNode m : node.methods) {
             if (!hasShadow(m.invisibleAnnotations) && !hasShadow(m.visibleAnnotations)) continue;
             if (shadowHasPrefix(m.invisibleAnnotations) || shadowHasPrefix(m.visibleAnnotations)) continue;
@@ -4028,9 +4071,11 @@ final class Mixin1201 {
 
     /**
      * Stand-ins that keep the 1.20.1 members mods mix into, so a mixin of the removed class applies to them: the loot data manager keeps its
-     * {@code elements}/{@code typeKeys} maps and its {@code apply} step, run at each 1.21.1 loot load (a library adding loot tables it built in code).
+     * {@code elements}/{@code typeKeys} maps and its {@code apply} step, run at each 1.21.1 loot load (a library adding loot tables it built in code), and
+     * the advancement reader ({@code Advancement.Builder.fromJson}) is asked for each advancement read.
      */
-    static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData");
+    static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData",
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201");
 
     /**
      * The enchantment stand-ins ({@code Enchantment}, {@code DamageEnchantment}...: data in 1.21.1). A mixin into one applies to the stand-in, whose objects
@@ -4070,8 +4115,8 @@ final class Mixin1201 {
                 // a call row that renames the method in place, keeping its descriptor (1.19.2 ServerPlayer.getLevel, named level() by the 1.20.1 names, is
                 // serverLevel()): the shadow is that method under its new name, as each call of it is
                 if (r.equals(m.name) && (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0) {
-                    Mc1201Tables.Call c = t.calls.get(target + "." + m.name + m.desc);
-                    if (c != null && c.helper().equals("=") && c.helperDesc() == null && !c.helperName().equals("-")) r = c.helperName();
+                    String row = MixinCallRenames1201.rowName(t, target, m.name, m.desc);
+                    if (row != null) r = row;
                 }
                 if (!r.equals(m.name)) {
                     methods.put(m.name + m.desc, r);
@@ -4244,7 +4289,8 @@ final class Mixin1201 {
                         // a local the injector reaches must be the one local of its type the new method stores once (the row's type); anything else
                         // (another type, an ordinal, index or name of the old body, captured locals) could silently hook another local of the new body
                         // "=": the method's body moved unchanged, so its locals and points are the old ones
-                        String unsafe = "=".equals(row[2]) ? null : localReach(a, m, row[2]);
+                        // "locals": the layer's method holds the old locals in the old order; its points are named as they were (the owners do not move)
+                        String unsafe = "=".equals(row[2]) || "locals".equals(row[2]) ? null : localReach(a, m, row[2]);
                         sameBody |= "=".equals(row[2]);
                         if (unsafe != null) return target + "." + selected + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
                         // a row of one overload keeps its descriptor: the new owner has the method under several (1.18.2's defaultDimensions)

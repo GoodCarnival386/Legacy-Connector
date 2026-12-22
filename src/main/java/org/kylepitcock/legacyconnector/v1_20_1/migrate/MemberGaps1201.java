@@ -120,4 +120,30 @@ public final class MemberGaps1201 {
     public static ResourceLocation guiBars() {
         return ResourceLocation.withDefaultNamespace("textures/gui/bars.png");
     }
+
+    /** {@code ForgeRegistry.getKey(int)}, which answers a resource key: null for a free number. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ResourceKey registryKeyById(legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry registry, int id) {
+        ResourceLocation name = registry.getKey(id);
+        return name == null ? null : ResourceKey.create(registry.getRegistryKey(), name);
+    }
+
+    /** {@code LivingEntity.onSoulSpeedBlock()}: whether the block it stands on is one Soul Speed works on. */
+    public static boolean onSoulSpeedBlock(net.minecraft.world.entity.LivingEntity entity) {
+        return entity.level().getBlockState(entity.getBlockPosBelowThatAffectsMyMovement()).is(net.minecraft.tags.BlockTags.SOUL_SPEED_BLOCKS);
+    }
+
+    /** {@code ForcedChunksSavedData.load(tag)}: 1.20.5 hands the registries along, which forced chunks do not use. */
+    public static net.minecraft.world.level.ForcedChunksSavedData loadForcedChunks(net.minecraft.nbt.CompoundTag tag) {
+        return net.minecraft.world.level.ForcedChunksSavedData.load(tag, MigrateContext.registries());
+    }
+
+    /** {@code AdvancementRewards.Builder.loot(id)}: a table was named by its id. */
+    public static net.minecraft.advancements.AdvancementRewards.Builder rewardLoot(ResourceLocation table) {
+        return net.minecraft.advancements.AdvancementRewards.Builder.loot(ResourceKey.create(Registries.LOOT_TABLE, table));
+    }
+
+    public static net.minecraft.advancements.AdvancementRewards.Builder addRewardLoot(net.minecraft.advancements.AdvancementRewards.Builder builder, ResourceLocation table) {
+        return builder.addLootTable(ResourceKey.create(Registries.LOOT_TABLE, table));
+    }
 }

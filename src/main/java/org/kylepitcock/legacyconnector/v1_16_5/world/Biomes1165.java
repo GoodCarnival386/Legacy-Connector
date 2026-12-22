@@ -48,6 +48,8 @@ public final class Biomes1165 {
         var id = server == null ? null : server.registryAccess().registryOrThrow(Registries.BIOME).getKey(biome);
         // before a world: a game biome read by id is the layer's copy of its data (a mod copying a vanilla biome while registering its own)
         if (id == null) id = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaName(biome);
+        // a mod's own object of a biome it registered: the world's registry holds the copy read from its data
+        if (id == null) id = org.kylepitcock.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(Registries.BIOME, biome);
         return id == null ? null : id.toString();
     }
 
@@ -207,6 +209,8 @@ public final class Biomes1165 {
 
     /** 1.16 {@code source.possibleBiomes()} (a list of biomes; a set of holders since 1.18). */
     public static List<Biome> possibleBiomes(BiomeSource source) {
+        List<Biome> own = org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.ownList(source);
+        if (own != null) return own;
         return source.possibleBiomes().stream().map(Holder::value).toList();
     }
 

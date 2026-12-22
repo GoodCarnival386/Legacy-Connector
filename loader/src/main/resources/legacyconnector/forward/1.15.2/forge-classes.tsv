@@ -8,3 +8,15 @@ net/minecraftforge/event/entity/EntityEvent$EyeHeight	net/minecraftforge/event/e
 net/minecraftforge/common/DimensionManager	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimensionManager1152	hand
 net/minecraftforge/event/world/BlockEvent$HarvestDropsEvent	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyHarvestDrops1152	hand
 net/minecraftforge/common/extensions/IForgeDimension$SleepResult	org/kylepitcock/legacyconnector/v1_15_2/migrate/SleepResult1152	hand
+# an event Forge kept the class of but posted no more
+net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152	hand
+net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent$Pre	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152$Pre	hand
+net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent$Post	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152$Post	hand
+# --- batch 16: mods' dimensions (ModDimensions1152)
+net/minecraftforge/common/ModDimension	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyModDimension1152	hand
+net/minecraftforge/event/world/RegisterDimensionsEvent	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyRegisterDimensions1152	hand
+# --- batch 18: a dimension's own sky and clouds (RenderHandlers1152)
+net/minecraftforge/client/IRenderHandler	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyRenderHandler1152	hand
+net/minecraftforge/client/SkyRenderHandler	org/kylepitcock/legacyconnector/v1_15_2/world/LegacySkyHandler1152	hand
+# declared by Forge 28 and 31, never posted
+net/minecraftforge/event/world/GetCollisionBoxesEvent	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyCollisionBoxes1152	hand

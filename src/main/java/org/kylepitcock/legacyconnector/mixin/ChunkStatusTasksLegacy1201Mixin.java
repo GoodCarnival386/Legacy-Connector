@@ -20,6 +20,6 @@ public abstract class ChunkStatusTasksLegacy1201Mixin {
             "generateFeatures", "initializeLight", "light", "generateSpawn"}, at = @At("HEAD"), require = 0)
     private static void legacyconnector$enterStage(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
                                                    CallbackInfoReturnable<CompletableFuture<ChunkAccess>> cir) {
-        LegacyChunkStatus1201.enter(step.targetStatus(), context);
+        LegacyChunkStatus1201.enter(step, context, cache, chunk);
     }
 }

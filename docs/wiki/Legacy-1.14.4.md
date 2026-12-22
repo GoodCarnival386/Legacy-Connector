@@ -98,13 +98,43 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - A structure is a `Feature` again (`StructureFeature1182` extends the host's class), so a mod can register it in the feature registry.
 - Every world generation configuration has its static `deserialize(Dynamic)` (`Deserializers1152`).
 - Forge's `ConfigChangedEvent` (gone since Forge 29) exists for its listeners; nothing posts it.
+- Plants and trees that were a `Feature` constant each until 1.14 (`Plants1144`): configured, each is the game's configured feature of today; grass, bushes and double plants of
+  a given state are a patch of it. A mod's own `FlowerFeature` (`FlowerFeature1144`) needs only its flower; before, it ended in `AbstractMethodError` when a chunk
+  generated. `RoundTree1144` is 1.14's `TreeFeature` with a mod's log and leaves.
 - `JigsawPlacement.Placer`/`PieceState` for mods with their own jigsaw assembly (`JigsawPlacer1182`, 1.15.2 to 1.20.1).
+
+## Slice 7 (2026-12-22, n1144): overrides nothing called. Unit tests only, not seen in a client
+
+- A 1.14.4 block says itself whether it hides its neighbours (`isSolid`: a collision box and a solid render layer, unless it overrides the method); 1.15 made it the property
+  `noOcclusion()`. `Occlusion1144` puts the answer into the block's states at common setup, for 1.13.2 too. Before, neighbours of a cutout block lost their faces.
+  Check: suite `solid1144` with `tools/dev/server-scripts/solidity-neighbours-1144.js` (command in its header) asks every state, puts each block in a sealed stone box and
+  compares the stone faces beside it and the light behind it; the log ends with `SOLIDITY TOTAL ... PASS` or `FAIL`. Not run on a server yet.
+- `tools/compat/dead_overrides.py <version> <jar dir>` lists methods that mods override and 1.21.1 no longer calls. Connected from its list, each up to the last version that had it:
+  block offset, loot table, rain, own light, projectile hit, drops after breaking, falling dust and delay, plate time, block entity view distance, `getCollideAgainstBox`,
+  `animateHurt`, item fire resistance.
+- Known and left: `RenderLayer.colorsOnDamage`, `Entity.burn`, `FlowerBlock.getEffectDuration`, light between the game's and full brightness, block entities whose renderer does not
+  extend the old renderer class.
+
+## Slice 8 (2026-12-22, n1144): what a second structure run showed. Unit tests only
+
+- A structure or feature configured in code is written as data: the configuration writes itself (`serialize(DynamicOps)`) or through its class's `CODEC` (`Worldgen1152`).
+  Before, seven structures of the run were left out of the world ("configuration cannot be written"). Also 1.13.2 and 1.15.2.
+- Living entities of 1.14.4 and 1.13.2 mods get the attribute supplier 1.15.2 mods had (`Attributes1152`).
+- Advancement triggers with `createInstance(JsonObject, JsonDeserializationContext)` are read with the plain Gson context (`CritCompat`). Also 1.13.2 and 1.15.2.
+- A biome registered in code has its registry name before a world exists; a biome without one answers null, not an exception (1.13.2 to 1.18.2).
+- A loot pool's entries and conditions, read by reflection, are a list that can be added to (1.13.2 to 1.17.1); a loot handler of a 1.13.2 mod that asks for the server
+  before it runs is called again, as for 1.14.4 and 1.15.2.
+
+## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
+
+- The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,
+  `ActionResult.newResult`, `Level.getHorizonHeight`.
 
 ## Not done
 
-Known: plant features and configurations 1.15 removed, `ModelDynBucket`, `ItemTextureQuadConverter`, `TRSRDeserializer`, a mod's own `ModelState.getRotation`,
+Known: the other tree classes 1.15 removed (`MegaPineTreeFeature`, ...), `ModelDynBucket`, `ItemTextureQuadConverter`, `TRSRDeserializer`, a mod's own `ModelState.getRotation`,
 `BakedQuad` subclasses that name a format in the super constructor, code that reads quads with a hard-coded 7 ints a vertex, fast renderers drawn in one batch,
-`BufferBuilder` post-editing, overrides of the End and overworld biome sources.
+`BufferBuilder` post-editing, overrides of the overworld biome source.
 
 ## SRG ids that name two methods (MCPConfig 1.14.4 and 1.15.2)
 
@@ -122,3 +152,11 @@ Both versions have the same single conflicting id (measured 2026-12-21):
 | `func_175456_n` | `net.minecraft.entity.monster.ZombiePigmanEntity` | `addBehaviourGoals` |
 
 Tests: `SrgMojangTableTest.conflictingIdsKeepEveryOwnersNameWhenTolerated`, `Mcp1165ConflictingIdTest`.
+
+## Mod dimensions (2026-12-22)
+
+They use 1.15.2's stand-ins (`v1_15_2/world`, `LegacyDimension1152`), which also have 1.14.4's shapes: the two-argument `Dimension` constructor with
+`updateLightRamp()`, biome source types and settings made empty, biome sources with `super()` asked `getBiome(x, z)` or `getNoiseBiome(x, z)`, generator steps
+without a region or biome manager. Carvers (`WorldCarver1165`) are asked in the shape the mod wrote: no biome function in 1.14.4, an `AtomicBoolean` for the opened
+surface before 1.16. A 1.14.4 biome source never says which biomes it has: the layer samples it and adds the other biomes of the same mods
+(`LegacyBiomeSource1152.sampled`). Not run on a server yet.

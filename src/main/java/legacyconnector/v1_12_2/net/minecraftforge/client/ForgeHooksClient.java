@@ -229,6 +229,27 @@ public class ForgeHooksClient {
         }
     }
 
+    /** 1.8's form: the equipment number (1 feet to 4 head) in place of the slot. */
+    public static legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped getArmorModel(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entityLiving,
+            legacyconnector.v1_12_2.net.minecraft.item.ItemStack itemStack, int slot, legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped _default) {
+        return getArmorModel(entityLiving, itemStack, mcc$slot(slot), _default);
+    }
+
+    /** 1.8's form: the equipment number (1 feet to 4 head) in place of the slot. */
+    public static String getArmorTexture(legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, legacyconnector.v1_12_2.net.minecraft.item.ItemStack armor,
+            String _default, int slot, String type) {
+        return getArmorTexture(entity, armor, _default, mcc$slot(slot), type);
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot mcc$slot(int slot) {
+        return (legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot) org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.slotOfIndex(slot);
+    }
+
+    /** 1.8 to 1.10's form, without the off hand's mirroring. */
+    public static IBakedModel handleCameraTransforms(IBakedModel model, ItemCameraTransforms.TransformType cameraTransformType) {
+        return handleCameraTransforms(model, cameraTransformType, false);
+    }
+
     /** The item's armour texture ({@code Item.getArmorTexture}), or the default. */
     public static String getArmorTexture(legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, legacyconnector.v1_12_2.net.minecraft.item.ItemStack armor,
             String _default, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot, String type) {

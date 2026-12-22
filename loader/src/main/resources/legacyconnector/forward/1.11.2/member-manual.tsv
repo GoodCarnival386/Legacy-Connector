@@ -8,3 +8,5 @@ G	net/minecraft/item/crafting/ShapelessRecipes	recipeItems	Ljava/util/List;	=	mc
 #
 # Items.ENCHANTED_BOOK was typed ItemEnchantedBook in 1.11 (1.12: Item); the 1.12.2 shim's constant is an ItemEnchantedBook, served typed
 G	net/minecraft/init/Items	ENCHANTED_BOOK	Lnet/minecraft/item/ItemEnchantedBook;	sfield	org/kylepitcock/legacyconnector/v1_11_2/bridge/Items1112	ENCHANTED_BOOK
+# the chat type was a byte until 1.12
+R	net/minecraftforge/client/event/ClientChatReceivedEvent	getType	()B	static	legacyconnector/v1_12_2/net/minecraftforge/client/event/ClientChatReceivedEvent	mcc$typeId	(Lnet/minecraftforge/client/event/ClientChatReceivedEvent;)B

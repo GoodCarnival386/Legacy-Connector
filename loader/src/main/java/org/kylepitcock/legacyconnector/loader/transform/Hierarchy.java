@@ -228,7 +228,7 @@ public final class Hierarchy {
     public Lookup resolveMethod(String owner, String name, String desc) {
         ClassInfo start = find(owner);
         if (start == null) return Lookup.MISSING_CLASS;
-        if (name.equals("<init>")) return start.hasMethod(name, desc) ? Lookup.FOUND : Lookup.MISSING_MEMBER;
+        if (name.equals("<init>")) return start.hasMethod(name, desc) || mixinMethods.getOrDefault(owner, java.util.Set.of()).contains(name + desc) ? Lookup.FOUND : Lookup.MISSING_MEMBER;
         return searchMethod(start, name, desc, new java.util.HashSet<>());
     }
 
@@ -257,6 +257,7 @@ public final class Hierarchy {
     /**
      * Records that a mixin generated into the jar being linked adds this public instance method to {@code owner} (a coremod's added method on a shim
      * class: {@code CoremodAdditionMixins}). Calls of it then resolve, and reach the method the mixin adds instead of a stub of a missing member.
+     * Also a constructor another jar's translation adds to its own class ({@code ForgeEventConstructors}).
      */
     public void addMixinMethod(String owner, String nameAndDesc) {
         mixinMethods.computeIfAbsent(owner, k -> new java.util.HashSet<>()).add(nameAndDesc);

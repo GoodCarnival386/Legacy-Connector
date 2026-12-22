@@ -464,6 +464,17 @@ public final class Misc1165 {
         return new net.minecraft.world.level.levelgen.structure.BoundingBox(0, 0, 0, 0, 0, 0);
     }
 
+    /**
+     * {@code BoundingBox.getUnknownBox()} (1.16): the box around nothing, which grows with the first box it is expanded by. 1.21.1's constructor puts its
+     * corners in order, which would make it the box around everything.
+     */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox unknownBox() {
+        net.minecraft.world.level.levelgen.structure.BoundingBox box = emptyBox();
+        box.minX = box.minY = box.minZ = Integer.MAX_VALUE;
+        box.maxX = box.maxY = box.maxZ = Integer.MIN_VALUE;
+        return box;
+    }
+
     /** {@code new BoundingBox(a, b)} (1.16): the box spanning both corners. */
     public static net.minecraft.world.level.levelgen.structure.BoundingBox box(Vec3i a, Vec3i b) {
         return net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b);
@@ -757,6 +768,7 @@ public final class Misc1165 {
 
     /** Forge 36 {@code AddReloadListenerEvent.getDataPackRegistries()}. */
     public static ServerResources1165 serverResources(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
+        ReloadOrder1165.posting(event);
         return ServerResources1165.current(event.getServerResources(), null);
     }
 
@@ -865,7 +877,7 @@ public final class Misc1165 {
 
     /** Forge 36's {@code DyeColor.getTag()} (the item tag of the dye, {@code forge:dyes/<color>}): NeoForge's dye tag of that colour. */
     public static org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171.Named<Item> dyeTag(DyeColor color) {
-        return new org.kylepitcock.legacyconnector.v1_17_1.migrate.NamedTag1171<>(color.getTag());
+        return org.kylepitcock.legacyconnector.v1_17_1.migrate.NamedTag1171.of(color.getTag());
     }
 
     /** 1.16 {@code new ResourceLocation(String[] parts)} (a subclass's super call): an empty namespace is {@code minecraft}. */
