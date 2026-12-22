@@ -646,4 +646,32 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         for (org.objectweb.asm.tree.AbstractInsnNode in : wrapper.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) calls.add(c.name + c.desc);
         assertEquals(List.of("colorBlue(I)F", "blue(F)F", "withBlue(IF)I"), calls);
     }
+
+    /** An accessor interface that lost one accessor to a helper and keeps another: the calls of the kept one keep their cast, unless the interface left its config. */
+    @Test
+    void theCastToAnAccessorInterfaceThatStaysIsKept() {
+        for (boolean left : new boolean[] {false, true}) {
+            ClassNode accessor = mixin("m/ViewAccessor", LEVEL_RENDERER);
+            accessor.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+            ClassNode caller = new ClassNode();
+            caller.version = V17;
+            caller.access = ACC_PUBLIC;
+            caller.name = "m/Caller";
+            caller.superName = "java/lang/Object";
+            MethodNode call = new MethodNode(ACC_STATIC, "call", "(L" + LEVEL_RENDERER + ";)Ljava/lang/Object;", null, null);
+            for (String name : new String[] {"getGone", "getKept"}) {
+                call.instructions.add(new VarInsnNode(ALOAD, 0));
+                call.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/ViewAccessor"));
+                call.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/ViewAccessor", name, "()Ljava/lang/Object;", true));
+                call.instructions.add(new InsnNode(name.equals("getGone") ? POP : ARETURN));
+            }
+            caller.methods.add(call);
+            Mixin1201.Stats st = new Mixin1201.Stats();
+            st.instanceStandIns.put("m/ViewAccessor.getGone()Ljava/lang/Object;", "helper");
+            if (left) st.droppedClasses.add("m/ViewAccessor");
+            Mixin1201.redirectStandIns(List.of(accessor, caller), st);
+            long casts = java.util.stream.StreamSupport.stream(call.instructions.spliterator(), false).filter(in -> in.getOpcode() == CHECKCAST).count();
+            assertEquals(left ? 0 : 1, casts);
+        }
+    }
 }
