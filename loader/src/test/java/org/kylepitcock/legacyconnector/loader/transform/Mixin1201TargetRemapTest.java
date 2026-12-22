@@ -1444,6 +1444,69 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertTrue(n.methods.stream().anyMatch(x -> x.name.equals("setupRotations") && x.desc.equals(real + "F)V")));
     }
 
+    /** 1.16 hooks whose method takes other parameters or answers a new object: the map's data, a chunk read from disk, a placed structure, a sapling. */
+    @Test
+    void hooksOfMapsChunksStructuresAndSaplingsStay() {
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;", pos = NM + "core/BlockPos;", tag = NM + "nbt/CompoundTag;";
+        String map = NM + "world/level/saveddata/maps/MapItemSavedData;", player = NM + "world/entity/player/Player;", level = NM + "server/level/ServerLevel;";
+        String state = NM + "world/level/block/state/BlockState;", stack = NM + "world/item/ItemStack;", getter = NM + "world/level/BlockGetter;";
+        ClassNode n = mixin("m/MapMixin", "net/minecraft/world/level/saveddata/maps/MapItemSavedData");
+        MethodNode load = handler(n, "load", "(" + tag + CI + ")V", "load(" + tag + ")V"), lock = handler(n, "lock", "(" + map + CI + ")V", "lockData");
+        assertEquals(0, run(n).repair.dropped);
+        assertEquals("lc$load(" + tag + ")V", selector(load));
+        assertTrue(selector(lock).toString().startsWith("lc$lockData"), String.valueOf(selector(lock)));
+
+        n = mixin("m/PacketMixin", "net/minecraft/world/level/saveddata/maps/MapItemSavedData");
+        String args = stack + getter + player, packet = NM + "network/protocol/Packet;";
+        handler(n, "hook", "(" + args + cir + ")V", "getUpdatePacket(" + args + ")" + packet);
+        assertEquals(0, run(n).repair.dropped);
+        assertEquals(1, calls(wrapper(n), "mapStack"));
+
+        n = mixin("m/ChunkMixin", "net/minecraft/world/level/chunk/storage/ChunkSerializer");
+        String read = level + NM + "world/level/levelgen/structure/templatesystem/StructureTemplateManager;" + NM + "world/entity/ai/village/poi/PoiManager;"
+                + NM + "world/level/ChunkPos;" + tag, event = "Lnet/neoforged/bus/api/Event;", proto = NM + "world/level/chunk/ProtoChunk;";
+        MethodNode head = handler(n, "head", "(" + read + cir + ")V", "read(" + read + ")" + proto);
+        head.access |= ACC_STATIC;
+        MethodNode arg = handler(n, "arg", "(" + event + ")" + event, "read(" + read + ")" + proto);
+        arg.access |= ACC_STATIC;
+        arg.instructions.clear();
+        arg.instructions.add(new VarInsnNode(ALOAD, 0));
+        arg.instructions.add(new InsnNode(ARETURN));
+        atCall(arg, "ModifyArg", "Lnet/neoforged/bus/api/IEventBus;post(" + event + ")Z");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+        String values = flat(arg.invisibleAnnotations.get(0));
+        assertTrue(values.contains("RegionStorageInfo") && values.contains("post(" + event + ")" + event), values);
+
+        n = mixin("m/TemplateMixin", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate");
+        String place = "placeInWorld(" + NM + "world/level/ServerLevelAccessor;" + pos + pos + NM
+                + "world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Ljava/util/Random;I)Z";
+        MethodNode var = handler(n, "state", "(" + state + ")" + state, place);
+        var.instructions.clear();
+        var.instructions.add(new VarInsnNode(ALOAD, 1));
+        var.instructions.add(new InsnNode(ARETURN));
+        atCall(var, "ModifyVariable", NM + "world/level/levelgen/structure/templatesystem/StructureTemplate$StructureBlockInfo;nbt:" + tag);
+        AnnotationNode mv = var.invisibleAnnotations.get(0);
+        mv.values = new ArrayList<>(mv.values);
+        mv.values.addAll(List.of("index", 21));
+        assertEquals(0, run(n).repair.dropped);
+        assertEquals(22, mv.values.get(mv.values.indexOf("index") + 1));
+
+        n = mixin("m/SaplingMixin", "net/minecraft/world/level/block/SaplingBlock");
+        String grow = level + pos + state + "Ljava/util/Random;";
+        MethodNode sapling = handler(n, "grow", "(" + grow + CI + ")V", "advanceTree(" + grow + ")V");
+        atCall(sapling, "Inject", NM + "world/level/block/grower/AbstractTreeGrower;growTree(" + level + NM + "world/level/chunk/ChunkGenerator;" + pos + state
+                + "Ljava/util/Random;)Z");
+        st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+    }
+
+    private static String flat(Object o) {
+        if (o instanceof AnnotationNode a) return flat(a.values);
+        if (o instanceof List<?> l) return l.stream().map(x -> flat(x)).toList().toString();
+        return String.valueOf(o);
+    }
+
     /** A map's hook after the read of its stack's tag (framed frames' markers). */
     @Test
     void aHookAtTheMapStacksTagStays() {

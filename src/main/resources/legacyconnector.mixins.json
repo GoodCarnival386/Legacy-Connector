@@ -95,6 +95,7 @@
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
     "ItemLegacyRarityMixin",
+    "MapItemSavedDataLegacyPointsMixin",
     "ItemStackLegacyRarityMixin",
     "SpawnEggRequiredFeaturesMixin",
     "ItemTab1192Mixin",

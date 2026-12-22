@@ -2296,10 +2296,12 @@ public final class InjectionRepair {
             if (followed != null) return followed;
             // a @ModifyVariable of a value selected by type and ordinal only (no index, name or argsOnly; the handler takes the value alone) where the
             // row says the new body holds that type's variables in the old order (sameLocals): the same variable at the same point
-            if (ha.length != 1 || has(a, "index") || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.sameLocals(ha[0])) return null;
+            int slot = value(a, "index") instanceof Integer old ? re.movedSlot(old) : -1;
+            if (ha.length != 1 || has(a, "index") && slot < 0 || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.sameLocals(ha[0])) return null;
             AnnotationNode mvAt = singleAt(a);
             String mvGone = callGone(idx, mvAt);
             if (mvGone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + mvGone + " the injector hooks is not made there");
+            if (slot >= 0) setValue(a, "index", slot);
             return Outcome.repair(selector, List.of());
         }
         if (!Type.getReturnType(desc).equals(Type.getReturnType(re.newDesc())) && MODIFY_RETURN.equals(injector)) return null;
@@ -3094,8 +3096,12 @@ public final class InjectionRepair {
                     : Outcome.dead("call " + name + rest + " is made by the layer's stand-in as a static call (" + standIn + ") and this injector mirrors its receiver");
         }
         boolean mc = owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/blaze3d/") || owner.startsWith("net/neoforged/neoforge/");
-        if (!mc) return Outcome.KEEP;
-        if (!idx.hasClass(owner)) return Outcome.dead("class " + owner.replace('/', '.') + " does not exist in 1.21.1 (@At target " + name + ")");
+        // the event bus is a library: only an A row speaks for its calls (post answers the event now)
+        if (!mc) {
+            String bus = call && rest != null && injector.equals("Lorg/spongepowered/asm/mixin/injection/ModifyArg;") ? TargetRemap.at(owner, name, rest) : null;
+            return bus == null ? Outcome.KEEP : Outcome.repair("L" + owner + ";" + bus, List.of());
+        }
+        if (!idx.hasClass(owner) && !(call && rest != null && AT_SELECTOR_ONLY.contains(injector) && TargetRemap.at(owner, name, rest) != null)) return Outcome.dead("class " + owner.replace('/', '.') + " does not exist in 1.21.1 (@At target " + name + ")");
         if (field) {
             Boolean has = idx.hasField(owner, name);
             return Boolean.FALSE.equals(has) ? Outcome.dead("field " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)") : Outcome.EXACT;
