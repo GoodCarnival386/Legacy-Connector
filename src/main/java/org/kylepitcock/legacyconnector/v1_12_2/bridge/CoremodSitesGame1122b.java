@@ -155,7 +155,7 @@ public final class CoremodSitesGame1122b {
 
     /** EntityMinecartChest.getSizeInventory: the hook answers the size (27). */
     public static final Site MINECART_CHEST_SIZE = CoremodSites.site("chest minecart size", new Class<?>[0],
-            MC + "entity/item/EntityMinecartChest.func_70302_i_()I#const:27").returns(int.class).plain();
+            CoremodSites.withSwapped(MC + "entity/item/EntityMinecartChest.func_70302_i_()I#const:27")).returns(int.class).plain();
     /** InventoryEnderChest's constructor: the hook answers the size (27). */
     public static final Site ENDER_CHEST_SIZE = CoremodSites.site("ender chest size", new Class<?>[0],
             MC + "inventory/InventoryEnderChest.<init>()V#const:27").returns(int.class).plain();
@@ -202,7 +202,8 @@ public final class CoremodSitesGame1122b {
     // ---- stack limits of containers: the hook answers the limit (64); the most a 1.21 stack may hold is 99
 
     private static Site stackLimit(String owner) {
-        return CoremodSites.site("stack limit of " + owner.substring(owner.lastIndexOf('/') + 1), new Class<?>[0], MC + owner + ".func_70297_j_()I#const:64")
+        return CoremodSites.site("stack limit of " + owner.substring(owner.lastIndexOf('/') + 1), new Class<?>[0],
+                CoremodSites.withSwapped(MC + owner + ".func_70297_j_()I#const:64"))
                 .returns(int.class).plain();
     }
 
