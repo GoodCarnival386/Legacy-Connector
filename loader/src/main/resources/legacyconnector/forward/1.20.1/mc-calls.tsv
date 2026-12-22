@@ -2825,3 +2825,6 @@ net/minecraft/world/item/ItemStack	$set$capNBT	(Lnet/minecraft/nbt/CompoundTag;)
 net/minecraft/core/IdMapper	$get$tToId	()Lit/unimi/dsi/fastutil/objects/Object2IntMap;	IdMapperIds1201	of	-
 # Gui.renderHeart (private): the row of the icons sheet is the hardcore flag now
 net/minecraft/client/gui/Gui	renderHeart	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;IIIZZ)V	Round15ClientCompat	renderHeart	-
+# EnchantmentHelper's private iteration, opened by mods' access transformers and invokers
+net/minecraft/world/item/enchantment/EnchantmentHelper	runIterationOnItem	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor;Lnet/minecraft/world/item/ItemStack;)V	MemberGaps1201	visitEnchantments	-
+net/minecraft/world/item/enchantment/EnchantmentHelper	runIterationOnInventory	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor;Ljava/lang/Iterable;)V	MemberGaps1201	visitEnchantments	-

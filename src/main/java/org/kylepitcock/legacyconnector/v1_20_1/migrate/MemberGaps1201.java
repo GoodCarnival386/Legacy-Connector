@@ -177,4 +177,15 @@ public final class MemberGaps1201 {
     }
 
     public static void setStackCapabilityData(net.minecraft.world.item.ItemStack stack, net.minecraft.nbt.CompoundTag data) {}
+
+    /** {@code EnchantmentHelper.runIterationOnItem(visitor, stack)} (private until 1.20.1): the arguments changed places and the visitor gets holders now. */
+    public static void visitEnchantments(LegacyEnchantmentVisitor visitor, net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty()) return;
+        net.minecraft.world.item.enchantment.EnchantmentHelper.runIterationOnItem(stack, (holder, level) -> visitor.accept(LegacyEnchantments.legacy(holder), level));
+    }
+
+    /** {@code EnchantmentHelper.runIterationOnInventory(visitor, stacks)} (private until 1.20.1, gone since). */
+    public static void visitEnchantments(LegacyEnchantmentVisitor visitor, Iterable<net.minecraft.world.item.ItemStack> stacks) {
+        for (net.minecraft.world.item.ItemStack stack : stacks) visitEnchantments(visitor, stack);
+    }
 }
