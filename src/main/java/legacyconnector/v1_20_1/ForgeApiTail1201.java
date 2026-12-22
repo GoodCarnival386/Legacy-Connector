@@ -127,6 +127,13 @@ public final class ForgeApiTail1201 {
         return stack.getFluid();
     }
 
+    /**
+     * Forge's protected {@code FluidStack.updateEmpty()}, which a subclass called after changing its fluid or amount to refresh Forge's cached (private)
+     * empty flag. NeoForge's stack works out {@code isEmpty()} from its fluid and amount on every call, so there is nothing to refresh.
+     */
+    public static void fluidUpdateEmpty(net.neoforged.neoforge.fluids.FluidStack stack) {
+    }
+
     // ---- interaction events
 
     private static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result fromTri(net.neoforged.neoforge.common.util.TriState s) {

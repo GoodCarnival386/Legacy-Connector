@@ -329,6 +329,48 @@ public final class Tags1171 {
         return k != null && entity.isEyeInFluid(k);
     }
 
+    /**
+     * 1.16/1.17 {@code Entity.fluidOnEyes}: the one fluid tag the eyes were in (the first of the game's static fluid tags, water then lava, the fluid
+     * there is in), or null. NeoForge 1.21.1 tracks the eyes' fluid as a fluid type ({@code forgeFluidTypeOnEyes}; {@code isEyeInFluid} answers water and
+     * lava from it) and leaves the vanilla set of tags for tags put there by name: the read answers water or lava from the type, else a tag of that set
+     * (one a mod put there, as 1.16 mods assigned their own tag), else null.
+     */
+    public static Tag1171<net.minecraft.world.level.material.Fluid> fluidOnEyes(Entity entity) {
+        if (entity.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) return new NamedTag1171<>(net.minecraft.tags.FluidTags.WATER);
+        if (entity.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA)) return new NamedTag1171<>(net.minecraft.tags.FluidTags.LAVA);
+        java.util.Set<TagKey<net.minecraft.world.level.material.Fluid>> set = fluidSet(entity);
+        return set == null || set.isEmpty() ? null : new NamedTag1171<>(set.iterator().next());
+    }
+
+    /**
+     * A write of 1.16/1.17 {@code Entity.fluidOnEyes}: the vanilla set holds that tag alone (null: none), so {@code isEyeInFluid} of it answers true; a mod's
+     * own unnamed tag has no key and empties it. Water and lava stay with NeoForge's fluid type, which the game sets each tick.
+     */
+    public static void setFluidOnEyes(Entity entity, Tag1171<net.minecraft.world.level.material.Fluid> tag) {
+        java.util.Set<TagKey<net.minecraft.world.level.material.Fluid>> set = fluidSet(entity);
+        if (set == null) return;
+        set.clear();
+        TagKey<net.minecraft.world.level.material.Fluid> k = tag == null ? null : key(tag, Registries.FLUID);
+        if (k != null) set.add(k);
+    }
+
+    private static volatile java.lang.invoke.VarHandle fluidOnEyesField;
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Set<TagKey<net.minecraft.world.level.material.Fluid>> fluidSet(Entity entity) {
+        java.lang.invoke.VarHandle h = fluidOnEyesField;
+        if (h == null) {
+            try {
+                h = java.lang.invoke.MethodHandles.privateLookupIn(Entity.class, java.lang.invoke.MethodHandles.lookup())
+                        .findVarHandle(Entity.class, "fluidOnEyes", java.util.Set.class);
+            } catch (ReflectiveOperationException e) {
+                return null;
+            }
+            fluidOnEyesField = h;
+        }
+        return (java.util.Set<TagKey<net.minecraft.world.level.material.Fluid>>) h.get(entity);
+    }
+
     public static double getFluidHeight(Entity entity, Tag1171<net.minecraft.world.level.material.Fluid> tag) {
         TagKey<net.minecraft.world.level.material.Fluid> k = key(tag, Registries.FLUID);
         return k != null ? entity.getFluidHeight(k) : 0.0D;

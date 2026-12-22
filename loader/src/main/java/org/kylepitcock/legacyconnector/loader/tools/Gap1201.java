@@ -463,7 +463,6 @@ public final class Gap1201 {
     private final Map<String, Set<String>> datagenOnly = new TreeMap<>();
     private final Map<String, Set<String>> missingFields = new TreeMap<>();
 
-    private static final java.util.regex.Pattern MOD_ID = java.util.regex.Pattern.compile("modId\\s*=\\s*\"([^\"]+)\"");
 
     static boolean nestedIsNativeLibrary(byte[] jar) {
         try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(jar))) {
@@ -612,20 +611,13 @@ public final class Gap1201 {
         }
     }
 
-    /** The mod ids a mods.toml declares: the {@code modId} keys of its {@code [[mods]]} tables, not those of its {@code [[dependencies.x]]} tables. */
+    /**
+     * The mod ids a mods.toml declares: the {@code modId} keys of its {@code [[mods]]} tables, not those of its {@code [[dependencies.x]]} tables. Read by the
+     * loader's own reader ({@code ModsToml}), so the survey and the game agree ({@code [[mods]] #mandatory}: ModernFix's 1.18 build was missed here).
+     */
     static Set<String> declaredModIds(String toml) {
         Set<String> ids = new TreeSet<>();
-        boolean inMods = false;
-        for (String raw : toml.split("\\R")) {
-            String line = raw.strip();
-            if (line.startsWith("[")) {
-                inMods = line.replace(" ", "").equals("[[mods]]");
-                continue;
-            }
-            if (!inMods) continue;
-            java.util.regex.Matcher m = MOD_ID.matcher(line);
-            if (m.lookingAt()) ids.add(m.group(1).toLowerCase(java.util.Locale.ROOT));
-        }
+        for (String id : org.kylepitcock.legacyconnector.loader.ModsToml.modIds(toml)) ids.add(id.toLowerCase(java.util.Locale.ROOT));
         return ids;
     }
 
@@ -725,6 +717,11 @@ public final class Gap1201 {
             try {
                 if (org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspect(m) == null) {
                     System.out.println("left out (not a legacy Forge mod, the game does not load it): " + m.getFileName());
+                    continue;
+                }
+                if (org.kylepitcock.legacyconnector.loader.LegacyModLocator.forgeLanguageProvider(m)) {
+                    // the locator claims a Forge language provider and loads none (NeoForge 1.21.1 has no such type); its native build serves the mods
+                    System.out.println("left out (Forge language provider, the game does not load it): " + m.getFileName());
                     continue;
                 }
             } catch (IOException | RuntimeException e) {
