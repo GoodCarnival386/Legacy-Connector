@@ -202,11 +202,14 @@ public final class MixedViews1122 {
         });
         game.addListener((net.neoforged.neoforge.event.level.LevelEvent.Save e) -> saveAll());
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> saveAll());
-        game.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> {
-            if (e.getLevel().isClientSide()) return;
-            Entity v = VIEWS.get(e.getEntity());
-            if (v != null) save(e.getEntity(), v);
-        });
+        game.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> saveExisting(e.getEntity()));
+    }
+
+    /** Before an entity is written: what its mixed view, if it has one, wants kept. */
+    public static void saveExisting(net.minecraft.world.entity.Entity modern) {
+        if (!any) return;
+        Entity v = VIEWS.get(modern);
+        if (v != null) save(modern, v);
     }
 
     private static LegacyPayload payload(net.minecraft.world.entity.Entity modern, CompoundTag data) {

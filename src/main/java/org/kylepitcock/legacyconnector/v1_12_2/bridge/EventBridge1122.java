@@ -366,6 +366,10 @@ public final class EventBridge1122 {
             }
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone e) -> {
+            if (!e.isWasDeath()) {
+                EntityPlayer now = player(e.getEntity()), before = player(e.getOriginal());
+                if (now != null && before != null && before.mcc$hasExtended()) now.mcc$takeOverExtended(before);
+            }
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.Clone.class)) return;
             EntityPlayer player = player(e.getEntity()), original = player(e.getOriginal());
             if (player != null && original != null) post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.Clone(player, original, e.isWasDeath()));

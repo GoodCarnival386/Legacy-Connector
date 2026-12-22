@@ -46,6 +46,11 @@ public final class EntityBridge {
 
     /** Saves the extended properties of every vanilla entity view (world saves, logouts, server stop). */
     public static void registerSaving() {
+        org.kylepitcock.legacyconnector.core.EntityLegacyData.keep(EntityBridge::saveExtended, modern -> {
+            // the view was made before the entity's data was read
+            Entity view = VIEWS.get(modern);
+            if (view != null && !view.mcc$hosted()) readSaved(view, modern);
+        });
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> saveExtended(e.getEntity()));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> saveAllExtended());
@@ -140,11 +145,14 @@ public final class EntityBridge {
         remember(modern, view);
         // Legacy fired EntityConstructing for every entity; mods attach attributes and extended properties here.
         view.mcc$fireConstructing();
-        if (view.mcc$hasExtended()) {
-            var saved = modern.getPersistentData().getCompound(EXTENDED_KEY);
-            if (!saved.isEmpty()) view.mcc$loadExtended(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(saved));
-        }
+        readSaved(view, modern);
         return view;
+    }
+
+    /** Gives a view the extended properties kept in the persistent data; asked also when they saved nothing (mods set their defaults there). */
+    private static void readSaved(Entity view, net.minecraft.world.entity.Entity modern) {
+        if (!view.mcc$hasExtended() || !modern.getPersistentData().contains(EXTENDED_KEY, 10)) return;
+        view.mcc$loadExtended(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(modern.getPersistentData().getCompound(EXTENDED_KEY)));
     }
 
     /** The view already made for a modern entity, or null (no view is created). */
