@@ -127,6 +127,21 @@ public final class BlockMembers1152 {
         return server == null ? null : server.getProfileCache();
     }
 
+    /**
+     * 1.15's private {@code GameProfileCache.getProfileInfo(uuid)}: the cached entry, marked as used, or null. The entry's class is not public, so it is
+     * answered as an Object (the caller gets a cast to it).
+     */
+    public static Object profileInfo(net.minecraft.server.players.GameProfileCache cache, java.util.UUID id) {
+        cache.get(id);   // marks the entry as used
+        try {
+            var field = net.minecraft.server.players.GameProfileCache.class.getDeclaredField("profilesByUUID");
+            field.setAccessible(true);
+            return ((java.util.Map<?, ?>) field.get(cache)).get(id);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The profile cache cannot be read", e);
+        }
+    }
+
     /** 1.15's {@code ProjectileUtil.getEntityHitResult(level, shooter, from, to, box, filter, maxDistanceSquared)}: only entities nearer than that. */
     public static EntityHitResult entityHitResult(Level level, net.minecraft.world.entity.Entity shooter, Vec3 from, Vec3 to, AABB box,
             Predicate<net.minecraft.world.entity.Entity> filter, double maxDistanceSquared) {

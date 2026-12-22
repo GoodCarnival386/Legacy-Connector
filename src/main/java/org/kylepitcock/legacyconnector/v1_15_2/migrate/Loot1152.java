@@ -77,6 +77,48 @@ public final class Loot1152 {
         FUNCTION_TYPES.put(serializer.getFunctionClass(), type);
     }
 
+    /**
+     * 1.15's private maps of class to serializer ({@code LootItemConditions.CONDITIONS_BY_CLASS}, {@code LootItemFunctions.FUNCTIONS_BY_CLASS},
+     * {@code LootPoolEntries.CLASS_TO_SERIALIZER}). Mods ask them whether a class is registered. From 1.16 on a class answers its type itself, so every
+     * condition, function or entry class counts as registered; only the classes 1.15 mods registered are listed when the map is walked.
+     */
+    public static Map<Class<?>, Object> conditionsByClass() {
+        return new ByClass(CONDITION_TYPES, LootItemCondition.class);
+    }
+
+    public static Map<Class<?>, Object> functionsByClass() {
+        return new ByClass(FUNCTION_TYPES, net.minecraft.world.level.storage.loot.functions.LootItemFunction.class);
+    }
+
+    public static Map<Class<?>, Object> entriesByClass() {
+        return new ByClass(Map.of(), net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer.class);
+    }
+
+    private static final class ByClass extends java.util.AbstractMap<Class<?>, Object> {
+        private final Map<Class<?>, ?> own;
+        private final Class<?> kind;
+
+        ByClass(Map<Class<?>, ?> own, Class<?> kind) {
+            this.own = own;
+            this.kind = kind;
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            return key instanceof Class<?> c && kind.isAssignableFrom(c);
+        }
+
+        @Override
+        public Object get(Object key) {
+            return own.get(key);
+        }
+
+        @Override
+        public java.util.Set<Entry<Class<?>, Object>> entrySet() {
+            return java.util.Collections.<Class<?>, Object>unmodifiableMap(own).entrySet();
+        }
+    }
+
     /** {@code getType()} of a 1.15 condition class: the type registered over its serializer (the class or a super class of it). */
     public static LootItemConditionType conditionType(Object condition) {
         for (Class<?> c = condition.getClass(); c != null; c = c.getSuperclass()) {

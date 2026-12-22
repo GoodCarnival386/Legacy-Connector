@@ -58,3 +58,5 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagCollection1152	java/lan
 org/kylepitcock/legacyconnector/v1_15_2/migrate/ScatteredFeature1152	org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTopSolid1152	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagEntry1152	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTagEntry1182
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagValues1152	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagEntry1152

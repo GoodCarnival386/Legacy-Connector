@@ -613,3 +613,7 @@ net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	EMPTY	L
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	INVALID	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Structures1152.emptyPool
 # 1.14 and 1.15 Biome.EXPLORABLE_BIOMES (the overworld biomes of "Adventuring Time"; mods walk it to add features)
 net/minecraft/world/level/biome/Biome	EXPLORABLE_BIOMES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Biomes1152.explorable
+# --- batch 20: private maps of class to loot serializer
+net/minecraft/world/level/storage/loot/predicates/LootItemConditions	CONDITIONS_BY_CLASS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Loot1152.conditionsByClass
+net/minecraft/world/level/storage/loot/functions/LootItemFunctions	FUNCTIONS_BY_CLASS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Loot1152.functionsByClass
+net/minecraft/world/level/storage/loot/entries/LootPoolEntries	CLASS_TO_SERIALIZER	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Loot1152.entriesByClass

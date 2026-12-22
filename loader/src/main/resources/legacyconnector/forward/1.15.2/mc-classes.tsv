@@ -117,3 +117,5 @@ net/minecraft/world/level/levelgen/feature/RandomScatteredFeature	org/kylepitcoc
 net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePools	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152	hand
 # --- batch 19: 1.15's COUNT_TOP_SOLID decorator class (a mod extends it)
 net/minecraft/world/level/levelgen/placement/CountTopSolidDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTopSolid1152	hand
+# --- batch 20: a tag entry of given values (1.16: ElementEntry, by id)
+net/minecraft/tags/Tag$ValuesEntry	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagValues1152	hand
