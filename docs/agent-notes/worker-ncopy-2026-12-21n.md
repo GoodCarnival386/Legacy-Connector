@@ -61,7 +61,7 @@ Sister versions:
   said false and `getSlotForItemStack` did not know mod armour (mods' own armour slots refused everything); its `canEquip` now asks `isValidArmor` like 1.7.10's.
 - `EntityEnderman.teleportTo`: both shims now go through `core/EnderTeleports` (event, landing, sound); the 1.7.10 one had no event and no sound.
 - `Potion.shouldRenderInvText`: 1.7.10 has it and the inventory asks it. `CryptManager`: both shims, over the modern `Crypt`.
-- `EntityMinecart.getComparatorLevel`: 1.12.2 only (its detector rail answered 0 to comparators, now the cart's signal or contents). 1.7.10 has no such hook as far as known (not checked in Forge's jar).
+- `EntityMinecart.getComparatorLevel`: 1.12.2 only (its detector rail answered 0 to comparators, now the cart's signal or contents). Forge 1.7.10 has no such hook (checked in its patched class).
 - `TileEntityHopper`: also the two-argument form up to 1.10.2. 1.8.9's unnamed form of `getCaptureItems` is not covered (no mod seen). 1.7.10 has its own (`func_145897_a`, `func_145898_a`).
 - `FlatGeneratorInfo.getLayersFromString`: private in the old game; the 1.7.10 one is not written (no mod asks).
 - PlayerList's whitelist and player data members: 1.7.10 had them. `RegionFile.isChunkSaved`: 1.12.2 had it.
