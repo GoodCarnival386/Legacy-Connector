@@ -123,6 +123,8 @@ public final class PlacementSelfTest1122 {
         List<String> failing = new ArrayList<>();
         List<String> sneaking = new ArrayList<>();
         List<String> onSoil = new ArrayList<>();
+        // the light of what was placed, asked the way the light engine asks it (state and position), beside what the block declared with setLightLevel
+        List<String> light = new ArrayList<>();
         for (var item : BuiltInRegistries.ITEM) {
             if (!(item instanceof Legacy1122BlockItem)) continue;
             var id = BuiltInRegistries.ITEM.getKey(item);
@@ -168,7 +170,14 @@ public final class PlacementSelfTest1122 {
                     }
                 }
                 result = there ? null : "result " + r + why(item, level, player, stack, hit);
-                if (there) placed++;
+                if (there) {
+                    placed++;
+                    var state = level.getBlockState(ground.above());
+                    var block = legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+                    int declared = block == null ? 0 : block.mcc$light();
+                    int emitted = state.getLightEmission(level, ground.above());
+                    if (declared > 0 || emitted > 0) light.add(id + "=" + declared + "->" + emitted);
+                }
                 level.setBlock(ground.above(), Blocks.AIR.defaultBlockState(), 2);
             } catch (RuntimeException | LinkageError ex) {
                 result = "threw " + ex;
@@ -177,6 +186,7 @@ public final class PlacementSelfTest1122 {
         }
         LOG.info("1.12.2 item placement: {} of {} placed ({} only while sneaking: {}; {} only on soil or beside water: {}), failing: {}", placed, total, sneaking.size(), sneaking,
                 onSoil.size(), onSoil, failing);
+        if (!light.isEmpty()) LOG.info("1.12.2 placed light (declared->emitted): {}", light.size() > 60 ? light.subList(0, 60) : light);
         subtypeRoundTrip();
     }
 
