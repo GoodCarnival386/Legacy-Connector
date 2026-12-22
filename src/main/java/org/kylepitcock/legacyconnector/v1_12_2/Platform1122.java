@@ -639,10 +639,9 @@ public final class Platform1122 implements LegacyPlatform {
                     if (member.equals(a.clazz().getClassName()) || member.isEmpty()) {
                         var holder = owner.getAnnotation(legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class);
                         if (holder == null) continue;
-                        for (Field f : owner.getDeclaredFields()) {
-                            if (Modifier.isStatic(f.getModifiers()) && !f.isAnnotationPresent(legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class)) {
-                                holderField(f, holder.value() + ":" + f.getName().toLowerCase(java.util.Locale.ROOT));
-                            }
+                        for (Field f : org.kylepitcock.legacyconnector.core.HolderFields.ofClass(owner,
+                                legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder.class)) {
+                            holderField(f, holder.value() + ":" + f.getName().toLowerCase(java.util.Locale.ROOT));
                         }
                     } else {
                         Field f = owner.getDeclaredField(member);
