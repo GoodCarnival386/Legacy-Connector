@@ -271,3 +271,6 @@ F	net/minecraft/client/gui/GuiNewChat	field_73769_e	isScrolled
 F	net/minecraft/client/gui/GuiNewChat	field_96134_d	field_146253_i
 F	net/minecraft/block/StepSound	stepSoundVolume	volume
 F	net/minecraft/block/StepSound	stepSoundPitch	frequency
+# firework star: the Explosion tag and its tooltip lines
+M	net/minecraft/item/ItemFireworkCharge	func_92108_a	(Lnet/minecraft/item/ItemStack;Ljava/lang/String;)Lnet/minecraft/nbt/NBTBase;	func_150903_a
+M	net/minecraft/item/ItemFireworkCharge	func_92107_a	(Lnet/minecraft/nbt/NBTTagCompound;Ljava/util/List;)V	func_150902_a
