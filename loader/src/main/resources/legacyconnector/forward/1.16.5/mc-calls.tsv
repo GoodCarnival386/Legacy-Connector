@@ -2920,6 +2920,8 @@ net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	<init>
 net/minecraft/world/level/chunk/status/ChunkStatus	generate	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/server/level/ThreadedLevelLightEngine;Ljava/util/function/Function;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165	generate	-
 # 1.16's EntityRenderDispatcher.playerRenderers: a mutable map by skin name that lived for the game; a mod's renderer put in replaces the game's after every reload (SkinRenderers1165)
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$playerRenderers	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/client/SkinRenderers1165	playerRenderers
+# 1.16's EntityRenderDispatcher.renderers was filled before client setup, where mods added layers to every mob; since 1.17 the reload builds it later (EntityRenderers1165)
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$renderers	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/client/EntityRenderers1165	renderers
 # loss row 103: Forge 36's BiomeRegistry.getKeyFromID (Biomes.byId) answered every biome number of the Forge registry, mods' too (abnormals_core's
 # hills mixin reads a mod parent's number back through it); the layer's own code keeps the vanilla table (DataBiomes1165.byId)
 org/kylepitcock/legacyconnector/v1_16_5/world/DataBiomes1165	byId	(I)Lnet/minecraft/resources/ResourceKey;	org/kylepitcock/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	key
