@@ -230,6 +230,11 @@ net/minecraft/network/status/client/C01PacketPing	net/minecraft/network/status/c
 net/minecraft/network/status/server/S00PacketServerInfo	net/minecraft/network/status/server/SPacketServerInfo
 net/minecraft/network/status/server/S01PacketPong	net/minecraft/network/status/server/SPacketPong
 net/minecraft/pathfinding/PathEntity	net/minecraft/pathfinding/Path
+net/minecraft/scoreboard/GoalColor	net/minecraft/scoreboard/ScoreCriteriaColored
+net/minecraft/scoreboard/IScoreObjectiveCriteria	net/minecraft/scoreboard/IScoreCriteria
+net/minecraft/scoreboard/IScoreObjectiveCriteria$EnumRenderType	net/minecraft/scoreboard/IScoreCriteria$EnumRenderType
+net/minecraft/scoreboard/ScoreDummyCriteria	net/minecraft/scoreboard/ScoreCriteria
+net/minecraft/scoreboard/ScoreHealthCriteria	net/minecraft/scoreboard/ScoreCriteriaHealth
 net/minecraft/server/management/ItemInWorldManager	net/minecraft/server/management/PlayerInteractionManager
 net/minecraft/server/management/LowerStringMap	net/minecraft/util/LowerStringMap
 net/minecraft/server/management/ServerConfigurationManager	net/minecraft/server/management/PlayerList
