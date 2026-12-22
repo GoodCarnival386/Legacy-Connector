@@ -43,7 +43,8 @@ public final class LegacyCoreModTransformers {
 
     /** @param afterDeobf its plugin sorts after FML's deobfuscation (sorting index above 1000): it saw Minecraft's classes in SRG names */
     /** {@code mc}: the Minecraft version of the jar the transformer comes from (one class loader serves 1.6.4, 1.5.2 and 1.4.7 jars). */
-    private record Transformer(String name, Object instance, boolean afterDeobf, String mc, Path owner) {}
+    /** {@code srgSource}: the source version of a coremod hosted as 1.12.2 that names its targets by SRG id ({@link SourceCoremodNames}); null for every other one. */
+    private record Transformer(String name, Object instance, boolean afterDeobf, String mc, Path owner, LegacyVersion srgSource) {}
 
     /** In-memory observations of actual transformer calls, not proof of cache contents or mixin application. */
     public record TransformEvidence(Path owner, Path targetOwner, String transformer, String className, String inputSha256,
@@ -329,6 +330,8 @@ public final class LegacyCoreModTransformers {
             plugins.sort(Comparator.comparingInt(Plugin::index));
             record Loaded(String jar, List<Transformer> transformers) {}
             List<Loaded> loaded = new ArrayList<>();
+            Map<LegacyJar, LegacyVersion> srgSources = new java.util.IdentityHashMap<>();
+            for (LegacyJar jar : coremods) if (SourceCoremodNames.bySrgId(jar)) srgSources.put(jar, jar.sourceVersion);
             for (Plugin p : plugins) {
                 LegacyJar jar = p.jar();
                 var bootstrapPermit = new java.util.concurrent.atomic.AtomicBoolean(true);
@@ -353,7 +356,7 @@ public final class LegacyCoreModTransformers {
                             try { instance = Class.forName(transformerName, true, lcl).getDeclaredConstructor().newInstance(); }
                             finally { bootstrapTarget.invoke(lcl, (Object) null); }
                             if (transformerType.isInstance(instance)) {
-                                created.add(new Transformer(transformerName, instance, p.index() > 1000, jar.version.id(), jar.path));
+                                created.add(new Transformer(transformerName, instance, p.index() > 1000, jar.version.id(), jar.path, srgSources.get(jar)));
                                 bootstrapAdd.invoke(lcl, instance);
                             }
                         } catch (Throwable e) {
@@ -369,7 +372,7 @@ public final class LegacyCoreModTransformers {
                     Map<String, Object> data = new HashMap<>();
                     data.put("mcLocation", gameDir.toFile());
                     data.put("coremodList", coremodNames);
-                    data.put("runtimeDeobfuscationEnabled", obfuscatedNames(jar));
+                    data.put("runtimeDeobfuscationEnabled", obfuscatedNames(jar, srgSources.containsKey(jar)));
                     data.put("coremodLocation", jar.path.toFile());
                     data.put("classLoader", lcl);   // FML 1.5.2 handed the RelaunchClassLoader to the plugin (CodeChickenCore keeps it)
                     pluginType.getMethod("injectData", Map.class).invoke(p.instance(), data);
@@ -438,7 +441,7 @@ public final class LegacyCoreModTransformers {
                                 try {
                                     Object instance = Class.forName(name, true, lcl).getDeclaredConstructor().newInstance();
                                     if (transformerType.isInstance(instance) && out.stream().noneMatch(o -> o.name().equals(name))) {
-                                        out.add(new Transformer(name, instance, false, jar.version.id(), jar.path));
+                                        out.add(new Transformer(name, instance, false, jar.version.id(), jar.path, srgSources.get(jar)));
                                         owners.put(name, jar.fileName());
                                     }
                                 } catch (Throwable e) {
@@ -481,10 +484,11 @@ public final class LegacyCoreModTransformers {
      * Whether a jar's coremod is told it runs on the obfuscated game ({@code runtimeDeobfuscationEnabled}), so that it writes the version's notch names. A source
      * version hosted as 1.12.2 (1.8.9 to 1.11.2) is not: its notch names are those of its own Minecraft, not of the 1.12.2 table the loader has, so a name such as
      * 1.9.4's {@code buh} (RenderPlayer) would be read as 1.12.2's {@code buh} (ParticleTotem). Such a coremod writes MCP names, which the jar's own name
-     * chain (source version to 1.12.2) translates like every other reference of the jar.
+     * chain (source version to 1.12.2) translates like every other reference of the jar. One that names its targets by SRG id ({@code srgIds},
+     * {@link SourceCoremodNames}) is told the truth: those ids are the ones the shown classes and the jar's own classes have.
      */
-    static boolean obfuscatedNames(LegacyJar jar) {
-        return jar.sourceVersion == null || !jar.sourceVersion.isSourceOn1122();
+    static boolean obfuscatedNames(LegacyJar jar, boolean srgIds) {
+        return srgIds || jar.sourceVersion == null || !jar.sourceVersion.isSourceOn1122();
     }
 
     private record Plugin(LegacyJar jar, int index, Object instance) {}
@@ -695,6 +699,7 @@ public final class LegacyCoreModTransformers {
                     CoremodLogQuiet.exit();
                 }
                 returned[index]++;
+                if (t.srgSource != null && next != null && next != current && writesOwnNotch(t, name, current, next)) next = current;
                 if (next != null && next != current) current = recomputeMaxs(next);
                 if (track) evidence.add(new TransformEvidence(t.owner, targetOwner, t.name, name, sha256(before), sha256(current),
                         java.util.Arrays.equals(before, current) ? TransformEvidence.Status.UNCHANGED : TransformEvidence.Status.CHANGED, null));
@@ -772,6 +777,21 @@ public final class LegacyCoreModTransformers {
         return false;
     }
 
+    /** A patch with obfuscated names of the coremod's own Minecraft version cannot be read with 1.12.2's table (issue 704: a VerifyError): it is left out. */
+    private static boolean writesOwnNotch(Transformer t, String className, byte[] before, byte[] after) {
+        Set<String> notch = SourceCoremodNames.writtenNotch(before, after);
+        if (notch.isEmpty()) return false;
+        LOG.info("Legacy Connector: the patch of {} for {} is left out: it writes Minecraft {}'s obfuscated names {}", t.name, className, t.srgSource.id(), new java.util.TreeSet<>(notch));
+        return true;
+    }
+
+    /** The transformers of {@code mc} jars that are source coremods naming their targets by SRG id, with their Minecraft version. */
+    Map<String, String> srgSources(String mc) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Transformer t : transformers) if (t.srgSource != null && t.mc.equals(mc)) out.put(t.name, t.srgSource.id());
+        return out;
+    }
+
     /** What one transformer made of a Minecraft class it was shown. */
     public interface VanillaResult {
         void accept(String transformer, byte[] transformed);
@@ -784,10 +804,12 @@ public final class LegacyCoreModTransformers {
      *
      * @param afterDeobf which transformers: those sorted after FML's deobfuscation, or those before it
      * @param mc the Minecraft version the class is from: only the transformers of that version's jars see it
+     * @param notchBytes the class is in obfuscated names: a source version's coremod that names its targets by SRG id does not see it (its own version's
+     *         obfuscated names would match other members of {@code mc}'s class)
      */
-    public synchronized void applyToVanilla(String name, String transformedName, byte[] bytes, boolean afterDeobf, String mc, VanillaResult out) {
+    public synchronized void applyToVanilla(String name, String transformedName, byte[] bytes, boolean afterDeobf, String mc, boolean notchBytes, VanillaResult out) {
         for (Transformer t : transformers) {
-            if (t.afterDeobf != afterDeobf || !t.mc.equals(mc)) continue;
+            if (t.afterDeobf != afterDeobf || !t.mc.equals(mc) || notchBytes && t.srgSource != null) continue;
             try {
                 byte[] next;
                 CoremodLogQuiet.enter();
@@ -796,7 +818,13 @@ public final class LegacyCoreModTransformers {
                 } finally {
                     CoremodLogQuiet.exit();
                 }
-                if (next != null && !java.util.Arrays.equals(next, bytes) && changedStructure(bytes, next)) out.accept(t.name, next);
+                if (next != null && !java.util.Arrays.equals(next, bytes) && changedStructure(bytes, next)) {
+                    if (t.srgSource != null) {
+                        if (writesOwnNotch(t, transformedName, bytes, next)) continue;
+                        next = SourceCoremodNames.renamed(t.srgSource, bytes, next);
+                    }
+                    out.accept(t.name, next);
+                }
             } catch (Throwable e) {
                 Throwable cause = cause(e);
                 int n = failures.merge(t.name + "#vanilla", 1, Integer::sum);
