@@ -995,7 +995,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             } else if (item instanceof ItemBlock ib && (icon == null || ib.mcc$block().getItemIconName() == null)) {
                 Block block = ib.mcc$block();
                 ResourceLocation bid = BuiltInRegistries.BLOCK.getKey(block.mcc$modern);
-                int blockMeta = item.getMetadata(meta) & 15;
+                int blockMeta = legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.mcc$itemMeta(block.getRenderType(), item.getMetadata(meta) & 15);
                 model.addProperty("parent", blockModel(bid.getNamespace() + ":block/" + bid.getPath() + "_m" + blockMeta));
                 // 1.7.10's slot view of a cube showed its south face on the left and its east face on the right (RenderItem: rotate 210
                 // about x, then 45 and -90 about y); minecraft:block/block turns the cube the other way (north/east visible), which hid

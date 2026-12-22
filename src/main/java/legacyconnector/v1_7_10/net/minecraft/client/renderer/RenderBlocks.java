@@ -468,6 +468,7 @@ public class RenderBlocks {
             org.kylepitcock.legacyconnector.v1_7_10.client.LegacyChestItemRenderer.renderInContext(block, meta, brightness);
             return;
         }
+        meta = mcc$itemMeta(renderType, meta);
         Tessellator t = Tessellator.mcc$get$instance();
         block.setBlockBoundsForItemRender();
         setRenderBoundsFromBlock(block);
@@ -478,6 +479,11 @@ public class RenderBlocks {
         } finally {
             legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(0.5F, 0.5F, 0.5F);
         }
+    }
+
+    /** The metadata a block item is drawn with: a piston (render type 16) always faced up in 1.4.7 to 1.7.10, whatever the stack's damage. */
+    public static int mcc$itemMeta(int renderType, int meta) {
+        return renderType == 16 ? 1 : meta;
     }
 
     private void mcc$itemFaces(Block block, int meta, Tessellator t) {
