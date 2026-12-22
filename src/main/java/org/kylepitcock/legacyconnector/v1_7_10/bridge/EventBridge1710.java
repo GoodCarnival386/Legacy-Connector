@@ -1082,6 +1082,44 @@ public final class EventBridge1710 {
         }
     }
 
+    /** The player whose RenderPlayerEvent.Pre left a mod's own hat part in the legacy model (render thread only; cleared by the Post event). */
+    private static net.minecraft.world.entity.player.Player replacedHatPlayer;
+
+    /**
+     * A {@code RenderPlayerEvent.Pre} handler that put its own part in {@code bipedHeadwear} (a suit's smaller hat that stays inside the helmet,
+     * #151) had 1.7.10 draw that part in the hat's place with the skin bound. The modern hat is hidden for that player (see the Pre listener) and the
+     * part is drawn here, in the model's space, posed as the modern head.
+     */
+    public static void drawReplacedHat(net.minecraft.world.entity.player.Player player, net.minecraft.client.model.PlayerModel<?> model,
+            com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        if (replacedHatPlayer != player || !(player instanceof net.minecraft.client.player.AbstractClientPlayer skinned)) return;
+        var renderer = legacyRenderPlayer();
+        if (!legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$hatReplaced(renderer.modelBipedMain)) return;
+        var part = renderer.modelBipedMain.bipedHeadwear;
+        // the skin's hat layer switched off in the skin options stays off
+        if (part.isHidden || !part.showModel || player.isInvisible() || !skinned.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.HAT)) return;
+        var head = model.head;
+        part.rotateAngleX = head.xRot;
+        part.rotateAngleY = head.yRot;
+        part.rotateAngleZ = head.zRot;
+        part.rotationPointX = head.x;
+        part.rotationPointY = head.y;
+        part.rotationPointZ = head.z;
+        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.beginWorld(pose, buffers, light,
+                net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(player, 0.0F));
+        try {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.bindModernSkin(skinned.getSkin().texture()); // 64x64, the part's boxes are 64x32
+            part.render(0.0625F);
+        } catch (RuntimeException | LinkageError ex) {
+            if (hatFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("A mod's own hat part failed to draw", ex);
+        } finally {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.endModernSkin();
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.end();
+        }
+    }
+
+    private static int hatFailures;
+
     /** Whether a legacy handler wants RenderPlayerEvent.Specials (so the specials layer does any work). */
     public static boolean wantsPlayerSpecials() {
         return wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre.class)
@@ -1303,12 +1341,18 @@ public final class EventBridge1710 {
             float partial = e.getPartialTick();
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), partial);
             double x = at[0], y = at[1], z = at[2];
+                if (legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$hatReplaced(renderer.modelBipedMain)) {
+                    // the handler's own hat part is drawn in the modern hat's place by the specials layer (drawReplacedHat), until its Post event resets it
+                    e.getRenderer().getModel().hat.visible = false;
+                    replacedHatPlayer = e.getEntity();
+                }
             viewerShiftY = e.getEntity() == net.minecraft.client.Minecraft.getInstance().player ? frameShiftY : 0;
             boolean prevInRenderPlayer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent;
             legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent = true;
             try {
                 postInWorld(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post(player, legacyRenderPlayer(), partial, x, y, z),
                         e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at);
+            replacedHatPlayer = null;
             } finally {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$inRenderPlayerEvent = prevInRenderPlayer;
                 viewerShiftY = 0;
