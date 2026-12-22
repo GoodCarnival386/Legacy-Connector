@@ -166,7 +166,7 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     name stays hidden.
   - Kept whole: a jar whose code asks for its own file (`ModContainer.getSource`, `FMLPreInitializationEvent.getSourceFile`,
     `ModCandidate.getModContainer`, `ProtectionDomain.getCodeSource`, `IModFile`/`ModFile.getFilePath`, `SecureJar.getPrimaryPath`, Guava
-    `ClassPath.from`) or lists a jar through a resource's URL (`JarURLConnection`, `FileSystems` by URI): it may open the file as a zip and
+    `ClassPath.from`) or opens a resource's URL with `FileSystems` by URI: it may open the file as a zip and
     list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
     folder mods, nested jars), and a jar that would save under 64 KiB. A file stays in the translated jar when it sits in a folder with
     classes (data files move with their package), the original holds its name twice, or the zip filesystem would spell the name differently.
@@ -189,7 +189,7 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
   - Resource URLs: `compat/jdk/ResourceCompat` turns the `union:` URL of a resource into a `jar:file:` URL into the file that holds it, the
     translated jar or, for an unchanged file, the user's jar (under its name there). Mods branch on the scheme and refuse `union`. Only a
-    resource neither file holds keeps its `union:` URL. Tests: `ResourceCompatClassOnlyTest`, `ResourceCompatUnionEntryTest`, `OverlayJarsListsByUrlTest`.
+    resource neither file holds keeps its `union:` URL. `JarURLConnection.getJarFile()` on a class-only jar answers the joined jar. Tests: `ResourceCompatClassOnlyTest`, `ResourceCompatUnionEntryTest`, `OverlayJarsListsByUrlTest`.
   - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
     (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
     `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused
