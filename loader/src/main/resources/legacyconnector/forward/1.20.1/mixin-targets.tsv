@@ -185,6 +185,9 @@ E	net/minecraft/world/entity/decoration/HangingEntity	readAdditionalSaveData	(Ln
 # ClientPacketListener.onDisconnect(reason): the inherited work, then the JoinMultiplayerScreen 1.20.1 built (ClientPacketListenerDisconnectLegacy1201Mixin)
 E	net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	public
 E	net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/DisconnectionDetails;)V	public
+# 1.20.1 WorldSelectionList$WorldListEntry.loadWorld(): opened the chosen world; 1.21.1 opens it in joinWorld. Put back empty and asked right before
+#   joinWorld's WorldOpenFlows.openWorld call (WorldListEntryLoadWorldLegacy1201Mixin)
+E	net/minecraft/client/gui/screens/worldselection/WorldSelectionList$WorldListEntry	loadWorld	()V	private
 # 1.20.1's Item.isCorrectToolForDrops(state) took no stack; 1.21.1's takes it first (where a class declares it: the put-backs above)
 M	net/minecraft/world/item/Item	isCorrectToolForDrops	(Lnet/minecraft/world/level/block/state/BlockState;)Z	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z	1		name=isCorrectToolForDrops
 # 1.20.1's projectile getGravity() (float) is 1.21.1's getDefaultGravity() (double; Entity.getGravity() is final)

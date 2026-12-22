@@ -553,10 +553,42 @@ public final class ForgeApiTail1201 {
 
     /** {@code Ingredient.Value.serialize()} (an item or tag entry as JSON; 1.21.1 describes them through the value codec). */
     public static com.google.gson.JsonObject ingredientValueSerialize(net.minecraft.world.item.crafting.Ingredient.Value value) {
+        // a mod's own value class implemented 1.20.1's abstract serialize(): it still has it, and only it knows its own fields (a counted tag value's
+        // count); the game's value codec knows the item and tag values only and failed on any other
+        java.lang.reflect.Method own = value == null ? null : OWN_VALUE_SERIALIZE.get(value.getClass());
+        if (own != null) {
+            try {
+                return (com.google.gson.JsonObject) own.invoke(value);
+            } catch (ReflectiveOperationException e) {
+                Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
+                if (cause instanceof RuntimeException re) throw re;
+                if (cause instanceof Error er) throw er;
+                throw new IllegalStateException(cause);
+            }
+        }
         com.google.gson.JsonElement json = net.minecraft.world.item.crafting.Ingredient.Value.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, value)
                 .getOrThrow(msg -> new IllegalStateException(msg));
         return json.getAsJsonObject();
     }
+
+    /** The {@code serialize()} a value class of a mod declares (1.20.1's abstract method of {@code Ingredient.Value}), or null for the game's own values. */
+    private static final ClassValue<java.lang.reflect.Method> OWN_VALUE_SERIALIZE = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Method computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                if (c.getName().startsWith("net.minecraft.") || c.getName().startsWith("net.neoforged.")) return null;
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("serialize");
+                    if (!com.google.gson.JsonObject.class.isAssignableFrom(m.getReturnType()) || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
+                    org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(m, true);
+                    return m;
+                } catch (NoSuchMethodException ignored) {
+                    // look in the superclass
+                }
+            }
+            return null;
+        }
+    };
 
     // ---- mod list
 
