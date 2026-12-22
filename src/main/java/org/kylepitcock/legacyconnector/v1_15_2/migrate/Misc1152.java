@@ -168,6 +168,11 @@ public final class Misc1152 {
         throw new IllegalArgumentException("a 1.15 feature was placed into " + level.getClass().getName() + ", which is no world generation level");
     }
 
+    /** {@link #genLevel} for a 1.21.1 method that takes a {@code ServerLevelAccessor}. */
+    public static net.minecraft.world.level.ServerLevelAccessor genServerLevel(net.minecraft.world.level.LevelAccessor level) {
+        return genLevel(level);
+    }
+
     /**
      * 1.15's {@code server.getResources()} (the reloadable data manager): 1.16's data pack resources' manager, on which a registered loader joins every
      * later data reload (LateReloadListeners1165). A loader registered at server start misses the initial load, which 1.21.1 runs before the server.

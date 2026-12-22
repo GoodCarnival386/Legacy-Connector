@@ -218,15 +218,15 @@ public final class Models1144 {
         Collection<ResourceLocation> getTextureDependencies(IModelConfiguration1182 owner, Function<ResourceLocation, UnbakedModel> modelGetter, Set<String> errors);
     }
 
-    public static BakedModel bakeGeometry(Object self, IModelConfiguration1182 owner, ModelBakery bakery, Function<Material, TextureAtlasSprite> sprites,
+    public static BakedModel bakeGeometry(Object self, Object owner, ModelBakery bakery, Function<Material, TextureAtlasSprite> sprites,
             ModelState state, ItemOverrides overrides, ResourceLocation location) {
-        return ((OldGeometryBake) self).bake(owner, bakery, byLocation(sprites), state, DefaultVertexFormat.BLOCK, overrides);
+        return ((OldGeometryBake) self).bake((IModelConfiguration1182) owner, bakery, byLocation(sprites), state, DefaultVertexFormat.BLOCK, overrides);
     }
 
-    public static Collection<Material> geometryTextures(Object self, IModelConfiguration1182 owner, Function<ResourceLocation, UnbakedModel> modelGetter,
+    public static Collection<Material> geometryTextures(Object self, Object owner, Function<ResourceLocation, UnbakedModel> modelGetter,
             Set<Pair<String, String>> errors) {
         List<Material> out = new ArrayList<>();
-        for (ResourceLocation texture : ((OldGeometryTextures) self).getTextureDependencies(owner, modelGetter, new java.util.HashSet<>())) {
+        for (ResourceLocation texture : ((OldGeometryTextures) self).getTextureDependencies((IModelConfiguration1182) owner, modelGetter, new java.util.HashSet<>())) {
             out.add(blockMaterial(texture));
         }
         return out;

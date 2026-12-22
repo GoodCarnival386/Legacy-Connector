@@ -98,6 +98,10 @@ public final class States1144 {
         return BlockModelRotation.X0_Y0;
     }
 
+    public static IModelState1144 getState(BlockModelRotation rotation) {
+        return getState((ModelState) rotation);
+    }
+
     public static BlockModelRotation getRotation(BlockModelRotation rotation) {
         return rotation;
     }
