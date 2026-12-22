@@ -204,10 +204,21 @@ public class RenderManager {
         if (!hosted) return (Render<T>) mcc$modern;
         // a mod entity extending a vanilla mob without a renderer of its own: 1.12 drew it with the vanilla renderer
         Render<? extends Entity> vanilla = mcc$vanilla(entityIn.getClass());
+        // a vanilla entity made without a world, only to be drawn, whose renderer has no port: the game's renderer draws one that shows the same
+        if (entityIn.mcc$entity == null && org.kylepitcock.legacyconnector.v1_12_2.client.DrawOnly1122.betterThanPort(entityIn.getClass(), mcc$portClass(entityIn.getClass()))
+                && net.minecraft.client.Minecraft.getInstance().level != null) {
+            return (Render<T>) mcc$modern;
+        }
         return (Render<T>) (vanilla != null ? vanilla : mcc$placeholder);
     }
 
     private Map<Class<?>, Render<? extends Entity>> mcc$vanillaRenderers;
+
+    /** The closest class of {@code cls} and its superclasses with a port of its own (after {@link #mcc$vanilla}), or null. */
+    private Class<?> mcc$portClass(Class<?> cls) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) if (mcc$vanillaRenderers.containsKey(c)) return c;
+        return null;
+    }
 
     /** The port of the vanilla renderer of exactly this vanilla class, or null. */
     public Render<? extends Entity> mcc$vanillaExact(Class<?> cls) {
@@ -253,6 +264,8 @@ public class RenderManager {
             // a mod arrow subclass nobody registered (Cavern's) went to the client as a plain arrow in 1.12
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityTippedArrow.class, new RenderTippedArrow(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityPainting.class, new RenderPainting(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItemFrame.class, new RenderItemFrame(this, null));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.class, new RenderBoat(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class,new RenderEntityItem(this, legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem.mcc$instance()));
             // what mods add to these renderers from now on is drawn over the modern entities too (LegacyMobLayer1122)
             for (var r : m.values()) if (r instanceof RenderLivingBase<?> living) living.mcc$markBuiltIn();
@@ -408,7 +421,8 @@ public class RenderManager {
 
         @Override
         public void doRender(Entity entity, double x, double y, double z, float entityYaw, float partialTicks) {
-            if (entity.mcc$entity != null) LegacyEntityRenderer1122.drawModern(entity.mcc$entity, x, y, z, entityYaw, partialTicks);
+            var modern = entity.mcc$entity != null ? entity.mcc$entity : org.kylepitcock.legacyconnector.v1_12_2.client.DrawOnly1122.of(entity);
+            if (modern != null) LegacyEntityRenderer1122.drawModern(modern, x, y, z, entityYaw, partialTicks);
         }
 
         /**
