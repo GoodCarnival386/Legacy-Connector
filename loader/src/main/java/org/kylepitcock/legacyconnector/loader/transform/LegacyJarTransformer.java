@@ -148,6 +148,11 @@ public final class LegacyJarTransformer {
         return remapperFor(version, null, demand);
     }
 
+    /** Whether a sounds.json entry without a namespace is one of the game's sounds: since 1.9. A 1.8.9 jar is hosted as 1.12.2, but its names still mean the mod's own. */
+    static boolean bareSoundsAreVanilla(LegacyVersion version, LegacyVersion source) {
+        return source != LegacyVersion.V1_8_9 && (version == LegacyVersion.V1_12_2 || version == LegacyVersion.V1_20_1);
+    }
+
     /** {@code source} is the jar's {@link LegacyJar#sourceVersion} (null for the jars hosted as what they are); 1.11.2 adds its MCP names and class renames. */
     private LegacyRemapper remapperFor(LegacyVersion version, LegacyVersion source, SynthDemand demand) {
         boolean from1112 = source != null && source.isSourceOn1122() && version == LegacyVersion.V1_12_2;
@@ -989,7 +994,7 @@ public final class LegacyJarTransformer {
         if (floorClamps > 0) result.notes.add(floorClamps + " tile entity height clamp(s) to 1.7.10's bedrock floor now count from the world's bottom");
 
         // Resources.
-        LegacyResourceConverter resources = new LegacyResourceConverter().bareSoundsAreVanilla(version == LegacyVersion.V1_12_2 || version == LegacyVersion.V1_20_1)
+        LegacyResourceConverter resources = new LegacyResourceConverter().bareSoundsAreVanilla(bareSoundsAreVanilla(version, jar.sourceVersion))
                 .squareAnimationFrames(version != LegacyVersion.V1_20_1);
         Map<String, byte[]> outResources = new LinkedHashMap<>();
         for (var e : other.entrySet()) {

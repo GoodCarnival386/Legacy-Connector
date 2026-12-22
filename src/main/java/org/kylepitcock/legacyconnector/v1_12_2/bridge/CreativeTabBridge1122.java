@@ -58,6 +58,14 @@ public final class CreativeTabBridge1122 {
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label, e);
             }
+            try {
+                var background = tab.getBackgroundImage();
+                // 1.12's shouldHidePlayerInventory() is misnamed: true is the normal tab, with a scroll bar
+                org.kylepitcock.legacyconnector.core.LegacyTabLooks.apply(builder, background == null ? null : background.getNamespace(),
+                        background == null ? null : background.getPath(), tab.drawInForegroundOfTab(), tab.shouldHidePlayerInventory());
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not read the look of tab {}", label, e);
+            }
             CreativeModeTab modern = builder.build();
             LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
         }

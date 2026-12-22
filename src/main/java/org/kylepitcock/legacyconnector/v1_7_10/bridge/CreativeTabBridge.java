@@ -73,7 +73,7 @@ public final class CreativeTabBridge {
                 TAB_IDS.put(tab, id);
             }
             if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) continue;
-            CreativeModeTab modern = CreativeModeTab.builder()
+            CreativeModeTab.Builder builder = CreativeModeTab.builder()
                     .title(tabTitle(tab))
                     .icon(() -> icon(tab).copy())
                     .displayItems((params, output) -> {
@@ -81,9 +81,17 @@ public final class CreativeTabBridge {
                         for (net.minecraft.world.item.ItemStack s : contents(tab, listing)) acceptWithTwin(output, s);
                         org.kylepitcock.legacyconnector.core.CreativeGaps.listed(modernTabId(tab), listing);
                     })
-                    .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
-                    .build();
-            LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
+                    .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
+            try {
+                if (tab.hasSearchBar()) builder.withSearchBar(tab.getSearchbarWidth());
+                String background = tab.getBackgroundImageName();
+                // 1.7.10's shouldHidePlayerInventory() is misnamed: true is the normal tab, with a scroll bar
+                org.kylepitcock.legacyconnector.core.LegacyTabLooks.apply(builder, "minecraft", background == null ? null
+                        : org.kylepitcock.legacyconnector.core.LegacyTabLooks.path(background), tab.drawInForegroundOfTab(), tab.shouldHidePlayerInventory());
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not read the look of tab {}", tab.getTabLabel(), e);
+            }
+            LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, builder.build());
         }
         registerUnlistedTabs();
     }
