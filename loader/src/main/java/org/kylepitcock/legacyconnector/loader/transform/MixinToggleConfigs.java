@@ -43,6 +43,12 @@ public final class MixinToggleConfigs {
 
     private static volatile Path configDir;
     private static final Map<String, List<Group>> JAR_SCANS = new ConcurrentHashMap<>();
+    /**
+     * The {@code B:} lines of each config file as first read in this launch. A coremod plugin runs while jars are translated and may create or
+     * rewrite its config then (#717): the cache key and the decision of one launch have to come from the same text, or the jar is written under
+     * one name and looked for under another.
+     */
+    private static final Map<String, String> TEXTS = new ConcurrentHashMap<>();
 
     private MixinToggleConfigs() {}
 
@@ -59,6 +65,7 @@ public final class MixinToggleConfigs {
     public static void configure(Path gameDir) {
         configDir = gameDir == null ? null : gameDir.resolve("config");
         JAR_SCANS.clear();
+        TEXTS.clear();
     }
 
     /** The toggle groups declared by the given classes. */
@@ -92,10 +99,7 @@ public final class MixinToggleConfigs {
         for (Group g : groups) {
             String text = bLines(g.cfgName);
             for (Toggle t : g.toggles) {
-                boolean on = t.defaultValue;
-                if (text != null && (text.contains("B:\"" + t.key + "\"=") || text.contains("B:" + t.key + "="))) {
-                    on = text.contains("B:\"" + t.key + "\"=true") || text.contains("B:" + t.key + "=true");
-                }
+                boolean on = switchedOn(t, text);
                 if (on) {
                     for (Compat c : t.compat) {
                         if (c.disableMixin && c.modid != null && modPresent.test(c.modid) != c.desired) on = false;
@@ -108,9 +112,15 @@ public final class MixinToggleConfigs {
         return out;
     }
 
+    /** The field's value in the config text, or its default when the text does not set it. */
+    private static boolean switchedOn(Toggle t, String text) {
+        if (!text.contains("B:\"" + t.key + "\"=") && !text.contains("B:" + t.key + "=")) return t.defaultValue;
+        return text.contains("B:\"" + t.key + "\"=true") || text.contains("B:" + t.key + "=true");
+    }
+
     /**
-     * Adds what the toggles of {@code jar} read (each config file's {@code B:} lines) to a translation cache key, so turning a toggle on
-     * or off translates the jar again. Only jars with a mixin config json at their root are scanned for the annotations.
+     * Adds the value of each toggle of {@code jar} to a translation cache key, so turning a toggle on or off translates the jar again. The
+     * values count, not the text: a missing file and the file of defaults the mod writes on its first launch give the same key. Only jars with a mixin config json at their root are scanned for the annotations.
      */
     public static void updateDigest(MessageDigest md, Path jar) {
         List<Group> groups = JAR_SCANS.computeIfAbsent(jar.toAbsolutePath().toString(), k -> scanJar(jar));
@@ -118,7 +128,8 @@ public final class MixinToggleConfigs {
         StringBuilder sb = new StringBuilder("|mixin-toggles");
         for (Group g : groups) {
             String text = bLines(g.cfgName);
-            sb.append('|').append(g.cfgName).append('=').append(text == null ? "<none>" : text);
+            sb.append('|').append(g.cfgName);
+            for (Toggle t : g.toggles) sb.append(',').append(t.key).append('=').append(switchedOn(t, text));
         }
         md.update(sb.toString().getBytes(StandardCharsets.UTF_8));
     }
@@ -146,12 +157,15 @@ public final class MixinToggleConfigs {
         }
     }
 
-    /** The {@code B:} lines of {@code config/<name>.cfg} joined with commas, as the original reads them; {@code null} when it has no file. */
+    /** The {@code B:} lines of {@code config/<name>.cfg} joined with commas, as the original reads them (empty without a file); read once per launch. */
     private static String bLines(String cfgName) {
         Path dir = configDir;
-        if (dir == null || cfgName == null) return null;
-        Path file = dir.resolve(cfgName + ".cfg");
-        if (!Files.isRegularFile(file)) return null;
+        if (dir == null || cfgName == null) return "";
+        return TEXTS.computeIfAbsent(cfgName, name -> readBLines(dir.resolve(name + ".cfg")));
+    }
+
+    private static String readBLines(Path file) {
+        if (!Files.isRegularFile(file)) return "";
         try {
             List<String> kept = new ArrayList<>();
             for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) if (line.trim().startsWith("B:")) kept.add(line);
