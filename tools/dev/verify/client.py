@@ -60,12 +60,14 @@ SEARCH = ("test-mods-issues/113 test-mods-issues/328 test-mods-issues/329 test-m
 
 
 def split_search_extra(value, root=None):
-    """SEARCH_EXTRA's folders: separated by os.pathsep (';' on Windows, ':' elsewhere) when the value has one, else one folder when the whole
-    value is a folder (absolute, or relative to JAR_ROOT; a path with spaces such as ".../GIT WORK/..."), else separated by whitespace
-    (the old form, still read)."""
+    """SEARCH_EXTRA's folders: separated by ';' on every system (remote runs join the folders they map with ';'), else by os.pathsep
+    (':' outside Windows) when the value has one, else one folder when the whole value is a folder (absolute, or relative to JAR_ROOT; a path
+    with spaces such as ".../GIT WORK/..."), else separated by whitespace (the old form, still read)."""
     value = (value or "").strip()
     if not value:
         return []
+    if ";" in value:
+        return [v.strip() for v in value.split(";") if v.strip()]
     if os.pathsep in value and not (os.pathsep == ":" and re.match(r"^[A-Za-z]:[\\/]", value) and value.count(":") == 1):
         return [v.strip() for v in value.split(os.pathsep) if v.strip()]
     if os.path.isdir(os.path.join(root or JAR_ROOT, value)):

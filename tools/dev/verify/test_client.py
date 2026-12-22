@@ -325,6 +325,11 @@ class MatchTest(unittest.TestCase):
 
 
 class JarTest(unittest.TestCase):
+    def test_search_extra_splits_on_semicolon_everywhere(self):
+        # a remote run maps each folder of a ';' list to the container (/home/x/cdrive/...): spaces stay inside one folder
+        self.assertEqual(client.split_search_extra("/home/u/cdrive/C/GIT WORK/a;/home/u/lc/b"), ["/home/u/cdrive/C/GIT WORK/a", "/home/u/lc/b"])
+        self.assertEqual(client.split_search_extra("a b"), ["a", "b"])   # the old whitespace form, when no folder of that name exists
+
     def test_find_jar(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "sub"))
