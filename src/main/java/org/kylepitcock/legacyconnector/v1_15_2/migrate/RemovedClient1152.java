@@ -164,4 +164,19 @@ public final class RemovedClient1152 {
         return new net.neoforged.neoforge.client.event.RenderNameTagEvent(entity, Gui1152.literal(content),
                 dispatcher.getRenderer(entity), matrices, buffers, dispatcher.getPackedLightCoords(entity, 1.0F), 1.0F);
     }
+
+    /** 1.15's {@code recipeBook.setGuiOpen(open)}: one flag per book since 1.16; the crafting book was the one with it. */
+    public static void setRecipeBookOpen(net.minecraft.client.ClientRecipeBook book, boolean open) {
+        book.setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, open);
+    }
+
+    /** 1.15's {@code recipeBook.isFilteringCraftable(menu)}. */
+    public static boolean isFilteringCraftable(net.minecraft.client.ClientRecipeBook book, net.minecraft.world.inventory.RecipeBookMenu<?, ?> menu) {
+        return book.isFiltering(menu);
+    }
+
+    /** 1.15's {@code clientLevel.addLightning(bolt)}: bolts are ordinary entities since 1.16. */
+    public static void addLightning(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.LightningBolt bolt) {
+        level.addEntity(bolt);
+    }
 }

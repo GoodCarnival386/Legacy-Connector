@@ -205,6 +205,28 @@ public abstract class LegacyDimension1152 {
         return 63;
     }
 
+    private org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 skyRenderer;
+    private org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 cloudRenderer;
+
+    /** Forge 1.15: what draws the sky instead of the game, null: the game. */
+    public org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 getSkyRenderer() {
+        return skyRenderer;
+    }
+
+    public void setSkyRenderer(org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 handler) {
+        this.skyRenderer = handler;
+        if (level != null && level.isClientSide) org.kylepitcock.legacyconnector.v1_15_2.world.RenderHandlers1152.changed(this);
+    }
+
+    public org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 getCloudRenderer() {
+        return cloudRenderer;
+    }
+
+    public void setCloudRenderer(org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 handler) {
+        this.cloudRenderer = handler;
+        if (level != null && level.isClientSide) org.kylepitcock.legacyconnector.v1_15_2.world.RenderHandlers1152.changed(this);
+    }
+
     /** Forge 1.15: a player entered the level, or left it. */
     public void onPlayerAdded(net.minecraft.server.level.ServerPlayer player) {}
 

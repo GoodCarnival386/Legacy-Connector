@@ -100,7 +100,7 @@ Offline link probe, `tools/compat/probe.py test-mods-1152 --mc 1.15.2` (200 Modr
 
 ## Limits
 
-Realms classes are not carried. Mod world types need an adapter not written yet. A mod dimension's own sky and cloud renderers are not called.
+Realms classes are not carried. Mod world types need an adapter not written yet. A mod dimension's own sky and cloud renderers are called where Forge 36's were; its weather renderer is not. No picture of either was taken yet.
 `BlockEvent.HarvestDropsEvent` exists but is never posted (its stand-in explains why). Codecs made from 1.15 deserializers read but cannot write. A 1.15 `PlantType`
 created by a mod has no stable ordinal in a switch. `Biome.getMobs` and `addFeature` only add. Attribute values a 1.15 mob sets outside `registerAttributes` are kept, but
 every 1.15 mod entity type gets all registered attributes (Mob's defaults otherwise).

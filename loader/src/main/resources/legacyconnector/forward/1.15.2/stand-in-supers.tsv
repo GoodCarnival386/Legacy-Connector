@@ -51,3 +51,7 @@ org/kylepitcock/legacyconnector/v1_15_2/world/LegacyChunkGenerator1152	net/minec
 org/kylepitcock/legacyconnector/v1_15_2/world/LegacyBiomeSource1152	net/minecraft/world/level/biome/BiomeSource
 org/kylepitcock/legacyconnector/v1_15_2/world/LegacyModDimension1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/world/LegacyRegisterDimensions1152	net/neoforged/bus/api/Event
+org/kylepitcock/legacyconnector/v1_15_2/world/LegacyRenderHandler1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/world/LegacySkyHandler1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTag1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagCollection1152	java/lang/Object

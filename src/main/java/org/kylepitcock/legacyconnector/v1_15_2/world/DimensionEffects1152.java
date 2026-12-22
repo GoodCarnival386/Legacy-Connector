@@ -32,6 +32,7 @@ public final class DimensionEffects1152 extends DimensionSpecialEffects {
         try {
             DimensionSpecialEffects made = new DimensionEffects1152(dimension);
             MADE.put(id, made);
+            RenderHandlers1152.apply(dimension, made);
             return made;
         } catch (RuntimeException | LinkageError e) {
             return null;

@@ -276,3 +276,5 @@ net/minecraftforge/scorge/lang/ScorgeModLoadingContext$	org/kylepitcock/legacyco
 # Forge 36's fingerprint violation event, removed in Forge 37 and never posted: a never-posted stand-in
 net/minecraftforge/fml/event/lifecycle/FMLFingerprintViolationEvent	org/kylepitcock/legacyconnector/v1_16_5/migrate/FingerprintViolation1165	hand
 net/minecraftforge/fml/client/gui/HoverChecker	org/kylepitcock/legacyconnector/v1_16_5/client/gui/HoverChecker1165	hand
+# the sound engine is loaded once more per resource reload; Forge 31-36 posted this one when it was made
+net/minecraftforge/client/event/sound/SoundSetupEvent	net/minecraftforge/client/event/sound/SoundLoadEvent	hand

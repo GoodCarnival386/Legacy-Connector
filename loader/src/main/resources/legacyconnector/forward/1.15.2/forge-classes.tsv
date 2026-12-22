@@ -15,3 +15,6 @@ net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent$Post	org/kyl
 # --- batch 16: mods' dimensions (ModDimensions1152)
 net/minecraftforge/common/ModDimension	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyModDimension1152	hand
 net/minecraftforge/event/world/RegisterDimensionsEvent	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyRegisterDimensions1152	hand
+# --- batch 18: a dimension's own sky and clouds (RenderHandlers1152)
+net/minecraftforge/client/IRenderHandler	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyRenderHandler1152	hand
+net/minecraftforge/client/SkyRenderHandler	org/kylepitcock/legacyconnector/v1_15_2/world/LegacySkyHandler1152	hand
