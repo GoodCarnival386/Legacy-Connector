@@ -72,6 +72,10 @@ public final class InjectionRepair {
         public int atExact;
         public int atRepaired;
         public int atDropped;
+        /** Injections whose gone target a {@code covered} row names: removed, but 1.21.1 does their work itself (no loss). */
+        public int covered;
+        /** One line per covered injection: {@code owner.name+descriptor TAB 1.21.1 member: proof}. */
+        public final List<String> coveredTargets = new ArrayList<>();
         /** Handlers that got parameters inserted (their class needs its frames recomputed). */
         public int handlersChanged;
         /** One line per repaired or dropped injection, for the compatibility report. */
@@ -80,7 +84,7 @@ public final class InjectionRepair {
         public final List<String> droppedTargets = new ArrayList<>();
 
         public String summary() {
-            return exact + " injection selector(s) exact in 1.21.1, " + repaired + " re-signed for added parameters, " + dropped + " dropped (target gone or not repairable), "
+            return exact + " injection selector(s) exact in 1.21.1, " + repaired + " re-signed for added parameters, " + dropped + " dropped (target gone or not repairable), " + (covered > 0 ? covered + " covered by 1.21.1 (removed, no loss), " : "")
                     + unproven + " not provable (kept); @At targets: " + atExact + " exact, " + atRepaired + " repaired, " + atDropped + " dropped";
         }
     }
@@ -395,6 +399,14 @@ public final class InjectionRepair {
                         changed = true;
                     }
                     case DEAD -> {
+                        String cover = TargetRemap.covered(eff.target);
+                        if (cover != null) {
+                            counts.covered++;
+                            counts.notes.add("Mixin " + id + ": injection into " + sel + " removed, covered by 1.21.1 (" + cover + ")");
+                            counts.coveredTargets.add(eff.target + "\t" + cover);
+                            changed = true;
+                            break;
+                        }
                         counts.dropped++;
                         counts.notes.add("Mixin " + id + ": injection into " + sel + " dropped: " + eff.reason);
                         counts.droppedTargets.add("method	" + (eff.target != null ? eff.target : String.valueOf(sel)) + "	" + eff.reason + "	" + it.a.desc.substring(it.a.desc.lastIndexOf('/') + 1));
@@ -1814,6 +1826,13 @@ public final class InjectionRepair {
         if (!renamed.equals(name) && o.kind != Kind.DEAD && o.kind != Kind.REMAP) {
             // a pure rename (same descriptor, the proof found the method under its new name): the selector takes the new name; anything else needs an M row
             String prefix = ownerPart == null ? "" : ownerPart;
+            // a rename that also inverted or retyped the value (1.17 ChunkMap.noPlayersCloseForSpawning is 1.18's anyPlayerCloseEnoughForSpawning): the
+            // M row of the old name converts what the handler reads and sets, through a wrapper
+            String od = desc != null ? desc : hint != null ? hint : TargetRemap.uniqueOldDescriptor(owner, name, List.of(), idx.allSupers(owner));
+            TargetRemap.Entry vr = od == null || !(INJECT.equals(injector) || MODIFY_RETURN.equals(injector)) ? null
+                    : TargetRemap.method(owner, name, od, idx.allSupers(owner));
+            if (vr != null && vr.valueAdapted() && lk.declared().contains(vr.newDesc()))
+                return Outcome.remap(prefix + renamed + vr.newDesc(), vr);
             if (o.kind == Kind.EXACT || o.kind == Kind.KEEP) o = Outcome.repair(prefix + renamed + (desc == null ? "" : desc), List.of());
             else if (o.kind == Kind.REPAIR && o.selector.startsWith(prefix + name)) o = Outcome.repair(prefix + renamed + o.selector.substring((prefix + name).length()), o.inserts);
             else o = Outcome.dead("method " + name + " was renamed to " + renamed + " in 1.21.1 and no table row rebuilds its old parameters");

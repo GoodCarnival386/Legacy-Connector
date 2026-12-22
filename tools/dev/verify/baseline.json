@@ -1424,6 +1424,7 @@
   "content_items": 209,
   "crash_reports": 0,
   "entities_alive": 47,
+  "entities_alive_min": 42,
   "entities_failed": 0,
   "entities_not_spawned": 0,
   "mixins_applied": 141,
