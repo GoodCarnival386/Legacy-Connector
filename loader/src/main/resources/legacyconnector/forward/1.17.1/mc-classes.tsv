@@ -185,3 +185,6 @@ net/minecraft/world/level/newbiome/layer/BiomeEdgeLayer	org/kylepitcock/legacyco
 net/minecraft/world/level/newbiome/layer/RegionHillsLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/RegionHillsLayer	hand
 net/minecraft/world/level/newbiome/layer/ShoreLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/ShoreLayer	hand
 net/minecraft/world/level/newbiome/layer/OceanMixerLayer	org/kylepitcock/legacyconnector/v1_16_5/newbiome/layer/OceanMixerLayer	hand
+# the flower providers of 1.15 to 1.17 (1.18: noise providers inside the feature data)
+net/minecraft/world/level/levelgen/feature/stateproviders/PlainFlowerProvider	org/kylepitcock/legacyconnector/v1_16_5/world/PlainFlowers1165	hand
+net/minecraft/world/level/levelgen/feature/stateproviders/ForestFlowerProvider	org/kylepitcock/legacyconnector/v1_16_5/world/ForestFlowers1165	hand

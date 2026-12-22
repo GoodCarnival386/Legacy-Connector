@@ -596,3 +596,6 @@ net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/moja
 net/minecraft/resources/ResourceKey	VALUES	Ljava/util/Map;	-	none	Members1201Compat.resourceKeyValues
 # members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/world/level/block/entity/SkullBlockEntity	profileCache	Lnet/minecraft/server/players/GameProfileCache;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/BlockMembers1152.profileCache
+# Hopper.ABOVE, SUCK (with INSIDE above)
+net/minecraft/world/level/block/entity/Hopper	ABOVE	Lnet/minecraft/world/phys/shapes/VoxelShape;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/HopperShapes1201.above
+net/minecraft/world/level/block/entity/Hopper	SUCK	Lnet/minecraft/world/phys/shapes/VoxelShape;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/HopperShapes1201.suck

@@ -119,3 +119,6 @@ net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePools	org
 net/minecraft/world/level/levelgen/placement/CountTopSolidDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTopSolid1152	hand
 # --- batch 20: a tag entry of given values (1.16: ElementEntry, by id)
 net/minecraft/tags/Tag$ValuesEntry	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagValues1152	hand
+# batch 21: the client locale object, the music situations
+net/minecraft/client/resources/language/Locale	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLocale1152	hand
+net/minecraft/client/sounds/MusicManager$Music	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMusic1152	hand
