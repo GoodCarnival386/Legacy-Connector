@@ -820,7 +820,7 @@ public final class LegacyJarTransformer {
             result.notes.add("Stripped " + absentSignatures + " uncalled method(s) whose signature names an absent mod's class");
         }
         for (ClassNode node : nodes.values()) {
-            if (ForwardRedirects.minecartIsInventory(node, version)) hierarchy.addLocal(ClassInfo.of(node));
+            if (ForwardRedirects.minecartIsInventory(node, version) | ChunkProviders189.apply(node, jar.sourceVersion)) hierarchy.addLocal(ClassInfo.of(node));
         }
         if (org.kylepitcock.legacyconnector.loader.transform.compat.ArchitectureChunkUpdate1122.eligible(jar)) {
             for (ClassNode node : nodes.values()) if (org.kylepitcock.legacyconnector.loader.transform.compat.ArchitectureChunkUpdate1122.apply(node))

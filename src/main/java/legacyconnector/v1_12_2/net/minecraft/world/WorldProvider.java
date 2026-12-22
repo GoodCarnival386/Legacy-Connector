@@ -196,7 +196,17 @@ public abstract class WorldProvider {
         return getDimensionType().getName();
     }
 
-    public abstract DimensionType getDimensionType();
+    /** The dimension's type. Abstract in 1.12; 1.8's providers have none (their dimension is registered with a provider id), so they get the registered one. */
+    public DimensionType getDimensionType() {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.isDimensionRegistered(dimensionId)
+                ? legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.getProviderType(dimensionId) : DimensionType.OVERWORLD;
+    }
+
+    /** 1.10 and older: the write of {@code hasNoSky}, which 1.11 split into {@code nether} and {@code hasSkyLight}. */
+    public final void mcc$setNoSky(boolean noSky) {
+        this.nether = noSky;
+        this.hasSkyLight = !noSky;
+    }
 
     /** Pre-1.11 name of {@code !hasSkyLight()}, still called by some 1.12 mods. */
     public boolean hasNoSky() {

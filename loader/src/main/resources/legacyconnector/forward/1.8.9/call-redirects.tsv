@@ -16,3 +16,11 @@ virtual	*	getRegistryName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v
 static	net/minecraft/potion/PotionHelper	getPotionEffects	(IZ)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	potionEffects
 virtual	*	getMetadata	()I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	itemMeta
 virtual	*	getItemDamage	()I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	itemDamage
+# --- dimensions: a provider id before 1.9's DimensionType; the noise generators were offered as an array
+static	net/minecraftforge/common/DimensionManager	registerProviderType	(ILjava/lang/Class;Z)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	registerProviderType
+static	net/minecraftforge/common/DimensionManager	unregisterProviderType	(I)[I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	unregisterProviderType
+static	net/minecraftforge/common/DimensionManager	registerDimension	(II)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	registerDimension
+static	net/minecraftforge/common/DimensionManager	getProviderType	(I)I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	getProviderType
+static	net/minecraftforge/event/terraingen/TerrainGen	getModdedNoiseGenerators	(L{S}net/minecraft/world/World;Ljava/util/Random;[L{S}net/minecraft/world/gen/NoiseGenerator;)[L{S}net/minecraft/world/gen/NoiseGenerator;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	moddedNoiseGenerators
+static	net/minecraftforge/event/terraingen/TerrainGen	populate	(L{S}net/minecraft/world/chunk/IChunkProvider;L{S}net/minecraft/world/World;Ljava/util/Random;IIZL{S}net/minecraftforge/event/terraingen/PopulateChunkEvent$Populate$EventType;)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	terrainPopulate
+static	net/minecraft/world/gen/layer/GenLayer	initializeAllBiomeGenerators	(JL{S}net/minecraft/world/WorldType;Ljava/lang/String;)[L{S}net/minecraft/world/gen/layer/GenLayer;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	biomeLayers
