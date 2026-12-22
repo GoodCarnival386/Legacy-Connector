@@ -387,6 +387,7 @@ public final class EventBridge1122 {
             if (player == null) return;
             var at = e.getPosition().map(EventBridge1122::pos).orElse(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.ORIGIN);
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed(player, StatesBridge1122.toLegacy(e.getState()), e.getOriginalSpeed(), at);
+            event.setNewSpeed(e.getNewSpeed()); // what other mods made of it so far
             if (post(event)) e.setCanceled(true);
             else e.setNewSpeed(event.getNewSpeed());
         });
