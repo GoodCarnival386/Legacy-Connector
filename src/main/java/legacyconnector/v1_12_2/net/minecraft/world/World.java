@@ -212,7 +212,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (previous == null) {
             if (REGION.get() != null) REGIONS.decrementAndGet();
             REGION.remove();
-            OUTSIDE_WRITES.remove();
         } else {
             REGION.set(previous);
         }
@@ -656,14 +655,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return chunk == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : chunk.getBlockState(p);
     }
 
-    /**
-     * Blocks a populator wrote past its generation region during this generation step (they are placed later, see {@link #deferOutsideRegion}),
-     * so it reads back what it wrote: a flood fill that stops at the blocks it placed (The Betweenlands' Fungus.generate pushes every replaceable
-     * neighbour and relies on its own shelf fungus no longer being replaceable) otherwise never ends. Per thread, dropped when the step is left.
-     */
-    private static final ThreadLocal<java.util.HashMap<Long, BlockState>> OUTSIDE_WRITES = new ThreadLocal<>();
-    private static final int OUTSIDE_WRITES_MAX = 1 << 18;
-
     /** A legacy removal and harvest are separate calls; flattening cannot recover the original native variant after removal. */
     public record RemovedBlock(Block block, EntityPlayer player, BlockState state, net.minecraft.world.level.block.entity.BlockEntity tile) {}
 
@@ -696,10 +687,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             BlockState written = shiftedWrites.get(p.asLong());
             if (written != null) return written;
         }
-        var outside = OUTSIDE_WRITES.get();
-        if (outside != null) {
-            BlockState written = outside.get(p.asLong());
-            if (written != null && acc() instanceof net.minecraft.server.level.WorldGenRegion) return written;
+        // a populator reads back what it wrote past its generation region (placed later, see {@link #deferOutsideRegion}): a flood fill that stops at
+        // the blocks it placed (The Betweenlands' Fungus.generate) otherwise never ends
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !shifted() && outsideRegion(p)) {
+            BlockState written = org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.pendingState(r.getLevel(), p);
+            if (written != null) return written;
         }
         if (acc() == null || unloaded(p)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(r, p.getX() >> 4, p.getZ() >> 4)) {
@@ -852,6 +844,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (modernState.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
             return placed;
         }
+        if (org.kylepitcock.legacyconnector.core.PlacementBudget.refuses(acc(), p)) return false;
         org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
         try {
             return acc().setBlock(p, modernState, flags);
@@ -945,11 +938,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private void deferOutsideRegion(net.minecraft.core.BlockPos p, BlockState modernState) {
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion r) || shifted()) return;
-        if (modernState != null) {
-            var outside = OUTSIDE_WRITES.get();
-            if (outside == null) OUTSIDE_WRITES.set(outside = new java.util.HashMap<>());
-            if (outside.size() < OUTSIDE_WRITES_MAX) outside.put(p.asLong(), modernState);
-        }
         // air too: the corridors a maze generator carves into rock it spilled past the region (Erebus' antlion maze) are air writes
         if (modernState != null) org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, modernState);
     }
