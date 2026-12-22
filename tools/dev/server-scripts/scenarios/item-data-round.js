@@ -4,9 +4,9 @@
 //   rm -rf run-subtest/world; LIBS=lib tools/dev/run-server-script.sh item-data-round 200 100   (first run: the round, stacks go in chests)
 //   LIBS=lib tools/dev/run-server-script.sh item-data-round 200 100                             (second run, same world: read back, then removed)
 // Every line is "OK ..." or "BAD ...".
-var S7 = "legacyconnector.v1_7_10.net.minecraft.";
+var S7 = "legacyconnector.v1_7_10.net.minecraft.", S12 = "legacyconnector.v1_12_2.net.minecraft.", X12 = "org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122";
 var DC = T("net.minecraft.core.component.DataComponents"), TP = T("net.minecraft.nbt.TagParser");
-var AT = {"1.7.10": bp(4, 200, 6)};
+var AT = {"1.7.10": bp(4, 200, 6), "1.12.2": bp(8, 200, 6)};
 var MOD = "{UUIDMost:1L,UUIDLeast:2L,Name:\"Weapon modifier\",Amount:5.0d,Operation:0,AttributeName:\"generic.attackDamage\"}";
 // a whole profile: the game looks one with only a name up online
 var HEAD = "{SkullOwner:{Id:\"00000000-0000-0001-0000-000000000002\",Name:\"Someone\",Properties:{textures:[{Value:\"e30=\"}]}}}";
@@ -38,6 +38,34 @@ var V = {
       ["fireworks", 0, "{Fireworks:{Flight:2b,Explosions:[{Type:1b,Colors:[I;255]}]}}", function (m) {
         var f = m.get(DC.FIREWORKS); return f.flightDuration() + " " + f.explosions().size();
       }, "2 1"]
+    ]
+  },
+  "1.12.2": {
+    make: function (item, damage) { return new (T(S12 + "item.ItemStack"))(item === "CHEST" ? T(S12 + "item.Item").getItemFromBlock(T(S12 + "init.Blocks").CHEST) : T(S12 + "init.Items")[item], 1, damage); },
+    wrap: function (m) { return T(X12).view(m); },
+    modern: function (l) { return T(X12).toModern(l); },
+    setTag: function (l, snbt) { l.setTagCompound(new (T(S12 + "nbt.NBTTagCompound"))(TP.parseTag(snbt))); },
+    tag: function (l) { var t = l.getTagCompound(); return t === null ? "null" : t.mcc$modern(); },
+    flush: function (l) { l.mcc$commit(); },
+    damage: function (l) { return l.getItemDamage(); },
+    rows: [
+      ["DIAMOND_SWORD", 5, "{Unbreakable:1b,HideFlags:6,RepairCost:3,AttributeModifiers:[" + MOD + "],display:{Name:\"\u00a7cBlade\",LocName:\"a.b\",Lore:[\"one\",\"two\"]}}", function (m) {
+        return [m.getHoverName().getString(), m.get(DC.LORE).lines().size(), m.get(DC.REPAIR_COST), m.get(DC.UNBREAKABLE).showInTooltip(), m.get(DC.ATTRIBUTE_MODIFIERS).modifiers().size(), m.getDamageValue()].join(" ");
+      }, "Blade 2 3 false 1 5"],
+      ["DIAMOND_PICKAXE", 0, "{CanDestroy:[\"minecraft:stone\"],CanPlaceOn:[\"minecraft:dirt\"]}", function (m) { return m.has(DC.CAN_BREAK) + " " + m.has(DC.CAN_PLACE_ON); }, "true true"],
+      ["LEATHER_CHESTPLATE", 0, "{display:{color:1122867}}", function (m) { return m.get(DC.DYED_COLOR).rgb(); }, "1122867"],
+      ["WRITABLE_BOOK", 0, "{pages:[\"q1\"]}", function (m) { return m.get(DC.WRITABLE_BOOK_CONTENT).pages().get(0).raw(); }, "q1"],
+      ["POTIONITEM", 0, "{Potion:\"minecraft:long_swiftness\",CustomPotionColor:255,CustomPotionEffects:[{Id:19b,Amplifier:1b,Duration:40,Ambient:0b,ShowParticles:1b}]}", function (m) {
+        var p = m.get(DC.POTION_CONTENTS); return p.potion().get().unwrapKey().get().location() + " " + p.customColor().get() + " " + p.customEffects().size();
+      }, "minecraft:long_swiftness 255 1"],
+      ["SKULL", 3, HEAD, function (m) { return m.get(DC.PROFILE).name().get(); }, "Someone"],
+      ["FIREWORKS", 0, "{Fireworks:{Flight:2b,Explosions:[{Type:1b,Colors:[I;255]}]}}", function (m) {
+        var f = m.get(DC.FIREWORKS); return f.flightDuration() + " " + f.explosions().size();
+      }, "2 1"],
+      ["CHEST", 0, "{BlockEntityTag:{Items:[{Slot:2b,id:\"minecraft:diamond\",Count:3b,Damage:0s}]}}", function (m) { return m.get(DC.CONTAINER).getStackInSlot(2).toString(); }, "3 minecraft:diamond"],
+      ["SHIELD", 0, "{BlockEntityTag:{Base:14,Patterns:[{Pattern:\"cr\",Color:1}]}}", function (m) {
+        return m.get(DC.BASE_COLOR) + " " + m.get(DC.BANNER_PATTERNS).layers().get(0).pattern().unwrapKey().get().location() + " " + m.get(DC.BANNER_PATTERNS).layers().get(0).color();
+      }, "orange minecraft:cross red"]
     ]
   }
 };

@@ -1042,9 +1042,9 @@ Code: `core/EnchantmentLists` (shared rules for numeric ids), `v1_7_10/bridge/En
 (1.8.9 to 1.12.2). Server round (a mod's book, anvils, Mending, another key, save and reload):
 `tools/dev/server-scripts/scenarios/enchantments-round.js`.
 
-## Other item data in a stack's NBT (1.7.10 and older)
+## Other item data in a stack's NBT
 
-The other keys 1.7.10 gave a meaning follow the same rules: the component is the truth, the tag shows it, a write changes only the keys the mod
+The other keys the old versions gave a meaning follow the same rules: the component is the truth, the tag shows it, a write changes only the keys the mod
 changed, and taking a key or the tag away brings back what the item has by itself.
 
 | Key | Component |
@@ -1058,13 +1058,27 @@ changed, and taking a key or the tag away brings back what the item has by itsel
 | `SkullOwner` (a name or a profile) | `profile` |
 | `Fireworks`, `Explosion` | `fireworks`, `firework_explosion` |
 
+1.8.9 to 1.12.2 also have these:
+
+| Key | Component |
+| --- | --- |
+| `display.LocName` | `item_name` |
+| `AttributeModifiers` with `Slot` | `attribute_modifiers`, for that slot; the list replaces all of the item's own |
+| `Potion`, `CustomPotionColor`, `CustomPotionEffects` | `potion_contents` |
+| `HideFlags` | the tooltip flag of each component, and `hide_additional_tooltip`; a bit written before there is anything to hide is kept for it |
+| `CanDestroy`, `CanPlaceOn` | `can_break`, `can_place_on`; one old block name is all the blocks it became |
+| `BlockEntityTag.Items` of vanilla's containers | `container`; a mod's block reads its tag itself |
+| `BlockEntityTag.Patterns`, `BlockEntityTag.Base` (shield) | `banner_patterns`, `base_color` |
+
 - Text is shown with 1.7.10's colour codes. What they cannot say (a font, a hover text) stays on the item until a mod writes that key.
 - What the host has no place for stays in the custom data and is shown to the mod: a modifier's name, a modifier of an attribute the host does not have, an
   effect id nobody registered, a player name longer than the game can save, a mod's own keys inside `Fireworks`. It is shown as long as the component
   still says what the mod wrote; once the game has changed that, the tag shows the game's value.
 - An unbreakable tool keeps the damage it had, and takes none.
 
-Code: `core/itemdata` (`TagPart` holds the rules for one key, `PlainItemData` the keys), `v1_7_10/bridge/ItemTags1710` (the list for 1.7.10). Server
+Code: `core/itemdata` (`TagPart` holds the rules for one key, `PlainItemData` the keys), `v1_7_10/bridge/ItemTags1710` and
+`v1_12_2/bridge/ItemTags1122` (the lists of the versions). Not translated: other keys of a vanilla block's `BlockEntityTag`, a spawn egg's `EntityTag` written
+to a stack in an inventory, and a map's `Decorations`. Server
 round (write, the anvil renames, another key, save and reload, remove): `tools/dev/server-scripts/scenarios/item-data-round.js`.
 
 ## Mods' tracks (1.7.10, 1.12.2)
