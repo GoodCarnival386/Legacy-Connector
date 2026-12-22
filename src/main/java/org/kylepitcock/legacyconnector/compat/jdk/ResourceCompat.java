@@ -168,7 +168,7 @@ public final class ResourceCompat {
             URL converted = legacy(original);
             // the jar: form may name an entry the translated jar does not have (a manifest it dropped); a caller that reads every
             // META-INF/MANIFEST.MF (Logistics Pipes) treats the IOException as fatal, so such a URL stays in its readable union form
-            if (converted != original && !readable(converted)) converted = original;
+            if (converted != original && !isFolder(converted) && !readable(converted)) converted = original;
             out.add(converted);
         }
         return Collections.enumeration(out);
@@ -278,68 +278,75 @@ public final class ResourceCompat {
         return icons;
     }
 
+    /**
+     * A {@code union:} resource URL as the {@code jar:file:} URL a legacy mod opens, lists and branches on. The file it names is the one that
+     * holds the entry: the translated jar, or with the class-only cache the user's jar for the files the translation took over unchanged
+     * (under their names there). A resource neither holds (served from yet another layer) keeps its union URL, the only one that opens.
+     */
     static URL legacy(URL url) {
         if (url == null || !"union".equals(url.getProtocol())) return url;
         Matcher m = UNION.matcher(url.toString());
         if (!m.matches() || m.group(1).isEmpty()) return url;
         String entry = m.group(2) == null ? "/" : m.group(2);
-        // A union file system may serve a resource from another layer than the jar file it is named after (Beta mods' images
-        // are served beside their translated jar, which holds none): a jar:file: URL to an entry that jar lacks cannot be
-        // opened (ImageIO.read failed and the mod's texture animation never loaded), so such a resource keeps its union URL.
-        if (entry.length() > 1 && !entry.endsWith("/") && !jarHolds(m.group(1), entry.substring(1))) {
-            URL installed = installedFile(m.group(1), entry.substring(1));
-            return installed != null ? installed : url;
-        }
         try {
-            return new URL("jar:file:" + m.group(1) + "!" + entry);
-        } catch (MalformedURLException e) {
+            URL inJar = new URL("jar:file:" + m.group(1) + "!" + entry);
+            if (entry.length() == 1) return inJar;
+            String name = URI.create("file:" + entry).getPath().substring(1); // entry names are not percent-encoded
+            if (name.endsWith("/")) name = name.substring(0, name.length() - 1);
+            JarNames names = jarNames(m.group(1));
+            if (names == null || names.files.contains(name) || names.filled.contains(name)) return inJar;
+            Path jar = Path.of(URI.create("file:" + m.group(1)));
+            var original = org.kylepitcock.legacyconnector.core.TranslatedJars.originalEntry(jar, name);
+            if (original != null) {
+                String path = new URI(null, null, "/" + original.name() + (entry.endsWith("/") ? "/" : ""), null).getRawPath();
+                return new URL("jar:" + original.jar().toUri().toURL() + "!" + path);
+            }
+            return names.empty.contains(name) ? inJar : url;
+        } catch (IOException | URISyntaxException | RuntimeException e) {
             return url;
         }
     }
 
-    /**
-     * A file the class-only cache left in the user's jar ({@code TranslatedJars}): that jar's own URL. Mods open the jar such a URL names to list
-     * a folder of theirs (Lycanites Mobs finds its spawners beside {@code assets/lycanitesmobs/.root}) and take no other scheme. Null when the
-     * jar is whole or its original does not serve the file.
-     */
-    private static URL installedFile(String encodedPath, String entry) {
-        try {
-            Path translated = Path.of(URI.create("file:" + encodedPath));
-            Path in = org.kylepitcock.legacyconnector.core.TranslatedJars.originalOf(translated);
-            String source = in == null ? null : org.kylepitcock.legacyconnector.core.TranslatedJars.originalName(translated, decoded(entry));
-            if (source == null) return null;
-            return new URL("jar:" + in.toUri().toURL().toExternalForm() + "!/" + new URI(null, null, "/" + source, null).getRawPath().substring(1));
-        } catch (IOException | URISyntaxException | RuntimeException e) {
-            return null;
-        }
-    }
+    /** The names a jar holds: its files, the folders with a file somewhere below them, and folder entries with none. */
+    private record JarNames(java.util.Set<String> files, java.util.Set<String> filled, java.util.Set<String> empty) {}
 
-    /** The entry name of a union URL, whose special characters may be percent-encoded. */
-    private static String decoded(String entry) {
-        if (entry.indexOf('%') < 0) return entry;
-        try {
-            return URI.create("/" + entry).getPath().substring(1);
-        } catch (IllegalArgumentException e) {
-            return entry;
-        }
-    }
+    /** Read once per jar; empty when it cannot be read as a zip. */
+    private static final java.util.Map<String, java.util.Optional<JarNames>> JAR_ENTRIES = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** The entry names of a jar file, read once per jar (null when it cannot be read: then every entry is assumed to be there). */
-    private static final java.util.Map<String, java.util.Optional<java.util.Set<String>>> JAR_ENTRIES = new java.util.concurrent.ConcurrentHashMap<>();
-
-    static boolean jarHolds(String encodedPath, String entry) {
-        var names = JAR_ENTRIES.computeIfAbsent(encodedPath, path -> {
-            try (var zip = new java.util.zip.ZipFile(new java.io.File(java.net.URI.create("file:" + path)))) {
-                java.util.Set<String> set = new java.util.HashSet<>();
-                zip.stream().forEach(e -> set.add(e.getName()));
-                return java.util.Optional.of(java.util.Set.copyOf(set));
-            } catch (java.io.IOException | RuntimeException e) {
+    /** The names of a jar, or null when it cannot be read (then every entry is assumed to be there). */
+    private static JarNames jarNames(String encodedPath) {
+        return JAR_ENTRIES.computeIfAbsent(encodedPath, path -> {
+            try (var zip = new java.util.zip.ZipFile(new java.io.File(URI.create("file:" + path)))) {
+                java.util.Set<String> files = new java.util.HashSet<>();
+                java.util.Set<String> filled = new java.util.HashSet<>();
+                java.util.Set<String> empty = new java.util.HashSet<>();
+                zip.stream().map(java.util.zip.ZipEntry::getName).forEach(name -> {
+                    if (name.endsWith("/")) {
+                        empty.add(name.substring(0, name.length() - 1));
+                        return;
+                    }
+                    files.add(name);
+                    for (int at = name.lastIndexOf('/'); at > 0 && filled.add(name.substring(0, at)); ) at = name.lastIndexOf('/', at - 1);
+                });
+                empty.removeAll(filled);
+                return java.util.Optional.of(new JarNames(files, filled, empty));
+            } catch (IOException | RuntimeException e) {
                 return java.util.Optional.empty();
             }
-        });
-        // a folder comes from the union file system without its trailing slash ("assets/mod/recipes"): the jar holds it as "assets/mod/recipes/"
-        // (translated jars write their folder entries). Kept as a union URL, mods that list their own folder through the jar (a jar: URL's
-        // JarFile) failed: they accept jar: and file: only. A folder with no entry of its own cannot be opened as a jar: URL and stays union.
-        return names.map(set -> set.contains(entry) || set.contains(entry + "/")).orElse(true);
+        }).orElse(null);
+    }
+
+    /** Whether a converted URL names a folder: it can be listed through its jar, but only a folder with an entry of its own opens as a stream. */
+    private static boolean isFolder(URL converted) {
+        String spec = converted.toString();
+        int bang = spec.indexOf("!/");
+        if (!spec.startsWith("jar:file:") || bang < 0) return false;
+        try {
+            String name = URI.create("file:" + spec.substring(bang + 1)).getPath().substring(1);
+            JarNames names = jarNames(spec.substring("jar:file:".length(), bang));
+            return names != null && names.filled.contains(name.endsWith("/") ? name.substring(0, name.length() - 1) : name);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 }

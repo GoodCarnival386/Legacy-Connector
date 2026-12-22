@@ -166,7 +166,8 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     name stays hidden.
   - Kept whole: a jar whose code asks for its own file (`ModContainer.getSource`, `FMLPreInitializationEvent.getSourceFile`,
     `ModCandidate.getModContainer`, `ProtectionDomain.getCodeSource`, `IModFile`/`ModFile.getFilePath`, `SecureJar.getPrimaryPath`, Guava
-    `ClassPath.from`): it may open the file as a zip and list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
+    `ClassPath.from`) or lists a jar through a resource's URL (`JarURLConnection`, `FileSystems` by URI): it may open the file as a zip and
+    list it. Also kept whole: donors, jars inside the layer's own folder (unpacked
     folder mods, nested jars), and a jar that would save under 64 KiB. A file stays in the translated jar when it sits in a folder with
     classes (data files move with their package), the original holds its name twice, or the zip filesystem would spell the name differently.
   - Validity: the cache key already holds the jar's content digest. On top of that, each launch checks every listed file's CRC and size in
@@ -186,9 +187,10 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     translation it answers the same union the game reads (`OverlayJars.fileSystem`, listing absolute folders as absolute paths like the
     JDK's zip filesystem), `TranslatedJars.open`/`openJar`; any other file opens as before. Not covered: a raw byte stream of the jar
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
-    `Class.getResource` of a file the original serves answers the original's `jar:file:` URL (`ResourceCompat`), under the name it has there,
-    never a `union:` URL: mods open the jar such a URL names to list the folder around the file (Lycanites Mobs' spawners, looked up beside
-    `assets/lycanitesmobs/.root`) and refuse other schemes. `JarURLConnection.getJarFile()` on a class-only jar answers the joined jar.
+  - Resource URLs: `compat/jdk/ResourceCompat` turns the `union:` URL of a resource into a `jar:file:` URL into the file that holds it, the
+    translated jar or, for an unchanged file, the user's jar (under its name there). Mods branch on the scheme and refuse `union`. Only a
+    resource neither file holds keeps its `union:` URL. Tests: `ResourceCompatClassOnlyTest`, `ResourceCompatUnionEntryTest`, `OverlayJarsListsByUrlTest`.
+    `JarURLConnection.getJarFile()` on a class-only jar answers the joined jar (`ModJarFiles`), for a mod that lists another mod's folder.
   - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
     (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
     `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused
