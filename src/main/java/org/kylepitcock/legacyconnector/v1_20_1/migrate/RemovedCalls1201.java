@@ -217,16 +217,15 @@ public final class RemovedCalls1201 {
         return net.minecraft.world.level.block.entity.DecoratedPotPatterns.getPatternFromItem(item);
     }
 
-    /** {@code IForgeEntity.canUpdate()Z}: Forge's per-entity tick switch is gone; every entity ticks (its default answer). */
+    /** {@code IForgeEntity.canUpdate()Z}: whether the entity is ticked, see {@link EntityTickSwitch1201}. */
     public static boolean canUpdate(Entity entity) {
-        return true;
+        return EntityTickSwitch1201.get(entity);
     }
 
-    /**
-     * {@code IForgeEntity.canUpdate(boolean)}: switched the entity's world ticking off; NeoForge has no switch. Mods turn it off on display-only
-     * entities that are in no level (a mob drawn in a tooltip or a screen), which never tick anyway, so nothing is done.
-     */
-    public static void canUpdate(Entity entity, boolean value) {}
+    /** {@code IForgeEntity.canUpdate(boolean)}: switches the entity's ticking, see {@link EntityTickSwitch1201}. */
+    public static void canUpdate(Entity entity, boolean value) {
+        EntityTickSwitch1201.set(entity, value);
+    }
 
     private static volatile java.lang.reflect.Field nextTickTimeNanos;
 
