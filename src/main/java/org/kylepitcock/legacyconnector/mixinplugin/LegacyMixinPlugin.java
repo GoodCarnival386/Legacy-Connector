@@ -408,7 +408,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         String[] lines = text.split("\\R");
         for (int i = 1; i < lines.length; i++) {
             String l = lines[i].trim();
-            if (l.isEmpty() || l.startsWith("neutralised ") || l.startsWith("rerouted ") || l.matches("\\d+ member\\(s\\)/class\\(es\\) mention .*")) continue;
+            if (l.isEmpty() || l.startsWith("neutralised ") || l.startsWith("rerouted ") || l.startsWith("covered ") || l.matches("\\d+ member\\(s\\)/class\\(es\\) mention .*")) continue;
             out.add(l);
         }
         return out;

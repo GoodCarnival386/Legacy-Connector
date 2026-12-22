@@ -292,6 +292,11 @@ public final class TargetRemap {
     static final String HEAD = "HEAD";
     private static final Map<String, Entry> METHODS = new HashMap<>();
     private static final Map<String, String[]> AT = new HashMap<>();
+    /**
+     * {@code covered} rows: {@code owner.name+desc} (desc {@code *}: any) to the 1.21.1 member that does the hook's work itself and the one-line proof.
+     * A hook of a gone target that such a row names is still removed, but reported as covered by 1.21.1, not as a loss.
+     */
+    private static final Map<String, String> COVERED = new HashMap<>();
     private static final Map<String, String> RENAMED = new HashMap<>();
     /** {@code S} rows (see {@link #scoped}). */
     private static final List<Scoped> SCOPED = new ArrayList<>();
@@ -559,6 +564,19 @@ public final class TargetRemap {
 
     private TargetRemap() {}
 
+    /**
+     * The 1.21.1 member and proof of a {@code covered} row for a dropped target ({@code owner.name+desc}, or {@code owner.name} without a descriptor), or
+     * null. The row's descriptor {@code *} matches any.
+     */
+    public static synchronized String covered(String target) {
+        load();
+        if (target == null) return null;
+        String r = COVERED.get(target);
+        if (r != null) return r;
+        int paren = target.indexOf('(');
+        return COVERED.get((paren < 0 ? target : target.substring(0, paren)) + "*");
+    }
+
     private static synchronized void load() {
         if (loaded) return;
         loaded = true;
@@ -572,6 +590,11 @@ public final class TargetRemap {
                     Scoped sc = Scoped.parse(f);
                     SCOPED.add(sc);
                     if (f.length > 13 && f[13].trim().startsWith("argsOnly=")) ARGS_ONLY.put(sc, f[13].trim().substring("argsOnly=".length()));
+                    continue;
+                }
+                if (f[0].equals("covered")) {
+                    // owner, name, descriptor (or *), the 1.21.1 member, the proof; a row without proof text is no proof (check_forward_tables fails it)
+                    if (f.length >= 6 && !f[4].isBlank() && !f[5].isBlank()) COVERED.put(f[1] + "." + f[2] + f[3].trim(), f[4].trim() + ": " + f[5].trim());
                     continue;
                 }
                 if (f[0].equals("R") && f.length >= 4) {

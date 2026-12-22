@@ -165,12 +165,17 @@ final class Mixin1201 {
                 if (note.contains("answers a default")) neutralised.add(note);
                 else if (note.contains("goes through the migration help")) rerouted.add(note);
             }
-            if (n == 0 && neutralised.isEmpty() && rerouted.isEmpty()) return null;
+            // covered: a hook of a gone target whose work 1.21.1 does itself (a covered row with its proof): listed, never counted as a loss
+            List<String> covered = new ArrayList<>();
+            for (String c : repair.coveredTargets) covered.add(c.replace((char) 9, (char) 32));
+            if (n == 0 && neutralised.isEmpty() && rerouted.isEmpty() && covered.isEmpty()) return null;
             if (n == 0) {   // no drop (the offline audit reads the members; the run-time summary skips the file's first line when it has no counts)
                 StringBuilder only = new StringBuilder("0 mixin injection(s) dropped; ").append(neutralised.size()).append(" member(s) neutralised; ")
-                        .append(rerouted.size()).append(" shadow(s) rerouted through helpers").append((char) 10);
+                        .append(rerouted.size()).append(" shadow(s) rerouted through helpers; ").append(covered.size()).append(" injection(s) covered by 1.21.1")
+                        .append((char) 10);
                 for (String note : neutralised) only.append("neutralised ").append(note).append((char) 10);
                 for (String note : rerouted) only.append("rerouted ").append(note).append((char) 10);
+                for (String c : covered) only.append("covered ").append(c).append((char) 10);
                 return only.toString();
             }
             List<String> first = new ArrayList<>();
@@ -188,6 +193,7 @@ final class Mixin1201 {
             for (String d : refDropped) sb.append(d).append((char) 10);
             for (String note : neutralised) sb.append("neutralised ").append(note).append((char) 10);
             for (String note : rerouted) sb.append("rerouted ").append(note).append((char) 10);
+            for (String c : covered) sb.append("covered ").append(c).append((char) 10);
             if (!refDropped.isEmpty()) sb.append(refDropped.size()).append(" member(s)/class(es) mention a class that does not exist at run time (a library API generation the installed library lacks) and were removed").append((char) 10);
             return sb.toString();
         }
