@@ -1251,6 +1251,8 @@ public final class LegacyBlockCore {
      * draws nothing in 1.7.10 (BiblioCraft gives its tile-entity-rendered blocks such ids): the block is invisible, not a cube over the tile's model.
      */
     public static boolean drawnByNobody(int type) {
+        // 0 to 41 are the shapes RenderBlocks drew itself; every other id (a mod's, or a negative one other than -1, as Wintercraft's
+        // snow globe uses -2 for a block drawn only by its tile entity renderer) went to FML's handlers, which drew nothing without one
         if (type >= 0 && type <= 41) return false;
         try {
             return legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(type) == null;
@@ -1276,7 +1278,7 @@ public final class LegacyBlockCore {
                 // Forge's getLightOpacity(world, x, y, z), which 1.7.10's light engine asked: blocks keyed by metadata answer it per variant
                 // (Thaumcraft's amber dims light, its warded glass does not). Vanilla caches the answer per state over an empty getter, so
                 // the state asked about is what the legacy code reads back.
-                BlockGetter view = lightView(state, level, pos);
+                BlockGetter view = org.kylepitcock.legacyconnector.core.LightViews.forQuery(state, level, pos);
                 if (view != null) {
                     return Math.min(15, Math.max(0, legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ())));
                 }
@@ -1292,122 +1294,17 @@ public final class LegacyBlockCore {
      * Light that depends on the metadata or the tile entity ({@code getLightValue(IBlockAccess, x, y, z)}): the block properties only
      * hold the plain {@code getLightValue()}, so RotaryCraft's floodlight beam and ChromatiCraft's crystals gave no light.
      */
-    /** The view the light engine's questions to legacy code read (see getLightEmission); null when it cannot be read safely. */
-    private BlockGetter lightView(BlockState state, BlockGetter level, BlockPos pos) {
-        if (level == null || pos == null) return null;
-        BlockGetter view = level;
-        if (level instanceof net.minecraft.world.level.Level l && !onOwnThread(l)) {
-            // the light engine's worker threads: the legacy code reads the chunk being lit, never the level, whose block reads
-            // wait for chunks the busy server thread cannot finish (ChromatiCraft's pylon reads its tile entity: the server hung)
-            var chunk = l.getChunkSource().getChunkForLighting(pos.getX() >> 4, pos.getZ() >> 4);
-            if (!(chunk instanceof BlockGetter)) return null;
-            view = new LightingView(l);
-        }
-        // The light engine asks about a state before (or after) the level holds it there (a block being placed, a state another
-        // block leaves behind): the legacy code reads its own metadata back from the world, so it must see the state it is asked
-        // about (an ore's light table indexed by whatever block the spot held: index 15 of a 7-entry table).
-        if (view.getBlockState(pos) != state) view = new StateAtView(view, pos.immutable(), state);
-        return view;
-    }
-
     @HostOverride
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         if (!bound.dynamicLight || level == null || pos == null) return host.mcc$super$getLightEmission(state, level, pos);
-        BlockGetter view = lightView(state, level, pos);
+        BlockGetter view = org.kylepitcock.legacyconnector.core.LightViews.forQuery(state, level, pos);
         if (view == null) return host.mcc$super$getLightEmission(state, level, pos);
         try {
             return Math.min(15, Math.max(0, legacy.getLightValue(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ())));
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
             LegacyCall.failed("getLightEmission", legacy, e, null);
             return host.mcc$super$getLightEmission(state, level, pos);
         }
-    }
-
-    /**
-     * What the light engine's worker threads let legacy code read: the loaded chunks only (never the level), each position from its own chunk.
-     * A chunk's own block read wraps a position of a neighbouring chunk back into itself, so a light that follows the power beside it read
-     * the wrong block at a chunk border (Xycraft's lights).
-     */
-    private static final class LightingView implements BlockGetter {
-        private final net.minecraft.world.level.Level level;
-
-        LightingView(net.minecraft.world.level.Level level) {
-            this.level = level;
-        }
-
-        private BlockGetter chunk(BlockPos pos) {
-            return level.getChunkSource().getChunkForLighting(pos.getX() >> 4, pos.getZ() >> 4) instanceof BlockGetter c ? c : null;
-        }
-
-        @Override
-        public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
-            BlockGetter c = chunk(pos);
-            return c == null ? null : c.getBlockEntity(pos);
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            BlockGetter c = chunk(pos);
-            return c == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : c.getBlockState(pos);
-        }
-
-        @Override
-        public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Override
-        public int getHeight() {
-            return level.getHeight();
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return level.getMinBuildHeight();
-        }
-    }
-
-    /** A block view that holds one given state at one position and reads everything else from the view under it. */
-    private static final class StateAtView implements BlockGetter {
-        private final BlockGetter under;
-        private final BlockPos at;
-        private final BlockState state;
-
-        StateAtView(BlockGetter under, BlockPos at, BlockState state) {
-            this.under = under;
-            this.at = at;
-            this.state = state;
-        }
-
-        @Override
-        public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
-            return under.getBlockEntity(pos);
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            return at.equals(pos) ? state : under.getBlockState(pos);
-        }
-
-        @Override
-        public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Override
-        public int getHeight() {
-            return under.getHeight();
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return under.getMinBuildHeight();
-        }
-    }
-
-    private static boolean onOwnThread(net.minecraft.world.level.Level level) {
-        if (level instanceof net.minecraft.server.level.ServerLevel server) return server.getServer().isSameThread();
-        return com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread();
     }
 
     /** Whether the light this block gives can change without its block state changing ({@code getLightValue(IBlockAccess, x, y, z)}). */

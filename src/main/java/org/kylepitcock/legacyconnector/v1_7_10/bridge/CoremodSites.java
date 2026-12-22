@@ -926,12 +926,15 @@ public final class CoremodSites {
          * RenderPlayer.renderLivingAt: the translation to the player (and, for a mod's giant or small characters, the scale of the model) that replaced the
          * call of {@code RenderPlayer.renderPlayerAt}. 1.7.10 drew relative to the camera, here the pose is already at the player: the hook is given zeros.
          * Values: the render (null here), the player, x, y, z.
+         * The replaced call is all that method does, so the loader counts it as swapped in place on the shim's RenderPlayer; the modern player renderer never
+         * calls that method, so this place takes the hook under its swapped key as well.
          */
+        private static final String PLAYER_TRANSLATION_KEY = "net/minecraft/client/renderer/entity/RenderPlayer.func_77039_a(Lnet/minecraft/entity/EntityLivingBase;DDD)V"
+                + "#replace:func_77039_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDD)V";
         public static final Site PLAYER_TRANSLATION = site("player render translation",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class,
                         legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer.class, double.class, double.class, double.class},
-                "net/minecraft/client/renderer/entity/RenderPlayer.func_77039_a(Lnet/minecraft/entity/EntityLivingBase;DDD)V"
-                        + "#replace:func_77039_a(Lnet/minecraft/client/entity/AbstractClientPlayer;DDD)V");
+                PLAYER_TRANSLATION_KEY, SWAPPED + PLAYER_TRANSLATION_KEY);
 
         /**
          * RenderPlayer.renderFirstPersonArm, first thing: a hook that answers true has drawn the arm itself and the game's own is left out (Legends swaps in its

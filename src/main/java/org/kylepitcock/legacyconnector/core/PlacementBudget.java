@@ -50,7 +50,20 @@ public final class PlacementBudget {
         return false;
     }
 
-    /** Positions written. */
+    /**
+     * Remembers the position as it is now, before the item is used. The game itself places the item's block, which is not counted here; when that block
+     * then builds over itself, its own state would be taken for the old one, and putting it back would start the building again.
+     */
+    public void remember(BlockPos pos) {
+        before.putIfAbsent(pos.asLong(), level.getBlockState(pos));
+    }
+
+    /** Whether a position other than this one was written. */
+    public boolean wroteBeside(BlockPos pos) {
+        return before.size() > (before.containsKey(pos.asLong()) ? 1 : 0);
+    }
+
+    /** Positions written or remembered. */
     public int written() {
         return before.size();
     }

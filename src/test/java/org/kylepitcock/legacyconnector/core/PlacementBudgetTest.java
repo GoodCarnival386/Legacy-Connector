@@ -56,6 +56,23 @@ class PlacementBudgetTest {
         assertFalse(PlacementBudget.refuses(level, new BlockPos(9, 0, 0)));
     }
 
+    /** The game places a marker block, whose building then replaces the marker itself: the marker is not the old block. */
+    @Test
+    void aBlockThatBuildsOverItselfIsNotPutBack() {
+        BlockPos at = new BlockPos(0, 1, 0);
+        var budget = PlacementBudget.begin(level, 10);
+        budget.remember(at);
+        world.put(at, Blocks.SPONGE.defaultBlockState());
+        assertFalse(budget.wroteBeside(at));
+        assertTrue(write(at, Blocks.AIR.defaultBlockState()));
+        assertFalse(budget.wroteBeside(at));
+        assertTrue(write(at.above(), Blocks.STONE.defaultBlockState()));
+        assertTrue(budget.wroteBeside(at));
+        budget.restore();
+        assertEquals(Blocks.AIR.defaultBlockState(), world.get(at));
+        assertEquals(Blocks.AIR.defaultBlockState(), world.get(at.above()));
+    }
+
     @Test
     void countsOnlyItsOwnThread() throws InterruptedException {
         var budget = PlacementBudget.begin(level, 0);

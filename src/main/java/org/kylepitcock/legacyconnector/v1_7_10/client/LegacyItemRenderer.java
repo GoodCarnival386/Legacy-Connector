@@ -86,7 +86,20 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             renderer = MinecraftForgeClient.getItemRenderer(view, type);
         }
         if (renderer == null) {
-            renderIcon(view, pose, buffers, light, overlay);
+            if (context != ItemDisplayContext.GUI) {
+                renderIcon(view, pose, buffers, light, overlay);
+                return;
+            }
+            // RenderItem drew a slot's icon with lighting off; lit it took half the light
+            Object slot = RenderContext.beginSlotItem();
+            boolean lightingBefore = RenderContext.isLightingEnabled();
+            RenderContext.setLighting(false);
+            try {
+                renderIcon(view, pose, buffers, light, overlay);
+            } finally {
+                RenderContext.setLighting(lightingBefore);
+                RenderContext.endSlotItem(slot);
+            }
             return;
         }
         if (context == ItemDisplayContext.GUI && LOGGED.add("gui-pose:" + renderer.getClass().getName())) {
@@ -163,7 +176,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             // sheets of Reika's items took only the ambient light of the slot's flat lighting and came out darker than in 1.7.10
             boolean lightingBefore = RenderContext.isLightingEnabled();
             if (flatInventory) RenderContext.setLighting(false);
-            if (context == ItemDisplayContext.GUI) RenderContext.beginSlotItem();
+            Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem() : null;
             try {
                 ItemDrawHooks.before(view);
                 boolean audit = org.kylepitcock.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass());
@@ -178,7 +191,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                 if (audit) org.kylepitcock.legacyconnector.core.degraded.RenderAudit.sampled("item", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.texture());
             } finally {
                 if (flatInventory) RenderContext.setLighting(lightingBefore);
-                if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem();
+                if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem(slot);
             }
         } catch (RuntimeException | LinkageError e) {
             // a broken legacy renderer must not take the inventory down
@@ -289,7 +302,12 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             if (debug) RenderContext.setBounds(new double[] {1e9, 1e9, 1e9, -1e9, -1e9, -1e9});
             if (renderBlocks.useInventoryTint) legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.mcc$inventoryTint(block, view.getItemDamage(), 1.0F);
             itemBounds(block);
-            handler.renderInventoryBlock(block, view.getItemDamage(), renderId, renderBlocks); // RenderItem passed the damage, not getMetadata (Factorization's ItemBlock answers 15 for every subtype)
+            Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem() : null;
+            try {
+                handler.renderInventoryBlock(block, view.getItemDamage(), renderId, renderBlocks); // RenderItem passed the damage, not getMetadata (Factorization's ItemBlock answers 15 for every subtype)
+            } finally {
+                if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem(slot);
+            }
             if (debug) {
                 var b = RenderContext.bounds();
                 RenderContext.setBounds(null);

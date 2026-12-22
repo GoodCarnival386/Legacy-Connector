@@ -14,7 +14,9 @@ import org.objectweb.asm.tree.ClassNode;
  * Writes {@code legacyconnector/forward/1.20.1/mc-members.index.gz}: the declared members of every Minecraft 1.21.1 and NeoForge class (the same
  * classes as {@code mc-hierarchy.tsv.gz}), one line per class: {@code owner TAB name+desc SPACE name+desc... TAB name:desc SPACE name:desc...}.
  * {@link org.kylepitcock.legacyconnector.loader.transform.SoftLink1201} uses it to tell which references of a mod cannot link. Next to it {@code mc-static.index.gz}
- * lists the static methods only ({@code owner TAB name+desc SPACE name+desc...}), which the mixin repair needs (a handler must be static exactly when its target is).
+ * lists the static methods only ({@code owner TAB name+desc SPACE name+desc...}), which the mixin repair needs (a handler must be static exactly when its target is),
+ * and {@code mc-final.index.gz} the final methods (same shape): a method a class only inherits may be overridden there for a mod's injection only when it is
+ * not final.
  *
  * <p>usage: {@code java -cp asm.jar:asm-tree.jar McMembers1201Tool.java <neoforge-merged.jar> [out.gz]}
  */
@@ -28,6 +30,7 @@ public final class McMembers1201Tool {
         TreeMap<String, String> lines = new TreeMap<>();
         TreeMap<String, String> statics = new TreeMap<>();
         TreeMap<String, String> hidden = new TreeMap<>();
+        TreeMap<String, String> finals = new TreeMap<>();
         try (ZipFile zip = new ZipFile(args[0])) {
             for (var en = zip.entries(); en.hasMoreElements(); ) {
                 var e = en.nextElement();
@@ -46,6 +49,9 @@ public final class McMembers1201Tool {
                 StringBuilder ss = new StringBuilder();
                 for (var m : n.methods) if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) ss.append(ss.length() > 0 ? " " : "").append(m.name).append(m.desc);
                 if (ss.length() > 0) statics.put(n.name, n.name + "\t" + ss);
+                StringBuilder fm = new StringBuilder();
+                for (var m : n.methods) if ((m.access & org.objectweb.asm.Opcodes.ACC_FINAL) != 0) fm.append(fm.length() > 0 ? " " : "").append(m.name).append(m.desc);
+                if (fm.length() > 0) finals.put(n.name, n.name + "\t" + fm);
                 // private and package-private members (not synthetic; ModelBakery.getModel is package-private in 1.21.1), and protected FIELDS: PrivateAccess1201 opens the ones a mod's code uses. A field that 1.20.1 had
                 // public can be protected in a 1.21.1 superclass (ServerGamePacketListenerImpl.connection moved to ServerCommonPacketListenerImpl); opening a field has
                 // no override consequences, unlike a protected method (a mod's protected override of it would then have weaker access).
@@ -67,6 +73,9 @@ public final class McMembers1201Tool {
         }
         try (OutputStream o = new GZIPOutputStream(Files.newOutputStream(out.resolveSibling("mc-private.index.gz")))) {
             o.write(String.join("\n", hidden.values()).getBytes(StandardCharsets.UTF_8));
+        }
+        try (OutputStream o = new GZIPOutputStream(Files.newOutputStream(out.resolveSibling("mc-final.index.gz")))) {
+            o.write(String.join("\n", finals.values()).getBytes(StandardCharsets.UTF_8));
         }
         System.out.println(lines.size() + " classes -> " + out + " (" + Files.size(out) + " bytes)");
     }

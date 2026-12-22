@@ -204,7 +204,7 @@ public final class ResourceCompat {
                 // keep the translated jar
             }
         }
-        if (!isArchive(file.getPath()) || mod != null && ("b1.7.3".equals(mod.version) || "1.2.5".equals(mod.version))) return file;
+        if (!isArchive(file.getPath()) || mod != null && ("b1.7.3".equals(mod.version) || org.kylepitcock.legacyconnector.core.LegacyMods.isPre13(mod))) return file;
         try {
             return new URL("jar:" + file.toExternalForm() + "!/");
         } catch (MalformedURLException e) {

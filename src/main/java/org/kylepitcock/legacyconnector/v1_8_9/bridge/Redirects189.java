@@ -9,6 +9,7 @@ import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemArmor;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemBlock;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
@@ -339,5 +340,16 @@ public final class Redirects189 {
     /** {@code AxisAlignedBB.fromBounds(...)}: 1.8 made boxes with a static factory. */
     public static AxisAlignedBB fromBounds(double x1, double y1, double z1, double x2, double y2, double z2) {
         return new AxisAlignedBB(x1, y1, z1, x2, y2, z2);
+    }
+
+    // ------------------------------------------------------------------ attribute modifiers without a slot
+
+    /** The slot a 1.8 item's modifiers count in: an armor's own slot, else the main hand. */
+    public static Object modifierSlot(Object item) {
+        return item instanceof ItemArmor armor && armor.armorType != null ? armor.armorType : EntityEquipmentSlot.MAINHAND;
+    }
+
+    public static boolean modifiersApply(Object item, Object slot) {
+        return slot == modifierSlot(item);
     }
 }

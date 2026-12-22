@@ -17,6 +17,12 @@ split the dimensions with `instanceof` and let the overworld be the default bran
 `getPrecipitationHeight` -1, and in 1.12.2 a sea level of 63 in the End and the Nether. (A running world answers one bedrock layer under its lowest
 block, which ends unbounded downward scans; for generators that layer is 256 blocks deeper, `core/worldgen/WorldFloor`, because "is the block under the
 surface solid" had to say no in the void, #307.) The End gets the populate and ore events but no `DecorateBiomeEvent`, as its decorator posted none.
+The Nether gets what Forge's Nether generators posted, in their order: no `OreGenEvent.Pre`/`Post`, the `Populate` kinds lava, fire and glowstone
+(1.12.2 also magma and trapped lava, after populate Post), `Decorate` for `SHROOM` only, quartz through the ore gate, and in 1.7.10 `ReplaceBiomeBlocks` with
+128 high arrays. The overworld gets the `Populate` kinds (lake by chance, lava, dungeon, animals, ice) and every `Decorate` kind in the order of
+Forge's decorator (`TerrainEvents1710`/`1122.overworld`): Botania's flowers and Actually Additions' wild plants generate from them. A chunk of a legacy biome
+gets the decoration events from its own decorator, a mod dimension from its own generator. Only the ore kinds can be denied (`VanillaOreGate`): a denied
+`Populate` or `Decorate` kind does not take the modern feature away.
 Failures of legacy code on these paths are logged through `core/worldgen/GenerationFailures`: mod, place and stack once per failing thing, then at
 powers of two.
 
@@ -65,6 +71,16 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
 Biome registry ids are unchanged (`thaumcraft:magical_forest`, ...), so existing worlds keep their already generated biomes.
 New chunks of worlds made with older versions use the new placement, so biome borders can show where old and new chunks meet.
 "Biome sample around spawn (mode): N of M points are legacy biomes {...}" in the server log samples the overworld source.
+
+### Vanilla biomes a legacy mod changes
+
+Mods of 1.12.2 and older change a vanilla biome's climate by writing its fields (`BiomeGenBase.birchForest.temperature = 0F`,
+`setEnableSnow()`); snow then falls there, and grass and leaves take the cold colours, since the colour maps read the temperature (Wintercraft
+does this to most biomes in December and January, issue #716). The shims record each game biome's climate before any mod runs; each vanilla biome a mod
+changed gets a biome modifier `legacyconnector:legacy_climate` (`core/worldgen/LegacyClimateModifier`, MODIFY phase) with the changed temperature,
+rainfall, precipitation and water colour. Where several legacy biomes generate as one modern biome (Desert and Desert Hills), the main one decides.
+Biomes no legacy mod changed, and every modded biome, are left alone; the client gets the change with the synced biome registry. The server log names
+each changed biome ("A legacy mod (1710) changed the climate of ..."). Config: `legacy.biomeClimate`.
 
 ### Legacy world types
 

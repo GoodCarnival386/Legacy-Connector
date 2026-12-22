@@ -1099,4 +1099,14 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public void resetHeight() {
         if (mcc$player() != null) mcc$player().refreshDimensions();
     }
+
+    /** 1.0 and 1.1 {@code dropPlayerItem}, which returned nothing. */
+    public void mcc125$dropItem(ItemStack stack) {
+        dropPlayerItemWithRandomChoice(stack, false);
+    }
+
+    /** 1.0 and 1.1 {@code dropPlayerItemWithRandomChoice}, which returned nothing. */
+    public void mcc125$dropItem(ItemStack stack, boolean randomly) {
+        dropPlayerItemWithRandomChoice(stack, randomly);
+    }
 }

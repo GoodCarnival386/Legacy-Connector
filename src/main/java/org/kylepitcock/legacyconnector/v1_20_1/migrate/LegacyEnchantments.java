@@ -257,6 +257,8 @@ public final class LegacyEnchantments {
         }
         if (!exclusive.isEmpty()) json.add("exclusive_set", exclusive);
         json.add("effects", new JsonObject());
+        org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeMinLevel(json, e.getMinLevel(), max);
+        if (!e.isAllowedOnBooks()) org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeNotOnBooks(json);
         return json;
     }
 

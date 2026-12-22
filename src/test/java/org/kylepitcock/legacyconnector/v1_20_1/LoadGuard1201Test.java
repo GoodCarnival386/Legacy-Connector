@@ -211,4 +211,11 @@ class LoadGuard1201Test {
         var post = new net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post(null, null, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("m", "hud"), null);
         LoadGuard1201.gameListener("hudmod", throwing, true, () -> true).accept(post);
     }
+
+    /** The next launch is mentioned only when the quarantine list is on (off by default). */
+    @org.junit.jupiter.api.Test
+    void theNextLaunchIsMentionedOnlyWithQuarantine() {
+        org.junit.jupiter.api.Assertions.assertEquals("", LoadGuard1201.nextLaunch(false));
+        org.junit.jupiter.api.Assertions.assertTrue(LoadGuard1201.nextLaunch(true).contains("left out on the next launch"));
+    }
 }

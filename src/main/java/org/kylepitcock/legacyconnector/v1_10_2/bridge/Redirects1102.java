@@ -65,7 +65,7 @@ public final class Redirects1102 {
         return stack.isEmpty() ? null : stack;
     }
 
-    /** 1.10 read {@code mainInventory} and the like as an {@code ItemStack[]}: a snapshot of the slots, empty ones null (writes to the array do not reach the inventory). */
+    /** 1.10 read {@code mainInventory} and the like as an {@code ItemStack[]}: a snapshot of the slots, empty ones null. */
     public static ItemStack[] stackArray(NonNullList<ItemStack> list) {
         if (list == null) return null;
         ItemStack[] out = new ItemStack[list.size()];
@@ -88,6 +88,31 @@ public final class Redirects1102 {
 
     public static ItemStack[] offHandInventory(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer inv) {
         return stackArray(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$offHandInventory(inv));
+    }
+
+    // the same arrays for a method that assigns their elements (the loader's SlotArrayWrites): the assignment reaches the inventory's slot
+
+    public static ItemStack[] mcc$live$mainInventory(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer inv) {
+        return liveArray(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$mainInventory(inv));
+    }
+
+    public static ItemStack[] mcc$live$armorInventory(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer inv) {
+        return liveArray(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$armorInventory(inv));
+    }
+
+    public static ItemStack[] mcc$live$offHandInventory(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer inv) {
+        return liveArray(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$offHandInventory(inv));
+    }
+
+    static ItemStack[] liveArray(NonNullList<ItemStack> list) {
+        return org.kylepitcock.legacyconnector.core.SnapshotArrays.remember(stackArray(list), list);
+    }
+
+    /** {@code array[index] = stack} on a slot array; null empties the slot. */
+    @SuppressWarnings("unchecked")
+    public static void mcc$storeSlot(ItemStack[] array, int index, ItemStack stack) {
+        array[index] = stack;
+        if (org.kylepitcock.legacyconnector.core.SnapshotArrays.owner(array) instanceof NonNullList<?> list) ((NonNullList<ItemStack>) list).set(index, in(stack));
     }
 
     /** The other way: a 1.10 array of stacks (null for empty) as the list 1.11 asks for (e.g. {@code IRecipe.getRemainingItems}). */

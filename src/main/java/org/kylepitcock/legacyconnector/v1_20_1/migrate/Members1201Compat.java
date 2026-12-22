@@ -317,4 +317,51 @@ public final class Members1201Compat {
     public static java.util.Map<net.minecraft.world.item.Item, net.minecraft.core.cauldron.CauldronInteraction> cauldronInteractions(net.minecraft.world.level.block.AbstractCauldronBlock block) {
         return block.interactions.map();
     }
+
+    /** 1.16-1.20.1 {@code player.untrackChunk(pos)}: the client forgets the chunk (sent while the player is alive; the chunk sender since 1.20.2). */
+    public static void untrackChunk(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.level.ChunkPos pos) {
+        if (player.isAlive() && player.connection != null) player.connection.chunkSender.dropChunk(player, pos);
+    }
+
+    /**
+     * 1.16-1.20.1 {@code ResourceKey.VALUES}, the interned keys by {@code "<registry>:<location>"} ({@code "minecraft:dimension:minecraft:overworld"}); 1.20.5
+     * keys them by a private record. A read-only view: {@code get} of a well-formed name answers the interned key (interning it if no key of that name was
+     * made yet, as the 1.20.1 code that read the map then did itself), iteration walks the live keys.
+     */
+    public static java.util.Map<String, net.minecraft.resources.ResourceKey<?>> resourceKeyValues() {
+        return RESOURCE_KEY_VALUES;
+    }
+
+    private static final java.util.Map<String, net.minecraft.resources.ResourceKey<?>> RESOURCE_KEY_VALUES = new java.util.AbstractMap<>() {
+        @Override
+        public net.minecraft.resources.ResourceKey<?> get(Object name) {
+            if (!(name instanceof String s)) return null;
+            String[] p = s.split(":", -1);
+            if (p.length != 4) return null;
+            net.minecraft.resources.ResourceLocation registry = net.minecraft.resources.ResourceLocation.tryBuild(p[0], p[1]);
+            net.minecraft.resources.ResourceLocation location = net.minecraft.resources.ResourceLocation.tryBuild(p[2], p[3]);
+            if (registry == null || location == null) return null;
+            return net.minecraft.resources.ResourceKey.create(net.minecraft.resources.ResourceKey.createRegistryKey(registry), location);
+        }
+
+        @Override
+        public boolean containsKey(Object name) {
+            return get(name) != null;
+        }
+
+        @Override
+        public java.util.Set<java.util.Map.Entry<String, net.minecraft.resources.ResourceKey<?>>> entrySet() {
+            java.util.Set<java.util.Map.Entry<String, net.minecraft.resources.ResourceKey<?>>> out = new java.util.LinkedHashSet<>();
+            for (net.minecraft.resources.ResourceKey<?> k : net.minecraft.resources.ResourceKey.VALUES.values()) {
+                out.add(java.util.Map.entry(k.registry() + ":" + k.location(), k));
+            }
+            return java.util.Collections.unmodifiableSet(out);
+        }
+    };
+
+    /** 1.16-1.20.1 {@code path.targetNodes} (the targets of the search, for the pathfinding debug renderer): the path's debug data since 1.20.5, or null. */
+    public static java.util.Set<net.minecraft.world.level.pathfinder.Target> pathTargetNodes(net.minecraft.world.level.pathfinder.Path path) {
+        net.minecraft.world.level.pathfinder.Path.DebugData debug = path.debugData();
+        return debug == null ? null : debug.targetNodes();
+    }
 }

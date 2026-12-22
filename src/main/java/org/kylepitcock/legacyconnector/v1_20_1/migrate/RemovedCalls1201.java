@@ -750,4 +750,25 @@ public final class RemovedCalls1201 {
         ((org.kylepitcock.legacyconnector.mixin.PackSelectionAccess1201) pack).legacyconnector$setSelectionConfig(config);
     }
 
+
+    /** A 1.20.1 firework explosion tag ({@code Type}, {@code Colors}, {@code FadeColors}, {@code Trail}, {@code Flicker}) as 1.21.1's component. */
+    static net.minecraft.world.item.component.FireworkExplosion fireworkExplosion(CompoundTag e) {
+        return new net.minecraft.world.item.component.FireworkExplosion(net.minecraft.world.item.component.FireworkExplosion.Shape.byId(e.getByte("Type")),
+                new it.unimi.dsi.fastutil.ints.IntArrayList(e.getIntArray("Colors")), new it.unimi.dsi.fastutil.ints.IntArrayList(e.getIntArray("FadeColors")),
+                e.getBoolean("Trail"), e.getBoolean("Flicker"));
+    }
+
+    /**
+     * 1.20.1's static {@code FireworkStarItem.appendHoverText(explosionTag, tooltip)}: the shape name, colors, fade colors, trail and twinkle lines of an
+     * explosion tag (a recipe viewer's firework recipe). 1.21.1 writes the same lines from the explosion component ({@code FireworkExplosion.addToTooltip}).
+     */
+    public static void fireworkStarHoverText(CompoundTag explosionTag, java.util.List<net.minecraft.network.chat.Component> tooltip) {
+        if (explosionTag == null) return;
+        fireworkExplosion(explosionTag).addToTooltip(net.minecraft.world.item.Item.TooltipContext.EMPTY, tooltip::add, net.minecraft.world.item.TooltipFlag.NORMAL);
+    }
+
+    /** 1.20.1's {@code FireworkRocketItem.Shape.getName()}: the shape's name ({@code "small_ball"}, ...), 1.21.1's {@code getSerializedName()}. */
+    public static String fireworkShapeName(net.minecraft.world.item.component.FireworkExplosion.Shape shape) {
+        return shape.getSerializedName();
+    }
 }

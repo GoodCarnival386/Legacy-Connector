@@ -234,6 +234,26 @@ public final class Redirects1112 {
         return item instanceof Item i ? new ItemStack(i) : ItemStack.EMPTY;
     }
 
+    // ------------------------------------------------------------------ Guava's functional types in Forge's model API (java.util since 1.12)
+
+    /** The java.util form of a Guava optional (the model API of 1.12). */
+    public static Object javaOptional(Object guava) {
+        return guava instanceof com.google.common.base.Optional<?> o ? java.util.Optional.ofNullable(o.orNull()) : java.util.Optional.empty();
+    }
+
+    /** The Guava form of a java.util optional (the model API up to 1.11). */
+    public static Object guavaOptional(Object java) {
+        return java instanceof java.util.Optional<?> o ? com.google.common.base.Optional.fromNullable(o.orElse(null)) : com.google.common.base.Optional.absent();
+    }
+
+    /** A java.util function as a Guava one (the other way needs nothing: Guava's extends java.util's). */
+    @SuppressWarnings("unchecked")
+    public static Object guavaFunction(Object java) {
+        if (java == null || java instanceof com.google.common.base.Function) return java;
+        var function = (java.util.function.Function<Object, Object>) java;
+        return (com.google.common.base.Function<Object, Object>) function::apply;
+    }
+
     // ------------------------------------------------------------------ super calls of overridden 1.11 hooks
 
     /** {@code super.getSubItems(item, tab, list)} of a 1.11 item that overrides it: what the item does without the override. */

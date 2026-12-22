@@ -59,6 +59,19 @@ public final class ClientMisc1192 {
     }
 
     /**
+     * {@code LanguageManager.setSelected(LanguageInfo)}: takes the code since 1.19.4, the key the info is listed under. An info that is not listed (null for
+     * an unknown code) leaves the language as it is; 1.19.2 stored it and the next {@code getSelected()} answered it.
+     */
+    public static void setSelected(LanguageManager manager, LanguageInfo info) {
+        for (Map.Entry<String, LanguageInfo> e : manager.getLanguages().entrySet()) {
+            if (e.getValue().equals(info)) {
+                manager.setSelected(e.getKey());
+                return;
+            }
+        }
+    }
+
+    /**
      * The language list a 1.19.2 mixin of {@code ClientLanguage.loadFrom} captured: the {@code LanguageInfo}s of the codes 1.19.3+ passes (HandlerArgs,
      * mixin-handler-args.tsv). An element that is no code is kept.
      */

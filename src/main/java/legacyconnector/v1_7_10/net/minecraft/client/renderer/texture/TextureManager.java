@@ -62,6 +62,22 @@ public class TextureManager implements ITickable {
     /** 1.4.7: the texture pack list (RenderEngine.texturePack). */
     public legacyconnector.v1_6_4.net.minecraft.client.texturepacks.TexturePackList texturePack = new legacyconnector.v1_6_4.net.minecraft.client.texturepacks.TexturePackList();
 
+    /**
+     * Phantom field: 1.2.5 and 1.4.7 {@code RenderEngine.textureList}, the animated tiles ({@link #mcc$get$textureList}; mods reach it by field
+     * position or name and add their {@code TextureFX} to it).
+     */
+    @Deprecated
+    private java.util.List textureList;
+
+    public static java.util.List mcc$get$textureList(TextureManager engine) {
+        return org.kylepitcock.legacyconnector.v1_6_4.bridge.Animations147.liveList();
+    }
+
+    /** Replacing the list registers the animations it holds (the layer keeps its own list). */
+    public static void mcc$set$textureList(TextureManager engine, java.util.List list) {
+        if (list != null) for (Object fx : list) org.kylepitcock.legacyconnector.v1_6_4.bridge.Animations147.register(fx);
+    }
+
     /** 1.4.7 (RenderEngine.registerTextureFX): an animated tile. */
     public void registerTextureFX(legacyconnector.v1_6_4.net.minecraft.client.renderer.texturefx.TextureFX fx) {
         org.kylepitcock.legacyconnector.v1_6_4.bridge.Animations147.register(fx);

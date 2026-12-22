@@ -13,6 +13,8 @@ Reports two kinds of problems:
            mc-calls helpers (column 4 + 5; a bare class name is in the stage's helper package), the Class.method tokens of "=args"/"=post:"
            rows, mc-fields post helpers, mc-bridges argument helpers, mc-defaults helpers and forge-call-rewrites helpers (bare names are in
            the 1.20.1 helper package, as the loader resolves them).
+  unproven a covered row of mixin-targets.tsv (a dropped hook whose work 1.21.1 does itself) without its proof: columns owner, name,
+           descriptor (or *), the 1.21.1 member, and one line why (at least 20 characters). Such a row is never baselined.
 Existing problems are frozen in tools/dev/forward-tables-baseline.txt: the check fails only on a problem that is not listed there, and
 reports listed problems that are gone (run with --update to drop them from the baseline; the list is meant to shrink, not grow).
 """
@@ -153,6 +155,15 @@ def scan():
                 if helper.startswith(prefix):
                     cls, helper = owner, helper[len(prefix):]
             check_helper(f"{version}/forge-call-rewrites.tsv", line, FORGE_API + cls, helper)
+    # covered rows of mixin-targets.tsv: a dropped hook counts as no loss only with its proof (the 1.21.1 member and why), so a row without one fails
+    for table in sorted(FWD.glob("*/mixin-targets.tsv")):
+        for line, f in rows(table):
+            if f[0] != "covered":
+                continue
+            where = f"{table.parent.name}/mixin-targets.tsv:{line}"
+            target = ".".join(f[1:3]) if len(f) >= 3 else f[0]
+            if len(f) < 6 or not f[3].strip() or "." not in f[4] and "(" not in f[4] or len(f[5].strip()) < 20:
+                report(f"unproven\t{table.parent.name}/mixin-targets.tsv\tcovered {target}", where)
     return problems
 
 
@@ -164,11 +175,11 @@ def main(argv):
         return 0
     if "--update" in argv:
         BASELINE.write_text("# Forward-table problems that existed when tools/dev/check_forward_tables.py was added; may only shrink.\n"
-                            + "".join(p + "\n" for p in sorted(problems)), encoding="utf-8", newline="\n")
+                            + "".join(p + "\n" for p in sorted(problems) if not p.startswith("unproven")), encoding="utf-8", newline="\n")
         print(f"baseline: {len(problems)} problem(s)")
         return 0
     base = {l for l in BASELINE.read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")} if BASELINE.exists() else set()
-    new = sorted(p for p in problems if p not in base)
+    new = sorted(p for p in problems if p not in base or p.startswith("unproven"))
     gone = sorted(base - set(problems))
     for p in new:
         print(f"NEW {p.replace(chr(9), ' ')}  ({problems[p]})")

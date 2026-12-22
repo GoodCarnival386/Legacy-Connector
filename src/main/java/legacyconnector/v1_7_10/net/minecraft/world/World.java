@@ -106,10 +106,10 @@ public class World implements IBlockAccess {
         return mcc$get$mapStorage(this).getUniqueDataId(key);
     }
 
-    private final LevelAccessor mcc$level;
+    private final org.kylepitcock.legacyconnector.core.worldgen.RegionRef mcc$level;
 
     protected World(LevelAccessor level) {
-        this.mcc$level = level;
+        this.mcc$level = level == null ? null : new org.kylepitcock.legacyconnector.core.worldgen.RegionRef(level);
         this.isRemote = level != null && level.isClientSide();
     }
 
@@ -158,10 +158,12 @@ public class World implements IBlockAccess {
     }
 
     private LevelAccessor lvl() {
+        if (mcc$level == null) return null;
+        LevelAccessor own = mcc$level.get();
         LevelAccessor region = REGION.get();
-        if (region != null && region != mcc$level && mcc$level instanceof Level full && mcc$fullLevel(region) == full) return region;
-        if (mcc$level instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) return gen.getLevel();
-        return mcc$level;
+        if (region != null && region != own && own instanceof Level full && mcc$fullLevel(region) == full) return region;
+        if (own instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) return gen.getLevel();
+        return own;
     }
 
     /**
@@ -258,11 +260,11 @@ public class World implements IBlockAccess {
     public boolean mcc$providerFailed;
 
     /**
-     * The view of a world generation region, per thread. Regions live for one generation step; in {@link #VIEWS} (weak keys)
+     * The view of a world generation region, per thread, with its region (the view holds it weakly). Regions live for one generation step; in {@link #VIEWS} (weak keys)
      * they would never be released, because the view holds its region strongly: every region a legacy generator touched,
      * with all its proto chunks, stayed in memory (gigabytes after a few minutes of exploring).
      */
-    private static final ThreadLocal<World> REGION_VIEW = new ThreadLocal<>();
+    private static final ThreadLocal<org.kylepitcock.legacyconnector.core.worldgen.RegionRef.Current<World>> REGION_VIEW = new ThreadLocal<>();
 
     public static World mcc$wrap(LevelAccessor level) {
         if (level == null) return null;
@@ -282,10 +284,10 @@ public class World implements IBlockAccess {
 
     private static World mcc$wrapSlow(LevelAccessor level) {
         if (level instanceof net.minecraft.world.level.WorldGenLevel && !(level instanceof Level)) {
-            World cached = REGION_VIEW.get();
-            if (cached != null && cached.mcc$level == level) return cached;
+            var cached = REGION_VIEW.get();
+            if (cached != null && cached.region() == level) return cached.view();
             World view = new WorldServer(level);
-            REGION_VIEW.set(view);
+            REGION_VIEW.set(new org.kylepitcock.legacyconnector.core.worldgen.RegionRef.Current<>(level, view));
             return view;
         }
         if (org.kylepitcock.legacyconnector.core.VirtualLevels.isVirtual(level)) {
@@ -3643,5 +3645,60 @@ public class World implements IBlockAccess {
     /** 1.2.5 {@code World.forceSave(progress)}: a full save (the 1.2.5 {@code save(true, progress)}). */
     public void mcc125$forceSave(legacyconnector.v1_7_10.net.minecraft.util.IProgressUpdate progress) {
         mcc125$save(true, progress);
+    }
+
+    // members of Minecraft 1.0's and 1.1's World (named mcc125$<Feather name> like 1.2.5's)
+
+    /** 1.0 to 1.2.5 {@code isBlockProvidingPowerTo} as a boolean (1.3 made it a strength). */
+    public boolean mcc125$hasDirectSignal(int x, int y, int z, int side) {
+        return isBlockProvidingPowerTo(x, y, z, side) > 0;
+    }
+
+    /** 1.0 and 1.1 {@code getWorldChunkManager}. */
+    public legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager mcc125$getBiomeSource() {
+        return getWorldChunkManager();
+    }
+
+    /** 1.0 and 1.1 {@code isAirBlock}. */
+    public boolean mcc125$isAir(int x, int y, int z) {
+        return isAirBlock(x, y, z);
+    }
+
+    /** Phantom field {@code height} (1.0 and 1.1 {@code worldHeight}): the build height; those releases kept it per world, a mod cannot change it here. */
+    public static int mcc$get$mcc125$height(World w) {
+        return w.getHeight();
+    }
+
+    public static void mcc$set$mcc125$height(World w, int v) {
+    }
+
+    /** Phantom field {@code maxY} (1.0 and 1.1 {@code worldMaxY}): the highest block position. */
+    public static int mcc$get$mcc125$maxY(World w) {
+        return w.getHeight() - 1;
+    }
+
+    public static void mcc$set$mcc125$maxY(World w, int v) {
+    }
+
+    /** 1.0 and 1.1 {@code getPathToEntity}: without the door and water options 1.2 added. */
+    public legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity mcc125$findPath(Entity entity, Entity target, float distance) {
+        return getPathEntityToEntity(entity, target, distance, true, false, false, true);
+    }
+
+    /** 1.0 and 1.1 {@code getEntityPathToXYZ}: without the door and water options 1.2 added. */
+    public legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity mcc125$findPath(Entity entity, int x, int y, int z, float distance) {
+        return getEntityPathToXYZ(entity, x, y, z, distance, true, false, false, true);
+    }
+
+    /** 1.0 to 1.2.5 {@code scheduleLightingUpdate(type, x1, y1, z1, x2, y2, z2)}: recomputes the light of a box (an area over 32768 blocks is left to the light engine). */
+    public void mcc125$updateLight(EnumSkyBlock type, int x1, int y1, int z1, int x2, int y2, int z2) {
+        long volume = Math.max(0L, (long) x2 - x1 + 1) * Math.max(0L, (long) y2 - y1 + 1) * Math.max(0L, (long) z2 - z1 + 1);
+        if (volume == 0 || volume > 32768) return;
+        for (int x = x1; x <= x2; x++) for (int z = z1; z <= z2; z++) for (int y = y1; y <= y2; y++) updateLightByType(type, x, y, z);
+    }
+
+    /** 1.0 and 1.1 {@code setSpawnPoint(coordinates)}. */
+    public void mcc125$setSpawnPoint(ChunkCoordinates spawn) {
+        if (spawn != null) setSpawnLocation(spawn.posX, spawn.posY, spawn.posZ);
     }
 }

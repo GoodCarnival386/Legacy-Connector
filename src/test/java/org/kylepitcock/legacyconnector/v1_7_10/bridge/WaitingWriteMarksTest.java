@@ -23,6 +23,10 @@ class WaitingWriteMarksTest {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        // the state ids are filled when the registries are baked, which a unit test never does: air is 0, then the block of the test
+        for (var state : List.of(Blocks.AIR.defaultBlockState(), Blocks.FURNACE.defaultBlockState())) {
+            if (Block.BLOCK_STATE_REGISTRY.getId(state) < 0) Block.BLOCK_STATE_REGISTRY.add(state);
+        }
     }
 
     @Test
@@ -35,6 +39,7 @@ class WaitingWriteMarksTest {
     void packedMarkKeepsTheBlock() {
         PackedChunkWrites writes = new PackedChunkWrites();
         int id = Block.getId(Blocks.FURNACE.defaultBlockState());
+        assertTrue(id > 0, "the furnace needs an id of its own, 0 is air");
         assertTrue(Block.BLOCK_STATE_REGISTRY.size() < DeferredGenWrites.FROM_WALLS);
         writes.put(1, 64, 2, id | DeferredGenWrites.FROM_WALLS, 3, false);
         int value = writes.get(1, 64, 2);

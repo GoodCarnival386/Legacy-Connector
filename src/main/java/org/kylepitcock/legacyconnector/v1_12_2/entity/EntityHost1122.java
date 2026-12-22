@@ -337,6 +337,7 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     protected void readAdditionalSaveData(CompoundTag tag) {
         if (legacy == null) return;
         try {
+            legacy.mcc$loadExtended(new NBTTagCompound(tag));
             legacy.mcc$readEntityFromNBT(new NBTTagCompound(tag));
             legacy.mcc$readCaps(new NBTTagCompound(tag));
         } catch (RuntimeException | LinkageError e) {
@@ -349,6 +350,7 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
         if (legacy == null) return;
         // a throwing writeEntityToNBT must not fail the chunk save: the last good legacy keys are saved instead
         lastGoodNbt = org.kylepitcock.legacyconnector.core.NbtSaveGuard.guardInPlace(tag, lastGoodNbt, () -> {
+            legacy.mcc$saveExtended(new NBTTagCompound(tag));
             legacy.mcc$writeEntityToNBT(new NBTTagCompound(tag));
             legacy.mcc$writeCaps(new NBTTagCompound(tag));
         }, legacy, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()), blockPosition().toShortString());

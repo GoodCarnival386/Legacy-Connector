@@ -172,7 +172,7 @@ public final class CheckJar {
         // Minecraft 1.2.5 client + server builds likewise
         Map<LegacyJar, String> otherBuilds125 = org.kylepitcock.legacyconnector.loader.Mc125Builds.select(jars, "CLIENT");
         for (var e : otherBuilds125.entrySet()) {
-            System.out.println(e.getKey().fileName() + " [1.2.5]: not loaded with this set: " + e.getValue());
+            System.out.println(e.getKey().fileName() + " [" + (e.getKey().sourceVersion != null ? e.getKey().sourceVersion.id() : "1.2.5") + "]: not loaded with this set: " + e.getValue());
             records.add(record(e.getKey(), "skipped", e.getValue(), null, 0));
         }
         jars.removeAll(otherBuilds125.keySet());
@@ -274,6 +274,19 @@ public final class CheckJar {
                     return result;
                 }
             });
+        }
+        // the game merges the packages several jars ship (a library two mods shade unrelocated) into one shared library, the richest copy serving all
+        // (SplitPackageResolver): each jar is linked against the copy its class loader gets in the game, not its own
+        {
+            List<LegacyJar> split = jars.stream().filter(j -> LibraryBridges.obsoleteReason(j) == null).toList();
+            Map<Path, Path> view = org.kylepitcock.legacyconnector.loader.SplitPackageResolver.checkView(
+                    split.stream().map(LegacyJar::existing).toList(), out.resolve("split-view"));
+            for (LegacyJar j : split) {
+                Path copy = view.get(j.existing());
+                if (copy == null) continue;
+                System.out.println(j.fileName() + ": links against the copies of its shared packages the game loads (another jar's, merged as in a launch)");
+                j.path = copy;
+            }
         }
         Map<LegacyVersion, java.util.Set<String>> peerNames = new EnumMap<>(LegacyVersion.class);
         for (LegacyJar jar : jars) {
