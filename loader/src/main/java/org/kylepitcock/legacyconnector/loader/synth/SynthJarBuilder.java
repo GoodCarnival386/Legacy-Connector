@@ -236,6 +236,7 @@ public final class SynthJarBuilder {
             }
             cw.visitField(fa, m.name(), m.desc(), null, null).visitEnd();
         }
+        forgeFields(cw, name, itf, enumType, members, enumConstants, staticInits, instanceInits);
         if (enumType) {
             cw.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_SYNTHETIC, "$VALUES", "[L" + name + ";", null, null).visitEnd();
         }
@@ -371,6 +372,46 @@ public final class SynthJarBuilder {
         }
         cw.visitEnd();
         return cw.toByteArray();
+    }
+
+    /**
+     * The fields Forge's own class declared and no mod names in bytecode: mods read them by name through reflection. A primitive is its default
+     * (false for FML's private deobfuscatedEnvironment, as in production) or Forge's compile-time constant, a collection or an array is empty,
+     * another object is null: nobody asked for one, and creating it could run a shim constructor with side effects.
+     */
+    private void forgeFields(ClassWriter cw, String name, boolean itf, boolean enumType, Set<Member> demanded, List<Member> enumConstants,
+            List<Member> staticInits, List<Member> instanceInits) {
+        List<ForgeFields.Field> table = ForgeFields.of(version, legacyName(name).replace('.', '/'));
+        if (table.isEmpty()) return;
+        Set<String> names = new HashSet<>();
+        for (Member m : demanded) if (m.kind() == Kind.FIELD || m.kind() == Kind.STATIC_FIELD) names.add(m.name());
+        List<String> order = new ArrayList<>();
+        for (ForgeFields.Field f : table) {
+            order.add(f.name());
+            String desc = relocateDesc(f.desc());
+            if (itf && !f.isStatic() || !names.add(f.name()) || !loadable(desc)) continue;
+            int access = Opcodes.ACC_PUBLIC | (f.isStatic() ? Opcodes.ACC_STATIC : 0) | (itf ? Opcodes.ACC_FINAL : 0);
+            Member m = new Member(f.isStatic() ? Kind.STATIC_FIELD : Kind.FIELD, f.name(), desc);
+            if (enumType && f.isStatic() && desc.equals("L" + name + ";")) {
+                access |= Opcodes.ACC_ENUM | Opcodes.ACC_FINAL;
+                enumConstants.add(m);
+            } else if (f.constant() == null && (Defaults.isCollection(desc) || desc.startsWith("["))) {
+                (f.isStatic() ? staticInits : instanceInits).add(m);
+            }
+            cw.visitField(access, f.name(), desc, null, f.constant()).visitEnd();
+        }
+        // ordinals as Forge declared them; a constant the table lacks comes last
+        enumConstants.sort(java.util.Comparator.comparingInt(c -> order.contains(c.name()) ? order.indexOf(c.name()) : Integer.MAX_VALUE));
+    }
+
+    /** Whether the type of a field exists at run time: listing a class's fields resolves all their types, so one absent type would hide every field. */
+    private boolean loadable(String desc) {
+        Type t = Type.getType(desc);
+        if (t.getSort() == Type.ARRAY) t = t.getElementType();
+        if (t.getSort() != Type.OBJECT) return true;
+        String type = t.getInternalName();
+        if (hierarchy.isSynth(type)) return planned.contains(type);
+        return type.startsWith("java/") || hierarchy.find(type) != null;
     }
 
     private void constructor(ClassWriter cw, String name, String sup, String desc, boolean enumType, List<Member> instanceInits) {

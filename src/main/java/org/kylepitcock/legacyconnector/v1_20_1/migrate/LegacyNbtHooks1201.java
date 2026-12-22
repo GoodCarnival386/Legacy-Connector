@@ -18,4 +18,9 @@ public final class LegacyNbtHooks1201 {
     public interface Saved {
         CompoundTag createTag();
     }
+
+    /** The old {@code writeToStream(buf)} of a list the merchant offers packet sends: legacy code may append to what it writes. */
+    public interface Streamed {
+        void writeToStream(net.minecraft.network.FriendlyByteBuf buf);
+    }
 }

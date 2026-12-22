@@ -165,8 +165,8 @@ public final class RenderContext {
         /** Additive with the source weighted by alpha (GL_SRC_ALPHA, GL_ONE) rather than GL_ONE, GL_ONE. */
         boolean additiveAlpha;
         boolean lighting = true;
-        /** In a slot: the normal unlit quads get, halfway between the slot's two lights (see {@link #beginSlotItem}); null elsewhere. */
-        float[] slotNormal;
+        /** In a slot: the lights it is drawn with (see {@link #beginSlotItem}), else null. */
+        SlotLight slotLight;
         int forcedLight = -1;
         /** The emulated active texture unit, relative to GL_TEXTURE0. */
         int activeUnit;
@@ -191,6 +191,8 @@ public final class RenderContext {
         int matrixMode = GL_MODELVIEW;
         /** The emulated texture matrix applied to legacy texture coordinates; null is the identity. */
         org.joml.Matrix4f textureMatrix;
+        /** A player skin of the modern square layout that legacy 64x32 model boxes are drawn with ({@link #bindModernSkin}). */
+        ResourceLocation squareSkin;
         final Deque<org.joml.Matrix4f> textureStack = new ArrayDeque<>();
         /** Emulated glTexGen per texture coordinate S, T, R, Q (end-portal style effects): enabled, mode, object and eye planes. */
         final boolean[] texGenOn = new boolean[4];
@@ -1328,40 +1330,19 @@ public final class RenderContext {
         if (RenderSystem.isOnRenderThread()) RenderSystem.lineWidth(width);
     }
 
-    private static java.lang.reflect.Field shaderLights;
-    private static boolean shaderLightsMissing;
-
     /**
-     * An item renderer starts drawing in a slot: unlit quads face halfway between the two shader lights the slot uses now (flat
-     * or 3D item lighting, both set before the item is drawn and flushed). {@link #endSlotItem} ends it.
+     * An item starts drawing in a slot: its surfaces get the brightness the old slot lights gave them ({@link SlotLight}). Returns what
+     * {@link #endSlotItem} puts back (an item renderer may draw another slot item).
      */
-    public static void beginSlotItem() {
-        st().slotNormal = slotLightNormal();
+    public static Object beginSlotItem() {
+        State s = st();
+        Object before = s.slotLight;
+        s.slotLight = SlotLight.current();
+        return before;
     }
 
-    public static void endSlotItem() {
-        st().slotNormal = null;
-    }
-
-    private static float[] slotLightNormal() {
-        if (shaderLightsMissing) return null;
-        try {
-            if (shaderLights == null) {
-                java.lang.reflect.Field f = RenderSystem.class.getDeclaredField("shaderLightDirections");
-                f.setAccessible(true);
-                shaderLights = f;
-            }
-            org.joml.Vector3f[] lights = (org.joml.Vector3f[]) shaderLights.get(null);
-            if (lights == null || lights.length < 2 || lights[0] == null || lights[1] == null) return null;
-            org.joml.Vector3f sum = new org.joml.Vector3f(lights[0]).add(lights[1]);
-            if (sum.lengthSquared() < 1.0E-6F) return null;
-            sum.normalize();
-            return new float[] {sum.x, sum.y, sum.z};
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            shaderLightsMissing = true;
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("No shader light directions; unlit slot items keep the world normal", e);
-            return null;
-        }
+    public static void endSlotItem(Object before) {
+        st().slotLight = (SlotLight) before;
     }
 
     public static void setLighting(boolean on) {
@@ -1983,17 +1964,20 @@ public final class RenderContext {
             vc.setLight(s.lightmap ? (int) x[6] : LightTexture.FULL_BRIGHT); // lightmap unit off: its brightness was not applied
             // GL lighting off in the world: no directional shading (the lit entity shader dimmed Thaumcraft's aspect icons above a node,
             // #152). A normal straight up, not turned by the pose, takes the full diffuse light; the lightmap above still applies.
-            // In a slot the item lights (flat or 3D) are not the world's: there an unlit draw faces halfway between them, which takes
-            // the full light under either. Straight up it took only the ambient light (Reika's sprite-sheet items at 40 % brightness).
-            // GL lighting on in a slot, for a quad without a normal of its own: 1.7.10 lit it with GL's current normal, facing the
-            // viewer, which GUI item lighting lit almost fully (0.84); the face normal under the modern item lights drew it at half
-            // (ChromatiCraft's info fragments drawn after their research icon, which leaves GUI item lighting on, came out dark)
-            if (s.lighting && s.noOwnNormal && s.slotNormal != null && gui(s) == null) vc.setNormal(s.slotNormal[0], s.slotNormal[1], s.slotNormal[2]);
-            else if (!s.lighting && gui(s) == null) {
-                float[] n = s.slotNormal;
-                if (n != null) vc.setNormal(n[0], n[1], n[2]);
+            // In a slot the item lights (flat or 3D) are neither the world's nor 1.7.10's: SlotLight finds the normal that takes the old
+            // brightness, full for an unlit draw (straight up it took only the ambient light: Reika's sprite-sheet items at 40 %).
+            // Lit without a normal of its own: GL's current normal, facing the viewer (0.84; ChromatiCraft's info fragments).
+            SlotLight slot = gui(s) == null ? s.slotLight : null;
+            if (slot != null) {
+                if (!s.lighting) slot.unlit(vc);
+                else if (s.noOwnNormal) slot.lit(vc, 0.0F, 0.0F, 1.0F);
+                else {
+                    org.joml.Vector3f n = last.transformNormal(nx, ny, nz, new org.joml.Vector3f());
+                    slot.lit(vc, n.x, n.y, n.z);
+                }
+            } else if (!s.lighting && gui(s) == null) {
                 // in a flat slot the full light comes from the front
-                else if (s.flatSlot != null) vc.setNormal(s.flatSlot, 0.0F, 0.0F, 1.0F);
+                if (s.flatSlot != null) vc.setNormal(s.flatSlot, 0.0F, 0.0F, 1.0F);
                 else vc.setNormal(0.0F, 1.0F, 0.0F);
             }
             else vc.setNormal(last, nx, ny, nz);
@@ -2210,17 +2194,35 @@ public final class RenderContext {
         if (buffer == DISCARD) return buffer;
         // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
         // normals, which the entity shader shaded (a blade core drawn white with lighting off showed a grey side)
-        if (!s.lighting && gui(s) == null) buffer = new UnlitNormalConsumer(buffer, unlitNormal(s));
+        if (s.slotLight != null && gui(s) == null) buffer = new SlotNormalConsumer(buffer, s.slotLight, s.lighting);
+        else if (!s.lighting && gui(s) == null) buffer = new UnlitNormalConsumer(buffer, unlitNormal(s));
+        // while the square skin itself is bound: 64x32 boxes find their parts in its upper half (a part that binds a texture of its own keeps its UVs)
+        if (s.squareSkin != null && s.squareSkin.equals(s.texture)) buffer = new TextureMatrixConsumer(buffer, UPPER_HALF);
         // a legacy texture matrix (a model's 0-1 UVs mapped onto an atlas sprite by translate and scale in GL_TEXTURE mode) moves the UVs of the boxes
         return s.textureMatrix != null && s.texture2d ? new TextureMatrixConsumer(buffer, s.textureMatrix) : buffer;
     }
 
+    /** The V of a 64x32 sheet on a 64x64 one whose upper half has the same layout. */
+    static final org.joml.Matrix4f UPPER_HALF = new org.joml.Matrix4f().scaling(1.0F, 0.5F, 1.0F);
+
     /**
-     * The normal of what is drawn with GL_LIGHTING off outside a screen, as vertex emission sets it: the item's slot normal, the front of a
+     * Binds the game's own skin texture for legacy model parts. Skins were 64x32 in 1.7.10 and their boxes' UVs say so; the modern texture is 64x64 with the
+     * old layout in its upper half, so the V of the boxes is halved for as long as this texture is the bound one. {@link #endModernSkin} ends it.
+     */
+    public static void bindModernSkin(ResourceLocation skin) {
+        bindTexture(skin);
+        st().squareSkin = skin;
+    }
+
+    public static void endModernSkin() {
+        st().squareSkin = null;
+    }
+
+    /**
+     * The normal of what is drawn with GL_LIGHTING off outside a screen, as vertex emission sets it: the front of a
      * flat slot, else straight up, not turned by the pose, which takes the full diffuse light.
      */
     private static float[] unlitNormal(State s) {
-        if (s.slotNormal != null) return s.slotNormal;
         if (s.flatSlot != null) {
             org.joml.Vector3f n = s.flatSlot.normal().transform(new org.joml.Vector3f(0.0F, 0.0F, 1.0F)).normalize();
             return new float[] {n.x, n.y, n.z};
@@ -2329,7 +2331,7 @@ public final class RenderContext {
         Frame f = s.frames.peek();
         int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
                 : s.textureMatrix != null ? 6 : s.texGenMask != 0 ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
-                : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() ? 12 : s.frames.size() > 4 ? 13
+                : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null ? 12 : s.frames.size() > 4 ? 13
                 : IrisState.compatShadowPass() ? 14 : 0;
         if (no != 0) {
             NOT_ELIGIBLE[no]++;

@@ -117,9 +117,6 @@ net/minecraft/client/model/AgeableListModel	zHeadOffset	:F	babyZHeadOffset	hand
 net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	playingJukeboxSongs	hand
 net/minecraft/client/renderer/entity/ItemRenderer	ENCHANT_GLINT_LOCATION	:Lnet/minecraft/resources/ResourceLocation;	ENCHANTED_GLINT_ITEM	hand
 
-# chunk packet (round 10, wide rows): the client handler of the merged packet (mixins into it)
-net/minecraft/client/multiplayer/ClientPacketListener	handleLevelChunk	(net/minecraft/network/protocol/game/ClientboundLevelChunkPacket;)V	handleLevelChunkWithLight	hand
-net/minecraft/network/protocol/game/ClientGamePacketListener	handleLevelChunk	(net/minecraft/network/protocol/game/ClientboundLevelChunkPacket;)V	handleLevelChunkWithLight	hand
 
 # server levels and players (round 10, fork B): renamed in 1.17-1.21 with the same work
 net/minecraft/server/MinecraftServer	getAverageTickTime	()F	getCurrentSmoothedTickTime	hand
@@ -141,3 +138,6 @@ net/minecraft/world/level/storage/LevelSummary	isRequiresConversion	()Z	requires
 net/minecraft/client/gui/components/events/ContainerEventHandler	magicalSpecialHackyFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V	setFocused	hand
 # Forge 36's own ParticleManager.renderParticles(..., ClippingHelper) overload is Forge 40's (and 1.20.1 Forge's) ParticleEngine.render (same parameters)
 net/minecraft/client/particle/ParticleEngine	renderParticles	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V	render	hand
+# --- member rows are looked up by the source name of their class: the same members under the name this version had
+net/minecraft/util/IntRange	getMinInclusive	()I	getMinValue	hand
+net/minecraft/util/IntRange	getMaxInclusive	()I	getMaxValue	hand

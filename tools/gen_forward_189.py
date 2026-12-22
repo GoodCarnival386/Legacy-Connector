@@ -99,9 +99,6 @@ MANUAL = {
     "net/minecraftforge/common/ChestGenHooks": "net/minecraftforge/common/ChestGenHooks",
     "net/minecraftforge/fluids/FluidContainerRegistry": "net/minecraftforge/fluids/FluidContainerRegistry",
     "net/minecraftforge/client/ClientCommandHandler": "net/minecraftforge/client/ClientCommandHandler",
-    "net/minecraftforge/client/model/IFlexibleBakedModel": M + "client/renderer/block/model/IBakedModel",
-    "net/minecraftforge/client/model/ISmartBlockModel": M + "client/renderer/block/model/IBakedModel",
-    "net/minecraftforge/client/model/ISmartItemModel": M + "client/renderer/block/model/IBakedModel",
     "net/minecraftforge/client/model/IPerspectiveAwareModel": M + "client/renderer/block/model/IBakedModel",
     "net/minecraftforge/client/model/IPerspectiveAwareModel$MapWrapper": "net/minecraftforge/client/model/PerspectiveMapWrapper",
     "net/minecraftforge/fml/common/registry/FMLControlledNamespacedRegistry": "net/minecraftforge/fml/common/registry/FMLControlledNamespacedRegistry",
@@ -118,6 +115,9 @@ MANUAL = {
     "net/minecraftforge/event/terraingen/ChunkProviderEvent$ReplaceBiomeBlocks": "net/minecraftforge/event/terraingen/ChunkGeneratorEvent$ReplaceBiomeBlocks",
     "net/minecraftforge/fml/common/gameevent/PlayerEvent": "net/minecraftforge/fml/common/gameevent/PlayerEvent",
 }
+# Forge's own classes are not in the SRG list (only Minecraft's are): these rows are written as they stand
+FORGE = {"net/minecraftforge/client/model/IFlexibleBakedModel": M + "client/renderer/block/model/IBakedModel"}
+FORGE.update({"net/minecraftforge/client/model/" + c: "net/minecraftforge/common/model/" + c for c in ("IModelPart", "IModelState", "ITransformation", "TRSRTransformation")})
 # particles whose 1.9 name is not Entity<X>FX -> Particle<X> (their inner factories follow the outer class)
 P = M + "client/particle/"
 PARTICLES = {P + a: P + b for a, b in {
@@ -287,6 +287,8 @@ def main():
                  "# (hand table + packet / BiomeGen / FX rules + unique simple names). Targets are checked against legacy/1.12.2/hierarchy.txt by Mc189JarsTest. Classes 1.12 removed are not listed:",
                  "# the shim (ChestGenHooks, FluidContainerRegistry, DataWatcher facade, ...) or the synthesizer stands in for them. Applied after the 1.11.2/1.10.2/1.9.4 tables, which map the older names they know."]
         lines += [f"{k}\t{v}" for k, v in sorted(out.items())]
+        lines.append("# Forge's own classes are not in the SRG list; these are the hand rows of tools/gen_forward_189.py (FORGE)")
+        lines += [f"{k}\t{v}" for k, v in sorted(FORGE.items())]
         OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
         print(f"wrote {OUT} ({len(out)} rows)")

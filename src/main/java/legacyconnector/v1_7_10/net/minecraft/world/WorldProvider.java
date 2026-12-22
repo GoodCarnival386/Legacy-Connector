@@ -391,4 +391,13 @@ public class WorldProvider {
     public int getRespawnDimension(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP player) {
         return 0;
     }
+
+    /** Phantom field {@code unnatural} (1.0 and 1.1 {@code isAlternateDimension}): true in dimensions without a day, where beds, clocks and compasses do not work. */
+    public static boolean mcc$get$mcc125$unnatural(WorldProvider p) {
+        return !p.isSurfaceWorld();
+    }
+
+    /** Dropped: a mod's own dimension that sets it is still judged by its isSurfaceWorld(). */
+    public static void mcc$set$mcc125$unnatural(WorldProvider p, boolean v) {
+    }
 }

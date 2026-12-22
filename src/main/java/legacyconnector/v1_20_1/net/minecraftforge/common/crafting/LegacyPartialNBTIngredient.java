@@ -63,7 +63,7 @@ public abstract class LegacyPartialNBTIngredient extends AbstractIngredient {
             int n = buffer.readVarInt();
             java.util.Set<Item> items = new java.util.LinkedHashSet<>();
             for (int i = 0; i < n; i++) items.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.byId(buffer.readVarInt()));
-            net.minecraft.nbt.Tag tag = buffer.readNbt(net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            net.minecraft.nbt.Tag tag = buffer.readNbt(org.kylepitcock.legacyconnector.core.network.PeerNbt.accounterFor(buffer));
             return new Plain(items, tag instanceof CompoundTag c ? c : null);
         }
 

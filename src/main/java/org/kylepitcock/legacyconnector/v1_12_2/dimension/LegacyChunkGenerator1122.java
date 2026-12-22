@@ -43,7 +43,6 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.biomeSource),
             Codec.STRING.optionalFieldOf("world_type", "").forGetter(g -> g.worldType)).apply(i, LegacyChunkGenerator1122::new));
 
-    private static final java.util.concurrent.atomic.AtomicInteger FAILURES = new java.util.concurrent.atomic.AtomicInteger();
     private final int dimension;
     /** Name of the legacy world type this generator is the overworld of ("" for a mod dimension; then {@code dimension} is its id, else 0). */
     private final String worldType;
@@ -359,7 +358,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
                     org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.time("dimension " + dimension + " generateChunk", System.nanoTime() - t0);
                 }
             } catch (RuntimeException | LinkageError e) {
-                LOG.error("1.12.2 dimension {} failed to generate chunk {},{}", dimension, cx, cz, e);
+                org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "terrain of 1.12.2 dimension " + dimension, generator, "chunk " + cx + "," + cz, e);
                 return chunk;
             }
             org.kylepitcock.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.adopt(generated, chunk);
@@ -449,7 +448,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
             try {
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldEvents1122.earlyLoad(level, cx, cz);
             } catch (RuntimeException | LinkageError e) {
-                LOG.error("1.12.2 dimension {}: chunk load events failed before chunk {}", dimension, chunk.getPos(), e);
+                org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "chunk load events of 1.12.2 dimension " + dimension, null, "chunk " + chunk.getPos(), e);
             }
             if (POPULATE_AUDIT != null) auditPopulate(cx, cz);
             if (generator != null) {
@@ -472,15 +471,14 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
                         org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.time("dimension " + dimension + " populate", System.nanoTime() - t0);
                     }
                 } catch (RuntimeException | LinkageError e) {
-                    int n = FAILURES.incrementAndGet();
-                    if (n <= 3 || n % 200 == 0) LOG.error("1.12.2 dimension {} failed to populate chunk {} ({} failures so far)", dimension, chunk.getPos(), n, e);
+                    org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "population of 1.12.2 dimension " + dimension, generator, "chunk " + chunk.getPos(), e);
                 }
             }
             // GameRegistry.generateWorld ran the mods' IWorldGenerators right after the provider's populate, in every dimension
             try {
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.decorateModDimension(level, cx, cz);
             } catch (RuntimeException | LinkageError e) {
-                LOG.error("1.12.2 dimension {}: world generators failed in chunk {}", dimension, chunk.getPos(), e);
+                org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "world generators in 1.12.2 dimension " + dimension, null, "chunk " + chunk.getPos(), e);
             }
         } finally {
             World.mcc$leaveRegion(previous);

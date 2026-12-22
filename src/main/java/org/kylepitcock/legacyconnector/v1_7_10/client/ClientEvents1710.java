@@ -290,4 +290,21 @@ public final class ClientEvents1710 {
             return true;
         }
     }
+
+    /**
+     * SetArmorModel for an armour pass of the legacy player renderer ({@code slot}: 3 helmet .. 0 boots): the handler's answer is the result of the pass,
+     * -1 when nobody answered.
+     */
+    public static int armorPass(EntityPlayer player, legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer renderer, int slot, float partial,
+            legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        if (!wants(RenderPlayerEvent.SetArmorModel.class)) return -1;
+        try {
+            var event = new RenderPlayerEvent.SetArmorModel(player, renderer, slot, partial, stack);
+            MinecraftForge.EVENT_BUS.post(event);
+            return event.result;
+        } catch (RuntimeException | LinkageError ex) {
+            failed("armor model", ex);
+            return -1;
+        }
+    }
 }
