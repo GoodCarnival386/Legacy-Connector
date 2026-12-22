@@ -536,7 +536,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            List<Path> modDirs = List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER), modsDir.resolve(Mc194Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER), modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER), modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER), modsDir.resolve(Mc132Jars.FOLDER), modsDir.resolve(McEarlyJars.Era.V1_1.folder), modsDir.resolve(McEarlyJars.Era.V1_0.folder));
+            List<Path> modDirs = scannedFolders(modsDir);
             prefetchInspections(modDirs, context);
             for (Path dir : modDirs) {
                 if (!Files.isDirectory(dir)) continue;
@@ -826,6 +826,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             org.kylepitcock.legacyconnector.loader.transform.Notch125To147.registerSet(legacy.stream().filter(j -> !LIBRARY_SKIPS.containsKey(j)).toList());
             libraryNotes = libraries.notes();
             liteNotes = liteLoaderNotes(List.of(modsDir, modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
+            liteNotes.addAll(apiOnlyNotes(modsDir, legacy));
             LegacyVersion.setBridgedRoots(bridges.stream().map(LibraryBridges.Bridge::apiRoot).toList());
             // a mod that is never loaded (an engine mod, one the pack switched off) is not there: integrations would call its missing classes
             // (Slab Machines extended FastWorkbench's container). Dependencies on it still count as satisfied (obsoleteIds).
@@ -1235,9 +1236,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (reusedProofOwner != null) proofTarget = null;
             // Optional shared translation cache (-Dlegacyconnector.sharedCache / LEGACYCONNECTOR_SHARED_CACHE): a local miss is filled from it before counting.
             SharedCache shared = SharedCache.configured();
+            // Each jar's cached translation, named once: coremod plugins run during translation and may change what the name is made of (#717)
+            Map<LegacyJar, Path> outputs = new java.util.IdentityHashMap<>();
             for (LegacyJar jar : legacy) {
                 if (skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-                Path cached = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
+                Path cached = outputOf(outputs, cacheDir, jar, modSet);
                 if (shared != null && !cachedOk.test(jar, cached)) {
                     String key = sharedKey(jar, modSet.get(jar.version));
                     Map<String, Path> coremodParts = sharedCoremodParts(jar, coremodHooks, cached);
@@ -1280,7 +1283,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }).reversed());
                 for (LegacyJar jar : bySize) {
                     if (skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-                    Path out = proofScratch.getOrDefault(jar, cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
+                    Path out = proofScratch.getOrDefault(jar, outputOf(outputs, cacheDir, jar, modSet));
                     if (cachedOk.test(jar, out)) continue;
                     Map<String, ClassInfo> jarPeers = peers.computeIfAbsent(jar.version, v -> scanPeers(transformer, legacy, v, bridges));
                     pool.submit(jar, out, jarPeers, depsFor.apply(jar));
@@ -1303,7 +1306,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 boolean translating = false;
                 for (;;) {
                 try {
-                    Path out = proofScratch.getOrDefault(jar, cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
+                    Path out = proofScratch.getOrDefault(jar, outputOf(outputs, cacheDir, jar, modSet));
                     Path linkReport = out.resolveSibling(out.getFileName() + ".links.txt");
                     Path demandFile = out.resolveSibling(out.getFileName() + ".synth.txt");
                     Path riskFile = out.resolveSibling(out.getFileName() + ".risk.txt");
@@ -1350,6 +1353,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                     jar.version.id());
                         }
                     }
+                    // one jar without its file is that jar's failure; later steps open every file and would end the discovery of all legacy mods
+                    if (!Files.isRegularFile(out)) throw new java.io.FileNotFoundException("the translated jar is missing: " + out);
                     demand.computeIfAbsent(jar.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
                     if (shared != null && !proofScratch.containsKey(jar) && Files.exists(out) && Files.exists(demandFile)) {
                         String key = sharedKey(jar, modSet.get(jar.version));
@@ -1401,7 +1406,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     if (jar.version != null && jar.version.flatNames()) ownerKeeping.add(out);
                     break;
                 } catch (Exception e) {
-                    Path cached = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
+                    Path cached = outputOf(outputs, cacheDir, jar, modSet);
                     if (org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixProofScratch.canUseCached(proofScratch.get(jar), cached, jar.path, rebuiltCoremodTargets)) {
                         proofScratch.remove(jar);
                         LOG.warn("Coremod proof translation failed; keeping the existing cached mod and disabling its current-launch proof", e);
@@ -2049,6 +2054,26 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile List<String> libraryNotes = List.of();
     private static volatile List<String> liteNotes = List.of();
 
+    /** One log and report line for each archive that holds only an API ({@link ApiOnlyArchive}), in mods/ and its version folders. */
+    private static List<String> apiOnlyNotes(Path modsDir, List<LegacyJar> translated) {
+        List<Path> dirs = new ArrayList<>(List.of(modsDir));
+        VERSION_FOLDERS.forEach(v -> dirs.add(modsDir.resolve(v)));
+        List<String> notes = new ArrayList<>();
+        for (Path dir : dirs) {
+            if (!Files.isDirectory(dir)) continue;
+            try (Stream<Path> files = Files.list(dir)) {
+                files.filter(f -> isModArchive(f.getFileName().toString().toLowerCase()) && translated.stream().noneMatch(j -> f.equals(j.path))
+                        && ApiOnlyArchive.test(f)).sorted().forEach(f -> {
+                    LOG.info("Legacy Connector: {} holds no mod, only API code; there is nothing to load from it", f.getFileName());
+                    notes.add(f.getFileName() + ": no mod in it, only API code; nothing to load from it");
+                });
+            } catch (IOException e) {
+                LOG.debug("Legacy Connector: could not list {}", dir, e);
+            }
+        }
+        return notes;
+    }
+
     /** Archives in the mod folders that could not be opened (truncated download, not a zip): listed in the report, never fatal. */
     private static final List<String> unreadableNotes = new java.util.concurrent.CopyOnWriteArrayList<>();
 
@@ -2130,7 +2155,20 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile String currentSide = "CLIENT";
 
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
-    private static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.0", "1.1", "1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
+    static final java.util.Set<String> VERSION_FOLDERS = java.util.Set.of("1.0", "1.1", "1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3");
+
+    /**
+     * mods/ and the version folders the scan reads. Every folder of {@link #VERSION_FOLDERS} has to be here: a jar sorted into one that is not is gone at the
+     * next launch without a message (1.15.2 until 0.6.1; ScannedFoldersTest).
+     */
+    static List<Path> scannedFolders(Path modsDir) {
+        return List.of(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER),
+                modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2"), modsDir.resolve(Mc1112Jars.FOLDER), modsDir.resolve(Mc1102Jars.FOLDER),
+                modsDir.resolve(Mc194Jars.FOLDER), modsDir.resolve(Mc189Jars.FOLDER), modsDir.resolve(Mc1152Jars.FOLDER),
+                modsDir.resolve(Mc1165Jars.FOLDER), modsDir.resolve(Mc1171Jars.FOLDER), modsDir.resolve(Mc1182Jars.FOLDER),
+                modsDir.resolve(Mc1192Jars.FOLDER), modsDir.resolve("1.20.1"), modsDir.resolve(BetaJars.FOLDER), modsDir.resolve(Mc125Jars.FOLDER),
+                modsDir.resolve(Mc132Jars.FOLDER), modsDir.resolve(McEarlyJars.Era.V1_1.folder), modsDir.resolve(McEarlyJars.Era.V1_0.folder));
+    }
 
     /** {@code legacy.autoSortMods} (default true): legacy jars found directly in mods/ are moved into mods/<minecraft version>/ on launch. */
     private static boolean autoSortMods(Path modsDir) {
@@ -2371,6 +2409,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         } catch (IOException | RuntimeException e) {
             return null;
         }
+    }
+
+    /** The jar's cached translation: named on the first call of a launch, the same path from then on. */
+    static Path outputOf(Map<LegacyJar, Path> outputs, Path cacheDir, LegacyJar jar, Map<LegacyVersion, byte[]> modSet) throws IOException {
+        Path out = outputs.get(jar);
+        if (out == null) outputs.put(jar, out = cacheDir.resolve(cacheName(jar, modSet.get(jar.version))));
+        return out;
     }
 
     private static String cacheName(LegacyJar jar, byte[] modSet) throws IOException {

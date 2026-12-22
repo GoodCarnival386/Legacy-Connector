@@ -26,6 +26,20 @@ import org.slf4j.LoggerFactory;
 public final class EntitySelfTest {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/EntityTest");
     private static final List<Entity> SPAWNED = new ArrayList<>();
+    /** {@link #SPAWNED} by identity: the test spawns, which cannot hurt each other (see {@link #fromAnother}). */
+    private static final java.util.Set<Entity> SHIELDED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static final java.util.concurrent.atomic.AtomicInteger BLOCKED = new java.util.concurrent.atomic.AtomicInteger();
+
+    /**
+     * Damage to a test spawn that something else dealt while the test runs: another spawn, what it threw or fired, or an explosion (the test area
+     * holds nothing else). Which neighbour a mob reaches or an explosive projectile hits differs between identical runs, so the number alive did.
+     * Damage without another entity behind it (the entity's own code, falling, suffocating) still counts.
+     */
+    private static boolean fromAnother(Entity victim, net.minecraft.world.damagesource.DamageSource source) {
+        if (ticks < 0 || ticks >= 100 || !SHIELDED.contains(victim)) return false;
+        return source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) || source.getEntity() != null && source.getEntity() != victim
+                || source.getDirectEntity() != null && source.getDirectEntity() != victim;
+    }
     /** Where each test entity started: after 100 ticks the distance walked shows mobs that move far too fast. */
     private static final Map<Entity, net.minecraft.world.phys.Vec3> START = new java.util.IdentityHashMap<>();
     private static final Map<String, String> RESULT = new TreeMap<>();
@@ -39,6 +53,19 @@ public final class EntitySelfTest {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> start(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (SelfTestClock.ran()) tick();
+        });
+        // asked first by every vanilla hurt path (legacy code reaches it through its super call); the second event catches hosts that skip the check
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent e) -> {
+            if (!e.isInvulnerable() && fromAnother(e.getEntity(), e.getSource())) {
+                e.setInvulnerable(true);
+                BLOCKED.incrementAndGet();
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (fromAnother(e.getEntity(), e.getSource())) {
+                e.setCanceled(true);
+                BLOCKED.incrementAndGet();
+            }
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             if (ticks >= 0 && SPAWNED.contains(e.getEntity())) DEATH.put(e.getEntity(), e.getSource().getMsgId());
@@ -58,6 +85,7 @@ public final class EntitySelfTest {
                 }
             }
             e.getAffectedBlocks().clear();
+            if (ticks >= 0 && ticks < 100 && e.getAffectedEntities().removeIf(SHIELDED::contains)) BLOCKED.incrementAndGet();
         });
         // Mods' bosses act on the world far from where the test spawns them: Alfheim's Flugel clears its arena around its summoning
         // point every tick and spawns the blocks as items itself (no gamerule stops that); spawned bare, the point is 0,0,0, under spawn.
@@ -181,6 +209,7 @@ public final class EntitySelfTest {
                     continue;
                 }
                 SPAWNED.add(copy);
+                SHIELDED.add(copy);
                 START.put(copy, copy.position());
                 RESULT.put(name, "spawned");
             } catch (RuntimeException | LinkageError ex) {
@@ -279,6 +308,7 @@ public final class EntitySelfTest {
             if (!EXPLOSIONS.isEmpty()) LOG.info("Explosions during the self test (blocks kept): {}", EXPLOSIONS);
             if (KEPT_OUT.get() > 0) LOG.info("Kept {} item entit(ies) spawned outside the test areas out of the world (a boss's arena clearing)", KEPT_OUT.get());
         }
+        LOG.info("ENTITY SELF TEST SHIELD: {} hits between test spawns blocked", BLOCKED.get());
         LOG.info("ENTITY SELF TEST: {} alive, {} removed, {} failed, {} not spawned of {} types{}", alive, gone, failed,
                 TYPES - SPAWNED.size(), TYPES, sb);
         lifecycleProbe(a);
