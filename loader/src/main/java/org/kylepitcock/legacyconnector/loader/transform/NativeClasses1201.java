@@ -59,7 +59,9 @@ public final class NativeClasses1201 {
             deepRoots = null;
             deepPackages4 = null;
             deepBySimple = null;
+            deepNested = null;
             CLASSES.clear();
+            NESTED.clear();
         }
     }
 
@@ -136,6 +138,7 @@ public final class NativeClasses1201 {
     public static String answer(String kind, String internalName) {
         return switch (kind) {
             case "native-info" -> infoAnswer(info0(internalName));
+            case "native-declared" -> infoAnswer(declared0(internalName));
             case "native-presence" -> String.valueOf(presence0(internalName));
             case "native-libpkg" -> String.valueOf(inLibraryPackage0(internalName));
             case "native-moved" -> String.valueOf(moved0(internalName));
@@ -152,44 +155,86 @@ public final class NativeClasses1201 {
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             ZipEntry e = zip.getEntry(internalName + ".class");
             if (e == null) return null;
-            List<String> supers = new ArrayList<>(3);
-            Set<String> methods = new HashSet<>(), fields = new HashSet<>(), statics = new HashSet<>(), hidden = new HashSet<>();
-            boolean[] iface = {false};
+            Info info;
             try (InputStream in = zip.getInputStream(e)) {
-                new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
-                    @Override
-                    public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
-                        iface[0] = (access & Opcodes.ACC_INTERFACE) != 0;
-                        if (superName != null) supers.add(superName);
-                        if (interfaces != null) Collections.addAll(supers, interfaces);
-                    }
-
-                    @Override
-                    public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
-                        methods.add(name + descriptor);
-                        note(access, name + descriptor);
-                        return null;
-                    }
-
-                    @Override
-                    public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
-                        fields.add(name + ":" + descriptor);
-                        note(access, name + ":" + descriptor);
-                        return null;
-                    }
-
-                    private void note(int access, String key) {
-                        if ((access & Opcodes.ACC_STATIC) != 0) statics.add(key);
-                        if ((access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) == 0 || (access & (Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) hidden.add(key);
-                    }
-                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                info = read(in);
             }
-            Info info = new Info(List.copyOf(supers), Set.copyOf(methods), iface[0], Set.copyOf(fields), Set.copyOf(statics), Set.copyOf(hidden));
             CLASSES.put(internalName, info);
             return info;
         } catch (IOException | RuntimeException ignored) {
             return null;
         }
+    }
+
+    /** Where a class of a jar-in-jar library sits. */
+    private record Nested(Path jar, String entry) {}
+
+    private static volatile Map<String, Nested> deepNested;
+    private static final Map<String, Info> NESTED = new ConcurrentHashMap<>();
+
+    /**
+     * As {@link #info}, also for a class of a jar inside a native jar: Sodium, for one, ships its classes that way. Kept apart from {@link #info}, whose
+     * callers take a null for "not a library class the mod links against".
+     */
+    public static Info declared(String internalName) {
+        Info i = declared0(internalName);
+        if (TranslationDeps.active()) TranslationDeps.record("native-declared", internalName, () -> infoAnswer(i));
+        return i;
+    }
+
+    private static Info declared0(String internalName) {
+        Info top = info0(internalName);
+        if (top != null || jars.isEmpty()) return top;
+        Info known = NESTED.get(internalName);
+        if (known != null) return known;
+        deepIndex();
+        Nested at = deepNested.get(internalName);
+        if (at == null) return null;
+        try (ZipFile zip = new ZipFile(at.jar().toFile()); var in = new java.util.zip.ZipInputStream(zip.getInputStream(zip.getEntry(at.entry())))) {
+            for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                if (!e.getName().equals(internalName + ".class")) continue;
+                Info info = read(in);
+                NESTED.put(internalName, info);
+                return info;
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // unreadable: nothing is known about the class
+        }
+        return null;
+    }
+
+    private static Info read(InputStream in) throws IOException {
+        List<String> supers = new ArrayList<>(3);
+        Set<String> methods = new HashSet<>(), fields = new HashSet<>(), statics = new HashSet<>(), hidden = new HashSet<>();
+        boolean[] iface = {false};
+        new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                iface[0] = (access & Opcodes.ACC_INTERFACE) != 0;
+                if (superName != null) supers.add(superName);
+                if (interfaces != null) Collections.addAll(supers, interfaces);
+            }
+
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                methods.add(name + descriptor);
+                note(access, name + descriptor);
+                return null;
+            }
+
+            @Override
+            public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                fields.add(name + ":" + descriptor);
+                note(access, name + ":" + descriptor);
+                return null;
+            }
+
+            private void note(int access, String key) {
+                if ((access & Opcodes.ACC_STATIC) != 0) statics.add(key);
+                if ((access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) == 0 || (access & (Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) hidden.add(key);
+            }
+        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return new Info(List.copyOf(supers), Set.copyOf(methods), iface[0], Set.copyOf(fields), Set.copyOf(statics), Set.copyOf(hidden));
     }
 
     /** {@code name + descriptor} of the methods the class declares, or null when no native jar of the set holds it. */
@@ -212,6 +257,7 @@ public final class NativeClasses1201 {
         if (deepClasses != null) return;
         synchronized (NativeClasses1201.class) {
             if (deepClasses != null) return;
+            Map<String, Nested> nested = new HashMap<>();
             Set<String> classes = new HashSet<>(), packages = new HashSet<>(), packages4 = new HashSet<>(), roots = new HashSet<>();
             for (Path jar : jars) {
                 try (ZipFile zip = new ZipFile(jar.toFile())) {
@@ -221,8 +267,12 @@ public final class NativeClasses1201 {
                         if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages, packages4, roots);
                         else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
                             try (var zin = new java.util.zip.ZipInputStream(zip.getInputStream(e))) {
+                                Nested at = new Nested(jar, n);
                                 for (ZipEntry ne; (ne = zin.getNextEntry()) != null; ) {
-                                    if (ne.getName().endsWith(".class") && !ne.getName().startsWith("META-INF/")) addDeep(ne.getName(), classes, packages, packages4, roots);
+                                    String nn = ne.getName();
+                                    if (!nn.endsWith(".class") || nn.startsWith("META-INF/")) continue;
+                                    addDeep(nn, classes, packages, packages4, roots);
+                                    nested.putIfAbsent(nn.substring(0, nn.length() - 6), at);
                                 }
                             }
                         }
@@ -231,6 +281,7 @@ public final class NativeClasses1201 {
                     // an unreadable jar is FML's to report
                 }
             }
+            deepNested = nested;
             deepPackages = packages;
             deepPackages4 = packages4;
             deepRoots = roots;

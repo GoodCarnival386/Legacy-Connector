@@ -1,0 +1,264 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AnnotationNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/**
+ * A mixin into an installed native library whose hooked method changed and for which no row builds a wrapper: Mixin would fail inside the class and leave it
+ * half changed ("Invalid descriptor", then a VerifyError when the class loads). The class of the mixin goes as a whole, with one line that names it.
+ */
+class LibraryMixinFit1201Test implements Opcodes {
+    private static final String LIB = "net/caffeinemc/mods/sodium/client/";
+    private static final String RENDERER = LIB + "test/Renderer";
+    private static final String CONTRACT = LIB + "test/Contract";
+    private static final String SP = "Lorg/spongepowered/asm/mixin/";
+    private static final String CI = SP + "injection/callback/CallbackInfo;";
+    private static final String CIR = SP + "injection/callback/CallbackInfoReturnable;";
+    private static final String INJECT = SP + "injection/Inject;";
+    private static final String EXTRAS = "Lcom/llamalad7/mixinextras/";
+    private static final String OPERATION = EXTRAS + "injector/wrapoperation/Operation;";
+
+    @TempDir
+    Path dir;
+
+    /** The library sits in a jar inside the mod's jar, as Sodium's does. */
+    @BeforeEach
+    void library() throws IOException {
+        ByteArrayOutputStream inner = new ByteArrayOutputStream();
+        try (ZipOutputStream z = new ZipOutputStream(inner)) {
+            add(z, RENDERER, ACC_PUBLIC);
+            add(z, CONTRACT, ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
+            add(z, LIB + "gl/device/GLRenderDevice", ACC_PUBLIC);
+            add(z, LIB + "SodiumClientMod", ACC_PUBLIC);
+        }
+        Path jar = dir.resolve("library.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
+            z.putNextEntry(new ZipEntry("META-INF/jarjar/inner.jar"));
+            z.write(inner.toByteArray());
+            z.closeEntry();
+        }
+        NativeClasses1201.setJars(List.of(jar));
+    }
+
+    @AfterEach
+    void reset() {
+        NativeClasses1201.setJars(List.of());
+    }
+
+    private static void add(ZipOutputStream z, String name, int access) throws IOException {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(V17, access, name, null, "java/lang/Object", null);
+        if ((access & ACC_INTERFACE) == 0) {
+            cw.visitField(ACC_PRIVATE, "count", "I", null, null).visitEnd();
+            cw.visitMethod(ACC_PUBLIC | ACC_NATIVE, "draw", "(IZ)V", null, null).visitEnd();
+            cw.visitMethod(ACC_PUBLIC | ACC_NATIVE, "size", "(I)I", null, null).visitEnd();
+            cw.visitMethod(ACC_PUBLIC | ACC_STATIC | ACC_NATIVE, "fill", "(I)V", null, null).visitEnd();
+        }
+        cw.visitEnd();
+        z.putNextEntry(new ZipEntry(name + ".class"));
+        z.write(cw.toByteArray());
+        z.closeEntry();
+    }
+
+    private static ClassNode mixin(String target, int access) {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = access;
+        n.name = "m/mixin/HookMixin";
+        n.superName = "java/lang/Object";
+        AnnotationNode a = new AnnotationNode(SP + "Mixin;");
+        a.values = new ArrayList<>(List.of("value", new ArrayList<Object>(List.of(Type.getObjectType(target)))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(a));
+        return n;
+    }
+
+    private static MethodNode method(ClassNode n, String name, String desc, String annotation, String... values) {
+        MethodNode m = new MethodNode((n.access & ACC_INTERFACE) != 0 ? ACC_PUBLIC | ACC_ABSTRACT : ACC_PRIVATE, name, desc, null, null);
+        if ((n.access & ACC_INTERFACE) == 0) {
+            Type r = Type.getReturnType(desc);
+            m.instructions.add(new InsnNode(r.getSort() == Type.VOID ? RETURN : r.getSort() == Type.INT ? ICONST_0 : ACONST_NULL));
+            if (r.getSort() == Type.INT) m.instructions.add(new InsnNode(IRETURN));
+        }
+        m.maxStack = 1;
+        m.maxLocals = 12;
+        AnnotationNode a = new AnnotationNode(annotation);
+        a.values = new ArrayList<>();
+        if (annotation.contains("inject")) {
+            AnnotationNode at = new AnnotationNode(SP + "injection/At;");
+            at.values = new ArrayList<>(List.of("value", "RETURN"));
+            a.values.addAll(List.of("method", new ArrayList<Object>(List.of(values)), "at", new ArrayList<Object>(List.of(at))));
+        } else if (values.length > 0) {
+            a.values.addAll(List.of("value", values[0]));
+        }
+        m.visibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(m);
+        return m;
+    }
+
+    private static Mixin1201.Stats run(ClassNode n) {
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.20.1"), st);
+        return st;
+    }
+
+    private static boolean isMixin(ClassNode n) {
+        return n.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(SP + "Mixin;"));
+    }
+
+    private static void assertGone(ClassNode n, String member) {
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.droppedClasses.contains(n.name), "the whole mixin class goes");
+        assertFalse(isMixin(n));
+        assertEquals(1, st.dropped.size(), "one line: " + st.dropped);
+        String line = st.droppedSummary().lines().filter(l -> l.startsWith("class ")).findFirst().orElse("");
+        assertTrue(line.contains("m/mixin/HookMixin") && line.contains(member), line);
+        assertFalse(Mixin1201.config("{\"package\":\"m.mixin\",\"required\":true,\"client\":[\"HookMixin\"]}", st.droppedClasses, Map.of(), null).contains("HookMixin"),
+                "the mixin leaves its config");
+    }
+
+    private static void assertKept(ClassNode n) {
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.dropped.isEmpty(), st.dropped.toString());
+        assertEquals(0, st.repair.dropped, st.repair.droppedTargets.toString());
+        assertTrue(isMixin(n));
+    }
+
+    @Test
+    void aClassOfANestedJarIsRead() {
+        assertNotNull(NativeClasses1201.declared(RENDERER));
+        assertTrue(NativeClasses1201.declared(RENDERER).methods().contains("draw(IZ)V"));
+        assertNull(NativeClasses1201.info(RENDERER), "info keeps its answer: its other callers read a null as 'not linked against'");
+        assertEquals(NativeClasses1201.infoAnswer(NativeClasses1201.declared(RENDERER)), NativeClasses1201.answer("native-declared", RENDERER));
+    }
+
+    /** The other hook of the class fits, and goes too: half of a mixin is what broke the game. */
+    @Test
+    void aHookWithoutAWrapperTakesTheWholeMixinWithIt() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "fine", "(I" + CIR + ")V", INJECT, "size");
+        method(n, "old", "(I" + CI + ")V", INJECT, "draw");
+        assertGone(n, RENDERER + ".draw");
+    }
+
+    @Test
+    void theOldDescriptorInTheSelectorIsNotEnough() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "old", "(I" + CI + ")V", INJECT, "draw(I)V");
+        assertGone(n, RENDERER + ".draw(I)V");
+    }
+
+    @Test
+    void theCallbackAndTheStaticModifierCountToo() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "old", "(" + CI + ")V", INJECT, "size");
+        assertGone(n, RENDERER + ".size");
+        n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "old", "(I" + CI + ")V", INJECT, "fill");
+        assertGone(n, RENDERER + ".fill");
+    }
+
+    @Test
+    void wrappersOfTheMethodAndItsReturnValueAreJudged() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "old", "(J" + OPERATION + ")I", EXTRAS + "injector/wrapmethod/WrapMethod;", "size");
+        assertGone(n, RENDERER + ".size");
+        n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "ok", "(II)I", EXTRAS + "injector/ModifyReturnValue;", "size");
+        method(n, "wrap", "(I" + OPERATION + ")I", EXTRAS + "injector/wrapmethod/WrapMethod;", "size");
+        assertKept(n);
+    }
+
+    @Test
+    void aMissingShadowOrAnInterfaceTargetTakesTheMixinToo() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        FieldNode f = new FieldNode(ACC_PRIVATE, "count", "J", null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(SP + "Shadow;")));
+        n.fields.add(f);
+        assertGone(n, RENDERER + ".count");
+        n = mixin(CONTRACT, ACC_PUBLIC);
+        assertGone(n, CONTRACT + " is an interface");
+    }
+
+    @Test
+    void whatFitsStays() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "all", "(IZ" + CI + ")V", INJECT, "draw");
+        method(n, "none", "(" + CI + ")V", INJECT, "draw(IZ)V");
+        method(n, "result", "(I" + CIR + ")V", INJECT, "size");
+        method(n, "perVersion", "(" + CI + ")V", INJECT, "draw(I)V", "draw(IZ)V");
+        FieldNode f = new FieldNode(ACC_PRIVATE, "count", "I", null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(SP + "Shadow;")));
+        n.fields.add(f);
+        assertKept(n);
+    }
+
+    /** Mixin finds nothing for a name the library dropped: harmless, so the rest of the mixin keeps working, but the report says so. */
+    @Test
+    void aHookOfAMethodThatIsGoneIsReportedAndCostsNothingElse() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "gone", "(" + CI + ")V", INJECT, "flush");
+        method(n, "fine", "(I" + CIR + ")V", INJECT, "size");
+        Mixin1201.Stats st = run(n);
+        assertTrue(isMixin(n));
+        assertEquals(1, st.repair.dropped);
+        assertTrue(st.droppedSummary().contains(RENDERER + ".flush"), st.droppedSummary());
+    }
+
+    /** The mod casts to its accessor interface: the interface stays, only the method without a member goes. */
+    @Test
+    void anAccessorInterfaceLosesOnlyTheMemberThatIsGone() {
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
+        method(n, "getCount", "()I", SP + "gen/Accessor;");
+        method(n, "getBuffers", "()I", SP + "gen/Accessor;", "buffers");
+        method(n, "callSize", "(I)I", SP + "gen/Invoker;", "size");
+        Mixin1201.Stats st = run(n);
+        assertTrue(isMixin(n));
+        assertTrue(st.droppedClasses.isEmpty());
+        assertEquals(List.of("getCount", "callSize"), n.methods.stream().map(m -> m.name).toList());
+        assertEquals(1, st.repair.dropped);
+        assertTrue(st.droppedSummary().contains(RENDERER + ".buffers"), st.droppedSummary());
+    }
+
+    /** Sodium's old package has rows; a class of it without one has no counterpart. Mixin skips the mixin, the report names it. */
+    @Test
+    void aTargetTheLibraryNoLongerHasIsReported() {
+        String old = "me/jellysquid/mods/sodium/client/test/Removed";
+        assertNull(LibraryMixinFit1201.goneClass(List.of("some/other/mod/client/Thing"), new Mc1201Hierarchy()));
+        Mixin1201.Stats st = run(mixin(old, ACC_PUBLIC));
+        assertEquals(1, st.dropped.size());
+        assertTrue(st.dropped.get(0).contains(old), st.dropped.toString());
+    }
+
+    @Test
+    void withoutTheLibraryNothingIsJudged() {
+        NativeClasses1201.setJars(List.of());
+        ClassNode n = mixin(RENDERER, ACC_PUBLIC);
+        method(n, "old", "(I" + CI + ")V", INJECT, "draw");
+        assertKept(n);
+    }
+}
