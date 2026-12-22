@@ -117,6 +117,16 @@ public abstract class LegacyCreativeModeTab1192 {
         return recipeFolderName == null ? langId : recipeFolderName;
     }
 
+    /** 1.15's label getter. */
+    public String getLangId() {
+        return langId;
+    }
+
+    /** 1.15's title key (a tab overriding it gets {@link #getDisplayName()} from it: a bridge row of that stage). */
+    public String getName() {
+        return "itemGroup." + langId;
+    }
+
     public Component getDisplayName() {
         return displayName;
     }
