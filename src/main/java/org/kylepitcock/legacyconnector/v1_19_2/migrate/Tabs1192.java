@@ -353,7 +353,9 @@ public final class Tabs1192 {
             event.register(Registries.CREATIVE_MODE_TAB, id, () -> {
                 CreativeModeTab.Builder b = CreativeModeTab.builder().title(tab.getDisplayName()).icon(tab::getIconItem)
                         .displayItems((params, output) -> {
-                            for (ItemStack stack : contents(tab)) output.accept(stack);
+                            List<ItemStack> listing = new ArrayList<>();
+                            for (ItemStack stack : contents(tab, listing)) output.accept(stack);
+                            org.kylepitcock.legacyconnector.core.CreativeGaps.listed(id, listing);
                         });
                 if (tab.customBackground()) b.backgroundTexture(tab.getBackgroundImage());
                 if (!tab.showTitle()) b.hideTitle();
@@ -368,6 +370,11 @@ public final class Tabs1192 {
 
     /** The stacks of a legacy tab: its {@code fillItemList}, one of each stack, count 1, as a 1.21.1 tab accepts them. */
     static List<ItemStack> contents(LegacyCreativeModeTab1192 tab) {
+        return contents(tab, null);
+    }
+
+    /** {@code listing} (or null) receives the same stacks with the empty ones the mod listed (a blank slot, see CreativeGaps). */
+    static List<ItemStack> contents(LegacyCreativeModeTab1192 tab, @Nullable List<ItemStack> listing) {
         NonNullList<ItemStack> list = NonNullList.create();
         try {
             tab.fillItemList(list);
@@ -377,9 +384,14 @@ public final class Tabs1192 {
         Set<ItemStack> seen = ItemStackLinkedSet.createTypeAndComponentsSet();
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack s : list) {
-            if (s == null || s.isEmpty()) continue;
+            if (s == null || s.isEmpty()) {
+                if (listing != null) listing.add(ItemStack.EMPTY);
+                continue;
+            }
             ItemStack one = s.copyWithCount(1);
-            if (seen.add(one)) out.add(one);
+            if (!seen.add(one)) continue;
+            out.add(one);
+            if (listing != null) listing.add(one);
         }
         return out;
     }
