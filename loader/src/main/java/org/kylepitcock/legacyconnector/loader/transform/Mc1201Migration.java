@@ -757,7 +757,9 @@ public final class Mc1201Migration {
      * A class that implements one of the layer's stand-ins for a vanilla type (an armor material: {@code LegacyArmorMaterial}) copied the old vanilla
      * {@code @OnlyIn(CLIENT)} of methods the client alone called then ({@code ArmorMaterial.getName}). The layer reads them on both sides to build the
      * 1.21.1 object, and the dist cleaner had removed them on a dedicated server (AbstractMethodError for every such armor). The marker goes from methods
-     * whose signature and code name no client class; any other method keeps it.
+     * whose signature and code name no client class; any other method keeps it. The code counts with the class's own lambdas and private helpers it
+     * hands work to: a screen factory whose lambdas return a mod's client-only type ({@code getScreenAddons}) keeps the marker, or the verifier loads
+     * that type with the class on a dedicated server, where Forge had removed the method and its lambdas.
      */
     static void keepLayerReadOnlyInMethods(ClassNode node, Mc1201Hierarchy h) {
         boolean marked = false;
@@ -765,8 +767,37 @@ public final class Mc1201Migration {
         if (!marked || !reachesLayerType(node.name, h)) return;
         for (MethodNode m : node.methods) {
             if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m) || namesModClass(m, h)) continue;
+            if (helpersNeedClient(node, m, h)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
+    }
+
+    /**
+     * Whether a private method or lambda of {@code node} that {@code m} calls or takes a handle of (and so on, transitively) names a client class or a
+     * class of the mod set (this jar or another jar of the set: a library's client-only interface) in its signature, or a client class in its code.
+     */
+    private static boolean helpersNeedClient(ClassNode node, MethodNode m, Mc1201Hierarchy h) {
+        java.util.Map<String, MethodNode> own = new java.util.HashMap<>();
+        for (MethodNode x : node.methods) own.put(x.name + x.desc, x);
+        ArrayDeque<MethodNode> todo = new ArrayDeque<>(java.util.List.of(m));
+        java.util.Set<MethodNode> seen = new java.util.HashSet<>(java.util.List.of(m));
+        while (!todo.isEmpty()) {
+            MethodNode cur = todo.poll();
+            if (cur != m && (namesClientClass(cur) || usesClientClass(cur) || namesSetClass(cur, h))) return true;
+            if (cur.instructions == null) continue;
+            for (AbstractInsnNode in : cur.instructions) {
+                java.util.List<String> keys = new java.util.ArrayList<>();
+                if (in instanceof MethodInsnNode c && c.owner.equals(node.name)) keys.add(c.name + c.desc);
+                else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
+                    for (Object a : d.bsmArgs) if (a instanceof org.objectweb.asm.Handle hd && hd.getOwner().equals(node.name)) keys.add(hd.getName() + hd.getDesc());
+                }
+                for (String k : keys) {
+                    MethodNode t = own.get(k);
+                    if (t != null && (t.access & Opcodes.ACC_PRIVATE) != 0 && seen.add(t)) todo.add(t);
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -780,6 +811,16 @@ public final class Mc1201Migration {
         for (Type t : types) {
             while (t.getSort() == Type.ARRAY) t = t.getElementType();
             if (t.getSort() == Type.OBJECT && h.isMod(t.getInternalName())) return true;
+        }
+        return false;
+    }
+
+    private static boolean namesSetClass(MethodNode m, Mc1201Hierarchy h) {
+        java.util.List<Type> types = new java.util.ArrayList<>(java.util.Arrays.asList(Type.getArgumentTypes(m.desc)));
+        types.add(Type.getReturnType(m.desc));
+        for (Type t : types) {
+            while (t.getSort() == Type.ARRAY) t = t.getElementType();
+            if (t.getSort() == Type.OBJECT && (h.isMod(t.getInternalName()) || h.peerClasses().containsKey(t.getInternalName()))) return true;
         }
         return false;
     }

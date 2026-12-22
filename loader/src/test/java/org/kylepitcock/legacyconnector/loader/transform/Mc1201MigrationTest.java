@@ -3526,6 +3526,37 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(1, plainName.visibleAnnotations.size(), "a class outside the layer's stand-ins keeps its markers");
     }
 
+    /**
+     * An item that reaches a layer stand-in keeps {@code @OnlyIn(CLIENT)} on a screen factory whose lambda returns a client-only type of another jar of
+     * the set: the method itself names none, but without the marker the verifier loaded that type with the item on a dedicated server.
+     */
+    @Test
+    void onlyInStaysWhenALambdaOfTheMethodNamesAClassOfTheSet() {
+        ClassNode item = cls("mod/Hammer", "java/lang/Object");
+        item.interfaces.add("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStackAttributeSource");
+        MethodNode lambda = method(item, ACC_PRIVATE | ACC_STATIC | Opcodes.ACC_SYNTHETIC, "lambda$screens$0", "()Llib/client/Addon;");
+        lambda.instructions.add(new InsnNode(ACONST_NULL));
+        lambda.instructions.add(new InsnNode(ARETURN));
+        MethodNode screens = method(item, ACC_PUBLIC, "screens", "()Ljava/util/List;");
+        org.objectweb.asm.Handle meta = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        screens.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("get", "()Ljava/util/function/Supplier;", meta, Type.getType("()Ljava/lang/Object;"),
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "mod/Hammer", lambda.name, lambda.desc, false), Type.getType(lambda.desc)));
+        screens.instructions.add(new InsnNode(ACONST_NULL));
+        screens.instructions.add(new InsnNode(ARETURN));
+        MethodNode name = method(item, ACC_PUBLIC, "getName", "()Ljava/lang/String;");
+        name.instructions.add(new InsnNode(ACONST_NULL));
+        name.instructions.add(new InsnNode(ARETURN));
+        for (MethodNode m : List.of(screens, name)) m.visitAnnotation("Lnet/neoforged/api/distmarker/OnlyIn;", true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+        Mc1201Hierarchy h = hierarchy(item).peers(java.util.Map.of("lib/client/Addon", new org.kylepitcock.legacyconnector.loader.shim.ClassInfo("lib/client/Addon", "java/lang/Object",
+                List.of(), Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT)));
+
+        Mc1201Migration.keepLayerReadOnlyInMethods(item, h);
+
+        assertEquals(1, screens.visibleAnnotations.size(), "its lambda returns a client-only type of the set: the server must still strip it");
+        assertTrue(name.visibleAnnotations.isEmpty(), "a server-safe method still loses the marker");
+    }
+
     /** A mod effect extending a stand-in (AttackDamageMobEffect) calls the 1.20.1 MobEffect.addAttributeModifier on itself: the MobEffect rule still applies. */
     @Test
     void callOnASubclassOfAnEffectStandInReachesTheMobEffectRule() {
