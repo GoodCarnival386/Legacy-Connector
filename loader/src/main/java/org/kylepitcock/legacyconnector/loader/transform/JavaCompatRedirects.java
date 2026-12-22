@@ -23,6 +23,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  */
 public final class JavaCompatRedirects {
     private static final String COMPAT = "org/kylepitcock/legacyconnector/compat/jdk/";
+    private static final String MIXIN_REGISTRATION = "org/kylepitcock/legacyconnector/mixinplugin/LegacyMixinRegistration";
 
     /** Key: {@code owner.name+desc} as it appears after relocation. */
     private static final Map<String, MethodInsnNode> INVOKES = new HashMap<>();
@@ -386,6 +387,10 @@ public final class JavaCompatRedirects {
         // JNA 3 (Minecraft up to 1.12) passed the hook's lParam as a Pointer, JNA 4+ as LPARAM
         virtualToStatic("com/sun/jna/platform/win32/User32", "CallNextHookEx", "(Lcom/sun/jna/platform/win32/WinUser$HHOOK;I"
                 + "Lcom/sun/jna/platform/win32/WinDef$WPARAM;Lcom/sun/jna/Pointer;)Lcom/sun/jna/platform/win32/WinDef$LRESULT;", COMPAT + "JnaCompat");
+        // Mixin 0.7: properties were read by name, and a tweaker handed its own jar to the platform by URI
+        staticToStatic("org/spongepowered/asm/launch/GlobalProperties", "get", "(Ljava/lang/String;)Ljava/lang/Object;", MIXIN_REGISTRATION, "getProperty");
+        virtualToStatic("org/spongepowered/asm/launch/platform/MixinPlatformManager", "addContainer",
+                "(Ljava/net/URI;)Lorg/spongepowered/asm/launch/platform/MixinContainer;", MIXIN_REGISTRATION);
         // fastutil 8: ObjectCollection.rem(Object) is gone (remove(Object) has the same meaning on an object list)
         rename("it/unimi/dsi/fastutil/objects/ObjectArrayList", "rem", "(Ljava/lang/Object;)Z", "remove");
         // authlib 6: joinServer takes the profile id, hasJoinedServer the profile name (both threw the same AuthenticationException)

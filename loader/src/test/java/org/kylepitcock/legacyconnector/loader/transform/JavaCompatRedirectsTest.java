@@ -580,6 +580,16 @@ class JavaCompatRedirectsTest implements Opcodes {
     }
 
     @Test
+    void oldMixinPlatformCallsGoToTheRegistrationHelper() {
+        String helper = "org/kylepitcock/legacyconnector/mixinplugin/LegacyMixinRegistration.";
+        String platform = "org/spongepowered/asm/launch/platform/";
+        assertEquals(op(INVOKESTATIC, helper + "getProperty(Ljava/lang/String;)Ljava/lang/Object;"),
+                redirectedCall(INVOKESTATIC, "org/spongepowered/asm/launch/GlobalProperties", "get", "(Ljava/lang/String;)Ljava/lang/Object;"));
+        assertEquals(op(INVOKESTATIC, helper + "addContainer(L" + platform + "MixinPlatformManager;Ljava/net/URI;)L" + platform + "MixinContainer;"),
+                redirectedCall(INVOKEVIRTUAL, platform + "MixinPlatformManager", "addContainer", "(Ljava/net/URI;)L" + platform + "MixinContainer;"));
+    }
+
+    @Test
     void gsonLinkedTreeMapIsBuiltByAFactoryAndPointerSizeMoves() {
         ClassNode n = node("t/Gson");
         MethodNode m = method(n, "f", "(Ljava/util/Comparator;)Ljava/lang/Object;");
