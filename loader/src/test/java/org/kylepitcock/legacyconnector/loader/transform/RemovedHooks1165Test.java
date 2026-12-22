@@ -127,6 +127,67 @@ class RemovedHooks1165Test implements Opcodes {
         assertEquals(List.of("isTickingChunk(Lnet/minecraft/core/BlockPos;)Z"), value(m.visibleAnnotations.get(0), "method"));
     }
 
+    /** Texture, model, cape and elytra getters are all getSkin() now: each hook changes its part of the value, whatever the others answered. */
+    @Test
+    void theSkinGettersHooksChangeTheirPartOfTheSkin() {
+        String skin = "Lnet/minecraft/client/resources/PlayerSkin;";
+        String player = "net/minecraft/client/player/AbstractClientPlayer";
+        String info = "net/minecraft/client/multiplayer/PlayerInfo";
+        record Case(String owner, String getter, String at, String read, String back) {}
+        for (Case c : List.of(new Case(player, "getSkinTextureLocation", "HEAD", null, "skinWithTexture"),
+                new Case(player, "getModelName", "HEAD", null, "skinWithModelName"),
+                new Case(info, "getSkinLocation", "RETURN", "textureOfSkin", "skinWithTexture"),
+                new Case(info, "getModelName", "RETURN", "modelNameOfSkin", "skinWithModelName"),
+                new Case(info, "getElytraLocation", "RETURN", "elytraOfSkin", "skinWithElytra"),
+                new Case(info, "getCapeLocation", "TAIL", "capeOfSkin", "skinWithCape"))) {
+            ClassNode n = mixin(c.owner());
+            hook(n, "(" + CIR + ")V", INJECT, c.getter(), c.at(), null);
+            run(n);
+            MethodNode w = carrier(n);
+            AnnotationNode a = w.visibleAnnotations.get(0);
+            assertEquals("Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;", a.desc, c.toString());
+            assertEquals("(" + skin + ")" + skin, w.desc);
+            assertEquals(List.of("getSkin()" + skin), value(a, "method"));
+            assertEquals("RETURN", value((AnnotationNode) ((List<?>) value(a, "at")).get(0), "value"));
+            assertEquals(null, value(a, "cancellable"));
+            List<String> expected = new ArrayList<>();
+            if (c.read() != null) expected.add(c.read());
+            expected.addAll(List.of("<init>", "hook", "getReturnValue", c.back(), "answered"));
+            assertEquals(expected, calls(w));
+        }
+    }
+
+    @Test
+    void settingAnEntityOnFireGoesThroughItsTicks() {
+        ClassNode n = mixin("net/minecraft/world/entity/Entity");
+        hook(n, "(I" + CI + ")V", INJECT, "setSecondsOnFire(I)V", "HEAD", null);
+        run(n);
+        MethodNode w = carrier(n);
+        assertEquals(List.of("igniteForTicks(I)V"), value(w.visibleAnnotations.get(0), "method"));
+        assertEquals(List.of("secondsOfTicks", "hook"), calls(w));
+        // the ticks it sets are the same argument of the same call
+        n = mixin("net/minecraft/world/entity/Entity");
+        MethodNode m = hook(n, "(I)I", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "setSecondsOnFire(I)V", "INVOKE",
+                "Lnet/minecraft/world/entity/Entity;setRemainingFireTicks(I)V");
+        run(n);
+        assertEquals(List.of("igniteForTicks(I)V"), value(m.visibleAnnotations.get(0), "method"));
+        // replaced seconds go back as ticks
+        n = mixin("net/minecraft/world/entity/Entity");
+        hook(n, "(I)I", "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "setSecondsOnFire(I)V", "HEAD", null);
+        run(n);
+        assertEquals(List.of("secondsOfTicks", "hook", "withSecondsOnFire"), calls(carrier(n)));
+    }
+
+    @Test
+    void theChunkCompileLoopIsTheSectionsOne() {
+        for (String selector : List.of("compileChunks", "compileChunks(Lnet/minecraft/client/Camera;)V")) {
+            ClassNode n = mixin("net/minecraft/client/renderer/LevelRenderer");
+            MethodNode m = hook(n, "(Lnet/minecraft/client/Camera;" + CI + ")V", INJECT, selector, "HEAD", null);
+            run(n);
+            assertEquals(List.of(selector.replace("compileChunks", "compileSections")), value(m.visibleAnnotations.get(0), "method"));
+        }
+    }
+
     /** Fields 1.16.5 mods read (a mixin's shadow of one takes the same row). */
     @Test
     void theMapPacketsIconArrayAndTheRendererMapAreReadThroughTheLayer() {

@@ -145,13 +145,28 @@ M	net/minecraft/world/level/block/entity/BlockEntity	save	(Lnet/minecraft/nbt/Co
 M	net/minecraft/world/entity/Entity	getMountedHeightOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment
 M	net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)Lnet/minecraft/world/phys/Vec3;		D	retOld=MixinTargetCompat.attachmentToHeight,retNew=MixinTargetCompat.heightToAttachment
 R	net/minecraft/client/multiplayer/PlayerInfo	getCapeLocation	getSkin
-M	net/minecraft/client/multiplayer/PlayerInfo	getCapeLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.capeOfSkin,retNew=MixinTargetCompat.skinWithCape
+M	net/minecraft/client/multiplayer/PlayerInfo	getCapeLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.capeOfSkin,retNew=MixinTargetCompat.skinWithCape,getter
 R	net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	getSkin
-M	net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.capeOfSkin,retNew=MixinTargetCompat.skinWithCape
+M	net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.capeOfSkin,retNew=MixinTargetCompat.skinWithCape,getter
 R	net/minecraft/client/player/AbstractClientPlayer	getElytraTextureLocation	getSkin
-M	net/minecraft/client/player/AbstractClientPlayer	getElytraTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.elytraOfSkin,retNew=MixinTargetCompat.skinWithElytra
+M	net/minecraft/client/player/AbstractClientPlayer	getElytraTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.elytraOfSkin,retNew=MixinTargetCompat.skinWithElytra,getter
 R	net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	getSkin
-M	net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z	()Lnet/minecraft/client/resources/PlayerSkin;		Z	retOld=MixinTargetCompat.capeLoadedOfSkin,retNew=MixinTargetCompat.skinWithCapeLoaded
+M	net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z	()Lnet/minecraft/client/resources/PlayerSkin;		Z	retOld=MixinTargetCompat.capeLoadedOfSkin,retNew=MixinTargetCompat.skinWithCapeLoaded,getter
+R	net/minecraft/client/multiplayer/PlayerInfo	getElytraLocation	getSkin
+M	net/minecraft/client/multiplayer/PlayerInfo	getElytraLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.elytraOfSkin,retNew=MixinTargetCompat.skinWithElytra,getter
+R	net/minecraft/client/multiplayer/PlayerInfo	getSkinLocation	getSkin
+M	net/minecraft/client/multiplayer/PlayerInfo	getSkinLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.textureOfSkin,retNew=MixinTargetCompat.skinWithTexture,getter
+R	net/minecraft/client/multiplayer/PlayerInfo	getModelName	getSkin
+M	net/minecraft/client/multiplayer/PlayerInfo	getModelName	()Ljava/lang/String;	()Lnet/minecraft/client/resources/PlayerSkin;		Ljava/lang/String;	retOld=MixinTargetCompat.modelNameOfSkin,retNew=MixinTargetCompat.skinWithModelName,getter
+R	net/minecraft/client/player/AbstractClientPlayer	getSkinTextureLocation	getSkin
+M	net/minecraft/client/player/AbstractClientPlayer	getSkinTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	()Lnet/minecraft/client/resources/PlayerSkin;		Lnet/minecraft/resources/ResourceLocation;	retOld=MixinTargetCompat.textureOfSkin,retNew=MixinTargetCompat.skinWithTexture,getter
+R	net/minecraft/client/player/AbstractClientPlayer	getModelName	getSkin
+M	net/minecraft/client/player/AbstractClientPlayer	getModelName	()Ljava/lang/String;	()Lnet/minecraft/client/resources/PlayerSkin;		Ljava/lang/String;	retOld=MixinTargetCompat.modelNameOfSkin,retNew=MixinTargetCompat.skinWithModelName,getter
+# 1.18.2-1.20.1 LevelRenderer.compileChunks(camera): the same loop over the visible sections
+R	net/minecraft/client/renderer/LevelRenderer	compileChunks	compileSections
+# setSecondsOnFire(seconds) set the fire ticks itself; 1.21.1 igniteForSeconds and every other way to burn go through igniteForTicks
+M	net/minecraft/world/entity/Entity	setSecondsOnFire	(I)V	(I)V	OverrideBridges1201.secondsOfTicks@0		name=igniteForTicks,rewrap0=MixinTargetCompat.withSecondsOnFire
+S	net/minecraft/world/entity/Entity	setSecondsOnFire	(I)V	igniteForTicks	(I)V	Lnet/minecraft/world/entity/Entity;setRemainingFireTicks(	Lnet/minecraft/world/entity/Entity;setRemainingFireTicks(I)V
 # pure renames of methods with an unchanged descriptor (Yarn-style names that Forge mods of Fabric lineage carry, and 1.21.1 renames)
 R	net/minecraft/client/renderer/block/model/ItemOverrides	apply	resolve
 # RegistrySetBuilder$BuildState.reportRemainingUnreferencedValues reported unreferenced keys, then orphaned values; 1.21.1 split it, and the first add
