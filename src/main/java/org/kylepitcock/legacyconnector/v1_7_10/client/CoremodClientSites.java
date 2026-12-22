@@ -85,7 +85,7 @@ public final class CoremodClientSites {
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return;
         var renderer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.mcc$playerRenderer();
         RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-        RenderContext.bindTexture(player.getSkin().texture()); // renderItemInFirstPerson bound the skin before renderFirstPersonArm
+        RenderContext.bindModernSkin(player.getSkin().texture()); // renderItemInFirstPerson bound the skin before renderFirstPersonArm; legacy boxes are 64x32
         try {
             if (CoremodSites.Client.FIRST_PERSON_ARM.active() && CoremodSites.Client.FIRST_PERSON_ARM.cancels(renderer, legacy)) {
                 e.setCanceled(true);
@@ -123,6 +123,7 @@ public final class CoremodClientSites {
         } catch (RuntimeException | LinkageError ex) {
             if (handFailures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Coremods").warn("A coremod hook failed (first person arm)", ex);
         } finally {
+            RenderContext.endModernSkin();
             RenderContext.end();
         }
     }

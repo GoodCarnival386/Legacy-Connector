@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
+import legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.CraftingManager;
@@ -305,5 +306,15 @@ public final class Redirects1112 {
     public static List<ItemStack> superDrops(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, IBlockState state, int fortune) {
         return ((Block) block).mcc$defaultDrops(state, fortune);
+    }
+
+    /** {@code EnchantmentHelper.getLuckOfSeaModifier(angler)}: 1.12 asks the rod ({@code getFishingLuckBonus}); the better of the two hands, as 1.9 to 1.11.2 did. */
+    public static int getLuckOfSeaModifier(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase angler) {
+        return Math.max(EnchantmentHelper.getFishingLuckBonus(angler.getHeldItemMainhand()), EnchantmentHelper.getFishingLuckBonus(angler.getHeldItemOffhand()));
+    }
+
+    /** {@code EnchantmentHelper.getLureModifier(angler)}: 1.12's {@code getFishingSpeedBonus} of the rod. */
+    public static int getLureModifier(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase angler) {
+        return Math.max(EnchantmentHelper.getFishingSpeedBonus(angler.getHeldItemMainhand()), EnchantmentHelper.getFishingSpeedBonus(angler.getHeldItemOffhand()));
     }
 }

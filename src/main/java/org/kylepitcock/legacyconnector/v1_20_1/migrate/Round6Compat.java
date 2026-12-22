@@ -729,6 +729,12 @@ public final class Round6Compat {
         return p -> p == net.minecraft.world.level.biome.Biome.Precipitation.SNOW;
     }
 
+    /** {@code Equipable.getEquipmentSlot()} in 1.20.1's terms: horse armour (1.21's BODY slot) was an item of the main hand there. */
+    public static net.minecraft.world.entity.EquipmentSlot legacyEquipmentSlot(net.minecraft.world.item.Equipable equipable) {
+        net.minecraft.world.entity.EquipmentSlot slot = equipable.getEquipmentSlot();
+        return slot == net.minecraft.world.entity.EquipmentSlot.BODY ? net.minecraft.world.entity.EquipmentSlot.MAINHAND : slot;
+    }
+
     /** A fresh array in 1.20.1 enum order, excluding slots added in later versions. */
     public static net.minecraft.world.entity.EquipmentSlot[] legacyEquipmentSlots() {
         return new net.minecraft.world.entity.EquipmentSlot[] {

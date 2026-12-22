@@ -295,6 +295,24 @@ public final class RecipeCompat {
         }
     }
 
+    /**
+     * {@link #parsingRecipe} for a recipe file's codec. A legacy serializer that reaches a missing API ({@code SoftLinkException}), or lacks a method the
+     * installed version of its library asks of it (a linkage error), fails only its recipe, as a malformed one does. So does a legacy mod's recipe that makes
+     * the installed library's own serializer throw: a list whose entry names an unregistered item is still handed on, empty, by the codec, and the reader's
+     * index error is none of the exceptions the recipe manager expects. Another mod's recipe keeps the game's own handling.
+     */
+    public static com.mojang.serialization.DataResult<?> parsingRecipeFile(net.minecraft.resources.ResourceLocation id,
+            java.util.function.Supplier<com.mojang.serialization.DataResult<?>> parse) {
+        try {
+            return parsingRecipe(id, parse);
+        } catch (SoftLinkException | LinkageError e) {
+            return com.mojang.serialization.DataResult.error(e::toString);
+        } catch (RuntimeException e) {
+            if (!org.kylepitcock.legacyconnector.core.problems.LegacyProblems.isLegacyNamespace(id.getNamespace())) throw e;
+            return com.mojang.serialization.DataResult.error(e::toString);
+        }
+    }
+
     private static net.minecraft.resources.ResourceLocation idForSerializer() {
         net.minecraft.resources.ResourceLocation id = PARSING_ID.get();
         return id != null ? id : UNKNOWN_ID;

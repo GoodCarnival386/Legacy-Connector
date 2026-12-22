@@ -64,7 +64,8 @@ class ProbeGapRows1222Test {
         assertEquals(1, bridges.size(), "one method answers NeoForge's question");
         assertTrue(calls(bridges.get(0)).stream().anyMatch(c -> c.endsWith("." + old + oldDesc)), "it asks the mod's: " + calls(bridges.get(0)));
         MethodNode own = node.methods.stream().filter(m -> m.name.equals(old) && m.desc.equals(oldDesc)).findFirst().orElseThrow();
-        assertTrue(calls(own).get(0).startsWith(LAYER + "v1_20_1/migrate/RespawnBlocks1201." + helper), "the super call: " + calls(own));
+        // a redirected super call sits inside SuperCalls' guard against asking itself again
+        assertTrue(calls(own).stream().anyMatch(c -> c.startsWith(LAYER + "v1_20_1/migrate/RespawnBlocks1201." + helper + "(")), "the super call: " + calls(own));
     }
 
     @Test

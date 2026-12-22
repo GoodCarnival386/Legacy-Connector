@@ -139,6 +139,13 @@ public abstract class MobSpawnerBaseLogic {
         return id == null || id.isEmpty() ? null : new ResourceLocation(id);
     }
 
+    /** 1.8 to 1.10: the old name of the entity ("Pig"). */
+    public String getEntityNameToSpawn() {
+        ResourceLocation id = getEntityId();
+        String old = id == null ? null : org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.oldNameOf(id);
+        return old == null ? "Pig" : old;
+    }
+
     public void setEntityId(ResourceLocation id) {
         if (id == null) return;
         spawnData.getNbt().setString("id", id.toString());

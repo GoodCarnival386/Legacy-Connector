@@ -82,6 +82,26 @@ public final class TagEntries1182 {
         return builder;
     }
 
+    /**
+     * 1.16.5-1.18.2's {@code new TagAppender(builder, registry, source)} (a furniture mod makes one through a constructor invoker for the tags it generates at
+     * startup): 1.21.1's appender writes to its own {@code TagBuilder}, this one's entries go into the mod's builder under the source given.
+     */
+    public static <T> net.minecraft.data.tags.TagsProvider.TagAppender<T> appender(TagBuilder1182 builder, net.minecraft.core.Registry<T> registry, String source) {
+        return new BuilderAppender<>(new net.minecraft.tags.TagBuilder() {
+            @Override
+            public net.minecraft.tags.TagBuilder add(TagEntry entry) {
+                builder.add(entry, source);
+                return this;
+            }
+        }, source);
+    }
+
+    private static final class BuilderAppender<T> extends net.minecraft.data.tags.TagsProvider.TagAppender<T> {
+        BuilderAppender(net.minecraft.tags.TagBuilder builder, String source) {
+            super(builder, source);
+        }
+    }
+
     private static <T> TagEntry.Lookup<T> lookup(Function<ResourceLocation, Tag1171<T>> tags, Function<ResourceLocation, T> elements) {
         return new TagEntry.Lookup<>() {
             @Override

@@ -54,6 +54,10 @@ final class SuperStandIn1165Pass {
             new Rebase(ANNOTATION_DATA, "(Lorg/objectweb/asm/Type;Ljava/lang/annotation/ElementType;Lorg/objectweb/asm/Type;Ljava/lang/String;Ljava/util/Map;)V",
                     "org/kylepitcock/legacyconnector/v1_16_5/migrate/AnnotationData1165"));
 
+    /** 1.14.4's {@code super()} of a biome source (1.15 took the biomes). Later versions have such a constructor again, so only for a 1.14.4 class. */
+    private static final Rebase BIOME_SOURCE_1144 = new Rebase("net/minecraft/world/level/biome/BiomeSource", "()V",
+            "org/kylepitcock/legacyconnector/v1_15_2/world/LegacyBiomeSource1152");
+
     private static Map<String, Rebase> rebases(Object... pairs) {
         Map<String, Rebase> map = new java.util.HashMap<>();
         for (int i = 0; i < pairs.length; i += 2) map.put((String) pairs[i], (Rebase) pairs[i + 1]);
@@ -63,7 +67,11 @@ final class SuperStandIn1165Pass {
     private SuperStandIn1165Pass() {}
 
     static int apply(ClassNode node) {
-        Rebase r = node.superName == null ? null : REBASES.get(node.superName);
+        return apply(node, false);
+    }
+
+    static int apply(ClassNode node, boolean from1144) {
+        Rebase r = node.superName == null ? null : from1144 && node.superName.equals(BIOME_SOURCE_1144.from()) ? BIOME_SOURCE_1144 : REBASES.get(node.superName);
         if (r == null || !callsRemovedConstructor(node, r)) return 0;
         node.superName = r.to();
         if (node.signature != null) node.signature = node.signature.replace("L" + r.from() + ";", "L" + r.to() + ";");

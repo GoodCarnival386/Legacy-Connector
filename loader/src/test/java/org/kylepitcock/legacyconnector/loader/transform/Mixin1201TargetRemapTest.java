@@ -104,6 +104,54 @@ class Mixin1201TargetRemapTest implements Opcodes {
     }
 
     /**
+     * A hook of one method that is called like another method of the same class (an instancing renderer's {@code renderClouds} hook named {@code setupRender}):
+     * once a wrapper took its annotation it was merged under that name, and a mixin selecting {@code setupRender} by name took it for the class's own.
+     */
+    @Test
+    void aRetiredHandlerCalledLikeAMethodOfTheTargetGetsItsOwnName() {
+        ClassNode n = mixin("m/FrameMixin", "net/minecraft/client/renderer/LevelRenderer");
+        String desc = "(" + POSE + M4 + "FDDD" + CI + ")V";
+        MethodNode h = handler(n, "setupRender", desc, "renderClouds(" + POSE + M4 + "FDDD)V");
+        assertEquals(0, run(n).repair.dropped);
+        MethodNode w = find(n, "setupRender$mcc1201");
+        assertNotNull(w, "the wrapper has the annotation");
+        assertEquals(null, find(n, "setupRender"), "nothing of the class's own method name is left");
+        assertEquals("setupRender$mcc1201old", h.name);
+        assertEquals(1, calls(w, "setupRender$mcc1201old"), "the wrapper calls the handler by its new name");
+    }
+
+    /**
+     * An instancing renderer's frame hook, a {@code renderLevel} handler called {@code setupRender} in a {@code @Group}: 1.21.1 has no
+     * compileChunksUntil, so the injector goes; the group annotation kept the handler as a plain method, which other mixins then took for the class's.
+     */
+    @Test
+    void aDroppedHandlerInAGroupGoesWithItsInjector() {
+        for (boolean called : new boolean[] {false, true}) {
+            ClassNode n = mixin("m/BeginFrameMixin", "net/minecraft/client/renderer/LevelRenderer");
+            String desc = "(" + POSE + "J" + CI + ")V";
+            MethodNode h = handler(n, "setupRender", desc, "compileChunksUntil(J)V");
+            AnnotationNode g = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Group;");
+            g.values = new ArrayList<>(List.of("name", "setupRender", "min", 1));
+            h.invisibleAnnotations.add(g);
+            if (called) {
+                MethodNode c = new MethodNode(ACC_PRIVATE, "lc$caller", desc, null, null);
+                c.instructions.add(new VarInsnNode(ALOAD, 0));
+                c.instructions.add(new VarInsnNode(ALOAD, 1));
+                c.instructions.add(new VarInsnNode(LLOAD, 2));
+                c.instructions.add(new VarInsnNode(ALOAD, 4));
+                c.instructions.add(new MethodInsnNode(INVOKESPECIAL, n.name, "setupRender", desc, false));
+                c.instructions.add(new InsnNode(RETURN));
+                c.maxLocals = 5;
+                c.maxStack = 5;
+                n.methods.add(c);
+            }
+            assertEquals(1, run(n).repair.dropped);
+            assertEquals(null, find(n, "setupRender"), "called: " + called);
+            if (called) assertEquals(1, calls(find(n, "lc$caller"), "setupRender$mcc1201old"));
+        }
+    }
+
+    /**
      * The handler a wrapper now calls is a plain method merged into the target as it is: a second mod's handler of the same name and descriptor met it there and
      * Mixin took it for an overwrite ("cannot reduce visibility"). It goes private and {@code @Unique}, so Mixin renames it on a clash.
      */

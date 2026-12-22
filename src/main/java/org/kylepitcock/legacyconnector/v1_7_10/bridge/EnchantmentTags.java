@@ -87,6 +87,14 @@ public final class EnchantmentTags {
         return EnchantmentLists.registry() != null;
     }
 
+    /** Whether the stack's custom data has a list, which becomes a component once there is a world. */
+    public static boolean waiting(ItemStack stack) {
+        var data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) return false;
+        for (String key : KEYS) if (data.getUnsafe().get(key) instanceof ListTag list && !list.isEmpty()) return true;
+        return false;
+    }
+
     /** Lists waiting in the custom data become components, if there is a world. */
     public static void adopt(ItemStack stack) {
         for (String key : KEYS) EnchantmentLists.adopt(stack, key, type(key), NAMES);

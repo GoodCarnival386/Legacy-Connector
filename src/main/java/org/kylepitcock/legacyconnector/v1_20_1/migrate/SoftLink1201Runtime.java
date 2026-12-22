@@ -69,6 +69,32 @@ public final class SoftLink1201Runtime {
         throw unresolvedSite(site);
     }
 
+    /**
+     * A statement of a mixin's static initializer failed (the loader's {@code MixinStaticInit1201} guards those that read a stand-in): it is left out, the game
+     * class it was merged into still loads.
+     */
+    public static void initFailed(Throwable failure, String mixin) {
+        if (failure instanceof VirtualMachineError fatal && !(failure instanceof StackOverflowError)) throw fatal;
+        LOG.warn("A static value that mixin {} adds to a game class cannot be made here and is left out: {}", mixin.replace('/', '.'), failure.toString());
+    }
+
+    /**
+     * A mod's hook in a class of an installed library threw (the loader's {@code LibraryHookGuard1201}): when it was for something the installed build or 1.21.1
+     * lacks, the hook is left out and reported once; anything else is thrown on.
+     */
+    public static void hookFailed(Throwable failure, String hook) {
+        boolean lacks = false;
+        Throwable t = failure;
+        for (int i = 0; t != null && i < 16 && !lacks; i++, t = t.getCause()) lacks = t instanceof SoftLinkException || t instanceof LinkageError && !(t instanceof ExceptionInInitializerError);
+        if (!lacks) SoftLink1201Runtime.<RuntimeException>rethrow(failure);
+        if (SEEN.add("hook " + hook)) LOG.warn("The hook {} cannot run here and is left out: {}", hook.replace('/', '.'), failure.toString());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> void rethrow(Throwable failure) throws T {
+        throw (T) failure;
+    }
+
     /** A fluent stand-in: logged once per symbol; the receiver stays the result. */
     public static void note(String symbol) {
         if (SEEN.add(symbol)) {

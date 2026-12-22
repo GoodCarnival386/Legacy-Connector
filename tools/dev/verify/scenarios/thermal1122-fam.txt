@@ -43,4 +43,6 @@ wait 20
 inv
 wait 20
 shot thermal1122-fam-items
+# the 1.12.2 CodeChickenLib runs beside the native one: its blockstate loader and sprite lists draw the tank, the frames and the reservoir
+logabsent ignoredParticleSprites
 logabsent Unable to load model

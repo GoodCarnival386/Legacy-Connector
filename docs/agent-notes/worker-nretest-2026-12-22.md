@@ -2,14 +2,14 @@
 
 Nothing here was seen in a client or run on a server; causes come from the code, the mods' bytecode, the reporter's log, pictures and video.
 
-- #714: 1.8-1.14.4 drew every item model blended (`ItemBlend1122`).
-- #703: model texture coordinates past 16 are cut, 1.12.2 family (`ModelUvs1122`); a painting entity made without a world is drawn by our own renderer
-  (`PaintingQuads`, 1.7.10 and 1.12.2 families).
+- #714: 1.8-1.14.4 drew every item model blended (`BlendedBlockItems1122`, the contributor's 0d610b0123, seen in a client by him; 1.13.2/1.14.4 added here).
+- #703: model texture coordinates past 16 are cut, 1.12.2 family (`ModelUv1122`); a painting entity made without a world is drawn: 1.12.2 family `PaintingDraw1122`
+  (both 0d610b0123, seen in a client by the contributor), 1.7.10 family `PaintingQuads` (mine, not seen).
 - #707: the contributor's `CellLight` (seen in a client by him) replaces my own fix; added here: Beta 1.7.3 blocks, whose captured quads can leave the cell too.
 - #665: items over a vanilla class the shim lacks claim their numeric id (1.0-1.6.4); `setItem` on a used-up stack reaches the slot (1.0-1.11.2); 1.4.7 stacks
   a GUI changed on the client are sent when it closes (`SharedStacks147`, single-player creative). Grey chalk dust is what 1.4.7 did too.
-- #706: models registered per metadata for values no creative tab lists are chosen per stack (`ModelLoader.mcc$chooser`). 1.7.10 picks icons by damage already.
-- #667: a client write without the "send to clients" flag stays (`ClientPrediction.wrote`); a multiblock cell its shared box does not reach is empty, not a cube.
+- #706: models registered per metadata for values no creative tab lists are chosen per stack (`ModelLoader.mcc$unlistedModels`, 0d610b0123). 1.7.10 picks icons by damage already.
+- #667: a client write without the "send to clients" flag stays (`core/ClickAim.wrote`); a multiblock's shared box is outlined and hit whole (`LegacyBlockCore.wholeSelection`): d406e75680 and 43a5ea76f3, see `worker-nmalis-2026-12-22.md`.
 
 ## 1.7.10 behaviour, not a defect (#667)
 

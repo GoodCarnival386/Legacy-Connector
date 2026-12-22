@@ -209,6 +209,19 @@ public final class Redirects194 {
         return given != null && !given.isEmpty() ? given : key.toString();
     }
 
+    /** The old name of a registry id ("minecraft:pig" was "Pig"); an unregistered one as it is. */
+    public static String oldNameOf(ResourceLocation id) {
+        EntityEntry e = ForgeRegistries.ENTITIES.getValue(id);
+        String name = e == null ? null : oldName(e);
+        return name == null ? id.toString() : name;
+    }
+
+    /** The registry id of an old name, or null when nothing is registered under it. */
+    public static ResourceLocation keyOfName(String name) {
+        EntityEntry e = entryFor(name);
+        return e == null ? null : e.getRegistryName();
+    }
+
     private static EntityEntry entryFor(String name) {
         if (name == null) return null;
         ResourceLocation direct = null;
@@ -366,15 +379,17 @@ public final class Redirects194 {
     /** {@code recipe.getRemainingItems(crafting)} of 1.9/1.10 (an array with null for nothing). */
     /** 1.9's {@code skeleton.getSkeletonType()} (an int: 0 skeleton, 1 wither skeleton): read from the entity class. */
     public static int getSkeletonType(Object skeleton) {
-        return skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityWitherSkeleton ? 1 : 0;
+        return org.kylepitcock.legacyconnector.v1_10_2.bridge.Redirects1102.getSkeletonType(skeleton) == legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.WITHER ? 1 : 0;
     }
 
-    /** {@code skeleton.setSkeletonType(int)}: an entity cannot change its class, so this does nothing (a mod spawns the right class instead). */
+    /** {@code skeleton.setSkeletonType(int)}: a vanilla skeleton becomes the modern entity of that type. */
     public static void setSkeletonType(Object skeleton, int type) {
+        org.kylepitcock.legacyconnector.v1_10_2.bridge.Redirects1102.setSkeletonType(skeleton, legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.byId(type));
     }
 
-    /** {@code zombie.setVillagerType(int)}: same, a zombie villager is its own class. */
+    /** {@code zombie.setVillagerType(int)}: a vanilla zombie becomes a zombie villager of that profession. */
     public static void setVillagerType(Object zombie, int type) {
+        if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie z) z.setVillagerType(type);
     }
 
     /** A 1.9/1.10 {@code getRemainingItems} answer (an array, null for an empty slot) as the 1.12 list. */

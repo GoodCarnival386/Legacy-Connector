@@ -238,8 +238,9 @@ public final class Biomes1182 {
         }
     }
 
-    /** {@code Biome.BiomeBuilder.biomeCategory(category)}: a biome has no category any more; its tags say what it is. */
+    /** {@code Biome.BiomeBuilder.biomeCategory(category)}: a biome has no category any more; its tags say what it is (1.16's end source also asks for this one). */
     public static Biome.BiomeBuilder biomeCategory(Biome.BiomeBuilder builder, BiomeCategory1182 category) {
+        org.kylepitcock.legacyconnector.v1_16_5.world.BiomeTerrain1165.category(builder, category);
         return builder;
     }
 

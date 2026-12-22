@@ -67,6 +67,8 @@ public final class Early1201 {
     /** {@code Item.maxDamage}/{@code maxStackSize} looked up by reflection (names only: this class runs in mixin config plugins). */
     private static final String REFLECTED_FIELDS_1165 = "org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165";
 
+    private static final String ADVANCEMENTS = "net.minecraft.advancements.";
+
     public static Object fieldGet(java.lang.reflect.Field field, Object target) throws IllegalAccessException {
         if (ComponentFields1201.isStandIn(field)) return org.kylepitcock.legacyconnector.v1_20_1.migrate.ItemComponentFields1201.get(field, target);
         if (field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)) {
@@ -90,6 +92,9 @@ public final class Early1201 {
         if (value instanceof java.util.List<?> list && LOOT_NESTED.contains(field.getDeclaringClass().getName())) return LootPoolArrays1201.toArray(field.getName(), list, value);
         if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
         if (value != null && FLUID_DELEGATES.contains(field)) return fluidHolder(value);
+        if (value != null && field.getDeclaringClass().getName().startsWith(ADVANCEMENTS)) {
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.AdvancementFields1201.old(field, target, value);
+        }
         return value;
     }
 
@@ -140,6 +145,9 @@ public final class Early1201 {
         if (value instanceof Object[] array && field.getType() == java.util.List.class
                 && (field.getDeclaringClass().getName().equals(LOOT_POOL) || LOOT_NESTED.contains(field.getDeclaringClass().getName()))) {
             value = java.util.List.of(array);
+        }
+        if (field.getDeclaringClass().getName().startsWith(ADVANCEMENTS)) {
+            value = org.kylepitcock.legacyconnector.v1_20_1.migrate.AdvancementFields1201.current(field, value);
         }
         // Forge's FluidStack.fluidDelegate (a Holder.Reference) is NeoForge's FluidStack.fluid (the fluid itself): see classGetDeclaredField. Names only:
         // this runs in mixin config plugins, and resolving Holder here (an instanceof) loaded it before KubeJS's Holder mixin was prepared

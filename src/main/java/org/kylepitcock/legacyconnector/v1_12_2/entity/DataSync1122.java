@@ -64,6 +64,8 @@ final class DataSync1122 {
             for (var e : entries) {
                 try {
                     legacy.notifyDataManagerChange(e.getKey());
+                    int old = e.getKey().getId() - legacyconnector.v1_12_2.net.minecraft.entity.DataWatcher.BASE;
+                    if (old >= 0) legacy.onDataWatcherUpdate(old);
                 } catch (RuntimeException | LinkageError ex) {
                     // a mod reacting to a value it cannot handle yet
                 }

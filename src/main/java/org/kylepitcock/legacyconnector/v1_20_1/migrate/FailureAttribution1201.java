@@ -192,10 +192,25 @@ public final class FailureAttribution1201 extends AbstractFilter {
         Throwable c = t;
         for (int i = 0; c != null && i < 16; i++, c = c.getCause() == c ? null : c.getCause()) {
             // a class whose static initializer threw earlier is not missing: the earlier exception is the cause, judged on its own
+            // (from the second use on the JVM keeps only its name and message, in the text of the initializer error)
+            if (c instanceof ExceptionInInitializerError && c.getCause() == null && recordedLinkFailure(c.getMessage())) return true;
             if (c instanceof ExceptionInInitializerError || c instanceof NoClassDefFoundError && c.getMessage() != null && c.getMessage().startsWith("Could not initialize class")) continue;
             if (c instanceof SoftLinkException || c instanceof LinkageError || c instanceof ClassNotFoundException) return true;
         }
         return false;
+    }
+
+    /** The text a class whose initializer failed is refused with later: {@code Exception java.lang.NoClassDefFoundError: a/B [in thread "main"]}. */
+    private static final java.util.regex.Pattern RECORDED = java.util.regex.Pattern.compile("Exception ([\\w.$]+): (.*)", java.util.regex.Pattern.DOTALL);
+
+    /** Whether the JVM's record of a failed static initializer names a link failure. */
+    private static boolean recordedLinkFailure(String message) {
+        java.util.regex.Matcher m = message == null ? null : RECORDED.matcher(message);
+        if (m == null || !m.matches() || m.group(2).startsWith("Could not initialize class")) return false;
+        String type = m.group(1);
+        return type.equals(SoftLinkException.class.getName()) || java.util.Set.of("java.lang.NoClassDefFoundError", "java.lang.ClassNotFoundException",
+                "java.lang.NoSuchMethodError", "java.lang.NoSuchFieldError", "java.lang.AbstractMethodError", "java.lang.IncompatibleClassChangeError",
+                "java.lang.IllegalAccessError", "java.lang.VerifyError", "java.lang.UnsatisfiedLinkError").contains(type);
     }
 
     /**

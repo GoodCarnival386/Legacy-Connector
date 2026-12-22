@@ -293,6 +293,21 @@ public abstract class RenderLivingBase<T extends EntityLivingBase> extends Rende
 
     @Override
     public void renderName(T entity, double x, double y, double z) {
+        mcc$betweenSpecials(this, entity, x, y, z, () -> mcc$drawName(entity, x, y, z));
+    }
+
+    /** Forge posted RenderLivingEvent.Specials around the name tag, whether or not there was one to show; cancelling Pre leaves tag and Post out. */
+    static void mcc$betweenSpecials(RenderLivingBase<?> renderer, EntityLivingBase entity, double x, double y, double z, Runnable tag) {
+        var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        if (bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre.class)
+                && bus.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre<>(entity, renderer, x, y, z))) return;
+        tag.run();
+        if (bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderLivingEvent.Specials.Post.class)) {
+            bus.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderLivingEvent.Specials.Post<>(entity, renderer, x, y, z));
+        }
+    }
+
+    private void mcc$drawName(T entity, double x, double y, double z) {
         if (!canRenderName(entity)) return;
         double distance = renderManager.renderViewEntity == null ? 0.0D : entity.getDistanceSq(renderManager.renderViewEntity);
         float range = entity.isSneaking() ? NAME_TAG_RANGE_SNEAK : NAME_TAG_RANGE;

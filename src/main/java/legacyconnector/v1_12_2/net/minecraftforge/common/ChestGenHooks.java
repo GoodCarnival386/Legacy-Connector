@@ -8,8 +8,8 @@ import legacyconnector.v1_12_2.net.minecraft.util.WeightedRandom;
 import legacyconnector.v1_12_2.net.minecraft.util.WeightedRandomChestContent;
 
 /**
- * Forge 1.8.9's structure-chest loot categories, for the mods of that version. The additions are recorded and served back to legacy code;
- * 1.9 moved chest loot to loot tables, and this hosted layer does not inject these entries into them yet.
+ * Forge 1.8.9's structure-chest loot categories, for the mods of that version. The additions are served back to legacy code and become an extra pool
+ * of the modern loot table of the same structure ({@code ChestLoot189}).
  */
 public class ChestGenHooks {
     public static final String MINESHAFT_CORRIDOR = "mineshaftCorridor";
@@ -24,6 +24,39 @@ public class ChestGenHooks {
     public static final String DUNGEON_CHEST = "dungeonChest";
 
     private static final HashMap<String, ChestGenHooks> CHEST_INFO = new HashMap<>();
+
+    static {
+        org.kylepitcock.legacyconnector.v1_8_9.bridge.ChestLoot189.used();
+    }
+
+    /** A category's list as handed out: a chest filled from it unchanged gets the category's modern loot table. */
+    private static final class CategoryItems extends ArrayList<WeightedRandomChestContent> {
+        private final transient String category;
+        private final int handedOut;
+
+        CategoryItems(String category, java.util.List<WeightedRandomChestContent> items) {
+            super(items);
+            this.category = category;
+            this.handedOut = items.size();
+        }
+    }
+
+    /** The category an item list came from, or null (a list the mod built or extended itself). */
+    public static String mcc$categoryOf(java.util.List<WeightedRandomChestContent> items) {
+        return items instanceof CategoryItems c && c.size() == c.handedOut ? c.category : null;
+    }
+
+    /** The registered entries. */
+    public java.util.List<WeightedRandomChestContent> mcc$contents() {
+        synchronized (contents) {
+            return new ArrayList<>(contents);
+        }
+    }
+
+    /** A category if a mod asked for it, else null (none is made). */
+    public static synchronized ChestGenHooks mcc$existing(String category) {
+        return CHEST_INFO.get(category);
+    }
 
     private final String category;
     private int countMin = 3;
@@ -86,7 +119,7 @@ public class ChestGenHooks {
 
     public ArrayList<WeightedRandomChestContent> getItems(Random rnd) {
         synchronized (contents) {
-            return new ArrayList<>(contents);
+            return new CategoryItems(category, contents);
         }
     }
 

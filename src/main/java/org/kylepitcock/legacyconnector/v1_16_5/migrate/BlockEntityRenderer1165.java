@@ -51,4 +51,10 @@ public abstract class BlockEntityRenderer1165<T extends BlockEntity> implements 
     public boolean shouldRenderOffScreen(T blockEntity) {
         return isGlobalRenderer(blockEntity);
     }
+
+    /** The distance is the block entity's to say in these versions ({@link BlockEntityViews1165}). */
+    @Override
+    public boolean shouldRender(T blockEntity, net.minecraft.world.phys.Vec3 camera) {
+        return BlockEntityViews1165.inView(blockEntity, camera, BlockEntityRenderer.super.shouldRender(blockEntity, camera));
+    }
 }
