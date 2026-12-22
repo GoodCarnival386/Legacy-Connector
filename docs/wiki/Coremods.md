@@ -134,7 +134,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      `World` one. Client scenario `fisk1710-shadow-dome` (with and without Sodium).
    - The base `Block.shouldSideBeRendered` (tail), answered by hooks (Fisk's Superheroes shows the faces a phasing player looks through) ->
      `SIDE_RENDERED`, in the shim's `Block.shouldSideBeRendered` and in 1.21's face culling (`Block.shouldRenderFace`, `BlockFaceCoremodHookMixin`;
-     Sodium's `BlockOcclusionCache.shouldDrawSide`, compat `SodiumOcclusionSideMixin`) for blocks whose legacy class keeps the base method. Client
+     Sodium's `BlockOcclusionCache.shouldDrawSide`, compat `SodiumOcclusionSideMixin`; both applied only when a coremod hooks the site, `LegacyMixinPlugin.ONLY_WITH_HOOK`) for blocks whose legacy class keeps the base method. Client
      scenario `fisk1710-side-rendered`.
    - `GuiInventory.drawEntityOnScreen`, right after the scale: a hook's model lift (Fisk's Superheroes answers `yOffset - 1.62`; only the local client
      player had yOffset 1.62 in 1.7.10, and its legacy view keeps it) -> `INVENTORY_ENTITY_LIFT`, added to the post-scale model translation of

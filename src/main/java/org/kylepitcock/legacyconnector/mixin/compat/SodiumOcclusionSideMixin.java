@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 /**
  * PACK COMPAT (Sodium 0.8, mod id "sodium"; not legacy code): Sodium culls block faces in its own occlusion cache
  * ({@code BlockOcclusionCache.shouldDrawSide}), not through {@code Block.shouldRenderFace}. Its answer is passed through 1.7.10 coremods' hooks on
- * Block.shouldSideBeRendered here as {@code BlockFaceCoremodHookMixin} does for vanilla meshing. Free without such hooks; does nothing without Sodium.
+ * Block.shouldSideBeRendered here as {@code BlockFaceCoremodHookMixin} does for vanilla meshing. Not applied without such hooks ({@code LegacyMixinPlugin.ONLY_WITH_HOOK}) or without Sodium.
  * Wraps the whole method, as there: a culling mod may add its own return to it.
  */
 @Pseudo
