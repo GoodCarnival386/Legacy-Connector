@@ -1930,8 +1930,8 @@ public final class RenderContext {
     /** The corners with their UVs moved from a 1.4.7 sheet's positions into the atlas sprite of the tile the quad lies on; null when the pack has no such tile. */
     private static double[][] mapSheetUv(String sheet, double[] v0, double[] v1, double[] v2, double[] v3) {
         double cu = (v0[3] + v1[3] + v2[3] + v3[3]) / 4, cv = (v0[4] + v1[4] + v2[4] + v3[4]) / 4;
-        int col = net.minecraft.util.Mth.clamp((int) Math.floor(cu * 16), 0, 15), row = net.minecraft.util.Mth.clamp((int) Math.floor(cv * 16), 0, 15);
-        var tile = IsbrhQuads.sheetTile(sheet, row * 16 + col);
+        int index = org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.tileAt(sheet, cu, cv), col = index % 16, row = index / 16;
+        var tile = IsbrhQuads.sheetTile(sheet, index);
         if (tile == null) return null;
         double[][] out = {v0.clone(), v1.clone(), v2.clone(), v3.clone()};
         for (double[] c : out) {
