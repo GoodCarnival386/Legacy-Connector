@@ -378,6 +378,8 @@ net/minecraft/client/renderer/entity/ItemRenderer	SPYGLASS_IN_HAND_MODEL	Lorg/ky
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_LOCATION	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	MISSING_MODEL_VARIANT	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/client/resources/model/ModelBakery	MISSING_MODEL_VARIANT	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	-	Lnet/minecraft/client/resources/model/ModelResourceLocation;	ModelLocationCompat.constant
 net/minecraft/world/level/gameevent/GameEvent	ENTITY_ROAR	Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_ACTION	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/world/level/gameevent/GameEvent	ENTITY_SHAKE	Lnet/minecraft/world/level/gameevent/GameEvent;	ENTITY_ACTION	Lnet/minecraft/core/Holder$Reference;	value
+net/minecraft/world/level/gameevent/GameEvent	ENTITY_MOUNT	Lnet/minecraft/world/level/gameevent/GameEvent;	-	Lnet/minecraft/core/Holder$Reference;	value
 # DefaultVertexFormat.POSITION_COLOR_TEX (removed in 1.20.5): the layer's format in 1.20.1's element order (position, colour, uv); a reordered stand-in fed
 # programs of another order the wrong attributes
 com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_COLOR_TEX	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	PositionColorTexClient1201.format

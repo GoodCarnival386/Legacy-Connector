@@ -5023,6 +5023,26 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
+    void everyGameEventAMountOrAShakeRaisesUnwrapsItsHolder() {
+        // read without a row, the constant was null: a mod's Set.of(GameEvent.ENTITY_MOUNT, ...) threw while its class loaded
+        String event = "net/minecraft/world/level/gameevent/GameEvent";
+        for (String[] names : new String[][] {{"ENTITY_MOUNT", "ENTITY_MOUNT"}, {"ENTITY_DISMOUNT", "ENTITY_DISMOUNT"}, {"ENTITY_SHAKE", "ENTITY_ACTION"},
+                {"ENTITY_ROAR", "ENTITY_ACTION"}}) {
+            ClassNode c = cls("mod/Events", "java/lang/Object");
+            MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "event", "()L" + event + ";");
+            m.instructions.add(new FieldInsnNode(GETSTATIC, event, names[0], "L" + event + ";"));
+            m.instructions.add(new InsnNode(ARETURN));
+            m.maxStack = 1;
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(c);
+            Mc1201Migration.apply(c, h, Mc1201Tables.get());
+            FieldInsnNode f = (FieldInsnNode) m.instructions.getFirst();
+            assertEquals(names[1] + " Lnet/minecraft/core/Holder$Reference;", f.name + " " + f.desc, names[0]);
+            assertEquals("value", ((MethodInsnNode) f.getNext()).name, names[0]);
+        }
+    }
+
+    @Test
     void a1192SoundEventReadUnwrapsTheHolderAndANoiseGeneratorSuperCallLosesItsRegistries() {
         Mc1201Tables t = Mc1201Tables.forSource("1.19.2");
         assertEquals("org/kylepitcock/legacyconnector/v1_19_2/migrate/Wearable1192", t.classes.get("net/minecraft/world/item/Wearable"));
