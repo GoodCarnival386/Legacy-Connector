@@ -4,7 +4,7 @@ Forge 1.15.2 mods (Forge 31; Forge 29 and 30 jars, 1.15 and 1.15.1, come along) 
 the jar gets Mojang's 1.15.2 names, is translated with the 1.15.2 to 1.16.5 tables (**forward stage A0**), then goes through A1 (1.16.5 to 1.17.1), A2, B, C and D
 ([Legacy-1.16.5](Legacy-1.16.5.md)). There is no shim of its own. The measurements and the plan are in [Legacy-1.15.2-Estimate](Legacy-1.15.2-Estimate.md).
 
-Status: recognition, the name step and stage A0's tables cover the common API; the offline link probe rates 124 of 200 corpus jars "links" (see below).
+Status: recognition, the name step and stage A0's tables cover the common API; the offline link probe rates 340 of 406 corpus jars "links" (see below).
 **Nothing has been played in a game client.** Server runs: see "Results".
 
 ## How a jar is recognised
@@ -90,6 +90,10 @@ cache key carries the source version.
 - Shared members (2026-12-22, `Members1152`, `ClientMembers1152`): the DataFixerUpper's Optional answers, `Block.getMapColor`, `GameRules.register` without a category,
   the client's `Locale` map (`I18n.locale.storage`; a text put there is used where the languages have none), `MusicManager.Music`, ray casts along the motion
   (`Raycasts1152`), `Entity.updateInWaterState`, `LayeredTexture`. Hopper shapes and firework particles made from a tag are fixed for every in-place version.
+- Level, player and layer members (2026-12-22, `WorldMembers1152`): `getEntityCollisions` with a set, `getTopBlockState`, `EntityType.spawn` on any level, spawn points,
+  `setInLava`, `getAttributes`, `HoverEvent.getValue`, a mod's own registry, drops from a loot context, a falling block's `onLand`, `Layer.get(x, z)` (the running
+  world's biomes), a material's "breaks without a tool", the biased noise decorator with its heightmap. `Layers.getModdedBiomeSize` answers the size unchanged.
+- A switch over `PlantType` or `BannerPattern` (enums then) works; a value of a data pack or another mod takes the default branch.
 - Forge 28 to 31 declared `HarvestDropsEvent`, `GetCollisionBoxesEvent` and `PlayerEvent.Visibility` (this one to Forge 36) but no patch of theirs posted them. The
   classes exist here and are not posted: a handler that never ran in 1.15.2 does not run here.
 
@@ -108,12 +112,25 @@ Offline link probe, `tools/compat/probe.py test-mods-1152 --mc 1.15.2` (200 Modr
 | A0 batches 3 to 5 (p5) | 113 | 17 | 70 |
 | A0 batch 6 (p6) | 124 | 17 | 59 |
 
-"Links" means every reference resolves, not that the mod works. The largest gaps of p5: world types (`LevelType`, 10 jars; a stand-in was added after that run), biomes built in code
+Since 2026-12-22 the probe runs on the larger corpus (`test-mods-1152b`, 423 jars), without the dependency download, and counts jars whose open references are all
+soft apart. Other workers' merged fixes are in these numbers too:
+
+| run | jars rated | links | soft only | unresolved | engine or library |
+|---|---|---|---|---|---|
+| published (nightly.654) | 419 | 301 | 13 | 93 | 12 |
+| 2abebfb9ae | 406 | 328 | 13 | 53 | 12 |
+| f1bda81833 | 406 | 340 | 8 | 46 | 12 |
+
+"Links" means every reference resolves, not that the mod works. The gaps left at f1bda81833 are of one to three jars each: `BlockPattern.PortalInfo` with the portal search, structure configurations (`MineshaftConfiguration`,
+`VillageConfiguration`), Forge's own locator classes, members of `Player` a fake or replacement player overrides, `LevelSettings` of the create-world screen,
+`LocalPlayer.sprintTime`, `ShareToLanScreen`'s buttons.
+
+The largest gaps of p5: world types (`LevelType`, 10 jars; a stand-in was added after that run), biomes built in code
 (`Biome.Builder`, 6; added after that run), the 1.15 tree configurations (6), chunk generator and biome source types with their settings (5), mod dimensions (4).
 
 ## Limits
 
 Realms classes are not carried. Mod world types need an adapter not written yet. A mod dimension's own sky and cloud renderers are called where Forge 36's were; its weather renderer is not. No picture of either was taken yet.
 `BlockEvent.HarvestDropsEvent` exists but is never posted (its stand-in explains why). Codecs made from 1.15 deserializers read but cannot write. A 1.15 `PlantType`
-created by a mod has no stable ordinal in a switch. `Biome.getMobs` and `addFeature` only add. Attribute values a 1.15 mob sets outside `registerAttributes` are kept, but
+created by a mod takes the default branch of a switch. A block made of a stone or metal material does not ask for the right tool by itself (1.15 did, through the material). `Biome.getMobs` and `addFeature` only add. Attribute values a 1.15 mob sets outside `registerAttributes` are kept, but
 every 1.15 mod entity type gets all registered attributes (Mob's defaults otherwise).
