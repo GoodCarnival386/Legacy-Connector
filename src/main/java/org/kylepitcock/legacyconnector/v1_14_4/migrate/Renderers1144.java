@@ -159,6 +159,12 @@ public final class Renderers1144 {
         drawn(buffers -> renderer.render(blockEntity, partialTicks, at(x, y, z), buffers, light, OverlayTexture.NO_OVERLAY));
     }
 
+    /** The same call on the class a mod's block entity renderer extends (a call row's receiver is the call's owner). */
+    public static void render(org.kylepitcock.legacyconnector.v1_16_5.migrate.BlockEntityRenderer1165<?> renderer, BlockEntity blockEntity, double x, double y,
+            double z, float partialTicks, int destroyStage) {
+        render((BlockEntityRenderer<?>) renderer, blockEntity, x, y, z, partialTicks, destroyStage);
+    }
+
     /** {@code super.render(...)} of a renderer that extends the base class: 1.14's drew the name of a named block entity the player looks at. */
     public static void superBlockEntityRender(Object renderer, BlockEntity blockEntity, double x, double y, double z, float partialTicks, int destroyStage) {
         if (!(blockEntity instanceof Nameable named)) return;
