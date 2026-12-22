@@ -1133,6 +1133,17 @@ class Mixin1201RepairTest implements Opcodes {
         injector(h2, INJECT, "<init>", "RETURN", null);
         run(n2);
         assertEquals("(" + captures + CI + ")V", h2.desc);
+        // it cannot be handed those values: that hook alone is left out (Copycats' refmap still names the old Info class), not the class with it
+        ClassNode n3 = mixin("m/SpriteMixin3", sprite);
+        MethodNode h3 = handler(n3, "onInit", "(" + captures + CI + ")V");
+        injector(h3, INJECT, "<init>", "RETURN", null);
+        n3.methods.add(thisOnlyHandler(mixin("m/Other", sprite), "own", "(" + CI + ")V"));
+        Mixin1201.Stats st3 = runWithRefmap(n3, "<init>", "<init>(" + captures.replace("org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacySpriteInfo1192",
+                sprite + "$Info") + ")V");
+        assertEquals(1, st3.repair.dropped);
+        assertEquals(List.of("own"), n3.methods.stream().map(m -> m.name).toList());
+    }
+
     }
 
     @Test

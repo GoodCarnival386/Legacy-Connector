@@ -2306,7 +2306,14 @@ public final class InjectionRepair {
             // (the translated jar has no refmap)
             return lk.declared().size() > 1 ? Outcome.repair(prefix + name + old, List.of()) : Outcome.EXACT;
         }
-        if (!isPrefix(captured, Arrays.asList(oldArgs))) return Outcome.KEEP;
+        if (!isPrefix(captured, Arrays.asList(oldArgs))) {
+            // the refmap names a type the handler's own parameters were moved from (TextureAtlasSprite.Info): a constructor no overload of which takes what the
+            // handler takes cannot be hooked, and Mixin would leave out the whole class for it
+            boolean fits = localsCapture || captured.isEmpty() || !"<init>".equals(name) || !INJECT.equals(injector);
+            for (String d : lk.declared()) fits |= isPrefix(captured, Arrays.asList(Type.getArgumentTypes(d)));
+            return fits ? Outcome.KEEP : Outcome.dead("no constructor of " + owner.replace('/', '.') + " takes the handler's parameters " + paramText(captured)
+                    + " (1.21.1 builds it from other values)");
+        }
         Type oldReturn = Type.getReturnType(old);
         if (captured.isEmpty()) {
             if (desc == null) return Outcome.EXACT;
