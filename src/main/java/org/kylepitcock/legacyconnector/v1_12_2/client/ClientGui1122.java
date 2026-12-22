@@ -243,13 +243,14 @@ public final class ClientGui1122 {
     }
 
     /** A manually opened container waiting for the screen the mod's own packet builds (IC2 builds it a client tick later). */
-    private static final ManualOpenWait1122 MANUAL = new ManualOpenWait1122();
+    private static final org.kylepitcock.legacyconnector.core.client.ManualOpenWait MANUAL = new org.kylepitcock.legacyconnector.core.client.ManualOpenWait();
 
-    private static final ManualOpenWait1122.Host MANUAL_HOST = new ManualOpenWait1122.Host() {
+    private static final org.kylepitcock.legacyconnector.core.client.ManualOpenWait.Host MANUAL_HOST = new org.kylepitcock.legacyconnector.core.client.ManualOpenWait.Host() {
         @Override
         public boolean adopt(int windowId) {
             Minecraft mc = Minecraft.getInstance();
-            return mc.player != null && mc.screen instanceof LegacyContainerScreen1122 cs && cs.getMenu() instanceof ClientMenu1122 menu && menu.mcc$adopt(windowId);
+            return mc.player != null && mc.screen instanceof LegacyContainerScreen1122 cs && cs.getMenu() instanceof ClientMenu1122 menu && menu.mcc$adopt(windowId)
+                    || mc.player != null && assigned != null && mc.player.containerMenu == assigned && assigned.mcc$setWindowId(windowId);
         }
 
         @Override
@@ -267,9 +268,58 @@ public final class ClientGui1122 {
         }
     };
 
-    /** Each client tick and after a legacy screen opens: see {@link ManualOpenWait1122}. */
+    /** Each client tick and after a legacy screen opens: see {@link org.kylepitcock.legacyconnector.core.client.ManualOpenWait}. */
     public static void tickManual() {
+        var player = Minecraft.getInstance().player;
+        if (assigned != null && (player == null || player.containerMenu != assigned)) assigned = null; // closed, or another menu opened
         MANUAL.tick(MANUAL_HOST);
+    }
+
+    /**
+     * The container a mod made the client player's open one by hand ({@code player.openContainer = container}, a plain field in 1.12): a screen of the
+     * mod's own that is no GuiContainer has nothing else that names it. Null when none is.
+     */
+    private static LegacyMenu1122 assigned;
+
+    /**
+     * {@code player.openContainer = container} on the client ({@code container} null: back to the player's own). It becomes the player's open menu, so
+     * the mod reads it back with its window id, which its messages to the server carry; the server's id for it (see {@link #manualOpen}) is taken when
+     * it comes or when it came first.
+     */
+    public static void assignContainer(net.minecraft.world.entity.player.Player player, Container container) {
+        Minecraft mc = Minecraft.getInstance();
+        if (player == null || player != mc.player || GuiBridge1122.menuType() == null) return;
+        if (container == null) {
+            if (assigned != null && player.containerMenu == assigned) player.containerMenu = player.inventoryMenu;
+            assigned = null;
+            return;
+        }
+        if (player.containerMenu instanceof LegacyMenu1122 open && open.legacy() == container) return;
+        if (mc.screen instanceof LegacyContainerScreen1122 cs && cs.getMenu().legacy() == container) return; // its menu takes the server's id
+        // id 0 is the inventory's: a container only the client knows must not take the inventory's slot updates
+        int id = container.windowId;
+        LegacyMenu1122 menu = new LegacyMenu1122(GuiBridge1122.menuType(), id == 0 ? CLIENT_ONLY : id, player.getInventory(), container, null);
+        container.windowId = id;
+        assigned = menu;
+        player.containerMenu = menu;
+        tickManual();
+    }
+
+    private static final int CLIENT_ONLY = -3;
+
+    /**
+     * Another container screen opens ({@code next}): the player's inventory clicks go to its own menu again, and the server closes the container that was
+     * open by hand (the mod's screen closed without {@code closeScreen}).
+     */
+    static void leaveAssigned(net.minecraft.client.gui.screens.Screen next) {
+        LegacyMenu1122 left = assigned;
+        Minecraft mc = Minecraft.getInstance();
+        if (left == null || mc.player == null || !(next instanceof net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen<?>)) return;
+        assigned = null;
+        if (mc.player.containerMenu == left) mc.player.containerMenu = mc.player.inventoryMenu;
+        if (left.containerId > 0 && mc.getConnection() != null) {
+            mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(left.containerId));
+        }
     }
 
     public static void openFromServer(IGuiHandler handler, int id, int x, int y, int z) {
