@@ -57,7 +57,7 @@ public final class Plants1144 {
 
     /** A read of one of the constants. */
     public static Feature<?> feature(String name) {
-        return MADE.computeIfAbsent(name, Plant::new);
+        return MADE.computeIfAbsent(name, n -> n.endsWith("_FLOWER") ? new Flower(n) : new Plant(n)); // one stand-in per constant, whichever type it is read as
     }
 
     /** A read of one of the flower constants ({@code DEFAULT_FLOWER}, ...), typed as a flower feature. */
