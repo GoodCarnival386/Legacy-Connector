@@ -1003,6 +1003,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean canRenderInLayer(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer) {
+        return canRenderInLayer(layer);
+    }
+
+    /**
+     * Forge 1.8.9 to 1.10.2: the form without a state, which blocks of those versions override. 1.12 asks the form with a state, whose default ends
+     * here, so their override decides the layer (else it drew solid).
+     */
+    public boolean canRenderInLayer(legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer) {
         return getRenderLayer() == layer;
     }
 
