@@ -54,4 +54,31 @@ class VanillaFeatures1171Test {
         var twice = (DecoratedFeature1171.Config) VanillaFeatures1171.field("SPRING_LAVA_DOUBLE").config();
         assertEquals(2, twice.placement().stream().filter(m -> m instanceof CountPlacement).count());
     }
+
+    /** 1.18 split the ores by height and count; a biome that lists 1.16's field gets the veins 1.16 placed (its Features class). */
+    @Test
+    void anOverworldOrePlacesAsManyVeinsAs1165() {
+        Map<String, int[]> old = Map.ofEntries( // size, veins a chunk, lowest and highest y (-64: today's bottom)
+                Map.entry("ORE_GRANITE", new int[] {33, 10, 0, 79}), Map.entry("ORE_DIORITE", new int[] {33, 10, 0, 79}),
+                Map.entry("ORE_ANDESITE", new int[] {33, 10, 0, 79}), Map.entry("ORE_COAL", new int[] {17, 20, 0, 127}),
+                Map.entry("ORE_IRON", new int[] {9, 20, -64, 63}), Map.entry("ORE_GOLD", new int[] {9, 2, -64, 31}),
+                Map.entry("ORE_GOLD_EXTRA", new int[] {9, 20, 32, 79}), Map.entry("ORE_REDSTONE", new int[] {8, 8, -64, 15}),
+                Map.entry("ORE_DIAMOND", new int[] {8, 1, -64, 15}), Map.entry("ORE_LAPIS", new int[] {7, 1, -64, 30}),
+                Map.entry("ORE_INFESTED", new int[] {9, 7, -64, 63}));
+        old.forEach((name, v) -> {
+            var config = (DecoratedFeature1171.Config) VanillaFeatures1171.field(name).config();
+            var ore = (net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration) config.feature().value().config();
+            assertEquals(v[0], ore.size, name);
+            assertEquals(0f, ore.discardChanceOnAirExposure, name);
+            var placement = net.minecraft.world.level.levelgen.placement.PlacementModifier.CODEC.listOf()
+                    .encodeStart(com.mojang.serialization.JsonOps.INSTANCE, config.placement()).getOrThrow().getAsJsonArray();
+            assertEquals(3, placement.size(), name + " " + placement);
+            assertEquals(v[1], placement.get(0).getAsJsonObject().get("count").getAsInt(), name);
+            assertEquals("minecraft:in_square", placement.get(1).getAsJsonObject().get("type").getAsString(), name);
+            var height = placement.get(2).getAsJsonObject().getAsJsonObject("height");
+            var min = height.getAsJsonObject("min_inclusive");
+            assertEquals(v[2], min.has("above_bottom") ? min.get("above_bottom").getAsInt() - 64 : min.get("absolute").getAsInt(), name);
+            assertEquals(v[3], height.getAsJsonObject("max_inclusive").get("absolute").getAsInt(), name);
+        });
+    }
 }
