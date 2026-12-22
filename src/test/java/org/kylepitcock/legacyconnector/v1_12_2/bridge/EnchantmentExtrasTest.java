@@ -74,6 +74,8 @@ class EnchantmentExtrasTest {
 
     @Test
     void oneNotAllowedOnBooksStaysOnTheTablesList() {
+        // the table offers it for some item: the rules are asked for every item 1.12.2 has, which the constants register
+        assertNotNull(legacyconnector.v1_12_2.net.minecraft.init.Items.DIAMOND_SWORD);
         var pack = generate("no_books", 1, 3, false);
         assertTrue(parse(pack, "data/minleveltest/enchantment/no_books.json").getAsJsonObject("effects").has("legacyconnector:not_on_books"));
         assertTrue(parse(pack, "data/minecraft/tags/enchantment/in_enchanting_table.json").toString().contains("minleveltest:no_books"));

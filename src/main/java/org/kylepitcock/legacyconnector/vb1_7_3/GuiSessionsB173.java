@@ -144,7 +144,7 @@ public final class GuiSessionsB173 {
                     if(input.getInt("character")==22)Screen.mcc$withClipboard(input.getString("clipboard"),()->session.gui.mcc$keyPressed((char)22,input.getInt("key")));
                     else session.gui.mcc$keyPressed((char)input.getInt("character"),input.getInt("key"));
                 }
-                case "tick"->session.gui.tick();
+                case "tick"->session.gui.mcc$tick(()->SESSIONS.get(session.player.getUUID()));
                 default->{}
             }
             if(draw&&SESSIONS.get(session.player.getUUID())==session&&!MenusB173.hasPendingScreen(session.player)){if(session.gui instanceof legacyconnector.vb1_7_3.net.minecraft.client.gui.screen.ingame.HandledScreen handled)handled.mcc$drewSlots=false;session.gui.render(x,y,0);}

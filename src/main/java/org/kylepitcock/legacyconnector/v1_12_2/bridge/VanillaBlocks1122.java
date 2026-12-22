@@ -43,6 +43,8 @@ public final class VanillaBlocks1122 {
         var name = b.getRegistryName();
         if (b.mcc$vanilla == null && name != null && "minecraft".equals(name.getNamespace())) b.mcc$vanilla(VanillaTable1122.block(name.getPath()));
         Registries1122.BLOCKS.registerVanilla(b);
+        // states read before Blocks was there are the plain wrapper's, or none (last: they are looked up by the registered name)
+        StatesBridge1122.forgetLegacy();
         return b;
     }
 

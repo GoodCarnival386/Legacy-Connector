@@ -249,6 +249,8 @@ public final class LegacyJarTransformer {
         /** Legacy API this jar needs synthesized (see {@code SynthJarBuilder}). */
         public final SynthDemand demand = new SynthDemand();
         public final List<String> notes = new ArrayList<>();
+        /** 1.20.1 pipeline: what became of the jar's mixins, for the offline survey ({@link Mixin1201Survey}); null when the jar went another way. */
+        Mixin1201.Stats mixins;
         public int classes;
         public int compatRedirects;
         public int virtualFieldRedirects;
