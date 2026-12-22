@@ -905,4 +905,13 @@ net/minecraft/server/MinecraftServer	setNpcsEnabled	(Z)V	org/kylepitcock/legacyc
 net/minecraft/server/MinecraftServer	getDefaultDifficulty	()Lnet/minecraft/world/Difficulty;	org/kylepitcock/legacyconnector/v1_15_2/migrate/ServerMembers1152	getDefaultDifficulty	(Lnet/minecraft/server/MinecraftServer;)Lnet/minecraft/world/Difficulty;
 net/minecraft/world/level/GameRules	loadFromTag	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/ServerMembers1152	loadFromTag	(Lnet/minecraft/world/level/GameRules;Lnet/minecraft/nbt/CompoundTag;)V
 net/neoforged/neoforge/registries/GameData	getStructureFeatures	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_15_2/migrate/ServerMembers1152	structureFeatures	()Lnet/minecraft/core/Registry;
+# the block's own numbers (properties and states since 1.16)
 net/minecraft/world/level/block/Block	canOcclude	(Lnet/minecraft/world/level/block/state/BlockState;)Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/Blocks1152	canOcclude	-
+net/minecraft/world/level/block/Block	$get$destroySpeed	()F	org/kylepitcock/legacyconnector/v1_15_2/migrate/Blocks1152	blockDestroySpeed	-
+net/minecraft/world/level/block/Block	$get$lightEmission	()I	org/kylepitcock/legacyconnector/v1_15_2/migrate/Blocks1152	blockLight	-
+net/minecraft/world/level/block/Block	$get$materialColor	()Lnet/minecraft/world/level/material/MapColor;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Blocks1152	blockColor	-
+# BlockTags.bind and its siblings answered the plain tag type until 1.16
+net/minecraft/tags/BlockTags	bind	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagWrapper1152	blockBind	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;
+net/minecraft/tags/ItemTags	bind	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagWrapper1152	itemBind	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;
+net/minecraft/tags/FluidTags	bind	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagWrapper1152	fluidBind	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;
+net/minecraft/tags/EntityTypeTags	bind	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagWrapper1152	entityTypeBind	(Ljava/lang/String;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;

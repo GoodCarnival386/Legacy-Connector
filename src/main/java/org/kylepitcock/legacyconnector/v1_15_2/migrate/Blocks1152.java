@@ -48,6 +48,21 @@ public final class Blocks1152 {
         return state.canOcclude();
     }
 
+    /** The field {@code block.destroySpeed} (MCP {@code blockHardness}). */
+    public static float blockDestroySpeed(Block block) {
+        return block.defaultDestroyTime();
+    }
+
+    /** The field {@code block.lightEmission} (MCP {@code lightValue}). */
+    public static int blockLight(Block block) {
+        return block.getStateDefinition().any().lightEmission;
+    }
+
+    /** The field {@code block.materialColor}. */
+    public static MapColor blockColor(Block block) {
+        return block.defaultMapColor();
+    }
+
     // 1.15's own answers, for super calls of the overrides below (1.16 moved them into the block's properties)
 
     public static boolean isRedstoneConductor(Block block, BlockState state, BlockGetter level, BlockPos pos) {
