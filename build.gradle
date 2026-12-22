@@ -1105,7 +1105,22 @@ tasks.named('jar') {
     archiveClassifier = 'runtime-only'
     // Developer consoles that run JavaScript files inside the game: for development runs only (which use the class directories), never shipped.
     exclude 'org/kylepitcock/legacyconnector/core/DevScript*', 'org/kylepitcock/legacyconnector/core/Server*Script*'
+    exclude 'org/kylepitcock/legacyconnector/v1_7_10/client/RemoteControl*'
 }
+// ... and a build that has one of them in a jar fails: bundleJar checks its own result, `check` the two jars the bundle is made of.
+ext.failOnDeveloperClasses = { File jarFile ->
+    new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+        def found = zip.entries().findAll { it.name ==~ /(.*\/)?(DevScript|Server\w*Script|RemoteControl)[^\/]*\.class/ }*.name
+        if (found) throw new GradleException("Developer classes in ${jarFile.name}: ${found}")
+    }
+}
+def checkReleaseClasses = tasks.register('checkReleaseClasses') {
+    def jars = [tasks.named('jar').flatMap { it.archiveFile }, project(':loader').tasks.named('jar').flatMap { it.archiveFile }]
+    inputs.files(jars)
+    def verify = failOnDeveloperClasses
+    doLast { jars.each { verify(it.get().asFile) } }
+}
+tasks.named('check') { dependsOn checkReleaseClasses }
 apply from: 'gradle/embed-jar.gradle'
 
 // Stand-in mods embedded in the distributable jar (loader StandIns): modern mods that provide a modern mod id on top of a hosted
@@ -1193,6 +1208,7 @@ tasks.register('bundleJar', Jar) {
             def nested = zip.entries().findAll { it.name ==~ /(?i).*\.(jar|zip)/ }*.name
             if (nested) throw new GradleException("The distributable jar contains nested archives: ${nested}")
         }
+        failOnDeveloperClasses(archiveFile.get().asFile)
     }
 }
 tasks.named('assemble') { dependsOn 'bundleJar' }
