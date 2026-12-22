@@ -210,7 +210,7 @@ public final class Legacy1122BlockCore {
         this.tracedBoxes = collisionList && !bounds && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
         this.rayTraced = !tracedBoxes && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
         this.replaceable = overrides(legacy, "isReplaceable", A, P);
-        this.lightValue = overrides(legacy, "getLightValue", S, A, P);
+        this.lightValue = positionalLight(legacy);
         this.renderType = overrides(legacy, "getRenderType", S);
         this.lightOpacity = overrides(legacy, "getLightOpacity", S, A, P);
         this.slipperiness = overrides(legacy, "getSlipperiness", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
@@ -1849,13 +1849,33 @@ public final class Legacy1122BlockCore {
     @HostOverride
     public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         if (!lightValue) return host.mcc$super$getLightEmission(state, level, pos);
+        var view = org.kylepitcock.legacyconnector.core.LightViews.forQuery(state, level, pos);
+        if (view == null) return host.mcc$super$getLightEmission(state, level, pos);
         try {
-            return Math.max(0, Math.min(15, legacy.getLightValue(state(state), WorldBridge1122.access(level), pos(pos))));
-        } catch (RuntimeException | LinkageError e) {
+            return Math.max(0, Math.min(15, legacy.getLightValue(state(state), WorldBridge1122.access(view), pos(pos))));
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
             LegacyCall.failed("getLightEmission", legacy, e, null);
             failure("getLightValue", e);
             return host.mcc$super$getLightEmission(state, level, pos);
         }
+    }
+
+    /** A chunk being lit is searched for light sources by block state: one whose light the legacy code works out must say so. */
+    @HostOverride
+    public boolean hasDynamicLightEmission(BlockState state) {
+        return lightValue || host.mcc$super$hasDynamicLightEmission(state);
+    }
+
+    /**
+     * Whether the block works out its light itself, so the declared value ({@code setLightLevel}) does not say what it gives: it overrides
+     * Forge's {@code getLightValue(state, world, pos)}, the 1.9+ {@code getLightValue(state)}, or 1.8.9's {@code getLightValue(world, pos)} or
+     * {@code getLightValue()}.
+     */
+    static boolean positionalLight(Object block) {
+        Class<?> S = IBlockState.class, A = legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
+                P = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class;
+        return overrides(block, "getLightValue", S, A, P) || overrides(block, "getLightValue", S)
+                || overrides(block, "getLightValue", A, P) || overrides(block, "getLightValue");
     }
 
     @HostOverride
