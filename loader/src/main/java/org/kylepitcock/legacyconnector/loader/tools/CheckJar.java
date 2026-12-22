@@ -279,8 +279,7 @@ public final class CheckJar {
         // (SplitPackageResolver): each jar is linked against the copy its class loader gets in the game, not its own
         {
             List<LegacyJar> split = jars.stream().filter(j -> LibraryBridges.obsoleteReason(j) == null).toList();
-            Map<Path, Path> view = org.kylepitcock.legacyconnector.loader.SplitPackageResolver.checkView(
-                    split.stream().map(LegacyJar::existing).toList(), out.resolve("split-view"));
+            Map<Path, Path> view = splitViews(split, out.resolve("split-view"));
             for (LegacyJar j : split) {
                 Path copy = view.get(j.existing());
                 if (copy == null) continue;
@@ -495,6 +494,18 @@ public final class CheckJar {
             r.add("optional", members(links.optionalMembers));
         }
         return r;
+    }
+
+    /**
+     * {@link org.kylepitcock.legacyconnector.loader.SplitPackageResolver#checkView} per Minecraft version: the game merges translated jars, in which every version family has its own copy of a
+     * shared package ({@code CrossVersionPackages}); here the jars are not translated yet, and a Beta copy of an API would be read with the names of another version.
+     */
+    static Map<Path, Path> splitViews(List<LegacyJar> jars, Path dir) throws IOException {
+        Map<String, List<Path>> groups = new java.util.TreeMap<>();
+        for (LegacyJar j : jars) groups.computeIfAbsent(j.version + "-" + j.sourceVersion, k -> new ArrayList<>()).add(j.existing());
+        Map<Path, Path> view = new java.util.HashMap<>();
+        for (var g : groups.entrySet()) view.putAll(org.kylepitcock.legacyconnector.loader.SplitPackageResolver.checkView(g.getValue(), dir.resolve(g.getKey())));
+        return view;
     }
 
     /** Every reference of the groups (the site's notes only show the first few; tools/compat/missing_report.py ranks all of them). */
