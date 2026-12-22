@@ -278,10 +278,85 @@ final class Worldgen1165 {
             o.add("features", ctx.biomeFeatures(steps));
             if (o.get("carvers") instanceof JsonObject carvers) o.add("carvers", ctx.biomeCarvers(carvers));
             if (o.get("effects") instanceof JsonObject effects) effectSounds(effects);
+            if (id.startsWith("minecraft:") && o.has("depth")) {
+                out.remove(e.getKey());
+                vanillaBiomeAdditions(id, steps, o, ctx, out, stats);
+                continue;
+            }
             out.put(e.getKey(), json(o));
             stats.add("worldgen_1165_biome_converted");
         }
         return out;
+    }
+
+    /**
+     * A jar's copy of a vanilla biome: until 1.18 a data pack could only add something to a biome by replacing it, so the copy is 1.16's or 1.17's biome
+     * with the pack's own features, mobs and structures in it. The copy would undo everything 1.18 to 1.21 (and the game's other mods) put in that biome, so
+     * it is reduced to what it adds, as biome modifiers: features that are the jar's or another mod's, and spawns of mobs that are not vanilla's. (Its
+     * structure starts: {@link OldStarts1171}, {@link NoiseSettings1165}.) Anything it changes or leaves out of vanilla's is not carried. {@code converted}
+     * is the biome with 1.21's steps, {@code steps} its 1.16 feature lists.
+     */
+    private static void vanillaBiomeAdditions(String id, JsonArray steps, JsonObject converted, Context ctx, Map<String, byte[]> out, DataConverter1201.Stats stats) {
+        stats.add("worldgen_1165_vanilla_biome_reduced");
+        String biome = VanillaBiomes.current(id);
+        if (biome == null) return;
+        JsonArray added = new JsonArray();
+        for (JsonElement step : steps) {
+            JsonArray own = new JsonArray();
+            if (step instanceof JsonArray list) {
+                for (JsonElement f : list) {
+                    String fid = f.isJsonPrimitive() ? withNamespace(f.getAsString()) : null;
+                    // vanilla's own biomes name their features by id; one the jar redefines under vanilla's id is in vanilla's biome already
+                    if (fid == null || !fid.startsWith("minecraft:") || ctx.jarHas(fid) && vanillaPlaced(fid).isEmpty()) own.add(f);
+                }
+            }
+            added.add(own);
+        }
+        JsonArray features = ctx.biomeFeatures(added);
+        String name = biome.substring("minecraft:".length());
+        for (int i = 0; i < features.size(); i++) {
+            JsonArray list = features.get(i).getAsJsonArray();
+            if (list.isEmpty()) continue;
+            JsonArray ids = new JsonArray();
+            for (JsonElement f : list) {
+                if (f.isJsonPrimitive()) {
+                    ids.add(f);
+                    continue;
+                }
+                String placed = "legacyconnector:" + unique("biome/" + name, f);
+                out.put(path(placed, "placed_feature"), json(f));
+                ids.add(placed);
+            }
+            JsonObject modifier = type("forge:add_features");
+            modifier.addProperty("biomes", biome);
+            modifier.add("features", ids);
+            modifier.addProperty("step", STEPS[i]);
+            modifier(name, modifier, out);
+        }
+        if (!(converted.get("spawners") instanceof JsonObject spawners)) return;
+        JsonArray mobs = new JsonArray();
+        for (var category : spawners.entrySet()) {
+            if (!(category.getValue() instanceof JsonArray list)) continue;
+            for (JsonElement s : list) if (s instanceof JsonObject o && o.has("type") && !withNamespace(str(o, "type")).startsWith("minecraft:")) mobs.add(o);
+        }
+        if (mobs.isEmpty()) return;
+        JsonObject modifier = type("forge:add_spawns");
+        modifier.addProperty("biomes", biome);
+        modifier.add("spawners", mobs);
+        modifier(name, modifier, out);
+    }
+
+    /** 1.21's generation steps, in the order of a biome's feature lists. */
+    private static final String[] STEPS = {"raw_generation", "lakes", "local_modifications", "underground_structures", "surface_structures", "strongholds",
+            "underground_ores", "underground_decoration", "fluid_springs", "vegetal_decoration", "top_layer_modification"};
+
+    private static void modifier(String biome, JsonObject modifier, Map<String, byte[]> out) {
+        out.put("data/legacyconnector/forge/biome_modifier/" + unique("biome/" + biome, modifier) + ".json", json(modifier));
+    }
+
+    /** A name that two jars share only for the same content (the files go into one namespace). */
+    private static String unique(String name, JsonElement content) {
+        return name + "_" + java.util.UUID.nameUUIDFromBytes(json(content)).toString().substring(0, 13);
     }
 
     /**

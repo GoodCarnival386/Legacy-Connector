@@ -30,6 +30,9 @@ public final class LegacyHookTargets {
             "legacyconnector/v1_12_2/net/minecraftforge/common/ISpecialArmor$ArmorProperties",
             // 1.12.2's enchanting container: the game's table opens it only when a mod gives it slots or values of its own (EnchantingTable1122)
             "legacyconnector/v1_12_2/net/minecraft/inventory/ContainerEnchantment",
+            // 1.12.2's enchantment getters: the game asks them only when hooked (EnchantmentGetters1122)
+            "legacyconnector/v1_12_2/net/minecraft/enchantment/EnchantmentHelper",
+            "legacyconnector/v1_12_2/net/minecraft/enchantment/EnchantmentProtection",
             // the stand-in of PotionUtils: its put-back addPotionTooltip takes the potion items' tooltips only when hooked (PotionTooltipLegacy1201Mixin)
             "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils",
             // zip packs: 1.21.1 reads through the put-back 1.19.2 reads only when hooked (FilePackResourcesLegacy1201Mixin, LegacyPackReads1201)

@@ -133,7 +133,7 @@ com/mojang/blaze3d/platform/GlStateManager	blendFuncSeparate	(Lcom/mojang/blaze3
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	renderItem	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Items1144	renderBlockEntityItem	-
 
 # 1.14 decorated a feature in one call (Worldgen1144)
-net/minecraft/world/level/biome/Biome	makeComposite	(Lnet/minecraft/world/level/levelgen/feature/Feature;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;Lorg/kylepitcock/legacyconnector/v1_17_1/world/DecoratorConfiguration1171;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Worldgen1144	makeComposite	-
+net/minecraft/world/level/biome/Biome	makeComposite	(Lnet/minecraft/world/level/levelgen/feature/Feature;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;Lorg/kylepitcock/legacyconnector/v1_17_1/world/DecoratorConfiguration1171;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Worldgen1144	makeComposite	(Ljava/lang/Object;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;Lorg/kylepitcock/legacyconnector/v1_17_1/world/DecoratorConfiguration1171;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;
 
 # render layers, item renderers, calls of the old model methods on a game model
 net/minecraft/client/renderer/entity/layers/RenderLayer	bindTexture	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	layerBindTexture	(Ljava/lang/Object;Lnet/minecraft/resources/ResourceLocation;)V
@@ -168,3 +168,161 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower	growTree	(Lnet/
 net/minecraft/world/level/levelgen/feature/configurations/RandomFeatureConfiguration	<init>	([Lnet/minecraft/world/level/levelgen/feature/Feature;[Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;[FLnet/minecraft/world/level/levelgen/feature/Feature;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Trees1144	randomFeatures	([Lnet/minecraft/world/level/levelgen/feature/Feature;[Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;[FLnet/minecraft/world/level/levelgen/feature/Feature;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)Lnet/minecraft/world/level/levelgen/feature/configurations/RandomFeatureConfiguration;
 net/minecraft/world/level/LevelSimulatedRW	getMaxHeight	()I	org/kylepitcock/legacyconnector/v1_14_4/migrate/TreeFeature1144	maxHeight	-
 net/minecraft/client/renderer/debug/DebugRenderer	shouldRender	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	shouldRenderDebug	-
+# Forge 28 model states and transformations: Forge patched the interfaces onto Minecraft types, so the calls look at the receiver (States1144)
+net/minecraft/client/resources/model/ModelState	getState	()Lorg/kylepitcock/legacyconnector/v1_14_4/client/model/IModelState1144;	org/kylepitcock/legacyconnector/v1_14_4/client/model/States1144	getState	-
+net/minecraft/client/resources/model/ModelState	getRotation	()Lnet/minecraft/client/resources/model/BlockModelRotation;	org/kylepitcock/legacyconnector/v1_14_4/client/model/States1144	getRotation	-
+net/minecraft/client/resources/model/BlockModelRotation	getState	()Lorg/kylepitcock/legacyconnector/v1_14_4/client/model/IModelState1144;	org/kylepitcock/legacyconnector/v1_14_4/client/model/States1144	getState	(Lnet/minecraft/client/resources/model/BlockModelRotation;)Lorg/kylepitcock/legacyconnector/v1_14_4/client/model/IModelState1144;
+net/minecraft/client/resources/model/BlockModelRotation	getRotation	()Lnet/minecraft/client/resources/model/BlockModelRotation;	org/kylepitcock/legacyconnector/v1_14_4/client/model/States1144	getRotation	(Lnet/minecraft/client/resources/model/BlockModelRotation;)Lnet/minecraft/client/resources/model/BlockModelRotation;
+org/kylepitcock/legacyconnector/v1_14_4/client/model/IModelState1144	apply	(Ljava/util/Optional;)Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_14_4/client/model/States1144	apply	-
+org/kylepitcock/legacyconnector/v1_14_4/client/model/ITransformation1144	getMatrixVec	()Ljavax/vecmath/Matrix4f;	org/kylepitcock/legacyconnector/v1_14_4/client/model/States1144	getMatrixVec	-
+org/kylepitcock/legacyconnector/v1_14_4/client/model/ITransformation1144	rotateTransform	(Lnet/minecraft/core/Direction;)Lnet/minecraft/core/Direction;	org/kylepitcock/legacyconnector/v1_14_4/client/model/States1144	rotateTransform	-
+org/kylepitcock/legacyconnector/v1_14_4/client/model/ITransformation1144	rotate	(Lnet/minecraft/core/Direction;I)I	org/kylepitcock/legacyconnector/v1_14_4/client/model/States1144	rotate	-
+# 1.14 quads named their vertex format; quads packed in 1.14 formats (7 ints a vertex) are brought to the block format (Quads1144)
+net/minecraft/client/renderer/block/model/BakedQuad	<init>	([IILnet/minecraft/core/Direction;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;ZLcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_14_4/client/model/Quads1144	create	([IILnet/minecraft/core/Direction;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;ZLcom/mojang/blaze3d/vertex/VertexFormat;)Lnet/minecraft/client/renderer/block/model/BakedQuad;
+net/minecraft/client/renderer/block/model/BakedQuad	getFormat	()Lcom/mojang/blaze3d/vertex/VertexFormat;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Quads1144	getFormat	-
+org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/LightUtil1165	unpack	([I[FLcom/mojang/blaze3d/vertex/VertexFormat;II)V	org/kylepitcock/legacyconnector/v1_14_4/client/model/Quads1144	unpack	([I[FLcom/mojang/blaze3d/vertex/VertexFormat;II)V
+org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/LightUtil1165	pack	([F[ILcom/mojang/blaze3d/vertex/VertexFormat;II)V	org/kylepitcock/legacyconnector/v1_14_4/client/model/Quads1144	pack	([F[ILcom/mojang/blaze3d/vertex/VertexFormat;II)V
+org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/LightUtil1165	diffuseLight	(Lnet/minecraft/core/Direction;)F	org/kylepitcock/legacyconnector/v1_14_4/client/model/Quads1144	diffuseLight	(Lnet/minecraft/core/Direction;)F
+org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/LightUtil1165	renderQuadColor	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/block/model/BakedQuad;I)V	org/kylepitcock/legacyconnector/v1_14_4/client/model/Quads1144	renderQuadColor	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/block/model/BakedQuad;I)V
+org/kylepitcock/legacyconnector/v1_16_5/client/pipeline/LightUtil1165	renderQuadColorSlow	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/block/model/BakedQuad;I)V	org/kylepitcock/legacyconnector/v1_14_4/client/model/Quads1144	renderQuadColor	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/renderer/block/model/BakedQuad;I)V
+# unbaked models: bake took the vertex format, sprites went by texture name, IModel.retexture made copies (Models1144)
+net/minecraft/client/resources/model/UnbakedModel	bake	(Lnet/minecraft/client/resources/model/ModelBakery;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lcom/mojang/blaze3d/vertex/VertexFormat;)Lnet/minecraft/client/resources/model/BakedModel;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	callBake	(Lnet/minecraft/client/resources/model/UnbakedModel;Lnet/minecraft/client/resources/model/ModelBakery;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lcom/mojang/blaze3d/vertex/VertexFormat;)Lnet/minecraft/client/resources/model/BakedModel;
+net/minecraft/client/renderer/block/model/BlockModel	bake	(Lnet/minecraft/client/resources/model/ModelBakery;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lcom/mojang/blaze3d/vertex/VertexFormat;)Lnet/minecraft/client/resources/model/BakedModel;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	callBake	(Lnet/minecraft/client/renderer/block/model/BlockModel;Lnet/minecraft/client/resources/model/ModelBakery;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lcom/mojang/blaze3d/vertex/VertexFormat;)Lnet/minecraft/client/resources/model/BakedModel;
+net/minecraft/client/resources/model/UnbakedModel	getMaterials	(Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	getTextures	-
+net/minecraft/client/resources/model/UnbakedModel	retexture	(Lcom/google/common/collect/ImmutableMap;)Lnet/minecraft/client/resources/model/UnbakedModel;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	retexture	-
+net/minecraft/client/resources/model/UnbakedModel	process	(Lcom/google/common/collect/ImmutableMap;)Lnet/minecraft/client/resources/model/UnbakedModel;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	process	-
+net/minecraft/client/resources/model/UnbakedModel	smoothLighting	(Z)Lnet/minecraft/client/resources/model/UnbakedModel;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	smoothLighting	-
+net/minecraft/client/resources/model/UnbakedModel	gui3d	(Z)Lnet/minecraft/client/resources/model/UnbakedModel;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	gui3d	-
+net/minecraft/client/resources/model/UnbakedModel	getDefaultState	()Lorg/kylepitcock/legacyconnector/v1_14_4/client/model/IModelState1144;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	getDefaultState	-
+net/minecraft/client/resources/model/ModelBakery	getBakedModel	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/ModelState;Ljava/util/function/Function;Lcom/mojang/blaze3d/vertex/VertexFormat;)Lnet/minecraft/client/resources/model/BakedModel;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	getBakedModel	-
+net/minecraft/client/resources/model/ModelBakery	defaultTextureGetter	()Ljava/util/function/Function;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	defaultTextureGetter	()Ljava/util/function/Function;
+org/kylepitcock/legacyconnector/v1_16_5/client/model/obj/OBJLoader1165	loadModel	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/UnbakedModel;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	loadObj	-
+# handlePerspective answered the model and a matrix (Perspective1144)
+net/minecraft/client/resources/model/BakedModel	handlePerspective	(Lnet/minecraft/world/item/ItemDisplayContext;)Lorg/apache/commons/lang3/tuple/Pair;@special	org/kylepitcock/legacyconnector/v1_14_4/client/model/Perspective1144	superHandlePerspective	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemDisplayContext;)Lorg/apache/commons/lang3/tuple/Pair;
+net/minecraft/client/resources/model/BakedModel	handlePerspective	(Lnet/minecraft/world/item/ItemDisplayContext;)Lorg/apache/commons/lang3/tuple/Pair;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Perspective1144	handlePerspective	-
+net/neoforged/neoforge/client/ClientHooks	handlePerspective	(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/item/ItemDisplayContext;)Lorg/apache/commons/lang3/tuple/Pair;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Perspective1144	ofTransforms	(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/item/ItemDisplayContext;)Lorg/apache/commons/lang3/tuple/Pair;
+# geometries of loaders a model file names (Forge 28 ModelLoaderRegistry2)
+org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometry1182	bake	(Lorg/kylepitcock/legacyconnector/v1_18_2/client/model/IModelConfiguration1182;Lnet/minecraft/client/resources/model/ModelBakery;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;Lcom/mojang/blaze3d/vertex/VertexFormat;Lnet/minecraft/client/renderer/block/model/ItemOverrides;)Lnet/minecraft/client/resources/model/BakedModel;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	callBakeGeometry	-
+org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelGeometry1182	getTextureDependencies	(Lorg/kylepitcock/legacyconnector/v1_18_2/client/model/IModelConfiguration1182;Ljava/util/function/Function;Ljava/util/Set;)Ljava/util/Collection;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	callGeometryTextures	-
+org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelConfiguration1182	resolveTexture	(Ljava/lang/String;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	resolveTexture	-
+org/kylepitcock/legacyconnector/v1_18_2/client/model/IModelConfiguration1182	getCombinedState	()Lorg/kylepitcock/legacyconnector/v1_14_4/client/model/IModelState1144;	org/kylepitcock/legacyconnector/v1_14_4/client/model/Models1144	getCombinedState	-
+
+# immediate draws of items, blocks, entities and outlines without a pose (Draw1144); block tesselators that write at the absolute position
+net/minecraft/client/renderer/entity/ItemRenderer	render	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/resources/model/BakedModel;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	render	-
+net/minecraft/client/renderer/entity/ItemRenderer	getModel	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/client/resources/model/BakedModel;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	getModel	-
+net/minecraft/client/renderer/entity/ItemRenderer	renderModelLists	(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderModelLists	-
+net/minecraft/client/renderer/entity/ItemRenderer	renderModelLists	(Lnet/minecraft/client/resources/model/BakedModel;I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderModelLists	-
+net/minecraft/client/renderer/entity/ItemRenderer	renderModelLists	(Lnet/minecraft/client/resources/model/BakedModel;ILnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderModelLists	-
+net/minecraft/client/renderer/entity/ItemRenderer	renderQuadList	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Ljava/util/List;ILnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderQuadList	-
+net/minecraft/client/renderer/entity/ItemRenderer	renderFoilLayer	(Lnet/minecraft/client/renderer/texture/TextureManager;Ljava/lang/Runnable;I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderFoilLayer	(Lnet/minecraft/client/renderer/texture/TextureManager;Ljava/lang/Runnable;I)V
+net/minecraft/client/renderer/block/BlockRenderDispatcher	renderSingleBlock	(Lnet/minecraft/world/level/block/state/BlockState;F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderSingleBlock	-
+net/minecraft/client/renderer/block/BlockRenderDispatcher	renderBatched	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Ljava/util/Random;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderBatched	-
+net/minecraft/client/renderer/block/BlockRenderDispatcher	renderBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Ljava/util/Random;Lnet/neoforged/neoforge/client/model/data/ModelData;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderBlock	-
+net/minecraft/client/renderer/block/BlockRenderDispatcher	renderLiquid	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/world/level/material/FluidState;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderLiquid	-
+net/minecraft/client/renderer/block/ModelBlockRenderer	renderSingleBlock	(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;FZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderSingleBlock	-
+net/minecraft/client/renderer/block/ModelBlockRenderer	renderModel	(Lnet/minecraft/client/resources/model/BakedModel;FFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderModel	-
+net/minecraft/client/renderer/block/ModelBlockRenderer	renderModel	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/resources/model/BakedModel;FFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderModel	-
+net/minecraft/client/renderer/block/ModelBlockRenderer	renderQuadList	(FFFFLjava/util/List;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderQuadList	-
+net/minecraft/client/renderer/block/ModelBlockRenderer	tesselateBlock	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;ZLjava/util/Random;J)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	tesselateBlock	-
+net/minecraft/client/renderer/block/ModelBlockRenderer	renderModel	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;ZLjava/util/Random;JLnet/neoforged/neoforge/client/model/data/ModelData;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderModel	-
+net/minecraft/client/renderer/block/ModelBlockRenderer	renderModelSmooth	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;ZLjava/util/Random;JLnet/neoforged/neoforge/client/model/data/ModelData;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderModelSmooth	-
+net/minecraft/client/renderer/block/ModelBlockRenderer	renderModelFlat	(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;ZLjava/util/Random;JLnet/neoforged/neoforge/client/model/data/ModelData;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderModelFlat	-
+net/minecraft/client/renderer/LevelRenderer	renderLineBox	(Lnet/minecraft/world/phys/AABB;FFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderLineBox	(Lnet/minecraft/world/phys/AABB;FFFF)V
+net/minecraft/client/renderer/LevelRenderer	renderLineBox	(DDDDDDFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderLineBox	(DDDDDDFFFF)V
+net/minecraft/client/renderer/LevelRenderer	renderShape	(Lnet/minecraft/world/phys/shapes/VoxelShape;DDDFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderShape	(Lnet/minecraft/world/phys/shapes/VoxelShape;DDDFFFF)V
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	render	(Lnet/minecraft/world/entity/Entity;FZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderEntity	-
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	render	(Lnet/minecraft/world/entity/Entity;DDDFFZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderEntity	-
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	setPlayerRotY	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	setPlayerRot	(Ljava/lang/Object;F)V
+net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	render	(Lnet/minecraft/world/level/block/entity/BlockEntity;DDDF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderBlockEntity	-
+net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	render	(Lnet/minecraft/world/level/block/entity/BlockEntity;DDDFIZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderBlockEntity	-
+net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	render	(Lnet/minecraft/world/level/block/entity/BlockEntity;FI)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderBlockEntity	-
+net/minecraft/client/model/ArmedModel	translateToHand	(FLnet/minecraft/world/entity/HumanoidArm;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	callTranslateToHand	-
+net/minecraft/client/model/HumanoidModel	translateToHand	(FLnet/minecraft/world/entity/HumanoidArm;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	callHumanoidTranslateToHand	-
+net/minecraft/client/model/HumanoidModel	translateToHand	(FLnet/minecraft/world/entity/HumanoidArm;)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	superTranslateToHand	(Ljava/lang/Object;FLnet/minecraft/world/entity/HumanoidArm;)V
+net/minecraft/client/renderer/entity/EntityRenderer	bindTexture	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	layerBindTexture	(Ljava/lang/Object;Lnet/minecraft/resources/ResourceLocation;)V
+net/minecraft/client/renderer/entity/EntityRenderer	getTeamColor	(Lnet/minecraft/world/entity/Entity;)I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	teamColor	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;)I
+net/minecraft/client/renderer/entity/LivingEntityRenderer	scale	(Lnet/minecraft/world/entity/LivingEntity;F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	callScale	-
+net/minecraft/client/renderer/GameRenderer	resetFogColor	(Z)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	resetFogColor	-
+
+# vertex formats built in place, a builder's raw bytes, vertex buffers and client arrays (Vf1144, Buffer1144)
+com/mojang/blaze3d/vertex/VertexFormat	<init>	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144	create	()Lcom/mojang/blaze3d/vertex/VertexFormat;
+com/mojang/blaze3d/vertex/VertexFormat	<init>	(Lcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144	create	(Lcom/mojang/blaze3d/vertex/VertexFormat;)Lcom/mojang/blaze3d/vertex/VertexFormat;
+com/mojang/blaze3d/vertex/VertexFormat	addElement	(Lcom/mojang/blaze3d/vertex/VertexFormatElement;)Lcom/mojang/blaze3d/vertex/VertexFormat;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144	addElement	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	begin	(ILcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	begin	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	endVertex	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	endVertex	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	putBulkData	([I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	putBulkData	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	clear	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	clear	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	getBuffer	()Ljava/nio/ByteBuffer;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	getBuffer	-
+com/mojang/blaze3d/vertex/VertexBuffer	<init>	(Lcom/mojang/blaze3d/vertex/VertexFormat;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	vertexBuffer	(Lcom/mojang/blaze3d/vertex/VertexFormat;)Lcom/mojang/blaze3d/vertex/VertexBuffer;
+com/mojang/blaze3d/vertex/VertexBuffer	upload	(Ljava/nio/ByteBuffer;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	upload	-
+com/mojang/blaze3d/vertex/VertexBuffer	draw	(I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	draw	-
+com/mojang/blaze3d/platform/GlStateManager	vertexPointer	(IIII)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	vertexPointer	-
+com/mojang/blaze3d/platform/GlStateManager	colorPointer	(IIII)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	colorPointer	-
+com/mojang/blaze3d/platform/GlStateManager	texCoordPointer	(IIII)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	texCoordPointer	-
+com/mojang/blaze3d/platform/GlStateManager	normalPointer	(III)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	normalPointer	-
+com/mojang/blaze3d/platform/GlStateManager	vertexPointer	(IIILjava/nio/ByteBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glVertexPointer	-
+com/mojang/blaze3d/platform/GlStateManager	colorPointer	(IIILjava/nio/ByteBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glColorPointer	-
+com/mojang/blaze3d/platform/GlStateManager	texCoordPointer	(IIILjava/nio/ByteBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glTexCoordPointer	-
+com/mojang/blaze3d/platform/GlStateManager	normalPointer	(IILjava/nio/ByteBuffer;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glNormalPointer	-
+com/mojang/blaze3d/platform/GLX	glClientActiveTexture	(I)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientArrays1165	glClientActiveTexture	-
+
+# GLX picked between the core, ARB and EXT entry points until 1.15; the core ones are always there
+com/mojang/blaze3d/platform/GLX	glGetProgrami	(II)I	org/lwjgl/opengl/GL20	glGetProgrami	(II)I
+com/mojang/blaze3d/platform/GLX	glAttachShader	(II)V	org/lwjgl/opengl/GL20	glAttachShader	(II)V
+com/mojang/blaze3d/platform/GLX	glDeleteShader	(I)V	org/lwjgl/opengl/GL20	glDeleteShader	(I)V
+com/mojang/blaze3d/platform/GLX	glCreateShader	(I)I	org/lwjgl/opengl/GL20	glCreateShader	(I)I
+com/mojang/blaze3d/platform/GLX	glShaderSource	(ILjava/lang/CharSequence;)V	org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V
+com/mojang/blaze3d/platform/GLX	glCompileShader	(I)V	org/lwjgl/opengl/GL20	glCompileShader	(I)V
+com/mojang/blaze3d/platform/GLX	glGetShaderi	(II)I	org/lwjgl/opengl/GL20	glGetShaderi	(II)I
+com/mojang/blaze3d/platform/GLX	glGetShaderInfoLog	(II)Ljava/lang/String;	org/lwjgl/opengl/GL20	glGetShaderInfoLog	(II)Ljava/lang/String;
+com/mojang/blaze3d/platform/GLX	glGetProgramInfoLog	(II)Ljava/lang/String;	org/lwjgl/opengl/GL20	glGetProgramInfoLog	(II)Ljava/lang/String;
+com/mojang/blaze3d/platform/GLX	glUseProgram	(I)V	org/lwjgl/opengl/GL20	glUseProgram	(I)V
+com/mojang/blaze3d/platform/GLX	glCreateProgram	()I	org/lwjgl/opengl/GL20	glCreateProgram	()I
+com/mojang/blaze3d/platform/GLX	glDeleteProgram	(I)V	org/lwjgl/opengl/GL20	glDeleteProgram	(I)V
+com/mojang/blaze3d/platform/GLX	glLinkProgram	(I)V	org/lwjgl/opengl/GL20	glLinkProgram	(I)V
+com/mojang/blaze3d/platform/GLX	glGetUniformLocation	(ILjava/lang/CharSequence;)I	org/lwjgl/opengl/GL20	glGetUniformLocation	(ILjava/lang/CharSequence;)I
+com/mojang/blaze3d/platform/GLX	glGetAttribLocation	(ILjava/lang/CharSequence;)I	org/lwjgl/opengl/GL20	glGetAttribLocation	(ILjava/lang/CharSequence;)I
+com/mojang/blaze3d/platform/GLX	glUniform1i	(II)V	org/lwjgl/opengl/GL20	glUniform1i	(II)V
+com/mojang/blaze3d/platform/GLX	glUniform1	(ILjava/nio/FloatBuffer;)V	org/lwjgl/opengl/GL20	glUniform1fv	(ILjava/nio/FloatBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniform1	(ILjava/nio/IntBuffer;)V	org/lwjgl/opengl/GL20	glUniform1iv	(ILjava/nio/IntBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniform2	(ILjava/nio/FloatBuffer;)V	org/lwjgl/opengl/GL20	glUniform2fv	(ILjava/nio/FloatBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniform2	(ILjava/nio/IntBuffer;)V	org/lwjgl/opengl/GL20	glUniform2iv	(ILjava/nio/IntBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniform3	(ILjava/nio/FloatBuffer;)V	org/lwjgl/opengl/GL20	glUniform3fv	(ILjava/nio/FloatBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniform3	(ILjava/nio/IntBuffer;)V	org/lwjgl/opengl/GL20	glUniform3iv	(ILjava/nio/IntBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniform4	(ILjava/nio/FloatBuffer;)V	org/lwjgl/opengl/GL20	glUniform4fv	(ILjava/nio/FloatBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniform4	(ILjava/nio/IntBuffer;)V	org/lwjgl/opengl/GL20	glUniform4iv	(ILjava/nio/IntBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniformMatrix2	(IZLjava/nio/FloatBuffer;)V	org/lwjgl/opengl/GL20	glUniformMatrix2fv	(IZLjava/nio/FloatBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniformMatrix3	(IZLjava/nio/FloatBuffer;)V	org/lwjgl/opengl/GL20	glUniformMatrix3fv	(IZLjava/nio/FloatBuffer;)V
+com/mojang/blaze3d/platform/GLX	glUniformMatrix4	(IZLjava/nio/FloatBuffer;)V	org/lwjgl/opengl/GL20	glUniformMatrix4fv	(IZLjava/nio/FloatBuffer;)V
+com/mojang/blaze3d/platform/GLX	glGenBuffers	()I	org/lwjgl/opengl/GL15	glGenBuffers	()I
+com/mojang/blaze3d/platform/GLX	glBufferData	(ILjava/nio/ByteBuffer;I)V	org/lwjgl/opengl/GL15	glBufferData	(ILjava/nio/ByteBuffer;I)V
+com/mojang/blaze3d/platform/GLX	glDeleteBuffers	(I)V	org/lwjgl/opengl/GL15	glDeleteBuffers	(I)V
+com/mojang/blaze3d/platform/GLX	glBindFramebuffer	(II)V	org/lwjgl/opengl/GL30	glBindFramebuffer	(II)V
+com/mojang/blaze3d/platform/GLX	glBindRenderbuffer	(II)V	org/lwjgl/opengl/GL30	glBindRenderbuffer	(II)V
+com/mojang/blaze3d/platform/GLX	glDeleteRenderbuffers	(I)V	org/lwjgl/opengl/GL30	glDeleteRenderbuffers	(I)V
+com/mojang/blaze3d/platform/GLX	glDeleteFramebuffers	(I)V	org/lwjgl/opengl/GL30	glDeleteFramebuffers	(I)V
+com/mojang/blaze3d/platform/GLX	glGenFramebuffers	()I	org/lwjgl/opengl/GL30	glGenFramebuffers	()I
+com/mojang/blaze3d/platform/GLX	glGenRenderbuffers	()I	org/lwjgl/opengl/GL30	glGenRenderbuffers	()I
+com/mojang/blaze3d/platform/GLX	glRenderbufferStorage	(IIII)V	org/lwjgl/opengl/GL30	glRenderbufferStorage	(IIII)V
+com/mojang/blaze3d/platform/GLX	glFramebufferRenderbuffer	(IIII)V	org/lwjgl/opengl/GL30	glFramebufferRenderbuffer	(IIII)V
+com/mojang/blaze3d/platform/GLX	glCheckFramebufferStatus	(I)I	org/lwjgl/opengl/GL30	glCheckFramebufferStatus	(I)I
+com/mojang/blaze3d/platform/GLX	glFramebufferTexture2D	(IIIII)V	org/lwjgl/opengl/GL30	glFramebufferTexture2D	(IIIII)V
+com/mojang/blaze3d/platform/GLX	glActiveTexture	(I)V	com/mojang/blaze3d/platform/GlStateManager	_activeTexture	(I)V
+com/mojang/blaze3d/platform/GLX	glBlendFuncSeparate	(IIII)V	com/mojang/blaze3d/platform/GlStateManager	_blendFuncSeparate	(IIII)V
+com/mojang/blaze3d/platform/GLX	isNextGen	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	yes	()Z
+com/mojang/blaze3d/platform/GLX	isUsingFBOs	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	yes	()Z
+com/mojang/blaze3d/platform/GLX	supportsOpenGL2	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	yes	()Z
+
+# small members of both sides (Misc1144)
+net/minecraft/world/entity/player/Player	stopSleepInBed	(ZZZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	stopSleepInBed	-
+net/minecraft/world/level/block/Block	equalsDirt	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	equalsDirt	(Lnet/minecraft/world/level/block/Block;)Z
+net/minecraft/world/level/storage/loot/predicates/LootItemBlockStatePropertyCondition$Builder	withProperty	(Lnet/minecraft/world/level/block/state/properties/Property;Ljava/lang/Comparable;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemBlockStatePropertyCondition$Builder;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	withProperty	-
+net/minecraft/world/level/biome/Biome	addStructureStart	(Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	addStructureStart	-
+net/minecraft/world/level/levelgen/synth/PerlinSimplexNoise	<init>	(Ljava/util/Random;I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	noise	(Ljava/util/Random;I)Lnet/minecraft/world/level/levelgen/synth/PerlinSimplexNoise;
+net/minecraft/world/level/levelgen/synth/PerlinSimplexNoise	getValue	(DD)D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	noiseValue	-
+net/minecraft/world/level/material/FluidState	getRenderLayer	()Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	fluidStateLayer	-
+net/minecraft/world/level/chunk/ChunkSource	getGenerator	()Lnet/minecraft/world/level/chunk/ChunkGenerator;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getGenerator	-
+net/minecraft/world/level/biome/BiomeSource	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiome	-
+net/minecraft/world/level/biome/BiomeSource	getBiome	(II)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiome	-
+# --- structures: 1.14 asked a biome source for a square of columns
+net/minecraft/world/level/biome/BiomeSource	getBiomesWithin	(III)Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiomesWithin	-

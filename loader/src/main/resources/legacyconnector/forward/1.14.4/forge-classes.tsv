@@ -16,7 +16,31 @@ net/minecraftforge/client/event/DrawBlockHighlightEvent$HighlightBlock	net/minec
 net/minecraftforge/client/event/DrawBlockHighlightEvent$HighlightEntity	net/minecraftforge/client/event/DrawHighlightEvent$HighlightEntity	hand
 net/minecraftforge/client/event/RenderSpecificHandEvent	net/minecraftforge/client/event/RenderHandEvent	hand
 net/minecraftforge/event/entity/player/PlayerPickupXpEvent	net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp	hand
+# removed in Forge 29
+net/minecraftforge/fml/client/event/ConfigChangedEvent	org/kylepitcock/legacyconnector/v1_14_4/migrate/ConfigChangedEvent1144	hand
+net/minecraftforge/fml/client/event/ConfigChangedEvent$OnConfigChangedEvent	org/kylepitcock/legacyconnector/v1_14_4/migrate/ConfigChangedEvent1144$OnConfigChangedEvent	hand
+net/minecraftforge/fml/client/event/ConfigChangedEvent$PostConfigChangedEvent	org/kylepitcock/legacyconnector/v1_14_4/migrate/ConfigChangedEvent1144$PostConfigChangedEvent	hand
 # moved
 net/minecraftforge/client/ForgeIngameGui	net/minecraftforge/client/gui/ForgeIngameGui	hand
 net/minecraftforge/common/crafting/IngredientNBT	net/minecraftforge/common/crafting/NBTIngredient	hand
 net/minecraftforge/common/crafting/IngredientNBT$Serializer	net/minecraftforge/common/crafting/NBTIngredient$Serializer	hand
+# the Forge 28 model system (Forge 31: Minecraft's Transformation, ModelState and geometries): stand-ins in v1_14_4/client/model. Forge patched IModel onto
+# IUnbakedModel, so they are one type; ModelLoaderRegistry2 (loaders a model file names) is Forge 31's ModelLoaderRegistry
+net/minecraftforge/common/model/TRSRTransformation	org/kylepitcock/legacyconnector/v1_14_4/client/model/TRSRTransformation1144	hand
+net/minecraftforge/common/model/ITransformation	org/kylepitcock/legacyconnector/v1_14_4/client/model/ITransformation1144	hand
+net/minecraftforge/common/model/IModelState	org/kylepitcock/legacyconnector/v1_14_4/client/model/IModelState1144	hand
+net/minecraftforge/common/model/IModelPart	org/kylepitcock/legacyconnector/v1_14_4/client/model/IModelPart1144	hand
+net/minecraftforge/client/model/BasicState	org/kylepitcock/legacyconnector/v1_14_4/client/model/BasicState1144	hand
+net/minecraftforge/client/model/SimpleModelState	org/kylepitcock/legacyconnector/v1_14_4/client/model/SimpleModelState1144	hand
+net/minecraftforge/client/model/ModelStateComposition	org/kylepitcock/legacyconnector/v1_14_4/client/model/ModelStateComposition1144	hand
+net/minecraftforge/client/model/IModel	net/minecraft/client/resources/model/UnbakedModel	hand
+net/minecraftforge/client/model/IForgeUnbakedModel	net/minecraft/client/resources/model/UnbakedModel	hand
+net/minecraftforge/client/model/ICustomModelLoader	org/kylepitcock/legacyconnector/v1_14_4/client/model/ICustomModelLoader1144	hand
+net/minecraftforge/client/model/ModelLoaderRegistry	org/kylepitcock/legacyconnector/v1_14_4/client/model/ModelLoaderRegistry1144	hand
+net/minecraftforge/client/model/ModelLoaderRegistry2	org/kylepitcock/legacyconnector/v1_18_2/client/model/ModelLoaderRegistry1182	hand
+net/minecraftforge/client/model/PerspectiveMapWrapper	org/kylepitcock/legacyconnector/v1_14_4/client/model/PerspectiveMapWrapper1144	hand
+net/minecraftforge/client/model/BakedItemModel	org/kylepitcock/legacyconnector/v1_14_4/client/model/BakedItemModel1144	hand
+net/minecraftforge/client/model/ItemLayerModel	org/kylepitcock/legacyconnector/v1_14_4/client/model/ItemLayerModel1144	hand
+net/minecraftforge/client/model/pipeline/UnpackedBakedQuad	org/kylepitcock/legacyconnector/v1_14_4/client/model/UnpackedBakedQuad1144	hand
+net/minecraftforge/client/model/pipeline/UnpackedBakedQuad$Builder	org/kylepitcock/legacyconnector/v1_14_4/client/model/UnpackedBakedQuad1144$Builder	hand
+net/minecraftforge/client/model/animation/TileEntityRendererFast	org/kylepitcock/legacyconnector/v1_14_4/client/FastRenderer1144	hand

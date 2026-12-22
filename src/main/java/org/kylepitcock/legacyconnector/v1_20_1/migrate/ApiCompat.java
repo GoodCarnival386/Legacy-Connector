@@ -675,14 +675,8 @@ public final class ApiCompat {
 
     /** {@code ItemStack.getEnchantmentTags()}: the {@code Enchantments} list of the 1.20.1 stack tag. */
     public static net.minecraft.nbt.ListTag enchantmentTags(ItemStack stack) {
-        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-        for (var e : stack.getEnchantments().entrySet()) {
-            CompoundTag tag = new CompoundTag();
-            e.getKey().unwrapKey().ifPresent(k -> tag.putString("id", k.location().toString()));
-            tag.putShort("lvl", (short) e.getIntValue());
-            list.add(tag);
-        }
-        return list;
+        CompoundTag tag = ItemStackNbt.getTag(stack); // the stack's own list, as in 1.20.1: an entry taken out of it leaves the stack
+        return tag == null ? new net.minecraft.nbt.ListTag() : tag.getList("Enchantments", net.minecraft.nbt.Tag.TAG_COMPOUND);
     }
 
     /** {@code FoodProperties.Builder.meat()}: dogs eat what a tag says now; the flag is gone. */
