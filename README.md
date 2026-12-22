@@ -67,8 +67,8 @@ modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads a
 | 1.4.7 | `mods/1.4.7/` | **Beta** | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
 | 1.3.2 | `mods/1.3.2/` | Alpha | ModLoader / Forge 4 mods, translated to the 1.4.7 layer. Twilight Forest, Biomes O' Plenty and Elemental Creepers load on a test server; IC2 and BuildCraft's energy module do not yet. Nothing was played in a client, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.3.2.md)) |
 | 1.2.5 | `mods/1.2.5/` | Alpha | Small ModLoader / early Forge mods, translated to the 1.4.7 layer; the big Forge-era mods are only link-probed, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.2.5.md)) |
-| 1.1 | not in a build yet | In development | ModLoader mods, renamed to the 1.4.7 layer like 1.2.5 ones; 29 of 55 archive jars link in an offline check, nothing has run in a game |
-| 1.0 | not in a build yet | In development | Same as 1.1; 30 of 59 archive jars link in an offline check, nothing has run in a game |
+| 1.1 | `mods/1.1/` | Alpha (started), nightly only | Small ModLoader mods, renamed to the 1.4.7 layer like 1.2.5 ones. The six test mods load on a test server; the bigger mods are only link-checked, so expect mods that load and then do little; not played in a client ([status and limits](docs/wiki/Legacy-1.1.md)) |
+| 1.0 | `mods/1.0/` | Alpha (started), nightly only | Same as 1.1: a handful of small mods load on a test server; not played in a client ([status and limits](docs/wiki/Legacy-1.1.md)) |
 | Beta 1.7.3 | `mods/b1.7.3/` | Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods: blocks, items, recipes, tile entities, GUIs, supported mob families; entities and world generation are incomplete |
 
 1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. The first 1.15.2 and 1.14.4 mods load on a test server. 1.13.2 has only its groundwork and no mod loads yet. Not planned: the Alpha/early-Beta jar-mod era.
