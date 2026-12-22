@@ -1682,6 +1682,15 @@ public final class TargetRemap {
         handler.invisibleAnnotations.add(new AnnotationNode(UNIQUE));
     }
 
+    /** A private {@code @Unique} method without an injector: a handler {@link #retire} left behind, or a helper the mod keeps to itself the same way. */
+    static boolean retired(MethodNode m) {
+        if ((m.access & Opcodes.ACC_PRIVATE) == 0 || !InjectionRepair.injectorAnnotations(m).isEmpty()) return false;
+        for (List<AnnotationNode> l : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+            if (l != null) for (AnnotationNode a : l) if (UNIQUE.equals(a.desc)) return true;
+        }
+        return false;
+    }
+
     /**
      * An {@code @Overwrite} of a target whose 1.21.1 descriptor an M row gives (G2): the mod's method keeps its old descriptor under a unique name, and a new
      * overwrite with the new name and descriptor rebuilds the old arguments (the row's argmap) and returns its answer (converted by {@code retNew}, which

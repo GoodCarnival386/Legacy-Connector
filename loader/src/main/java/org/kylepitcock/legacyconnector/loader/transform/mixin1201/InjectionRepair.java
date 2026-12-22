@@ -178,7 +178,40 @@ public final class InjectionRepair {
             if (injectors.isEmpty()) continue;
             changed |= repairHandler(node, handler, injectors, hosts, idx, hints, counts);
         }
+        for (MethodNode m : node.methods) if (TargetRemap.retired(m)) changed |= renameRetired(node, m, hosts, idx);
         return changed;
+    }
+
+    /**
+     * A handler whose annotation moved to a wrapper is merged into the target class as a plain method. When it is called like a method of that class (a
+     * hook of {@code renderLevel} that is itself called {@code setupRender}), every other mixin that selects the class's method by name alone may take it
+     * instead ("Invalid descriptor", the game does not start); {@code @Unique} does not help, as the descriptors differ. It gets a name of its own.
+     */
+    private static boolean renameRetired(ClassNode node, MethodNode handler, List<String> hosts, HostIndex idx) {
+        if (handler.name.startsWith("<")) return false;
+        boolean clash = false;
+        for (String host : hosts) {
+            HostIndex.Lookup l = idx.methods(host, handler.name);
+            clash |= l != null && !l.chain().isEmpty();
+        }
+        if (!clash) return false;
+        String old = handler.name;
+        String name = old + "$mcc1201old";
+        for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(handler.desc)) return false;
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (in instanceof MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(old) && mi.desc.equals(handler.desc)) mi.name = name;
+                if (in instanceof InvokeDynamicInsnNode d) {
+                    for (int i = 0; i < d.bsmArgs.length; i++) {
+                        if (d.bsmArgs[i] instanceof Handle h && h.getOwner().equals(node.name) && h.getName().equals(old) && h.getDesc().equals(handler.desc)) {
+                            d.bsmArgs[i] = new Handle(h.getTag(), h.getOwner(), name, h.getDesc(), h.isInterface());
+                        }
+                    }
+                }
+            }
+        }
+        handler.name = name;
+        return true;
     }
 
     /**
@@ -546,7 +579,16 @@ public final class InjectionRepair {
             if (handler.visibleAnnotations != null) handler.visibleAnnotations.remove(d);
             changed = true;
         }
-        if (!dead.isEmpty() && !hasMixinAnnotation(handler) && !referenced(node, handler)) node.methods.remove(handler);
+        if (!dead.isEmpty() && injectorAnnotations(handler).isEmpty()) {
+            // @Group only counts injectors: left alone it kept a dropped handler in the class, under a name that may be one of the target's own methods
+            for (List<AnnotationNode> l : Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) {
+                if (l != null) l.removeIf(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/injection/Group;"));
+            }
+            if (!hasMixinAnnotation(handler)) {
+                if (referenced(node, handler)) TargetRemap.retire(handler);
+                else node.methods.remove(handler);
+            }
+        }
         return changed || trimmed;
     }
 
