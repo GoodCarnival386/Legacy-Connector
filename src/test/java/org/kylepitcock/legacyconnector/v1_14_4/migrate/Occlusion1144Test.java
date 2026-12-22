@@ -8,15 +8,20 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -97,6 +102,46 @@ class Occlusion1144Test {
         assertTrue(Occlusion1144.superCanOcclude(Blocks.GRASS_BLOCK, Blocks.GRASS_BLOCK.defaultBlockState()));
         assertFalse(Occlusion1144.superCanOcclude(Blocks.OAK_LEAVES, Blocks.OAK_LEAVES.defaultBlockState()));
         assertTrue(Occlusion1144.superCanOcclude(Blocks.OAK_STAIRS, Blocks.OAK_STAIRS.defaultBlockState()));
+    }
+
+    /** What a stone at the origin sees: {@code neighbour} on every side. */
+    private record Beside(BlockState neighbour) implements BlockGetter {
+        @Override
+        public BlockEntity getBlockEntity(BlockPos pos) {
+            return null;
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos) {
+            return pos.equals(BlockPos.ZERO) ? Blocks.STONE.defaultBlockState() : neighbour;
+        }
+
+        @Override
+        public FluidState getFluidState(BlockPos pos) {
+            return Fluids.EMPTY.defaultFluidState();
+        }
+
+        @Override
+        public int getHeight() {
+            return 16;
+        }
+
+        @Override
+        public int getMinBuildHeight() {
+            return 0;
+        }
+    }
+
+    private static boolean stoneFaceDrawnBeside(BlockState neighbour) {
+        return Block.shouldRenderFace(Blocks.STONE.defaultBlockState(), new Beside(neighbour), BlockPos.ZERO, Direction.EAST, BlockPos.ZERO.east());
+    }
+
+    @Test
+    void aCutoutCubeLeavesNoHoleInItsNeighbour() {
+        Layered glass = new Layered(BlockBehaviour.Properties.of());
+        glass.layer = BlockLayer1144.CUTOUT;
+        assertTrue(stoneFaceDrawnBeside(applied(glass)));
+        assertFalse(stoneFaceDrawnBeside(applied(new Layered(BlockBehaviour.Properties.of()))), "a solid cube hides the face");
     }
 
     @Test
