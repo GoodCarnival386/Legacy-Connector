@@ -419,4 +419,34 @@ class Notch125To147Test {
         assertEquals(java.util.Set.of("mod_Test", "TestItem", "OldSmall", "StillUsed", "AlsoUsed", "User", "mod_Other"), classes.keySet());
         assertTrue(notes.stream().anyMatch(n -> n.contains("OldA, OldB")), notes.toString());
     }
+
+    private static byte[] empty(String name, String superName) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, name, null, superName, null);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** The player hook API is the layer's: a bundled copy goes, the add-on class keeps the API's name on the client and gets the server player's on the server. */
+    @Test
+    void theBundledPlayerHookApiIsDropped() throws IOException {
+        for (int side = 0; side < 2; side++) {
+            Map<String, byte[]> classes = new LinkedHashMap<>();
+            for (String api : List.of("PlayerAPI", "PlayerBase", "PlayerBaseSorting")) classes.put(api, empty(api, "java/lang/Object"));
+            classes.put("MyHooks", empty("MyHooks", "PlayerBase"));
+            Notch125To147.Table table = Notch125To147.parse(new BufferedReader(new StringReader(TABLE)))[side];
+            Notch125To147.apply(table, NotchNames.get("1.4.7"), classes);
+            assertEquals(Set.of("MyHooks"), classes.keySet());
+            assertEquals(side == 0 ? "PlayerBase" : "ServerPlayerBase", new ClassReader(classes.get("MyHooks")).getSuperName());
+        }
+    }
+
+    /** A mod's own class that happens to be called PlayerBase stays the mod's. */
+    @Test
+    void aModsOwnPlayerBaseStays() throws IOException {
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        classes.put("PlayerBase", empty("PlayerBase", "java/lang/Object"));
+        Notch125To147.apply(client(), NotchNames.get("1.4.7"), classes);
+        assertEquals(Set.of("PlayerBase"), classes.keySet());
+    }
 }

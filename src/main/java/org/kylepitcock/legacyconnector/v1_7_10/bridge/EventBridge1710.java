@@ -1202,7 +1202,13 @@ public final class EventBridge1710 {
     /** Whether a legacy handler wants RenderPlayerEvent.Specials (so the specials layer does any work). */
     public static boolean wantsPlayerSpecials() {
         return wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre.class)
-                || wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post.class);
+                || wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post.class)
+                || org.kylepitcock.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active();
+    }
+
+    /** The legacy player renderer the handlers get. */
+    public static legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer playerRenderer() {
+        return legacyRenderPlayer();
     }
 
     /**
@@ -1226,6 +1232,9 @@ public final class EventBridge1710 {
                 org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.bindModernSkin(skinned.getSkin().texture()); // renderSpecials ran with the skin bound; legacy boxes are 64x32
             }
             forge().post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre(legacy, renderer, partial, x, y, z));
+            if (org.kylepitcock.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active()) {
+                org.kylepitcock.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.renderSpecials(renderer, legacy, partial);
+            }
             forge().post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post(legacy, renderer, partial, x, y, z));
         } finally {
             viewerShiftY = 0;

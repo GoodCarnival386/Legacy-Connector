@@ -59,6 +59,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         }
     }
 
+    /** The objects of the 1.0 to 1.4.7 player hook API for this player ({@code PlayerHooks.Bases}). */
+    public Object mcc$hookBases;
+
     /**
      * How far the modern player's standing eye was moved for a mod's {@link #eyeHeight} (0 when no mod set one, or when the size bridge is not
      * linked and the modern eye stays where it was).

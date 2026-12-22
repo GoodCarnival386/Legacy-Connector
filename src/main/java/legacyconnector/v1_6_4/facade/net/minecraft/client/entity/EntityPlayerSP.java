@@ -7,11 +7,17 @@ import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
  * Facade of the 1.7.10 shim's {@code EntityPlayerSP} for 1.0 to 1.6.4 mods. See {@code Hierarchy.facadeOf}. Never instantiated.
  *
  * <p>The members the client player class had once the player hook API of those versions replaced it, which its add-ons call on the player itself: accessors of
- * protected fields and {@code super...} calls, the player's own behaviour without the hooks. The hooks themselves ({@code PlayerBase} callbacks) are not run
- * here; {@code getPlayerBase} stays a stub that finds none.
+ * protected fields and {@code super...} calls, the player's own behaviour without the hooks. The hooks themselves ({@code PlayerBase}
+ * callbacks) run through {@code PlayerHooks}.
  */
 public final class EntityPlayerSP {
     private EntityPlayerSP() {}
+
+    /** The add-on's object registered under the id for this player, or null. */
+    public static legacyconnector.v1_6_4.net.minecraft.src.PlayerBase getPlayerBase(legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP self, String id) {
+        return (legacyconnector.v1_6_4.net.minecraft.src.PlayerBase) org.kylepitcock.legacyconnector.v1_6_4.bridge.PlayerHooks.base(
+                org.kylepitcock.legacyconnector.v1_6_4.bridge.PlayerHooks.Side.CLIENT, self, id);
+    }
 
     public static legacyconnector.v1_7_10.net.minecraft.client.Minecraft getMcField(legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP self) {
         return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
