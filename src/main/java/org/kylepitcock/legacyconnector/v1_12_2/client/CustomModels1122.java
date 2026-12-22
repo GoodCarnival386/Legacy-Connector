@@ -435,6 +435,36 @@ public final class CustomModels1122 {
     }
 
     /** The loader model of a legacy location string ({@code domain:path#variant}), or null when no loader takes it. */
+    /**
+     * An item location with another variant than "inventory" whose blockstate file does not exist: 1.12's ModelLoader.loadItemModels tried the
+     * blockstate variant first and, when that failed, the item's model file (getItemLocation), which a custom loader may take (IC2's universal
+     * fluid cell is "ic2:cell/fluid_cell#normal", its Ic2ModelLoader serves models/item/cell/fluid_cell).
+     */
+    private static volatile java.util.Set<String> itemLocations;
+
+    /** The model locations the mods gave their items (setCustomModelResourceLocation), as strings. */
+    private static java.util.Set<String> itemLocations() {
+        var known = itemLocations;
+        if (known != null) return known;
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (var item : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
+            for (int meta : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).keySet()) {
+                var mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta);
+                if (mrl != null) out.add(mrl.toString());
+            }
+        }
+        itemLocations = out;
+        return out;
+    }
+
+    static boolean itemFileFallback(ModelResourceLocation mrl) {
+        String variant = mrl.getVariant();
+        if (variant == null || variant.equals("inventory") || !itemLocations().contains(mrl.toString())) return false;
+        String ns = mrl.getNamespace(), path = mrl.getPath();
+        return !org.kylepitcock.legacyconnector.core.pack.ModAssetIndex.exists("assets/" + ns + "/blockstates/" + path + ".json",
+                Thread.currentThread().getContextClassLoader());
+    }
+
     static IModel load(String key) {
         ResourceLocation location;
         ResourceLocation fallback = null;
@@ -443,7 +473,7 @@ public final class CustomModels1122 {
             ModelResourceLocation mrl = Models1122.originalLocation(key);
             if (mrl == null) mrl = new ModelResourceLocation(key);
             location = mrl;
-            if ("inventory".equals(mrl.getVariant())) {
+            if ("inventory".equals(mrl.getVariant()) || itemFileFallback(mrl)) {
                 // an item's model: Forge loaded the file models/item/<path> (ModelLoader.getItemLocation, then ModelLoaderRegistry's actual location)
                 // and gave that plain location to the custom loaders (Tinkers' Construct reads its .tmat/.tcon json from it)
                 String path = mrl.getPath();

@@ -91,14 +91,40 @@ class InheritedOverride1201Test implements Opcodes {
     }
 
     @Test
-    void injectionInsideTheBodyOfAnInheritedMethodGetsNoOverride() {
-        // the override only calls the inherited method: a call or field point of the 1.16 body is not in it
+    void injectionInsideTheBodyWithoutARowPlacingThePointGetsNoCopy() {
+        // the loader does not read 1.21.1 bodies: a call point no row places in the inherited body stays dropped, with that reason
         ClassNode n = mixin("m/BoatMixin", BOAT);
         inject(handler(n, "(Lnet/minecraft/world/damagesource/DamageSource;F" + CIR + ")V"), "hurt" + HURT, "INVOKE",
                 "Lnet/minecraft/world/entity/vehicle/Boat;markHurt()V");
         Mixin1201.Stats st = run(n);
-        assertTrue(st.addedNodes.isEmpty(), "no override for a point inside the body");
-        assertFalse(st.addedClasses.containsKey("m/BoatMixin"));
+        assertTrue(st.addedNodes.isEmpty(), "no override or copy for an unplaced point inside the body");
+        String why = st.repair.droppedTargets + " " + st.repair.notes + " " + st.dropped;
+        assertTrue(why.contains("no row places it in the inherited 1.21.1 body"), why);
+    }
+
+    @Test
+    void quarkStyleRemoveHookOfBoatDamageMovesToTheDiscardAndDestroyCallsOfTheCopiedBody() {
+        // 1.16 BoatEntity.attackEntityFrom ended in remove(); 1.21.1's VehicleEntity.hurt discards (creative) or destroys (drops, then kill)
+        ClassNode n = mixin("m/BoatMixin", BOAT);
+        inject(handler(n, "(" + CIR + ")V"), "hurt" + HURT, "INVOKE", "Lnet/minecraft/world/entity/vehicle/Boat;remove()V");
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.dropped.isEmpty(), st.dropped + " " + st.repair.notes);
+        List<String> targets = new ArrayList<>();
+        for (AnnotationNode a : n.methods.get(0).invisibleAnnotations)
+            for (int i = 0; i + 1 < a.values.size(); i += 2)
+                if ("at".equals(a.values.get(i)))
+                    for (Object o : (List<?>) a.values.get(i + 1)) {
+                        AnnotationNode at = (AnnotationNode) o;
+                        targets.add((String) at.values.get(at.values.indexOf("target") + 1));
+                    }
+        assertEquals(List.of("Lnet/minecraft/world/entity/vehicle/VehicleEntity;discard()V",
+                "Lnet/minecraft/world/entity/vehicle/VehicleEntity;destroy(Lnet/minecraft/world/damagesource/DamageSource;)V"), targets, st.repair.notes.toString());
+        assertEquals(1, st.addedNodes.size(), "the copy of VehicleEntity.hurt is asked for");
+        ClassNode added = st.addedNodes.get(0);
+        assertTrue(added.methods.isEmpty(), "no super-calling override: the copy replaces it");
+        AnnotationNode marker = null;
+        for (AnnotationNode a : added.invisibleAnnotations) if (Mixin1201.INHERITED_BODIES.equals(a.desc)) marker = a;
+        assertEquals(List.of("hurt" + HURT), marker.values.get(1));
     }
 
     @Test

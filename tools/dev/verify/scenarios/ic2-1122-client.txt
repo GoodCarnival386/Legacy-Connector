@@ -9,6 +9,8 @@
 #   machine's contents (a macerator holding cobblestone)
 # - electric items set their durability after registering (setMaxDamage(27) in the subclass constructor): the modern item has 28
 # - block items name themselves through the block's overridden getTranslationKey ("ic2." keys), not tile.*
+# - item models: the machines' item (ic2:te_N) draws the block state its mesh definition names, and the universal fluid cell the model of
+#   IC2's own loader (ic2:cell/fluid_cell#normal has no blockstate file, so Forge loaded models/item/cell/fluid_cell): none missing or built-in
 mods: 1.12.2 industrialcraft-2-2.8.221-ex112
 wait 60
 logabsent Legacy mod ic2 .* failed during
@@ -36,6 +38,14 @@ cmd /tp @s 0.5 149 4.5 180 30
 wait 10
 expect ^ELECTRIC bad=0 .*$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries');var DC=Java.type('net.minecraft.core.component.DataComponents');var L=Java.type('org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Item');var n=0,bad=0,ex=[];R.ITEM.forEach(function(it){if(!(it instanceof L))return;var leg=it.legacy();if(String(R.ITEM.getKey(it).getNamespace())!='ic2')return;var m=leg.getMaxDamage();if(m!=27||!leg.isDamageable())return;n++;var have=it.components().get(DC.MAX_DAMAGE);if(have==null||have!=28){bad++;if(ex.length<5)ex.push(R.ITEM.getKey(it)+'='+have);}});var r='ELECTRIC bad='+bad+' of '+n+' '+ex;log.info(r);return r;})()
 expect ^NAMES tile=0 .*$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries');var B=Java.type('net.minecraft.world.item.BlockItem');var n=0,tile=0,ex=[];R.ITEM.forEach(function(it){if(String(R.ITEM.getKey(it).getNamespace())!='ic2'||!(it instanceof B))return;n++;var s=String(new (Java.type('net.minecraft.world.item.ItemStack'))(it).getHoverName().getString());if(s.indexOf('tile.')==0){tile++;if(ex.length<5)ex.push(R.ITEM.getKey(it)+'='+s);}});var r='NAMES tile='+tile+' of '+n+' '+ex;log.info(r);return r;})()
+expect ^MODELS bad=0 .*$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries');var RL=Java.type('net.minecraft.resources.ResourceLocation');var MRL=Java.type('net.minecraft.client.resources.model.ModelResourceLocation');var ms=mc.getModelManager();var bad=0,r='';var I=Java.type('legacyconnector.v1_12_2.net.minecraft.item.Item');var B=Java.type('org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122');var te=I.getByNameOrId('ic2:te');var ids=[1,47,61].map(function(m){return String(R.ITEM.getKey(B.modern(te,m)));});ids.push('ic2:fluid_cell');ids.forEach(function(p){var m=ms.getModel(MRL.inventory(RL.parse(p)));var b=m==ms.getMissingModel()||m.isCustomRenderer();if(b)bad++;r+=' '+p+'='+(m==ms.getMissingModel()?'missing':m.isCustomRenderer()?'builtin':m.getClass().getSimpleName());});var s='MODELS bad='+bad+r;log.info(s);return s;})()
+cmd /clear @s
+cmd /give @s ic2:te_1
+cmd /give @s ic2:te_47
+cmd /give @s ic2:te_61
+cmd /give @s ic2:fluid_cell
+wait 5
+shot ic2-504-item-models
 cmd /setblock 0 149 0 minecraft:air
 cmd /gamemode survival
 cmd /clear @s
