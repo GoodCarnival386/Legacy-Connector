@@ -801,6 +801,12 @@ public final class Forge1201Transformer {
             return tables().renamedMember(owner, name, descriptor);
         }
 
+        /** The element of one of the game's annotations ({@code @BeforeBatch(m_177037_ = "...")}): its method by SRG id. */
+        @Override
+        public String mapAnnotationAttributeName(String descriptor, String name) {
+            return descriptor.startsWith("Lnet/minecraft/") ? srgOnly(name) : name;
+        }
+
         @Override
         public String mapFieldName(String owner, String name, String descriptor) {
             if (isForeignIsolated(owner)) return srgOnly(name);
