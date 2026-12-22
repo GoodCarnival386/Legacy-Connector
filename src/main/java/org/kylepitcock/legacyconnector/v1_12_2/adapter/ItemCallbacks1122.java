@@ -387,8 +387,9 @@ public final class ItemCallbacks1122 {
         var snapshot = heldBefore.copy();
         AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(context.getPlayer(), hit);
         try {
-            return result(call.call(p, world(level), BlockPos.mcc$of(pos), hand(context.getHand()), EnumFacing.mcc$of(context.getClickedFace()),
-                    (float) (hit.x - pos.getX()), (float) (hit.y - pos.getY()), (float) (hit.z - pos.getZ())), level);
+            return org.kylepitcock.legacyconnector.v1_12_2.bridge.FailedClick1122.answered(result(call.call(p, world(level), BlockPos.mcc$of(pos),
+                    hand(context.getHand()), EnumFacing.mcc$of(context.getClickedFace()),
+                    (float) (hit.x - pos.getX()), (float) (hit.y - pos.getY()), (float) (hit.z - pos.getZ())), level), level.isClientSide);
         } catch (RuntimeException | LinkageError e) {
             failure(name, e);
             return InteractionResult.PASS;

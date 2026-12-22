@@ -420,7 +420,7 @@ public final class EventBridge1122 {
             }
             if (canceled) {
                 e.setCanceled(true);
-                e.setCancellationResult(result(event.getCancellationResult()));
+                e.setCancellationResult(FailedClick1122.answered(result(event.getCancellationResult()), e.getLevel().isClientSide()));
                 return;
             }
             e.setUseBlock(tri(event.getUseBlock()));
