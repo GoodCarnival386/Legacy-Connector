@@ -123,4 +123,22 @@ class MixinTargetCompatTest {
         MixinTargetCompat.stateUnchanged(open, null);
         assertTrue(open.isCancelled());
     }
+
+    @Test
+    void aWrappedModelDrawKeepsTheColourOfEveryChannelTheHandlerLeavesAlone() {
+        Object[] drawn = new Object[6];
+        com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> game = args -> {
+            System.arraycopy(args, 0, drawn, 0, 6);
+            assertEquals(6, args.length);
+            return null;
+        };
+        for (int v = 0; v < 256; v++) {
+            int argb = v << 24 | (255 - v) << 16 | v << 8 | (v ^ 0x55);
+            float r = MixinTargetCompat.colorRed(argb), g = MixinTargetCompat.colorGreen(argb), b = MixinTargetCompat.colorBlue(argb), a = MixinTargetCompat.colorAlpha(argb);
+            MixinTargetCompat.modelDraw(game, argb).call("model", "pose", "buffer", 15, 10, r, g, b, a);
+            assertEquals(argb, drawn[5]);
+        }
+        MixinTargetCompat.modelDraw(game, -1).call("model", "pose", "buffer", 15, 10, 1f, 1f, 1f, 0.4f);
+        assertEquals(java.util.List.of("model", "pose", "buffer", 15, 10, 0x66FFFFFF), java.util.List.of(drawn));
+    }
 }
