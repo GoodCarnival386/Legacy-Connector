@@ -116,6 +116,8 @@ final class Mixin1201 {
         final Map<String, Reshaped> reshapedInvokers = new java.util.HashMap<>();
         /** accessors of retyped fields: "owner.name+desc" of the interface method to the field's $get$ / $set$ helper row ({@link #standInRetypedAccessors}) */
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
+        /** accessor interfaces of peer jars that left their config with their last accessor: casts to them go, as for this jar's own dropped ones */
+        final Set<String> peerInterfacesGone = new HashSet<>();
         /** accessors re-signed to their field's compatible 1.21.1 type ({@link #resignCompatibleAccessors}): "owner.name+oldDesc" to the new descriptor */
         final Map<String, String> resignedAccessors = new java.util.HashMap<>();
         /** getters re-signed to a wider field type whose value is always their old type ({@link #FIELD_VALUES}): "owner.name+oldDesc" to the class to cast back to */
@@ -1837,6 +1839,13 @@ final class Mixin1201 {
             if (reshapeBridgedInvoker(copy, targets.get(0), node.name, st, t, h)) continue;
             if (!standInRemovedInstanceAccessor(m, targets.get(0), node.name, st, t)) standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h);
         }
+        // accessors of a field 1.21.1 kept with another type (TitleScreen.splash, a SplashRenderer now): the peer's translation takes them off the interface
+        // too, on a copy here (the scan still reads the class's method list)
+        ClassNode rest = new ClassNode();
+        rest.name = node.name;
+        rest.access = node.access;
+        rest.methods = new ArrayList<>(node.methods);
+        if (standInRetypedAccessors(rest, targets.get(0), h, t, st) > 0 && rest.methods.stream().noneMatch(Mixin1201::hasMixinAnnotation)) st.peerInterfacesGone.add(node.name);
     }
 
     /** The field an {@code @Accessor} without a value names, the way Mixin infers it: {@code getRecipes}, {@code isOpen}, {@code setRecipes} to the lower-camel rest. */
@@ -2069,7 +2078,7 @@ final class Mixin1201 {
         for (String k : st.instanceStandIns.keySet()) standInOwners.add(k.substring(0, k.indexOf('.')));
         for (String k : st.staticInvokers.keySet()) standInOwners.add(k.substring(0, k.indexOf('.')));
         // a retyped-field accessor interface left without annotations is out of its config: casts to it cannot load it either (one that still applies stays)
-        for (String k : st.retypedAccessors.keySet()) { String o = k.substring(0, k.indexOf('.')); if (st.droppedClasses.contains(o)) standInOwners.add(o); }
+        for (String k : st.retypedAccessors.keySet()) { String o = k.substring(0, k.indexOf('.')); if (st.droppedClasses.contains(o) || st.peerInterfacesGone.contains(o)) standInOwners.add(o); }
         if (!standInOwners.isEmpty()) {
             for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && standInOwners.contains(cast.desc)) { m.instructions.remove(cast); n++; }
@@ -2188,7 +2197,17 @@ final class Mixin1201 {
     }
 
     /** An accessor of a retyped field: the Minecraft class, the helper (internal owner, name, descriptor taking the target first) and whether it writes. */
-    record Retyped(String target, String owner, String name, String desc, boolean setter) {}
+    record Retyped(String target, String owner, String name, String desc, boolean setter) {
+        /** One line for another jar of the set ({@code ClassInfo.retypedAccessors}). */
+        String encode() {
+            return target + "|" + owner + "|" + name + "|" + desc + "|" + setter;
+        }
+
+        static Retyped decode(String line) {
+            String[] p = line.split("\\|", -1);
+            return new Retyped(p[0], p[1], p[2], p[3], Boolean.parseBoolean(p[4]));
+        }
+    }
 
     /**
      * {@code @Accessor} methods of a field whose type 1.21.1 changed ({@code LootPool.entries}: an array in 1.20.1, a List in 1.21.1) cannot apply: Mixin finds no

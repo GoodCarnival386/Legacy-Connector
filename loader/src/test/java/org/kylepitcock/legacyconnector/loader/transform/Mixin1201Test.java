@@ -424,6 +424,49 @@ class Mixin1201Test implements Opcodes {
         assertTrue(helper, "the bridge calls the call table's helper with the receiver first");
     }
 
+    /** An add-on reading its base mod's accessor of a field 1.21.1 kept with another type (TitleScreen.splash: the text until 1.19.2, a SplashRenderer now). */
+    @Test
+    void anotherJarsAccessorOfARetypedFieldCallsTheHelper() {
+        String screen = "net/minecraft/client/gui/screens/TitleScreen";
+        for (boolean fading : new boolean[] {false, true}) {   // with a second accessor that still applies the interface stays loadable
+            ClassNode n = mixin("base/ScreenAccessor", screen);
+            n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+            for (String[] f : fading ? new String[][] {{"splash", "Ljava/lang/String;"}, {"fading", "Z"}} : new String[][] {{"splash", "Ljava/lang/String;"}}) {
+                MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "base$" + f[0], "()" + f[1], null, null);
+                AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+                acc.values = new ArrayList<>(List.of("value", f[0]));
+                get.visibleAnnotations = new ArrayList<>(List.of(acc));
+                n.methods.add(get);
+            }
+            var info = org.kylepitcock.legacyconnector.loader.shim.ClassInfo.of(n);
+            Forge1201Transformer.peerMixinStandIns(n, info, Mc1201Tables.forSource("1.19.2"), new Mc1201Hierarchy());
+            assertEquals(java.util.Set.of("base/ScreenAccessor.base$splash()Ljava/lang/String;"), info.retypedAccessors.keySet());
+            assertEquals(!fading, info.accessorsGone);
+
+            ClassNode caller = new ClassNode();
+            caller.version = V17; caller.access = ACC_PUBLIC; caller.name = "addon/Menu"; caller.superName = "java/lang/Object";
+            MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "use", "(L" + screen + ";)Ljava/lang/String;", null, null);
+            use.visitVarInsn(ALOAD, 0);
+            use.visitTypeInsn(CHECKCAST, "base/ScreenAccessor");
+            use.visitMethodInsn(INVOKEINTERFACE, "base/ScreenAccessor", "base$splash", "()Ljava/lang/String;", true);
+            use.visitInsn(ARETURN);
+            use.visitMaxs(1, 1);
+            caller.methods.add(use);
+            Mixin1201.Stats st = new Mixin1201.Stats();
+            Forge1201Transformer.peerStandIns(List.of(caller), Set.of("addon/Menu"), Map.of(info.name, info), st);
+            Mixin1201.redirectStandIns(List.of(caller), st);
+
+            boolean helper = false, cast = false;
+            for (var in : use.instructions) {
+                assertFalse(in.getOpcode() == INVOKEINTERFACE, "the accessor is off the interface");
+                if (in instanceof org.objectweb.asm.tree.TypeInsnNode t && t.desc.equals("base/ScreenAccessor")) cast = true;
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("titleSplash")) helper = true;
+            }
+            assertTrue(helper, "the field's helper answers");
+            assertEquals(fading, cast, "a cast to an interface that left its config goes");
+        }
+    }
+
     /** {@code x instanceof} a stood-in accessor interface (out of its config: loading it fails), the accessor of a removed field of the given target. */
     private static org.objectweb.asm.tree.AbstractInsnNode instanceTestOfStoodInAccessor(String target, String field, String fieldDesc) {
         ClassNode n = mixin("m/FieldAccessor", target);

@@ -931,6 +931,8 @@ public final class Forge1201Transformer {
             info.staticStandIns.putAll(scratch.standIns);
             info.instanceStandIns.putAll(scratch.instanceStandIns);
             scratch.reshapedInvokers.forEach((k, r) -> info.reshapedInvokers.put(k, r.encode()));
+            scratch.retypedAccessors.forEach((k, r) -> info.retypedAccessors.put(k, r.encode()));
+            info.accessorsGone = scratch.peerInterfacesGone.contains(node.name);
         } catch (RuntimeException ex) {
             // reported when the peer jar is translated
         }
@@ -954,6 +956,8 @@ public final class Forge1201Transformer {
                 st.standIns.putAll(info.staticStandIns);
                 st.instanceStandIns.putAll(info.instanceStandIns);
                 info.reshapedInvokers.forEach((k, line) -> st.reshapedInvokers.put(k, Mixin1201.Reshaped.decode(line)));
+                info.retypedAccessors.forEach((k, line) -> st.retypedAccessors.put(k, Mixin1201.Retyped.decode(line)));
+                if (info.accessorsGone) st.peerInterfacesGone.add(info.name);
             }
         }
     }
