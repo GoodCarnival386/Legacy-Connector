@@ -10,8 +10,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -183,6 +185,36 @@ public final class McEarlyJars {
         }
         if (total[0] < minRefs) return new double[] {-1, 0};
         return new double[] {Math.max(hits[0], hits[1]) / (double) total[0], hits[1] > hits[0] ? 1 : 0};
+    }
+
+    /**
+     * The report line for an archive in {@code mods/1.0}, {@code 1.1}, {@code 1.2.5} or {@code 1.3.2} that holds classes and no mod the layer can load: a jar mod of the time that was copied
+     * into minecraft.jar (it replaces game classes, which are counted), or a library. Null elsewhere and for an archive without classes.
+     */
+    static String jarModLine(java.nio.file.Path archive, String folderName) {
+        LegacyVersion release = null;
+        for (LegacyVersion v : new LegacyVersion[] {LegacyVersion.V1_0, LegacyVersion.V1_1, LegacyVersion.V1_2_5, LegacyVersion.V1_3_2}) if (v.id().equals(folderName)) release = v;
+        if (release == null) return null;
+        org.kylepitcock.legacyconnector.loader.transform.Notch125To147.Table[] tables = org.kylepitcock.legacyconnector.loader.transform.Notch125To147.fromResource(release);
+        int classes = 0;
+        List<String> replaced = new ArrayList<>();
+        try (ZipFile zip = new ZipFile(archive.toFile())) {
+            for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+                String n = en.nextElement().getName();
+                if (!n.endsWith(".class")) continue;
+                classes++;
+                String cls = n.substring(0, n.length() - 6);
+                if (tables != null && (tables[0].hasClass(cls) || tables[1].hasClass(cls))) replaced.add(cls);
+            }
+        } catch (IOException e) {
+            return null; // unreadable archives have a line of their own
+        }
+        if (classes == 0) return null;
+        java.util.Collections.sort(replaced);
+        return archive.getFileName() + ": no ModLoader or Forge mod in it, so nothing is loaded from it"
+                + (replaced.isEmpty() ? " (a library, or a program of its own)"
+                : ". It is a jar mod, made to be copied into minecraft.jar: it replaces " + replaced.size() + " of Minecraft " + release.id() + "'s own classes ("
+                        + String.join(", ", replaced.subList(0, Math.min(6, replaced.size()))) + (replaced.size() > 6 ? ", ..." : "") + "), which the layer cannot apply");
     }
 
     /** The release a jar in a version folder is taken as, or null. */

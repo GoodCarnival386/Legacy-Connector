@@ -665,6 +665,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                         + "It is not loaded; put the original mod in mods/ instead and Legacy Connector translates it here.", p.getFileName());
                                 continue;
                             }
+                            String jarMod = jar == null && packaged == null ? McEarlyJars.jarModLine(p, dir.getFileName().toString()) : null;
+                            if (jarMod != null) {
+                                // it used to be passed over without a word: the player saw a mod in the right folder that did nothing
+                                LOG.warn("Legacy Connector: {}", jarMod);
+                                notSupportedNotes.add(jarMod);
+                            }
                             if (jar != null && jar.version == LegacyVersion.V1_20_1 && !forge1201Enabled(modsDir)) {
                                 if (!forge1201NoticeLogged) {
                                     forge1201NoticeLogged = true;

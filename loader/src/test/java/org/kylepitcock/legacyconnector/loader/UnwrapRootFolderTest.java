@@ -148,4 +148,18 @@ class UnwrapRootFolderTest {
 
         assertNull(LegacyModLocator.unwrapRootFolder(archive, temp.resolve("nested")));
     }
+
+    /** A jar mod in mods/1.0 used to be passed over without a word. */
+    @Test
+    void anArchiveWithoutAModInAnEarlyFolderIsReported(@TempDir Path temp) throws IOException {
+        Path axes = temp.resolve("Axes.zip"), pictures = temp.resolve("Pictures.zip");
+        Files.write(axes, zip(Map.of("zzzz.class", new byte[] {1})));
+        Files.write(pictures, zip(Map.of("a.png", new byte[] {1})));
+        String line = McEarlyJars.jarModLine(axes, "1.0");
+        assertNotNull(line);
+        assertTrue(line.startsWith("Axes.zip: no ModLoader or Forge mod in it"), line);
+        assertNull(McEarlyJars.jarModLine(pictures, "1.0"));
+        assertNull(McEarlyJars.jarModLine(axes, "1.7.10"));
+        assertNull(McEarlyJars.jarModLine(axes, "mods"));
+    }
 }
