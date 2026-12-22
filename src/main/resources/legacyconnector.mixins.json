@@ -749,6 +749,7 @@
     "ClientLevelHorizonB173Mixin",
     "ModelDataManagerAccess",
     "MinecraftAttackMixin",
+    "MinecraftFailedClick1122Mixin",
     "GameRendererPickHookMixin",
     "ArmorLayerHiddenHookMixin",
     "ClientLevelViewHookMixin",
