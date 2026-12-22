@@ -33,9 +33,13 @@ public final class ForgeJar {
 
     private ForgeJar() {}
 
-    /** The patches of the Forge universal jar for {@code mc}, unpacked once and cached; {@link ForgeBinPatches#NONE} without the jar. */
-    public static ForgeBinPatches patches(Path gameDir, Properties config, String mc) {
-        Path jar = find(gameDir, config, mc);
+    /** Whether the scan of this Minecraft version uses Forge's patches. */
+    static boolean knows(String mc) {
+        return BUILDS.containsKey(mc);
+    }
+
+    /** The patches of the Forge universal jar for {@code mc} ({@link #find}), unpacked once and cached; {@link ForgeBinPatches#NONE} without the jar. */
+    public static ForgeBinPatches patches(Path gameDir, Path jar, String mc) {
         if (jar == null) return ForgeBinPatches.NONE;
         Path cache = gameDir.resolve(".legacyconnector").resolve("vanilla").resolve("forge-" + BUILDS.get(mc).version() + "-binpatches.jar");
         return ForgeBinPatches.read(jar, cache);

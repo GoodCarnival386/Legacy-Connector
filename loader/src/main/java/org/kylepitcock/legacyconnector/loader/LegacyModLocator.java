@@ -982,6 +982,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // The hooks legacy coremods put into Minecraft's own classes, one list per Minecraft version (CoremodHookScan; read by the run time's CoremodSites)
             Map<String, Path> coremodHooks = new LinkedHashMap<>();
             for (String mc : List.of("1.7.10", "1.6.4", "1.5.2", "1.4.7", "1.12.2")) coremodHooks.put(mc, cacheDir.resolve("coremod-hooks-" + mc + ".txt"));
+            var scanNotes = new org.kylepitcock.legacyconnector.loader.transform.CoremodScanNotes(cacheDir);
             LoaderFlags.COREMOD_HOOKS.set(coremodHooks.values().stream().map(Path::toString).collect(java.util.stream.Collectors.joining(java.io.File.pathSeparator)));
             // One coremod class loader per API flavour (1.7.10; 1.6.4 and 1.5.2; 1.12.2), loaded on the first class of a jar that uses it.
             var coremods = new java.util.EnumMap<LegacyVersion, org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers>(LegacyVersion.class);
@@ -1016,8 +1017,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             Path list = coremodHooks.get(mc);
                             if (list == null) continue;
                             Path vanilla = org.kylepitcock.legacyconnector.loader.transform.VanillaJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc);
+                            Path forge = vanilla == null ? null : org.kylepitcock.legacyconnector.loader.transform.ForgeJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc);
                             if (vanilla != null) org.kylepitcock.legacyconnector.loader.transform.CoremodHookScan.write(transformers, vanilla,
-                                    org.kylepitcock.legacyconnector.loader.transform.ForgeJar.patches(gameDir, LibraryBridges.readConfig(modsDir), mc), list, mc);
+                                    org.kylepitcock.legacyconnector.loader.transform.ForgeJar.patches(gameDir, forge, mc), list, mc);
+                            scanNotes.scanned(mc, org.kylepitcock.legacyconnector.loader.transform.CoremodScanNotes.missing(vanilla, forge, mc));
                         }
                     }
                     // ready (the patcher's lock-free path) only once the lists above are written: a coremod jar translated through that path publishes
@@ -1089,6 +1092,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Set<Path> keep = new HashSet<>(libraryKeep);
             if (runtimeJar != null) keep.add(runtimeJar);
             keep.addAll(coremodHooks.values());
+            keep.add(cacheDir.resolve(org.kylepitcock.legacyconnector.loader.transform.CoremodScanNotes.FILE));
             for (Path list : coremodHooks.values()) keep.add(list.resolveSibling(list.getFileName().toString().replace("coremod-hooks-", "coremod-structure-")));
             for (Path list : coremodHooks.values()) keep.add(list.resolveSibling(list.getFileName().toString().replace("coremod-hooks-", "coremod-swaps-")));
             for (LegacyVersion api : List.of(LegacyVersion.V1_7_10, LegacyVersion.V1_6_4, LegacyVersion.V1_12_2)) {
@@ -1245,6 +1249,26 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             SharedCache shared = SharedCache.configured();
             // Each jar's cached translation, named once: coremod plugins run during translation and may change what the name is made of (#717)
             Map<LegacyJar, Path> outputs = new java.util.IdentityHashMap<>();
+            // sets translated while an original jar for the coremod scan was missing: when it is there now, all their jars are translated again, as what the
+            // scan finds is in each of them
+            Set<String> withCoremods = new HashSet<>();
+            for (LegacyJar j : loading) if (j.coreModClass != null && !j.coreModClass.isBlank()) withCoremods.add(j.version.id());
+            Set<String> scanAgain = scanNotes.retry(withCoremods, mc -> org.kylepitcock.legacyconnector.loader.transform.CoremodScanNotes.missing(
+                    org.kylepitcock.legacyconnector.loader.transform.VanillaJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc),
+                    org.kylepitcock.legacyconnector.loader.transform.ForgeJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc), mc));
+            if (!scanAgain.isEmpty()) {
+                LOG.info("Legacy Connector: the original jars legacy coremods are shown are there now; the {} mods are translated again to add their hooks", scanAgain);
+                for (LegacyJar jar : legacy) {
+                    if (!scanAgain.contains(jar.version.id()) || skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
+                    Path cached = outputOf(outputs, cacheDir, jar, modSet);
+                    try {
+                        Files.deleteIfExists(cached.resolveSibling(cached.getFileName() + ".synth.txt"));
+                        Files.deleteIfExists(cached);
+                    } catch (IOException e) {
+                        LOG.warn("Legacy Connector: the old translation of {} could not be removed: {}", jar.fileName(), e.toString());
+                    }
+                }
+            }
             for (LegacyJar jar : legacy) {
                 if (skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
                 Path cached = outputOf(outputs, cacheDir, jar, modSet);
@@ -1363,7 +1387,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     // one jar without its file is that jar's failure; later steps open every file and would end the discovery of all legacy mods
                     if (!Files.isRegularFile(out)) throw new java.io.FileNotFoundException("the translated jar is missing: " + out);
                     demand.computeIfAbsent(jar.version, v -> new SynthDemand()).merge(SynthDemand.read(demandFile));
-                    if (shared != null && !proofScratch.containsKey(jar) && Files.exists(out) && Files.exists(demandFile)) {
+                    // a set whose coremod scan lacked a jar is not for others (their key says nothing about it)
+                    if (shared != null && !scanNotes.incomplete(jar.version.id()) && !proofScratch.containsKey(jar) && Files.exists(out) && Files.exists(demandFile)) {
                         String key = sharedKey(jar, modSet.get(jar.version));
                         String name = jar.fileName(), shortKey = key.substring(key.length() - 12);
                         Map<String, Path> parts = sharedParts(out);
@@ -1444,6 +1469,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // every jar is translated: the coremod changes (a before and an after tree of each class a coremod touched, about 15k
             // ClassNodes and 230 MB in a 35-mod pack) are not read again and must not stay for the game's life
             org.kylepitcock.legacyconnector.loader.transform.CoremodAdditionMixins.clear();
+            for (String mc : scanNotes.versions()) {
+                String text = "Some legacy mods for Minecraft {0} change the game itself. Those changes are missing or incomplete, because the original files of "
+                        + "Minecraft {0} or its Forge could not be downloaded. Connect to the internet and start the game again.";
+                LOG.warn("Legacy Connector: {} (coremods.downloadVanilla must be on, or the jars in .legacyconnector/vanilla)", text.replace("{0}", mc));
+                if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(text, mc));
+            }
             if (shared != null) {
                 LOG.info("Legacy Connector: {}", shared.summary());
                 shared.pruneLater();
