@@ -279,7 +279,7 @@ public abstract class LegacyDimension1152 {
         if (type.getModType() == null) return null;
         LegacyDimension1152 made = null;
         try {
-            made = type.getModType().getFactory().apply(level, type);
+            made = type.make(level);
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.15.2").error("A 1.15 mod could not make its dimension {}", type.getRegistryName(), e);
         }
