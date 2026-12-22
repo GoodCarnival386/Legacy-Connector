@@ -94,11 +94,8 @@ kill_server() {
   powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/tools/dev/verify/kill-server.ps1")" -Root "$(cygpath -w "$ROOT")" >&2 2>/dev/null
 }
 
-# server slots shared by all workers on the machine (at most three headless servers at once): take one before a server start, always release it
-SLOTS="${VERIFY_SLOTS:-/tmp/legacyconnector-server.lock /tmp/legacyconnector-server.lock.2 /tmp/legacyconnector-server.lock.3}"
-MYSLOT=""
-take_slot() { local sl; while :; do for sl in $SLOTS; do if mkdir "$sl" 2>/dev/null; then MYSLOT="$sl"; return; fi; done; sleep 5; done; }
-drop_slot() { [ -n "$MYSLOT" ] && rmdir "$MYSLOT" 2>/dev/null; MYSLOT=""; }
+# server slots shared by all workers on the machine: take one before a server start, always release it (take_slot, drop_slot, MYSLOT)
+. "$ROOT/tools/dev/verify/slots.sh"
 trap 'drop_slot' EXIT
 
 emit() { # emit <suite> <json object>: the suite's result file is written right away (resumable runs)
