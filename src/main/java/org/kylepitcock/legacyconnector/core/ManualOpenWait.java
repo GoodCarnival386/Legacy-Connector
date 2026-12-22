@@ -1,15 +1,15 @@
-package org.kylepitcock.legacyconnector.v1_12_2.client;
+package org.kylepitcock.legacyconnector.core;
 
 /**
- * The client half of a container a 1.12 mod opened with its own network code ({@code player.openContainer = container}, see
- * GuiBridge1122.openManual): the server names the window id, and the screen the mod's own packet builds takes it. That screen may come later
+ * The client half of a container a legacy mod opened with its own network code ({@code player.openContainer = container}, see
+ * {@code openManual} of GuiBridge and GuiBridge1122): the server names the window id, and the screen the mod's own packet builds takes it. That screen may come later
  * than the id (IC2's GuiDisplay builds it on the next client tick), so the id waits {@link #WAIT_TICKS} client ticks for it; a screen that
  * takes it late asks the server for the contents again (they went out with the open, before the menu had the id), and with none in time
  * the server is told the container is closed, so that its menu does not swallow the inventory clicks. No game types: the host does the work.
  */
-final class ManualOpenWait1122 {
+public final class ManualOpenWait {
     /** What the wait does in the game. */
-    interface Host {
+    public interface Host {
         /** Whether a screen showing a legacy container took the window id now. */
         boolean adopt(int windowId);
 
@@ -20,13 +20,13 @@ final class ManualOpenWait1122 {
         void close(int windowId);
     }
 
-    static final int WAIT_TICKS = 40;
+    public static final int WAIT_TICKS = 40;
 
     private int pending = -1;
     private int ticksLeft;
 
     /** The server opened a manual container with this id. */
-    void opened(int windowId, Host host) {
+    public void opened(int windowId, Host host) {
         if (host.adopt(windowId)) {
             pending = -1;
             return;
@@ -37,7 +37,7 @@ final class ManualOpenWait1122 {
     }
 
     /** Each client tick, and after a legacy screen opens. */
-    void tick(Host host) {
+    public void tick(Host host) {
         if (pending < 0) return;
         int id = pending;
         if (host.adopt(id)) {
@@ -51,7 +51,7 @@ final class ManualOpenWait1122 {
     }
 
     /** The window id still waiting for its screen, or -1. */
-    int pending() {
+    public int pending() {
         return pending;
     }
 }

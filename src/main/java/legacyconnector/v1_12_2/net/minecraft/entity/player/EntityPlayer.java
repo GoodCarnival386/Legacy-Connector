@@ -731,6 +731,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
         else if (p instanceof EntityPlayerMP mp && m instanceof net.minecraft.server.level.ServerPlayer sp) {
             // a container the mod made and opens by hand (its own packet showed the GUI on the client): the server hosts it in a menu under the window id the mod counted
             org.kylepitcock.legacyconnector.v1_12_2.bridge.GuiBridge1122.openManual(sp, mp.mcc$windowCounter, v);
+        } else if (m.level() != null && m.level().isClientSide) {
+            org.kylepitcock.legacyconnector.v1_12_2.bridge.GuiBridge1122.assignOnClient(m, v);
         }
     }
 

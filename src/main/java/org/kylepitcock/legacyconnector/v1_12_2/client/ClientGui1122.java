@@ -243,13 +243,17 @@ public final class ClientGui1122 {
     }
 
     /** A manually opened container waiting for the screen the mod's own packet builds (IC2 builds it a client tick later). */
-    private static final ManualOpenWait1122 MANUAL = new ManualOpenWait1122();
+    private static final org.kylepitcock.legacyconnector.core.ManualOpenWait MANUAL = new org.kylepitcock.legacyconnector.core.ManualOpenWait();
 
-    private static final ManualOpenWait1122.Host MANUAL_HOST = new ManualOpenWait1122.Host() {
+    private static final org.kylepitcock.legacyconnector.core.ManualOpenWait.Host MANUAL_HOST = new org.kylepitcock.legacyconnector.core.ManualOpenWait.Host() {
         @Override
         public boolean adopt(int windowId) {
             Minecraft mc = Minecraft.getInstance();
-            return mc.player != null && mc.screen instanceof LegacyContainerScreen1122 cs && cs.getMenu() instanceof ClientMenu1122 menu && menu.mcc$adopt(windowId);
+            if (mc.player == null) return false;
+            if (mc.screen instanceof LegacyContainerScreen1122 cs && cs.getMenu() instanceof ClientMenu1122 menu) return menu.mcc$adopt(windowId);
+            if (!(mc.player.containerMenu instanceof LegacyMenu1122 own) || !own.mcc$detached() || !own.mcc$setWindowId(windowId)) return false;
+            own.mcc$setDetached(false);
+            return true;
         }
 
         @Override
@@ -267,9 +271,21 @@ public final class ClientGui1122 {
         }
     };
 
-    /** Each client tick and after a legacy screen opens: see {@link ManualOpenWait1122}. */
+    /** Each client tick and after a legacy screen opens: see {@link org.kylepitcock.legacyconnector.core.ManualOpenWait}. */
     public static void tickManual() {
         MANUAL.tick(MANUAL_HOST);
+    }
+
+    /**
+     * {@code player.openContainer = container} on the client for a container no menu hosts: a mod whose GUI is a plain screen that draws its
+     * slots itself (MalisisCore) assigns the container by hand on both sides and puts its window id on every packet of its own. The container
+     * becomes the player's open menu, so that reading the field gives it back and closing the screen tells the server.
+     */
+    public static void assignOpenContainer(net.minecraft.world.entity.player.Player player, Container container) {
+        if (container == null || player != Minecraft.getInstance().player || GuiBridge1122.menuType() == null) return;
+        var menu = new LegacyMenu1122(GuiBridge1122.menuType(), container.windowId, player.getInventory(), container, null);
+        menu.mcc$setDetached(true);
+        player.containerMenu = menu;
     }
 
     public static void openFromServer(IGuiHandler handler, int id, int x, int y, int z) {

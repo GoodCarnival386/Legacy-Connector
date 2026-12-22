@@ -49,6 +49,7 @@ public final class ClientEvents1710 {
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
             if (net.minecraft.client.Minecraft.getInstance().player != null && org.kylepitcock.legacyconnector.core.LegacyMods.hasFamily("1.7.10")) syncEquipped();
         });
+        bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> ClientGui.tickManual());
         bus.addListener(ClientEvents1710::onItemInFrame);
         bus.addListener(ClientEvents1710::onChat);
         bus.addListener(org.kylepitcock.legacyconnector.v1_7_10.compat.am2.Am2Camera::onMovementInput);

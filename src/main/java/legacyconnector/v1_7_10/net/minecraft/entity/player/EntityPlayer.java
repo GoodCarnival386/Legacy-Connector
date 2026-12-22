@@ -241,6 +241,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             org.kylepitcock.legacyconnector.v1_7_10.bridge.GuiBridge.openManual(sp, mp.currentWindowId, c);
             mp.mcc$unhostedContainer = sp instanceof net.neoforged.neoforge.common.util.FakePlayer
                     && c != null && !(c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerPlayer) ? c : null;
+        } else if (p.mcc$entity() instanceof Player m && m.level() != null && m.level().isClientSide) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.GuiBridge.assignOnClient(m, c);
         }
     }
 

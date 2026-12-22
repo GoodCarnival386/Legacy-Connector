@@ -178,15 +178,59 @@ public final class ClientGui {
      * server's slot data, progress bars, clicks and closing find it.
      */
     public static void manualOpen(int windowId) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.screen instanceof LegacyContainerScreen cs && cs.getMenu().mcc$detached() && cs.getMenu().mcc$setWindowId(windowId)) {
-            cs.getMenu().mcc$setDetached(false);
-            mc.player.containerMenu = cs.getMenu();
-            replayBars(cs.getMenu(), windowId);
+        MANUAL.opened(windowId, MANUAL_HOST);
+    }
+
+    /** A container opened by hand whose window id arrived before the mod's own packet: MalisisCore assigns the container first and sends its packet after. */
+    private static final org.kylepitcock.legacyconnector.core.ManualOpenWait MANUAL = new org.kylepitcock.legacyconnector.core.ManualOpenWait();
+
+    private static final org.kylepitcock.legacyconnector.core.ManualOpenWait.Host MANUAL_HOST = new org.kylepitcock.legacyconnector.core.ManualOpenWait.Host() {
+        @Override
+        public boolean adopt(int windowId) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) return false;
+            LegacyMenu menu = mc.screen instanceof LegacyContainerScreen cs && cs.getMenu().mcc$detached() ? cs.getMenu()
+                    : mc.player.containerMenu instanceof LegacyMenu own && own.mcc$detached() ? own : null;
+            if (menu == null || !menu.mcc$setWindowId(windowId)) return false;
+            menu.mcc$setDetached(false);
+            mc.player.containerMenu = menu;
+            replayBars(menu, windowId);
+            return true;
+        }
+
+        @Override
+        public void resync(int windowId) {
+            GuiBridge.requestContents(windowId);
+        }
+
+        @Override
+        public void close(int windowId) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(windowId));
+        }
+    };
+
+    /** Each client tick: see {@link org.kylepitcock.legacyconnector.core.ManualOpenWait}. */
+    public static void tickManual() {
+        MANUAL.tick(MANUAL_HOST);
+    }
+
+    /**
+     * {@code thePlayer.openContainer = container} on the client: 1.7.10 mods whose GUI is a plain screen that draws its slots itself
+     * (MalisisCore) assign the container by hand on both sides and put its window id on every packet of theirs. The container becomes the
+     * player's open menu, so that reading the field gives it back and closing the screen tells the server.
+     */
+    public static void assignOpenContainer(net.minecraft.world.entity.player.Player player, Container container) {
+        if (player != Minecraft.getInstance().player || GuiBridge.menuType() == null) return;
+        if (container == null || container instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerPlayer) {
+            if (player.containerMenu instanceof LegacyMenu) player.containerMenu = player.inventoryMenu;
             return;
         }
-        // no screen to take the menu (the mod's packet failed): tell the server so that its menu does not swallow the inventory clicks
-        if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(windowId));
+        // a container a screen or the server's opening already hosts keeps that menu
+        if (container.mcc$menu != null) return;
+        var menu = new LegacyMenu(GuiBridge.menuType(), container.windowId, player.getInventory(), container, null);
+        menu.mcc$setDetached(true);
+        player.containerMenu = menu;
     }
 
     public static GuiScreen currentLegacyScreen() {

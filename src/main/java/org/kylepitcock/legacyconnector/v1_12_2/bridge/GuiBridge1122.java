@@ -147,6 +147,11 @@ public final class GuiBridge1122 {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open(sp, menu));
     }
 
+    /** {@code openContainer = container} on the client's own player, for a container no menu hosts yet. */
+    public static void assignOnClient(net.minecraft.world.entity.player.Player player, Container container) {
+        if (FMLEnvironment.dist.isClient()) Client.assignOpenContainer(player, container);
+    }
+
     /** Client side of {@link MenuType} creation: rebuild the legacy GUI from the menu extra data. */
     public static LegacyMenu1122 clientMenu(int windowId, Inventory inv, RegistryFriendlyByteBuf buf) {
         String modId = buf.readUtf();
@@ -227,6 +232,10 @@ public final class GuiBridge1122 {
 
         static void showClientOnly(IGuiHandler handler, EntityPlayer player, int id, World world, int x, int y, int z) {
             org.kylepitcock.legacyconnector.v1_12_2.client.ClientGui1122.showClientOnly(handler, player, id, world, x, y, z);
+        }
+
+        static void assignOpenContainer(net.minecraft.world.entity.player.Player player, Container container) {
+            org.kylepitcock.legacyconnector.v1_12_2.client.ClientGui1122.assignOpenContainer(player, container);
         }
 
         static void manualOpen(int windowId) {

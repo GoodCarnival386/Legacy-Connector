@@ -1,4 +1,4 @@
-package org.kylepitcock.legacyconnector.v1_12_2.client;
+package org.kylepitcock.legacyconnector.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -7,9 +7,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** #504: a manually opened container whose window id arrives before the mod's screen (IC2 builds it a client tick later). */
-class ManualOpenWait1122Test {
+class ManualOpenWaitTest {
     /** A game whose screen appears after a given number of ticks. */
-    private static final class FakeGame implements ManualOpenWait1122.Host {
+    private static final class FakeGame implements ManualOpenWait.Host {
         int screenAfter = Integer.MAX_VALUE;
         int tick;
         Integer adopted;
@@ -33,7 +33,7 @@ class ManualOpenWait1122Test {
         }
     }
 
-    private static void ticks(ManualOpenWait1122 wait, FakeGame game, int n) {
+    private static void ticks(ManualOpenWait wait, FakeGame game, int n) {
         for (int i = 0; i < n; i++) {
             game.tick++;
             wait.tick(game);
@@ -42,7 +42,7 @@ class ManualOpenWait1122Test {
 
     @Test
     void screenAlreadyOpenTakesTheIdWithoutResync() {
-        var wait = new ManualOpenWait1122();
+        var wait = new ManualOpenWait();
         var game = new FakeGame();
         game.screenAfter = 0;
         wait.opened(7, game);
@@ -54,7 +54,7 @@ class ManualOpenWait1122Test {
 
     @Test
     void payloadFirstScreenNextTickIsAdoptedAndResynced() {
-        var wait = new ManualOpenWait1122();
+        var wait = new ManualOpenWait();
         var game = new FakeGame();
         game.screenAfter = 1;
         wait.opened(3, game);
@@ -62,27 +62,27 @@ class ManualOpenWait1122Test {
         ticks(wait, game, 1);
         assertEquals(3, game.adopted);
         assertEquals(List.of("resync 3"), game.sent);
-        ticks(wait, game, ManualOpenWait1122.WAIT_TICKS);
+        ticks(wait, game, ManualOpenWait.WAIT_TICKS);
         assertEquals(List.of("resync 3"), game.sent);
     }
 
     @Test
     void screenOnTheLastTickStillCounts() {
-        var wait = new ManualOpenWait1122();
+        var wait = new ManualOpenWait();
         var game = new FakeGame();
-        game.screenAfter = ManualOpenWait1122.WAIT_TICKS;
+        game.screenAfter = ManualOpenWait.WAIT_TICKS;
         wait.opened(4, game);
-        ticks(wait, game, ManualOpenWait1122.WAIT_TICKS + 5);
+        ticks(wait, game, ManualOpenWait.WAIT_TICKS + 5);
         assertEquals(4, game.adopted);
         assertEquals(List.of("resync 4"), game.sent);
     }
 
     @Test
     void noScreenInTimeClosesOnce() {
-        var wait = new ManualOpenWait1122();
+        var wait = new ManualOpenWait();
         var game = new FakeGame();
         wait.opened(9, game);
-        ticks(wait, game, ManualOpenWait1122.WAIT_TICKS - 1);
+        ticks(wait, game, ManualOpenWait.WAIT_TICKS - 1);
         assertEquals(List.of(), game.sent);
         ticks(wait, game, 1);
         assertEquals(List.of("close 9"), game.sent);
@@ -94,7 +94,7 @@ class ManualOpenWait1122Test {
 
     @Test
     void aNewerOpenReplacesTheWaitingOne() {
-        var wait = new ManualOpenWait1122();
+        var wait = new ManualOpenWait();
         var game = new FakeGame();
         wait.opened(1, game);
         ticks(wait, game, 3);
