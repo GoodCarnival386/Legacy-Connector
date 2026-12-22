@@ -2625,7 +2625,7 @@ final class Mixin1201 {
         List<String> out = new ArrayList<>();
         if (targets.size() != 1) return out;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return out;
+        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return out;
         List<MethodNode> gone = new ArrayList<>();
         for (MethodNode m : node.methods) {
             AnnotationNode inv = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
@@ -2777,7 +2777,9 @@ final class Mixin1201 {
     static String missingShadow(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         if (targets.size() != 1) return null;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return null;
+        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return null;
+        // (Forge's custom ingredients: see removeUnusedMissingShadows)
+        if (IngredientMixins1201.isIngredientBase(node.superName)) return null;
         for (MethodNode m : node.methods) {
             if (!hasShadow(m.invisibleAnnotations) && !hasShadow(m.visibleAnnotations)) continue;
             if (shadowHasPrefix(m.invisibleAnnotations) || shadowHasPrefix(m.visibleAnnotations)) continue;

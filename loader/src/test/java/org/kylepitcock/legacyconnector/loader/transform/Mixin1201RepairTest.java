@@ -137,6 +137,26 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(0, InjectorGroups1201.apply(n));
     }
 
+    /** NeoForge's own classes are known like the game's: an accessor of a field Forge's ModelData had goes alone, a shadow in use names the mixin that goes. */
+    @Test
+    void aMemberNeoForgesClassLacksIsFoundBeforeMixinDoes() {
+        String data = "net/neoforged/neoforge/client/model/data/ModelData";
+        ClassNode n = mixin("m/DataAccessor", data);
+        for (String field : List.of("backingMap", "properties")) {
+            MethodNode m = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "get_" + field, "()Ljava/util/Map;", null, null);
+            AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            a.values = new ArrayList<>(List.of("value", field));
+            m.invisibleAnnotations = new ArrayList<>(List.of(a));
+            n.methods.add(m);
+        }
+        assertEquals(List.of("get_backingMap()Ljava/util/Map;"), Mixin1201.removeUnresolvableAccessors(n, List.of(data), new Mc1201Hierarchy()));
+        ClassNode player = mixin("m/PlayerMixin", "net/neoforged/neoforge/common/extensions/IPlayerExtension");
+        MethodNode reach = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "getBlockReach", "()D", null, null);
+        reach.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        player.methods.add(reach);
+        assertEquals("getBlockReach()D", Mixin1201.missingShadow(player, List.of("net/neoforged/neoforge/common/extensions/IPlayerExtension"), new Mc1201Hierarchy()));
+    }
+
     @Test
     void aConstructorInvokerThatNoLongerMatchesGoesWithTheInjectorCallingIt() {
         // Item has no Item(int) constructor in 1.21.1 (and is no enum, so nothing rewrites the invoker)
