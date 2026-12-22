@@ -418,6 +418,8 @@ public class World implements BlockView {
         boolean changed=access.setBlock(p,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
         if(changed&&chestChange)chestChanged(p);
         if(changed&&skipsShapes(access,flags))org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.refreshShapes(access,p);
+        // Beta's rails connected in onBlockAdded, which a generation region does not run
+        if(changed&&access instanceof net.minecraft.server.level.WorldGenRegion region)org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(region,p,next);
         // Original onBlockAdded drops an unsupported torch. Native destruction owns loot and neighbor updates.
         if(changed&&unsupportedTorch&&state(x,y,z)==next)access.destroyBlock(p,true);
         // Beta's chunk write ran the new block's onBlockAdded during population too (Twilight Forest's trees place fireflies with metadata 0
