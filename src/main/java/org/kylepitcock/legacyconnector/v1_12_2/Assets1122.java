@@ -795,6 +795,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modern(item, meta);
                 if (modern == null) continue;
                 var mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta);
+                // an item with a mesh definition chooses its model per stack, whatever its subtype (IC2's ic2:te item names one block state per
+                // machine through its mesh and registers no model per metadata): every subtype gets the mesh model
+                ResourceLocation meshId = BuiltInRegistries.ITEM.getKey(modern);
+                if (mrl == null && meshIds.contains(meshId.toString()) && !COLLIDING_ITEM_MODELS.containsKey(meshId)
+                        && meshModel(item, legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, 0), meshId, out)) continue;
                 // a subtype the mod gave no model of its own shows the base subtype's (instead of the missing-model cube)
                 if (mrl == null && blockItem) continue;
                 if (mrl == null && meta != 0) mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, 0);
@@ -965,7 +970,12 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             applyItemTransform(model, alt, out);
             return model;
         }
-        if (!(alt.has("textures") && alt.get("textures").isJsonObject() && alt.getAsJsonObject("textures").size() > 0)) return null;
+        boolean ownTextures = alt.has("textures") && alt.get("textures").isJsonObject() && alt.getAsJsonObject("textures").size() > 0;
+        boolean layered = m.equals("forge:item-layer") || m.equals("builtin/generated") || m.equals("item/generated") || m.equals("minecraft:item/generated")
+                || m.equals("item/handheld") || m.equals("minecraft:item/handheld");
+        // a layered item has its sprites only in the variant; a variant naming a model of its own draws that model with the model's textures
+        // (IC2's ic2:te variants are {"model": "ic2:explosive/itnt"}, the textures in the model file), as Forge drew it
+        if (!ownTextures && (layered || m.startsWith("forge:"))) return null;
         String parent;
         if (m.equals("forge:item-layer") || m.equals("builtin/generated") || m.equals("item/generated") || m.equals("minecraft:item/generated")) {
             parent = "minecraft:item/generated";
@@ -988,11 +998,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         JsonObject model = new JsonObject();
         model.addProperty("parent", parent);
-        JsonObject textures = new JsonObject();
-        for (var t : alt.getAsJsonObject("textures").entrySet()) {
-            if (t.getValue().isJsonPrimitive()) textures.addProperty(t.getKey().startsWith("#") ? t.getKey().substring(1) : t.getKey(), lowerRef(t.getValue().getAsString()));
+        if (ownTextures) {
+            JsonObject textures = new JsonObject();
+            for (var t : alt.getAsJsonObject("textures").entrySet()) {
+                if (t.getValue().isJsonPrimitive()) textures.addProperty(t.getKey().startsWith("#") ? t.getKey().substring(1) : t.getKey(), lowerRef(t.getValue().getAsString()));
+            }
+            model.add("textures", textures);
         }
-        model.add("textures", textures);
         applyItemTransform(model, alt, out);
         return model;
     }
