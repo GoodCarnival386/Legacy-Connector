@@ -399,4 +399,17 @@ public class RenderPlayer extends RendererLivingEntity {
     public void renderPlayerSleep(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, double x, double y, double z) {
         renderLivingAt(player, x, y, z);
     }
+
+    /** For the 1.6.4 facade: the inherited protected fields. */
+    public RenderManager mcc$renderManager() {
+        return renderManager;
+    }
+
+    public void mcc$setMainModel(legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase model) {
+        mainModel = model;
+    }
+
+    public void mcc$setShadowSize(float size) {
+        shadowSize = size;
+    }
 }
