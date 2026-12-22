@@ -11,12 +11,10 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * 1.14's immediate item draws ({@code ItemRenderer.renderStatic(stack, type)}, {@code renderWithMobState}): drawn at once, in the model-view space the mod
- * set up with the (emulated) GL matrix calls, full bright as 1.14's item lighting looked (forward/1.14.4/mc-calls.tsv). 1.15 draws into a buffer source.
+ * set up with the (emulated) GL matrix calls, with the light of the renderer that is running (full bright outside one) (forward/1.14.4/mc-calls.tsv). 1.15 draws into a buffer source.
  */
 public final class Items1144 {
     private Items1144() {}
-
-    private static final int FULL_BRIGHT = 0xF000F0;
 
     public static void renderStatic(ItemRenderer renderer, ItemStack stack, ItemDisplayContext context) {
         draw(renderer, null, stack, context, false);
@@ -31,8 +29,8 @@ public final class Items1144 {
         Minecraft mc = Minecraft.getInstance();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         PoseStack pose = new PoseStack();
-        if (entity != null) renderer.renderStatic(entity, stack, context, leftHand, pose, buffers, mc.level, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, entity.getId());
-        else renderer.renderStatic(stack, context, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, 0);
+        if (entity != null) renderer.renderStatic(entity, stack, context, leftHand, pose, buffers, mc.level, Render1144.light(), OverlayTexture.NO_OVERLAY, entity.getId());
+        else renderer.renderStatic(stack, context, Render1144.light(), OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, 0);
         buffers.endBatch();
     }
 
@@ -40,7 +38,7 @@ public final class Items1144 {
     public static void renderBlockEntityItem(net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher,
             net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        dispatcher.renderItem(blockEntity, new PoseStack(), buffers, FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        dispatcher.renderItem(blockEntity, new PoseStack(), buffers, Render1144.light(), OverlayTexture.NO_OVERLAY);
         buffers.endBatch();
     }
 }

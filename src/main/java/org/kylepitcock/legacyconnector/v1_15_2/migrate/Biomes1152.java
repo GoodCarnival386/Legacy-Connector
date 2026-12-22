@@ -38,7 +38,7 @@ import org.slf4j.Logger;
  *   <li>Before a world exists, {@code ForgeRegistries.BIOMES} answers the game's biomes (the objects of its world generation bootstrap, which
  *       1.21.1 ships), and {@code Biomes.X} the biome of that name; once a world runs, the world's own.</li>
  *   <li>Removing from a feature list ({@code biome.getFeaturesForStep(step)}) is carried the same way; removing from {@code getMobs} has no effect.</li>
- *   <li>A structure of a mod joins the biomes it is added to, but its spacing (a method of the structure in 1.15) is not translated yet.</li>
+ *   <li>A structure of a mod joins the biomes it is added to and becomes a structure of the data pack ({@link Structures1152#record}).</li>
  *   <li>Biomes a 1.15 mod registers itself are not covered here (that needs the 1.15 biome builder).</li>
  * </ul>
  */
@@ -156,7 +156,12 @@ public final class Biomes1152 {
 
     /** 1.15's {@code biome.addFeature(step, feature)}: the feature joins the biome's step when the biome loads. */
     public static void addFeature(Biome biome, GenerationStep.Decoration step, ConfiguredFeature<?, ?> feature) {
-        if (structureOf(feature) != null) return;   // the step that built a started structure's pieces: 1.21.1 does that itself
+        ConfiguredStructureFeature1171<?> structure = structureOf(feature);
+        if (structure != null) {
+            // the step that built a started structure's pieces: 1.21.1 does that itself, in the structure's step
+            if (step != null) StructureFeature1171.STEP.putIfAbsent(structure.feature, step);
+            return;
+        }
         ResourceLocation id = target(biome, "feature");
         if (id == null) return;
         FEATURES.computeIfAbsent(id, k -> new CopyOnWriteArrayList<>()).add(new Object[] {step, feature});
@@ -279,8 +284,17 @@ public final class Biomes1152 {
         ConfiguredStructureFeature1171<?> structure = structureOf(feature);
         ResourceLocation id = target(biome, "structure");
         if (id == null || structure == null) return;
+        Structures1152.record(structure);
         STRUCTURES.computeIfAbsent(id, k -> ConcurrentHashMap.newKeySet()).add(structure);
         subscribe();
+    }
+
+    /** The configured structure of that feature a mod started in the biome, or null. */
+    static ConfiguredStructureFeature1171<?> started(Biome biome, StructureFeature1171<?> structure) {
+        ResourceLocation id = id(biome);
+        if (id == null) return null;
+        for (ConfiguredStructureFeature1171<?> s : STRUCTURES.getOrDefault(id, Set.of())) if (s.feature == structure) return s;
+        return null;
     }
 
     /** 1.15's {@code biome.isValidStart(structure)}: whether the structure starts in the biome: one a mod added, or one of the running world. */

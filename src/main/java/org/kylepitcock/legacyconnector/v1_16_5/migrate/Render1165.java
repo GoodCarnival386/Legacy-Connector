@@ -323,7 +323,7 @@ public final class Render1165 {
     }
 
     /** The core shader 1.17's own code uses with a format, or null (the mod's or the caller's current shader stays). */
-    static Supplier<ShaderInstance> shaderFor(VertexFormat format) {
+    public static Supplier<ShaderInstance> shaderFor(VertexFormat format) {
         if (format == DefaultVertexFormat.POSITION) return GameRenderer::getPositionShader;
         if (format == DefaultVertexFormat.POSITION_COLOR) return GameRenderer::getPositionColorShader;
         if (format == DefaultVertexFormat.POSITION_TEX) return GameRenderer::getPositionTexShader;
