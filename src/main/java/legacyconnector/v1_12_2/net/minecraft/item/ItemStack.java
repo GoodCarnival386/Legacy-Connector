@@ -799,7 +799,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public void mcc$shareCaps(net.minecraft.world.item.ItemStack modern) {
         if (mcc$capabilitiesMade && mcc$capabilities != null && modern != null && !modern.isEmpty()) {
             Object[] known = CAPS.get(modern);
-            if (known == null || known[0] != item) CAPS.put(modern, new Object[] {item, mcc$capabilities});
+            if (known == null || known[0] != item) CAPS.put(modern, new Object[] {item, mcc$capabilities, mcc$capMaker});
         }
     }
 
@@ -814,15 +814,41 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.mcc$capKey = modern == null || modern.isEmpty() ? null : new java.lang.ref.WeakReference<>(modern);
     }
 
+    /** The legacy stack {@link #mcc$capabilities} was made for, when that is another one. */
+    private java.lang.ref.WeakReference<ItemStack> mcc$capMaker;
+
+    /**
+     * Many providers keep their state (energy, a tank) in the tag of the stack they were made for. That stack may have been a throw-away copy, or the view of a modern
+     * stack that was replaced since: it stands for {@code key} from now on, so what the provider reads and writes is the stack in the game. Two copies stay copies.
+     */
+    private void mcc$follow(net.minecraft.world.item.ItemStack key) {
+        ItemStack maker = mcc$capMaker == null ? null : mcc$capMaker.get();
+        if (maker == null || maker == this || key == null || key.isEmpty() || maker.mcc$backing == key || maker.item != item) return;
+        if (maker.mcc$backing != null || mcc$backing != null) maker.mcc$rebind(key);
+    }
+
+    /** Makes this stack, whatever it says, the live view of a modern stack. */
+    public void mcc$rebind(net.minecraft.world.item.ItemStack modern) {
+        mcc$bind(modern);
+        mcc$seenData = this; // nothing the stack holds: it is read again before the next use
+        mcc$seenPatch = null;
+    }
+
     /** The provider {@code Item.initCapabilities} and {@code AttachCapabilitiesEvent<ItemStack>} attach to the stack, made once per stack as Forge did. */
+    @SuppressWarnings("unchecked")
     private legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider mcc$capabilities() {
+        if (mcc$capabilitiesMade && mcc$capabilities != null && mcc$backing != null) mcc$follow(mcc$backing);
         if (!mcc$capabilitiesMade && !isEmpty()) {
             mcc$capabilitiesMade = true;
             net.minecraft.world.item.ItemStack key = mcc$backing != null && !mcc$backing.isEmpty() ? mcc$backing : mcc$capKey == null ? null : mcc$capKey.get();
             if (key != null) {
                 Object[] known = CAPS.get(key);
                 if (known != null) {
-                    if (known[0] == item) mcc$capabilities = (legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider) known[1];
+                    if (known[0] == item) {
+                        mcc$capabilities = (legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider) known[1];
+                        mcc$capMaker = (java.lang.ref.WeakReference<ItemStack>) known[2];
+                        mcc$follow(key);
+                    }
                     return mcc$capabilities;
                 }
             }
@@ -853,7 +879,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 mcc$capabilities = provider;
                 if (provider != null) {
                     org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.mcc$pin(this);
-                    if (key != null) CAPS.put(key, new Object[] {item, provider});
+                    mcc$capMaker = new java.lang.ref.WeakReference<>(this);
+                    if (key != null) CAPS.put(key, new Object[] {item, provider, mcc$capMaker});
                 }
             } catch (RuntimeException | LinkageError e) {
                 mcc$capabilities = null;

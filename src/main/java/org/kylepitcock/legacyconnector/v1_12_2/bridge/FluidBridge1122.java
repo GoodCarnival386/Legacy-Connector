@@ -704,6 +704,8 @@ public final class FluidBridge1122 {
     /** An item's handler: the legacy provider is asked again on each call (it keeps its state in the stack's NBT). */
     private static final class StackHandler extends Handler implements net.neoforged.neoforge.fluids.capability.IFluidHandlerItem {
         private final net.minecraft.world.item.ItemStack stack;
+        /** During a call that changes the container: it goes to the live view, since tanks keep their fluid in the tag of the stack they were made for. */
+        private boolean changing;
 
         StackHandler(net.minecraft.world.item.ItemStack stack) {
             super(null);
@@ -712,30 +714,42 @@ public final class FluidBridge1122 {
 
         @Override
         legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler target() {
-            var view = Stacks1122.fromModern(stack);
+            var view = changing ? Stacks1122.view(stack) : Stacks1122.fromModern(stack);
             var h = view.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
             return h == null ? EMPTY : h;
         }
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            int r = super.fill(resource, action);
-            if (action.execute()) Stacks1122.flushViews();
-            return r;
+            changing = action.execute();
+            try {
+                return super.fill(resource, action);
+            } finally {
+                if (changing) Stacks1122.flushViews();
+                changing = false;
+            }
         }
 
         @Override
         public FluidStack drain(FluidStack resource, FluidAction action) {
-            FluidStack r = super.drain(resource, action);
-            if (action.execute()) Stacks1122.flushViews();
-            return r;
+            changing = action.execute();
+            try {
+                return super.drain(resource, action);
+            } finally {
+                if (changing) Stacks1122.flushViews();
+                changing = false;
+            }
         }
 
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
-            FluidStack r = super.drain(maxDrain, action);
-            if (action.execute()) Stacks1122.flushViews();
-            return r;
+            changing = action.execute();
+            try {
+                return super.drain(maxDrain, action);
+            } finally {
+                if (changing) Stacks1122.flushViews();
+                changing = false;
+            }
         }
 
         @Override

@@ -161,6 +161,12 @@ public final class LiveStacks1122 {
     private static void flush(Entry e) {
         if (!e.legacyChanged()) return;
         var current = e.slot.get();
+        if (e.legacy.mcc$backing() == current && !current.isEmpty() && e.legacy.getItem() == e.item) {
+            // live meanwhile (its capabilities were asked for): the count and damage are written already
+            e.legacy.mcc$commit();
+            e.snapshot(current);
+            return;
+        }
         boolean untouched = current == e.modern && net.minecraft.world.item.ItemStack.matches(current, e.modernSnapshot);
         try {
             if (e.onlyCountChanged() && !current.isEmpty()) {
@@ -175,6 +181,7 @@ public final class LiveStacks1122 {
                 // takes over the capability providers of the one it replaces (a mob's weapon forgot that it was held after every tick)
                 legacyconnector.v1_12_2.net.minecraft.item.ItemStack.mcc$moveCaps(current, replacement);
                 e.legacy.mcc$shareCaps(replacement);
+                if (e.legacy.mcc$backing() != null && !replacement.isEmpty()) e.legacy.mcc$bind(replacement);
             }
         } catch (RuntimeException | LinkageError ex) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Stacks").debug("Writing a legacy stack back failed: {}", ex.toString());

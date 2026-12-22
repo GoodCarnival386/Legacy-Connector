@@ -212,7 +212,10 @@ public final class Stacks1122 {
             var ref = WEAK_VIEWS.get(stack);
             view = ref == null ? null : ref.get();
         }
-        if (view != null && view.getItem() == legacyOf(stack.getItem())) return view;
+        if (view != null && view.getItem() == legacyOf(stack.getItem())) {
+            if (view.mcc$backing() != stack) view.mcc$rebind(stack); // it followed another stack (its capabilities)
+            return view;
+        }
         view = fromModern(stack);
         if (view.isEmpty()) return view;
         view.mcc$bind(stack);
