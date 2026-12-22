@@ -124,3 +124,4 @@ net/minecraft/client/resources/language/Locale	org/kylepitcock/legacyconnector/v
 net/minecraft/client/sounds/MusicManager$Music	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMusic1152	hand
 # a texture of several images over one another (gone in 1.16)
 net/minecraft/client/renderer/texture/LayeredTexture	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLayeredTexture1152	hand
+net/minecraft/world/level/block/SoulsandBlock	net/minecraft/world/level/block/SoulSandBlock	hand

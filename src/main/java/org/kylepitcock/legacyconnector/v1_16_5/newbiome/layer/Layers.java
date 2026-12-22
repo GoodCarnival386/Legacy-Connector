@@ -104,6 +104,11 @@ public class Layers {
         return OceanMixerLayer.INSTANCE.run(context.apply(100L), biomes, ocean);
     }
 
+    /** Forge 25 to 31's hook (it posted a world type event, which no hosted mod can listen to here): the size as it is. */
+    public static int getModdedBiomeSize(org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyLevelType1152 type, int size) {
+        return size;
+    }
+
     public static boolean isSame(int a, int b) {
         if (a == b) return true;
         return CATEGORIES.get(a) == CATEGORIES.get(b);

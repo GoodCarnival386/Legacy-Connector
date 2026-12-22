@@ -89,3 +89,4 @@ net/minecraft/world/level/levelgen/feature/FlowerFeature	org/kylepitcock/legacyc
 net/minecraft/world/level/levelgen/feature/HellSpringConfiguration	org/kylepitcock/legacyconnector/v1_14_4/migrate/HellSpringConfiguration1144	hand
 net/minecraft/world/level/levelgen/feature/PillagerOutpostConfiguration	org/kylepitcock/legacyconnector/v1_14_4/migrate/PillagerOutpostConfiguration1144	hand
 net/minecraft/world/level/levelgen/feature/TreeFeature	org/kylepitcock/legacyconnector/v1_14_4/migrate/RoundTree1144	hand
+net/minecraft/world/level/newbiome/layer/VoronoiZoom	org/kylepitcock/legacyconnector/v1_14_4/world/VoronoiZoom1144	hand

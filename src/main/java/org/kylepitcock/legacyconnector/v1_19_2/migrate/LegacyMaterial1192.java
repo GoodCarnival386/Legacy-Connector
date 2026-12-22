@@ -75,6 +75,8 @@ public final class LegacyMaterial1192 {
     private final boolean solidBlocking;
     private final boolean replaceable;
     private final boolean solid;
+    /** What a 1.13 to 1.15 mod said of its own material (its constructor), else true. */
+    public boolean alwaysDestroyable = true;
     /** The constant's name for vanilla materials (logs, {@code toString}); null for a mod's own. */
     private final String name;
 
@@ -82,6 +84,13 @@ public final class LegacyMaterial1192 {
     public LegacyMaterial1192(MapColor color, boolean liquid, boolean solid, boolean blocksMotion, boolean solidBlocking, boolean flammable, boolean replaceable,
             PushReaction pushReaction) {
         this(color, liquid, solid, blocksMotion, solidBlocking, flammable, replaceable, pushReaction, null);
+    }
+
+    /** The constructor of 1.13 to 1.15, with "breaks without the right tool" (1.16 moved that to the block's properties). */
+    public LegacyMaterial1192(MapColor color, boolean liquid, boolean solid, boolean blocksMotion, boolean solidBlocking, boolean alwaysDestroyable, boolean flammable,
+            boolean replaceable, PushReaction pushReaction) {
+        this(color, liquid, solid, blocksMotion, solidBlocking, flammable, replaceable, pushReaction, null);
+        this.alwaysDestroyable = alwaysDestroyable;
     }
 
     private LegacyMaterial1192(MapColor color, boolean liquid, boolean solid, boolean blocksMotion, boolean solidBlocking, boolean flammable, boolean replaceable,
