@@ -58,8 +58,8 @@ public final class Achievements1112 {
     private static net.minecraft.world.item.ItemStack iconOf(Achievement a) {
         var legacy = a.icon;
         if (legacy == null || legacy.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
-        var modern = legacy.mcc$backing();
-        return modern == null ? net.minecraft.world.item.ItemStack.EMPTY : modern;
+        // a stack made in code has no modern stack behind it yet: it is translated here
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(legacy);
     }
 
     /** Whether the player earned the achievement: recorded in the player's data, or for a vanilla one, its modern advancement. */
