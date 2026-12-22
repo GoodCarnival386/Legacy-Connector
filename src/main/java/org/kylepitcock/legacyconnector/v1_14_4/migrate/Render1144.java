@@ -57,7 +57,7 @@ public final class Render1144 {
     }
 
     /** The 1.15 arguments of the entity render running now on this thread, for the old method's super call ({@link #superEntityRender}). */
-    private record EntityPass(PoseStack pose, MultiBufferSource buffers, int light) {}
+    private record EntityPass(PoseStack pose, MultiBufferSource buffers, int light, org.joml.Matrix4f base) {}
 
     private static final ThreadLocal<EntityPass> ENTITY_PASS = new ThreadLocal<>();
 
@@ -80,7 +80,7 @@ public final class Render1144 {
 
     private static void entityPass(Object renderer, PoseStack pose, MultiBufferSource buffers, int light, Runnable old) {
         EntityPass outer = ENTITY_PASS.get();
-        ENTITY_PASS.set(new EntityPass(pose, buffers, light));
+        ENTITY_PASS.set(new EntityPass(pose, buffers, light, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
@@ -111,6 +111,82 @@ public final class Render1144 {
         } catch (Throwable t) {
             if (FAILED.add(caller.getName() + ".super")) LOG.error("1.14.4 entity renderer {}: super.render failed (logged once)", caller.getName(), t);
         }
+    }
+
+    // ------------------------------------------------------------------ layers of living entity renderers
+
+    /** A 1.14.4 render layer class (its {@code render(entity, limbSwing, amount, partialTicks, age, headYaw, headPitch, scale)}). */
+    public interface OldLayer {
+        void render(net.minecraft.world.entity.Entity entity, float limbSwing, float limbSwingAmount, float partialTicks, float age, float headYaw, float headPitch, float scale);
+    }
+
+    /** The 1.21.1 {@code render(pose, buffers, light, entity, 6 floats)} of a 1.14.4 layer: the old method with the layer's pose on the model-view. */
+    public static void layerRender(Object layer, PoseStack pose, MultiBufferSource buffers, int light, net.minecraft.world.entity.Entity entity, float limbSwing,
+            float limbSwingAmount, float partialTicks, float age, float headYaw, float headPitch) {
+        if (!(layer instanceof OldLayer old)) return;
+        EntityPass pass = ENTITY_PASS.get();
+        Render1165.pushMatrix();
+        try {
+            // inside a 1.14.4 renderer the model-view already holds that renderer's pose; the layer's pose includes it
+            if (pass != null) Render1165.multMatrix(new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).invert().mul(pass.base()));
+            Render1165.multMatrix(pose.last().pose());
+            old.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, Model1144.SCALE);
+        } catch (RuntimeException | LinkageError e) {
+            if (FAILED.add(layer.getClass().getName())) LOG.error("1.14.4 render layer {} failed (logged once)", layer.getClass().getName(), e);
+        } finally {
+            Render1165.popMatrix();
+        }
+    }
+
+    /** {@code layer.bindTexture(location)}: the texture the next draw samples. */
+    public static void layerBindTexture(Object layer, net.minecraft.resources.ResourceLocation location) {
+        net.minecraft.client.Minecraft.getInstance().getTextureManager().getTexture(location).bind();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, location);
+    }
+
+    /** {@code layer.setLightColor(entity)}: 1.14 reset the lightmap coordinates after a glowing layer; each draw carries its own here. */
+    public static void layerLightColor(Object layer, net.minecraft.world.entity.Entity entity) {}
+
+    // ------------------------------------------------------------------ item renderers (TEISR): renderByItem(stack)
+
+    /** A 1.14.4 item renderer class (its {@code renderByItem(stack)} override). */
+    public interface OldItemRenderer {
+        void renderByItem(net.minecraft.world.item.ItemStack stack);
+    }
+
+    private record ItemPass(net.minecraft.world.item.ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {}
+
+    private static final ThreadLocal<ItemPass> ITEM_PASS = new ThreadLocal<>();
+
+    /** The 1.21.1 {@code renderByItem(stack, context, pose, buffers, light, overlay)} of a 1.14.4 item renderer. */
+    public static void itemRender(Object renderer, net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemDisplayContext context, PoseStack pose,
+            MultiBufferSource buffers, int light, int overlay) {
+        if (!(renderer instanceof OldItemRenderer old)) return;
+        ItemPass outer = ITEM_PASS.get();
+        ITEM_PASS.set(new ItemPass(context, pose, buffers, light, overlay));
+        Render1165.pushMatrix();
+        try {
+            Render1165.multMatrix(pose.last().pose());
+            old.renderByItem(stack);
+        } catch (RuntimeException | LinkageError e) {
+            if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 item renderer {} failed (logged once)", renderer.getClass().getName(), e);
+        } finally {
+            Render1165.popMatrix();
+            ITEM_PASS.set(outer);
+        }
+    }
+
+    /** {@code super.renderByItem(stack)} (the chest, bed, shield, ... of the game's own renderer) and calls of it on the game's renderer. */
+    public static void vanillaRenderByItem(net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer renderer, net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer game = net.minecraft.client.Minecraft.getInstance().getItemRenderer().getBlockEntityRenderer();
+        ItemPass pass = ITEM_PASS.get();
+        if (pass != null) {
+            game.renderByItem(stack, pass.context(), pass.pose(), pass.buffers(), pass.light(), pass.overlay());
+            return;
+        }
+        MultiBufferSource.BufferSource buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
+        game.renderByItem(stack, net.minecraft.world.item.ItemDisplayContext.NONE, new PoseStack(), buffers, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        buffers.endBatch();
     }
 
     // ------------------------------------------------------------------ EntityRenderDispatcher.playerRotY / playerRotX (1.15: the camera's orientation)

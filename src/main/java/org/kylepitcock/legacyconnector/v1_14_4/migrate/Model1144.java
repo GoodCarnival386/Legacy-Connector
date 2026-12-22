@@ -165,16 +165,15 @@ public final class Model1144 {
     }
 
     /**
-     * The 1.15 {@code renderToBuffer(pose, consumer, light, overlay, r, g, b, a)} of a 1.14.4 model: its old {@code render} with the arguments of the last
+     * The 1.21.1 {@code renderToBuffer(pose, consumer, light, overlay, color)} of a 1.14.4 model: its old {@code render} with the arguments of the last
      * {@code setupAnim}, every part it draws going into {@code consumer} ({@link #render(ModelPart, float)}).
      */
-    public static void renderToBuffer(Object model, PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, int light, int overlay, float r, float g, float b, float a) {
+    public static void renderToBuffer(Object model, PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, int light, int overlay, int color) {
         OldModel old = model instanceof OldModel plain ? plain : model instanceof OldLivingModel living ? (e, a1, a2, a3, a4, a5, sc) -> living.render(
                 e instanceof net.minecraft.world.entity.LivingEntity l ? l : null, a1, a2, a3, a4, a5, sc) : null;
         if (old == null) return;
         Anim anim = LAST.get(model);
         Pass outer = PASS.get();
-        int color = net.minecraft.util.FastColor.ARGB32.colorFromFloat(a, r, g, b);
         PASS.set(new Pass(pose, consumer, light, overlay, color, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
         Render1165.pushMatrix();
         try {
@@ -237,6 +236,49 @@ public final class Model1144 {
         } catch (Throwable t) {
             throw new IllegalStateException("super.render of " + caller.getName(), t);
         }
+    }
+
+    /** {@code model.setupAnim(entity, 6 floats)} on a model of the game or of unknown type (a layer animating the parent's model). */
+    public static void callSetupAnim(net.minecraft.client.model.EntityModel<?> model, net.minecraft.world.entity.Entity entity, float limbSwing, float amount, float age,
+            float headYaw, float headPitch, float scale) {
+        animate(model, entity, limbSwing, amount, age, headYaw, headPitch);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void animate(net.minecraft.client.model.EntityModel model, net.minecraft.world.entity.Entity entity, float limbSwing, float amount, float age,
+            float headYaw, float headPitch) {
+        if (entity != null) model.setupAnim(entity, limbSwing, amount, age, headYaw, headPitch);
+    }
+
+    /** {@code model.render(entity, 6 floats)} on such a model: a 1.14.4 model's own method; a game model animated and drawn now (1.14's render animated it first). */
+    public static void callRender(net.minecraft.client.model.EntityModel<?> model, net.minecraft.world.entity.Entity entity, float limbSwing, float amount, float age,
+            float headYaw, float headPitch, float scale) {
+        if (model instanceof OldModel old) {
+            old.render(entity, limbSwing, amount, age, headYaw, headPitch, scale);
+            return;
+        }
+        if (model instanceof OldLivingModel old && entity instanceof net.minecraft.world.entity.LivingEntity living) {
+            old.render(living, limbSwing, amount, age, headYaw, headPitch, scale);
+            return;
+        }
+        animate(model, entity, limbSwing, amount, age, headYaw, headPitch);
+        Tesselator tesselator = Tesselator.getInstance();
+        CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
+        Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
+        model.renderToBuffer(new PoseStack(), builder, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+        DisplayLists1165.tesselatorEnd(tesselator);
+    }
+
+    /** {@link #callSetupAnim} for a call on the humanoid model class. */
+    public static void callHumanoidSetupAnim(net.minecraft.client.model.HumanoidModel<?> model, net.minecraft.world.entity.LivingEntity entity, float limbSwing, float amount,
+            float age, float headYaw, float headPitch, float scale) {
+        animate(model, entity, limbSwing, amount, age, headYaw, headPitch);
+    }
+
+    /** {@link #callRender} for a call on the humanoid model class. */
+    public static void callHumanoidRender(net.minecraft.client.model.HumanoidModel<?> model, net.minecraft.world.entity.LivingEntity entity, float limbSwing, float amount,
+            float age, float headYaw, float headPitch, float scale) {
+        callRender(model, entity, limbSwing, amount, age, headYaw, headPitch, scale);
     }
 
     /** The class of {@code model}'s chain that extends Minecraft's model class directly (the class whose super call this is, for a direct subclass). */
