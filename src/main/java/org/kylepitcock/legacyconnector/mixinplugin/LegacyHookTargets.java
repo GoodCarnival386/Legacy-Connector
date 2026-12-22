@@ -28,6 +28,8 @@ public final class LegacyHookTargets {
             // 1.12.2's living entity and Forge's armour formula: the steps run for players and vanilla mobs only when hooked (LivingSteps1122)
             "legacyconnector/v1_12_2/net/minecraft/entity/EntityLivingBase",
             "legacyconnector/v1_12_2/net/minecraftforge/common/ISpecialArmor$ArmorProperties",
+            // 1.12.2's enchanting container: the game's table opens it only when a mod gives it slots or values of its own (EnchantingTable1122)
+            "legacyconnector/v1_12_2/net/minecraft/inventory/ContainerEnchantment",
             // the stand-in of PotionUtils: its put-back addPotionTooltip takes the potion items' tooltips only when hooked (PotionTooltipLegacy1201Mixin)
             "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils",
             // zip packs: 1.21.1 reads through the put-back 1.19.2 reads only when hooked (FilePackResourcesLegacy1201Mixin, LegacyPackReads1201)
@@ -80,6 +82,14 @@ public final class LegacyHookTargets {
         HOOKS.add(target + "." + selector);
         int paren = selector.indexOf('(');
         BY_MIXIN.computeIfAbsent(target + " " + mixin, k -> ConcurrentHashMap.newKeySet()).add(paren < 0 ? selector : selector.substring(0, paren));
+    }
+
+    /** Whether any translated mixin hooks a method of {@code owner} (internal name) with one of these names. */
+    public static boolean hooksAny(String owner, Set<String> names) {
+        for (var e : BY_MIXIN.entrySet()) {
+            if (e.getKey().startsWith(owner + " ") && !java.util.Collections.disjoint(e.getValue(), names)) return true;
+        }
+        return false;
     }
 
     /** Whether the mixin (class name) hooks methods of {@code owner} (internal name) and all of them are among {@code names}. */

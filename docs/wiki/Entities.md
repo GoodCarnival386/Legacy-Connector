@@ -71,3 +71,9 @@ A mod's mixin on `EntityLivingBase` changes the legacy API class, which the game
 methods there when (and only when) a mod hooks them: `frostWalk`, `checkTotemDeathProtection` (around the modern totem check) and `damageEntity`. The last one runs
 for the armour's share of a hit only: a hook on its `applyArmorCalculations` call changes that share, a cancel at its start means no damage, but code after
 that call runs before the health is taken. For players the hook is Forge's `ISpecialArmor.ArmorProperties.applyArmor`, as in 1.12.2.
+
+## Mixins on 1.12.2's enchanting table
+
+`ContainerEnchantment` and `GuiEnchantment` have vanilla's methods, local names and call order. The game's enchanting table opens them instead of the modern
+menu when (and only when) a mod's mixin gives the container slots or synchronised values of its own (a hook on its constructor, `broadcastData` or
+`updateProgressBar`; `EnchantingTable1122`). Hooks on the offers alone keep the modern menu.

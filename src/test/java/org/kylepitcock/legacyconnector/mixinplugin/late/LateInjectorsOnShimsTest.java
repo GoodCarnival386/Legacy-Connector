@@ -60,6 +60,36 @@ class LateInjectorsOnShimsTest {
         }
     }
 
+    /** A mod's own enchanting table (#717): every hook on the container, the screen and the container screen finds its place in the legacy classes. */
+    @Test
+    void theEnchantingTableTakesAModsHooks(@TempDir Path dir) throws Exception {
+        String out = run(dir, EnchantingTableRun.class, "table", "TableContainerMixin,TableGuiMixin,TableSlotsMixin", "plugin.json",
+                "mixinextras.init.mixins.json", MOD_CONFIG);
+        assertTrue(out.contains("before=false") && out.contains("own=true data=true other=false"), out);
+        String[][] hooks = {
+            {"ContainerEnchantment", "<init>", "table$lapisSlot", "table$slots"},
+            {"ContainerEnchantment", "broadcastData", "table$send"},
+            {"ContainerEnchantment", "updateProgressBar", "table$receive"},
+            {"ContainerEnchantment", "onCraftMatrixChanged", "table$token", "table$reset", "table$upgradeable", "table$remote", "table$power", "table$offers"},
+            {"ContainerEnchantment", "enchantItem", "table$upgrade"},
+            {"ContainerEnchantment", "transferStackInSlot", "table$move"},
+            {"GuiEnchantment", "drawGuiContainerBackgroundLayer", "gui$level", "gui$button", "gui$emptyBox"},
+            {"GuiEnchantment", "drawScreen", "gui$lapis", "gui$tooltip"},
+            {"GuiContainer", "drawScreen", "slots$draw"}};
+        for (String[] hook : hooks) {
+            ClassNode node = new ClassNode();
+            new ClassReader(Files.readAllBytes(dir.resolve(hook[0] + ".class"))).accept(node, 0);
+            for (int i = 2; i < hook.length; i++) {
+                boolean calls = false;
+                for (MethodNode m : node.methods) {
+                    if (!m.name.equals(hook[1])) continue;
+                    for (var insn : m.instructions) calls |= insn instanceof org.objectweb.asm.tree.MethodInsnNode c && c.name.contains(hook[i]);
+                }
+                assertTrue(calls, hook[0] + "." + hook[1] + " does not call " + hook[i] + ": " + out);
+            }
+        }
+    }
+
     private static void check(Path dir, String out) throws Exception {
         assertTrue(out.contains("log=" + EXPECTED), out);
         ClassNode node = new ClassNode();
@@ -86,11 +116,13 @@ class LateInjectorsOnShimsTest {
         put(jar, "plugin.json", "{\"package\":\"" + FIXTURE.replace('/', '.') + "none.compat\",\"plugin\":"
                 + "\"org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin\",\"compatibilityLevel\":\"JAVA_21\",\"mixins\":[]}");
         put(jar, MOD_CONFIG, "{\"package\":\"" + FIXTURE.replace('/', '.') + mixins + "\",\"required\":false,\"compatibilityLevel\":\"JAVA_21\","
-                + "\"mixins\":[\"" + mixinName + "\"],\"injectors\":{\"defaultRequire\":0}}");
-        String mixin = FIXTURE + mixins + "/" + mixinName + ".class";
-        try (InputStream in = LateInjectorsOnShimsTest.class.getClassLoader().getResourceAsStream(mixin)) {
-            Files.createDirectories(jar.resolve(mixin).getParent());
-            Files.write(jar.resolve(mixin), in.readAllBytes());
+                + "\"mixins\":[\"" + mixinName.replace(",", "\",\"") + "\"],\"injectors\":{\"defaultRequire\":0}}");
+        for (String name : mixinName.split(",")) {
+            String mixin = FIXTURE + mixins + "/" + name + ".class";
+            try (InputStream in = LateInjectorsOnShimsTest.class.getClassLoader().getResourceAsStream(mixin)) {
+                Files.createDirectories(jar.resolve(mixin).getParent());
+                Files.write(jar.resolve(mixin), in.readAllBytes());
+            }
         }
         // the class path is longer than a Windows command line takes
         Path argFile = dir.resolve("args");
