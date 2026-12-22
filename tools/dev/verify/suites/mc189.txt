@@ -8,4 +8,4 @@
 1.8.9 rftools-1.8.9
 1.8.9 RebornCore-1.8.9
 1.8.9 TechReborn-1.8.9
-1.8.9 buildcraft-7.2.8
+1.8.9 buildcraft-7.2.8.jar
