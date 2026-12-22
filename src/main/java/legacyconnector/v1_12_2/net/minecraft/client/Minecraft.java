@@ -964,7 +964,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     @Deprecated
     public long systemTime;
     /** Read through {@link #mcc$get$debug}; declared so that a mod that writes it links, as for the other virtual fields. */
-    public String debug = "";
+    public String debug;
     /** Phantom: whether an F3 combination was used while F3 was held (the debug overlay then stays closed on release). */
     @Deprecated
     public boolean actionKeyF3;

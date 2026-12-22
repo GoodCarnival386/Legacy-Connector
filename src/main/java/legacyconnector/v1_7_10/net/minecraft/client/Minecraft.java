@@ -28,7 +28,7 @@ public class Minecraft {
     @Deprecated
     public int displayWidth;
     /** Read through {@link #mcc$get$debug}; declared so that a mod that writes it links, as for the other virtual fields. */
-    public String debug = "";
+    public String debug;
     @Deprecated
     public int displayHeight;
     /** Phantom: what the crosshair is on (block or entity), null when nothing. */
