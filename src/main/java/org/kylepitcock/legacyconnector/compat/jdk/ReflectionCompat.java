@@ -80,15 +80,13 @@ public final class ReflectionCompat {
         if (method.equals(RUN_TRANSFORMERS) && !(method.getDeclaringClass().isInstance(target))) return args[2];
         args = adaptResourceLocationToResourceKey(method, args);
         try {
-            return restoreModuleReaderList(method, target, args, method.invoke(target, args));
-        } catch (IllegalAccessException inaccessible) {
-            // Java 8 had no module boundary. A legacy Method.invoke call can target a public method on a
-            // non-public helper class in a named dependency module (ClassGraph's AntClassLoaderHandler is
-            // one example). The original caller lived in that module; this redirect lives in the connector
-            // module, so retry after opening only the declaring package to this compatibility helper.
-            if (!openDeclaringPackage(method.getDeclaringClass())) throw inaccessible;
-            if (!method.trySetAccessible()) throw inaccessible;
-            return restoreModuleReaderList(method, target, args, method.invoke(target, args));
+            try {
+                return invokeOpening(method, target, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                Object[] cleaned = RepeatedMethods.withoutRepeats(method, args, e.getCause());
+                if (cleaned == null) throw e;
+                return invokeOpening(method, target, cleaned);
+            }
         } catch (java.lang.reflect.InvocationTargetException e) {
             if (e.getCause() != null && INVOCATION_FAILURES.incrementAndGet() <= 40) {
                 // mods' event dispatchers swallow these: name the root cause and where it happened
@@ -106,6 +104,21 @@ public final class ReflectionCompat {
                         e.getCause().toString(), root == e.getCause() ? "" : " (root: " + root + at + ")");
             }
             throw e;
+        }
+    }
+
+    private static Object invokeOpening(java.lang.reflect.Method method, Object target, Object[] args)
+            throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
+        try {
+            return restoreModuleReaderList(method, target, args, method.invoke(target, args));
+        } catch (IllegalAccessException inaccessible) {
+            // Java 8 had no module boundary. A legacy Method.invoke call can target a public method on a
+            // non-public helper class in a named dependency module (ClassGraph's AntClassLoaderHandler is
+            // one example). The original caller lived in that module; this redirect lives in the connector
+            // module, so retry after opening only the declaring package to this compatibility helper.
+            if (!openDeclaringPackage(method.getDeclaringClass())) throw inaccessible;
+            if (!method.trySetAccessible()) throw inaccessible;
+            return restoreModuleReaderList(method, target, args, method.invoke(target, args));
         }
     }
 
