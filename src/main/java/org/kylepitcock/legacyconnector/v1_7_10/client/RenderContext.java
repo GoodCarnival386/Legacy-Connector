@@ -220,6 +220,8 @@ public final class RenderContext {
         PoseStack.Pose foldedPose;
         /** How far the folded base was moved to the old GUI depth ({@link LegacyGuiDepth}); taken back when the projection ends. */
         float guiDepthShift;
+        /** The depth of {@link #foldedPose} when the projection began; NaN when the code had loaded the identity (see {@link LegacyGuiDepth#untouched}). */
+        float foldedDepth = Float.NaN;
         /** The legacy code loaded the identity into the model-view before starting its own projection (a HUD that draws in normalised coordinates). */
         boolean modelIdentityPending;
         /** Scratch for {@link #quad}: the corners with the texture matrix applied. */
@@ -2599,9 +2601,10 @@ public final class RenderContext {
         if (s.matrixMode == GL_TEXTURE) {
             s.textureMatrix = new org.joml.Matrix4f(m);
         } else if (s.matrixMode == GL_PROJECTION) {
-            boolean first = s.projection == null, identity = s.modelIdentityPending;
             if (!beginProjection(s)) return;
-            if (first && !identity && gui(s) != null) {
+            // also after glPushMatrix, which begins the projection without replacing it; not once the code has set up a model-view of its own
+            if (s.guiDepthShift == 0 && gui(s) != null && !m.equals(s.savedProjection) && s.foldedPose != null && pose(s).last() == s.foldedPose
+                    && LegacyGuiDepth.untouched(s.foldedPose.pose(), s.foldedDepth)) {
                 s.guiDepthShift = LegacyGuiDepth.shift(s.foldedPose.pose());
                 s.foldedPose.pose().translateLocal(0, 0, s.guiDepthShift);
             }
@@ -2656,6 +2659,7 @@ public final class RenderContext {
             s.foldedPose.pose().identity();
             s.foldedPose.normal().identity();
         }
+        s.foldedDepth = s.modelIdentityPending ? Float.NaN : s.foldedPose.pose().m32();
         s.modelIdentityPending = false;
         var stack = RenderSystem.getModelViewStack();
         stack.pushMatrix();
@@ -2670,6 +2674,11 @@ public final class RenderContext {
         } finally {
             s.projection = new org.joml.Matrix4f(m);
             RenderSystem.setProjectionMatrix(s.projection, s.savedSorting);
+            if (s.guiDepthShift != 0 && s.foldedPose != null && m.equals(s.savedProjection)) {
+                // the game's own projection again (an inner glPopMatrix): what is drawn now belongs at the game's depth
+                s.foldedPose.pose().translateLocal(0, 0, -s.guiDepthShift);
+                s.guiDepthShift = 0;
+            }
         }
     }
 
@@ -2699,6 +2708,7 @@ public final class RenderContext {
                     s.projectionStack.clear();
                     s.foldedPose = null;
                     s.guiDepthShift = 0;
+                    s.foldedDepth = Float.NaN;
                 }
             }
         }

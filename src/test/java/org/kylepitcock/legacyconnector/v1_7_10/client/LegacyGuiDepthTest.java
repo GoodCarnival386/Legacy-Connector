@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_7_10.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.joml.Matrix4f;
@@ -33,6 +34,21 @@ class LegacyGuiDepthTest {
         Matrix4f moved = new Matrix4f(pose).translateLocal(0, 0, shift);
         assertEquals(new Vector3f(23, 24, -2000), moved.transformPosition(new Vector3f(10, 10, 0)));
         assertTrue(moved.translateLocal(0, 0, -shift).equals(pose, 1e-3f));
+    }
+
+    /** glPushMatrix begins the projection before glLoadIdentity and glOrtho replace it. */
+    @Test
+    void onlyAModelViewTheCodeLeftAloneIsMoved() {
+        Matrix4f pose = new Matrix4f().translation(3, 4, -10600);
+        float begun = pose.m32();
+        assertTrue(LegacyGuiDepth.untouched(pose, begun));
+        assertTrue(LegacyGuiDepth.untouched(new Matrix4f(pose).translate(5, 5, 0).scale(2), begun), "moved on the screen only");
+        assertFalse(LegacyGuiDepth.untouched(new Matrix4f(), begun), "glLoadIdentity in the model-view");
+        assertFalse(LegacyGuiDepth.untouched(new Matrix4f(), Float.NaN), "the identity was loaded before the projection");
+        float shift = LegacyGuiDepth.shift(pose);
+        pose.translateLocal(0, 0, shift);
+        assertFalse(LegacyGuiDepth.untouched(pose, begun));
+        assertTrue(LegacyGuiDepth.untouched(pose.translateLocal(0, 0, -shift), begun), "back under the game's projection, it can move again");
     }
 
     @Test
