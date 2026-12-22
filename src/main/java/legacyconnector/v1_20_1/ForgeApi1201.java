@@ -1244,6 +1244,10 @@ public final class ForgeApi1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventValue(RegisterEvent event, net.minecraft.resources.ResourceKey key, ResourceLocation id, Supplier supplier) {
         if (!event.getRegistryKey().equals(key)) return; // NeoForge's register does nothing for the other registries either (the supplier is not called)
+        if (org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.EVENT_KEYS.contains(key)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(key, id, supplier);
+            return;
+        }
         Object value;
         try {
             value = legacyCodecValue(key, supplier.get());
@@ -1264,6 +1268,11 @@ public final class ForgeApi1201 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerEventHelper(RegisterEvent event, net.minecraft.resources.ResourceKey key, java.util.function.Consumer consumer) {
+        if (org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.EVENT_KEYS.contains(key)) {
+            RegisterEvent.RegisterHelper recording = (id, value) -> org.kylepitcock.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(key, (ResourceLocation) id, () -> value);
+            if (event.getRegistryKey().equals(key)) consumer.accept(recording);
+            return;
+        }
         java.util.function.Consumer<RegisterEvent.RegisterHelper> wrapped = helper -> {
             int[] calls = {0};
             RegisterEvent.RegisterHelper converting = (id, value) -> {
