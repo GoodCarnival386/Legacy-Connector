@@ -117,19 +117,23 @@ public final class Mc132Jars {
 
     /**
      * Evidence text when the jar is a 1.3.2 jar, else null. {@code others} are the shares of the 1.4.7, 1.5.2 and 1.6.4 tables ({@code NotchFingerprint.scores}, or null)
-     * and the 1.2.5 share ({@link Mc125Jars#score}): a jar needs {@link #MIN_SHARE} here and a {@link #LEAD} over each of them. A jar with too few references to count is
+     * and the 1.2.5, 1.1 and 1.0 shares ({@link Mc125Jars#score}, {@link McEarlyJars#measure}): a jar needs {@link #MIN_SHARE} here and a {@link #LEAD} over each of them. A jar with too few references to count is
      * taken when it sits in {@code mods/1.3.2/} or declares 1.3 / 1.3.2 (mcmod.info, {@code @Mod}) or says 1.3.2 in its file name, and no other table fits it clearly.
      */
     static String evidence(ZipFile zip, LegacyJar jar, java.util.List<LegacyModDecl> decls, Path path, Map<String, JsonObject> infos, java.util.function.Supplier<double[]> others) {
-        if (!Notch125To147.available132()) return null;
+        if (!Notch125To147.available(LegacyVersion.V1_3_2)) return null;
         Path folder = path.getParent() == null ? null : path.getParent().getFileName();
-        if (folder != null && folder.toString().equals(FOLDER)) return "in mods/" + FOLDER;
+        if (folder != null && folder.toString().equals(FOLDER) && !McEarlyJars.misfiled(zip, LegacyVersion.V1_3_2)) return "in mods/" + FOLDER;
+        McEarlyJars.Era era = folder == null ? null : McEarlyJars.ofFolder(folder.toString());
+        if (era != null && !McEarlyJars.misfiled(zip, era.version)) return null; // mods/1.1 and mods/1.0: the folder decides
         double share = score(zip);
         // cheap exits before the other versions' tables are consulted (every FML jar of a pack passes here): nothing of 1.3.2 in it, and no declared version or file name hint
         if (share >= 0 && share < 0.25) return null;
         if (share < 0 && !declared(decls, infos) && !FILE_NAME.matcher(jar.fileName().toLowerCase()).find()) return null;
         double[] o = others.get();
         double best = Math.max(o == null ? -1 : java.util.Arrays.stream(o).max().orElse(-1), Mc125Jars.score(zip));
+        // 1.1 and 1.0 are asked after this one, so a jar that fits them as well must not be claimed here
+        for (McEarlyJars.Era e : McEarlyJars.Era.values()) best = Math.max(best, McEarlyJars.measure(e, zip)[0]);
         if (share >= MIN_SHARE) {
             if (best + LEAD >= share) return null;
             return "obfuscated names match Minecraft 1.3.2 (" + Math.round(share * 100) + "% of the member references)";

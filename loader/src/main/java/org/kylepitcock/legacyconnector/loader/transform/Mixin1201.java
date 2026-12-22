@@ -761,7 +761,14 @@ final class Mixin1201 {
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
         // repeated: a shadow whose only user was another missing shadow (the old override a bridge pass kept as a shadow) goes once that one has gone
         for (int pass = 0, n; pass < 4 && (n = removeUnusedMissingShadows(node, targets, h, st.repair.notes, t)) > 0; pass++) st.unusedShadowsRemoved += n;
-        st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
+        String lost = "Mixin " + node.name + ": injector ";
+        for (String n : List.copyOf(st.repair.notes)) {
+            if (!n.startsWith(lost)) continue;
+            st.repair.dropped++;
+            // "<handler> dropped: <why>": named in the report like every other drop
+            String[] f = n.substring(lost.length()).split(" dropped: ", 2);
+            st.repair.droppedTargets.add("method\t" + targets.get(0) + "\tthe hook " + node.name + "." + f[0] + ": " + (f.length > 1 ? f[1] : "") + "\tinjector");
+        }
         String shadow = missingShadow(node, targets, h);
         if (shadow != null) {
             st.dropped.add(node.name + " (@Shadow " + shadow + " does not exist in " + targets.get(0) + ")");
@@ -852,7 +859,14 @@ final class Mixin1201 {
                 return 1;
             }
             if (!anyPresent && missing != null) {
-                st.dropped.add(node.name + " (target " + missing + (unmet != null ? ", a layer stand-in that does not declare the mixin's " + unmet : "") + ")");
+                String cover = targets.size() == 1 && unmet == null
+                        ? org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.coveredClass(missing) : null;
+                if (cover != null) {
+                    st.repair.covered++;
+                    st.repair.coveredTargets.add("class " + missing + "\t" + cover);
+                    st.repair.notes.add("Mixin " + node.name + " removed, its target " + missing + " is covered by 1.21.1 (" + cover + ")");
+                }
+                else st.dropped.add(node.name + " (target " + missing + (unmet != null ? ", a layer stand-in that does not declare the mixin's " + unmet : "") + ")");
                 st.droppedClasses.add(node.name);
                 stripMixinMarker(node);
                 return 0;
@@ -970,7 +984,9 @@ final class Mixin1201 {
     static int removeUnlocatedOverwrites(ClassNode node, List<String> targets, org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex idx, Stats st) {
         if (targets.size() != 1 || !idx.hasClass(targets.get(0))) return 0;
         int removed = 0;
-        List<MethodNode> resigned = new ArrayList<>();
+        List<MethodNode> resigned = new ArrayList<>(), bridges = new ArrayList<>();
+        // asked before the overwritten method moves, which the bridge's call then no longer names
+        for (MethodNode m : node.methods) if (compilerBridge(node, m)) bridges.add(m);
         for (java.util.Iterator<MethodNode> it = node.methods.iterator(); it.hasNext(); ) {
             MethodNode m = it.next();
             AnnotationNode ow = find(m.invisibleAnnotations, OVERWRITE);
@@ -978,6 +994,12 @@ final class Mixin1201 {
             if (ow == null || ow.values != null && ow.values.contains("aliases")) continue;
             org.kylepitcock.legacyconnector.loader.transform.mixin1201.HostIndex.Lookup lk = idx.methods(targets.get(0), m.name);
             if (lk == null) continue;
+            if (bridges.contains(m) && !lk.declared().contains(m.desc)) {
+                // javac copies @Overwrite to the bridge of a generic method: the target's own bridge calls the method that is overwritten. A forward the
+                // layer made from the target's bridge to this one would replace that and lead nowhere
+                it.remove();
+                continue;
+            }
             String why = null;
             if (lk.gone()) why = "method " + m.name + " does not exist in " + targets.get(0).replace('/', '.') + " (1.21.1)";
             else if (!lk.declared().isEmpty() && !lk.declared().contains(m.desc)) why = "signature of " + m.name + m.desc + " changed in 1.21.1";
@@ -1000,12 +1022,39 @@ final class Mixin1201 {
             }
             it.remove();
             removed++;
+            String cover = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.covered(targets.get(0) + "." + m.name + m.desc, null, m);
+            if (cover != null) {
+                st.repair.covered++;
+                st.repair.coveredTargets.add(targets.get(0) + "." + m.name + m.desc + "\t" + cover);
+                st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " removed, covered by 1.21.1 (" + cover + ")");
+                continue;
+            }
             st.repair.dropped++;
             st.repair.droppedTargets.add("method\t" + targets.get(0) + "." + m.name + m.desc + "\t" + why + "\tOverwrite;");
             st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " dropped: " + why + " (that method keeps vanilla's behaviour; the rest of the mixin applies)");
         }
+        for (MethodNode b : bridges) {
+            if (node.methods.contains(b)) continue;
+            node.methods.removeIf(m -> (m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 && m.name.equals(b.name) && calls(m, node.name, b.name, b.desc)
+                    && idx.methods(targets.get(0), m.name).declared().contains(m.desc));
+        }
         node.methods.addAll(resigned);
         return removed;
+    }
+
+    /** A bridge javac made for a generic method the mixin itself declares (same name, the real method beside it). */
+    private static boolean compilerBridge(ClassNode node, MethodNode m) {
+        int bridge = org.objectweb.asm.Opcodes.ACC_BRIDGE | org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
+        if ((m.access & bridge) != bridge) return false;
+        for (MethodNode o : node.methods) if (o != m && (o.access & bridge) == 0 && o.name.equals(m.name) && calls(m, node.name, o.name, o.desc)) return true;
+        return false;
+    }
+
+    private static boolean calls(MethodNode m, String owner, String name, String desc) {
+        for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(owner) && mi.name.equals(name) && mi.desc.equals(desc)) return true;
+        }
+        return false;
     }
 
     /**
@@ -3060,6 +3109,7 @@ final class Mixin1201 {
     static boolean rerouteShadowedField(ClassNode node, FieldNode f, String target, Mc1201Tables t) {
         Mc1201Tables.Call get = t.calls.get(target + ".$get$" + f.name + "()" + f.desc);
         Mc1201Tables.Call set = t.calls.get(target + ".$set$" + f.name + "(" + f.desc + ")V");
+        if (get == null) get = helperOfStaticField(t.fields.get(target + "." + f.name + ":" + f.desc));
         // a field the mixin only reads needs only the read helper (1.16's final BoatRenderer.model, ModelPart.children)
         boolean writes = false;
         for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
@@ -3109,6 +3159,17 @@ final class Mixin1201 {
         return true;
     }
 
+    /**
+     * The helper an {@code mc-fields.tsv} row gives the reads of a static field 1.21.1 no longer has (CreativeModeInventoryScreen.selectedTab, an index
+     * until 1.19.3), as a call; null for any other row.
+     */
+    private static Mc1201Tables.Call helperOfStaticField(Mc1201Tables.Field row) {
+        if (row == null || !"none".equals(row.newDesc()) || row.post().lastIndexOf('.') <= 0) return null;
+        int dot = row.post().lastIndexOf('.');
+        String cls = row.post().substring(0, dot);
+        return new Mc1201Tables.Call(row.owner(), row.name(), row.desc(), cls.contains("/") ? cls : Mc1201Tables.HELPER_PACKAGE + cls, row.post().substring(dot + 1), "()" + row.desc());
+    }
+
     /** An instruction that pushes a constant and nothing else (a field initialiser's value). */
     private static boolean constantPush(org.objectweb.asm.tree.AbstractInsnNode in) {
         if (in == null) return false;
@@ -3142,7 +3203,11 @@ final class Mixin1201 {
                 call = t.calls.get(o + "." + s.name + s.desc);
                 if (call != null) break;
             }
-            if (call == null || call.helper().startsWith("=") || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            if (call != null && call.helper().startsWith("=")) {
+                if (rewriteShadowedCalls(node, s, target, call, h)) gone.add(s);
+                continue;
+            }
+            if (call == null || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
             String hdesc = call.helperDesc();
             if (hdesc == null) hdesc = "(L" + call.owner() + ";" + s.desc.substring(1);
             for (MethodNode m : node.methods) {
@@ -3158,6 +3223,43 @@ final class Mixin1201 {
         }
         node.methods.removeAll(gone);
         return gone.size();
+    }
+
+    /**
+     * The same for a method that only changed its parameters and whose row rewrites the call in place ({@code =args}, {@code =pop}: ServerPlaceRecipe's
+     * handleRecipeClicked takes the recipe's holder, clearGrid lost its flag): the mixin's calls get the new form and the shadow takes the new name and
+     * descriptor. True when the shadow is to go because the mixin already declares the new one; nothing changes when 1.21.1 lacks the new form.
+     */
+    private static boolean rewriteShadowedCalls(ClassNode node, MethodNode s, String target, Mc1201Tables.Call row, Mc1201Hierarchy h) {
+        String oldName = s.name, oldDesc = s.desc;
+        List<MethodNode> users = new ArrayList<>();
+        List<org.objectweb.asm.tree.MethodInsnNode> calls = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(oldName) && mi.desc.equals(oldDesc)) {
+                    users.add(m);
+                    calls.add(mi);
+                }
+            }
+        }
+        if (calls.isEmpty()) return false;
+        // what the row makes of one call, tried on a throwaway method first
+        MethodNode trial = new MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC, "trial", "()V", null, null);
+        var probe = new org.objectweb.asm.tree.MethodInsnNode(calls.get(0).getOpcode(), node.name, oldName, oldDesc, false);
+        trial.instructions.add(probe);
+        Mc1201Migration.rewriteInPlace(trial, probe, row);
+        if (probe.name.equals(oldName) && probe.desc.equals(oldDesc) || !probe.owner.equals(node.name)
+                || !Boolean.TRUE.equals(hasMember(target, probe.name + probe.desc, true, h, new java.util.HashSet<>()))) return false;
+        for (int i = 0; i < calls.size(); i++) {
+            MethodNode m = users.get(i);
+            Mc1201Migration.rewriteInPlace(m, calls.get(i), row);
+            m.maxStack += Type.getArgumentsAndReturnSizes(probe.desc) >> 2;
+        }
+        for (MethodNode o : node.methods) if (o != s && o.name.equals(probe.name) && o.desc.equals(probe.desc)) return true;
+        s.name = probe.name;
+        s.desc = probe.desc;
+        s.signature = null;
+        return false;
     }
 
     private static final String CAPABILITY_PROVIDER = "legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityProvider";

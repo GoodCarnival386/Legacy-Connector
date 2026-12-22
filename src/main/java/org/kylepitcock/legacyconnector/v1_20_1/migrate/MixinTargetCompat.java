@@ -1179,6 +1179,61 @@ public final class MixinTargetCompat {
         cir.setReturnValue(true);
     }
 
+    /** {@code cancel=} of {@code Block.playerWillDestroy}: it returned nothing and now answers the state to break, which a handler that cancelled left as it was. */
+    public static void stateUnchanged(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci, net.minecraft.world.level.block.state.BlockState state) {
+        if (ci.isCancelled() && ci instanceof org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<?> cir) {
+            @SuppressWarnings("unchecked")
+            var answer = (org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object>) cir;
+            if (answer.getReturnValue() == null) answer.setReturnValue(state);
+        }
+    }
+
+    /** A size 1.21.1 passes as a vector, as the block position 1.16.5 took. */
+    public static net.minecraft.core.BlockPos blockPosOf(net.minecraft.core.Vec3i size) {
+        return new net.minecraft.core.BlockPos(size);
+    }
+
+    /** {@code retOld=}: the value as it is (the old return type was a wider one). */
+    public static Object same(Object value) {
+        return value;
+    }
+
+    /** {@code retNew=}: what the handler answered (the new return type is a wider one). */
+    public static Object replaced(Object value, Object original) {
+        return value;
+    }
+
+    /** {@code retOld=} of {@code BlockEntity.getUpdatePacket}: a packet of another kind is none the old method could answer. */
+    public static Object blockEntityPacket(Object packet) {
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket ? packet : null;
+    }
+
+    /** {@code retNew=} of {@code getControllingPassenger}: 1.21.1 lets only a living entity control a vehicle; a handler's other answer keeps the original. */
+    public static Object livingController(Object value, Object original) {
+        return value == null || value instanceof net.minecraft.world.entity.LivingEntity ? value : original;
+    }
+
+    /** The default texture Forge's armour texture hook was given, as text: the one of the armour layer. */
+    public static String layerTexture(net.minecraft.world.item.ArmorMaterial.Layer layer, boolean inner) {
+        return layer.texture(inner).toString();
+    }
+
+    /** The texture type of Forge's armour texture hook: null for the material's first layer, "overlay" for the others. */
+    public static String layerType(net.minecraft.world.item.ItemStack armor, net.minecraft.world.item.ArmorMaterial.Layer layer) {
+        return armor.getItem() instanceof net.minecraft.world.item.ArmorItem a && a.getMaterial().value().layers().indexOf(layer) > 0 ? "overlay" : null;
+    }
+
+    /** {@code retOld=}: a texture location as the text 1.20.1 answered. */
+    public static Object locationText(Object location) {
+        return location == null ? null : location.toString();
+    }
+
+    /** {@code retNew=}: the location a handler's text names; the original one when it is none. */
+    public static Object textLocation(Object text, Object original) {
+        net.minecraft.resources.ResourceLocation id = text == null ? null : net.minecraft.resources.ResourceLocation.tryParse(text.toString());
+        return id == null ? original : id;
+    }
+
     /**
      * 1.20.1 {@code EnchantmentHelper.selectEnchantment}/{@code getAvailableEnchantmentResults}'s treasure flag, from the candidates 1.21.1 passes instead:
      * true when they include a treasure enchantment (loot that may roll one), false for the enchanting table's list. Reads the stream up, so only an
@@ -1270,5 +1325,37 @@ public final class MixinTargetCompat {
             case FAIL -> net.minecraft.world.ItemInteractionResult.FAIL;
             case PASS -> net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         };
+    }
+
+    /** The block at an exact place (1.16 {@code ClientLevel.getSkyColor} took the camera's block, 1.17 its exact position). */
+    public static net.minecraft.core.BlockPos blockAt(net.minecraft.world.phys.Vec3 at) {
+        return net.minecraft.core.BlockPos.containing(at);
+    }
+
+    /** The data packs of a world configuration (1.16-1.19.2 passed them alone, 1.19.3 with the enabled features). */
+    public static net.minecraft.world.level.DataPackConfig dataPacksOf(net.minecraft.world.level.WorldDataConfiguration configuration) {
+        return configuration.dataPacks();
+    }
+
+    /** {@link #dataPacksOf} of a returned value; null stays null (nothing returned yet at the head). */
+    public static Object dataPacksOfResult(Object result) {
+        return result instanceof net.minecraft.world.level.WorldDataConfiguration c ? c.dataPacks() : result;
+    }
+
+    /** The data packs a handler answered, with the features the game had returned (the default ones when it had returned nothing yet). */
+    public static Object dataPacksResult(Object packs, Object original) {
+        if (!(packs instanceof net.minecraft.world.level.DataPackConfig d)) return packs;
+        return new net.minecraft.world.level.WorldDataConfiguration(d, original instanceof net.minecraft.world.level.WorldDataConfiguration c ? c.enabledFeatures()
+                : net.minecraft.world.level.WorldDataConfiguration.DEFAULT.enabledFeatures());
+    }
+
+    /** The player of a connection (1.20.2 sends chunks per connection, 1.16 per player). */
+    public static net.minecraft.server.level.ServerPlayer connectionPlayer(net.minecraft.server.network.ServerGamePacketListenerImpl connection) {
+        return connection.player;
+    }
+
+    /** 1.16 {@code ChunkMap.playerLoadedChunk} filled the two packets of a chunk into an array shared by its players; 1.21.1 makes one packet per player. */
+    public static net.minecraft.network.protocol.Packet<?>[] noChunkPackets() {
+        return new net.minecraft.network.protocol.Packet<?>[2];
     }
 }

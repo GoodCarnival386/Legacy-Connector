@@ -64,7 +64,7 @@ public final class LegacyApiLibraries1122 {
             try {
                 add(path, workDir, modern, jars, units);
             } catch (IOException | RuntimeException e) {
-                LOG.warn("Legacy Connector: skipping API library {}: {}", path, e.toString());
+                LOG.warn("Legacy Connector: skipping API library {}: {}", ArchivePaths.shown(path), e.toString());
             }
         }
         return units;
@@ -73,7 +73,7 @@ public final class LegacyApiLibraries1122 {
     private static void add(Path path, Path workDir, Set<String> modern, List<LegacyJar> jars, List<SideBySide.Unit> units) throws IOException {
         LegacyJar source = LegacyJarInspector.inspect(path);
         if (source == null || source.version != LegacyVersion.V1_12_2 || !source.hasMods()) {
-            LOG.warn("Legacy Connector: {} is not a Forge 1.12.2 mod with an identifiable API package", path);
+            LOG.warn("Legacy Connector: {} is not a Forge 1.12.2 mod with an identifiable API package", ArchivePaths.shown(path));
             return;
         }
         String id = source.mods.getFirst().modernId();

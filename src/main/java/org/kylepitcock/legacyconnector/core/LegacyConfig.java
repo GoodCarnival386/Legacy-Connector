@@ -62,6 +62,10 @@ public final class LegacyConfig {
             # built, so /locate structure <mod>:legacy/<name> finds the ones in chunks that have generated.
             structures.locatable = true
 
+            # A legacy mod that denies dungeons or ice for a chunk (Forge's PopulateChunkEvent.Populate, kinds DUNGEON and ICE) stops the game's
+            # monster rooms or snow and ice there; such mods mostly make their own instead. false: the game's are made as well.
+            worldgen.deniedKinds = true
+
             # Legacy block subtypes (metadata variants with an item of their own) become blocks of their own, as in the 1.13
             # flattening: the item mod:name_3 places and names the block mod:name_3, so modern mods that use an item's block
             # (display stands, framed and copycat blocks) get the right subtype. false: one block per legacy block, as before
@@ -200,6 +204,12 @@ public final class LegacyConfig {
             # Minecraft 1.2.5 mods (mods/1.2.5/; ModLoader and early Forge, translated to the 1.4.7 layer; alpha). false leaves such jars alone
             # (read by the loader at startup; the older key experimental.minecraft125 is still read when this one is absent).
             versions.minecraft125 = true
+            # Minecraft 1.3.2 mods (mods/1.3.2/; ModLoader and Forge 4, translated to the 1.4.7 layer; alpha). false leaves such jars alone
+            # (read by the loader at startup).
+            versions.minecraft132 = true
+            # Minecraft 1.1 mods (mods/1.1/) and 1.0 mods (mods/1.0/; ModLoader and early Forge, renamed to 1.4.7 like 1.2.5; alpha). false leaves such jars alone (read by the loader at startup).
+            versions.minecraft11 = true
+            versions.minecraft10 = true
             # Minecraft 1.11.2 mods (mods/1.11.2/; translated as 1.12.2 with the 1.11.2 names and signatures; alpha). false runs such jars as plain
             # 1.12.2 (read by the loader at startup).
             versions.minecraft1112 = true
@@ -595,6 +605,11 @@ public final class LegacyConfig {
     /** One switch of legacy emulation mode, {@code legacyEmulation.<name>} (on; only counts with the mode on). */
     public static boolean legacyEmulation(String name) {
         return bool("legacyEmulation." + name, true);
+    }
+
+    /** {@code worldgen.deniedKinds} (on): a legacy mod's denied DUNGEON or ICE population event stops the modern feature (DeniedKinds). */
+    public static boolean deniedKinds() {
+        return bool("worldgen.deniedKinds", true);
     }
 
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */

@@ -40,6 +40,8 @@ public class RenderChunk {
     /** Detached: 1.12's update flags (a new chunk needs its first compile). */
     private volatile boolean mcc$detachedDirty = true;
     private volatile boolean mcc$detachedImmediate;
+    /** Detached: the renderer took this chunk from the compile queue at its present place, so it answers with what was compiled there. */
+    private volatile boolean mcc$detachedTaken;
     /** Detached and outside the game's grid: the section compiled and drawn for it in a second view. Render thread. */
     private org.kylepitcock.legacyconnector.client.DetachedSection mcc$own;
     /** A view: the last compiled section seen and its view; a compile's fresh compiled chunk waiting for the section it produced. */
@@ -126,6 +128,7 @@ public class RenderChunk {
         if (mcc$section == null) {
             synchronized (this) {
                 mcc$detachedCompiled = CompiledChunk.DUMMY;
+                mcc$detachedTaken = false;
             }
             if (mcc$own != null) {
                 if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) mcc$releaseOwn();
@@ -152,6 +155,7 @@ public class RenderChunk {
             // coremod hook site (no-op unless listed)
             if (CoremodSitesR8B1122.SECTION_MOVED.listed() && CoremodSitesR8B1122.SECTION_MOVED.active()) CoremodSitesR8B1122.SECTION_MOVED.fire(this, x, y, z);
             mcc$detachedPosition.setPos(x, y, z);
+            mcc$detachedTaken = false;
             if (mcc$own != null) mcc$own.moveTo(x, y, z);
         }
     }
@@ -192,9 +196,13 @@ public class RenderChunk {
 
     public synchronized CompiledChunk getCompiledChunk() {
         SectionRenderDispatcher.RenderSection section = mcc$section();
-        if (section == null) return mcc$section == null ? mcc$detachedCompiled : CompiledChunk.DUMMY;
+        if (section == null) return mcc$section == null ? mcc$detachedCompiled() : CompiledChunk.DUMMY;
         SectionRenderDispatcher.CompiledSection compiled = section.getCompiled();
         if (compiled == null || compiled == SectionRenderDispatcher.CompiledSection.UNCOMPILED) return CompiledChunk.DUMMY;
+        return mcc$viewOf(compiled);
+    }
+
+    private CompiledChunk mcc$viewOf(SectionRenderDispatcher.CompiledSection compiled) {
         if (compiled != mcc$seen) {
             CompiledChunk pending = mcc$pending;
             mcc$pending = null;
@@ -202,6 +210,24 @@ public class RenderChunk {
             mcc$seen = compiled;
         }
         return mcc$seenView;
+    }
+
+    /** The renderer takes this chunk from the compile queue. */
+    public void mcc$takenForCompile() {
+        if (mcc$section == null) mcc$detachedTaken = true;
+    }
+
+    /**
+     * Detached: what legacy code compiled into this chunk, else (once the renderer took it for compiling) the compiled section of its place: the one made
+     * for it outside the game's grid, or the game's own. Legacy code reads from it which layers and faces the chunk has.
+     */
+    private CompiledChunk mcc$detachedCompiled() {
+        if (mcc$detachedCompiled != CompiledChunk.DUMMY || !mcc$detachedTaken) return mcc$detachedCompiled;
+        org.kylepitcock.legacyconnector.client.DetachedSection own = mcc$own;
+        SectionRenderDispatcher.CompiledSection compiled = own != null ? own.compiled()
+                : org.kylepitcock.legacyconnector.client.SecondWorldView.gameCompiledAt(mcc$detachedPosition.getX(), mcc$detachedPosition.getY(),
+                        mcc$detachedPosition.getZ());
+        return compiled == null ? CompiledChunk.DUMMY : mcc$viewOf(compiled);
     }
 
     public synchronized void setCompiledChunk(CompiledChunk compiledChunkIn) {

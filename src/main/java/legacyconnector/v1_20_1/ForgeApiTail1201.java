@@ -597,161 +597,61 @@ public final class ForgeApiTail1201 {
         }
     };
 
-    // ---- mod list
+    // ---- mod list: in Early1201, which loads no game class; these keep the old names
 
-    /**
-     * {@code ModList.get().isLoaded(id)} before FML has built the mod list (a mixin reaching a mod class initializer during the vanilla registry bootstrap, which 1.21.1
-     * runs before any mod loads): the loading list answers, as Forge's mod list was complete from the start.
-     */
+    /** {@link Early1201#modListIsLoaded}. */
     public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
-        modId = forgeModId(modId);
-        if (list != null) {
-            return list.isLoaded(modId) || (!fmlId(modId).equals(modId) && list.isLoaded(fmlId(modId))) || (reservedHostId(modId) != null && list.isLoaded(reservedHostId(modId)));
-        }
-        var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
-        return loading != null && (loading.getModFileById(modId) != null || loading.getModFileById(fmlId(modId)) != null
-                || (reservedHostId(modId) != null && loading.getModFileById(reservedHostId(modId)) != null));
+        return Early1201.modListIsLoaded(list, modId);
     }
 
-    /**
-     * The FML id a hosted 1.20.1 mod with a reserved id loads under ({@code computercraft} -> {@code computercraft_legacy}, the loader's reserved id
-     * units), or null for any other id. Native mods do not see that copy; legacy code does, also when the id reaches {@code ModList} as a value (a mod's
-     * own {@code isModLoaded(String)} helper), which the loader's constant rewrite cannot follow.
-     */
-    static String reservedHostId(String modId) {
-        if (modId == null) return null;
-        String id = modId.toLowerCase(java.util.Locale.ROOT);
-        return org.kylepitcock.legacyconnector.core.Ids.reserved(id) ? org.kylepitcock.legacyconnector.core.Ids.modernModId(id) : null;
-    }
-
-    private static final java.util.regex.Pattern VALID_MOD_ID = java.util.regex.Pattern.compile("^[a-z][a-z0-9_]{1,63}$");
-
-    /**
-     * The id a mod declared with {@code -} or {@code .} (Forge 1.16 allowed them) loads under: lower case, {@code -} and {@code .} as {@code _} (the
-     * loader's ModIdChars1201 makes the same change in mods.toml; the original stays the mod's namespace). Legacy code still asks for the original id.
-     */
+    /** {@link Early1201#fmlId}. */
     public static String fmlId(String modId) {
-        if (modId == null || VALID_MOD_ID.matcher(modId).matches()) return modId;
-        String fixed = modId.toLowerCase(java.util.Locale.ROOT).replace('-', '_').replace('.', '_');
-        return VALID_MOD_ID.matcher(fixed).matches() ? fixed : modId;
+        return Early1201.fmlId(modId);
     }
 
-    /**
-     * The id a legacy lookup of Forge's own mod uses here: Forge 1.20.1's mod list answers {@code "forge"} (its mod file, container, isLoaded), NeoForge
-     * has the same mod as {@code "neoforge"}. A mod reading Forge's file in a static initializer (Ender IO's conduit bundle reads its mod info to tell
-     * Forge from NeoForge 1.20.1) otherwise got null and failed, and with it every conduit placed. What the mod then reads of that mod answers as Forge
-     * 1.20.1's: {@link #modInfoDisplayName}, {@link #modInfoVersion}, the file's {@code versionString()} ({@link #modFileVersionString}).
-     */
-    static String forgeModId(String modId) {
-        return "forge".equals(modId) ? "neoforge" : modId;
-    }
-
-    /**
-     * {@code IModInfo.getDisplayName()} in legacy code: NeoForge's own mod answers as Forge 1.20.1's ({@code "Forge"}). Legacy lookups of {@code "forge"}
-     * find NeoForge's mod ({@link #forgeModId}); mods tell Forge from NeoForge 1.20.1 by this name (Tinkers' {@code Util.isNeo()}), and on Forge 1.20.1
-     * it never said NeoForge.
-     */
+    /** {@link Early1201#modInfoDisplayName}. */
     public static String modInfoDisplayName(net.neoforged.neoforgespi.language.IModInfo info) {
-        return "neoforge".equals(info.getModId()) ? "Forge" : info.getDisplayName();
+        return Early1201.modInfoDisplayName(info);
     }
 
-    private static volatile org.apache.maven.artifact.versioning.ArtifactVersion forgeVersion;
-
-    /** {@code IModInfo.getVersion()} in legacy code: NeoForge's own mod answers with the Forge 1.20.1 build (mods gate on "47.x or higher"), any other its own. */
+    /** {@link Early1201#modInfoVersion}. */
     public static org.apache.maven.artifact.versioning.ArtifactVersion modInfoVersion(net.neoforged.neoforgespi.language.IModInfo info) {
-        if (!"neoforge".equals(info.getModId())) return info.getVersion();
-        var v = forgeVersion;
-        if (v == null) forgeVersion = v = new org.apache.maven.artifact.versioning.DefaultArtifactVersion(
-                legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION);
-        return v;
+        return Early1201.modInfoVersion(info);
     }
 
-    /** {@code ModList.getModContainerById(id)}, also for an id Forge 1.16 allowed and NeoForge loads under its valid form ({@link #fmlId}). */
+    /** {@link Early1201#modContainerById}. */
     public static java.util.Optional<? extends net.neoforged.fml.ModContainer> modContainerById(net.neoforged.fml.ModList list, String modId) {
-        modId = forgeModId(modId);
-        var c = list.getModContainerById(modId);
-        if (c.isEmpty() && !fmlId(modId).equals(modId)) c = list.getModContainerById(fmlId(modId));
-        String hosted = c.isEmpty() ? reservedHostId(modId) : null;
-        return hosted == null ? c : list.getModContainerById(hosted);
+        return Early1201.modContainerById(list, modId);
     }
 
-    /**
-     * {@code LoadingModList.getModFileById("forge")}: Forge's own mod file (a mixin config plugin reading the Forge version before deciding which compatibility mixins
-     * apply). NeoForge's file is the same thing under the id {@code neoforge}; its version is answered as the Forge 1.20.1 build ({@link #modFileVersionString}).
-     */
+    /** {@link Early1201#loadingFileById}. */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo loadingFileById(net.neoforged.fml.loading.LoadingModList list, String modId) {
-        modId = forgeModId(modId);
-        var f = list.getModFileById(modId);
-        return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));
+        return Early1201.loadingFileById(list, modId);
     }
 
-    /** {@code ModFileInfo.versionString()}: NeoForge's own file reports the Forge 1.20.1 version (mods gate on "47.x or higher"), any other file its own. */
-    public static String modFileVersionString(net.neoforged.fml.loading.moddiscovery.ModFileInfo file) {
-        for (var mod : file.getMods()) {
-            if ("neoforge".equals(mod.getModId())) return legacyconnector.v1_20_1.net.minecraftforge.versions.forge.ForgeVersion.FORGE_VERSION;
-        }
-        return file.versionString();
-    }
-
-    /**
-     * Forge 1.20.1's {@code ModFileScanData.getTargets()}: the mods of the scanned file by id (Forge mapped each to its language loader). NeoForge has no
-     * such map; mods use it to ask whether a scan belongs to a mod ({@code getTargets().get(modId) != null}, Titanium's plugin and annotation lookup), so
-     * the file's own mods answer, each with its mod info as the non-null value.
-     */
+    /** {@link Early1201#scanDataTargets}. */
     public static java.util.Map<String, Object> scanDataTargets(net.neoforged.neoforgespi.language.ModFileScanData data) {
-        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
-        for (net.neoforged.neoforgespi.language.IModFileInfo file : data.getIModInfoData()) {
-            for (net.neoforged.neoforgespi.language.IModInfo mod : file.getMods()) out.putIfAbsent(mod.getModId(), mod);
-        }
-        return java.util.Collections.unmodifiableMap(out);
+        return Early1201.scanDataTargets(data);
     }
 
-    /** The layer's own mod id: its annotated classes (plugins of native mods' APIs) are never a legacy mod's to load. */
-    static final String LAYER_MOD_ID = "legacyconnector";
-
-    /**
-     * {@code ModList.get().getAllScanData()} for a 1.20.1 mod: every mod file's scan data but the layer's own. A legacy library that loads the classes
-     * carrying its annotation (a tooltip library's plugin annotation, say) otherwise finds the layer's plugins for the NATIVE build of that library,
-     * written against its newer API, and fails to load them ("Error loading plugin ... NoClassDefFoundError" for a class the legacy API lacks).
-     */
+    /** {@link Early1201#allScanData}. */
     public static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> allScanData(net.neoforged.fml.ModList list) {
-        return withoutMod(list.getAllScanData(), LAYER_MOD_ID);
+        return Early1201.allScanData(list);
     }
 
-    static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> withoutMod(
-            java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> all, String modId) {
-        java.util.List<net.neoforged.neoforgespi.language.ModFileScanData> out = new java.util.ArrayList<>(all.size());
-        for (net.neoforged.neoforgespi.language.ModFileScanData data : all) {
-            if (!scanDataTargets(data).containsKey(modId)) out.add(data);
-        }
-        return out.size() == all.size() ? all : java.util.Collections.unmodifiableList(out);
-    }
-
-    /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */
+    /** {@link Early1201#modListFileById}. */
     public static net.neoforged.neoforgespi.language.IModFileInfo modListFileById(net.neoforged.fml.ModList list, String modId) {
-        modId = forgeModId(modId);
-        if (list != null) {
-            var f = list.getModFileById(modId);
-            return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));
-        }
-        var loading = net.neoforged.fml.loading.FMLLoader.getLoadingModList();
-        if (loading == null) return null;
-        var f = loading.getModFileById(modId);
-        return f != null || fmlId(modId).equals(modId) ? f : loading.getModFileById(fmlId(modId));
+        return Early1201.modListFileById(list, modId);
     }
 
-    /** {@code ModList.getModContainerByObject(mod)} (removed in NeoForge): the container whose jar holds the class of the mod instance. */
+    /** {@link Early1201#modContainerByObject}. */
     public static java.util.Optional<? extends net.neoforged.fml.ModContainer> modContainerByObject(net.neoforged.fml.ModList list, Object mod) {
-        if (mod == null) return java.util.Optional.empty();
-        String name = mod.getClass().getName();
-        for (net.neoforged.fml.ModContainer c : list.getSortedMods()) {
-            var scan = c.getModInfo().getOwningFile().getFile().getScanResult();
-            if (scan == null) continue;
-            for (var data : scan.getClasses()) {
-                if (data.clazz().getClassName().equals(name)) return java.util.Optional.of(c);
-            }
-        }
-        return java.util.Optional.empty();
+        return Early1201.modContainerByObject(list, mod);
+    }
+
+    /** {@link Early1201#modFileVersionString}. */
+    public static String modFileVersionString(net.neoforged.fml.loading.moddiscovery.ModFileInfo file) {
+        return Early1201.modFileVersionString(file);
     }
 
     /**

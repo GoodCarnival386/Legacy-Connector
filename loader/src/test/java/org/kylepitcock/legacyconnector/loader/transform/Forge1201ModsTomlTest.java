@@ -44,6 +44,20 @@ class Forge1201ModsTomlTest {
         assertTrue(migrated.contains("modId=\"palladium\""), migrated);
     }
 
+    /** {@code mods.alias.<id>}: NeoForge itself checks the dependency table, so the installed mod's id has to stand in it. */
+    @Test
+    void anAliasedDependencyNamesTheInstalledMod() {
+        org.kylepitcock.legacyconnector.loader.LibraryBridges.addDefaultAlias("aliased_library_of_this_test", "installed_library");
+        String input = "modLoader=\"javafml\"\nloaderVersion=\"[47,)\"\n[[mods]]\nmodId=\"m\"\nversion=\"1.0\"\n"
+                + "[[dependencies.m]]\nmodId=\"aliased_library_of_this_test\"\nmandatory=true\nversionRange=\"[0.3.31,)\"\n"
+                + "[[dependencies.m]]\nmodId=\"other\"\nmandatory=true\nversionRange=\"[1,)\"\n";
+        String migrated = Forge1201Transformer.modsToml(input);
+        assertTrue(migrated.contains("modId=\"installed_library\""), migrated);
+        assertFalse(migrated.contains("aliased_library_of_this_test"), migrated);
+        assertTrue(migrated.contains("modId=\"other\""), migrated);
+        assertFalse(migrated.contains("0.3.31"), migrated);
+    }
+
     /** "[0,)" rejected a library at 0.0.0-beta.1.4 (a Maven pre-release sorts below 0) and stopped the whole pack in FML's dependency check. */
     @Test
     void opensOtherModsRangesToEveryVersionIncludingPreReleases() throws Exception {

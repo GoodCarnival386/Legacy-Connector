@@ -580,4 +580,3 @@ net/minecraft/client/RecipeBookCategories	BUILDING_BLOCKS	Lnet/minecraft/client/
 net/minecraft/client/RecipeBookCategories	REDSTONE	Lnet/minecraft/client/RecipeBookCategories;	CRAFTING_REDSTONE	Lnet/minecraft/client/RecipeBookCategories;	-
 net/minecraft/client/RecipeBookCategories	EQUIPMENT	Lnet/minecraft/client/RecipeBookCategories;	CRAFTING_EQUIPMENT	Lnet/minecraft/client/RecipeBookCategories;	-
 net/minecraft/client/RecipeBookCategories	MISC	Lnet/minecraft/client/RecipeBookCategories;	CRAFTING_MISC	Lnet/minecraft/client/RecipeBookCategories;	-
-net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	instance	Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Client1152.itemStackRenderer

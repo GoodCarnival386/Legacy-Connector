@@ -267,9 +267,67 @@ public final class LegacyEnchantmentViews {
         }
     }
 
-    /** {@code Enchantment.modifyDamageProtection}: 1.20.1 added {@code getDamageProtection(level, source)}; as {@link #damage}. */
+    /** The mod's own enchantment object by its holder; null for vanilla's and other packs' entries. */
+    private static LegacyEnchantment own(Holder<Enchantment> holder) {
+        var key = holder.unwrapKey().orElse(null);
+        return key == null || "minecraft".equals(key.location().getNamespace()) ? null : LegacyEnchantments.REGISTRY.get(key.location());
+    }
+
+    /**
+     * The protection points of the mods' own enchantments the entity wears: up to 1.20.1 the game asked {@code getDamageProtection} for every enchantment
+     * of the armour, whatever slots the enchantment names.
+     */
+    public static float ownProtection(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+        if (LegacyEnchantments.REGISTRY.size() == 0) return 0.0F;
+        float points = 0.0F;
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (!slot.isArmor()) continue;
+            for (var e : entity.getItemBySlot(slot).getTagEnchantments().entrySet()) {
+                LegacyEnchantment mine = own(e.getKey());
+                if (mine == null) continue;
+                try {
+                    points += mine.getDamageProtection(e.getIntValue(), source);
+                } catch (RuntimeException | LinkageError ex) {
+                    ownFailed(mine, ex);
+                }
+            }
+        }
+        return points;
+    }
+
+    /**
+     * What the mods' own enchantments of both sides do after a hit: {@code doPostHurt} of the hurt entity's equipment, then {@code doPostAttack} of the
+     * attacker's. Each piece once: up to 1.20.1 the main hand was asked a second time when the attacker was a player.
+     */
+    public static void ownAfterHit(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.LivingEntity attacker) {
+        if (LegacyEnchantments.REGISTRY.size() == 0) return;
+        if (target instanceof net.minecraft.world.entity.LivingEntity hurt) eachOwn(hurt, (e, level) -> e.doPostHurt(hurt, attacker, level));
+        eachOwn(attacker, (e, level) -> e.doPostAttack(attacker, target, level));
+    }
+
+    private static void eachOwn(net.minecraft.world.entity.LivingEntity entity, java.util.function.ObjIntConsumer<LegacyEnchantment> hook) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            for (var e : entity.getItemBySlot(slot).getTagEnchantments().entrySet()) {
+                LegacyEnchantment mine = own(e.getKey());
+                if (mine == null) continue;
+                try {
+                    hook.accept(mine, e.getIntValue());
+                } catch (RuntimeException | LinkageError ex) {
+                    ownFailed(mine, ex);
+                }
+            }
+        }
+    }
+
+    private static final java.util.Set<Class<?>> OWN_FAILED = ConcurrentHashMap.newKeySet();
+
+    private static void ownFailed(LegacyEnchantment e, Throwable ex) {
+        if (OWN_FAILED.add(e.getClass())) LOG_ONCE.warn("the combat hook of a mod's enchantment failed ({}): {}", e.getClass().getName(), ex.toString());
+    }
+
+    /** {@code Enchantment.modifyDamageProtection}: 1.20.1 added {@code getDamageProtection(level, source)}; for an entry a mixin changed, as {@link #damage}. */
     public static void protection(Enchantment value, int level, net.minecraft.world.damagesource.DamageSource source, org.apache.commons.lang3.mutable.MutableFloat protection, float before) {
-        LegacyEnchantment view = mixedView(value);
+        LegacyEnchantment view = modEnchantment(value) != null ? null : mixedView(value); // a mod's own: ownProtection
         if (view == null) return;
         ASKING.set(Boolean.TRUE);
         try {
@@ -288,7 +346,7 @@ public final class LegacyEnchantmentViews {
      */
     public static void postAttack(Enchantment value, int level, net.minecraft.world.entity.LivingEntity owner, boolean victimSide, net.minecraft.world.entity.Entity entity,
             net.minecraft.world.damagesource.DamageSource source) {
-        LegacyEnchantment view = mixedView(value);
+        LegacyEnchantment view = modEnchantment(value) != null ? null : mixedView(value); // a mod's own: ownAfterHit
         if (view == null || owner == null) return;
         ASKING.set(Boolean.TRUE);
         try {

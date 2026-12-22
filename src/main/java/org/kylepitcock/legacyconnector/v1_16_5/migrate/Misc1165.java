@@ -124,17 +124,8 @@ public final class Misc1165 {
 
     /** {@code block.hasTileEntity(state)}: the block's own override when a legacy class declares one. */
     public static boolean hasTileEntity(Block block, BlockState state) {
-        java.lang.reflect.Method m = Harvest1165.override(block.getClass(), "hasTileEntity", BlockState.class);
-        if (m == null) return baseHasTileEntity(block, state);
-        try {
-            return (Boolean) m.invoke(block, state);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            if (e.getCause() instanceof RuntimeException r) throw r;
-            if (e.getCause() instanceof Error r) throw r;
-            throw new IllegalStateException(e.getCause());
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
+        java.lang.invoke.MethodHandle m = Harvest1165.override(block.getClass(), "hasTileEntity", boolean.class, BlockState.class);
+        return m != null ? (Boolean) Harvest1165.invoke(m, block, state) : baseHasTileEntity(block, state);
     }
 
     /** 1.16 {@code Entity.hasPassenger(Class)}: 1.17+ replaced it with {@code hasPassenger(Predicate)}. */
@@ -417,13 +408,12 @@ public final class Misc1165 {
      * own path without it ({@link org.kylepitcock.legacyconnector.compat.optionalapi.OptionalApiProbe}).
      */
     public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
-        return org.kylepitcock.legacyconnector.compat.optionalapi.OptionalApiProbe.compatible(list, modId)
-                && legacyconnector.v1_20_1.ForgeApiTail1201.modListIsLoaded(list, modId);
+        return EarlyMods1165.modListIsLoaded(list, modId);
     }
 
     /** {@code ModList.getModFileById(id)}: Forge 36 typed the answer as the implementation class, which NeoForge's is. */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo modFileById(net.neoforged.fml.ModList list, String modId) {
-        return (net.neoforged.fml.loading.moddiscovery.ModFileInfo) legacyconnector.v1_20_1.ForgeApiTail1201.modListFileById(list, modId);
+        return EarlyMods1165.modFileById(list, modId);
     }
 
     /**
@@ -437,7 +427,7 @@ public final class Misc1165 {
 
     /** Forge 36's {@code ModFile.findResource(path)}: one slash-separated path; Forge 37 takes the path's segments ({@code findResource(String...)}). */
     public static java.nio.file.Path modFileFindResource(net.neoforged.fml.loading.moddiscovery.ModFile file, String path) {
-        return file.findResource(path.split("/"));
+        return EarlyMods1165.modFileFindResource(file, path);
     }
 
     /** {@code IForgeItem.getFontRenderer(stack)}: Forge 36's default, no font of the item's own (callers then use the game's). */

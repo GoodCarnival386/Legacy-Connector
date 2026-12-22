@@ -126,13 +126,6 @@ net/minecraft/client/model/geom/ModelPart	$get$children	()Ljava/util/List;	org/k
 net/minecraft/client/model/geom/ModelPart$Cube	<init>	(Lnet/minecraft/client/model/geom/ModelPart;IIFFFIIIFZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	cube	-
 net/minecraft/client/model/geom/ModelPart$Cube	<init>	(Lnet/minecraft/client/model/geom/ModelPart;IIFFFIIIF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	cube	-
 
-# 1.14 public entity position fields x, y, z (Pos1144; new BlockPos(entity): the 1.15.2 stage has it)
-net/minecraft/world/entity/Entity	$get$x	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	x	-
-net/minecraft/world/entity/Entity	$set$x	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	setX	-
-net/minecraft/world/entity/Entity	$get$y	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	y	-
-net/minecraft/world/entity/Entity	$set$y	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	setY	-
-net/minecraft/world/entity/Entity	$get$z	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	z	-
-net/minecraft/world/entity/Entity	$set$z	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Pos1144	setZ	-
 
 # the enum blend functions 1.15 moved to RenderSystem
 com/mojang/blaze3d/platform/GlStateManager	blendFunc	(Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V	com/mojang/blaze3d/systems/RenderSystem	blendFunc	(Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V
@@ -174,5 +167,4 @@ net/minecraft/client/particle/Particle	render	(Lorg/kylepitcock/legacyconnector/
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower	growTree	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Ljava/util/Random;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Trees1144	growTree	-
 net/minecraft/world/level/levelgen/feature/configurations/RandomFeatureConfiguration	<init>	([Lnet/minecraft/world/level/levelgen/feature/Feature;[Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;[FLnet/minecraft/world/level/levelgen/feature/Feature;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Trees1144	randomFeatures	([Lnet/minecraft/world/level/levelgen/feature/Feature;[Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;[FLnet/minecraft/world/level/levelgen/feature/Feature;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)Lnet/minecraft/world/level/levelgen/feature/configurations/RandomFeatureConfiguration;
 net/minecraft/world/level/LevelSimulatedRW	getMaxHeight	()I	org/kylepitcock/legacyconnector/v1_14_4/migrate/TreeFeature1144	maxHeight	-
-com/mojang/blaze3d/platform/GlStateManager	_pixelTransfer	(IF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	pixelTransfer	(IF)V
 net/minecraft/client/renderer/debug/DebugRenderer	shouldRender	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	shouldRenderDebug	-

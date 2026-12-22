@@ -48,7 +48,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code instance} (the old target was static, the new one is an instance method: the wrapper is an instance method calling the static handler) and
  * {@code voidCancel=Class.method} (see {@link Entry#voidCancel()}) and
  * {@code cancel=Class.method@N} (after the handler, a static helper taking the callback and new parameter N; it undoes what the caller of the new target
- * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed) and
+ * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed, or answers for a target that
+ * returned nothing with one of the new parameters, where {@code voidCancel} knows only the callback) and
  * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}) and
  * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}) and
  * {@code rewrapSelf<p>=Class.method} (the same, with a helper that also takes the target instance, see {@link Entry#rewrapSelf}) and
@@ -296,7 +297,91 @@ public final class TargetRemap {
      * {@code covered} rows: {@code owner.name+desc} (desc {@code *}: any) to the 1.21.1 member that does the hook's work itself and the one-line proof.
      * A hook of a gone target that such a row names is still removed, but reported as covered by 1.21.1, not as a loss.
      */
-    private static final Map<String, String> COVERED = new HashMap<>();
+    private static final Map<String, List<Covered>> COVERED = new HashMap<>();
+
+    /**
+     * One {@code covered} row. Its proof speaks for every hook of the target, unless conditions narrow it to the hooks it was read for: {@code in=method}
+     * (an injection point of that call inside this method; without it the row is for hooks of the target itself), {@code uses=member} (the handler names
+     * that member; {@code a|b} for one of two names: the handler is read after its calls and fields were migrated), {@code also=method} (the same
+     * injector hooks that method too, where the hook lives on), {@code at=member} (the injector hooks that call) and {@code gameOnly} (the handler calls no code of the mod: it only rearranges what the
+     * game already does; a line it logs is no effect).
+     */
+    private record Covered(String in, List<String> uses, String also, String at, boolean gameOnly, String proof) {
+        static Covered parse(String[] f) {
+            String in = null;
+            List<String> uses = new ArrayList<>();
+            String also = null, at = null;
+            boolean gameOnly = false;
+            for (String c : f.length > 6 ? f[6].trim().split(",") : new String[0]) {
+                if (c.startsWith("in=")) in = c.substring(3);
+                else if (c.startsWith("uses=")) uses.add(c.substring(5));
+                else if (c.startsWith("also=")) also = c.substring(5);
+                else if (c.startsWith("at=")) at = c.substring(3);
+                else if (c.equals("gameOnly")) gameOnly = true;
+                else if (!c.isEmpty()) throw new IllegalStateException("Unknown condition of a covered row: " + c);
+            }
+            return new Covered(in, uses, also, at, gameOnly, f[4].trim() + ": " + f[5].trim());
+        }
+
+        boolean matches(String inMethod, MethodNode handler) {
+            if (!java.util.Objects.equals(in, inMethod)) return false;
+            if (uses.isEmpty() && also == null && at == null && !gameOnly) return true;
+            if (handler == null || also != null && !hooks(handler, also) || at != null && !hooksCall(handler, at)) return false;
+            List<String> left = new ArrayList<>(uses);
+            for (var i : handler.instructions) {
+                String owner;
+                String name;
+                if (i instanceof MethodInsnNode c) {
+                    owner = c.owner;
+                    name = c.name;
+                } else if (i instanceof org.objectweb.asm.tree.FieldInsnNode c) {
+                    owner = c.owner;
+                    name = c.name;
+                } else if (i instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode) {
+                    if (gameOnly) return false;   // a lambda's body is another method: not read, so nothing is claimed
+                    continue;
+                } else {
+                    continue;
+                }
+                left.removeIf(u -> List.of(u.split("\\|")).contains(name));
+                boolean logger = i instanceof org.objectweb.asm.tree.FieldInsnNode l && (l.desc.equals("Lorg/apache/logging/log4j/Logger;") || l.desc.equals("Lorg/slf4j/Logger;"));
+                if (gameOnly && !logger && !gameCode(owner)) return false;
+            }
+            return left.isEmpty();
+        }
+
+        private static boolean hooks(MethodNode handler, String method) {
+            for (AnnotationNode a : InjectionRepair.injectorAnnotations(handler)) {
+                List<Object> selectors = InjectionRepair.stringList(a, "method");
+                if (selectors != null) for (Object s : selectors) {
+                    var m = InjectionRepair.SELECTOR.matcher(String.valueOf(s));
+                    if (m.matches() && m.group(2).equals(method)) return true;
+                }
+            }
+            return false;
+        }
+
+        /** Every injector of the handler hooks a call of {@code member}. */
+        private static boolean hooksCall(MethodNode handler, String member) {
+            List<AnnotationNode> injectors = InjectionRepair.injectorAnnotations(handler);
+            for (AnnotationNode a : injectors) {
+                AnnotationNode at = InjectionRepair.singleAt(a);
+                String target = at == null ? null : InjectionRepair.string(at, "target");
+                if (target == null || !target.contains(";" + member + "(")) return false;
+            }
+            return !injectors.isEmpty();
+        }
+
+        private static boolean gameCode(String owner) {
+            if (owner.startsWith("[")) return true;
+            for (String p : new String[] {"java/", "net/minecraft/", "net/minecraftforge/", "net/neoforged/", "com/mojang/", "com/google/gson/", "org/apache/logging/log4j/", "org/slf4j/", "org/spongepowered/asm/",
+                    "org/kylepitcock/legacyconnector/", "legacyconnector/"}) {
+                if (owner.startsWith(p)) return true;
+            }
+            return false;
+        }
+    }
+
     private static final Map<String, String> RENAMED = new HashMap<>();
     /** {@code S} rows (see {@link #scoped}). */
     private static final List<Scoped> SCOPED = new ArrayList<>();
@@ -566,15 +651,22 @@ public final class TargetRemap {
 
     /**
      * The 1.21.1 member and proof of a {@code covered} row for a dropped target ({@code owner.name+desc}, or {@code owner.name} without a descriptor), or
-     * null. The row's descriptor {@code *} matches any.
+     * null. The row's descriptor {@code *} matches any. {@code inMethod}: the hooked method, for an injection point at a call of {@code target} (null: a
+     * hook of the target itself); {@code handler}: the hook's body, which the row's conditions are asked of.
      */
-    public static synchronized String covered(String target) {
+    public static synchronized String covered(String target, String inMethod, MethodNode handler) {
         load();
         if (target == null) return null;
-        String r = COVERED.get(target);
-        if (r != null) return r;
         int paren = target.indexOf('(');
-        return COVERED.get((paren < 0 ? target : target.substring(0, paren)) + "*");
+        for (String key : new String[] {target, (paren < 0 ? target : target.substring(0, paren)) + "*"}) {
+            for (Covered c : COVERED.getOrDefault(key, List.of())) if (c.matches(inMethod, handler)) return c.proof();
+        }
+        return null;
+    }
+
+    /** The same for a whole mixin whose target class is gone (a row of name and descriptor {@code *}). */
+    public static String coveredClass(String owner) {
+        return covered(owner + ".*", null, null);
     }
 
     private static synchronized void load() {
@@ -594,7 +686,9 @@ public final class TargetRemap {
                 }
                 if (f[0].equals("covered")) {
                     // owner, name, descriptor (or *), the 1.21.1 member, the proof; a row without proof text is no proof (check_forward_tables fails it)
-                    if (f.length >= 6 && !f[4].isBlank() && !f[5].isBlank()) COVERED.put(f[1] + "." + f[2] + f[3].trim(), f[4].trim() + ": " + f[5].trim());
+                    if (f.length >= 6 && !f[4].isBlank() && !f[5].isBlank()) {
+                        COVERED.computeIfAbsent(f[1] + "." + f[2] + f[3].trim(), k -> new ArrayList<>()).add(Covered.parse(f));
+                    }
                     continue;
                 }
                 if (f[0].equals("R") && f.length >= 4) {
@@ -1159,7 +1253,7 @@ public final class TargetRemap {
         boolean adapt = e.valueAdapted() && !convert;
         // the old target returned nothing, the new one a value: the handler's CallbackInfo is the new CallbackInfoReturnable
         boolean toValue = e.oldReturn().isEmpty() && Type.getReturnType(e.newDesc()).getSort() != Type.VOID && ha[cb].getInternalName().equals(CALLBACK_INFO);
-        if (toValue && e.voidCancel() == null) return false;
+        if (toValue && e.voidCancel() == null && e.cancelHook() == null) return false;
         // a @Local(argsOnly = true) after the callback reads an old parameter (the one of its type, all of them captured): the wrapper rebuilds it from
         // the row as it does the captured ones, and the wrapper itself takes no such parameter
         int[] fromOld = cap == null && fromParams == null ? argsOnlyFromOld(handler, cb, ha, e) : null;
@@ -1278,7 +1372,7 @@ public final class TargetRemap {
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", "propagateValue",
                     "(L" + CALLBACK_INFO_RETURNABLE + ";L" + CALLBACK_INFO_RETURNABLE + ";Ljava/lang/Object;)V", false));
         }
-        if (toValue) {
+        if (toValue && e.voidCancel() != null) {
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
             il.add(helper(e.voidCancel(), "(L" + CALLBACK_INFO_RETURNABLE + ";)V"));
         }

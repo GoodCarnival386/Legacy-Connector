@@ -44,6 +44,15 @@ public final class CreativeTabBridge {
         return out;
     }
 
+    /**
+     * The parameters to build a tab's contents again with. A mod may remember the parameters a tab was built with and skip a build whose parameters say
+     * nothing changed ({@code ItemDisplayParameters.needsUpdate}; a performance mod does), but a legacy listing also follows the mod's own state. That
+     * check compares the registries by identity, so each call gets the game's registries in a new registry access.
+     */
+    static CreativeModeTab.ItemDisplayParameters relistParameters(net.minecraft.world.flag.FeatureFlagSet features, boolean op, net.minecraft.core.RegistryAccess registries) {
+        return new CreativeModeTab.ItemDisplayParameters(features, op, new net.minecraft.core.RegistryAccess.ImmutableRegistryAccess(registries.registries()));
+    }
+
     public static synchronized void onTabCreated(CreativeTabs tab) {
         CUSTOM.add(tab);
         org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710 owner = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
@@ -122,10 +131,10 @@ public final class CreativeTabBridge {
                 if (variant == null) continue;
                 String ns = BuiltInRegistries.ITEM.getKey(variant).getNamespace();
                 org.kylepitcock.legacyconnector.core.LegacyModRecord rec = org.kylepitcock.legacyconnector.core.LegacyMods.find(ns);
-                boolean pre13 = rec != null && rec.metadata != null && rec.metadata.has("sourceVersion") && "1.2.5".equals(rec.metadata.get("sourceVersion").getAsString());
+                boolean pre13 = org.kylepitcock.legacyconnector.core.LegacyMods.isPre13(rec);
                 if (rec == null || !(numericIdVersion(rec.version) || pre13)) continue;
                 Class<?> listing = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib && ib.mcc$block() != null ? ib.mcc$block().getClass() : item.getClass();
-                // Minecraft 1.2.5 had no creative tabs for mods at all (NEI listed what the mod registered): every item of such a mod is findable
+                // Minecraft 1.2.5 and older had no creative tabs for mods at all (NEI listed what the mod registered): every item of such a mod is findable
                 if (!pre13 && !modListsSubtypes(listing) && !modListsSubtypes(item.getClass())) continue;
                 groups.computeIfAbsent(ns, k -> new ArrayList<>()).add(item);
             } catch (RuntimeException | LinkageError e) {

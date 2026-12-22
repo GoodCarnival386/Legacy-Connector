@@ -47,11 +47,7 @@ public final class EntityBridge1122 {
         }
         // legacy fired EntityConstructing and attached capabilities for every entity
         view.mcc$fireConstructing();
-        if ((view.mcc$hasCaps() || view.mcc$hasExtended()) && modern.getPersistentData().contains(CAPS_KEY, 10)) {
-            var saved = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(modern.getPersistentData().getCompound(CAPS_KEY));
-            view.mcc$loadExtended(saved);
-            view.mcc$readCaps(saved);
-        }
+        readSaved(view, modern);
         // a vanilla class that mods' mixins changed: the view gets back what it saved
         org.kylepitcock.legacyconnector.v1_12_2.entity.MixedViews1122.restore(view, modern);
         return view;
@@ -72,6 +68,15 @@ public final class EntityBridge1122 {
             HostedThrowableView t = new HostedThrowableView(modern);
             ENTITIES.put(modern, t);
             return t;
+        }
+    }
+
+    /** Gives a view the extended properties and capabilities kept in the persistent data. */
+    private static void readSaved(Entity view, net.minecraft.world.entity.Entity modern) {
+        if ((view.mcc$hasCaps() || view.mcc$hasExtended()) && modern.getPersistentData().contains(CAPS_KEY, 10)) {
+            var saved = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(modern.getPersistentData().getCompound(CAPS_KEY));
+            view.mcc$loadExtended(saved);
+            view.mcc$readCaps(saved);
         }
     }
 
@@ -271,6 +276,14 @@ public final class EntityBridge1122 {
 
     /** Saves the capabilities of every vanilla entity view (world saves, logouts, server stop). */
     public static void registerSaving(net.neoforged.bus.api.IEventBus bus) {
+        org.kylepitcock.legacyconnector.core.EntityLegacyData.keep(modern -> {
+            saveCaps(modern);
+            org.kylepitcock.legacyconnector.v1_12_2.entity.MixedViews1122.saveExisting(modern);
+        }, modern -> {
+            // the view was made before the entity's data was read
+            Entity view = ENTITIES.get(modern);
+            if (view != null && !view.mcc$hosted()) readSaved(view, modern);
+        });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> saveCaps(e.getEntity()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.SaveToFile e) -> saveCaps(e.getEntity()));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> saveAllCaps());

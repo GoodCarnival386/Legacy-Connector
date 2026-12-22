@@ -12,6 +12,28 @@ public class FMLCommonHandler {
     private java.util.List<String> brandings;
     private java.util.List<String> brandingsNoMC;
 
+    /** Phantoms: FML 1.4 to 1.6's tick handler lists, read and replaced by reflection to change the calling order (1.7.10 has tick events instead). */
+    @Deprecated
+    private java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> scheduledClientTicks;
+    @Deprecated
+    private java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> scheduledServerTicks;
+
+    public static java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> mcc$get$scheduledClientTicks(FMLCommonHandler self) {
+        return org.kylepitcock.legacyconnector.v1_6_4.bridge.Ticks164.scheduled(Side.CLIENT);
+    }
+
+    public static void mcc$set$scheduledClientTicks(FMLCommonHandler self, java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> handlers) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.Ticks164.setScheduled(Side.CLIENT, handlers);
+    }
+
+    public static java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> mcc$get$scheduledServerTicks(FMLCommonHandler self) {
+        return org.kylepitcock.legacyconnector.v1_6_4.bridge.Ticks164.scheduled(Side.SERVER);
+    }
+
+    public static void mcc$set$scheduledServerTicks(FMLCommonHandler self, java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> handlers) {
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.Ticks164.setScheduled(Side.SERVER, handlers);
+    }
+
     private static final FMLCommonHandler INSTANCE = new FMLCommonHandler();
     /** The "FML bus" (ticks, player login/logout, crafting) - separate from MinecraftForge.EVENT_BUS in 1.7.10. */
     private final EventBus bus = new EventBus("1.7.10-fml");

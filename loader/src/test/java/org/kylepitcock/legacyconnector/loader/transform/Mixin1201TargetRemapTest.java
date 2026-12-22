@@ -1307,4 +1307,192 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(2, ((VarInsnNode) h.instructions.get(2)).var);
         assertEquals(1, ((VarInsnNode) h.instructions.get(4)).var);
     }
+
+    private static MethodNode wrapper(ClassNode n) {
+        for (MethodNode m : n.methods) if (!m.name.equals("hook") && m.invisibleAnnotations != null && calls(m, "hook") == 1) return m;
+        return null;
+    }
+
+    /** Block and item hooks of 1.16.5 to 1.20.4 by name only, as a mod whose names are not in a refmap descriptor writes them. */
+    @Test
+    void hooksOfBlockAndItemMethodsThatLostParametersStay() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;", pos = "Lnet/minecraft/core/BlockPos;", type = "Lnet/minecraft/world/level/pathfinder/PathComputationType;";
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;", stack = "Lnet/minecraft/world/item/ItemStack;";
+        ClassNode path = mixin("m/PathMixin", "net/minecraft/world/level/block/state/BlockBehaviour");
+        handler(path, "hook", "(" + state + "Lnet/minecraft/world/level/BlockGetter;" + pos + type + cir + ")V", "isPathfindable");
+        assertEquals(0, run(path).repair.dropped);
+        MethodNode w = wrapper(path);
+        assertEquals("(" + state + type + cir + ")V", w.desc);
+        assertEquals(1, calls(w, "level"));
+        assertEquals(1, calls(w, "pos"));
+
+        ClassNode destroy = mixin("m/DestroyMixin", "net/minecraft/world/level/block/Block");
+        String args = "Lnet/minecraft/world/level/Level;" + pos + state + "Lnet/minecraft/world/entity/player/Player;";
+        handler(destroy, "hook", "(" + args + CI + ")V", "playerWillDestroy");
+        assertEquals(0, run(destroy).repair.dropped);
+        w = wrapper(destroy);
+        assertEquals("(" + args + cir + ")V", w.desc);
+        assertEquals(1, calls(w, "stateUnchanged"), "a cancel answers the state it was given");
+
+        ClassNode armor = mixin("m/ArmorMixin", "net/neoforged/neoforge/client/ClientHooks");
+        String entity = "Lnet/minecraft/world/entity/Entity;", slot = "Lnet/minecraft/world/entity/EquipmentSlot;", text = "Ljava/lang/String;";
+        MethodNode h = handler(armor, "hook", "(" + entity + stack + text + slot + text + cir + ")V", "getArmorTexture");
+        h.access |= ACC_STATIC;
+        h.instructions.clear();
+        h.instructions.add(new InsnNode(RETURN));
+        assertEquals(0, run(armor).repair.dropped);
+        w = wrapper(armor);
+        assertEquals("(" + entity + stack + "Lnet/minecraft/world/item/ArmorMaterial$Layer;Z" + slot + cir + ")V", w.desc);
+        assertEquals(1, calls(w, "locationText"));
+        assertEquals(1, calls(w, "textLocation"));
+
+        ClassNode rarity = mixin("m/RarityMixin", "net/minecraft/world/item/Item");
+        h = handler(rarity, "hook", "(" + stack + cir + ")V", "getRarity");
+        assertEquals(0, run(rarity).repair.dropped);
+        assertEquals("lc$getRarity", selector(h));
+    }
+
+    /** An injector of another kind than {@code @Inject} at a call, for {@link #handler}'s method. */
+    private static MethodNode atCall(MethodNode m, String injector, String target) {
+        AnnotationNode a = m.invisibleAnnotations.get(0);
+        a.desc = "Lorg/spongepowered/asm/mixin/injection/" + injector + ";";
+        AnnotationNode at = (AnnotationNode) ((List<?>) a.values.get(a.values.indexOf("at") + 1)).get(0);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", target));
+        return m;
+    }
+
+    private static final String NM = "Lnet/minecraft/";
+
+    /** 1.16.5 hooks whose method only takes or answers other types now. */
+    @Test
+    void hooksOfMethodsWhoseTypesChangedStay() {
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;", pos = NM + "core/BlockPos;", level = NM + "world/level/Level;";
+        String block = NM + "world/level/block/Block;", state = NM + "world/level/block/state/BlockState;", random = "Ljava/util/Random;";
+        ClassNode template = mixin("m/TemplateMixin", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate");
+        String fill = "(" + level + pos + pos + "Z" + block;
+        handler(template, "hook", fill + CI + ")V", "fillFromWorld" + fill + ")V");
+        assertEquals(0, run(template).repair.dropped);
+        assertEquals("(" + level + pos + NM + "core/Vec3i;Z" + block + CI + ")V", wrapper(template).desc);
+
+        ClassNode packet = mixin("m/PacketMixin", "net/minecraft/world/level/block/entity/BlockEntity");
+        String data = NM + "network/protocol/game/ClientboundBlockEntityDataPacket;";
+        handler(packet, "hook", "(" + cir + ")V", "getUpdatePacket()" + data);
+        assertEquals(0, run(packet).repair.dropped);
+        assertEquals(1, calls(wrapper(packet), "blockEntityPacket"));
+
+        ClassNode boat = mixin("m/BoatMixin", "net/minecraft/world/entity/vehicle/Boat");
+        handler(boat, "hook", "(" + cir + ")V", "getControllingPassenger()" + NM + "world/entity/Entity;");
+        assertEquals(0, run(boat).repair.dropped);
+        assertEquals(1, calls(wrapper(boat), "livingController"));
+
+        ClassNode sky = mixin("m/SkyMixin", "net/minecraft/client/multiplayer/ClientLevel$ClientLevelData");
+        handler(sky, "hook", "(" + cir + ")V", "getClearColorScale()D");
+        assertEquals(0, run(sky).repair.dropped);
+        assertEquals(1, calls(wrapper(sky), "doubleToFloat"));
+
+        ClassNode chest = mixin("m/ChestMixin", "net/minecraft/world/level/levelgen/structure/StructurePiece");
+        String accessor = NM + "world/level/ServerLevelAccessor;", box = NM + "world/level/levelgen/structure/BoundingBox;";
+        MethodNode h = handler(chest, "hook", "(" + state + ")" + state, "createChest(" + accessor + box + random + pos + NM + "resources/ResourceLocation;" + state + ")Z");
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(ARETURN));
+        atCall(h, "ModifyArg", accessor + "setBlock(" + pos + state + "I)Z");
+        assertEquals(0, run(chest).repair.dropped);
+        List<?> methods = (List<?>) h.invisibleAnnotations.get(0).values.get(1);
+        assertEquals("createChest(" + accessor + box + NM + "util/RandomSource;" + pos + NM + "resources/ResourceKey;" + state + ")Z", methods.get(0));
+
+        ClassNode tick = mixin("m/TickMixin", "net/minecraft/client/multiplayer/ClientLevel");
+        h = handler(tick, "hook", "(" + block + state + level + pos + random + ")V", "doAnimateTick(IIII" + random + "Z" + NM + "core/BlockPos$MutableBlockPos;)V");
+        atCall(h, "Redirect", block + "animateTick(" + state + level + pos + random + ")V");
+        assertEquals(0, run(tick).repair.dropped);
+
+        ClassNode data1 = mixin("m/DataMixin", "net/minecraft/client/multiplayer/ClientPacketListener");
+        h = handler(data1, "hook", "(" + data + CI + pos + NM + "world/level/block/entity/BlockEntity;)V", "handleBlockEntityData(" + data + ")V");
+        atCall(h, "Inject", data + "getType()I");
+        h.invisibleAnnotations.get(0).values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+        assertEquals(0, run(data1).repair.dropped + run(data1).repair.atDropped);
+        assertEquals("lc$blockEntityData(" + data + ")V", selector(h));
+    }
+
+    /** An overwrite of a renderer's setupRotations takes the scale 1.20.5 added. */
+    @Test
+    void anOverwriteOfSetupRotationsStays() {
+        ClassNode n = mixin("m/DrownedMixin", "net/minecraft/client/renderer/entity/DrownedRenderer");
+        String args = "(" + NM + "world/entity/monster/Drowned;Lcom/mojang/blaze3d/vertex/PoseStack;FFF";
+        MethodNode m = handler(n, "setupRotations", args + ")V", "x");
+        m.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        assertTrue(n.methods.stream().anyMatch(x -> x.name.equals("setupRotations") && x.desc.equals(args + "F)V")));
+    }
+
+    /** javac copies the annotation to the generic method's bridge: the target's own bridge does its work, and a forward to the mixin's goes with it. */
+    @Test
+    void anOverwrittenBridgeLeavesTheTargetsOwn() {
+        ClassNode n = mixin("m/DrownedMixin", "net/minecraft/client/renderer/entity/DrownedRenderer");
+        String rest = "Lcom/mojang/blaze3d/vertex/PoseStack;FFF", real = "(" + NM + "world/entity/monster/Drowned;" + rest, bridge = "(" + NM + "world/entity/LivingEntity;" + rest;
+        MethodNode m = handler(n, "setupRotations", real + ")V", "x"), b = handler(n, "setupRotations", bridge + ")V", "x"), f = handler(n, "setupRotations", bridge + "F)V", "x");
+        for (MethodNode o : List.of(m, b)) o.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+        f.invisibleAnnotations = null;
+        b.access = ACC_PROTECTED | ACC_BRIDGE | ACC_SYNTHETIC;
+        f.access = ACC_PUBLIC | ACC_SYNTHETIC;
+        b.instructions.insert(new MethodInsnNode(INVOKEVIRTUAL, n.name, "setupRotations", real + ")V", false));
+        f.instructions.insert(new MethodInsnNode(INVOKEVIRTUAL, n.name, "setupRotations", bridge + ")V", false));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        assertTrue(n.methods.stream().noneMatch(x -> x.desc.contains("LivingEntity;")), "both bridges are gone");
+        assertTrue(n.methods.stream().anyMatch(x -> x.name.equals("setupRotations") && x.desc.equals(real + "F)V")));
+    }
+
+    /** A map's hook after the read of its stack's tag (framed frames' markers). */
+    @Test
+    void aHookAtTheMapStacksTagStays() {
+        String stack = NM + "world/item/ItemStack;", player = NM + "world/entity/player/Player;";
+        ClassNode n = mixin("m/MapMixin", "net/minecraft/world/level/saveddata/maps/MapItemSavedData");
+        MethodNode h = handler(n, "hook", "(" + player + stack + CI + ")V", "tickCarriedBy(" + player + stack + ")V");
+        AnnotationNode at = (AnnotationNode) ((List<?>) h.invisibleAnnotations.get(0).values.get(3)).get(0);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", stack + "getTag()" + NM + "nbt/CompoundTag;"));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+        assertTrue(String.valueOf(at.values).contains("getOrDefault("), String.valueOf(at.values));
+    }
+
+    /** The two glints 1.21.1 no longer has are no loss; another hook of the same method is. */
+    @Test
+    void theGoneGlintsAreCovered() {
+        String type = NM + "client/renderer/RenderType;", buffers = NM + "client/renderer/MultiBufferSource;";
+        for (String glint : List.of("armorGlint", "somethingElse")) {
+            ClassNode n = mixin("m/GlintMixin", "net/minecraft/client/renderer/entity/ItemRenderer");
+            MethodNode h = handler(n, "hook", "()" + type, "getArmorFoilBuffer(" + buffers + type + "ZZ)Lcom/mojang/blaze3d/vertex/VertexConsumer;");
+            h.access |= ACC_STATIC;
+            h.instructions.clear();
+            h.instructions.add(new InsnNode(ACONST_NULL));
+            h.instructions.add(new InsnNode(ARETURN));
+            atCall(h, "Redirect", type + glint + "()" + type);
+            Mixin1201.Stats st = run(n);
+            assertEquals(glint.equals("armorGlint") ? 1 : 0, st.repair.covered, st.repair.notes.toString());
+        }
+    }
+
+    /** 1.16.5's record music and the jigsaw placer's shuffled pieces. */
+    @Test
+    void aRecordHookAndAShuffledPoolRedirectStay() {
+        ClassNode n = mixin("m/RecordMixin", "net/minecraft/client/renderer/LevelRenderer");
+        String args = "(" + NM + "sounds/SoundEvent;" + NM + "core/BlockPos;";
+        MethodNode h = handler(n, "hook", args + "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecordItem;" + CI + ")V",
+                "playRecord" + args + NM + "world/item/RecordItem;)V");
+        assertEquals(0, run(n).repair.dropped);
+        assertTrue(selector(h).startsWith("playStreamingMusic"), selector(h));
+
+        String pool = NM + "world/level/levelgen/structure/pools/StructureTemplatePool;";
+        n = mixin("m/JigsawMixin", "net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer");
+        h = handler(n, "hook", "(" + pool + "Ljava/util/Random;)Ljava/util/List;", "tryPlacingChildren(" + NM
+                + "world/level/levelgen/structure/PoolElementStructurePiece;Lorg/apache/commons/lang3/mutable/MutableObject;IIZ)V");
+        h.instructions.clear();
+        h.instructions.add(new InsnNode(ACONST_NULL));
+        h.instructions.add(new InsnNode(ARETURN));
+        atCall(h, "Redirect", pool + "getShuffledTemplates(Ljava/util/Random;)Ljava/util/List;");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+    }
 }

@@ -60,7 +60,7 @@ public final class FailureAttribution1201 extends AbstractFilter {
             Throwable t = event.getThrown();
             if (t == null || !event.getLevel().isMoreSpecificThan(Level.ERROR)) return Filter.Result.NEUTRAL;
             if (event.getLoggerName() != null && event.getLoggerName().startsWith("LegacyConnector/Attribution")) return Filter.Result.NEUTRAL;
-            attribute(t, event.getLevel().equals(Level.FATAL), String.valueOf(event.getMessage().getFormattedMessage()));
+            attribute(t, event.getLevel().equals(Level.FATAL), String.valueOf(event.getMessage().getFormattedMessage()), event.getLoggerName());
         } catch (RuntimeException | LinkageError ignored) {
             // a logging hook never fails the log call
         }
@@ -69,6 +69,11 @@ public final class FailureAttribution1201 extends AbstractFilter {
 
     /** Names the mod behind {@code t}; returns it (null when no translated mod is on the stack). */
     public static String attribute(Throwable t, boolean fatal, String context) {
+        return attribute(t, fatal, context, null);
+    }
+
+    /** {@code logger}: the name of the logger that reported {@code t}, null when it did not come from the log. */
+    static String attribute(Throwable t, boolean fatal, String context, String logger) {
         String mod = ModOwners1201.of(t);
         if (mod == null) return null;
         // a lookup a native mod made itself (its optional compat looking a member up by name) failed: the legacy mod further down the stack only
@@ -79,11 +84,22 @@ public final class FailureAttribution1201 extends AbstractFilter {
         if (isStackMarker(t, mod)) return null;
         String clientOnly = org.kylepitcock.legacyconnector.core.Quarantine.clientOnlyReason(t);
         if (clientOnly != null && !phase.equals("running")) {
-            if (REPORTED.add(mod + "|" + clientOnly)) {
-                LOG.warn(clientClassMessage(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod), mod, standInEntry(context),
-                        clientOnly.substring(org.kylepitcock.legacyconnector.core.Quarantine.CLIENT_ONLY.length()),
-                        org.kylepitcock.legacyconnector.core.LegacyConfig.quarantineEnabled()));
-                org.kylepitcock.legacyconnector.core.Quarantine.mark(mod, clientOnly);
+            boolean whole = stopsTheMod(logger, fatal, context);
+            if (REPORTED.add(mod + "|" + whole + "|" + clientOnly)) {
+                String version = org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod);
+                String why = clientOnly.substring(org.kylepitcock.legacyconnector.core.Quarantine.CLIENT_ONLY.length());
+                String entry = standInEntry(context);
+                if (whole) {
+                    LOG.warn(clientClassMessage(version, mod, null, why, org.kylepitcock.legacyconnector.core.LegacyConfig.quarantineEnabled()));
+                    org.kylepitcock.legacyconnector.core.Quarantine.mark(mod, clientOnly);
+                } else {
+                    // the mod is kept, so the quarantine list has no part in it
+                    if (entry != null) LOG.warn(clientClassMessage(version, mod, entry, why, false));
+                    else LOG.warn("A part of legacy {} mod '{}' does not load on a dedicated server ({}): {}. The mod is kept without that part; if it worked on "
+                            + "a server of {}, report it with latest.log.", version, mod, why, shorten(context), version);
+                    org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR,
+                            mod, describe(t), "during " + phase + "; a part of the mod needs a client class on a dedicated server; see latest.log");
+                }
             }
             return mod;
         }
@@ -98,7 +114,7 @@ public final class FailureAttribution1201 extends AbstractFilter {
                 LOG.error(cannotRunMessage(version, mod, detail, phase, shorten(context), org.kylepitcock.legacyconnector.core.LegacyConfig.quarantineEnabled()));
                 org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.LOAD_FAILURE,
                         mod, detail, "during " + phase + "; remove this mod, or install the library it needs; see latest.log");
-                boolean marks = fatal || !phase.equals("running") && context != null && (context.contains("Failed to start") || context.contains("Exception loading"));
+                boolean marks = fatal || !phase.equals("running") && startFailed(context);
                 if (marks) org.kylepitcock.legacyconnector.core.Quarantine.mark(mod, detail);
             } else if (isLinkFailure(t) && nativeOwner(mod, root) != null) {
                 // a member of a NATIVE 1.21.1 library the mod's 1.20.1 build of that library had: a gap of the layer, the mod is kept (LoadGuard1201)
@@ -147,6 +163,19 @@ public final class FailureAttribution1201 extends AbstractFilter {
     static String cannotRunMessage(String version, String mod, String detail, String phase, String context, boolean quarantine) {
         return "Legacy " + version + " mod '" + mod + "' cannot run here: " + detail + " during " + phase + " (" + context + "). Remove this mod or install "
                 + "what it needs" + (quarantine ? "; quarantine.enabled is on: Legacy Connector leaves it out on the next launch when the start fails." : ".");
+    }
+
+    /**
+     * Whether the report of a failure says that the mod as a whole did not load: a fatal error, the mod loader's own report (the mod's constructor, its
+     * subscriber classes, an event handler nobody contained) or the start of the server failing. Any other report comes from code that caught the failure
+     * and went on, the layer (one registry entry that got a stand-in, one handler) or the mod itself (its own optional parts): the mod is loaded.
+     */
+    static boolean stopsTheMod(String logger, boolean fatal, String context) {
+        return fatal || logger != null && logger.startsWith("net.neoforged.fml.") || startFailed(context);
+    }
+
+    private static boolean startFailed(String context) {
+        return context != null && (context.contains("Failed to start") || context.contains("Exception loading"));
     }
 
     /** The native mod that owns the member a link failure names, or null (see {@code LoadGuard1201.nativeModOf}). */

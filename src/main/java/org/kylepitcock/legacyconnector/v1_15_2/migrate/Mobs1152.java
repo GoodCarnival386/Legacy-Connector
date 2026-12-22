@@ -65,7 +65,7 @@ public final class Mobs1152 {
     }
 
     public static void setOwner(net.minecraft.world.entity.projectile.Projectile projectile, net.minecraft.world.entity.LivingEntity owner) {
-        projectile.setOwner(owner);
+        Misc1152.writeOwner(projectile, owner);
     }
 
     // ------------------------------------------------------------------ the position a client last got from the server: three packed longs in 1.15
