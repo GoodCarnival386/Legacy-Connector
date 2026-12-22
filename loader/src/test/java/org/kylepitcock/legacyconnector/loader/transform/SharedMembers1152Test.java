@@ -111,4 +111,30 @@ class SharedMembers1152Test {
         assertEquals(List.of("Level.mayInteract"), calls("1.15.2", virtual("net/minecraft/world/level/Level", "canMineBlockBody",
                 "(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;)Z")));
     }
+
+    @Test
+    void anEntitysOwnWaterCheckIsAskedAndItsSuperCallStays() {
+        String entity = "net/minecraft/world/entity/Entity";
+        String now = "updateInWaterStateAndDoFluidPushing";
+        for (String source : List.of("1.14.4", "1.15.2")) {
+            ClassNode node = node(entity);
+            method(node, "updateInWaterState", "()Z", new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESPECIAL, entity, "updateInWaterState", "()Z", false), new InsnNode(Opcodes.IRETURN));
+            migrate(node, source);
+            assertTrue(node.methods.stream().anyMatch(m -> m.name.equals(now) && m.desc.equals("()Z")), source);
+            assertTrue(node.methods.stream().flatMap(m -> Arrays.stream(m.instructions.toArray())).anyMatch(i -> i instanceof MethodInsnNode mi
+                    && mi.getOpcode() == Opcodes.INVOKESPECIAL && mi.owner.equals(entity) && mi.name.equals(now)), source);
+            assertEquals(List.of("Members1152.updateInWaterState"), calls(source, virtual("net/minecraft/world/entity/player/Player", "updateInWaterState", "()Z")), source);
+        }
+    }
+
+    @Test
+    void rayCastsAlongTheMotion() {
+        String util = "net/minecraft/world/entity/projectile/ProjectileUtil";
+        String e = "Lnet/minecraft/world/entity/Entity;";
+        assertEquals(List.of("Raycasts1152.forwards"), calls("1.15.2", new MethodInsnNode(Opcodes.INVOKESTATIC, util, "forwardsRaycast",
+                "(" + e + "ZZ" + e + "Lnet/minecraft/world/level/ClipContext$Block;)Lnet/minecraft/world/phys/HitResult;", false)));
+        assertEquals(List.of("Raycasts1152.hitResult"), calls("1.14.4", new MethodInsnNode(Opcodes.INVOKESTATIC, util, "getHitResult",
+                "(" + e + "Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;Lnet/minecraft/world/level/ClipContext$Block;Z)Lnet/minecraft/world/phys/HitResult;", false)));
+    }
 }

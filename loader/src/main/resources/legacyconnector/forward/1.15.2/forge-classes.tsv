@@ -18,3 +18,5 @@ net/minecraftforge/event/world/RegisterDimensionsEvent	org/kylepitcock/legacycon
 # --- batch 18: a dimension's own sky and clouds (RenderHandlers1152)
 net/minecraftforge/client/IRenderHandler	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyRenderHandler1152	hand
 net/minecraftforge/client/SkyRenderHandler	org/kylepitcock/legacyconnector/v1_15_2/world/LegacySkyHandler1152	hand
+# declared by Forge 28 and 31, never posted
+net/minecraftforge/event/world/GetCollisionBoxesEvent	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyCollisionBoxes1152	hand

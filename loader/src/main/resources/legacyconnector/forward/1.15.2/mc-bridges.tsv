@@ -63,3 +63,5 @@ net/minecraft/world/entity/Entity	getCollideAgainstBox	(Lnet/minecraft/world/ent
 net/minecraft/world/level/block/entity/BlockEntity	getViewDistance	()D	getViewDistance	()D	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntityViews1165$Squared	-
 # batch 21: a block's own map colour (Forge's question passes the default one along)
 net/minecraft/world/level/block/Block	getMapColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/MapColor;	getMapColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/MapColor;)Lnet/minecraft/world/level/material/MapColor;	0,1,2	-	-
+# an entity's own water check
+net/minecraft/world/entity/Entity	updateInWaterState	()Z	updateInWaterStateAndDoFluidPushing	()Z	-	-	-
