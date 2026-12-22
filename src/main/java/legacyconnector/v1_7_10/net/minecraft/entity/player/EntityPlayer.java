@@ -908,7 +908,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     @Override
     public ChunkCoordinates getPlayerCoordinates() {
         BlockPos p = mcc$player().blockPosition();
-        return new ChunkCoordinates(p.getX(), p.getY(), p.getZ());
+        // 1.7.10's server player answered half a block up (standing on a slab, it is in the block above)
+        int y = mcc$player().level().isClientSide() ? p.getY() : net.minecraft.util.Mth.floor(mcc$player().getY() + 0.5D);
+        return new ChunkCoordinates(p.getX(), y, p.getZ());
     }
 
     public void onEnchantmentCritical(legacyconnector.v1_7_10.net.minecraft.entity.Entity target) {

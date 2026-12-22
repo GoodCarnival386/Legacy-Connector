@@ -39,7 +39,7 @@ public final class SecondView1122 {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/SecondView").warn("A mod's terrain setup for a second view failed", e);
             }
         }
-        SecondWorldView.renderWorld(camera, partialTicks, legacyconnector.v1_12_2.net.minecraft.client.shader.Framebuffer.mcc$boundTarget(),
+        org.kylepitcock.legacyconnector.client.LegacyDisplaySize.renderWorld(camera, partialTicks, legacyconnector.v1_12_2.net.minecraft.client.shader.Framebuffer.mcc$boundTarget(),
                 (position, cull, game, own) -> chosen(global, game, own));
     }
 

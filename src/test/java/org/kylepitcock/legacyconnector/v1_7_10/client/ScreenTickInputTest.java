@@ -96,12 +96,12 @@ class ScreenTickInputTest {
     /** Counts what handleMouseInput makes of the events. */
     private final class Clicks extends legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen {
         @Override
-        protected void mouseClicked(int x, int y, int button) {
+        public void mouseClicked(int x, int y, int button) {
             calls.add("press " + button);
         }
 
         @Override
-        protected void mouseMovedOrUp(int x, int y, int button) {
+        public void mouseMovedOrUp(int x, int y, int button) {
             calls.add("release " + button);
         }
     }

@@ -165,7 +165,10 @@ public final class RegistryNames1182 {
             }
         }
         // a biome (or another data entry) of the game handed out before any world, as ForgeRegistries.BIOMES gives them to a mod's common setup
-        return org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaName(entry);
+        ResourceLocation vanilla = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaName(entry);
+        // a mod's biome registered under a name it never set on the object: the biome list walked before a world has it under that name
+        return vanilla == null && entry instanceof net.minecraft.world.level.biome.Biome biome
+                ? org.kylepitcock.legacyconnector.v1_15_2.migrate.Biomes1152.nameBeforeWorld(biome) : vanilla;
     }
 
     /** {@code entry.setRegistryName(name)}: Forge's answer was the entry itself. */

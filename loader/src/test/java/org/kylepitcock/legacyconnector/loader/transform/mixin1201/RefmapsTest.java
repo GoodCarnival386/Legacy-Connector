@@ -36,4 +36,20 @@ class RefmapsTest {
                 Refmaps.parseNames(jar("example.refmap.json", false)).get("a/b/OptionsMixin").get("loadOptions()V"));
         assertTrue(Refmaps.parseNames(jar("refmap.example.json", false)).isEmpty());
     }
+
+    /** A multi-loader mod's Forge jar with its Fabric build's refmap beside its own: the config's file counts, whichever comes first in the jar. */
+    @Test
+    void theFabricRefmapOfAMultiLoaderJarSaysNothing() {
+        String fabric = "{\"mappings\":{\"a/b/ChestMixin\":{\"save\":\"Lnet/minecraft/class_2627;method_11007(Lnet/minecraft/class_2487;)V\",\"x\":\"Lnet/minecraft/class_1;method_1()V\"}}}";
+        String forge = "{\"mappings\":{\"a/b/ChestMixin\":{\"save\":\"Lnet/minecraft/C;m_1_(Lnet/minecraft/nbt/CompoundTag;)V\"}}}";
+        for (boolean fabricFirst : new boolean[] {true, false}) {
+            Map<String, byte[]> r = new java.util.LinkedHashMap<>();
+            if (fabricFirst) r.put("mod-refmap.json", fabric.getBytes(StandardCharsets.UTF_8));
+            r.put("mod.refmap.json", forge.getBytes(StandardCharsets.UTF_8));
+            r.put("mod-refmap.json", fabric.getBytes(StandardCharsets.UTF_8));
+            r.put("mod.mixins.json", "{\"package\":\"a.b\",\"refmap\":\"mod.refmap.json\"}".getBytes(StandardCharsets.UTF_8));
+            assertEquals(Map.of("save", "(Lnet/minecraft/nbt/CompoundTag;)V"), Refmaps.parse(r).get("a/b/ChestMixin"));
+            assertEquals(Map.of("save", "Lnet/minecraft/C;m_1_(Lnet/minecraft/nbt/CompoundTag;)V"), Refmaps.parseNames(r).get("a/b/ChestMixin"));
+        }
+    }
 }

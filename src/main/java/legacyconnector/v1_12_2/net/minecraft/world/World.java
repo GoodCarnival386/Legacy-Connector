@@ -2440,6 +2440,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void playRecord(BlockPos pos, SoundEvent sound) {
         for (IWorldEventListener l : mcc$listeners()) l.playRecord(sound, pos);
+        // 1.12's client renderer was one of the listeners and played it; the server's listener did nothing
+        if (isRemote && pos != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldClient1122.playRecord(sound, pos);
     }
 
     /** 1.8's form, the sound by name (null stops the record). */

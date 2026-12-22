@@ -18,6 +18,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 | Better Questing 3 quest state (1.12.2) | FTB Quests and FTB Teams on 1.21.1 | Addons can resolve migrated quest IDs, read prerequisites, and query or change their player’s team progress and reward claims. See [Migrated quest state](#migrated-quest-state). |
 | Fluidlogged API (`git.jbredwards.fluidlogged_api`, 1.12.2 only) | 1.21 waterlogging and `FluidState` (built in) | Always on: the Fluidlogged jar and its coremod are not loaded; mods' calls (`FluidloggedUtils`, `FluidState`, `IFluidloggable`, the events) read and write the block's waterlogged state, and fluids flow and render through the 1.21 path. Water sources only; a block needs a waterlogged state (legacy blocks that implement `IFluidloggable` get one); 1.21.1 doors cannot be waterlogged; legacy world generation does not waterlog. Hook replay: `tools/dev/agent-tasks/coremod-sites-1122.md`, round 7. |
 | Patchouli 1.12 (`vazkii.patchouli.api`, 1.12.2 only) | [Patchouli](https://modrinth.com/mod/patchouli) | The legacy Patchouli is skipped; legacy mods' books are shown by the modern one ([details](#patchouli-books)). |
+| Iron's Spells 'n Spellbooks 1.20.1 (`irons_spellbooks`, with Iron's Lib) | [Iron's Spells 'n Spellbooks](https://modrinth.com/mod/irons-spells-n-spellbooks) for NeoForge 1.21.1 | With the 1.21.1 build installed, 1.20.1 add-ons run on it and a 1.20.1 copy of the mod is skipped; without it the 1.20.1 mod is translated as usual ([details](#irons-spells-1201-add-ons)). |
 | CoFH RF API (`cofh.api.energy` 1.6.4/1.7.10, shaded by most tech mods; Redstone Flux `cofh.redstoneflux` 1.12.2, a separate mod) | NeoForge Energy capability (built in) | Always on: RF tiles and items expose `IEnergyStorage` (1 RF = 1 FE), so modern cables and machines connect. The API is re-implemented in the shim of each version, so the Redstone Flux library jar is not loaded either (`bridges.cofhEnergy.enabled=false` loads it). See [Energy per version](#energy-per-version). |
 | MixinBooter 1.12.2 (`zone.rong.mixinbooter`) | NeoForge’s Mixin runtime | The shim exposes early and late loader interfaces, the configuration context and the hijacker API. Legacy Connector selects mixin resources during translation. MixinBooter’s dynamic queue and hijacking callbacks are not executed by that selector. |
 | GTNH Mixins API (`com.gtnewhorizon.gtnhmixins`: `IEarlyMixinLoader`, `ILateMixinLoader`, `LateMixin`, the `IMixins`/`ITransformers` catalogues and their builders; 90+ GTNH mods implement it) | none (the library is an engine mod, never loaded) | Always on (`bridges.gtnhmixins.enabled=false` leaves the references unresolved): the API lives in the 1.7.10 shim so the mods link and load; the layer does not apply their 1.7.10 mixins, so the catalogues only report which classes apply. |
@@ -169,7 +170,7 @@ A legacy library (any jar other legacy mods depend on) can clash with a native N
 version's copy. For every version the layer decides, in this order:
 
 1. **Native bridge**: the library is re-implemented in the shim on top of the modern mod (Baubles to Curios, Waila to Jade, NEI to JEI, RF to NeoForge energy), or
-   it is a 1.20.1 library of `libraries.tsv` whose native build is API compatible (Architectury, Curios, GeckoLib, Patchouli, Cloth Config, Resourceful Lib,
+   it is a 1.20.1 library of `libraries.tsv` whose native build is API compatible (Architectury, Curios, GeckoLib, Patchouli, Iron's Spells, Cloth Config, Resourceful Lib,
    Jade, ...): the legacy jar is skipped and its dependents link against the native build. Report: `native bridge: replaced by <id>`.
    **Automatic fallback for code-only libraries.** Whether a bridged library is *code only* is decided from the 1.20.1 jar (`LibraryState1201`): no use of
    `DeferredRegister`/`RegisterEvent`/`NewRegistryEvent`/`RegistryBuilder` or Architectury's registries, no network channels, no capabilities and no mixin config
@@ -685,6 +686,27 @@ With the modern Patchouli (NeoForge 1.21.1) installed, 1.12.2 mods' Patchouli bo
   1.14 to 1.20 the files are already in `data/` with the modern structure, and the converter has to turn `mod:item{nbt}` stacks into
   `mod:item[components]`, move the contents to the resource pack (`use_resource_pack`), and map renamed fields (`extend`, multiblock `pattern`
   keys, `advancement`/`flag`). No converter is registered for them yet because those layers do not exist.
+
+## Iron's Spells 1.20.1 add-ons
+
+With the NeoForge 1.21.1 build of Iron's Spells 'n Spellbooks installed, 1.20.1 add-ons are linked to it (compared for 3.16.5 on both sides). Without that build
+nothing here applies: the 1.20.1 jar and its add-ons are translated together. With both copies present the 1.21.1 one runs, and the log names the jar left out.
+
+* **Registry fields.** `RegistryObject` constants of any bridged library that are a `DeferredHolder`, `Supplier` or `Holder` in its 1.21.1 build are found by
+  comparing with the installed jar (`LibraryRegistryFields1201`), not by table rows.
+* **Items.** Staffs, magic swords, spell books, curios, upgrade orbs and armour keep the damage, speed, spell slots and attributes the add-on's constructor gave
+  them; they become 1.21.1 attribute components or armour materials (`compat/ironsspells/IronsSpellsCompat`). The attribute ids are derived from the 1.20.1 UUIDs.
+* **Dropped classes** (`MagicSummon`, `OwnerGetter`, `SimpleAttributeCurio`, `SimpleAttributeSpellBook`, `IronsExtendedArmorMaterial`, `UpgradeOrbTypeData`,
+  `Messages`, `PacketDistributor`, ...) have stand-ins in the same package.
+* **Item data.** The keys the 1.20.1 mod wrote to a stack's tag (spell container, upgrades, affinity, casting implement, upgrade orb type, ink bottle type,
+  furled map, clothing variant, and the older `ISB_Spells`) are the 1.21.1 components, both ways (`compat/ModTagKeys1201`). The same table
+  (`legacyconnector/compat/mod-data-1201.tsv`) converts recipes, loot functions and registry files in add-ons' data packs. Spell configs and Curios slot files have the
+  same format in both versions. A spell filter of a loot function that names a spell school no installed mod has is left out, as the 1.20.1 mod did, so the
+  rest of the chest's loot stays (`migrate/LootRegistryRefs`).
+
+Not covered: the still older keys `ISBUpgrades`, `ISBEnhance` and `furledMapData`; loot and advancement predicates that test these keys in item NBT; a 1.20.1 world's
+own stacks with `ISB_Spells`; add-ons' mixins into code the 1.21.1 build changed (each such hook is left out and named in the log); add-on recipes with
+`irons_spellbooks:arcane_salvage` or `arcane_debris`, which the 1.21.1 build no longer has (such a recipe is left out with an error in the log).
 
 ## 1.7.10 fluids in the world
 

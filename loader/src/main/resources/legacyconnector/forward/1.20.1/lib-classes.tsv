@@ -986,3 +986,18 @@ snownee/jade/impl/ui/ProgressArrowElement	snownee/jade/api/ui/IElement
 sun/reflect/Reflection	org/kylepitcock/legacyconnector/compat/jdk/Reflection
 # Guava 33 (1.21.1) dropped TreeTraverser (and Files.fileTreeTraverser, lib-calls.tsv): the 1.12.2 shim's copy, same traversal orders
 com/google/common/collect/TreeTraverser	legacyconnector/v1_12_2/com/google/common/collect/TreeTraverser
+# Iron's Spells 'n Spellbooks 1.20.1 classes its 1.21.1 build dropped or renamed (add-ons; the layer's own stand-ins)
+io/redspace/ironsspellbooks/item/spell_books/SimpleAttributeSpellBook	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/SimpleAttributeSpellBook
+io/redspace/ironsspellbooks/item/armor/IronsExtendedArmorMaterial	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/SpellArmorMaterial
+io/redspace/ironsspellbooks/setup/PacketDistributor	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/PacketDistributor
+io/redspace/ironsspellbooks/setup/Messages	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/Messages
+io/redspace/ironsspellbooks/entity/mobs/MagicSummon	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/MagicSummon
+io/redspace/ironsspellbooks/item/curios/SimpleAttributeCurio	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/SimpleAttributeCurio
+io/redspace/ironsspellbooks/item/UpgradeOrbTypeData	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/UpgradeOrbTypeData
+io/redspace/ironsspellbooks/api/backwards_compat/AttributeHelper	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/AttributeHelper
+io/redspace/ironsspellbooks/api/item/CastingImplementData	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/CastingImplementData
+io/redspace/ironsspellbooks/entity/mobs/goals/OwnerGetter	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/OwnerGetter
+io/redspace/ironsspellbooks/player/KeyState	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/KeyState
+io/redspace/ironsspellbooks/spells/eldritch/AbstractEldritchSpell	org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/AbstractEldritchSpell
+io/redspace/ironsspellbooks/capabilities/magic/CastTargetingData	io/redspace/ironsspellbooks/capabilities/magic/TargetEntityCastData
+io/redspace/ironsspellbooks/network/ClientboundSyncMana	io/redspace/ironsspellbooks/network/SyncManaPacket

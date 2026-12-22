@@ -2125,6 +2125,19 @@ public final class InjectionRepair {
     }
 
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
+        // NeoForge may keep the old overload beside the one the game calls now (HumanoidArmorLayer.renderArmorPiece): an injection there would never run
+        String uncalled = TargetRemap.uncalledOverload(owner, name, lk.declared(), idx.allSupers(owner));
+        if (uncalled != null && (desc == null ? hint == null || hint.equals(uncalled) : desc.equals(uncalled))) {
+            List<String> called = new ArrayList<>(lk.declared());
+            called.remove(uncalled);
+            // an injector without a callback, into the same method with parameters appended: its handler (sugar included, a value it shares with another
+            // hook of the mixin) fits as it is. Any number of them, the row names the overload
+            String now = TargetRemap.method(owner, name, uncalled, idx.allSupers(owner)).newDesc();
+            List<ParamAlignment.Insert> ins = INJECT.equals(injector) || WRAP_METHOD.equals(injector) ? null : appended(uncalled, now);
+            if (ins != null && !(MODIFY_VARIABLE.equals(injector) && (has(a, "index") || mirrorsType(handler, ins))) && HandlerResigner.localsSurvive(handler, ins))
+                return Outcome.repair((ownerPart == null ? "" : ownerPart) + name + now, List.of());
+            return oneInner(idx, injector, handler, owner, ownerPart, name, uncalled, hint, new HostIndex.Lookup(called, lk.chain(), lk.chainComplete()), a);
+        }
         String prefix = ownerPart == null ? "" : ownerPart;
         String original = prefix + name + (desc == null ? "" : desc);
         if (lk.gone()) {
@@ -2894,6 +2907,17 @@ public final class InjectionRepair {
     private static List<String> additions(String oldDesc, List<String> candidates) {
         List<String> out = new ArrayList<>();
         for (String d : candidates) if (ParamAlignment.pureInsertions(oldDesc, d) != null) out.add(d);
+        return out;
+    }
+
+    /** The parameters {@code newDesc} has after all of {@code oldDesc}'s, or null when it is not the old descriptor with parameters appended. */
+    private static List<ParamAlignment.Insert> appended(String oldDesc, String newDesc) {
+        Type[] before = Type.getArgumentTypes(oldDesc);
+        Type[] after = Type.getArgumentTypes(newDesc);
+        if (after.length <= before.length || !Type.getReturnType(oldDesc).equals(Type.getReturnType(newDesc))
+                || !Arrays.equals(before, Arrays.copyOf(after, before.length))) return null;
+        List<ParamAlignment.Insert> out = new ArrayList<>();
+        for (int i = before.length; i < after.length; i++) out.add(new ParamAlignment.Insert(before.length, after[i].getDescriptor()));
         return out;
     }
 

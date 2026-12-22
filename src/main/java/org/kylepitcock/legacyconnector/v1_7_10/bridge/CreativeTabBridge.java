@@ -73,7 +73,7 @@ public final class CreativeTabBridge {
                 TAB_IDS.put(tab, id);
             }
             if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) continue;
-            CreativeModeTab modern = CreativeModeTab.builder()
+            CreativeModeTab.Builder builder = CreativeModeTab.builder()
                     .title(tabTitle(tab))
                     .icon(() -> icon(tab).copy())
                     .displayItems((params, output) -> {
@@ -81,8 +81,32 @@ public final class CreativeTabBridge {
                         for (net.minecraft.world.item.ItemStack s : contents(tab, listing)) acceptWithTwin(output, s);
                         org.kylepitcock.legacyconnector.core.CreativeGaps.listed(modernTabId(tab), listing);
                     })
-                    .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
-                    .build();
+                    .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
+            org.kylepitcock.legacyconnector.core.LegacyModRecord owner = org.kylepitcock.legacyconnector.core.LegacyMods.find(OWNER.get(tab));
+            boolean flatImages = owner != null && ("1.5.2".equals(owner.version) || "1.4.7".equals(owner.version));
+            org.kylepitcock.legacyconnector.core.CreativeTabLook.apply(builder, tab.getTabLabel(), new org.kylepitcock.legacyconnector.core.CreativeTabLook.Look() {
+                @Override
+                public String background() {
+                    // 1.5.2 and older kept the panels elsewhere under other names (/gui/creative_inv/list_items.png)
+                    return flatImages ? null : org.kylepitcock.legacyconnector.core.CreativeTabLook.image(tab.getBackgroundImageName());
+                }
+
+                @Override
+                public boolean title() {
+                    return tab.drawInForegroundOfTab();
+                }
+
+                @Override
+                public boolean scrollBar() {
+                    return tab.shouldHidePlayerInventory();
+                }
+
+                @Override
+                public int titleColor() {
+                    return 0x404040;
+                }
+            });
+            CreativeModeTab modern = builder.build();
             LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
         }
         registerUnlistedTabs();

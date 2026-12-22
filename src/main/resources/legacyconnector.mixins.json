@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "GameEventIdentityMixin",
     "FolderPacksLegacy1182Mixin",
     "InteractWithDoorLegacy1182Mixin",
     "InteractWithDoorLegacyAccess",
@@ -712,6 +713,7 @@
     "ClientGuiTeeProfilerHookMixin",
     "ClientRenderEntityHookMixin",
     "LegacyEntityRendererFallbackMixin",
+    "NamedPlayerRenderersMixin",
     "ClientRenderSectionsHookMixin",
     "ClientRenderTileHookMixin",
     "ModelLoaderProgressMixin",
@@ -747,6 +749,7 @@
     "ClientLevelHorizonB173Mixin",
     "ModelDataManagerAccess",
     "MinecraftAttackMixin",
+    "MinecraftFailedClick1122Mixin",
     "GameRendererPickHookMixin",
     "ArmorLayerHiddenHookMixin",
     "ClientLevelViewHookMixin",

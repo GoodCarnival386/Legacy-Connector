@@ -155,30 +155,38 @@ public final class Client1182 {
      * mods' client setup and after {@code ModelRegistryEvent} (the model loaders a mod registers there are known: IE parses its dynamic models with
      * them in its stitch handler). In 1.21.1 that is the moment the atlas reads its definition: the model reload has registered the geometry loaders
      * (with the legacy {@code ModelRegistryEvent}) before it schedules the atlases. On the first load the mods' client setup runs at the same time, so
-     * this waits for it. The sprites the mods add join the definition. One atlas at a time, as Forge stitched them.
+     * this waits for it. The sprites the mods add join the definition. One atlas at a time and in the old order, as Forge stitched them
+     * ({@link StitchOrder1182}).
      */
     static java.util.Collection<ResourceLocation> lateStitch(Collection<String> modIds, ResourceLocation definition) {
         if (SIDED_SETUP.getCount() > 0 && !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) awaitSidedSetup(definition);
         synchronized (STITCH_LOCK) {
             geometryLoadersReady();
-            ResourceLocation location = null;
-            for (var atlas : atlases().entrySet()) if (atlas.getValue().equals(definition)) location = atlas.getKey();
-            TextureAtlas texture = location == null ? null : atlas(location);
-            if (texture == null) return java.util.List.of();
-            Set<ResourceLocation> sprites = new LinkedHashSet<>();
-            // Forge 40 stitched every fluid's textures into the block atlas
-            if (location.equals(TextureAtlas.LOCATION_BLOCKS)) org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182.addTextures(sprites);
-            org.kylepitcock.legacyconnector.v1_20_1.migrate.PackPaths1201.duringEarlyClientEvent(() ->
-                    Buses1182.postEach(modIds, () -> new TextureStitchPre1182(texture, sprites), "TextureStitchEvent.Pre"));
-            for (var hook : EXTRA_PRE_STITCH) {
-                try {
-                    hook.accept(texture, sprites::add);
-                } catch (RuntimeException e) {
-                    LOG.warn("Extra pre-stitch callback threw for {}: {}", definition, e.toString());
-                }
-            }
-            return sprites;
+            return STITCH_ORDER.sprites(definition, atlas -> stitch(modIds, atlas));
         }
+    }
+
+    private static final StitchOrder1182 STITCH_ORDER = new StitchOrder1182();
+
+    /** Posts the stitch event for the atlas of {@code definition}: the sprites the mods add. */
+    private static java.util.Collection<ResourceLocation> stitch(Collection<String> modIds, ResourceLocation definition) {
+        ResourceLocation location = null;
+        for (var atlas : atlases().entrySet()) if (atlas.getValue().equals(definition)) location = atlas.getKey();
+        TextureAtlas texture = location == null ? null : atlas(location);
+        if (texture == null) return java.util.List.of();
+        Set<ResourceLocation> sprites = new LinkedHashSet<>();
+        // Forge 40 stitched every fluid's textures into the block atlas
+        if (location.equals(TextureAtlas.LOCATION_BLOCKS)) org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182.addTextures(sprites);
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.PackPaths1201.duringEarlyClientEvent(() ->
+                Buses1182.postEach(modIds, () -> new TextureStitchPre1182(texture, sprites), "TextureStitchEvent.Pre"));
+        for (var hook : EXTRA_PRE_STITCH) {
+            try {
+                hook.accept(texture, sprites::add);
+            } catch (RuntimeException e) {
+                LOG.warn("Extra pre-stitch callback threw for {}: {}", definition, e.toString());
+            }
+        }
+        return sprites;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

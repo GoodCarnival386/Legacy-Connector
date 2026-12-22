@@ -54,7 +54,7 @@ public abstract class EntityCreature extends EntityLiving implements org.kylepit
     }
 
     public boolean isWithinHomeDistanceCurrentPosition() {
-        return isWithinHomeDistanceFromPosition(getPosition());
+        return isWithinHomeDistanceFromPosition(new BlockPos(this));
     }
 
     public boolean isWithinHomeDistanceFromPosition(BlockPos pos) {

@@ -58,6 +58,28 @@ public final class CreativeTabBridge1122 {
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label, e);
             }
+            org.kylepitcock.legacyconnector.core.CreativeTabLook.apply(builder, label, new org.kylepitcock.legacyconnector.core.CreativeTabLook.Look() {
+                @Override
+                public String background() {
+                    var image = tab.getBackgroundImage();
+                    return image == null ? null : image.toString();
+                }
+
+                @Override
+                public boolean title() {
+                    return tab.drawInForegroundOfTab();
+                }
+
+                @Override
+                public boolean scrollBar() {
+                    return tab.hasScrollbar();
+                }
+
+                @Override
+                public int titleColor() {
+                    return tab.getLabelColor();
+                }
+            });
             CreativeModeTab modern = builder.build();
             LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
         }

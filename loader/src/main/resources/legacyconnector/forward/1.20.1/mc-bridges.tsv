@@ -5,6 +5,7 @@
 #   Class.method@index (static helper taking that new parameter), or Class.method@this (static helper taking the bridge receiver as Object).
 # result adapter: - (same type, or discarded for a void new method), Class.method (static, old result to new result), or arg:N (return new parameter N).
 #   mark:Interface - no method: the class implements the interface of the migrate package, through which the layer calls the old method.
+#   own:Class.method - no method: same signature, other content of a generic result; the mod's method answers through the static helper (old and new columns equal).
 #   self:Class.method:Interface - the same, and the new method is the static helper (the bridge receiver as Object, then every new parameter).
 # remember: index of the new parameter handed to MigrateContext.remember first (the registry provider, the entity data builder), or -.
 # A call of the old method that resolves to Minecraft's own implementation (super.load(tag)) gets the missing provider/builder argument from MigrateContext.

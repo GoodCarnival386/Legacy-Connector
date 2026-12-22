@@ -11,7 +11,7 @@ function written(version, item, damage, snbt) {
     return l.mcc$modern().copy();
   }
   var m = item.indexOf(":") > 0 ? modernItem(item) : null, IS = T(S12 + "item.ItemStack"), X = T(X12);
-  var l = m != null ? X.view(m) : new IS(item == "CHEST" ? T(S12 + "item.Item").getItemFromBlock(T(S12 + "init.Blocks").CHEST) : T(S12 + "init.Items")[item], 1, damage);
+  var l = m != null ? X.view(m) : new IS(/^(CHEST|MOB_SPAWNER)$/.test(item) ? T(S12 + "item.Item").getItemFromBlock(T(S12 + "init.Blocks")[item]) : T(S12 + "init.Items")[item], 1, damage);
   l.setTagCompound(new (T(S12 + "nbt.NBTTagCompound"))(TP.parseTag(snbt)));
   l.mcc$commit();
   return (m != null ? m : X.toModern(l)).copy();
@@ -68,5 +68,24 @@ function rename(slot, name) {
   });
 }
 function hold(slot) { return onServer(function (sp) { sp.getInventory().setItem(0, sp.getInventory().getItem(slot).copy()); sp.inventoryMenu.broadcastChanges(); return "held"; }); }
+/** The mod changes the tag of the 1.12.2 stack where it lies in the inventory. */
+function change(slot, snbt) {
+  return onServer(function (sp) {
+    var l = T(X12).view(sp.getInventory().getItem(slot));
+    l.setTagCompound(new (T(S12 + "nbt.NBTTagCompound"))(TP.parseTag(snbt)));
+    l.mcc$commit();
+    sp.inventoryMenu.broadcastChanges();
+    return "changed";
+  });
+}
+/** What the client has at the block of itemdata1122-placed's row, and the entity there. */
+function blockAt(x) { return mc.level.getBlockEntity(new (T("net.minecraft.core.BlockPos"))(x, 149, 1)); }
+function signText(x) { var t = blockAt(x).getFrontText(), out = []; for (var i = 0; i < 4; i++) out.push(t.getMessage(i, false).getString()); return out.join("/"); }
+function inCage(x) { var b = blockAt(x), e = b.getSpawner().getOrCreateDisplayEntity(mc.level, b.getBlockPos()); return e == null ? "empty" : String(e.getType()); }
+function standing(x) {
+  var a = T("net.minecraft.world.phys.AABB"), l = mc.level.getEntities(mc.player, new a(x - 0.5, 148, 0, x + 1.5, 152, 2.5)), S = T("net.minecraft.world.entity.EquipmentSlot"), out = [];
+  for (var i = 0; i < l.size(); i++) out.push([l.get(i).getType(), l.get(i).getName().getString(), l.get(i).getItemBySlot(S.MAINHAND), l.get(i).getItemBySlot(S.CHEST), l.get(i).isBaby()].join(" "));
+  return out.length + ": " + out.join("; ");
+}
 var HEAD = '{SkullOwner:{Id:"00000000-0000-0001-0000-000000000002",Name:"Someone"}}';
 var BOOK = '{title:"Old Tales",author:"Mod",pages:["First page","Second page"]}', ROCKET = '{Fireworks:{Flight:2b,Explosions:[{Type:1b,Colors:[I;255],Trail:1b}]}}';

@@ -1331,6 +1331,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     outcomes.put(jar, skip);
                     // Only logged: a ModLoadingIssue opens FML's warning screen (Crash Assistant reads it as a crash). Bridged libraries are expected.
                     if (replacedBy == null && obsolete == null) LOG.warn("Legacy Connector skipped {}: {}", jar.fileName(), skip);
+                    // both builds of a library or mod installed: which one runs
+                    else if (replacedBy != null && "native1201".equals(replacedBy.configKey()))
+                        LOG.info("Legacy Connector: {} is left out, the installed NeoForge 1.21.1 build of {} runs instead", jar.fileName(), replacedBy.modernModId());
                     continue;
                 }
                 boolean translating = false;

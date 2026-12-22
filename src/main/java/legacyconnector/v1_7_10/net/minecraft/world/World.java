@@ -3575,11 +3575,18 @@ public class World implements IBlockAccess {
     /** Plays the record of that song name at the position (null or empty stops it), as the client's RenderGlobal did. */
     public void playRecord(String name, int x, int y, int z) {
         if (name == null || name.isEmpty()) {
+            if (isRemote) org.kylepitcock.legacyconnector.v1_7_10.client.NamedRecords.play(null, x, y, z);
             playAuxSFX(1005, x, y, z, 0);
             return;
         }
         var disc = legacyconnector.v1_7_10.net.minecraft.item.ItemRecord.getRecord(name.startsWith("records.") ? name.substring(8) : name);
-        if (disc != null) playAuxSFX(1005, x, y, z, legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(disc));
+        if (disc != null) {
+            if (isRemote) org.kylepitcock.legacyconnector.v1_7_10.client.NamedRecords.play(null, x, y, z);
+            playAuxSFX(1005, x, y, z, legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(disc));
+        } else if (isRemote) {
+            // no disc of that name: 1.7.10's client renderer played the name itself as a sound event
+            org.kylepitcock.legacyconnector.v1_7_10.client.NamedRecords.play(name, x, y, z);
+        }
     }
 
     /** How full the moon is (1 full .. 0 new), vanilla's per-phase table. */

@@ -272,11 +272,20 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     public static int mcc$get$displayWidth(Minecraft m) {
-        return mc().getWindow().getWidth();
+        return org.kylepitcock.legacyconnector.client.LegacyDisplaySize.width();
+    }
+
+    /** A mod sizes the world it is about to draw itself ({@code entityRenderer.renderWorld}) with these; see LegacyDisplaySize. */
+    public static void mcc$set$displayWidth(Minecraft m, int width) {
+        org.kylepitcock.legacyconnector.client.LegacyDisplaySize.setWidth(width);
     }
 
     public static int mcc$get$displayHeight(Minecraft m) {
-        return mc().getWindow().getHeight();
+        return org.kylepitcock.legacyconnector.client.LegacyDisplaySize.height();
+    }
+
+    public static void mcc$set$displayHeight(Minecraft m, int height) {
+        org.kylepitcock.legacyconnector.client.LegacyDisplaySize.setHeight(height);
     }
 
     private static GameSettings settings;

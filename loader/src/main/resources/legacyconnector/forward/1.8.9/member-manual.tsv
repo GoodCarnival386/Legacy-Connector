@@ -224,6 +224,7 @@ G	net/minecraft/block/Block	minZ	D	static	org/kylepitcock/legacyconnector/v1_8_9
 S	net/minecraft/block/Block	minZ	D	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setMinZ	(Lnet/minecraft/block/Block;D)V
 G	net/minecraft/block/Block	maxZ	D	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	maxZ	(Lnet/minecraft/block/Block;)D
 S	net/minecraft/block/Block	maxZ	D	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setMaxZ	(Lnet/minecraft/block/Block;D)V
+G	net/minecraft/item/ItemRecord	recordName	Ljava/lang/String;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	recordName	(Lnet/minecraft/item/ItemRecord;)Ljava/lang/String;
 G	net/minecraft/item/ItemArmor	armorType	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	armorType	(Lnet/minecraft/item/ItemArmor;)I
 G	net/minecraft/entity/projectile/EntityArrow	canBePickedUp	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	canBePickedUp	(Lnet/minecraft/entity/projectile/EntityArrow;)I
 S	net/minecraft/entity/projectile/EntityArrow	canBePickedUp	I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setCanBePickedUp	(Lnet/minecraft/entity/projectile/EntityArrow;I)V

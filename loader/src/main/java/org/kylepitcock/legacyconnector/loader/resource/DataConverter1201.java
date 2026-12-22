@@ -460,6 +460,7 @@ public final class DataConverter1201 {
                 itemModifier(root, c);
                 loot(root, c); // the remaining function renames (copy_nbt, looting_enchant, ...) are the loot table ones
             }
+            if (!dir.isEmpty() && parts.length == 4 && parts[3].indexOf('/') > 0) ModData1201.registryFile(dir, root, c);
             if (np.contains("/palladium/powers/") && root.isJsonObject()) {
                 palladiumPower(root.getAsJsonObject(), c);
             }
@@ -1594,6 +1595,10 @@ public final class DataConverter1201 {
             }
             // any other recipe type of a mod keeps its own shape, but the NBT ingredients inside it (forge:partial_nbt...) are read by the 1.21.1 ingredient codec
             nbtIngredientsDeep(o, c);
+            if (nativeBuild.test(type.substring(0, Math.max(0, type.indexOf(':'))))) {
+                ModData1201.recipe(type, o, c);
+                ModData1201.recipeStacks(o, c);
+            }
             return;
         }
         if (!vanilla) type = singleItem ? "minecraft:stonecutting" : "minecraft:crafting_shaped";
@@ -1747,13 +1752,27 @@ public final class DataConverter1201 {
         String item = stack.substring(0, tagStart);
         switch (item) {
             case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> { }
-            default -> { return null; }
+            default -> { return patchouliStack(item, stack.substring(tagStart)); }
         }
         JsonObject tag = legacyTagObject(new JsonPrimitive(stack.substring(tagStart)));
         if (tag == null || tag.size() != 1) return null;
         JsonElement potion = tag.get("Potion");
         if (potion == null || !potion.isJsonPrimitive() || !potion.getAsJsonPrimitive().isString()) return null;
         return item + "[minecraft:potion_contents={potion:" + GSON.toJson(potion) + "}]";
+    }
+
+    /** Any other stack string with a legacy tag, as {@code item[component=value,...]}; null when it is no item id with a tag that reads as one. */
+    private static String patchouliStack(String item, String nbt) {
+        Snbt1201.Compound tag = STACK_STRING.matcher(item).matches() ? Snbt1201.parseCompound(nbt) : null;
+        JsonObject components = tag == null || tag.entries().isEmpty() ? null : ItemComponents1201.toComponents(item, tag);
+        if (components == null || components.size() == 0) return null;
+        StringBuilder out = new StringBuilder(item).append('[');
+        for (var en : components.entrySet()) {
+            if (out.charAt(out.length() - 1) != '[') out.append(',');
+            // JSON is SNBT too, except that the custom data here is SNBT in a string already
+            out.append(en.getKey()).append('=').append(en.getKey().equals("minecraft:custom_data") ? en.getValue().getAsString() : GSON.toJson(en.getValue()));
+        }
+        return out.append(']').toString();
     }
 
     private static final Pattern STACK_STRING = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+([{\\[].*)?", Pattern.DOTALL);
@@ -2638,8 +2657,7 @@ public final class DataConverter1201 {
                     c.hit("loot_function");
                 }
             }
-            default -> {
-            }
+            default -> ModData1201.lootFunction(f, o, c);
         }
     }
 
