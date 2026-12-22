@@ -13,19 +13,19 @@ import org.junit.jupiter.api.Test;
 class ForgeModId1201Test {
     @Test
     void forgeIsNeoForge() {
-        assertEquals("neoforge", ForgeApiTail1201.forgeModId("forge"));
+        assertEquals("neoforge", Early1201.forgeModId("forge"));
     }
 
     /** What legacy code reads of that mod answers as Forge 1.20.1's own mod info: name "Forge", a 47.x version; other mods keep their own. */
     @Test
     void neoForgesModInfoReadsAsForges() {
         var neo = modInfo("neoforge", "NeoForge", "21.1.268");
-        assertEquals("Forge", ForgeApiTail1201.modInfoDisplayName(neo));
-        assertEquals(47, ForgeApiTail1201.modInfoVersion(neo).getMajorVersion());
-        assertTrue(ForgeApiTail1201.modInfoVersion(neo).compareTo(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("47.1.77")) >= 0);
+        assertEquals("Forge", Early1201.modInfoDisplayName(neo));
+        assertEquals(47, Early1201.modInfoVersion(neo).getMajorVersion());
+        assertTrue(Early1201.modInfoVersion(neo).compareTo(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("47.1.77")) >= 0);
         var other = modInfo("create", "Create", "6.0.6");
-        assertEquals("Create", ForgeApiTail1201.modInfoDisplayName(other));
-        assertEquals("6.0.6", ForgeApiTail1201.modInfoVersion(other).toString());
+        assertEquals("Create", Early1201.modInfoDisplayName(other));
+        assertEquals("6.0.6", Early1201.modInfoVersion(other).toString());
     }
 
     private static net.neoforged.neoforgespi.language.IModInfo modInfo(String id, String name, String version) {
@@ -41,9 +41,9 @@ class ForgeModId1201Test {
 
     @Test
     void otherIdsStay() {
-        assertEquals("neoforge", ForgeApiTail1201.forgeModId("neoforge"));
-        assertEquals("forgeendertech", ForgeApiTail1201.forgeModId("forgeendertech"));
-        assertEquals("Forge", ForgeApiTail1201.forgeModId("Forge"));
-        assertNull(ForgeApiTail1201.forgeModId(null));
+        assertEquals("neoforge", Early1201.forgeModId("neoforge"));
+        assertEquals("forgeendertech", Early1201.forgeModId("forgeendertech"));
+        assertEquals("Forge", Early1201.forgeModId("Forge"));
+        assertNull(Early1201.forgeModId(null));
     }
 }

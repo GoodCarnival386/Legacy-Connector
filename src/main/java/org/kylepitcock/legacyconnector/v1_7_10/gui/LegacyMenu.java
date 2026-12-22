@@ -122,6 +122,8 @@ public class LegacyMenu extends AbstractContainerMenu {
             String v = r.metadata != null && r.metadata.has("sourceVersion") ? r.metadata.get("sourceVersion").getAsString() : r.version;
             if ("1.3.2".equals(v)) return org.kylepitcock.legacyconnector.api.LegacyVersion.V1_3_2;
             if ("1.2.5".equals(v)) return org.kylepitcock.legacyconnector.api.LegacyVersion.V1_2_5;
+            if ("1.1".equals(v)) return org.kylepitcock.legacyconnector.api.LegacyVersion.V1_1;
+            if ("1.0".equals(v)) return org.kylepitcock.legacyconnector.api.LegacyVersion.V1_0;
             if ("1.7.2".equals(v)) return org.kylepitcock.legacyconnector.api.LegacyVersion.V1_7_2;
             if ("1.4.7".equals(v)) return org.kylepitcock.legacyconnector.api.LegacyVersion.V1_4_7;
             return null;
@@ -143,7 +145,8 @@ public class LegacyMenu extends AbstractContainerMenu {
 
     /** 1.4.7 and older containers have no click modes 4 (throw), 5 (drag split, arrived in 1.5) and 6 (collect). */
     static boolean isPreDragEra(org.kylepitcock.legacyconnector.api.LegacyVersion version) {
-        return version == org.kylepitcock.legacyconnector.api.LegacyVersion.V1_4_7 || version == org.kylepitcock.legacyconnector.api.LegacyVersion.V1_2_5 || version == org.kylepitcock.legacyconnector.api.LegacyVersion.V1_3_2;
+        return version == org.kylepitcock.legacyconnector.api.LegacyVersion.V1_4_7 || version == org.kylepitcock.legacyconnector.api.LegacyVersion.V1_2_5 || version == org.kylepitcock.legacyconnector.api.LegacyVersion.V1_3_2
+                || version == org.kylepitcock.legacyconnector.api.LegacyVersion.V1_1 || version == org.kylepitcock.legacyconnector.api.LegacyVersion.V1_0;
     }
 
     /**

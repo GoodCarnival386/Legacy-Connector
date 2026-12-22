@@ -3549,6 +3549,8 @@ public final class Forge1201Transformer {
             Matcher m = KEY_LINE.matcher(l);
             if (m.matches() && m.group(2).equals("modId")) modId = m.group(4).replaceAll("^[\"']|[\"']\\s*(#.*)?$", "");
         }
+        // mods.alias.<id>: the pack maker says which installed mod stands for the one the jar names
+        String alias = modId == null ? null : org.kylepitcock.legacyconnector.loader.LibraryBridges.alias(modId);
         boolean wroteType = false;
         boolean hasType = block.stream().anyMatch(l -> {
             Matcher k = KEY_LINE.matcher(l);
@@ -3562,6 +3564,7 @@ public final class Forge1201Transformer {
             }
             String key = m.group(2);
             if (key.equals("modId") && "forge".equals(modId)) out.append(m.group(1)).append("modId").append(m.group(3)).append("\"neoforge\"\n");
+            else if (key.equals("modId") && modId != null && !alias.equals(modId)) out.append(m.group(1)).append("modId").append(m.group(3)).append('"').append(alias).append("\"\n");
             else if (key.equals("versionRange") && "forge".equals(modId)) out.append(m.group(1)).append("versionRange").append(m.group(3)).append("\"[21.1,)\"\n");
             else if (key.equals("versionRange") && "minecraft".equals(modId)) out.append(m.group(1)).append("versionRange").append(m.group(3)).append("\"[1.21.1,1.22)\"\n");
             // other mods' 1.20.1 ranges ([1.20.1-x,1.21)) would reject their 1.21.1 versions: the dependency is kept, the range opened. "*" (a Maven

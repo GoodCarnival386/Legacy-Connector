@@ -785,6 +785,7 @@ public final class EventBridge1710 {
             if (EntityBridge.wrap(e.getOriginal()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP before
                     && EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP now) {
                 legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$keepHandler(before, now);
+                if (!e.isWasDeath() && before.mcc$hasExtended()) now.mcc$takeOverExtended(before);
             }
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.Clone.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer now)) return;
@@ -869,7 +870,7 @@ public final class EventBridge1710 {
             else e.setAmount(legacy.amount);
         });
 
-        org.kylepitcock.legacyconnector.v1_7_10.entity.VanillaArrows1710.register(gameBus);
+        org.kylepitcock.legacyconnector.core.LegacyArrowKnockback.register(gameBus);
 
         // ---- server lifecycle -> @Mod.EventHandler methods
         gameBus.addListener((ServerAboutToStartEvent e) -> Platform1710.dispatchAll(m -> new FMLServerAboutToStartEvent(MinecraftServer.mcc$wrap(e.getServer()))));

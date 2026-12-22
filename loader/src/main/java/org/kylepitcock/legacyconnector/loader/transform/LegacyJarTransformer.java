@@ -226,7 +226,7 @@ public final class LegacyJarTransformer {
         // Beta 1.7.3 jars are obfuscated: named first, then relocated like the other families
         if (jar.version == LegacyVersion.VB1_7_3) c.notes.addAll(BetaDeobfuscator.apply(jar, c.classes,shim));
         // Minecraft 1.2.5 jars (opt-in) are renamed to 1.4.7's obfuscation first and are 1.4.7 jars from here on
-        if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) {
+        if (jar.sourceVersion != null && jar.sourceVersion.isNotchSource()) {
             if (!jar.droppedClasses.isEmpty()) {
                 int before = c.classes.size();
                 c.classes.keySet().removeAll(jar.droppedClasses);
@@ -764,6 +764,9 @@ public final class LegacyJarTransformer {
             int bridgedAccessors = 0;
             for (ClassNode node : nodes.values()) bridgedAccessors += LegacyMixinConfigs.bridgeVirtualAccessors(node, hierarchy);
             if (bridgedAccessors > 0) result.notes.add(bridgedAccessors + " mixin accessor(s) use live shim field bridges");
+            int fieldPoints = 0;
+            for (ClassNode node : nodes.values()) fieldPoints += LegacyMixinConfigs.bridgeVirtualFieldPoints(node, hierarchy);
+            if (fieldPoints > 0) result.notes.add(fieldPoints + " mixin injection point(s) on virtual fields use their accessors");
         }
 
         if (version == LegacyVersion.V1_12_2) {
@@ -820,7 +823,7 @@ public final class LegacyJarTransformer {
             result.notes.add("Stripped " + absentSignatures + " uncalled method(s) whose signature names an absent mod's class");
         }
         for (ClassNode node : nodes.values()) {
-            if (ForwardRedirects.minecartIsInventory(node, version)) hierarchy.addLocal(ClassInfo.of(node));
+            if (ForwardRedirects.minecartIsInventory(node, version) | ChunkProviders189.apply(node, jar.sourceVersion)) hierarchy.addLocal(ClassInfo.of(node));
         }
         if (org.kylepitcock.legacyconnector.loader.transform.compat.ArchitectureChunkUpdate1122.eligible(jar)) {
             for (ClassNode node : nodes.values()) if (org.kylepitcock.legacyconnector.loader.transform.compat.ArchitectureChunkUpdate1122.apply(node))
@@ -923,7 +926,7 @@ public final class LegacyJarTransformer {
             result.compatRedirects += JavaCompatRedirects.apply(node);
             int superWrappers = SuperWrappers.apply(node);
             if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");
-            if (jar.sourceVersion == LegacyVersion.V1_2_5) result.compatRedirects += SingleWorldRemote.apply(node);
+            if (jar.sourceVersion != null && jar.sourceVersion.isPre13()) result.compatRedirects += SingleWorldRemote.apply(node);
             // a 1.11.2 jar reads the tables of its own source version on top of the 1.12.2 pipeline
             LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);

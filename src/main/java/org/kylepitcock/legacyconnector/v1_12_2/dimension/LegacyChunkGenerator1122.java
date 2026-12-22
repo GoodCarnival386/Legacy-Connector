@@ -457,7 +457,12 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator {
                     order.writeLock().lock();
                     try {
                         synchronized (generator) {
-                            generator.populate(cx, cz);
+                            // 1.8's populate is handed the world's chunk provider
+                            if (generator instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkProvider189 old && legacyLevel != null) {
+                                old.populate(WorldBridge1122.wrap(legacyLevel).mcc$serverChunkProvider(), cx, cz);
+                            } else {
+                                generator.populate(cx, cz);
+                            }
                         }
                     } finally {
                         order.writeLock().unlock();

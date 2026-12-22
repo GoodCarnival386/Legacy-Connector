@@ -71,7 +71,8 @@ public final class MissingMappings1201 {
         if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.active()) return;
         try {
             if (!root.contains(FML, Tag.TAG_COMPOUND)) root.put(FML, new CompoundTag());
-            root.getCompound(FML).put(REGISTRIES, snapshot(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds()));
+            root.getCompound(FML).put(REGISTRIES, snapshot(contentNamespaces(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds(),
+                    legacyconnector.v1_20_1.ForgeApi1201::originalNamespace, id -> net.neoforged.fml.ModList.get().isLoaded(id))));
         } catch (Throwable t) {
             LOG.error("Writing the registry snapshot of the world failed", t);
         }
@@ -135,6 +136,19 @@ public final class MissingMappings1201 {
             if (!left.isEmpty()) LOG.warn("Entries of {} missing from this world's mods (they load as nothing): {}", rn, sample(left));
             if (!failed.isEmpty()) LOG.error("Mods asked to refuse this world for missing entries of {} (it opens anyway): {}", rn, sample(failed));
         }
+    }
+
+    /**
+     * The namespaces the translated mods register in: their ids, and for a mod renamed because its id is reserved ({@code <id>_legacy}) the original one,
+     * which its content keeps. A library copy beside its installed native build is left alone: that namespace is the native mod's.
+     */
+    public static Set<String> contentNamespaces(Set<String> modIds, java.util.function.UnaryOperator<String> original, java.util.function.Predicate<String> loaded) {
+        Set<String> out = new HashSet<>(modIds);
+        for (String id : modIds) {
+            String own = original.apply(id);
+            if (!own.equals(id) && !loaded.test(own)) out.add(own);
+        }
+        return out;
     }
 
     /** The snapshot to save: per registry the names of the given namespaces (with their ids) and the world's aliases. */

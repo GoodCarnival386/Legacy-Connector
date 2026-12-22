@@ -393,13 +393,8 @@ public class World implements BlockView {
         boolean unsupportedTorch=torch!=null&&torch.isAir();
         if(torch!=null&&!unsupportedTorch)next=torch;
         // furnaces and dispensers turned away from the walls in onBlockAdded; a chest had no facing and was drawn that way
-        if(!mcc$level.isClientSide&&next.hasBlockEntity()&&(BlocksB173.legacyId(previous)!=id||id!=54&&BlocksB173.legacyMeta(previous)!=meta)){
-            var reader=mcc$access();
-            next=org.kylepitcock.legacyconnector.core.LegacyFrontFacing.ignoringWritten(next,side->{
-                var at=p.relative(side);
-                return !org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.outside(this,at)&&state(at.getX(),at.getY(),at.getZ()).isSolidRender(reader,at);
-            });
-        }
+        boolean fromWalls=!mcc$level.isClientSide&&next.hasBlockEntity()&&(BlocksB173.legacyId(previous)!=id||id!=54&&BlocksB173.legacyMeta(previous)!=meta);
+        if(fromWalls)next=org.kylepitcock.legacyconnector.core.LegacyFrontFacing.ignoringWritten(next,side->solidWall(p.relative(side)));
         // Beta builders commonly place each door id first and write its metadata afterwards.
         // A temporary native LOWER above LOWER would delete its partner during shape updates.
         if (inferDoorHalf && (id == 64 || id == 71) && next.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) {
@@ -413,7 +408,7 @@ public class World implements BlockView {
         if (previous == next && (mcc$access() instanceof net.minecraft.server.level.WorldGenRegion
                 || !org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.hasInterceptors())) return false;
         boolean chestChange=previous.is(net.minecraft.world.level.block.Blocks.CHEST)||next.is(net.minecraft.world.level.block.Blocks.CHEST);
-        if(org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.defer(this,p,next)){if(chestChange)chestChanged(p);return true;}
+        if(org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.defer(this,p,next,fromWalls)){if(chestChange)chestChanged(p);return true;}
         var access=mcc$access();if(!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(access,p,next))return false;
         boolean changed=access.setBlock(p,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
         if(changed&&chestChange)chestChanged(p);
@@ -443,11 +438,17 @@ public class World implements BlockView {
         return access instanceof net.minecraft.server.level.WorldGenRegion||(writeFlags(flags)&net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE)!=0;
     }
 
+    /** Whether a front turns away from the block there. Outside the generation region only blocks that wait for their chunk are known. */
+    private boolean solidWall(BlockPos at){
+        if(!org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.outside(this,at))return state(at.getX(),at.getY(),at.getZ()).isSolidRender(mcc$access(),at);
+        var waiting=org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.pending(this,at);
+        return waiting!=null&&waiting.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,at);
+    }
+
     private void chestChanged(BlockPos pos){
         java.util.function.Function<BlockPos,BlockState> read=p->state(p.getX(),p.getY(),p.getZ());
         java.util.function.BiConsumer<BlockPos,BlockState> write=this::writeChestState;
-        java.util.function.Predicate<BlockPos> solid=p->!org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.outside(this,p)
-                &&state(p.getX(),p.getY(),p.getZ()).isSolidRender(mcc$access(),p);
+        java.util.function.Predicate<BlockPos> solid=this::solidWall;
         org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos,read,write,solid);
         for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL)
             org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos.relative(side),read,write,solid);
@@ -502,6 +503,8 @@ public class World implements BlockView {
             flags |= net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
         boolean torchVariant=org.kylepitcock.legacyconnector.vb1_7_3.VanillaBlockStatesB173.isTorch(BlocksB173.legacyId(s),s)
                 &&org.kylepitcock.legacyconnector.vb1_7_3.VanillaBlockStatesB173.isTorch(BlocksB173.legacyId(s),next);
+        // the facing a waiting block has already, written by the mod: it is the mod's own from now on and no longer follows the walls
+        if(next==s&&next.hasBlockEntity())org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.keepFacing(this,p);
         return next != s && (next.getBlock() == s.getBlock()||torchVariant||BlocksB173.legacyId(next)==BlocksB173.legacyId(s)) && writeMeta(p,next,flags);
     }
     private boolean writeMeta(BlockPos pos,BlockState next,int flags){

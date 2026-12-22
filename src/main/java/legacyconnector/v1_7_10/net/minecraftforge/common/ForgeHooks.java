@@ -36,6 +36,9 @@ public class ForgeHooks {
     static java.util.HashMap toolClasses = new java.util.HashMap();
     @SuppressWarnings({"rawtypes", "unchecked"})
     static java.util.HashMap toolHarvestLevels = new java.util.HashMap();
+    /** The keys of {@link #toolHarvestLevels} whose tool class digs the block at its own speed; every harvest level set makes one. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static java.util.HashSet toolEffectiveness = new java.util.HashSet();
 
     /** An item's tool class and level, for the id-era tables. */
     @SuppressWarnings("unchecked")
@@ -54,8 +57,13 @@ public class ForgeHooks {
         int id = legacyconnector.v1_6_4.net.minecraft.util.Ids.claimedBlockId(block);
         if (id <= 0) return;
         java.util.List key = java.util.Arrays.asList(id, metadata, toolClass);
-        if (level < 0) toolHarvestLevels.remove(key);
-        else toolHarvestLevels.put(key, level);
+        if (level < 0) {
+            toolHarvestLevels.remove(key);
+            toolEffectiveness.remove(key);
+        } else {
+            toolHarvestLevels.put(key, level);
+            toolEffectiveness.add(key);
+        }
     }
 
     /** Seeds tall grass can drop (mods add their own through {@code MinecraftForge.addGrassSeed}). */

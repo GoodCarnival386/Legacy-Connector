@@ -369,6 +369,14 @@ public final class EntityCompat {
     private static final java.util.Map<com.mojang.serialization.MapCodec<?>, com.mojang.serialization.Codec<?>> CODECS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<com.mojang.serialization.Codec<?>, com.mojang.serialization.MapCodec<?>> MAP_CODECS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * {@code (Codec) SERIALIZER.get()}: registries that held codecs in 1.20.1 hold map codecs in 1.21.1, so a mod's own {@code codec()} (biome modifiers)
+     * failed on the cast as soon as something wrote the object. The map codec as a codec; {@link #toMapCodec} leads back to the registered one.
+     */
+    public static com.mojang.serialization.Codec<?> asCodec(Object value) {
+        return value instanceof com.mojang.serialization.MapCodec<?> m ? codecOf(m) : (com.mojang.serialization.Codec<?>) value;
+    }
+
     private static com.mojang.serialization.Codec<?> codecOf(com.mojang.serialization.MapCodec<?> mapCodec) {
         return CODECS.computeIfAbsent(mapCodec, m -> {
             com.mojang.serialization.Codec<?> codec = m.codec();

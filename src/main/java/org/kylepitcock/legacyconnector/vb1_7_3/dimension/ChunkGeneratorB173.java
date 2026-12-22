@@ -174,10 +174,10 @@ public final class ChunkGeneratorB173 extends ChunkGenerator {
   }catch(RuntimeException|LinkageError error){failure("population",x,z,error);}
  }
  private void failure(String phase,int x,int z,Throwable error){
-  long count=failures.incrementAndGet();if(count<=8||(count&(count-1))==0){
-   if(error==null)LOG.warn("Beta dimension {} {} at {},{} ({} failures)",dimension,phase,x,z,count);
-   else LOG.error("Beta dimension {} {} failed at {},{} ({} failures)",dimension,phase,x,z,count,error);
-  }
+  long count=failures.incrementAndGet();
+  // a line per failing thing (phase, mod, error), not one counter for the whole dimension: one mod's failures must not use up another's lines
+  if(error!=null)org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG,"Beta dimension "+phase,null,"dimension "+dimension+" chunk "+x+","+z,error);
+  else if(count<=8||(count&(count-1))==0)LOG.warn("Beta dimension {} {} at {},{} ({} failures)",dimension,phase,x,z,count);
  }
  public Map<String,Long> mcc$diagnostics(){return Map.of("generated",generated.get(),"populated",populated.get(),"failures",failures.get());}
  @Override public void applyCarvers(WorldGenRegion region,long seed,RandomState random,BiomeManager biomes,StructureManager structures,ChunkAccess chunk,GenerationStep.Carving step){}

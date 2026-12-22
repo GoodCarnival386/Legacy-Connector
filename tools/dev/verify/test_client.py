@@ -314,6 +314,13 @@ class MatchTest(unittest.TestCase):
         self.assertEqual(client.log_hit("Stack.*Error", "a\n  java.lang.StackOverflowError: x\nb"), "java.lang.StackOverflowError: x")
         self.assertIsNone(client.log_hit("Stack.*Error", "fine"))
 
+    def test_log_hit_skips_stall_samples(self):
+        samples = ("[WARN] frame took 900 ms\n    server thread, 2 of 54 samples:\n        at java.lang.Error.<init>(Error.java:67)\n"
+                   "        at java.lang.IncompatibleClassChangeError.<init>(IncompatibleClassChangeError.java:54)\n")
+        self.assertIsNone(client.log_hit("IncompatibleClassChangeError", samples))
+        self.assertEqual(client.log_hit("IncompatibleClassChangeError", samples + "java.lang.IncompatibleClassChangeError: x"),
+                         "java.lang.IncompatibleClassChangeError: x")
+
     def test_control_answers(self):
         self.assertTrue(client.bad_control_answer("error: java.lang.NullPointerException"))
         self.assertTrue(client.bad_control_answer("use: no block in reach"))

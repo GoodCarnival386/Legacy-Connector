@@ -324,7 +324,7 @@ public final class NativeLibraries1201 {
             if (j.version != LegacyVersion.V1_20_1 || j.mods.isEmpty()) continue;
             for (String dep : requiredDependencies(j)) {
                 Library lib = table().get(dep);
-                if (lib == null || modernIds.contains(dep) || legacyIds.contains(dep) || !reported.add(j.fileName() + ":" + dep)) continue;
+                if (lib == null || modernIds.contains(dep) || modernIds.contains(LibraryBridges.alias(dep)) || legacyIds.contains(dep) || !reported.add(j.fileName() + ":" + dep)) continue;
                 out.add(j.fileName() + " needs " + lib.name() + ", which is not in the mods folder: install the NeoForge 1.21.1 build (" + lib.url() + ")");
             }
         }
