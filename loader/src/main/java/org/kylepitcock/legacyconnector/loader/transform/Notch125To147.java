@@ -168,6 +168,7 @@ public final class Notch125To147 {
 
     /** The join table of a source version (1.3.2, which has client rows only, 1.2.5, 1.1 or 1.0: {@code mappings/<version>/notch-to-147.tsv}), or null when this build was made without it. */
     public static synchronized Table[] fromResource(org.kylepitcock.legacyconnector.loader.LegacyVersion source) {
+        if (hidden) return null;
         Table[] cached = resources.get(source);
         if (cached != null) return cached;
         String path = source == org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_2_5 ? RESOURCE : "legacyconnector/mappings/" + source.id() + "/notch-to-147.tsv";
@@ -182,6 +183,13 @@ public final class Notch125To147 {
     }
 
     private static final Map<org.kylepitcock.legacyconnector.loader.LegacyVersion, Table[]> resources = new HashMap<>();
+
+    private static boolean hidden;
+
+    /** For tests: behaves like a build without join tables until {@code false} is given, whatever this build carries. */
+    public static synchronized void hideTables(boolean hide) {
+        hidden = hide;
+    }
 
     /** True when this build carries the join table (so the opt-in can work). */
     public static boolean available() {

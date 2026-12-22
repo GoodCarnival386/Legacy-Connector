@@ -1128,6 +1128,11 @@ test {
     maxParallelForks = (project.findProperty('testForks') ?: '2').toString() as int
     dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192', gen1182, 'genSrgIdentityChanges1182', gen1171, 'genSrgIdentityChanges1171', gen1165, 'genSrgIdentityChanges1165', gen1152, 'genSrgIdentityChanges1152', gen1144, 'genSrgIdentityChanges1144'
     classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192, srgMojangDir1182, srgMojangDir1171, srgMojangDir1165, srgMojangDir1152, srgMojangDir1144)
+    // -PtestTables (tools/dev/gate.sh): the 1.0, 1.1, 1.2.5 and 1.3.2 name tables on the test classpath only. -Pmappings125 also packs them into the loader jar.
+    if (project.hasProperty('testTables')) {
+        dependsOn 'genMappings125', 'genMappings11', 'genMappings10'
+        classpath += files(['125', '11', '10'].collect { layout.buildDirectory.dir("generated/mappings${it}") })
+    }
     // Mc1201TablesAuditTest reads the runtime's compiled helper classes (../build/classes/java/main): in a build that also compiles them, test after
     mustRunAfter ':compileJava'
     // ClassOnlyTranslationTest reads through the union filesystem, which takes the JDK's private lookup as it does in the game
