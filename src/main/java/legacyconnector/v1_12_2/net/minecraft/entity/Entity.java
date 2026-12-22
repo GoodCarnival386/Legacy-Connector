@@ -1068,6 +1068,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void notifyDataManagerChange(legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<?> key) {
     }
 
+    /** 1.8's form of {@link #notifyDataManagerChange}, for the values a mod added to the entity's {@code dataWatcher}. */
+    public void onDataWatcherUpdate(int id) {
+    }
+
     protected void readEntityFromNBT(NBTTagCompound tag) {
     }
 
