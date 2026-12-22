@@ -414,6 +414,14 @@ E	net/minecraft/world/level/block/entity/BeehiveBlockEntity	removeIgnoredBeeTags
 E	net/minecraft/world/level/block/entity/BeehiveBlockEntity	setBeeReleaseData	(ILnet/minecraft/world/entity/animal/Bee;)V	static	private
 E	net/minecraft/world/item/trading/MerchantOffer	createTag	()Lnet/minecraft/nbt/CompoundTag;	public
 E	net/minecraft/world/item/trading/MerchantOffer	isRequiredItem	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	private
+# 1.20.1 MerchantOffers.createTag() and the stream pair the merchant offers packet used (writeToStream, static createFromStream): put back
+# (LegacyMerchantOffersMethodsMixin), asked where the villager saves its offers and where the packet writes and reads the list
+E	net/minecraft/world/item/trading/MerchantOffers	createTag	()Lnet/minecraft/nbt/CompoundTag;	public
+E	net/minecraft/world/item/trading/MerchantOffers	writeToStream	(Lnet/minecraft/network/FriendlyByteBuf;)V	public
+E	net/minecraft/world/item/trading/MerchantOffers	createFromStream	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/trading/MerchantOffers;	static	private source=public
+# 1.20.1 LevelStorageSource.readLevelData(levelDirectory, reader) read level.dat; 1.21.1 reads it in LevelStorageAccess.getDataTag: put back
+# (LegacyLevelStorageMethodsMixin) and asked at the head of getDataTag, so an injection that fixes old data in the file runs before the read
+E	net/minecraft/world/level/storage/LevelStorageSource	readLevelData	(Lnet/minecraft/world/level/storage/LevelStorageSource$LevelDirectory;Ljava/util/function/BiFunction;)Ljava/lang/Object;	private
 E	net/minecraft/world/item/EnchantedBookItem	fillItemCategory	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;Lnet/minecraft/core/NonNullList;)V	public
 E	net/minecraft/client/renderer/LevelRenderer	playStreamingMusic	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/core/BlockPos;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecordItem;)V	public
 K	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
