@@ -2036,3 +2036,5 @@ net/minecraft/server/packs/FilePackResources	<init>	(Ljava/io/File;)V@special	=a
 net/minecraft/world/level/dimension/end/EndDragonFight	<init>	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/nbt/CompoundTag;)V@special	=args	0,1,org/kylepitcock/legacyconnector/v1_16_5/world/Levels1165.dragonFightData@2	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/world/level/dimension/end/EndDragonFight$Data;)V
 # Forge 43's create of an item transform type without a fallback (1.20 requires one)
 net/minecraft/world/item/ItemDisplayContext	create	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/item/ItemDisplayContext;	org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat	createDisplayContext	-
+# Gui.renderHeart (private, 1.17 to 1.19.2) with a pose stack, from the bound texture: a mod's invoker draws hearts of its own sheet
+net/minecraft/client/gui/Gui	renderHeart	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/gui/Gui$HeartType;IIIZZ)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	renderHeart	-

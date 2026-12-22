@@ -2823,3 +2823,5 @@ net/minecraft/world/item/ItemStack	$get$capNBT	()Lnet/minecraft/nbt/CompoundTag;
 net/minecraft/world/item/ItemStack	$set$capNBT	(Lnet/minecraft/nbt/CompoundTag;)V	MemberGaps1201	setStackCapabilityData	-
 # IdMapper's ids by value: an object map before 1.21 (by reference now); a mod's own mapper empties it
 net/minecraft/core/IdMapper	$get$tToId	()Lit/unimi/dsi/fastutil/objects/Object2IntMap;	IdMapperIds1201	of	-
+# Gui.renderHeart (private): the row of the icons sheet is the hardcore flag now
+net/minecraft/client/gui/Gui	renderHeart	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;IIIZZ)V	Round15ClientCompat	renderHeart	-
