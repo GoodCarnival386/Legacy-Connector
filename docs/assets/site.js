@@ -418,14 +418,14 @@
 
   // ---------- search view (the landing page) ----------
   var VERSION_STAGE = { "1.7.10": "Beta", "1.12.2": "Beta", "1.6.4": "Beta", "1.5.2": "Beta", "1.4.7": "Beta", "1.2.5": "Alpha", "1.11.2": "Alpha", "1.10.2": "Alpha", "1.9.4": "Alpha", "1.8.9": "Alpha", "b1.7.3": "Alpha", "1.20.1": "Alpha", "1.19.2": "Alpha", "1.18.2": "Alpha", "1.17.1": "Alpha", "1.16.5": "Alpha",
-                        "1.15.2": "Alpha", "1.14.4": "Alpha", "1.13.2": "Planned", "1.3.2": "Alpha", "1.1": "Started", "1.0": "Started" };
+                        "1.15.2": "Alpha", "1.14.4": "Alpha", "1.13.2": "Started", "1.3.2": "Alpha", "1.1": "Alpha", "1.0": "Alpha" };
   // Versions that are being built: in no release, nothing to install yet. The note says how far each one is.
   var EARLY_NOTE = {
     "1.15.2": "Forge 1.15.2 mods are remapped in place like 1.16.5 to 1.20.1, as one more stage in front of 1.16.5; put jars in mods/1.15.2/. Early alpha: the first mods load on a test server; not tried in a game client yet.",
     "1.14.4": "In the nightly builds only. Forge 1.14.4 mods pass one stage in front of 1.15.2; put jars in mods/1.14.4/. Early alpha: the first six mods load on a test server; not tried in a game client yet.",
-    "1.13.2": "Estimated only; work starts once 1.14.4 mods load. It would be one more stage in front of 1.14.4.",
-    "1.1": "In development, in no release yet. ModLoader mods for 1.1 are renamed to 1.4.7 names like 1.2.5 ones. In an offline check 21 of 53 archive jars link; nothing has run in a game yet.",
-    "1.0": "In development, in no release yet. ModLoader mods for 1.0 are renamed to 1.4.7 names like 1.2.5 ones. In an offline check 22 of 59 archive jars link; nothing has run in a game yet."
+    "1.13.2": "In development, in no release or nightly yet. Forge 1.13.2 mods will pass one stage in front of 1.14.4. Only the groundwork is written; no mod has run yet.",
+    "1.1": "In the nightly builds only. Small ModLoader mods for 1.1 are renamed to 1.4.7 names like 1.2.5 ones; put jars in mods/1.1/. Early alpha: the first mods load on a test server; not tried in a game client yet.",
+    "1.0": "In the nightly builds only. Small ModLoader mods for 1.0 are renamed to 1.4.7 names like 1.2.5 ones; put jars in mods/1.0/. Early alpha: the first mods load on a test server; not tried in a game client yet."
   };
 
   var WHO = { community: "Player report", maintainer: "Maintainer", client: "In-game test", corpus: "Startup test", probe: "Automated check" };

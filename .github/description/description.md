@@ -41,6 +41,7 @@ Maturity differs per version (table below), so back up your worlds before you tr
 | 1.16.5 | `mods/1.16.5/` | 🧪 Alpha | Forge 1.16.5 mods translated stage by stage up to 1.20.1; a dedicated server with 133 ATM 6 jars starts and generates the world |
 | 1.15.2 | `mods/1.15.2/` | 🧪 Alpha (started) | Five small mods load on a test server; untested in a game client. Use the nightly |
 | 1.14.4 | `mods/1.14.4/` | 🧪 Alpha (started), nightly only | Six mods load on a test server; untested in a game client |
+| 1.13.2 | not in a build yet | 🚧 In development | Groundwork only; no mod has run yet |
 | **1.12.2** | `mods/1.12.2/` | ✅ Beta | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft |
 | 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
 | 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
@@ -52,11 +53,11 @@ Maturity differs per version (table below), so back up your worlds before you tr
 | **1.4.7** | `mods/1.4.7/` | ✅ Beta | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
 | 1.3.2 | `mods/1.3.2/` | 🧪 Alpha | ModLoader / Forge 4 mods (Twilight Forest, Biomes O' Plenty load on a test server) |
 | 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
-| 1.1 | not in a build yet | 🚧 In development | ModLoader mods; about half the archive jars link offline, nothing run in a game |
-| 1.0 | not in a build yet | 🚧 In development | ModLoader mods; about half the archive jars link offline, nothing run in a game |
+| 1.1 | `mods/1.1/` | 🧪 Alpha (started), nightly only | Small ModLoader mods; the first ones load on a test server; untested in a game client |
+| 1.0 | `mods/1.0/` | 🧪 Alpha (started), nightly only | Small ModLoader mods; the first ones load on a test server; untested in a game client |
 | **Beta 1.7.3** | `mods/b1.7.3/` (jars or zips) | 🧪 Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods |
 
-1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. The first 1.15.2 and 1.14.4 mods load on a test server. 1.13.2 has only its groundwork and no mod loads yet. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
+1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. The first 1.15.2 and 1.14.4 mods load on a test server. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
 
 **Forge 1.16.5–1.20.1 mods that cannot load.** A translated mod that throws while it loads is contained and named in `logs/legacyconnector-report.txt`, and the game starts without it (set `quarantine.enabled=true` in `config/legacyconnector.properties` to automatically skip failing jars on the next launch). When a 1.20.1 library has a NeoForge 1.21.1 build (GeckoLib, Curios, Architectury, Pehkui and others), install that build: the report says for each dependency whether it is bridged, translated or missing.
 
