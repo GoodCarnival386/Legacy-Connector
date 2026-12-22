@@ -314,7 +314,20 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("EntityConstructing handler failed for {}: {}", getClass().getName(), e.toString());
         }
+        mcc$initExtended();
         mcc$attachCapabilities();
+    }
+
+    /** Forge 1.8: the properties registered during EntityConstructing are told their entity once, after all of them are registered. */
+    private void mcc$initExtended() {
+        if (mcc$extended == null) return;
+        for (var e : new java.util.ArrayList<>(mcc$extended.entrySet())) {
+            try {
+                e.getValue().init(this, mcc$get$world(this));
+            } catch (RuntimeException | LinkageError x) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to initialize: {}", e.getKey(), x.toString());
+            }
+        }
     }
 
     // ------------------------------------------------------------------ phantom field accessors
@@ -1140,6 +1153,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             if (!context.writeCallback) mcc$writeLegacyName(tag, context);
         }
         if (!mcc$hosted()) {
+            mcc$saveExtended(tag);
             writeEntityToNBT(tag);
             mcc$writeCaps(tag);
         }
@@ -1170,6 +1184,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         // coremod hook site (no-op unless listed): after the position was set
         org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entityNbt(org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.ENTITY_READ, this, tag);
         if (!mcc$hosted()) {
+            mcc$loadExtended(tag);
             readEntityFromNBT(tag);
             mcc$readCaps(tag);
         }
@@ -1351,6 +1366,52 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$caps != null && !mcc$caps.isEmpty();
     }
 
+    // Forge 1.8's extended properties, the capabilities' predecessor. As in Forge they read and write the entity's own tag, before the entity does
+
+    private java.util.Map<String, legacyconnector.v1_12_2.net.minecraftforge.common.IExtendedEntityProperties> mcc$extended;
+
+    /** 1.8.9 Forge: returns the id the properties were registered under (a taken id gets a number). */
+    public String registerExtendedProperties(String identifier, legacyconnector.v1_12_2.net.minecraftforge.common.IExtendedEntityProperties properties) {
+        if (identifier == null || properties == null) return "";
+        if (mcc$extended == null) mcc$extended = new java.util.LinkedHashMap<>();
+        String id = identifier;
+        for (int i = 1; mcc$extended.containsKey(id); i++) id = identifier + i;
+        mcc$extended.put(id, properties);
+        return id;
+    }
+
+    public legacyconnector.v1_12_2.net.minecraftforge.common.IExtendedEntityProperties getExtendedProperties(String identifier) {
+        return mcc$extended == null ? null : mcc$extended.get(identifier);
+    }
+
+    public final boolean mcc$hasExtended() {
+        return mcc$extended != null;
+    }
+
+    /** Each property writes into {@code tag}, the entity's own. */
+    public final void mcc$saveExtended(NBTTagCompound tag) {
+        if (mcc$extended == null) return;
+        mcc$extended.forEach((id, p) -> {
+            try {
+                p.saveNBTData(tag);
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to save: {}", id, e.toString());
+            }
+        });
+    }
+
+    /** Every load asks every property, also when it saved nothing (mods set their defaults there). */
+    public final void mcc$loadExtended(NBTTagCompound tag) {
+        if (mcc$extended == null) return;
+        mcc$extended.forEach((id, p) -> {
+            try {
+                p.loadNBTData(tag);
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
+            }
+        });
+    }
+
     @Override
     public boolean hasCapability(Capability<?> capability, EnumFacing facing) {
         // a null capability (an inject field nobody registered a capability for) is asked like any other, as in Forge: providers compare it with ==
@@ -1374,7 +1435,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Writes the serializable capabilities under "ForgeCaps" (1.12 layout). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public final void mcc$writeCaps(NBTTagCompound tag) {
-        if (mcc$caps == null || mcc$caps.isEmpty()) return;
+        if (!mcc$hasCaps()) return;
         NBTTagCompound caps = new NBTTagCompound();
         mcc$caps.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
@@ -1390,7 +1451,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public final void mcc$readCaps(NBTTagCompound tag) {
-        if (mcc$caps == null || mcc$caps.isEmpty() || !tag.hasKey("ForgeCaps", 10)) return;
+        if (!mcc$hasCaps() || !tag.hasKey("ForgeCaps", 10)) return;
         NBTTagCompound caps = tag.getCompoundTag("ForgeCaps");
         mcc$caps.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s) || !caps.hasKey(key.toString())) return;
@@ -2461,11 +2522,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return getPassengers().isEmpty();
     }
 
-    /** Places a passenger on this entity. Hosts route the modern positionRider here when a mod changes it. */
     /** 1.8: places the rider ({@code riddenByEntity}); a vehicle that overrides it is called in place of 1.12's updatePassenger. */
     public void updateRiderPosition() {
     }
 
+    /** Places a passenger on this entity. Hosts route the modern positionRider here when a mod changes it. */
     public void updatePassenger(Entity passenger) {
         if (passenger == null || passenger.mcc$entity == null || mcc$entity == null) return;
         if (org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "updateRiderPosition")) {

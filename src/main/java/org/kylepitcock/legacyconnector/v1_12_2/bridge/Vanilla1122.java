@@ -902,10 +902,11 @@ public final class Vanilla1122 {
         }
     }
 
-    /** A vanilla biome as a legacy object (named by its field; properties are not tracked). */
+    /** A vanilla biome as a legacy object (named by its field, with its 1.12.2 climate). */
     public static legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome(String field) {
         var b = new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome(new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.BiomeProperties(field.toLowerCase(java.util.Locale.ROOT)));
         b.setRegistryName("minecraft", field.toLowerCase(java.util.Locale.ROOT));
+        b.mcc$vanillaClimate(VanillaClimates1122.of(field));
         Registries1122.BIOMES.registerVanilla(b);
         return b;
     }

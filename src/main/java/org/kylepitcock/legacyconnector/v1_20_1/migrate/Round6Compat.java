@@ -406,7 +406,7 @@ public final class Round6Compat {
     /** {@code new MerchantOffers(tag)}: the offers of a compound with a {@code Recipes} list (empty offers for a tag that does not read). */
     public static net.minecraft.world.item.trading.MerchantOffers merchantOffersFromTag(net.minecraft.nbt.CompoundTag tag) {
         return net.minecraft.world.item.trading.MerchantOffers.CODEC.parse(MigrateContext.provider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), tag)
-                .result().orElseGet(net.minecraft.world.item.trading.MerchantOffers::new);
+                .result().map(offers -> Merchant1201.fromTag(offers, tag)).orElseGet(net.minecraft.world.item.trading.MerchantOffers::new);
     }
 
     /** {@code zombieVillager.setTradeOffers(tag)}. */
@@ -739,6 +739,15 @@ public final class Round6Compat {
     /** The field's value: the live portal process's entry when there is one, else the last legacy write. */
     static net.minecraft.core.BlockPos entrance(net.minecraft.core.BlockPos fromProcess, Object entity) {
         return fromProcess != null ? fromProcess : PORTAL_ENTRANCE.get(entity);
+    }
+
+    /** {@code ArmorItem.defense} and {@code toughness} (fields until 1.20.4, read by armor subclasses): the item's own answers. */
+    public static int armorDefense(net.minecraft.world.item.ArmorItem item) {
+        return item.getDefense();
+    }
+
+    public static float armorToughness(net.minecraft.world.item.ArmorItem item) {
+        return item.getToughness();
     }
 
     /** {@code ArmorItem.knockbackResistance} (protected field of 1.20.1): the material's value. */

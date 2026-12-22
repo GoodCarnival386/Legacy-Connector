@@ -563,3 +563,5 @@ net/minecraft/world/level/chunk/status/ChunkStatus	POST_FEATURES	Ljava/util/Enum
 net/minecraft/tags/ItemTags	TOOLS	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.tools
 # SET_NBT became SET_CUSTOM_DATA (1.20.5, item components)
 net/minecraft/world/level/storage/loot/functions/LootItemFunctions	SET_NBT	Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	SET_CUSTOM_DATA	-	-
+# ResourceKey.VALUES by "<registry>:<location>" (1.20.5 keys it by a record): a view (a static accessor of it reads the same helper)
+net/minecraft/resources/ResourceKey	VALUES	Ljava/util/Map;	-	none	Members1201Compat.resourceKeyValues

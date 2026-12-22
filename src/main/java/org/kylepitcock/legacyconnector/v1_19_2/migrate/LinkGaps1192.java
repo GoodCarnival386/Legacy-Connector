@@ -986,4 +986,9 @@ public final class LinkGaps1192 {
     public static void setQuaternionJ(org.joml.Quaternionf q, float v) { q.y = v; }
     public static void setQuaternionK(org.joml.Quaternionf q, float v) { q.z = v; }
     public static void setQuaternionR(org.joml.Quaternionf q, float v) { q.w = v; }
+
+    /** {@code EditBox.renderHighlight(x1, y1, x2, y2)} (1.16-1.19.2 drew it without a matrix argument): drawn with the frame's graphics. */
+    public static void editBoxHighlight(net.minecraft.client.gui.components.EditBox box, int x1, int y1, int x2, int y2) {
+        box.renderHighlight(Gui1192.frameGraphics(), x1, y1, x2, y2);
+    }
 }

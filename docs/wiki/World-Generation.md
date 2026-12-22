@@ -13,6 +13,13 @@ instance of the class the legacy game passed there (`ChunkProviderHell`/`ChunkGe
 `...Generate`/`...Overworld` or `...Flat` in the overworld; a do-nothing stand-in, `GeneratorProviders1710`/`1122`), because many mods
 split the dimensions with `instanceof` and let the overworld be the default branch.
 
+**Void columns (the End).** A generator sees what the old games showed: air below y=0, `getHeightValue`/`getHeight` 0, `getTopSolidOrLiquidBlock` and
+`getPrecipitationHeight` -1, and in 1.12.2 a sea level of 63 in the End and the Nether. (A running world answers one bedrock layer under its lowest
+block, which ends unbounded downward scans; for generators that layer is 256 blocks deeper, `core/worldgen/WorldFloor`, because "is the block under the
+surface solid" had to say no in the void, #307.) The End gets the populate and ore events but no `DecorateBiomeEvent`, as its decorator posted none.
+Failures of legacy code on these paths are logged through `core/worldgen/GenerationFailures`: mod, place and stack once per failing thing, then at
+powers of two.
+
 The world's own generator, `WorldServer.theChunkProviderServer.currentChunkProvider` (1.7.10), is the mod's chunk provider in a legacy
 mod dimension. In every other server world it is created on first read: an instance of the same vanilla class, backed by the level's
 modern `ChunkGenerator` (`ModernTerrain1710`). Mods use it to regenerate or inspect a chunk's original terrain. Its `provideChunk`
@@ -59,6 +66,16 @@ Biome registry ids are unchanged (`thaumcraft:magical_forest`, ...), so existing
 New chunks of worlds made with older versions use the new placement, so biome borders can show where old and new chunks meet.
 "Biome sample around spawn (mode): N of M points are legacy biomes {...}" in the server log samples the overworld source.
 
+### Vanilla biomes a legacy mod changes
+
+Mods of 1.12.2 and older change a vanilla biome's climate by writing its fields (`BiomeGenBase.birchForest.temperature = 0F`,
+`setEnableSnow()`); snow then falls there, and grass and leaves take the cold colours, since the colour maps read the temperature (Wintercraft
+does this to most biomes in December and January, issue #716). The shims record each game biome's climate before any mod runs; each vanilla biome a mod
+changed gets a biome modifier `legacyconnector:legacy_climate` (`core/worldgen/LegacyClimateModifier`, MODIFY phase) with the changed temperature,
+rainfall, precipitation and water colour. Where several legacy biomes generate as one modern biome (Desert and Desert Hills), the main one decides.
+Biomes no legacy mod changed, and every modded biome, are left alone; the client gets the change with the synced biome registry. The server log names
+each changed biome ("A legacy mod (1710) changed the climate of ..."). Config: `legacy.biomeClimate`.
+
 ### Legacy world types
 
 Since 0.5.3 the world types of 1.12.2 mods are listed as well. A type with its own `getChunkGenerator` generates with the mod's terrain (below legacy y=0 the overworld is deepslate over a bedrock floor), the others use vanilla terrain with the mod's biomes; the layered chain below is for 1.7.10.
@@ -96,6 +113,10 @@ modern feature:
 - Blocks a generator writes past the region (the chunk and its eight neighbours; legacy Minecraft generated any chunk a
   generator touched) are kept and placed when that chunk is loaded (`DeferredGenWrites`), in every dimension and both versions,
   so a template wider than three chunks (a 1.12.2 city) is placed whole. In a legacy mod dimension the waiting blocks of a chunk go in at the start of that chunk's own decoration, and the ones still waiting are saved with the dimension (`data/legacyconnector_deferred.nbt`, plain block and metadata writes) and restored when it loads, so a tree or building that reached into a chunk nobody had generated yet survives a restart. The shifted deep-layer pass defers nothing.
+- The waiting blocks (`DeferredGenWrites`) are packed per chunk, one long per position (`PackedChunkWrites`): a later write to a position replaces the earlier
+  one, so filler that is built over counts once. They may take 64 MB in all and one generator half of that (about 1.2 million positions); what finds no room
+  is dropped and the log says how many blocks. They are saved with the level (`data/legacyconnector_deferred.nbt`) and restored at the next start. What a generator
+  put into a waiting block entity (chest loot) is not saved. Beta 1.7.3 writes keep a saved record each, tile entities included, and are limited to a million.
 - Reads past the region (`GenerationFarReads`; a generator that tests the ground far from its chunk, such as a cave or dungeon
   generator) answer in this order: a block still waiting to be placed there, the block of a loaded chunk, the block of a chunk another
   worker has already filled with terrain (status NOISE or later), else the chunk generator's base column (rock, water and air without

@@ -141,8 +141,8 @@ class FieldAccessRows1201Test {
             assertTrue(accessor.instance(), name);
             assertEquals(PredicateCompat.class, accessor.getter().getDeclaringClass(), name);
         }
-        assertEquals(1, FieldAccessRows1201.stageOf("1.16.5"));
-        assertEquals(5, FieldAccessRows1201.stageOf("1.20.1"));
+        assertEquals(2, FieldAccessRows1201.stageOf("1.16.5")); // after the 1.14.4 and 1.15.2 stages
+        assertEquals(6, FieldAccessRows1201.stageOf("1.20.1"));
         assertEquals(0, FieldAccessRows1201.stageOf(""));
     }
 

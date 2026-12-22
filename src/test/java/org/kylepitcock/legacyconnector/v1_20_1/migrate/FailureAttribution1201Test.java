@@ -41,6 +41,22 @@ class FailureAttribution1201Test {
         return t;
     }
 
+    /** In tests the translated mod is the frame's module named legacymod (the game's mod list is not there). */
+    private static final java.util.function.Function<StackTraceElement, String> MODULE_OWNER = f -> "legacymod".equals(f.getModuleName()) ? "legacymod" : null;
+
+    /** ModernFix logs new Exception() where a renderer layer is added off the render thread (Nature's Aura's setup): the mod's call went on. */
+    @Test
+    void aStackMarkerAnotherModLoggedIsNotTheLegacyModsFailure() {
+        StackTraceElement renderer = frame("minecraft", "net.minecraft.client.renderer.entity.LivingEntityRenderer");
+        StackTraceElement legacy = frame("legacymod", "legacy.mod.ClientProxy");
+        assertTrue(FailureAttribution1201.isStackMarker(raisedAt(new Exception(), renderer, legacy), "legacymod", MODULE_OWNER));
+        // the mod's own bare exception, a message, a cause or another type: a failure
+        assertFalse(FailureAttribution1201.isStackMarker(raisedAt(new Exception(), legacy, renderer), "legacymod", MODULE_OWNER));
+        assertFalse(FailureAttribution1201.isStackMarker(raisedAt(new Exception("bad"), renderer, legacy), "legacymod", MODULE_OWNER));
+        assertFalse(FailureAttribution1201.isStackMarker(raisedAt(new Exception(new IllegalStateException()), renderer, legacy), "legacymod", MODULE_OWNER));
+        assertFalse(FailureAttribution1201.isStackMarker(raisedAt(new NullPointerException(), renderer, legacy), "legacymod", MODULE_OWNER));
+    }
+
     /**
      * A native mod's optional compat looks a member of another mod up by name and logs the failure itself: the legacy mod whose code was running further
      * down the stack (it first touched the class with that compat) is not blamed. A missing implementation, or a lookup by Minecraft code, still counts.
@@ -55,6 +71,32 @@ class FailureAttribution1201Test {
         assertTrue(FailureAttribution1201.lookupFailedInNativeMod(lookup));
         assertFalse(FailureAttribution1201.lookupFailedInNativeMod(raisedAt(new NoSuchMethodError("x"), frame("minecraft", "net.minecraft.A"), legacy)));
         assertFalse(FailureAttribution1201.lookupFailedInNativeMod(raisedAt(new AbstractMethodError("x"), iris, legacy)));
+    }
+
+    /** One item that became a stand-in on a dedicated server: the message names it, and speaks of the next launch only when the quarantine list is on. */
+    @Test
+    void aStandInIsNamedAndTheNextLaunchOnlyWithQuarantine() {
+        String entry = FailureAttribution1201.standInEntry("Legacy Connector: minecraft:item entry amod:helmet " + FailureAttribution1201.STAND_IN + ": x");
+        assertEquals("item amod:helmet", entry);
+        assertNull(FailureAttribution1201.standInEntry("Failed to start the minecraft server"));
+        assertNull(FailureAttribution1201.standInEntry(null));
+        String off = FailureAttribution1201.clientClassMessage("1.20.1", "amod", entry, "loading it needs the client class a.B", false);
+        String on = FailureAttribution1201.clientClassMessage("1.20.1", "amod", entry, "loading it needs the client class a.B", true);
+        assertTrue(off.contains("item amod:helmet") && on.contains("item amod:helmet"));
+        assertFalse(off.contains("next launch") || off.contains("client-only") || off.contains("quarantine"), off);
+        assertTrue(on.contains("quarantine.enabled is on") && on.contains("next launch"), on);
+        // a mod that failed as a whole: no entry to name, the same rule for the next launch
+        assertFalse(FailureAttribution1201.clientClassMessage("1.20.1", "amod", null, "r", false).contains("next launch"));
+        assertTrue(FailureAttribution1201.clientClassMessage("1.20.1", "amod", null, "r", true).contains("next launch"));
+    }
+
+    @Test
+    void aMissingApiSpeaksOfTheNextLaunchOnlyWithQuarantine() {
+        String off = FailureAttribution1201.cannotRunMessage("1.20.1", "amod", "missing class a.B", "loading", "c", false);
+        String on = FailureAttribution1201.cannotRunMessage("1.20.1", "amod", "missing class a.B", "loading", "c", true);
+        assertTrue(off.startsWith("Legacy 1.20.1 mod 'amod' cannot run here: missing class a.B during loading (c)."), off);
+        assertFalse(off.contains("next launch"), off);
+        assertTrue(on.contains("quarantine.enabled is on") && on.contains("next launch"), on);
     }
 
     @Test

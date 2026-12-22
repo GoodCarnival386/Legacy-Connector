@@ -22,6 +22,22 @@ public final class Early1201 {
     private static final String FLUID = "net.minecraft.world.level.material.Fluid";
 
     /** {@code Holder.value()} of a holder, reached reflectively (no game class is named here); any other value unchanged. */
+    /**
+     * The {@code Field} copies a mod got for Forge's {@code FluidStack.fluidDelegate} (they are NeoForge's {@code fluid}): a read of one answers the
+     * fluid's holder, as Forge's field held. By identity, since every copy of {@code fluid} is equal; a mod looks the field up once.
+     */
+    private static final java.util.Set<java.lang.reflect.Field> FLUID_DELEGATES =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /** A fluid's built-in registry holder (a {@code Holder.Reference}, what Forge's {@code fluidDelegate} held); by name, see {@link #fieldSet}. */
+    private static Object fluidHolder(Object fluid) {
+        try {
+            return fluid.getClass().getMethod("builtInRegistryHolder").invoke(fluid);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return fluid;
+        }
+    }
+
     private static Object holderValue(Object value) {
         // Forge 1.18.2's IRegistryDelegate (a mod's own delegate object; the layer's RegistryDelegate1182 is a Supplier): the entry it stands for
         if (value instanceof java.util.function.Supplier<?> delegate) {
@@ -73,6 +89,7 @@ public final class Early1201 {
         }
         if (value instanceof java.util.List<?> list && LOOT_NESTED.contains(field.getDeclaringClass().getName())) return LootPoolArrays1201.toArray(field.getName(), list, value);
         if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
+        if (value != null && FLUID_DELEGATES.contains(field)) return fluidHolder(value);
         return value;
     }
 
@@ -293,7 +310,12 @@ public final class Early1201 {
             }
             // Forge's FluidStack kept its fluid as a Holder.Reference "fluidDelegate"; NeoForge keeps the fluid in "fluid". A mod that rewrites a stack's
             // fluid through it (Phosphophyllite's fluid stack, in its static initializer) gets that field; fieldSet turns the holder it writes into its fluid
-            if ("fluidDelegate".equals(name) && owner.getName().equals(FLUID_STACK)) return owner.getDeclaredField("fluid");
+            // (and fieldGet turns the fluid back into its holder for a copy handed out here)
+            if ("fluidDelegate".equals(name) && owner.getName().equals(FLUID_STACK)) {
+                java.lang.reflect.Field fluid = owner.getDeclaredField("fluid");
+                FLUID_DELEGATES.add(fluid);
+                return fluid;
+            }
             // Forge's ForgeConfigSpec.childConfig (the loaded file): a stand-in that fieldGet answers with the NeoForge-loaded config as a file config
             if ("childConfig".equals(name) && org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.isChildConfig(owner, name)) {
                 return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.childConfigField();
@@ -516,5 +538,69 @@ public final class Early1201 {
     /** {@code LoadingModList.getErrors()}: FML 4 keeps issues of every severity. */
     public static java.util.List<net.neoforged.fml.ModLoadingIssue> loadingErrors(net.neoforged.fml.loading.LoadingModList list) {
         return list.getModLoadingIssues().stream().filter(i -> i.severity() == net.neoforged.fml.ModLoadingIssue.Severity.ERROR).toList();
+    }
+
+    // ---- the mods folder (moved here from ForgeApiTail1201: mods list the folder from their mixin config plugin, where that class may not load)
+
+    /**
+     * Forge 1.20.1 loaded every mod from {@code mods/}; Legacy Connector takes 1.20.1 jars from {@code mods/1.20.1/}. A mod that finds its own jar (or
+     * its add-ons' jars) by listing the mods folder ({@code new File("./mods").listFiles()}, {@code Files.list}) sees the jars of that subfolder too,
+     * after the folder's own entries, as it did on Forge. Any other folder lists as before.
+     */
+    public static java.io.File[] fileListFiles(java.io.File dir) {
+        return withLegacyJars(dir, dir.listFiles(), f -> true, modsDir());
+    }
+
+    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FileFilter filter) {
+        return withLegacyJars(dir, dir.listFiles(filter), f -> filter == null || filter.accept(f), modsDir());
+    }
+
+    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FilenameFilter filter) {
+        return withLegacyJars(dir, dir.listFiles(filter), f -> filter == null || filter.accept(f.getParentFile(), f.getName()), modsDir());
+    }
+
+    public static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir) throws java.io.IOException {
+        return filesList(dir, modsDir());
+    }
+
+    static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir, java.nio.file.Path mods) throws java.io.IOException {
+        java.util.stream.Stream<java.nio.file.Path> own = java.nio.file.Files.list(dir);
+        // a folder inside a jar (a mod listing its own bundled packs) is never the mods folder, and has no File to compare
+        if (mods == null || dir.getFileSystem() != java.nio.file.FileSystems.getDefault() || !sameDir(dir.toFile(), mods)) return own;
+        java.nio.file.Path legacy = mods.resolve(LEGACY_FOLDER);
+        if (!java.nio.file.Files.isDirectory(legacy)) return own;
+        // the subfolder's paths under the caller's own spelling of the mods folder (a relative "./mods" stays relative)
+        java.util.List<java.nio.file.Path> extra = new java.util.ArrayList<>();
+        try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.list(legacy)) {
+            s.filter(java.nio.file.Files::isRegularFile).forEach(f -> extra.add(dir.resolve(LEGACY_FOLDER).resolve(f.getFileName().toString())));
+        }
+        return java.util.stream.Stream.concat(own, extra.stream()).onClose(own::close);
+    }
+
+    static final String LEGACY_FOLDER = "1.20.1";
+
+    static java.io.File[] withLegacyJars(java.io.File dir, java.io.File[] listed, java.util.function.Predicate<java.io.File> accept, java.nio.file.Path mods) {
+        if (listed == null || mods == null || !sameDir(dir, mods)) return listed;
+        java.io.File[] legacy = new java.io.File(dir, LEGACY_FOLDER).listFiles(java.io.File::isFile);
+        if (legacy == null || legacy.length == 0) return listed;
+        java.util.List<java.io.File> all = new java.util.ArrayList<>(java.util.Arrays.asList(listed));
+        for (java.io.File f : legacy) if (accept.test(f)) all.add(f);
+        return all.toArray(new java.io.File[0]);
+    }
+
+    private static boolean sameDir(java.io.File dir, java.nio.file.Path mods) {
+        try {
+            return dir.toPath().toAbsolutePath().normalize().equals(mods);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static java.nio.file.Path modsDir() {
+        try {
+            return net.neoforged.fml.loading.FMLPaths.MODSDIR.get().toAbsolutePath().normalize();
+        } catch (RuntimeException | LinkageError e) {
+            return null;   // FML paths not set up (a test, a tool run outside the game): nothing to add
+        }
     }
 }

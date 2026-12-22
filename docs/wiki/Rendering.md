@@ -53,6 +53,8 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   as a built-in block handler (`VanillaBlockRenderers`): every type it draws is registered (liquids, redstone parts, pistons, cauldrons, brewing
   stands, cocoa, flower pots, beacons, anvils, hoppers, doors, panes, walls, torches, rails...). Only types a generated model draws (cube, plants,
   crops, chest, dragon egg) are left to the model. A block whose class does not fit the type it claims draws as a cube.
+- **Render types with no shape.** 1.7.10's dispatcher drew 0 to 41 itself and sent every other id to FML's handlers, which drew nothing without one:
+  so a negative type other than -1 (Wintercraft's snow globe uses -2) is a block only its tile entity renderer draws, like -1, not a cube.
 - Handler quads of one colour get modern face shading and ambient occlusion (1.7.10's baked-in face shade is divided out).
 - The Tessellator keeps 1.7.10's `color` (ABGR) and `brightness` fields current, and `RenderBlocks` records each untinted face's shade in `color`: mods read
   them by reflection to cache lighting (AE2's cable bus parts restore the cached colour per face; an unreadable field drew them black).
