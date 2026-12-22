@@ -207,6 +207,8 @@ public final class Biomes1165 {
 
     /** 1.16 {@code source.possibleBiomes()} (a list of biomes; a set of holders since 1.18). */
     public static List<Biome> possibleBiomes(BiomeSource source) {
+        List<Biome> own = org.kylepitcock.legacyconnector.v1_19_2.migrate.BiomeSources1192.ownList(source);
+        if (own != null) return own;
         return source.possibleBiomes().stream().map(Holder::value).toList();
     }
 

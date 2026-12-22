@@ -82,6 +82,20 @@ class DimensionMixins1165Test {
         assertEquals(List.of("defaultDimensions"), node.methods.get(2).visibleAnnotations.get(0).values.get(1));
     }
 
+    /** BYG 1.3.5's shape: the head of both generator methods, selected by name only. */
+    @Test
+    void theGeneratorHooksOfTheNetherAndTheEndMoveOntoTheStandIns() {
+        ClassNode node = ae2Shape();
+        node.methods.clear();
+        String handler = "(Lnet/minecraft/core/Registry;Lnet/minecraft/core/Registry;J" + CIR + ")V";
+        node.methods.add(inject("nether", handler, "defaultNetherGenerator"));
+        node.methods.add(inject("end", handler, "defaultEndGenerator"));
+        assertEquals(Mixin1201.RETARGETED, Mixin1201.retargetMovedMethod(node, node.invisibleAnnotations.get(0), DIMENSION_TYPE));
+        assertEquals(List.of(STAND_IN), Mixin1201.targetsOf(node));
+        assertEquals(List.of("defaultNetherGenerator"), node.methods.get(0).visibleAnnotations.get(0).values.get(1));
+        assertEquals(List.of("defaultEndGenerator"), node.methods.get(1).visibleAnnotations.get(0).values.get(1));
+    }
+
     @Test
     void aMixinOfAnotherDimensionTypeMethodStays() {
         ClassNode node = ae2Shape();

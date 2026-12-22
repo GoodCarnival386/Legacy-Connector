@@ -54,6 +54,9 @@ final class BiomeSourceSuper1192Pass {
                     after.add(new VarInsnNode(Opcodes.ALOAD, 0));
                     after.add(new VarInsnNode(Opcodes.ALOAD, tmp));
                     after.add(new FieldInsnNode(Opcodes.PUTFIELD, node.name, FIELD, "Ljava/util/List;"));
+                    after.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    after.add(new VarInsnNode(Opcodes.ALOAD, tmp));
+                    after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "made", "(Ljava/lang/Object;Ljava/util/List;)V", false));
                     m.instructions.insert(c, after);
                     c.desc = "()V";
                     m.maxStack += 2;

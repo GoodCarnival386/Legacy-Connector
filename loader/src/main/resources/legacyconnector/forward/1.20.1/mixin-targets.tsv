@@ -347,6 +347,9 @@ M	net/minecraft/world/level/levelgen/WorldOptions	<init>	(JZZLnet/minecraft/core
 # a mixin of both (1.16 AE2's spatial storage dimension) runs where the layer writes them as data (ModDimensions1165)
 C	net/minecraft/world/level/dimension/DimensionType	registerBuiltin	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
 C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
+# and the nether's and the end's generators (gone since 1.18): BYG answers generators with its own biome sources there
+C	net/minecraft/world/level/dimension/DimensionType	defaultNetherGenerator	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
+C	net/minecraft/world/level/dimension/DimensionType	defaultEndGenerator	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
 # 1.18.2's DimensionType.registerBuiltin(Writable) and defaultDimensions(access, seed[, cached]) (gone since 1.19: data), the layer's stand-ins: a mixin
 # of them (structure_gel's dimension events, AE2's spatial storage dimension, BYG's nether and end biome sources) runs where ModDimensions1182 writes them as data
 C	net/minecraft/world/level/dimension/DimensionType	registerBuiltin(Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;)Lorg/kylepitcock/legacyconnector/v1_18_2/world/WritableAccess1182;	org/kylepitcock/legacyconnector/v1_18_2/world/DimensionTypes1182	-
