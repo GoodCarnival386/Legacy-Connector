@@ -341,6 +341,11 @@ def run_command(check, out_dir):
     return {"check": check, "run": None, "status": status, "detail": detail}
 
 
+def shared_failures(rows):
+    """The failed rows whose game other checks shared; a command check has no server run (run None) and is never one."""
+    return [r for r in rows if r["status"] != "PASS" and r["run"] and len(r["run"]["checks"]) > 1 and not r["run"]["repo"]]
+
+
 def main(argv):
     flags = [a for a in argv[1:] if a.startswith("--")]
     notes = [a for a in argv[1:] if not a.startswith("--")]
@@ -378,7 +383,7 @@ def main(argv):
             rows.append(run_command(unit, out_dir))
         print(table(rows[-(len(unit) if kind == "suites" else 1):], []), flush=True)  # early answers while the rest runs
     # a failure in a shared game may be another check's jar: run it again alone
-    again = [r for r in rows if r["status"] != "PASS" and len(r["run"]["checks"]) > 1 and not r["run"]["repo"]]
+    again = shared_failures(rows)
     if again and "--no-rerun" not in flags:
         solo = []
         for i, r in enumerate(again, 1):
