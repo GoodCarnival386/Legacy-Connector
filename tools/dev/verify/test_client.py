@@ -465,7 +465,9 @@ class JarTest(unittest.TestCase):
             got, said = self.find("EuphoriaPatcher", [d], "1.20.1")
             self.assertEqual(got, euph)
             self.assertIn("declares this one", said)  # taken for its metadata alone: said in the log
-            self.assertEqual(self.find("Towns-and-Towers", [d], "1.20.1"), (towns, ""))
+            got, said = self.find("Towns-and-Towers", [d], "1.20.1")
+            self.assertEqual(got, towns)
+            self.assertIn("declares this one", said)
             self.assertIsNone(self.find("Towns-and-Towers", [d], "1.18.2")[0])
             held = toml_jar(os.path.join(d, "pool", "1.18.2", "Wide-1.0.jar"), "[1.18,)")
             self.assertIsNone(self.find("Wide", [d], "1.20.1")[0])
