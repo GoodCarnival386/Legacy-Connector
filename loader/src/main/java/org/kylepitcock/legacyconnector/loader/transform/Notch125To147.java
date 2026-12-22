@@ -315,6 +315,11 @@ public final class Notch125To147 {
         if (!stale.isEmpty()) {
             notes.add("Left out " + stale.size() + " class(es) of an older build of the mod that nothing in the jar uses (compiled for another Minecraft release): " + String.join(", ", stale));
         }
+        byte[] dimensions = classes.containsKey(DimensionTables.CLASS) ? DimensionTables.patch(classes.get(DimensionTables.CLASS)) : null;
+        if (dimensions != null) {
+            classes.put(DimensionTables.CLASS, dimensions);
+            notes.add("The dimensions this jar enters in its client-side table (DimensionBase) are registered on the server, which moves the player through its portals");
+        }
         TreeSet<String> playerApiCopies = new TreeSet<>();
         boolean playerApi = classes.containsKey("PlayerAPI") && classes.containsKey("PlayerBase"); // the API itself, not a mod's own class of one of the names
         for (String name : List.copyOf(classes.keySet())) {

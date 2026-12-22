@@ -60,28 +60,11 @@ public final class Minecraft {
             self.loadWorld(null);
             return;
         }
-        var game = net.minecraft.client.Minecraft.getInstance();
-        var local = game.player;
         var provider = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$provider(world);
-        if (local == null || provider == null) return;
-        var server = game.getSingleplayerServer();
-        int dimension = provider.dimensionId;
-        if (server == null) {
-            warnOnce("A mod asked for dimension " + dimension + " on the client of a remote server, which alone can move the player: ignored");
-            return;
-        }
-        java.util.UUID id = local.getUUID();
-        server.execute(() -> {
-            var sp = server.getPlayerList().getPlayer(id);
-            if (sp == null || !sp.isAlive()) return;
-            var target = org.kylepitcock.legacyconnector.v1_7_10.bridge.DimensionBridge.level(server, dimension);
-            if (target == null) {
-                warnOnce("A mod sent the player to dimension " + dimension + ", which is registered nowhere: the player stays");
-                return;
-            }
-            if (target == sp.serverLevel()) return;
-            org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.travelToDimension(org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(sp), dimension);
-        });
+        if (provider == null) return;
+        // a mod's provider may name another number than the one it is registered under
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.PortalDimensions.travel(
+                org.kylepitcock.legacyconnector.v1_6_4.bridge.PortalDimensions.idOf(provider.getClass(), provider.dimensionId));
     }
 
     /**
@@ -91,12 +74,5 @@ public final class Minecraft {
     public static void mcc125$respawnPlayer(legacyconnector.v1_7_10.net.minecraft.client.Minecraft self, boolean remote, int dimension, boolean conqueredEnd) {
         var local = net.minecraft.client.Minecraft.getInstance().player;
         if (local != null) local.respawn();
-    }
-
-    private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /** A portal block asks every tick the player stands in it. */
-    private static void warnOnce(String text) {
-        if (WARNED.add(text)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Client").warn(text);
     }
 }
