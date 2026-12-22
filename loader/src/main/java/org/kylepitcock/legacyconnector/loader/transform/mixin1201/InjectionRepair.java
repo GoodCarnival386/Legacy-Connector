@@ -162,6 +162,8 @@ public final class InjectionRepair {
             return standInSelectors(node, targets, hints, counts) | librarySelectors(node, targets, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
         }
         boolean changed = false;
+        SharedHooks shared = SharedHooks.of(node);
+        int firstNote = counts.notes.size();
         for (MethodNode handler : new ArrayList<>(node.methods)) {
             List<AnnotationNode> injectors = injectorAnnotations(handler);
             if (injectors.isEmpty()) continue;
@@ -178,6 +180,7 @@ public final class InjectionRepair {
             if (injectors.isEmpty()) continue;
             changed |= repairHandler(node, handler, injectors, hosts, idx, hints, counts);
         }
+        changed |= shared.settle(counts, firstNote);
         for (MethodNode m : node.methods) if (TargetRemap.retired(m)) changed |= renameRetired(node, m, hosts, idx);
         return changed;
     }

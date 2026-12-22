@@ -30,8 +30,11 @@ final class DrawOrder {
     /** The Iris buffer source whose group this renderer started. */
     private Object group;
 
-    /** The type to draw with now that the renderer asks for {@code type}; {@code blend}: GL_BLEND is on. */
-    RenderType next(RenderType type, boolean blend, MultiBufferSource.BufferSource source, Consumer<MultiBufferSource.BufferSource> flush) {
+    /**
+     * The type to draw with now that the renderer asks for {@code type}; {@code blend}: GL_BLEND is on. {@code buffers}: what the renderer draws
+     * into, {@code source}: what batches it.
+     */
+    RenderType next(RenderType type, boolean blend, MultiBufferSource buffers, MultiBufferSource.BufferSource source, Consumer<MultiBufferSource.BufferSource> flush) {
         if (type == asked) return given;
         boolean start = !mixed && blended && !blend;
         RenderType before = given;
@@ -46,7 +49,7 @@ final class DrawOrder {
         }
         if (start && IrisState.startGroup(source)) {
             group = source;
-            source.getBuffer(before); // the group knows only what was asked for since it started; the blended type comes first in it
+            buffers.getBuffer(before); // the group knows only what was asked for since it started; the blended type comes first in it
         }
         layer = Math.min(layer + 1, LAST_LAYER);
         return given = LAYERS.computeIfAbsent(new Layer(type, layer), DrawOrder::layered);
