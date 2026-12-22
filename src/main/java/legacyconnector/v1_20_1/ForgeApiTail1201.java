@@ -565,6 +565,7 @@ public final class ForgeApiTail1201 {
      * runs before any mod loads): the loading list answers, as Forge's mod list was complete from the start.
      */
     public static boolean modListIsLoaded(net.neoforged.fml.ModList list, String modId) {
+        modId = forgeModId(modId);
         if (list != null) {
             return list.isLoaded(modId) || (!fmlId(modId).equals(modId) && list.isLoaded(fmlId(modId))) || (reservedHostId(modId) != null && list.isLoaded(reservedHostId(modId)));
         }
@@ -596,8 +597,19 @@ public final class ForgeApiTail1201 {
         return VALID_MOD_ID.matcher(fixed).matches() ? fixed : modId;
     }
 
+    /**
+     * The id a legacy lookup of Forge's own mod uses here: Forge 1.20.1's mod list answers {@code "forge"} (its mod file, container, isLoaded), NeoForge
+     * has the same mod as {@code "neoforge"}. A mod reading Forge's file in a static initializer (Ender IO's conduit bundle reads its mod info to tell
+     * Forge from NeoForge 1.20.1) otherwise got null and failed, and with it every conduit placed. The version the mod then reads is NeoForge's own (21.x),
+     * which no check for a Forge 47 build accepts; the file's {@code versionString()} answers as Forge 1.20.1 ({@link #modFileVersionString}).
+     */
+    static String forgeModId(String modId) {
+        return "forge".equals(modId) ? "neoforge" : modId;
+    }
+
     /** {@code ModList.getModContainerById(id)}, also for an id Forge 1.16 allowed and NeoForge loads under its valid form ({@link #fmlId}). */
     public static java.util.Optional<? extends net.neoforged.fml.ModContainer> modContainerById(net.neoforged.fml.ModList list, String modId) {
+        modId = forgeModId(modId);
         var c = list.getModContainerById(modId);
         if (c.isEmpty() && !fmlId(modId).equals(modId)) c = list.getModContainerById(fmlId(modId));
         String hosted = c.isEmpty() ? reservedHostId(modId) : null;
@@ -609,7 +621,7 @@ public final class ForgeApiTail1201 {
      * apply). NeoForge's file is the same thing under the id {@code neoforge}; its version is answered as the Forge 1.20.1 build ({@link #modFileVersionString}).
      */
     public static net.neoforged.fml.loading.moddiscovery.ModFileInfo loadingFileById(net.neoforged.fml.loading.LoadingModList list, String modId) {
-        if ("forge".equals(modId)) return list.getModFileById("neoforge");
+        modId = forgeModId(modId);
         var f = list.getModFileById(modId);
         return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));
     }
@@ -658,6 +670,7 @@ public final class ForgeApiTail1201 {
 
     /** {@code ModList.get().getModFileById(id)}, with the same early fallback as {@link #modListIsLoaded}. */
     public static net.neoforged.neoforgespi.language.IModFileInfo modListFileById(net.neoforged.fml.ModList list, String modId) {
+        modId = forgeModId(modId);
         if (list != null) {
             var f = list.getModFileById(modId);
             return f != null || fmlId(modId).equals(modId) ? f : list.getModFileById(fmlId(modId));
