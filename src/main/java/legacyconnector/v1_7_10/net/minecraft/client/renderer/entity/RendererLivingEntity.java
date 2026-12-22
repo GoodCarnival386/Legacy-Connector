@@ -286,8 +286,30 @@ public abstract class RendererLivingEntity extends Render {
     protected void preRenderCallback(EntityLivingBase entity, float partialTicks) {
     }
 
-    /** Name tags are drawn by the modern renderer. */
+    /** Name tags are drawn by the modern renderer, after this; the events around them are 1.7.10's (not when the game's own draw of the entity posts them). */
     protected void passSpecialRender(EntityLivingBase entity, double x, double y, double z) {
+        if (mcc$postsLivingEvents()) mcc$tagHidden = mcc$postSpecials(this, entity, x, y, z) ? entity : null;
+    }
+
+    /** The entity last drawn here whose name tag a RenderLivingEvent.Specials.Pre handler took over (render thread only). */
+    private static EntityLivingBase mcc$tagHidden;
+
+    /** RenderLivingEvent.Specials.Pre, and Post unless it was cancelled; returns whether it was. */
+    static boolean mcc$postSpecials(RendererLivingEntity renderer, EntityLivingBase entity, double x, double y, double z) {
+        var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre.class)
+                && bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre(entity, renderer, x, y, z))) return true;
+        if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Post.class)) {
+            bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Post(entity, renderer, x, y, z));
+        }
+        return false;
+    }
+
+    /** Whether a handler hid the name tag in the draw of this entity that just ended; asked once per draw. */
+    public static boolean mcc$takeTagHidden(LivingEntity entity) {
+        EntityLivingBase hidden = mcc$tagHidden;
+        mcc$tagHidden = null;
+        return hidden != null && hidden.mcc$entity == entity;
     }
 
     /** 1.7.10 {@code func_110813_b}/{@code canRenderName}: whether the entity's name tag is drawn (HUD on, not the camera player, visible, not ridden). */

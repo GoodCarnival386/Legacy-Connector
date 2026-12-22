@@ -145,7 +145,9 @@ public abstract class LegacyNoiseGenerator1152 extends LegacyChunkGenerator1152 
     }
 
     @Override
-    public void buildSurfaceAndBedrock(WorldGenRegion region, ChunkAccess chunk) {
+    public void buildSurfaceAndBedrock(ChunkAccess chunk) {
+        WorldGenRegion region = stepRegion();
+        if (region == null) return;   // outside the step
         int startX = chunk.getPos().getMinBlockX();
         int startZ = chunk.getPos().getMinBlockZ();
         WorldgenRandom columnRandom = new WorldgenRandom(new LegacyRandomSource(0L));

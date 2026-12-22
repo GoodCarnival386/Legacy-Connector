@@ -178,4 +178,29 @@ public final class Mobs1152 {
         }
         return java.util.List.of();
     }
+
+    /** An entity class that overrides 1.15's {@code getCollideAgainstBox(other)}: the box of {@code other} this entity cannot move through, or null. */
+    public interface CollideAgainst {
+        net.minecraft.world.phys.AABB getCollideAgainstBox(net.minecraft.world.entity.Entity other);
+    }
+
+    /**
+     * 1.16's {@code canCollideWith(other)} of such a class. 1.15 stopped a moving entity at the box the other showed to everyone and at the box the moving
+     * entity saw in the other; 1.21.1 asks this one method, so both count.
+     */
+    public static boolean canCollideWith(Object self, net.minecraft.world.entity.Entity other) {
+        if (((net.minecraft.world.entity.Entity) self).isPassengerOfSameVehicle(other)) return false;
+        return other.canBeCollidedWith() || ((CollideAgainst) self).getCollideAgainstBox(other) != null;
+    }
+
+    /** {@code entity.getCollideAgainstBox(other)}: the entity's own answer, else Minecraft's. */
+    public static net.minecraft.world.phys.AABB collideAgainstBox(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Entity other) {
+        return entity instanceof CollideAgainst own ? own.getCollideAgainstBox(other) : superCollideAgainstBox(entity, other);
+    }
+
+    /** {@code super.getCollideAgainstBox(other)}: boats and minecarts stop at what can be pushed, no other entity did. */
+    public static net.minecraft.world.phys.AABB superCollideAgainstBox(Object self, net.minecraft.world.entity.Entity other) {
+        boolean vehicle = self instanceof net.minecraft.world.entity.vehicle.Boat || self instanceof net.minecraft.world.entity.vehicle.AbstractMinecart;
+        return vehicle && other.isPushable() ? other.getBoundingBox() : null;
+    }
 }

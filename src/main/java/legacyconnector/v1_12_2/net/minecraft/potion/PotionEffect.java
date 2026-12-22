@@ -95,7 +95,7 @@ public class PotionEffect implements Comparable<PotionEffect> {
     }
 
     public static PotionEffect readCustomPotionEffectFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
-        Potion potion = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.getValue(tag.getByte("Id") & 0xFF);
+        Potion potion = Potion.getPotionById(tag.getByte("Id") & 0xFF); // registers vanilla's first
         if (potion == null) return null;
         int amplifier = Math.max(tag.getByte("Amplifier"), 0);
         boolean particles = !tag.hasKey("ShowParticles", 1) || tag.getBoolean("ShowParticles");

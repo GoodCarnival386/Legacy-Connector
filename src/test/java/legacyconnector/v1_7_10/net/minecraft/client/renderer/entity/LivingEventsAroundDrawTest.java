@@ -86,4 +86,38 @@ class LivingEventsAroundDrawTest {
             RenderPlayer.mcc$additionsOnly = false;
         }
     }
+
+    public static final class NameTagListener {
+        final List<String> calls = new ArrayList<>();
+        boolean cancel;
+
+        @SubscribeEvent
+        public void onPre(RenderLivingEvent.Specials.Pre e) {
+            calls.add("pre " + e.x + " " + e.y + " " + e.z);
+            if (cancel) e.setCanceled(true);
+        }
+
+        @SubscribeEvent
+        public void onPost(RenderLivingEvent.Specials.Post e) {
+            calls.add("post " + e.x + " " + e.y + " " + e.z);
+        }
+    }
+
+    /** RenderLivingEvent.Specials was never posted; cancelling Pre hides the name tag and leaves Post out. */
+    @Test
+    void theNameTagEventsArePosted() {
+        NameTagListener tags = new NameTagListener();
+        MinecraftForge.EVENT_BUS.register(tags);
+        try {
+            assertFalse(RendererLivingEntity.mcc$postSpecials(null, null, 1, 2, 3));
+            assertEquals(List.of("pre 1.0 2.0 3.0", "post 1.0 2.0 3.0"), tags.calls);
+            tags.calls.clear();
+            tags.cancel = true;
+            assertTrue(RendererLivingEntity.mcc$postSpecials(null, null, 1, 2, 3));
+            assertEquals(List.of("pre 1.0 2.0 3.0"), tags.calls);
+            assertEquals(List.of(), listener.calls);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(tags);
+        }
+    }
 }

@@ -130,6 +130,8 @@ public final class LegacyConnector {
         BIOME_SOURCES.register("code_dimension", () -> org.kylepitcock.legacyconnector.core.worldgen.CodeDimensionGenerator.SOURCE_CODEC);
         // 1.16 multi-noise sources of a mod's own biome points (1.16's sampling, see the class).
         BIOME_SOURCES.register("multi_noise_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.MultiNoiseBiomeSource1165.CODEC);
+        // 1.16's end biome source, when a mod's mixin of it places biomes (see the class).
+        BIOME_SOURCES.register("the_end_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.EndBiomeSource1165.CODEC);
         BIOME_SOURCES.register("legacy_layers", () -> org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource.CODEC);
     }
 
@@ -508,6 +510,7 @@ public final class LegacyConnector {
             });
         }
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ChestLootBridge1710.register(game);
+        org.kylepitcock.legacyconnector.v1_8_9.bridge.ChestLoot189.register(game);
         game.addListener(FuelBridge::onBurnTime);
         if (FMLEnvironment.dist.isClient()) EventBridge1710.registerClient(game);
     }

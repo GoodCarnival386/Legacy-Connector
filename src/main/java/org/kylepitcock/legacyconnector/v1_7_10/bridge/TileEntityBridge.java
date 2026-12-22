@@ -238,6 +238,7 @@ public final class TileEntityBridge {
             return te;
         }
         TileEntity view = VIEWS.computeIfAbsent(be, TileEntityBridge::view);
+        if (view == null) view = otherVersionView(be);
         if (view != null) {
             view.worldObj = world;
             view.xCoord = pos.getX();
@@ -346,7 +347,20 @@ public final class TileEntityBridge {
         if (be instanceof LegacyBlockEntity own && own.legacy() != null) return own.legacy();
         LegacyBlockEntity foreign = org.kylepitcock.legacyconnector.v1_7_10.adapter.ForeignHost1710.hostIn(be);
         if (foreign != null) return foreign.legacy();
-        return view(be);
+        TileEntity view = view(be);
+        return view == null ? otherVersionView(be) : view;
+    }
+
+    /**
+     * A plain tile entity standing for another legacy version's one that offers no capability (a 1.12.2 cable or conduit): 1.7.10 code finds a tile
+     * there, and its check for an interface linked across versions sees the hosted tile through the block entity. Null for any other block entity.
+     * A new one each time, not cached: the block entity may offer a capability later (a cable added to a bundle) and is then the view of that.
+     */
+    private static TileEntity otherVersionView(net.minecraft.world.level.block.entity.BlockEntity be) {
+        if (!(be instanceof org.kylepitcock.legacyconnector.core.crossversion.Hybrid.Outer)) return null;
+        TileEntity view = new TileEntity();
+        view.mcc$host = be;
+        return view;
     }
 
     private static TileEntity view(net.minecraft.world.level.block.entity.BlockEntity be) {

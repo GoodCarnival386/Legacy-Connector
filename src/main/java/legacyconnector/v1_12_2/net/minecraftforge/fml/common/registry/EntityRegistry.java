@@ -84,6 +84,13 @@ public class EntityRegistry {
         legacyconnector.v1_12_2.net.minecraft.entity.EntityList.mcc$entityRegistered();
     }
 
+    /** 1.8 to 1.10's form, by class. */
+    public static void registerEgg(Class<? extends legacyconnector.v1_12_2.net.minecraft.entity.Entity> entityClass, int primary, int secondary) {
+        ResourceLocation name = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getKey(entityClass);
+        if (name != null) registerEgg(name, primary, secondary);
+        else org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Attempted to register a spawn egg for the unregistered {}", entityClass);
+    }
+
     public static void registerEgg(ResourceLocation name, int primary, int secondary) {
         EntityEntry entry = ForgeRegistries.ENTITIES.getValue(name);
         if (entry == null) {

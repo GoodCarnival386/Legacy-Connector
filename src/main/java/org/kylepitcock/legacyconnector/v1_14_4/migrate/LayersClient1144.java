@@ -76,7 +76,7 @@ public final class LayersClient1144 {
 
     /** A 1.14.4 block of a vanilla class's subclass takes the render types of a vanilla block of that class when they are not just solid. */
     private static boolean inheritVanilla(Block block) {
-        if (block.getClass().getName().startsWith("net.minecraft.") || !org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(block.getClass()).startsWith("1.14")) return false;
+        if (!Occlusion1144.oldBlock(block.getClass())) return false;
         Class<?> vanilla = block.getClass();
         while (vanilla != null && !vanilla.getName().startsWith("net.minecraft.")) vanilla = vanilla.getSuperclass();
         if (vanilla == null || vanilla == Block.class) return false;

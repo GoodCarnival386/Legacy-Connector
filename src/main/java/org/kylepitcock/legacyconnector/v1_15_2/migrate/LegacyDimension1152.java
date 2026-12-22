@@ -43,9 +43,18 @@ public abstract class LegacyDimension1152 {
         }
     }
 
-    /** The light a place without any has (the constructor's last argument). */
+    /** 1.14.4's constructor: a dimension brighter than the overworld fills {@link #brightnessRamp} in {@link #updateLightRamp} instead of naming its light. */
+    protected LegacyDimension1152(Level level, LegacyDimensionType1152 type) {
+        this(level, type, 0.0F);
+        updateLightRamp();
+    }
+
+    /** 1.14.4's hook of the constructor (the ramp of a dimension without ambient light is there already). */
+    protected void updateLightRamp() {}
+
+    /** The light a place without any has: the constructor's last argument, or what a 1.14.4 dimension put at the ramp's start. */
     public final float ambientLight() {
-        return ambient;
+        return Math.max(ambient, brightnessRamp[0]);
     }
 
     /** 1.15's day time of the overworld (0 at noon). */
@@ -303,7 +312,8 @@ public abstract class LegacyDimension1152 {
 
         @Override
         public ChunkGenerator createRandomLevelGenerator() {
-            return level instanceof net.minecraft.server.level.ServerLevel s ? s.getChunkSource().getGenerator() : null;
+            // a level under construction has no chunk source yet
+            return level instanceof net.minecraft.server.level.ServerLevel s && s.getChunkSource() != null ? s.getChunkSource().getGenerator() : null;
         }
 
         @Override

@@ -6,7 +6,7 @@ import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.FireworkTags;
+import org.kylepitcock.legacyconnector.core.itemdata.PlainItemData;
 
 /** A firework rocket in flight. Constructing this exact class makes a modern rocket, which flies and explodes; a mod's subclass rises and disappears. */
 public class EntityFireworkRocket extends Entity {
@@ -23,7 +23,7 @@ public class EntityFireworkRocket extends Entity {
         this(world);
         setPosition(x, y, z);
         var tag = stack == null ? null : stack.getTagCompound();
-        var rocket = FireworkTags.rocket(tag == null ? null : tag.mcc$modern());
+        var rocket = PlainItemData.rocketOf(tag == null ? null : tag.mcc$modern());
         this.lifetime = 10 * (1 + rocket.get(DataComponents.FIREWORKS).flightDuration()) + rand.nextInt(6) + rand.nextInt(7);
         setVelocity(rand.nextGaussian() * 0.001D, 0.05D, rand.nextGaussian() * 0.001D);
         var m = mcc$rocket();

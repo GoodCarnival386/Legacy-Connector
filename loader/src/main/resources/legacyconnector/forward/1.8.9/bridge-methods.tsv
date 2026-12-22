@@ -73,13 +73,10 @@ net/minecraft/block/BlockSlab	getVariant	(Lnet/minecraft/item/ItemStack;)Ljava/l
 # provider (null here: nothing in vanilla read it), structures searched without the "unexplored" flag, structure pieces read without the template manager
 net/minecraft/world/gen/IChunkGenerator	populate	(Lnet/minecraft/world/chunk/IChunkProvider;II)V	populate	(II)V	this,0,1
 net/minecraft/world/gen/IChunkGenerator	populateChunk	(Lnet/minecraft/world/chunk/IChunkProvider;Lnet/minecraft/world/chunk/Chunk;II)Z	generateStructures	(Lnet/minecraft/world/chunk/Chunk;II)Z	this,0,1,2
-net/minecraft/world/gen/IChunkGenerator	getNearestStructurePos	(Lnet/minecraft/world/World;Ljava/lang/String;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/BlockPos;	getNearestStructurePos	(Lnet/minecraft/world/World;Ljava/lang/String;Lnet/minecraft/util/math/BlockPos;Z)Lnet/minecraft/util/math/BlockPos;	0,1,2
 net/minecraft/world/gen/MapGenBase	generate	(Lnet/minecraft/world/chunk/IChunkProvider;Lnet/minecraft/world/World;IILnet/minecraft/world/chunk/ChunkPrimer;)V	generate	(Lnet/minecraft/world/World;IILnet/minecraft/world/chunk/ChunkPrimer;)V	none,0,1,2,3
-net/minecraft/world/gen/structure/MapGenStructure	getNearestStructurePos	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/BlockPos;	getNearestStructurePos	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Z)Lnet/minecraft/util/math/BlockPos;	0,1
 net/minecraft/world/WorldProvider	createChunkGenerator	()Lnet/minecraft/world/chunk/IChunkProvider;	createChunkGenerator	()Lnet/minecraft/world/gen/IChunkGenerator;
 net/minecraft/world/WorldType	getChunkGenerator	(Lnet/minecraft/world/World;Ljava/lang/String;)Lnet/minecraft/world/chunk/IChunkProvider;	getChunkGenerator	(Lnet/minecraft/world/World;Ljava/lang/String;)Lnet/minecraft/world/gen/IChunkGenerator;
 net/minecraft/world/WorldType	getChunkManager	(Lnet/minecraft/world/World;)Lnet/minecraft/world/biome/BiomeProvider;	getBiomeProvider	(Lnet/minecraft/world/World;)Lnet/minecraft/world/biome/BiomeProvider;
-net/minecraft/world/gen/structure/StructureComponent	readStructureFromNBT	(Lnet/minecraft/nbt/NBTTagCompound;)V	readStructureFromNBT	(Lnet/minecraft/nbt/NBTTagCompound;Lnet/minecraft/world/gen/structure/template/TemplateManager;)V	0
 # biome layers took the customized settings as a string (only the customized vanilla type read it), the spawn fuzz no world
 net/minecraft/world/WorldType	getBiomeLayer	(JLnet/minecraft/world/gen/layer/GenLayer;Ljava/lang/String;)Lnet/minecraft/world/gen/layer/GenLayer;	getBiomeLayer	(JLnet/minecraft/world/gen/layer/GenLayer;Lnet/minecraft/world/gen/ChunkGeneratorSettings;)Lnet/minecraft/world/gen/layer/GenLayer;	0,1,none
 net/minecraft/world/WorldType	getSpawnFuzz	()I	getSpawnFuzz	(Lnet/minecraft/world/WorldServer;Lnet/minecraft/server/MinecraftServer;)I
@@ -102,7 +99,6 @@ net/minecraft/block/Block	addLandingEffects	(Lnet/minecraft/world/WorldServer;Ln
 net/minecraft/block/Block	onPlantGrow	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;)V	onPlantGrow	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;)V	1,2,3
 net/minecraft/block/Block	isBed	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/entity/Entity;)Z	isBed	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/entity/Entity;)Z	1,2,3
 net/minecraft/block/Block	getBedDirection	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/EnumFacing;	getBedDirection	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/EnumFacing;	1,2
-net/minecraft/block/Block	canReplace	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Lnet/minecraft/item/ItemStack;)Z	canPlaceBlockOnSide	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z	0,1,2,none
 net/minecraft/block/BlockFence	canConnectTo	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	canConnectTo	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z	0,1	declarations
 net/minecraft/block/BlockBush	canPlaceBlockOn	(Lnet/minecraft/block/Block;)Z	canSustainBush	(Lnet/minecraft/block/state/IBlockState;)Z
 net/minecraft/block/SoundType	getBreakSound	()Ljava/lang/String;	getBreakSound	()Lnet/minecraft/util/SoundEvent;
@@ -122,5 +118,4 @@ net/minecraft/entity/IEntityOwnable	getOwnerId	()Ljava/lang/String;	getOwnerId	(
 net/minecraft/entity/passive/EntityTameable	setOwnerId	(Ljava/lang/String;)V	setOwnerId	(Ljava/util/UUID;)V
 net/minecraft/entity/passive/AbstractHorse	getOwnerId	()Ljava/lang/String;	getOwnerUniqueId	()Ljava/util/UUID;
 net/minecraft/entity/passive/AbstractHorse	setOwnerId	(Ljava/lang/String;)V	setOwnerUniqueId	(Ljava/util/UUID;)V
-net/minecraft/block/BlockFalling	onEndFalling	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V	onEndFalling	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/block/state/IBlockState;)V	0,1
 net/minecraft/world/biome/BiomeDecorator	genDecorations	(Lnet/minecraft/world/biome/Biome;)V	genDecorations	(Lnet/minecraft/world/biome/Biome;Lnet/minecraft/world/World;Ljava/util/Random;)V	0	declarations

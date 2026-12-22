@@ -85,6 +85,15 @@ class LoadGuard1201Test {
         assertTrue(List.of(EquipmentSlot.values()).contains(EquipmentSlot.BODY));
     }
 
+    /** A switch over the six slots of 1.20.1 throws on BODY (All The Trims: every resource reload failed on 1.21's horse and wolf armour). */
+    @Test
+    void anAnimalArmourSlotReadsAsTheMainHandItWas() {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            net.minecraft.world.item.Equipable worn = () -> slot;
+            assertSame(slot == EquipmentSlot.BODY ? EquipmentSlot.MAINHAND : slot, Round6Compat.legacyEquipmentSlot(worn));
+        }
+    }
+
     @Test
     void legacyEquipmentListenerDoesNotReceiveModernSlotsEvenWithContainmentDisabled() {
         for (boolean containment : List.of(false, true)) {

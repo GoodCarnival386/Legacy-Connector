@@ -279,7 +279,10 @@ public abstract class Entity implements ICommandSender {
         org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost host = org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.takeBinding();
         // An exact vanilla class (new EntityGhast(world)) is a view of the real modern entity.
         net.minecraft.world.entity.Entity vanilla = host == null ? org.kylepitcock.legacyconnector.v1_7_10.entity.VanillaEntities.create(this, world) : null;
-        if (vanilla != null) EntityBridge.bind(this, vanilla);
+        if (vanilla != null) {
+            EntityBridge.bind(this, vanilla);
+            org.kylepitcock.legacyconnector.core.EntityKinds.made(vanilla);
+        }
         else if (host == null && world != null) host = org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.adopt(this, world);
         if (host != null) this.mcc$entity = host.mcc$self();
         entityInit();

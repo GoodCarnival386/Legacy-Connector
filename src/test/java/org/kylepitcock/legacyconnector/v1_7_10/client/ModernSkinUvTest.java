@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_7_10.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.joml.Vector4f;
 import org.junit.jupiter.api.Test;
@@ -19,5 +20,15 @@ class ModernSkinUvTest {
         assertEquals(8F, pixel(40, 8)[1], 1e-4F);
         assertEquals(48F, pixel(48, 16)[0], 1e-4F);
         assertEquals(16F, pixel(48, 16)[1], 1e-4F);
+    }
+
+    /** Every place that binds the player's skin for legacy boxes says so; a plain bind drew them with another part's pixels (#151). */
+    @Test
+    void noPlaceBindsTheSkinAsA64x32Sheet() throws Exception {
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+            for (var file : files.filter(f -> f.toString().endsWith(".java") && f.toString().contains("v1_7_10")).toList()) {
+                assertFalse(java.nio.file.Files.readString(file).matches("(?s).*bindTexture\\([a-z]+\\.getSkin\\(\\)\\.texture\\(\\)\\).*"), file.toString());
+            }
+        }
     }
 }

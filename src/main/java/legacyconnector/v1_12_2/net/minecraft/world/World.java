@@ -560,6 +560,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The legacy tile entities of the loaded chunks (a snapshot, built once per tick). */
     public static List<TileEntity> mcc$get$loadedTileEntityList(World w) {
+        if (w.level != null && w.level.isClientSide()) {
+            if (!org.kylepitcock.legacyconnector.core.EntityUpdates.onOwnThread(w.level)) return new ArrayList<>();
+            long clientKey = mcc$tickKey(w.level);
+            if (w.mcc$tileList == null || w.mcc$tileListKey != clientKey) {
+                w.mcc$tileList = org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$loadedOnClient(w.level);
+                w.mcc$tileListKey = clientKey;
+            }
+            return w.mcc$tileList;
+        }
         // the chunk map is the server thread's: another thread walking it raced chunk loads and unloads
         if (w.serverLevel() == null || !w.serverLevel().getServer().isSameThread()) return new ArrayList<>();
         long key = mcc$tickKey(w.serverLevel());
@@ -590,7 +599,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /**
      * The ticked tile entities as a list: the hosts tick them, so taking one out (or putting it back) is what stops (or restarts) its
-     * ticking. A client world's list is empty, and a removal there still counts.
+     * ticking; a removal of one the list does not show counts too.
      */
     private static final class TickableList extends ArrayList<TileEntity> {
         @Override
@@ -2431,6 +2440,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void playRecord(BlockPos pos, SoundEvent sound) {
         for (IWorldEventListener l : mcc$listeners()) l.playRecord(sound, pos);
+    }
+
+    /** 1.8's form, the sound by name (null stops the record). */
+    public void playRecord(BlockPos pos, String name) {
+        playRecord(pos, name == null ? null : org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound(name));
     }
 
     /** Level event ids are the same as 1.12's; the block-break event's data is a block state id, translated. */

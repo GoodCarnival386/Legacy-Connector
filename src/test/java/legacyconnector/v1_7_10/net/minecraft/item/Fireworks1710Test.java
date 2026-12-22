@@ -15,7 +15,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.FireworkTags;
+import org.kylepitcock.legacyconnector.core.itemdata.PlainItemData;
 
 /** The firework star and rocket as classes mods extend: tint from the tag, tooltip, and the rocket a tag makes. */
 class Fireworks1710Test {
@@ -80,10 +80,10 @@ class Fireworks1710Test {
         fireworks.put("Explosions", list);
         CompoundTag tag = new CompoundTag();
         tag.put("Fireworks", fireworks);
-        var made = FireworkTags.rocket(tag).get(DataComponents.FIREWORKS);
+        var made = PlainItemData.rocketOf(tag).get(DataComponents.FIREWORKS);
         assertEquals(2, made.flightDuration());
         assertEquals(1, made.explosions().size());
-        assertEquals(0, FireworkTags.rocket(null).get(DataComponents.FIREWORKS).flightDuration());
-        assertTrue(FireworkTags.rocket(new CompoundTag()).get(DataComponents.FIREWORKS).explosions().isEmpty());
+        assertEquals(0, PlainItemData.rocketOf(null).get(DataComponents.FIREWORKS).flightDuration());
+        assertTrue(PlainItemData.rocketOf(new CompoundTag()).get(DataComponents.FIREWORKS).explosions().isEmpty());
     }
 }

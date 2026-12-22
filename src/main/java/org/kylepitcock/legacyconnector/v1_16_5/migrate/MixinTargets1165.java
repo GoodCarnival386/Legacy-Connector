@@ -146,4 +146,35 @@ public final class MixinTargets1165 {
     public static net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager structuresOf(net.minecraft.server.level.ServerLevel level) {
         return level.getStructureManager();
     }
+
+    // ---- the 1.16/1.17 MinecraftServer constructor, whose parts 1.18.2 gathered in a WorldStem and 1.19 in Services
+
+    public static net.minecraft.core.RegistryAccess registriesOf(net.minecraft.server.WorldStem stem) {
+        return stem.registries().compositeAccess();
+    }
+
+    public static net.minecraft.world.level.storage.WorldData worldDataOf(net.minecraft.server.WorldStem stem) {
+        return stem.worldData();
+    }
+
+    public static ServerResources1165 resourcesOf(net.minecraft.server.WorldStem stem) {
+        return ServerResources1165.current(stem.dataPackResources(), null);
+    }
+
+    public static com.mojang.authlib.minecraft.MinecraftSessionService sessionServiceOf(net.minecraft.server.Services services) {
+        return services.sessionService();
+    }
+
+    public static com.mojang.authlib.GameProfileRepository profilesOf(net.minecraft.server.Services services) {
+        return services.profileRepository();
+    }
+
+    public static net.minecraft.server.players.GameProfileCache profileCacheOf(net.minecraft.server.Services services) {
+        return services.profileCache();
+    }
+
+    /** 1.16/1.17 {@code MinecraftServer.registryHolder}, the server's registries. */
+    public static net.minecraft.core.RegistryAccess registryHolder(net.minecraft.server.MinecraftServer server) {
+        return server.registryAccess();
+    }
 }
