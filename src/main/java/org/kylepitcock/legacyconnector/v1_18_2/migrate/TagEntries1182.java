@@ -96,6 +96,11 @@ public final class TagEntries1182 {
         }, source);
     }
 
+    /** 1.19-1.19.2's {@code new TagAppender(builder, registry, source)}: the builder is the game's own already, only the registry went. */
+    public static <T> net.minecraft.data.tags.TagsProvider.TagAppender<T> appender(net.minecraft.tags.TagBuilder builder, net.minecraft.core.Registry<T> registry, String source) {
+        return new BuilderAppender<>(builder, source);
+    }
+
     private static final class BuilderAppender<T> extends net.minecraft.data.tags.TagsProvider.TagAppender<T> {
         BuilderAppender(net.minecraft.tags.TagBuilder builder, String source) {
             super(builder, source);

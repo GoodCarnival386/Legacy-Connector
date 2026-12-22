@@ -18,4 +18,11 @@ class TagAppender1165Test {
         assertEquals(List.of("m:chair", "#m:tables?"), builder.stream().map(e -> e.entry().toString()).toList());
         assertEquals(List.of("m", "m"), builder.stream().map(e -> e.source()).toList());
     }
+
+    @Test
+    void the1192AppenderWritesIntoTheGamesBuilder() {
+        var builder = net.minecraft.tags.TagBuilder.create();
+        TagEntries1182.appender(builder, null, "m").add(TagEntry.element(ResourceLocation.parse("m:chair")));
+        assertEquals(List.of("m:chair"), builder.build().stream().map(TagEntry::toString).toList());
+    }
 }
