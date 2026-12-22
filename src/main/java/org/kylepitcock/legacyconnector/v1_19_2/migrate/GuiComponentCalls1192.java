@@ -44,4 +44,10 @@ public final class GuiComponentCalls1192 {
         if (self instanceof LegacyGuiComponent c) c.setBlitOffset(offset);
         else Gui1192.setBlitOffset(self, offset);
     }
+
+    /** 1.15's form without a matrix stack: the current frame's. */
+    public static void blit(Object self, int x, int y, int u, int v, int width, int height) {
+        net.minecraft.client.gui.GuiGraphics g = Gui1192.current();
+        blit(self, g != null ? g.pose() : new PoseStack(), x, y, u, v, width, height);
+    }
 }

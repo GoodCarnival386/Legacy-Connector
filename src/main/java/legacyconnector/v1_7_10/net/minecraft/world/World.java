@@ -848,11 +848,11 @@ public class World implements IBlockAccess {
      * looking for ground) or by the air under it ("while solid"). A world without a floor (a void or sky world, a moving contraption's
      * sub-level) never ended the first kind and froze the game. 0 = inside the world, 1 = the floor layer just under the lowest build
      * height (bedrock: solid, opaque, not air), 2 = below it (air). tools/dev/ScanUnboundedScans.java lists the mods' scans of this shape.
+     * In a generation view the layer is far deeper: a generator must see the air 1.7.10 had under the End's void, not ground (WorldFloor, #307).
      */
     private int mcc$underWorld(int legacyY) {
-        int modern = inDeepPass() ? legacyY + deepShift() : legacyY;
-        int min = lvl().getMinBuildHeight();
-        return modern >= min ? 0 : modern == min - 1 ? 1 : 2;
+        LevelAccessor level = lvl();
+        return org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.at(inDeepPass() ? legacyY + deepShift() : legacyY, level.getMinBuildHeight(), !(level instanceof Level));
     }
 
     private boolean mcc$bedrockFloor(int x, int y, int z, BlockState state) {
@@ -1364,6 +1364,8 @@ public class World implements IBlockAccess {
     }
 
     public Block getTopBlock(int x, int z) {
+        // a column without a block has no top block (below it the running world answers its emulated bedrock floor)
+        if (modernSurface(x, z, Heightmap.Types.MOTION_BLOCKING) <= lvl().getMinBuildHeight()) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
         int y = getHeightValue(x, z);
         return getBlock(x, y - 1, z);
     }
@@ -1422,7 +1424,14 @@ public class World implements IBlockAccess {
     public int getTopSolidOrLiquidBlock(int x, int z) {
         // 1.7.10 went down to the first block that blocks movement and is no leaves or foliage: despite the name, through water and lava, so
         // under the sea the answer is one above the sea floor (sea-floor features and the vanilla sand, clay and gravel patches go there)
-        return surface(x, z, Heightmap.Types.OCEAN_FLOOR);
+        return mcc$topOrNone(x, z, Heightmap.Types.OCEAN_FLOOR);
+    }
+
+    /** {@link #surface}, or 1.7.10's -1 for a column without such a block (the End's void); its height map said 0 there, as getHeightValue does. */
+    private int mcc$topOrNone(int x, int z, Heightmap.Types type) {
+        int modern = modernSurface(x, z, type);
+        if (modern <= lvl().getMinBuildHeight()) return org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK;
+        return legacyY(inDeepPass() ? Math.min(modern, deepCross()) : modern);
     }
 
     public int getPrecipitationHeight(int x, int z) {
@@ -1430,7 +1439,7 @@ public class World implements IBlockAccess {
             int hooked = mcc$precipitationHeightHooked(x, z);
             if (hooked != Integer.MIN_VALUE) return hooked;
         }
-        return surface(x, z, Heightmap.Types.MOTION_BLOCKING);
+        return mcc$topOrNone(x, z, Heightmap.Types.MOTION_BLOCKING);
     }
 
     /**
@@ -1457,7 +1466,7 @@ public class World implements IBlockAccess {
             if (block != null) stops = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesGen.precipitationStops(chunk, block, x & 15, legacyY(y), z & 15, stops);
             if (stops) return legacyY(y + 1);
         }
-        return legacyY(min);
+        return org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK;
     }
 
     public boolean canBlockSeeTheSky(int x, int y, int z) {

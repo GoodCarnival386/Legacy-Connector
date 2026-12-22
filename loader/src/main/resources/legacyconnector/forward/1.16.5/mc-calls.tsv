@@ -3491,3 +3491,6 @@ net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	prepare	(L
 net/minecraft/world/entity/Entity	getDimensionsForge	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	dimensionsForge	-
 # GateBehavior.behaviors (1.16 WeightedList, a private ShufflingList since 1.17) read by a mod listing a brain's behaviours: a copy (WeightedList1165)
 net/minecraft/world/entity/ai/behavior/GateBehavior	$get$behaviors	()Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165;	org/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165	gateBehaviors	(Lnet/minecraft/world/entity/ai/behavior/GateBehavior;)Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/WeightedList1165;
+# Forge 36's item.getBurnTime(stack) (see mc-bridges.tsv)
+net/minecraft/world/item/Item	getBurnTime	(Lnet/minecraft/world/item/ItemStack;)I@virtual	=args	0,null	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/crafting/RecipeType;)I
+net/minecraft/world/item/Item	getBurnTime	(Lnet/minecraft/world/item/ItemStack;)I@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	noBurnTime	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)I

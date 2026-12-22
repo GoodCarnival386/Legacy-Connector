@@ -146,3 +146,5 @@ net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	play
 # Entity.getControllingPassenger() kept: 1.19.4 typed it LivingEntity, and the generated match to 1.20's getControlledVehicle (the vehicle this entity
 # steers, the other way round) answered null for a mount's rider. The call and the override are bridged (mc-calls.tsv, mc-bridges.tsv, Entities1192)
 net/minecraft/world/entity/Entity	getControllingPassenger	()Lnet/minecraft/world/entity/Entity;	getControllingPassenger	hand
+# --- member rows are looked up by the source name of their class: the same member under the name this version had
+com/mojang/bridge/game/Language	isBidirectional	()Z	bidirectional	hand
