@@ -78,7 +78,7 @@ class PopulationEvents1710Test {
 
     @Test
     void theOverworldPostsEveryKindInForgesOrder() {
-        var plains = withoutLakes(seen(world -> TerrainEvents1710.overworld(null, world, new Random(1), 2, 3, true, false)));
+        var plains = withoutLakes(seen(world -> TerrainEvents1710.overworld(null, world, new Random(1), 2, 3, true, false, kind -> false)));
         assertEquals(List.of("populate Pre", "populate DUNGEON", "decorate Pre", "ore Pre", "ore Post", "decorate SAND", "decorate CLAY", "decorate SAND_PASS2", "decorate TREE", "decorate BIG_SHROOM", "decorate FLOWERS", "decorate GRASS", "decorate DEAD_BUSH", "decorate LILYPAD", "decorate SHROOM", "decorate REED", "decorate PUMPKIN", "decorate CACTUS", "decorate LAKE", "decorate Post",
                 "populate ANIMALS", "populate ICE", "populate Post"), plains);
     }
@@ -87,7 +87,7 @@ class PopulationEvents1710Test {
     void aDesertIsNeverAskedForAWaterLake() {
         for (int i = 0; i < 20; i++) {
             int seed = i;
-            var desert = seen(world -> TerrainEvents1710.overworld(null, world, new Random(seed), 2, 3, true, true));
+            var desert = seen(world -> TerrainEvents1710.overworld(null, world, new Random(seed), 2, 3, true, true, kind -> false));
             assertEquals(false, desert.contains("populate LAKE"));
             assertEquals(false, desert.contains("decorate DESERT_WELL"));
         }
@@ -97,11 +97,19 @@ class PopulationEvents1710Test {
     @Test
     void aLegacyBiomesChunkGetsNoDecorationEventsHere() {
         assertEquals(List.of("populate Pre", "populate DUNGEON", "populate ANIMALS", "populate ICE", "populate Post"),
-                withoutLakes(seen(world -> TerrainEvents1710.overworld(null, world, new Random(1), 2, 3, false, false))));
+                withoutLakes(seen(world -> TerrainEvents1710.overworld(null, world, new Random(1), 2, 3, false, false, kind -> false))));
     }
 
     @Test
     void theEndGetsNoDecorateEvent() {
         assertEquals(List.of("populate Pre", "ore Pre", "ore Post", "populate Post"), seen(world -> TerrainEvents1710.end(null, world, new Random(1), 2, 3, true)));
+    }
+
+    /** A kind that went out with its modern feature is not posted a second time, and only that one is left out. */
+    @Test
+    void aKindAskedByItsFeatureIsNotPostedAgain() {
+        var seen = seen(world -> TerrainEvents1710.overworld(null, world, new Random(1), 2, 3, true, false, kind -> kind == org.kylepitcock.legacyconnector.core.worldgen.DeniedKinds.Kind.DUNGEON));
+        assertEquals(false, seen.contains("populate DUNGEON"));
+        assertEquals(1, seen.stream().filter("populate ICE"::equals).count());
     }
 }

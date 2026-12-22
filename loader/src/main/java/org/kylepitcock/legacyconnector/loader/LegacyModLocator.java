@@ -3134,7 +3134,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
             }
             writeAuditJson(report.resolveSibling("legacyconnector-audit.json"));
-            LOG.info("Legacy Connector: wrote compatibility report to {}", report);
+            LOG.info("Legacy Connector: wrote compatibility report to {}", ArchivePaths.shown(report));
         } catch (IOException e) {
             LOG.warn("Legacy Connector: could not write report", e);
         }

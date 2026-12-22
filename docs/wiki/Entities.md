@@ -48,3 +48,32 @@ unless its own class declares `canBeCollidedWith`.
 An entity's display name is the mod's translation of its legacy key (`entity.<name>.name`). Without one, the registered name or class is made
 readable (`NameMappings.readableName`, both versions): a lower-case prefix glued in front of a CamelCase name and a leading `Entity` are dropped,
 CamelCase and `_`/`-` are split, each word is capitalised (`projectilechevsky_ProxyThorn` -> Proxy Thorn, `EntityFireBat` -> Fire Bat).
+
+## Mod enchantments in a fight
+
+A legacy mod's enchantment is a generated data-driven entry without combat effects; the layer asks the mod's class where 1.21.1 reads an enchantment's data
+(mixins on `EnchantmentHelper`: `EnchantmentHelperLegacyDamageMixin`, `EnchantmentHelperLegacyCallbacksMixin`). Vanilla's enchantments keep 1.21.1's effects and are
+left out, so nothing counts twice, also not for a mod's subclass of a vanilla enchantment class.
+
+| | 1.4.7 to 1.7.10 | 1.8.9 to 1.12.2 | 1.14.4 to 1.20.1 |
+|---|---|---|---|
+| Damage of a hit | `calcModifierLiving`, `func_152376_a` | `calcDamageByCreature` | `getDamageBonus` |
+| Armour protection | `calcModifierDamage`, capped at 25 and rolled | `calcModifierDamage`, rolled for 1.8.9 mods | `getDamageProtection` |
+| After a hit, the hurt side | `func_151367_b` (1.7.x) | `onUserHurt` | `doPostHurt` |
+| After a hit, the attacker | `func_151368_a` (1.7.x) | `onEntityDamaged` | `doPostAttack` |
+
+The 1.7.10 and 1.12.2 families go through their own `EnchantmentHelper`, so mods' mixins on it take part. Each equipment piece is asked once per hit; the old
+versions asked the main hand a second time when a player attacked. Entities a sweep only grazes get no after-hit call, as before 1.21.
+
+## Mixins on 1.12.2's living entity
+
+A mod's mixin on `EntityLivingBase` changes the legacy API class, which the game does not call for players and vanilla mobs. `LivingSteps1122` runs these
+methods there when (and only when) a mod hooks them: `frostWalk`, `checkTotemDeathProtection` (around the modern totem check) and `damageEntity`. The last one runs
+for the armour's share of a hit only: a hook on its `applyArmorCalculations` call changes that share, a cancel at its start means no damage, but code after
+that call runs before the health is taken. For players the hook is Forge's `ISpecialArmor.ArmorProperties.applyArmor`, as in 1.12.2.
+
+## Mixins on 1.12.2's enchanting table
+
+`ContainerEnchantment` and `GuiEnchantment` have vanilla's methods, local names and call order. The game's enchanting table opens them instead of the modern
+menu when (and only when) a mod's mixin gives the container slots or synchronised values of its own (a hook on its constructor, `broadcastData` or
+`updateProgressBar`; `EnchantingTable1122`). Hooks on the offers alone keep the modern menu.

@@ -20,13 +20,22 @@ public final class WorldGenWritesB173 {
         var center=region.getCenter();return Math.abs((pos.getX()>>4)-center.x)>1||Math.abs((pos.getZ()>>4)-center.z)>1;
     }
     public static BlockState pending(World world,BlockPos pos){return world.mcc$access() instanceof WorldGenRegion region?DeferredGenWrites.pendingState(region.getLevel(),pos):null;}
-    public static boolean defer(World world,BlockPos pos,BlockState state){
+    public static boolean defer(World world,BlockPos pos,BlockState state){return defer(world,pos,state,false);}
+    /** @param fromWalls the facing was taken from the walls (furnace, dispenser, single chest): it is judged again when the block is placed */
+    public static boolean defer(World world,BlockPos pos,BlockState state,boolean fromWalls){
         if(!outside(world,pos))return false;
         var region=(WorldGenRegion)world.mcc$access();
         org.kylepitcock.legacyconnector.core.worldgen.LegacyGeneratorStructures.observeDeferred(region,pos,state);
-        var level=region.getLevel();var key=pos.immutable();Runnable write=()->DeferredGenWrites.interceptedBlock(level,key,state);
+        var level=region.getLevel();var key=pos.immutable();Runnable write=()->DeferredGenWrites.interceptedBlock(level,key,state,fromWalls);
         if(!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.holdDeferred(region,write))write.run();
         return true;
+    }
+    /** The facing of the block waiting there is not judged again when it is placed. */
+    public static void keepFacing(World world,BlockPos pos){
+        if(!outside(world,pos))return;
+        var level=((WorldGenRegion)world.mcc$access()).getLevel();var key=pos.immutable();Runnable keep=()->BetaDeferredGenData.of(level).keepFacing(key);
+        // held writes of this population are not recorded yet: in turn with them
+        if(!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.holdDeferred((WorldGenRegion)world.mcc$access(),keep))keep.run();
     }
     public static BlockEntity tile(World world,BlockPos pos){
         if(!(world.mcc$access() instanceof WorldGenRegion region))return null;

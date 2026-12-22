@@ -1184,7 +1184,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         // coremod hook site (no-op unless listed): after the position was set
         org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entityNbt(org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.ENTITY_READ, this, tag);
         if (!mcc$hosted()) {
-            mcc$loadExtended(tag);
+            // a tag from the entity's own save has them in the persistent data, which load has read already
+            if (!tag.mcc$modern().getCompound("NeoForgeData").contains(EntityBridge1122.CAPS_KEY)) mcc$loadExtended(tag);
             readEntityFromNBT(tag);
             mcc$readCaps(tag);
         }
@@ -1382,6 +1383,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public legacyconnector.v1_12_2.net.minecraftforge.common.IExtendedEntityProperties getExtendedProperties(String identifier) {
         return mcc$extended == null ? null : mcc$extended.get(identifier);
+    }
+
+    /**
+     * A player back from the End goes on with the old player's properties, which are told their new entity (Forge's clonePlayer); after a death mods copy
+     * them themselves in PlayerEvent.Clone.
+     */
+    public final void mcc$takeOverExtended(Entity old) {
+        mcc$extended = old.mcc$extended;
+        mcc$initExtended();
     }
 
     public final boolean mcc$hasExtended() {

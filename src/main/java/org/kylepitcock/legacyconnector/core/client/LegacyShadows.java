@@ -28,7 +28,7 @@ public final class LegacyShadows {
      * EntityRenderer makes the verifier load both on a dedicated server, which then does not start.
      */
     public static void forward(Object modernRenderer, Object legacyRenderer, float now) {
-        EntityRenderer<?> modern = (EntityRenderer<?>) modernRenderer;
+        if (!(modernRenderer instanceof EntityRenderer<?> modern)) return;
         Float base = BASE.get(legacyRenderer);
         if (base == null || (now == base && !OWN.containsKey(modern))) return;
         try {

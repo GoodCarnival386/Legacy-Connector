@@ -202,6 +202,68 @@ public final class Enchantments1122 {
         return bonus;
     }
 
+    /** The protection points of the mod enchantments on the entity's armour ({@code Enchantment.calcModifierDamage}), through the shim's helper. */
+    public static float protection(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+        java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> armour = new java.util.ArrayList<>(4);
+        for (var stack : entity.getArmorSlots()) if (!stack.isEmpty() && !stack.getTagEnchantments().isEmpty()) armour.add(Stacks1122.view(stack));
+        if (armour.isEmpty()) return 0.0F;
+        try {
+            return protection(armour, legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(source));
+        } catch (RuntimeException | LinkageError ex) {
+            failed("protection", ex);
+            return 0.0F;
+        }
+    }
+
+    static int protection(java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> armour, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
+        int[] points = new int[1];
+        org.kylepitcock.legacyconnector.core.EnchantmentCalls.run(armour,
+                () -> points[0] = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentModifierDamage(armour, source));
+        return points[0];
+    }
+
+    /** What the mod enchantments of both sides do after a hit: the hurt entity's {@code onUserHurt}, then the attacker's {@code onEntityDamaged}. */
+    public static void afterHit(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.LivingEntity attacker) {
+        try {
+            if (EntityBridge1122.wrap(attacker) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase by) afterHit(EntityBridge1122.wrap(target), by);
+        } catch (RuntimeException | LinkageError ex) {
+            failed("after-hit effects", ex);
+        } finally {
+            Stacks1122.flushViews();
+        }
+    }
+
+    static void afterHit(legacyconnector.v1_12_2.net.minecraft.entity.Entity target, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase attacker) {
+        if (target instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase hurt) {
+            org.kylepitcock.legacyconnector.core.EnchantmentCalls.run(hurt,
+                    () -> legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.applyThornEnchantments(hurt, attacker));
+        }
+        org.kylepitcock.legacyconnector.core.EnchantmentCalls.run(attacker,
+                () -> legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.applyArthropodEnchantments(attacker, target));
+    }
+
+    /** One enchantment's hook in the engine's call: vanilla's have their data effects, and a failure is told once and stays with that enchantment. */
+    public static void engineCall(Enchantment enchantment, Runnable hook) {
+        var name = enchantment.getRegistryName();
+        if (name == null || "minecraft".equals(name.getNamespace())) return;
+        try {
+            hook.run();
+        } catch (RuntimeException | LinkageError ex) {
+            failed(name.toString(), ex);
+        }
+    }
+
+    /** Whether the enchantment is a 1.8.9 mod's: that version still rolled the protection points. */
+    public static boolean rolledProtection(Enchantment enchantment) {
+        return org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(enchantment.getClass()).startsWith("1.8");
+    }
+
+    private static final Set<String> FAILED_CALLS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static void failed(String what, Throwable ex) {
+        if (FAILED_CALLS.add(what)) LOG.warn("a mod enchantment's combat hook failed ({}): {}", what, ex.toString());
+    }
+
     private static final Set<ResourceLocation> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private static void put(Map<String, Supplier<byte[]>> out, String path, JsonObject json) {

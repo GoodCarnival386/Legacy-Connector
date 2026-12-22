@@ -105,14 +105,12 @@ MANUAL = {
     "net/minecraftforge/event/entity/player/PlayerUseItemEvent$Tick": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent$Tick",
     "net/minecraftforge/event/entity/player/PlayerUseItemEvent$Stop": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent$Stop",
     "net/minecraftforge/event/entity/player/PlayerUseItemEvent": "net/minecraftforge/event/entity/living/LivingEntityUseItemEvent",
-    "net/minecraftforge/event/terraingen/ChunkProviderEvent": "net/minecraftforge/event/terraingen/ChunkGeneratorEvent",
-    "net/minecraftforge/event/terraingen/ChunkProviderEvent$InitNoiseField": "net/minecraftforge/event/terraingen/ChunkGeneratorEvent$InitNoiseField",
-    "net/minecraftforge/event/terraingen/ChunkProviderEvent$ReplaceBiomeBlocks": "net/minecraftforge/event/terraingen/ChunkGeneratorEvent$ReplaceBiomeBlocks",
     "net/minecraftforge/fml/common/gameevent/PlayerEvent": "net/minecraftforge/fml/common/gameevent/PlayerEvent",
 }
 # Forge's own classes are not in the SRG list (only Minecraft's are): these rows are written as they stand
 FORGE = {"net/minecraftforge/client/model/IFlexibleBakedModel": M + "client/renderer/block/model/IBakedModel"}
 FORGE.update({"net/minecraftforge/client/model/" + c: "net/minecraftforge/common/model/" + c for c in ("IModelPart", "IModelState", "ITransformation", "TRSRTransformation")})
+FORGE.update({"net/minecraftforge/event/terraingen/ChunkProviderEvent" + c: "net/minecraftforge/event/terraingen/ChunkGeneratorEvent" + c for c in ("", "$InitNoiseField", "$ReplaceBiomeBlocks")})
 # particles whose 1.9 name is not Entity<X>FX -> Particle<X> (their inner factories follow the outer class)
 P = M + "client/particle/"
 PARTICLES = {P + a: P + b for a, b in {

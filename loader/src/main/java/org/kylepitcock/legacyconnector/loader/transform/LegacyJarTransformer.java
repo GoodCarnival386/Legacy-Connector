@@ -764,6 +764,9 @@ public final class LegacyJarTransformer {
             int bridgedAccessors = 0;
             for (ClassNode node : nodes.values()) bridgedAccessors += LegacyMixinConfigs.bridgeVirtualAccessors(node, hierarchy);
             if (bridgedAccessors > 0) result.notes.add(bridgedAccessors + " mixin accessor(s) use live shim field bridges");
+            int fieldPoints = 0;
+            for (ClassNode node : nodes.values()) fieldPoints += LegacyMixinConfigs.bridgeVirtualFieldPoints(node, hierarchy);
+            if (fieldPoints > 0) result.notes.add(fieldPoints + " mixin injection point(s) on virtual fields use their accessors");
         }
 
         if (version == LegacyVersion.V1_12_2) {
@@ -820,7 +823,7 @@ public final class LegacyJarTransformer {
             result.notes.add("Stripped " + absentSignatures + " uncalled method(s) whose signature names an absent mod's class");
         }
         for (ClassNode node : nodes.values()) {
-            if (ForwardRedirects.minecartIsInventory(node, version)) hierarchy.addLocal(ClassInfo.of(node));
+            if (ForwardRedirects.minecartIsInventory(node, version) | ChunkProviders189.apply(node, jar.sourceVersion)) hierarchy.addLocal(ClassInfo.of(node));
         }
         if (org.kylepitcock.legacyconnector.loader.transform.compat.ArchitectureChunkUpdate1122.eligible(jar)) {
             for (ClassNode node : nodes.values()) if (org.kylepitcock.legacyconnector.loader.transform.compat.ArchitectureChunkUpdate1122.apply(node))

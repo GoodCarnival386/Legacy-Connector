@@ -294,6 +294,7 @@ public abstract class Entity implements ICommandSender {
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("EntityConstructing handler failed for {}: {}", getClass().getName(), e.toString());
         }
+        mcc$initExtended();
     }
 
     /** View constructor used by the bridge for existing modern entities. */
@@ -367,13 +368,24 @@ public abstract class Entity implements ICommandSender {
     private java.util.Map<String, legacyconnector.v1_7_10.net.minecraftforge.common.IExtendedEntityProperties> mcc$extended;
 
     public String registerExtendedProperties(String identifier, legacyconnector.v1_7_10.net.minecraftforge.common.IExtendedEntityProperties properties) {
-        if (identifier == null || properties == null) return identifier;
+        if (identifier == null || properties == null) return "";
         if (mcc$extended == null) mcc$extended = new java.util.LinkedHashMap<>();
         String id = identifier;
         for (int i = 1; mcc$extended.containsKey(id); i++) id = identifier + i;
         mcc$extended.put(id, properties);
-        properties.init(this, mcc$get$worldObj(this));
         return id;
+    }
+
+    /** Forge: the properties registered during EntityConstructing are told their entity once, after all of them are registered; later ones are not. */
+    private void mcc$initExtended() {
+        if (mcc$extended == null) return;
+        for (var e : new java.util.ArrayList<>(mcc$extended.entrySet())) {
+            try {
+                e.getValue().init(this, mcc$get$worldObj(this));
+            } catch (RuntimeException | LinkageError x) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to initialize: {}", e.getKey(), x.toString());
+            }
+        }
     }
 
     public legacyconnector.v1_7_10.net.minecraftforge.common.IExtendedEntityProperties getExtendedProperties(String identifier) {
@@ -401,6 +413,15 @@ public abstract class Entity implements ICommandSender {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
             }
         });
+    }
+
+    /**
+     * A player back from the End goes on with the old player's properties, which are told their new entity (Forge's clonePlayer); after a death mods copy
+     * them themselves in PlayerEvent.Clone.
+     */
+    public final void mcc$takeOverExtended(Entity old) {
+        mcc$extended = old.mcc$extended;
+        mcc$initExtended();
     }
 
     public final boolean mcc$hasExtended() {

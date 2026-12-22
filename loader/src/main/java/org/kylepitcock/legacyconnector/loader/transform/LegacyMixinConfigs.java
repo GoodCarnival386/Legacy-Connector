@@ -619,6 +619,75 @@ final class LegacyMixinConfigs {
         return changed;
     }
 
+    private static final String AT_DESC = "Lorg/spongepowered/asm/mixin/injection/At;";
+
+    /**
+     * An injection point on a field access ({@code @At(value = "FIELD", target = "...EntityPlayerSP;experienceLevel:I")}) of a virtual shim
+     * field: the shim's own code and the translated mods read such a field through its static accessor, so the point becomes that call.
+     * Without an opcode the read is taken. An injector whose handler receives the field's owner keeps its point when the accessor takes
+     * another type than the one the target names (the handler would not fit).
+     */
+    static int bridgeVirtualFieldPoints(ClassNode mixin, Hierarchy hierarchy) {
+        int changed = 0;
+        for (var method : mixin.methods) {
+            for (AnnotationNode a : anns(method.visibleAnnotations, method.invisibleAnnotations)) {
+                if (!a.desc.startsWith("Lorg/spongepowered/asm/mixin/injection/") && !a.desc.startsWith("Lcom/llamalad7/mixinextras/injector/")) continue;
+                boolean takesOwner = a.desc.endsWith("/Redirect;") || a.desc.endsWith("/WrapOperation;") || a.desc.endsWith("/WrapWithCondition;")
+                        || a.desc.endsWith("/ModifyReceiver;");
+                changed += bridgeFieldPoints(a, takesOwner, hierarchy);
+            }
+        }
+        return changed;
+    }
+
+    private static int bridgeFieldPoints(Object value, boolean takesOwner, Hierarchy hierarchy) {
+        int changed = 0;
+        if (value instanceof List<?> list) {
+            for (Object o : list) changed += bridgeFieldPoints(o, takesOwner, hierarchy);
+            return changed;
+        }
+        if (!(value instanceof AnnotationNode a) || a.values == null) return 0;
+        if (!AT_DESC.equals(a.desc)) {
+            for (int i = 1; i < a.values.size(); i += 2) changed += bridgeFieldPoints(a.values.get(i), takesOwner, hierarchy);
+            return changed;
+        }
+        int point = -1, target = -1, opcode = -1;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            switch ((String) a.values.get(i)) {
+                case "value" -> point = i + 1;
+                case "target" -> target = i + 1;
+                case "opcode" -> opcode = i + 1;
+                case "args" -> { return 0; } // an element or the length of an array field
+                default -> { }
+            }
+        }
+        if (point < 0 || target < 0 || !"FIELD".equals(a.values.get(point)) || !(a.values.get(target) instanceof String text)) return 0;
+        int semi = text.indexOf(';'), colon = text.indexOf(':', semi + 1);
+        if (!text.startsWith("L") || semi < 0 || colon < 0) return 0;
+        String owner = text.substring(1, semi), field = text.substring(semi + 1, colon), desc = text.substring(colon + 1);
+        boolean write = opcode >= 0 && a.values.get(opcode) instanceof Integer op && (op == Opcodes.PUTFIELD || op == Opcodes.PUTSTATIC);
+        String call = fieldAccessor(owner, field, desc, write, hierarchy);
+        if (call == null || takesOwner && !call.contains("(L" + owner + ";")) return 0;
+        a.values.set(point, "INVOKE");
+        a.values.set(target, call);
+        if (opcode >= 0) a.values.subList(opcode - 1, opcode + 1).clear();
+        return 1;
+    }
+
+    /** The static accessor of a virtual shim field, as a selector without owner; null when the field is a real one or unknown. */
+    private static String fieldAccessor(String owner, String field, String desc, boolean write, Hierarchy hierarchy) {
+        for (String c = owner; c != null && hierarchy.isShim(c); ) {
+            var info = hierarchy.find(c);
+            if (info == null) return null;
+            String accessor = write ? "mcc$set$" + field + "(L" + c + ";" + desc + ")V" : "mcc$get$" + field + "(L" + c + ";)" + desc;
+            Integer access = info.methods.get(accessor);
+            if (access != null && (access & Opcodes.ACC_STATIC) != 0) return accessor;
+            if (info.hasFieldNamed(field)) return null;
+            c = info.superName;
+        }
+        return null;
+    }
+
     /** Match Mixin's inflection: an entirely uppercase target, such as getHASH, stays uppercase. */
     private static String accessorName(String method) {
         for (String prefix : new String[] {"get", "set", "is", "call", "invoke"}) {

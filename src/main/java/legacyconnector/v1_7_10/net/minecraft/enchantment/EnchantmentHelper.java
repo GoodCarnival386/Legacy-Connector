@@ -86,44 +86,53 @@ public class EnchantmentHelper {
         return func_152377_a(attacker == null ? null : attacker.getHeldItem(), target == null ? legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureAttribute.UNDEFINED : target.getCreatureAttribute());
     }
 
-    /** Hit effects of the attacker's held enchantments (func_151384_a). */
-    public static void func_151384_a(EntityLivingBase user, legacyconnector.v1_7_10.net.minecraft.entity.Entity attacker) {
-        for (ItemStack s : new ItemStack[] {user == null ? null : user.getHeldItem()}) {
-            for (Object o : getEnchantments(s).entrySet()) {
-                Map.Entry<?, ?> e = (Map.Entry<?, ?>) o;
-                int id = ((Number) e.getKey()).intValue();
-                if (id >= 0 && id < Enchantment.enchantmentsList.length && Enchantment.enchantmentsList[id] != null) {
-                    Enchantment.enchantmentsList[id].func_151367_b(user, attacker, ((Number) e.getValue()).intValue());
-                }
-            }
-        }
-    }
-
-    public static void func_151385_b(EntityLivingBase user, legacyconnector.v1_7_10.net.minecraft.entity.Entity target) {
-        ItemStack held = user == null ? null : user.getHeldItem();
-        for (Object o : getEnchantments(held).entrySet()) {
+    /** The stack's enchantments for a hook; in the engine's own call ({@code EnchantmentCalls}) without vanilla's, whose data effects 1.21.1 runs. */
+    private static void mcc$each(ItemStack stack, boolean engine, java.util.function.ObjIntConsumer<Enchantment> hook) {
+        for (Object o : getEnchantments(stack).entrySet()) {
             Map.Entry<?, ?> e = (Map.Entry<?, ?>) o;
-            int id = ((Number) e.getKey()).intValue();
-            if (id >= 0 && id < Enchantment.enchantmentsList.length && Enchantment.enchantmentsList[id] != null) {
-                Enchantment.enchantmentsList[id].func_151368_a(user, target, ((Number) e.getValue()).intValue());
-            }
+            int id = ((Number) e.getKey()).intValue(), level = ((Number) e.getValue()).intValue();
+            if (id < 0 || id >= Enchantment.enchantmentsList.length || Enchantment.enchantmentsList[id] == null) continue;
+            Enchantment enchantment = Enchantment.enchantmentsList[id];
+            if (engine) org.kylepitcock.legacyconnector.v1_7_10.bridge.Enchantments1710.engineCall(enchantment, () -> hook.accept(enchantment, level));
+            else hook.accept(enchantment, level);
         }
     }
 
-    public static int getEnchantmentModifierDamage(ItemStack[] armor, legacyconnector.v1_7_10.net.minecraft.util.DamageSource source) {
-        int total = 0;
-        if (armor != null) {
-            for (ItemStack s : armor) {
-                for (Object o : getEnchantments(s).entrySet()) {
-                    Map.Entry<?, ?> e = (Map.Entry<?, ?>) o;
-                    int id = ((Number) e.getKey()).intValue();
-                    if (id >= 0 && id < Enchantment.enchantmentsList.length && Enchantment.enchantmentsList[id] != null) {
-                        total += Enchantment.enchantmentsList[id].calcModifierDamage(((Number) e.getValue()).intValue(), source);
-                    }
-                }
-            }
+    /**
+     * The entity's last active items and, for a player (whose active items are the armour only), the held one when {@code held}. Each piece once: 1.7.10
+     * asked a mob's held item a second time.
+     */
+    private static java.util.List<ItemStack> mcc$reacting(EntityLivingBase user, boolean held) {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        ItemStack[] active = user.getLastActiveItems();
+        if (active != null) for (ItemStack s : active) if (s != null) out.add(s);
+        if (held && user instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer && user.getHeldItem() != null) out.add(user.getHeldItem());
+        return out;
+    }
+
+    /** The hurt entity's enchantments answer the attacker ({@code Enchantment.func_151367_b}). */
+    public static void func_151384_a(EntityLivingBase user, legacyconnector.v1_7_10.net.minecraft.entity.Entity attacker) {
+        if (user == null) return;
+        boolean engine = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(user);
+        for (ItemStack s : mcc$reacting(user, attacker instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer)) {
+            mcc$each(s, engine, (e, level) -> e.func_151367_b(user, attacker, level));
         }
-        return total;
+    }
+
+    /** The attacker's enchantments act on the target ({@code Enchantment.func_151368_a}). */
+    public static void func_151385_b(EntityLivingBase user, legacyconnector.v1_7_10.net.minecraft.entity.Entity target) {
+        if (user == null) return;
+        boolean engine = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(user);
+        for (ItemStack s : mcc$reacting(user, true)) mcc$each(s, engine, (e, level) -> e.func_151368_a(user, target, level));
+    }
+
+    /** The protection points of the stacks against a source, capped at 25 and rolled as 1.7.10 did. */
+    public static int getEnchantmentModifierDamage(ItemStack[] armor, legacyconnector.v1_7_10.net.minecraft.util.DamageSource source) {
+        if (armor == null) return 0;
+        boolean engine = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(armor);
+        int[] total = new int[1];
+        for (ItemStack s : armor) mcc$each(s, engine, (e, level) -> total[0] += e.calcModifierDamage(level, source));
+        return total[0] <= 0 ? 0 : org.kylepitcock.legacyconnector.core.EnchantmentCalls.roll(total[0], java.util.concurrent.ThreadLocalRandom.current()::nextInt);
     }
 
     /** Respiration level of the entity's worn and held items (longer breath under water, clearer fog). */
