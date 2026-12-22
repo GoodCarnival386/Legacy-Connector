@@ -171,7 +171,8 @@ final class Mixin1201 {
             if (n == 0 && neutralised.isEmpty() && rerouted.isEmpty() && covered.isEmpty()) return null;
             if (n == 0) {   // no drop (the offline audit reads the members; the run-time summary skips the file's first line when it has no counts)
                 StringBuilder only = new StringBuilder("0 mixin injection(s) dropped; ").append(neutralised.size()).append(" member(s) neutralised; ")
-                        .append(rerouted.size()).append(" shadow(s) rerouted through helpers; ").append(covered.size()).append(" injection(s) covered by 1.21.1")
+                        .append(rerouted.size()).append(" shadow(s) rerouted through helpers")
+                        .append(covered.isEmpty() ? "" : "; " + covered.size() + " injection(s) covered by 1.21.1")
                         .append((char) 10);
                 for (String note : neutralised) only.append("neutralised ").append(note).append((char) 10);
                 for (String note : rerouted) only.append("rerouted ").append(note).append((char) 10);
