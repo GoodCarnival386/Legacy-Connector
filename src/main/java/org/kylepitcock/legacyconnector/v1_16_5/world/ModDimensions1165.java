@@ -54,6 +54,7 @@ public final class ModDimensions1165 {
         for (var e : made.entrySet()) CodeDimensions.register(stems, e.getKey(), e.getValue());
         // the game's own generators, unless a mod's mixin reached the methods that made them or the end's biome source
         boolean changed = MixedIn1201.any(DimensionTypes1165.class);
+        changed |= EndBiomeSource1165.changed();
         if (!changed) return;
         Registry<Biome> biomes = withGames(registries.registryOrThrow(Registries.BIOME), Biomes.THE_END);
         Registry<NoiseGeneratorSettings> settings = withGames(registries.registryOrThrow(Registries.NOISE_SETTINGS), NoiseGeneratorSettings.END);

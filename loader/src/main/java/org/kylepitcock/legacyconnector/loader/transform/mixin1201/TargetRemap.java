@@ -718,6 +718,10 @@ public final class TargetRemap {
                     MOVED.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim(), f[4].trim(), newName, flags});
                     continue;
                 }
+                if (f[0].equals("H") && f.length >= 4) {
+                    WHOLE.computeIfAbsent(f[1], k -> new ArrayList<>()).add(new String[] {f[2].trim(), f[3].trim()});
+                    continue;
+                }
                 if (f[0].equals("O") && f.length >= 5) {
                     PINNED.put(f[1] + "." + f[2] + "|" + f[3].trim(), Integer.valueOf(f[4].trim()));
                     continue;
@@ -799,6 +803,17 @@ public final class TargetRemap {
     }
 
     private static final Map<String, List<String[]>> MOVED = new HashMap<>();
+    /** {@code H} rows: {the old method that tells the old class, the stand-in}. */
+    private static final Map<String, List<String[]>> WHOLE = new HashMap<>();
+
+    /**
+     * H rows of a mixin target class, or null: a class 1.21.1 has in another shape and the layer has a stand-in of the old shape for. A mixin with an injector of the
+     * row's method (named with its old descriptor, which 1.21.1's class lacks) was written for the old class: it moves to the stand-in as a whole, shadows included.
+     */
+    public static synchronized List<String[]> wholeClass(String owner) {
+        load();
+        return WHOLE.get(owner);
+    }
     private static final Map<String, Integer> PINNED = new HashMap<>();
 
     /**

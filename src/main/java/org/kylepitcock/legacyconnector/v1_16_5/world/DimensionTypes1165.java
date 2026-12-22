@@ -89,6 +89,10 @@ public final class DimensionTypes1165 {
 
     /** 1.16's {@code DimensionType.defaultEndGenerator(biomes, noiseSettings, seed)}: the end's biomes on the end noise settings. */
     public static ChunkGenerator defaultEndGenerator(Registry<Biome> biomes, Registry<NoiseGeneratorSettings> settings, long seed) {
+        // a mod's mixin of 1.16's end source, with end biomes to place: the end is generated with that source
+        if (EndBiomeSource1165.changed() && !EndBiomeSource1165.others(biomes).isEmpty()) {
+            return new NoiseBasedChunkGenerator(new EndBiomeSource1165(biomes, seed), settings.getHolderOrThrow(NoiseGeneratorSettings.END));
+        }
         return gamesOwn(new NoiseBasedChunkGenerator(TheEndBiomeSource.create(biomes.asLookup()), settings.getHolderOrThrow(NoiseGeneratorSettings.END)));
     }
 

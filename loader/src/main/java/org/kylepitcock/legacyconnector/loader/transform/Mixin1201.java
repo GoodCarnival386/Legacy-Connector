@@ -259,6 +259,7 @@ final class Mixin1201 {
 
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
+        moveWhole(node, st, srg);
         ClassNode moved = splitMoved(node, st, srg);
         int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         changed += inheritedOverrides(node, h, st);
@@ -282,6 +283,37 @@ final class Mixin1201 {
         st.repair.notes.add("Mixin " + node.name + ": its injectors of " + String.join(", ", movedSelectors(moved)) + " moved with their methods to "
                 + String.join(", ", targetsOf(moved)) + " (copy " + moved.name + "); its other injectors stay on " + from);
         return changed + 1;
+    }
+
+    /** Retargets a mixin of a class the layer has a stand-in of the old shape for ({@link org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap#wholeClass}). */
+    static boolean moveWhole(ClassNode node, Stats st, Map<String, String> srg) {
+        List<String> targets = targetsOf(node);
+        if (targets.size() != 1) return false;
+        List<String[]> rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.wholeClass(targets.get(0));
+        if (rows == null) return false;
+        String standIn = null;
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
+                    for (String n : org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
+                        int paren = n.indexOf('(');
+                        String[] row = movedRow(rows, srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc);
+                        if (row != null) standIn = row[1];
+                    }
+                }
+            }
+        }
+        if (standIn == null) return false;
+        AnnotationNode mixin = find(node.invisibleAnnotations, MIXIN);
+        if (mixin == null) mixin = find(node.visibleAnnotations, MIXIN);
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            if ("value".equals(mixin.values.get(i))) mixin.values.set(i + 1, new ArrayList<>(List.of(Type.getObjectType(standIn))));
+            else if ("targets".equals(mixin.values.get(i))) mixin.values.set(i + 1, new ArrayList<>(List.of(standIn)));
+        }
+        st.repair.notes.add("Mixin " + node.name + ": written for an old shape of " + targets.get(0) + "; it targets the layer's stand-in of it, " + standIn);
+        return true;
     }
 
     /**
@@ -4028,7 +4060,8 @@ final class Mixin1201 {
 
     /**
      * Stand-ins that keep the 1.20.1 members mods mix into, so a mixin of the removed class applies to them: the loot data manager keeps its
-     * {@code elements}/{@code typeKeys} maps and its {@code apply} step, run at each 1.21.1 loot load (a library adding loot tables it built in code).
+     * {@code elements}/{@code typeKeys} maps and its {@code apply} step, run at each 1.21.1 loot load (a library adding loot tables it built in code), and
+     * the advancement reader ({@code Advancement.Builder.fromJson}) is asked for each advancement read.
      */
     static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData");
 

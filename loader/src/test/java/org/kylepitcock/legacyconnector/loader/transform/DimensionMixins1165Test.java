@@ -119,6 +119,50 @@ class DimensionMixins1165Test {
         assertEquals(List.of("registriesOf", "worldDataOf", "resourcesOf", "sessionServiceOf", "profilesOf", "profileCacheOf", "addFeatures"), calls);
     }
 
+    /** Abnormals Core's EndBiomeProviderMixin: shadows of 1.16's fields, a hook of the constructor and one of the old getNoiseBiome. */
+    @Test
+    void aMixinOfTheOldEndBiomeSourceMovesAsAWhole() {
+        String source = "net/minecraft/world/level/biome/TheEndBiomeSource", biome = "Lnet/minecraft/world/level/biome/Biome;";
+        ClassNode node = ae2Shape();
+        node.name = "test/EndBiomeSourceMixin";
+        node.superName = "net/minecraft/world/level/biome/BiomeSource";
+        node.version = Opcodes.V17;
+        node.invisibleAnnotations.get(0).values.set(1, new ArrayList<>(List.of(Type.getObjectType(source))));
+        node.methods.clear();
+        for (String[] f : new String[][] {{"biomes", "Lnet/minecraft/core/Registry;"}, {"highlands", biome}, {"midlands", biome}, {"barrens", biome}}) {
+            var field = new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PRIVATE, f[0], f[1], null, null);
+            field.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+            node.fields.add(field);
+        }
+        MethodNode ctor = new MethodNode(Opcodes.ACC_PROTECTED, "<init>", "(Ljava/util/List;)V", null, null);
+        ctor.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        ctor.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        ctor.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, "<init>", "(Ljava/util/List;)V", false));
+        ctor.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(ctor);
+        MethodNode init = inject("init", "(Lnet/minecraft/core/Registry;JLorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", "<init>");
+        MethodNode add = inject("addEndBiomes", "(III" + CIR + ")V", "getNoiseBiome(III)" + biome);
+        init.access = add.access = Opcodes.ACC_PRIVATE;
+        node.methods.add(init);
+        node.methods.add(add);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(node, java.util.Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.16.5"), st);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_16_5/world/EndBiomeSource1165"), Mixin1201.targetsOf(node));
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertEquals(4, node.fields.size());
+        assertTrue(node.methods.contains(init) && node.methods.contains(add));
+        assertEquals(1, init.visibleAnnotations.size());
+        assertEquals(1, add.visibleAnnotations.size());
+
+        // a hook of a method the class still has keeps the game's class
+        ClassNode other = ae2Shape();
+        other.invisibleAnnotations.get(0).values.set(1, new ArrayList<>(List.of(Type.getObjectType(source))));
+        other.methods.clear();
+        other.methods.add(inject("codec", "(" + CIR + ")V", "codec"));
+        assertEquals(false, Mixin1201.moveWhole(other, new Mixin1201.Stats(), java.util.Map.of()));
+        assertEquals(List.of(source), Mixin1201.targetsOf(other));
+    }
+
     /** BYG 1.3.5's shape: the head of both generator methods, selected by name only. */
     @Test
     void theGeneratorHooksOfTheNetherAndTheEndMoveOntoTheStandIns() {

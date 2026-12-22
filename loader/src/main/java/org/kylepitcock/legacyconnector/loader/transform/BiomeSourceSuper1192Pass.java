@@ -34,6 +34,13 @@ final class BiomeSourceSuper1192Pass {
 
     private BiomeSourceSuper1192Pass() {}
 
+    private static boolean mixin(ClassNode node) {
+        for (var list : java.util.Arrays.asList(node.invisibleAnnotations, node.visibleAnnotations)) {
+            if (list != null) for (var a : list) if (a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")) return true;
+        }
+        return false;
+    }
+
     /** Returns the number of constructor calls changed (plus one for the added method). */
     static int apply(ClassNode node) {
         if (MULTI_NOISE.equals(node.superName)) return multiNoise(node);
@@ -66,6 +73,8 @@ final class BiomeSourceSuper1192Pass {
             }
         }
         if (n == 0) return 0;
+        // a mixin's constructor is never merged: the field would stay empty, and the added method would replace the target's own
+        if (mixin(node)) return n;
         node.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC, FIELD, "Ljava/util/List;", null, null));
         boolean declared = false;
         for (MethodNode m : node.methods) if (m.name.equals("collectPossibleBiomes") && m.desc.equals("()Ljava/util/stream/Stream;")) declared = true;
