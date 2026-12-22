@@ -677,3 +677,6 @@ net/minecraft/data/worldgen/BiomeDefaultFeatures	OPEN_NETHER_SPRING_CONFIG	Lnet/
 net/minecraft/data/worldgen/BiomeDefaultFeatures	CLOSED_NETHER_SPRING_CONFIG	Lnet/minecraft/world/level/levelgen/feature/configurations/SpringConfiguration;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/BiomeConfigs1152.spring
 net/minecraft/data/worldgen/BiomeDefaultFeatures	HUGE_RED_MUSHROOM_CONFIG	Lnet/minecraft/world/level/levelgen/feature/configurations/HugeMushroomFeatureConfiguration;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/BiomeConfigs1152.mushroom
 net/minecraft/data/worldgen/BiomeDefaultFeatures	HUGE_BROWN_MUSHROOM_CONFIG	Lnet/minecraft/world/level/levelgen/feature/configurations/HugeMushroomFeatureConfiguration;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/BiomeConfigs1152.mushroom
+# batch 21: the client locale, the honey trigger (an item used on a block since 1.16)
+net/minecraft/client/resources/language/I18n	locale	Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLocale1152;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/ClientMembers1152.locale
+net/minecraft/advancements/CriteriaTriggers	SAFELY_HARVEST_HONEY	Lnet/minecraft/advancements/critereon/ItemUsedOnLocationTrigger;	net/minecraft/advancements/CriteriaTriggers.ITEM_USED_ON_BLOCK	-	-

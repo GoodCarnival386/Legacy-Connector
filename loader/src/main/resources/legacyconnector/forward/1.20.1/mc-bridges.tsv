@@ -305,3 +305,5 @@ net/minecraft/world/level/block/Block	getRespawnPosition	(Lnet/minecraft/world/l
 net/minecraft/world/item/Item	isFireResistant	()Z	isFireResistant	()Z	-	mark:org/kylepitcock/legacyconnector/v1_20_1/migrate/ItemComponentFields1201$FireResistance	-
 # a list's header click returns whether it was used now (void until 1.20.1; the list took every such click)
 net/minecraft/client/gui/components/AbstractSelectionList	clickedHeader	(II)V	clickedHeader	(II)Z	-	const:true	-
+# a hopper's own pick-up area, asked as a box now
+net/minecraft/world/level/block/entity/Hopper	getSuckShape	()Lnet/minecraft/world/phys/shapes/VoxelShape;	getSuckAabb	()Lnet/minecraft/world/phys/AABB;	-	org/kylepitcock/legacyconnector/v1_20_1/migrate/HopperShapes1201.suckBox	-

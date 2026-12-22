@@ -186,6 +186,5 @@ net/minecraft/client/color/block/BlockColors	func_186724_a	(Lnet/minecraft/world
 net/minecraft/client/gui/screens/Screen	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.noTitle@	(Lnet/minecraft/network/chat/Component;)V
 net/minecraft/client/gui/components/AbstractWidget	$get$message	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Gui1152	getMessage	-
 net/minecraft/client/gui/components/AbstractWidget	$set$message	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Gui1152	setMessage	-
-# Forge 25: tracker(range in blocks, update interval, velocity updates); ActionResult.newResult(type, value)
+# Forge 25: tracker(range in blocks, update interval, velocity updates)
 net/minecraft/world/entity/EntityType$Builder	tracker	(IIZ)Lnet/minecraft/world/entity/EntityType$Builder;	org/kylepitcock/legacyconnector/v1_13_2/migrate/Entity1132	tracker	-
-net/minecraft/world/InteractionResultHolder	newResult	(Lnet/minecraft/world/InteractionResult;Ljava/lang/Object;)Lnet/minecraft/world/InteractionResultHolder;	org/kylepitcock/legacyconnector/v1_13_2/migrate/Entity1132	newResult	(Lnet/minecraft/world/InteractionResult;Ljava/lang/Object;)Lnet/minecraft/world/InteractionResultHolder;
