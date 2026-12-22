@@ -918,6 +918,18 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
   (`workflow_dispatch`, input `limit`), then commits `docs/data/mods.json` and `docs/data/probe.json`. The jars exist only on the runner.
   Local runs against your own corpus (`test-mods2`) work the same way, only the committed results matter.
 
+## Copy survey (could the old game's own code fill the stubs?)
+
+`tools/compat/copy_survey.py --mc 1.12.2 <probe records>... --client <old client jar> --forge <Forge universal jar> [--limit 40] [--tsv verdicts.tsv] [--out report.md]`
+takes the `stubbed` lists of `checkLegacyMod -PcheckJson` and asks of every stubbed Minecraft member whether its original code could be copied from the player's own old
+jar at translation time instead. It only measures: nothing is copied and the loader does not use it. The judge is `CopyRules` (Gradle task `copySurvey`, loader tools,
+package `copysurvey`); it follows everything the old method uses and checks each reference with the real `ShimLinker`. A wrong copy is worse than a stub, so it refuses with
+one reason: `STUB` (reaches something the layer lacks or only has empty), `STATIC_STATE` (a copy would have its own disconnected state), `INSTANCE_STATE` (a field the shim
+object lacks or never fills), `CLIENT`, `REGISTERS`, `CALLBACK` (only called as `super.x()`: the game has to call it), `OVERRIDDEN` (an old subclass had its own version),
+`GAME_OBJECT` (blocks, items, entities, packets ... need a bridge), `CONSTRUCTOR`, `NO_INSTANCE`, `LOCKS`, `TOO_LARGE` (`--limit`, in methods). `STUB_RIGHT` means the
+old code does what the stub does, `ANSWERED` that a runtime resolver already answers, `FORGE` that the member is Forge's own. The records and the report hold names
+and counts only; never commit a Minecraft, Forge or mod jar, or code taken from one.
+
 ## Translated gap surveys (1.16.5 to 1.20.1 jars)
 
 The in-place Forge pipeline (1.16.5, 1.17.1, 1.18.2, 1.19.2, 1.20.1 jars) is measured offline with `Gap1201` (`./gradlew gap1165|gap1171|gap1182|gap1192|gap1201`, see the

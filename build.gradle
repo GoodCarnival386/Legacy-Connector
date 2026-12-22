@@ -967,6 +967,18 @@ tasks.register('checkLegacyMod', JavaExec) {
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath] + (project.findProperty('legacyJar') ?: '').toString().split(',').findAll { it } } as CommandLineArgumentProvider)
 }
 
+// How many stubs could the old game's own code fill (offline measurement, docs/wiki/Development.md, "Copy survey")? Called by tools/compat/copy_survey.py:
+// -PsurveyMc=1.12.2 -PsurveyClient=<old client jar> -PsurveyForge=<Forge universal jar or -> -PsurveyMembers=<list> -PsurveyOut=<tsv> [-PsurveyLimit=40]
+tasks.register('copySurvey', JavaExec) {
+    dependsOn generateShimIndex
+    classpath = configurations.loaderTools + sourceSets.main.runtimeClasspath
+    mainClass = 'org.kylepitcock.legacyconnector.loader.tools.copysurvey.CopySurvey'
+    maxHeapSize = '2g'
+    argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath, project.property('surveyMc'), project.property('surveyClient'), project.findProperty('surveyForge') ?: '-',
+                             sourceSets.main.java.classesDirectory.get().asFile.absolutePath, project.property('surveyMembers'), project.property('surveyOut'),
+                             project.findProperty('surveyLimit') ?: '40']*.toString() } as CommandLineArgumentProvider)
+}
+
 // Platform list of tools/dev/LinkAudit.java (docs/wiki/Development.md, "Link audit"): ./gradlew linkAuditPlatform [-PauditExtra=a.jar,dir]
 // writes build/link-audit-platform.txt, one entry per line: the layer's widened classes, the game (NeoForge merged jar) and the run class path's
 // libraries, then the -PauditExtra entries (native mods installed beside the set, a synthesized API kept by checkLegacyMod -PkeepDir=<dir>: <dir>/synth/*.jar).
