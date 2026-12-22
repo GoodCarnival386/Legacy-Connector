@@ -366,7 +366,7 @@ def failed_mods_1201(text):
 def unstable_metrics(suite, suites_dir=None):
     """Metrics a suite file exempts from the comparison: lines '# unstable: <metric> - <reason>' (the reason is required). The value is still
     measured and printed; every other metric of the suite is compared as usual."""
-    d = suites_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "suites")
+    d = suites_dir or os.environ.get("VERIFY_SUITES_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "suites")
     out = set()
     try:
         with open(os.path.join(d, suite + ".txt"), encoding="utf-8") as f:

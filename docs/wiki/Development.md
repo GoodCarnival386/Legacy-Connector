@@ -482,6 +482,10 @@ the three shared slots `/tmp/legacyconnector-server.lock[.2|.3]` (`VERIFY_SLOTS`
 `kill-server.ps1` (only the java of this checkout). Set `VERIFY_PORT_BASE` per worker. Baseline numbers depend on which jar versions the picker takes: when a jar name matches several files,
 the first in folder order is used (the NOTE column of `--list`); differences of a few percent in one suite can be a different jar, so compare against a run of the previous release (`git worktree add ../x v0.5.6`) with the same jars.
 
+**Owed server checks.** Parallel workers do not wait for a server: they write what a run would have shown into their notes (format:
+`tools/dev/agent-tasks/BRIEF.md`, "Server checks owed"). `python tools/dev/owed_checks.py <notes ...>` runs them all in as few server starts as
+possible and prints PASS, FAIL, INVALID (a control failed), NOT RUN or MANUAL (free text); `--list` shows the plan and the commands first.
+
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
 Rows of `docs/data/mods.json` rated "fails" long ago often predate fixes, and probe results never override client or corpus rows. `rerate.py`

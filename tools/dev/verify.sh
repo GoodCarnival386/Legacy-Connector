@@ -23,7 +23,7 @@ PY="${PYTHON:-python}"
 # Linux/macOS runners have no cygpath: paths are already native there, so it passes its path arguments through unchanged
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WINHOST=1 ;; *) WINHOST=0 ;; esac
 if [ "$WINHOST" = 0 ] && ! command -v cygpath >/dev/null 2>&1; then cygpath() { local a; for a in "$@"; do case "$a" in -*) ;; *) printf '%s\n' "$a" ;; esac; done; }; fi
-SUITES_DIR=tools/dev/verify/suites
+SUITES_DIR="${VERIFY_SUITES_DIR:-tools/dev/verify/suites}"  # (tools/dev/owed_checks.py runs suites it wrote itself)
 BASELINE=tools/dev/verify/baseline.json
 TIMEOUT="${SUITE_TIMEOUT:-900}"
 AUTOSTOP="${AUTOSTOP:-700}"
