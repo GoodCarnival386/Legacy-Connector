@@ -56,6 +56,7 @@ modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads a
 | 1.16.5 | `mods/1.16.5/` (or `mods/`) | Alpha | Forge 1.16.5 mods get Mojang names and are translated stage by stage up to 1.20.1 (1.17.1, 1.18.2, 1.19.2), then run on the 1.20.1 pipeline. A dedicated server with 133 ATM 6 jars starts, generates the world and runs its self test; not played in a client yet ([status](docs/wiki/Legacy-1.16.5.md)) |
 | 1.15.2 | `mods/1.15.2/` | Alpha (started) | Forge 1.15.2 mods take one more stage in front of 1.16.5. Five small mods load on a test server (Fantasy Weapons, xptome, Void Totem and two more); not played in a client. Use the nightly ([status](docs/wiki/Legacy-1.15.2.md)) |
 | 1.14.4 | `mods/1.14.4/` | Alpha (started), nightly only | Forge 1.14.4 mods take one stage in front of 1.15.2. Six mods load on a test server with 196 blocks and 200 items; not played in a client, and `.obj` models are missing ([status](docs/wiki/Legacy-1.14.4.md)) |
+| 1.13.2 | not in a build yet | In development | Groundwork only: one stage in front of 1.14.4. Names, detection and the most common gaps are being added; no mod has run yet ([estimate](docs/wiki/Legacy-1.13.2-Estimate.md)) |
 | 1.12.2 | `mods/1.12.2/` | **Beta** | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft; mod fluids are real fluids with buckets |
 | 1.11.2 | `mods/1.11.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 names, signatures and registration calls on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.11.2.md)) |
 | 1.10.2 | `mods/1.10.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 tables and the 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.10.2.md)) |
@@ -71,7 +72,7 @@ modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads a
 | 1.0 | not in a build yet | In development | Same as 1.1; 30 of 59 archive jars link in an offline check, nothing has run in a game |
 | Beta 1.7.3 | `mods/b1.7.3/` | Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods: blocks, items, recipes, tile entities, GUIs, supported mob families; entities and world generation are incomplete |
 
-1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. The first 1.15.2 and 1.14.4 mods load on a test server. 1.13.2 has only its groundwork and no mod loads yet. Not planned: the Alpha/early-Beta jar-mod era.
+1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. The first 1.15.2 and 1.14.4 mods load on a test server. Not planned: the Alpha/early-Beta jar-mod era.
 
 **Forge 1.16.5–1.20.1 mods that cannot load.** A translated mod that throws while it loads is contained and named in `logs/legacyconnector-report.txt`, and the game starts without it (set `quarantine.enabled=true` in `config/legacyconnector.properties` to automatically skip failing jars on the next launch). When a 1.20.1 library has a NeoForge 1.21.1 build (GeckoLib, Curios, Architectury, Pehkui and others), install that build: the report says for each dependency whether it is bridged, translated or missing.
 
