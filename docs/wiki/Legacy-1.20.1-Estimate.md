@@ -1123,7 +1123,7 @@ arguments with `LegacyEnchantments.legacyOf`, calls the hook, converts the resul
 logged ("skipped the legacy coremod patch"). The guard also skips a static hook the patch puts right after an original instruction when the hook
 wants a final JDK class (`UUID`, `String`, a boxed number) and the instruction yields another type, which would be a VerifyError: Apotheosis 1.16.5
 canonicalises the UUID `AttributeModifier.load` read from the tag (so 1.16's identity checks against `Item.BASE_ATTACK_DAMAGE_UUID` match), where
-1.21.1 holds a `DataResult` and ids are `ResourceLocation`s compared by equality, so vanilla already does what the patch added. The guard may use only classes NeoForge's coremod sandbox allows (`JsCoremods1201Test`).
+1.21.1 holds a `DataResult` and ids are `ResourceLocation`s compared by equality, so vanilla already does what the patch added. An original instruction the patch replaces one for one (`instr.set(old, new)`: a field read, a call, a `NEW` with its constructor call) is checked as well: the guard follows the new value to the instruction that takes it and skips the patch when no value can be both types (`lcValueTypes`, the class tree of the game types the script names). A mod's own class proves nothing, so such a patch runs as before. The guard may use only classes NeoForge's coremod sandbox allows (`JsCoremods1201Test`).
 
 **Moved targets (2026-12-21).** A patch of a vanilla method 1.21.1 no longer has never matches, and the mod quietly loses what it added. When 1.21.1 has
 a method with the same local slots for what the patch reads, a row of `coremod-targets.tsv` (forward stage folders; old owner, name, descriptor as the
