@@ -887,6 +887,7 @@ net/minecraft/network/syncher/SynchedEntityData	get	(Lnet/minecraft/network/sync
 # Mob.enchantSpawnedArmor(chance, slot) of 1.18.2 (Tinkers' earth slime helmets); Forge's TransformationHelper.toTransformation(ItemTransform)
 # (Sophisticated Storage barrel models); ForgeHooksClient.renderMainMenu is a 1.19.2-stage row
 net/minecraft/world/entity/Mob	enchantSpawnedArmor	(FLnet/minecraft/world/entity/EquipmentSlot;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	enchantSpawnedArmor	-
+net/minecraft/world/entity/Mob	enchantSpawnedWeapon	(F)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/Members1201Compat	enchantSpawnedWeapon	(Lnet/minecraft/world/entity/Mob;F)V
 net/neoforged/neoforge/common/util/TransformationHelper	toTransformation	(Lnet/minecraft/client/renderer/block/model/ItemTransform;)Lcom/mojang/math/Transformation;	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	toTransformation	-
 # listener.handleChat(packet) of a mod's own chat packet (JourneyMap Integration's waypoint message; 1.19: system chat, ChatPacket1182);
 # LocateCommand.showLocateResult(source, result, pos, pair, key) (Repurposed Structures' locate mixin; 1.19.3 added the absolute-y flag and the search time)
