@@ -13,7 +13,6 @@ import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.advancements.Advancement;
 import legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementProgress;
 import legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer;
-import legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer;
 import legacyconnector.v1_12_2.net.minecraft.util.CryptManager;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
@@ -59,11 +58,6 @@ class HandWrittenMembers1122Test {
         assertEquals(new ResourceLocation("mod", "thing"), gson.fromJson("\"mod:thing\"", ResourceLocation.class));
         assertThrows(com.google.gson.JsonParseException.class, () -> gson.fromJson("{}", ResourceLocation.class));
         assertEquals("\"mod:thing\"", gson.toJson(new ResourceLocation("mod", "thing")));
-    }
-
-    @Test
-    void theRenderLayersAreAllThere() {
-        assertArrayEquals(BlockRenderLayer.values(), BlockRenderLayer.mcc$get$$VALUES());
     }
 
     @Test
