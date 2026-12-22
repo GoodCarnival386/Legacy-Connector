@@ -189,6 +189,11 @@ public final class ClientGui {
         if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(windowId));
     }
 
+    /** The game's screen now. */
+    static Object open() {
+        return Minecraft.getInstance().screen;
+    }
+
     public static GuiScreen currentLegacyScreen() {
         var s = Minecraft.getInstance().screen;
         if (s instanceof LegacyScreen ls) return ls.legacy();

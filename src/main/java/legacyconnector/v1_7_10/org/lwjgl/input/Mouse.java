@@ -75,6 +75,16 @@ public class Mouse {
         wheel += (int) Math.round(vertical * 120.0D);
     }
 
+    /**
+     * LWJGL 2's {@code setGrabbed} dropped the movement and wheel counted so far, which happened whenever a screen opened over the game: the wheel
+     * turned in earlier screens is not the new screen's.
+     */
+    public static void mcc$resetMotion() {
+        wheel = 0;
+        lastX = Double.NaN;
+        lastY = Double.NaN;
+    }
+
     /** Movement since the last call, in window pixels (up is positive in LWJGL 2's y axis). */
     public static int getDX() {
         try {
