@@ -23,7 +23,7 @@ class Models18Test {
     private static final List<BakedQuad> GENERAL = new java.util.ArrayList<>(), FACE = new java.util.LinkedList<>();
 
     private static class Old extends Base {
-        @Override public List<BakedQuad> getFaceQuads(EnumFacing side) { return FACE; }
+        @Override public List<BakedQuad> getFaceQuads(EnumFacing side) { return side == EnumFacing.UP ? FACE : List.of(); }
         @Override public List<BakedQuad> getGeneralQuads() { return GENERAL; }
     }
 
@@ -46,6 +46,8 @@ class Models18Test {
     @Test void anOldModelAnswersGetQuads() {
         assertSame(GENERAL, new Old().getQuads(null, null, 0));
         assertSame(FACE, new Old().getQuads(null, EnumFacing.UP, 0));
+        assertNotSame(FACE, new Old().getQuads(null, EnumFacing.DOWN, 0));
+        assertSame(GENERAL, new IFlexibleBakedModel.Wrapper(new Old(), null).getQuads(null, null, 0));
     }
 
     @Test void aNewModelAnswersTheOldMethods() {

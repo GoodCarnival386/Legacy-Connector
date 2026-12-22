@@ -18,6 +18,11 @@ public final class FMLNetworkHandler {
         if (player != null) player.openGui(mod, modGuiId, world, x, y, z);
     }
 
+    /** The packet that spawns a mod entity on a client, or null for an entity no mod registered. */
+    public static legacyconnector.v1_7_10.net.minecraft.network.Packet getEntitySpawningPacket(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        return legacyconnector.v1_7_10.cpw.mods.fml.common.network.internal.FMLNetworkHandler.getEntitySpawningPacket(entity);
+    }
+
     /** The network record of a mod (given its instance or its id), or null when it is not a legacy mod. */
     public NetworkModHandler findNetworkModHandler(Object mod) {
         int id = Network164.networkId(mod);

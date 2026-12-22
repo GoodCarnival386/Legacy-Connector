@@ -57,7 +57,7 @@ public final class ModernizedTextures {
             byte[] png = vanillaTexture("block/" + name);
             if (png == null) continue;
             try {
-                byte[] made = WaterTint.apply(png);
+                byte[] made = WaterTint.tint(png);
                 out.put(target, () -> made);
                 byte[] mcmeta = vanillaResource("textures/block/" + name + ".png.mcmeta");
                 if (mcmeta != null) out.put(target + ".mcmeta", () -> mcmeta);

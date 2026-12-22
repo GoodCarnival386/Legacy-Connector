@@ -152,6 +152,7 @@ public final class GuiBridge1122 {
         String modId = buf.readUtf();
         int id = buf.readVarInt();
         int x = buf.readInt(), y = buf.readInt(), z = buf.readInt();
+        if (org.kylepitcock.legacyconnector.v1_12_2.gui.EnchantingTable1122.ID.equals(modId)) return Client.enchantingTable(windowId, inv);
         return Client.createMenu(windowId, inv, modId, id, x, y, z);
     }
 
@@ -216,6 +217,10 @@ public final class GuiBridge1122 {
 
     /** Client-only half, in its own class so dedicated servers never load client classes. */
     static final class Client {
+        static LegacyMenu1122 enchantingTable(int windowId, Inventory inv) {
+            return org.kylepitcock.legacyconnector.v1_12_2.client.ClientGui1122.enchantingTable(menuType, windowId, inv);
+        }
+
         static LegacyMenu1122 createMenu(int windowId, Inventory inv, String modId, int id, int x, int y, int z) {
             return org.kylepitcock.legacyconnector.v1_12_2.client.ClientGui1122.createMenu(menuType, handlerFor(modId), windowId, inv, id, x, y, z);
         }

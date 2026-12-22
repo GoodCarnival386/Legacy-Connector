@@ -66,6 +66,7 @@ public final class WorldGenBridge1122 {
         hooked = true;
         if (TIMING) Runtime.getRuntime().addShutdownHook(new Thread(WorldGenBridge1122::logTimes));
         LegacyWorldGenFeature.addDecorator((level, chunkX, chunkZ, seed) -> decorate(level, chunkX, chunkZ, seed, false));
+        org.kylepitcock.legacyconnector.core.worldgen.DeniedKinds.addSource(TerrainEvents1122.KINDS);
         org.kylepitcock.legacyconnector.core.worldgen.LegacyGenerators.addObservableSource(WorldGenBridge1122::features);
     }
 

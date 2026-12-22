@@ -168,6 +168,7 @@ net/minecraft/world/food/FoodProperties	getEffects	()Ljava/util/List;	MiscCompat
 com/mojang/blaze3d/vertex/VertexConsumer	defaultColor	(IIII)V	MiscCompat	defaultColor	-
 com/mojang/blaze3d/vertex/VertexConsumer	unsetDefaultColor	()V	MiscCompat	unsetDefaultColor	-
 net/minecraft/client/resources/DefaultPlayerSkin	getDefaultSkin	(Ljava/util/UUID;)Lnet/minecraft/resources/ResourceLocation;	ClientCompat	getDefaultSkin	-
+net/minecraft/client/resources/PlayerSkin	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/PlayerSkin$Model;)V	ClientCompat	newDefaultSkin	-
 net/minecraft/world/item/crafting/CustomRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V	=args	1;RecipeCompat.rememberId@0	(Lnet/minecraft/world/item/crafting/CraftingBookCategory;)V
 net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType;	MiscCompat	getMobType	-
 net/minecraft/server/MinecraftServer	getLootData	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData;	MiscCompat	getLootData	-
@@ -2621,6 +2622,121 @@ net/minecraft/world/level/block/ChorusPlantBlock	getStateForPlacement	(Lnet/mine
 # Path.getOpenSet() / getClosedSet(): 1.21.1 keeps both in the path's debug data
 net/minecraft/world/level/pathfinder/Path	getOpenSet	()[Lnet/minecraft/world/level/pathfinder/Node;	Members1201Compat	openSet	-
 net/minecraft/world/level/pathfinder/Path	getClosedSet	()[Lnet/minecraft/world/level/pathfinder/Node;	Members1201Compat	closedSet	-
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	setRecordWithoutPlaying	(Lnet/minecraft/world/item/ItemStack;)V	=	setSongItemWithoutPlaying	-
+net/minecraft/util/HttpUtil	downloadTo	(Ljava/io/File;Ljava/net/URL;Ljava/util/Map;ILnet/minecraft/util/ProgressListener;Ljava/net/Proxy;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeGaps1192	downloadTo	-
+net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getBlockPathTypeRaw	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;	=	getPathTypeFromState	-
+net/minecraft/world/item/WrittenBookItem	getGeneration	(Lnet/minecraft/world/item/ItemStack;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	bookGeneration
+net/minecraft/world/item/enchantment/EnchantmentHelper	getMobLooting	(Lnet/minecraft/world/entity/LivingEntity;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	mobLooting	(Lnet/minecraft/world/entity/LivingEntity;)I
+net/minecraft/client/multiplayer/MultiPlayerGameMode	hasFarPickRange	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	hasFarPickRange	-
+com/mojang/realmsclient/dto/RealmsServer	$set$ownerUUID	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	setRealmsOwnerUuid	-
+net/minecraft/advancements/critereon/BlockPredicate	$set$blocks	(Ljava/util/Set;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Predicates1192	setBlocks	-
+net/minecraft/world/entity/Entity	getAllSlots	()Ljava/lang/Iterable;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	getAllSlots	(Lnet/minecraft/world/entity/Entity;)Ljava/lang/Iterable;
+net/minecraft/advancements/AdvancementHolder	getMaxCriteraRequired	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	getMaxCriteraRequired	(Lnet/minecraft/advancements/AdvancementHolder;)I
+net/minecraft/world/entity/animal/horse/AbstractHorse	getCustomJump	()D	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	getCustomJump	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)D
+net/minecraft/client/Minecraft	getProfileProperties	()Lcom/mojang/authlib/properties/PropertyMap;	org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192	getProfileProperties	(Lnet/minecraft/client/Minecraft;)Lcom/mojang/authlib/properties/PropertyMap;
+net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	shouldKeepLiquids	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	shouldKeepLiquids	(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;)Z
+net/minecraft/client/User	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Optional;Ljava/util/Optional;Lnet/minecraft/client/User$Type;)V	=args	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/GuiGaps1192.userUuid@1,2,3,4,5	(Ljava/lang/String;Ljava/util/UUID;Ljava/lang/String;Ljava/util/Optional;Ljava/util/Optional;Lnet/minecraft/client/User$Type;)V
+net/minecraft/client/gui/screens/Screen	openLink	(Ljava/net/URI;)V	org/kylepitcock/legacyconnector/v1_19_2/client/ClientInvokers1192	openLink	-
+net/minecraft/client/gui/components/OptionsList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/OptionsLists1192	create	(Lnet/minecraft/client/Minecraft;IIIII)Lnet/minecraft/client/gui/components/OptionsList;
+net/minecraft/client/gui/components/OptionsList	addSmall	(Lnet/minecraft/client/OptionInstance;Lnet/minecraft/client/OptionInstance;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/OptionsLists1192	addSmall	(Lnet/minecraft/client/gui/components/OptionsList;Lnet/minecraft/client/OptionInstance;Lnet/minecraft/client/OptionInstance;)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$from	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	fromValue	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	$get$to	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyBrewing$Mix	toValue	-
+net/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance	changedDurability	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/ItemPredicate;Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;)Lnet/minecraft/advancements/critereon/ItemDurabilityTrigger$TriggerInstance;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Recipes1165	changedDurability
+net/minecraft/client/resources/model/ModelBakery	predicate	(Lnet/minecraft/world/level/block/state/StateDefinition;Ljava/lang/String;)Ljava/util/function/Predicate;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	predicate	-
+net/minecraft/client/renderer/blockentity/BannerRenderer	renderPatterns	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/minecraft/client/model/geom/ModelPart;Lnet/minecraft/client/resources/model/Material;ZLjava/util/List;Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	renderBannerPatterns	-
+net/minecraft/world/entity/player/Player	awardRecipesByKey	([Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	awardRecipesByKey	-
+net/minecraft/world/entity/decoration/HangingEntity	getWidth	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	hangingWidth	-
+net/minecraft/world/entity/decoration/HangingEntity	getHeight	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	hangingHeight	-
+net/minecraft/server/network/ServerGamePacketListenerImpl	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	onDisconnect
+net/minecraft/client/gui/screens/ReceivingLevelScreen	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/client/Screens1165.levelReceived@,org/kylepitcock/legacyconnector/v1_16_5/client/Screens1165.otherReason@	(Ljava/util/function/BooleanSupplier;Lnet/minecraft/client/gui/screens/ReceivingLevelScreen$Reason;)V
+net/minecraft/server/level/progress/StoringChunkProgressListener	<init>	(I)V	net/minecraft/server/level/progress/StoringChunkProgressListener	create	-
+net/minecraft/resources/ResourceLocation	<init>	([Ljava/lang/String;)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.rlNamespace@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.rlPath@0	(Ljava/lang/String;Ljava/lang/String;)V
+net/minecraft/world/level/storage/loot/entries/EntryGroup	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	entryGroup	-
+net/minecraft/world/level/storage/loot/entries/SequentialEntry	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Loot1165	sequentialEntry	-
+net/minecraft/world/entity/Mob	getMeleeAttackRangeSqr	(Lnet/minecraft/world/entity/LivingEntity;)D	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	meleeAttackRangeSqr	-
+net/minecraft/client/renderer/blockentity/BeaconRenderer	renderPart	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFIIFFFFFFFFFFFF)V	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182	beaconPart	-
+com/mojang/blaze3d/systems/RenderSystem	isInInitPhase	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	isInInitPhase	-
+com/mojang/blaze3d/systems/RenderSystem	isOnGameThread	()Z	org/kylepitcock/legacyconnector/v1_16_5/client/GlState1165	isOnGameThread	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$buffer	()Ljava/nio/ByteBuffer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Vertex1165	buffer	-
+net/minecraft/world/item/Item	$get$maxDamage	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	maxDamage
+net/minecraft/client/multiplayer/ClientLevel	setScoreboard	(Lnet/minecraft/world/scores/Scoreboard;)V	org/kylepitcock/legacyconnector/v1_16_5/client/ClientNet1165	setScoreboard	-
+net/minecraft/client/player/AbstractClientPlayer	getSkinLocation	(Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/client/Player1165	getSkinLocation	-
+net/minecraft/client/Minecraft	setLevel	(Lnet/minecraft/client/multiplayer/ClientLevel;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	setLevel	-
+net/minecraft/core/Registry	registerMapping	(Lnet/minecraft/core/Registry;ILjava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RegistryStatics1165	registerMapping	(Lnet/minecraft/core/Registry;ILjava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+net/minecraft/client/renderer/GameRenderer	render	(FJZ)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	render	-
+net/minecraft/client/renderer/LevelRenderer	playStreamingMusic	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	playStreamingMusic	-
+net/minecraft/client/renderer/entity/player/PlayerRenderer	setupRotations	(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V@special	=args	0,1,2,3,4,org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.defaultScale@4	(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V
+net/minecraft/client/renderer/entity/player/PlayerRenderer	setupRotations	(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V@virtual	=args	0,1,2,3,4,org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.defaultScale@4	(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V
+com/mojang/blaze3d/vertex/VertexFormatElement$Usage	getName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blaze1165	usageName	-
+com/mojang/blaze3d/platform/NativeImage	copyFromFont	(Lorg/lwjgl/stb/STBTTFontinfo;IIIFFFFII)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Images1165	copyFromFont	-
+com/mojang/blaze3d/audio/Listener	getListenerPosition	()Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Audio1165	listenerPosition	-
+net/minecraft/advancements/TreeNodePosition	run	(Lnet/minecraft/advancements/AdvancementHolder;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	runTreeLayout	-
+net/minecraft/advancements/AdvancementRewards	$get$loot	()[Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	rewardLoot	-
+net/minecraft/advancements/AdvancementRewards	$get$recipes	()[Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	rewardRecipes	-
+net/minecraft/advancements/AdvancementRewards$Builder	$get$loot	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	builderLoot	-
+net/minecraft/advancements/AdvancementRewards$Builder	$get$recipes	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	builderRecipes	-
+net/minecraft/advancements/Criterion	criteriaFromJson	(Lcom/google/gson/JsonObject;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;)Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	criteriaFromJson	-
+net/minecraft/advancements/critereon/RecipeUnlockedTrigger	trigger	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Advancements1165	recipeUnlocked	-
+net/minecraft/advancements/critereon/LocationPredicate$Builder	setBiome	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/advancements/critereon/LocationPredicate$Builder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Predicates1165	setBiome	-
+net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	$get$keepLiquids	()Z	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaStructures1165	keepLiquids
+net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	$set$keepLiquids	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaStructures1165	setKeepLiquids
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType;	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType;
+net/minecraft/world/level/levelgen/feature/Feature	configuredCodec	()Lcom/mojang/serialization/Codec;	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	configuredCodec	(Lnet/minecraft/world/level/levelgen/feature/Feature;)Lcom/mojang/serialization/Codec;
+net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType	codec	()Lcom/mojang/serialization/Codec;	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165	treeDecoratorCodec	(Lnet/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType;)Lcom/mojang/serialization/Codec;
+net/minecraft/world/level/chunk/status/ChunkStatus	getDistance	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkStatuses1165	getDistance	-
+net/minecraft/world/level/chunk/status/ChunkStatus	getStatusAroundFullChunk	(I)Lnet/minecraft/world/level/chunk/status/ChunkStatus;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkStatuses1165	getStatusAroundFullChunk	-
+net/minecraft/world/level/chunk/status/ChunkStatus	maxDistance	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/ChunkStatuses1165	maxDistance	-
+net/minecraft/world/scores/Scoreboard	getOrCreateObjective	(Ljava/lang/String;)Lnet/minecraft/world/scores/Objective;	org/kylepitcock/legacyconnector/v1_16_5/migrate/OtherMc1165	getOrCreateObjective	-
+com/mojang/realmsclient/client/RealmsClient	listWorlds	()Lcom/mojang/realmsclient/dto/RealmsServerList;	org/kylepitcock/legacyconnector/v1_16_5/migrate/OtherMc1165	listWorlds	-
+net/minecraft/client/Minecraft	selectMainFont	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/client/MainFont1165	selectMainFont	-
+net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData	<init>	(Lnet/minecraft/nbt/CompoundTag;II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	newBeeData
+net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData	$get$entityData	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	beeEntityData
+net/minecraft/world/inventory/RecipeBookMenu	recipeMatches	(Lnet/minecraft/world/item/crafting/Recipe;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	recipeMatches
+net/minecraft/world/level/block/StemBlock	getFruit	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyStemGrownBlock;	org/kylepitcock/legacyconnector/v1_20_1/migrate/MissingMembers1201	stemFruit	(Lnet/minecraft/world/level/block/StemBlock;)Lnet/minecraft/world/level/block/Block;
+net/minecraft/world/item/CrossbowItem	addChargedProjectile	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	addChargedProjectile
+net/minecraft/world/item/DiggerItem	$get$attackDamageBaseline	()F	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	diggerAttackDamage
+net/minecraft/world/item/Item	$get$maxStackSize	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	itemMaxStackSize
+net/minecraft/world/item/Item	$get$isFireResistant	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/MiddleCompat	isFireResistant
+net/minecraft/world/item/trading/MerchantOffer	$set$costB	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165	setOfferCostB
+net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/nbt/CompoundTag;)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagCostA@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagCostB@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagResult@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagUses@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagMaxUses@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagRewardExp@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagSpecialPrice@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagDemand@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagPriceMultiplier@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagXp@0	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIZIIFI)V
+net/minecraft/world/entity/animal/Cat	getResourceLocation	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165	catTexture	-
+net/minecraft/world/entity/ai/navigation/PathNavigation	isInLiquid	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Pathing1165	isInLiquid	-
+net/minecraft/world/effect/MobEffectInstance	applyEffect	(Lnet/minecraft/world/entity/LivingEntity;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	applyEffect	-
+net/minecraft/world/entity/player/StackedContents	getBiggestCraftableStack	(Lnet/minecraft/world/item/crafting/Recipe;Lit/unimi/dsi/fastutil/ints/IntList;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	biggestCraftableStack	-
+net/minecraft/world/entity/decoration/ArmorStand	brokenByPlayer	(Lnet/minecraft/world/damagesource/DamageSource;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	brokenByPlayer	-
+net/minecraft/world/item/SpawnEggItem	spawnsEntity	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/entity/EntityType;)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	spawnsEntity	-
+net/minecraft/world/item/CrossbowItem	getArrow	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	crossbowArrow	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;
+net/minecraft/world/item/CrossbowItem	shootProjectile	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;FZFFF)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	shootCrossbowProjectile	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;FZFFF)V
+net/minecraft/world/entity/monster/CrossbowAttackMob	getProjectileShotVector	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/Vec3;F)Lorg/joml/Vector3f;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	projectileShotVector	-
+net/minecraft/world/entity/raid/Raid	getBadOmenLevel	()I	=	getRaidOmenLevel	()I
+net/minecraft/world/entity/ai/attributes/AttributeMap	getDirtyAttributes	()Ljava/util/Set;	=	getAttributesToSync	()Ljava/util/Set;
+net/minecraft/world/entity/projectile/Arrow	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	arrowPotion	-
+net/minecraft/world/entity/projectile/Arrow	$set$potion	(Lnet/minecraft/world/item/alchemy/Potion;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setArrowPotion	-
+net/minecraft/world/entity/projectile/Arrow	$get$effects	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	arrowEffects	-
+net/minecraft/world/entity/projectile/Arrow	$set$effects	(Ljava/util/Set;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setArrowEffects	-
+net/minecraft/server/level/ServerLevel	makeObsidianPlatform	(Lnet/minecraft/server/level/ServerLevel;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165	makeObsidianPlatform	-
+net/minecraft/world/level/storage/PrimaryLevelData	setXSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setXSpawn	-
+net/minecraft/world/level/storage/PrimaryLevelData	setYSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setYSpawn	-
+net/minecraft/world/level/storage/PrimaryLevelData	setZSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setZSpawn	-
+net/minecraft/world/level/storage/DimensionDataStorage	readTagFromDisk	(Ljava/lang/String;I)Lnet/minecraft/nbt/CompoundTag;	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165.noFix@,1	(Ljava/lang/String;Lnet/minecraft/util/datafix/DataFixTypes;I)Lnet/minecraft/nbt/CompoundTag;
+net/minecraft/world/level/block/TorchBlock	$get$flameParticle	()Lnet/minecraft/core/particles/ParticleOptions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	flameParticle	(Ljava/lang/Object;)Lnet/minecraft/core/particles/ParticleOptions;
+net/minecraft/client/renderer/GameRenderer	$get$effectIndex	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	effectIndex	(Lnet/minecraft/client/renderer/GameRenderer;)I
+net/minecraft/client/renderer/GameRenderer	$set$effectIndex	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setEffectIndex	(Lnet/minecraft/client/renderer/GameRenderer;I)V
+net/minecraft/network/FriendlyByteBuf	getVarIntSize	(I)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getVarIntSize
+net/minecraft/world/entity/projectile/Arrow	setFixedColor	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	arrowSetFixedColor	-
+net/minecraft/world/level/block/entity/StructureBlockEntity	loadStructure	(Lnet/minecraft/server/level/ServerLevel;Z)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	loadStructure	-
+# members the weekly link probe still found unanswered (MemberGaps1201)
+net/minecraft/network/protocol/game/ClientboundForgetLevelChunkPacket	<init>	(II)V	MemberGaps1201	newForgetChunk	-
+net/minecraft/network/protocol/game/ClientboundPlaceGhostRecipePacket	<init>	(ILnet/minecraft/world/item/crafting/Recipe;)V	MemberGaps1201	newGhostRecipe	-
+net/minecraft/world/entity/ai/attributes/AttributeMap	hasModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/util/UUID;)Z	MemberGaps1201	hasModifier	-
+net/minecraft/world/entity/ai/attributes/AttributeMap	hasModifier	(Lnet/minecraft/core/Holder;Ljava/util/UUID;)Z	MemberGaps1201	hasModifier	-
+net/minecraft/world/scores/Scoreboard	resetPlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)V	MemberGaps1201	resetPlayerScore	-
+net/minecraft/world/entity/projectile/ThrownTrident	isChanneling	()Z	MemberGaps1201	isChanneling	-
+net/minecraft/world/entity/Entity	getBoundingBoxForPose	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/phys/AABB;	MemberGaps1201	boundingBoxForPose	-
+net/minecraft/world/level/block/entity/BannerPattern	byHash	(Ljava/lang/String;)Lnet/minecraft/core/Holder;	MemberGaps1201	bannerByHash	-
+net/minecraft/world/level/block/entity/BrushableBlockEntity	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	MemberGaps1201	brushableLootTable	-
+net/minecraft/world/level/block/entity/BrushableBlockEntity	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	MemberGaps1201	setBrushableLootTable	-
 # gaps1165 top3 (Pixelmon): ServerData.lan (a server type since 1.20.2) read and written as a field
 net/minecraft/client/multiplayer/ServerData	$get$lan	()Z	CallGapsClient1201	serverLan	(Lnet/minecraft/client/multiplayer/ServerData;)Z
 net/minecraft/client/multiplayer/ServerData	$set$lan	(Z)V	CallGapsClient1201	setServerLan	(Lnet/minecraft/client/multiplayer/ServerData;Z)V
@@ -2644,3 +2760,6 @@ net/minecraft/world/level/pathfinder/Path	$get$targetNodes	()Ljava/util/Set;	Mem
 # MouseHandler.turnPlayer() read the clock, turned the player by the gathered movement and cleared it: handleAccumulatedMovement now (turnPlayer(double) is only
 # its middle part, private; a mixin into turnPlayer still means that one, so this is a call row and not a rename)
 net/minecraft/client/MouseHandler	turnPlayer	()V	=	handleAccumulatedMovement	-
+# mixin shadows of fields 1.20.5 retyped: a treasure map's decoration (a holder now), the loom's result layers (BannerPatternLayers without the base now)
+net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction	$get$mapDecoration	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;	LegacyShadowFields1201	mapDecoration	(Lnet/minecraft/world/level/storage/loot/functions/ExplorationMapFunction;)Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;
+net/minecraft/client/gui/screens/inventory/LoomScreen	$get$resultBannerPatterns	()Ljava/util/List;	LegacyLoomScreen1201	resultBannerPatterns	(Lnet/minecraft/client/gui/screens/inventory/LoomScreen;)Ljava/util/List;

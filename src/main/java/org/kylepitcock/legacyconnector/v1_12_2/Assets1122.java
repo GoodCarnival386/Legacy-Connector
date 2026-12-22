@@ -492,6 +492,36 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
     }
 
+    /**
+     * A model file of a mod's jar as the mod's own code reads it (a custom model loader that parses its json): the camera transforms of a 1.8 mod in the
+     * form the generated pack gives the game ({@link #convertDisplay18}). Read as they are, such a model was drawn with 1.8's numbers: far too large in the hand.
+     * Every other file is returned as it is. {@code path} is below {@code assets/<ns>/}.
+     */
+    public static byte[] ownModelRead(String ns, String path, byte[] bytes) {
+        if (!path.startsWith("models/") || !path.endsWith(".json") || !source189(ns)) return bytes;
+        return display18(bytes, parent -> readJson(modelFile(parent, ns)));
+    }
+
+    /** Whether the namespace belongs to a mod made for 1.8.x. */
+    private static boolean source189(String ns) {
+        for (org.kylepitcock.legacyconnector.core.LegacyModRecord r : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+            if (r.legacyId != null && r.metadata != null && r.metadata.has("sourceVersion") && "1.8.9".equals(r.metadata.get("sourceVersion").getAsString())
+                    && ns.equals(Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT)))) return true;
+        }
+        return false;
+    }
+
+    /** A 1.8 model file with its camera transforms in 1.9+ form; the same bytes when there are none or the file cannot be read. */
+    static byte[] display18(byte[] bytes, java.util.function.Function<String, JsonObject> parents) {
+        try {
+            JsonElement json = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
+            if (!json.isJsonObject() || !convertDisplay18(json.getAsJsonObject(), true, parents)) return bytes;
+            return GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
+        } catch (RuntimeException e) {
+            return bytes; // the reader reports a file it cannot read
+        }
+    }
+
     /** The file of a model a parent entry names ({@code mod:block/x}, {@code block/x} = minecraft). */
     private static String modelFile(String parent, String fallbackNs) {
         int colon = parent.indexOf(':');

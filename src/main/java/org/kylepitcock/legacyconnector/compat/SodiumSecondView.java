@@ -67,6 +67,12 @@ public final class SodiumSecondView {
         }
     }
 
+    /** Sodium draws the terrain, from section lists of its own. */
+    public static boolean renders() {
+        if (!resolved) resolve();
+        return instanceNullable != null;
+    }
+
     private static synchronized void resolve() {
         if (resolved) return;
         try {

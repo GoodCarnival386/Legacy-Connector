@@ -40,9 +40,13 @@ public final class RenderContext {
 
     /** {@code open}: the matrices this frame's legacy code pushed and has not popped yet (what the frame may still pop at its end). */
     private record Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked,
-            int kind, boolean exactDepthState, int[] open, boolean isolated) {
+            int kind, boolean exactDepthState, int[] open, boolean isolated, DrawOrder order) {
         Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked, int kind) {
             this(gui, pose, buffers, light, overlay, base, locked, kind, false, new int[1], false);
+        }
+        Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked, int kind, boolean exactDepthState,
+                int[] open, boolean isolated) {
+            this(gui, pose, buffers, light, overlay, base, locked, kind, exactDepthState, open, isolated, new DrawOrder());
         }
         Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked, int kind, boolean exactDepthState) {
             this(gui, pose, buffers, light, overlay, base, locked, kind, exactDepthState, new int[1], false);
@@ -483,6 +487,7 @@ public final class RenderContext {
     public static void end() {
         State s = st();
         Frame f = s.frames.pop();
+        f.order.end();
         GuiMatrices guiMatrices = f.isolated ? s.guiMatrices.pop() : null;
         try {
             try {
@@ -838,6 +843,19 @@ public final class RenderContext {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.renderBuffers() == null) return null;
         return mc.renderBuffers().bufferSource();
+    }
+
+    /** {@link #buffers(State)} for the geometry of a renderer in the world: its solid and blended types keep the order it draws them in ({@link DrawOrder}). */
+    private static MultiBufferSource orderedBuffers(State s) {
+        MultiBufferSource buffers = buffers(s);
+        Frame f = s.frames.peek();
+        if (f == null || f.gui != null || f.kind != KIND_WORLD || !RenderSystem.isOnRenderThread() || IrisState.compatShadowPass()) return buffers;
+        MultiBufferSource.BufferSource source = batched(buffers);
+        return source == null ? buffers : type -> buffers.getBuffer(f.order.next(type, s.blend, source, held -> {
+            s.drawBuffer = null;
+            s.lineBuffer = null;
+            held.endLastBatch();
+        }));
     }
 
     public static int light() {
@@ -1432,7 +1450,7 @@ public final class RenderContext {
         if (depthOnlyMask(s)) return buffers(s).getBuffer(stated(s, texturedDepthMask(s)
                 ? LegacyRenderTypes.guiDepthMask(s.texture) : RenderType.debugQuads()));
         ResourceLocation texture = s.texture;
-        MultiBufferSource buffers = buffers(s);
+        MultiBufferSource buffers = orderedBuffers(s);
         if (SKY_DEBUG) {
             Frame sf = s.frames.peek();
             if (sf != null && sf.kind == KIND_SKY && SKY_SEEN.add(texture + "|" + s.blend + s.additive + s.additiveAlpha + s.depthTest + s.fog + s.texture2d + "|" + (int) (s.a * 10)))
@@ -2235,7 +2253,7 @@ public final class RenderContext {
     private static VertexConsumer modelBuffer(State s) {
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
-        MultiBufferSource buffers = buffers(s);
+        MultiBufferSource buffers = orderedBuffers(s);
         // GL_TEXTURE_2D off: the boxes are drawn in the current colour alone. Left on the bound texture they showed whatever was
         // bound last (Advanced Lightsabers' crystals, coloured but with another block's pixels)
         ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;

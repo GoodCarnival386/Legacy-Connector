@@ -151,6 +151,11 @@ public final class VillagerBridge {
         return false;
     }
 
+    /** The ids mods registered, without vanilla's five. */
+    public static List<Integer> addedIds() {
+        return new ArrayList<>(CUSTOM.keySet());
+    }
+
     public static Collection<Integer> registeredIds() {
         List<Integer> ids = new ArrayList<>(List.of(0, 1, 2, 3, 4));
         ids.addAll(CUSTOM.keySet());

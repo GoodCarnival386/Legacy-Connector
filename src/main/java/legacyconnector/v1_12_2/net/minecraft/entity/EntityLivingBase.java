@@ -265,6 +265,8 @@ public abstract class EntityLivingBase extends Entity {
 
     /** A totem of undying in either hand saves the entity from this death (and is used up). */
     protected boolean checkTotemDeathProtection(DamageSource source) {
+        var asked = org.kylepitcock.legacyconnector.v1_12_2.entity.LivingSteps1122.takeTotem(this);
+        if (asked != null) return asked.getAsBoolean();
         var l = mcc$living();
         if (l == null || MCC$TOTEM == null || source == null) return false;
         try {
@@ -272,6 +274,25 @@ public abstract class EntityLivingBase extends Entity {
         } catch (ReflectiveOperationException e) {
             return false;
         }
+    }
+
+    public final boolean mcc$checkTotemDeathProtection(DamageSource source) {
+        return checkTotemDeathProtection(source);
+    }
+
+    /**
+     * The entity stepped on another block: Frost Walker freezes the water around it. The modern game does that itself; it runs this method (server) for
+     * the mods whose mixins hook it, see {@code LivingSteps1122}.
+     */
+    protected void frostWalk(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        boolean frozen = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(this);
+        int level = frozen ? 0 : legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getMaxEnchantmentLevel(
+                legacyconnector.v1_12_2.net.minecraft.init.Enchantments.FROST_WALKER, this);
+        if (level > 0) legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentFrostWalker.freezeNearby(this, this.world, pos, level);
+    }
+
+    public final void mcc$frostWalk(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        frostWalk(pos);
     }
 
     public static float mcc$get$rotationYawHead(EntityLivingBase e) {
@@ -646,6 +667,12 @@ public abstract class EntityLivingBase extends Entity {
      * actuallyHurt, which hosts route here so mods' overrides apply). Without a host only absorption is applied.
      */
     protected void damageEntity(DamageSource source, float amount) {
+        // the game is inside this entity's hit and asks for the armour's share only (mods' mixins hook the call below)
+        var step = org.kylepitcock.legacyconnector.v1_12_2.entity.LivingSteps1122.takeArmour(this);
+        if (step != null) {
+            step.left = applyArmorCalculations(source, amount);
+            return;
+        }
         LivingEntity l = mcc$living();
         if (l == null || source == null) return;
         var modern = source.mcc$modern(l.level());
@@ -688,6 +715,28 @@ public abstract class EntityLivingBase extends Entity {
         if (rest > 0.0F) {
             l.getCombatTracker().recordDamage(modern, rest);
             l.setHealth(l.getHealth() - rest);
+        }
+    }
+
+    private static final java.lang.invoke.MethodHandle MCC$BASE_DAMAGE = mcc$baseDamage();
+
+    private static java.lang.invoke.MethodHandle mcc$baseDamage() {
+        try {
+            return java.lang.invoke.MethodHandles.lookup().findSpecial(EntityLivingBase.class, "damageEntity",
+                    java.lang.invoke.MethodType.methodType(void.class, DamageSource.class, float.class), EntityLivingBase.class);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** This class's own {@link #damageEntity} (not a subclass's, which has already run when it calls super) for the armour step of a hit. */
+    public final void mcc$armourStep(DamageSource source, float amount) {
+        try {
+            MCC$BASE_DAMAGE.invokeExact(this, source, amount);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -760,6 +809,8 @@ public abstract class EntityLivingBase extends Entity {
 
     /** Damage after armour (the modern getDamageAfterArmorAbsorb). */
     protected float applyArmorCalculations(DamageSource source, float amount) {
+        float known = org.kylepitcock.legacyconnector.v1_12_2.entity.LivingSteps1122.knownArmour(this, amount);
+        if (!Float.isNaN(known)) return known;
         LivingEntity l = mcc$living();
         if (l == null || source == null) return amount;
         var modern = source.mcc$modern(l.level());

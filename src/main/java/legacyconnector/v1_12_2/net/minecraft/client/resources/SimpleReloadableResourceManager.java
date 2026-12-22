@@ -174,7 +174,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
                     : parts -> names.contains(String.join("/", parts)) ? file.getFile().findResource(parts) : null, ns, raw, lower);
             if (p != null) {
                 Path meta = p.resolveSibling(p.getFileName() + ".mcmeta");
-                out.add(new Resource(location, Files.readAllBytes(p), Files.isRegularFile(meta) ? Files.readAllBytes(meta) : null, file.getFile().getFileName()));
+                out.add(new Resource(location, org.kylepitcock.legacyconnector.v1_12_2.Assets1122.ownModelRead(ns, lower, Files.readAllBytes(p)), Files.isRegularFile(meta) ? Files.readAllBytes(meta) : null, file.getFile().getFileName()));
                 if (first) return out;
             }
         }

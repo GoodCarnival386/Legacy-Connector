@@ -221,10 +221,16 @@ def matches(pattern, answer):
 
 
 def log_hit(pattern, log_text):
-    """The first line of the log matching the pattern, or None."""
+    """The first line of the log matching the pattern, or None. The stack samples of the layer's stall log (FrameStallLog: "server thread, 2 of 54
+    samples:" and its "at" lines) are left out: they show what a slow thread was doing, e.g. the JDK making an exception it handles itself."""
     rx = re.compile(pattern)
+    sample = False
     for l in log_text.splitlines():
-        if rx.search(l):
+        if re.match(r"    (render|server) thread, \d+ of \d+ samples:", l):
+            sample = True
+            continue
+        sample = sample and l.startswith("        at ")
+        if not sample and rx.search(l):
             return l.strip()
     return None
 

@@ -52,6 +52,7 @@ public final class WorldGenBridge {
         if (!hooked) {
             hooked = true;
             LegacyWorldGenFeature.addDecorator(WorldGenBridge::decorate);
+            org.kylepitcock.legacyconnector.core.worldgen.DeniedKinds.addSource(TerrainEvents1710.KINDS);
             // the 1.7.10 world reports every write to InPlaceStructureGuard: what the generators build becomes locatable
             org.kylepitcock.legacyconnector.core.worldgen.LegacyGenerators.addObservableSource(WorldGenBridge::features);
             // the structure classes inside those generators are structures of their own (/locate tells them apart, /place builds them)
