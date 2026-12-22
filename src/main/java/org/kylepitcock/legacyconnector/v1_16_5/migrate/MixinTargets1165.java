@@ -131,4 +131,19 @@ public final class MixinTargets1165 {
     public static ChunkGenerator stemGenerator(net.minecraft.world.level.dimension.LevelStem stem) {
         return stem == null ? null : stem.generator();
     }
+
+    /** The stack 1.16's {@code MapItemSavedData.getUpdatePacket} was asked for, from the id 1.21.1 passes: a filled map of that id. */
+    public static net.minecraft.world.item.ItemStack mapStack(net.minecraft.world.level.saveddata.maps.MapId id) {
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FILLED_MAP);
+        stack.set(net.minecraft.core.component.DataComponents.MAP_ID, id);
+        return stack;
+    }
+
+    public static net.minecraft.world.level.BlockGetter playerLevel(net.minecraft.world.entity.player.Player player) {
+        return player.level();
+    }
+
+    public static net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager structuresOf(net.minecraft.server.level.ServerLevel level) {
+        return level.getStructureManager();
+    }
 }

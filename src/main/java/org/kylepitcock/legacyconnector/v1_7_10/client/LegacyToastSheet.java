@@ -31,6 +31,8 @@ public final class LegacyToastSheet {
             // the tutorial toasts' icons, 20x20 from (176, 0)
             String[] icons = {"movement_keys", "mouse", "tree", "recipe_book", "wooden_planks"};
             for (int i = 0; i < icons.length; i++) put(sheet, "toast/" + icons[i], 176 + i % 3 * 20, i / 3 * 20);
+            put(sheet, "toast/social_interactions", 216, 20);
+            put(sheet, "toast/right_click", 236, 20);
             Minecraft.getInstance().getTextureManager().register(LOCATION, new DynamicTexture(sheet));
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/Gui").warn("Could not compose the legacy toasts sheet: {}", e.toString());
