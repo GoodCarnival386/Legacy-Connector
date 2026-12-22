@@ -442,15 +442,21 @@ public final class SynthJarBuilder {
                 for (int i = 0; i < identity.length; i++) identity[i] = i;
                 choice = new CtorChooser.Choice(desc, identity);
             }
-            if (choice == null && supInfo != null) choice = CtorChooser.choose(supInfo, args);
-            if (choice == null) choice = new CtorChooser.Choice("()V", new int[0]);
-            Type[] target = Type.getArgumentTypes(choice.desc());
-            for (int j = 0; j < target.length; j++) {
-                int i = choice.map()[j];
-                if (i >= 0) mv.visitVarInsn(target[j].getOpcode(Opcodes.ILOAD), slots[i]);
-                else mv.visitInsn(CtorChooser.defaultConst(target[j]));
+            // 1.6.4 and older: super(id) of a Block/Item class the shim lacks claims the numeric id
+            var viaId = choice == null && supInfo != null ? org.kylepitcock.legacyconnector.loader.transform.IdConstructors.superCall(sup, desc, hierarchy) : null;
+            if (viaId != null) {
+                viaId.accept(mv);
+            } else {
+                if (choice == null && supInfo != null) choice = CtorChooser.choose(supInfo, args);
+                if (choice == null) choice = new CtorChooser.Choice("()V", new int[0]);
+                Type[] target = Type.getArgumentTypes(choice.desc());
+                for (int j = 0; j < target.length; j++) {
+                    int i = choice.map()[j];
+                    if (i >= 0) mv.visitVarInsn(target[j].getOpcode(Opcodes.ILOAD), slots[i]);
+                    else mv.visitInsn(CtorChooser.defaultConst(target[j]));
+                }
+                mv.visitMethodInsn(Opcodes.INVOKESPECIAL, sup, "<init>", choice.desc(), false);
             }
-            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, sup, "<init>", choice.desc(), false);
         }
         for (Member f : instanceInits) {
             mv.visitVarInsn(Opcodes.ALOAD, 0);
