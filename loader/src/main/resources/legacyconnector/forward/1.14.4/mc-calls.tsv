@@ -320,3 +320,15 @@ com/mojang/blaze3d/platform/GLX	glBlendFuncSeparate	(IIII)V	com/mojang/blaze3d/p
 com/mojang/blaze3d/platform/GLX	isNextGen	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	yes	()Z
 com/mojang/blaze3d/platform/GLX	isUsingFBOs	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	yes	()Z
 com/mojang/blaze3d/platform/GLX	supportsOpenGL2	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	yes	()Z
+
+# small members of both sides (Misc1144)
+net/minecraft/world/entity/player/Player	stopSleepInBed	(ZZZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	stopSleepInBed	-
+net/minecraft/world/level/block/Block	equalsDirt	(Lnet/minecraft/world/level/block/Block;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	equalsDirt	(Lnet/minecraft/world/level/block/Block;)Z
+net/minecraft/world/level/storage/loot/predicates/LootItemBlockStatePropertyCondition$Builder	withProperty	(Lnet/minecraft/world/level/block/state/properties/Property;Ljava/lang/Comparable;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemBlockStatePropertyCondition$Builder;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	withProperty	-
+net/minecraft/world/level/biome/Biome	addStructureStart	(Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureFeature1171;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	addStructureStart	-
+net/minecraft/world/level/levelgen/synth/PerlinSimplexNoise	<init>	(Ljava/util/Random;I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	noise	(Ljava/util/Random;I)Lnet/minecraft/world/level/levelgen/synth/PerlinSimplexNoise;
+net/minecraft/world/level/levelgen/synth/PerlinSimplexNoise	getValue	(DD)D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	noiseValue	-
+net/minecraft/world/level/material/FluidState	getRenderLayer	()Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	fluidStateLayer	-
+net/minecraft/world/level/chunk/ChunkSource	getGenerator	()Lnet/minecraft/world/level/chunk/ChunkGenerator;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getGenerator	-
+net/minecraft/world/level/biome/BiomeSource	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiome	-
+net/minecraft/world/level/biome/BiomeSource	getBiome	(II)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiome	-

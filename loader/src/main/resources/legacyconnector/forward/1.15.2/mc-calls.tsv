@@ -618,3 +618,8 @@ net/minecraft/world/level/biome/Biome	getFeaturesForStep	(Lnet/minecraft/world/l
 net/minecraft/world/level/block/state/BlockState	isFoliage	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	isFoliage	-
 net/minecraft/world/level/block/state/BlockState	canBeReplacedByLeaves	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	canBeReplacedByLeaves	-
 net/minecraft/world/level/block/state/BlockState	canBeReplacedByLogs	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	canBeReplacedByLogs	-
+# 1.14 and 1.15 names of attributes in old worlds, a registry's own register(id, value), the frame rate
+net/minecraft/world/entity/ai/attributes/RangedAttribute	importLegacyName	(Ljava/lang/String;)Lnet/minecraft/world/entity/ai/attributes/RangedAttribute;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	importLegacyName	-
+net/minecraft/core/MappedRegistry	register	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	register	(Lnet/minecraft/core/WritableRegistry;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Ljava/lang/Object;
+net/minecraft/core/WritableRegistry	register	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	register	-
+net/minecraft/client/Minecraft	getAverageFps	()I	=	getFps	-
