@@ -86,7 +86,7 @@ public final class StageInterfaces {
                     if (in == null) continue;
                     for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                         String[] f = l.strip().split("\\s+");
-                        if (f.length >= 2 && !f[0].startsWith("#")) out.put(f[0], f[1]);
+                        if (f.length >= 2 && !f[0].startsWith("#")) out.putIfAbsent(f[0], f[1]);   // the earliest stage's: it knows the mod's shape
                         if (f.length >= 3 && !f[0].startsWith("#") && f[2].equals("wraps")) WRAPS.add(f[0]);
                     }
                 } catch (IOException e) {

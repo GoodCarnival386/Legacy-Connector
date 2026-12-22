@@ -102,6 +102,12 @@ public final class Removed1152 {
         return MapCodec.unit(() -> null);
     }
 
+    /** {@code =args} token: the function from owner to default state that 1.16 gave {@code new StateDefinition(...)} (1.15 had only owner, factory and properties). */
+    public static java.util.function.Function<Object, Object> defaultState() {
+        return owner -> owner instanceof Block b ? b.defaultBlockState()
+                : owner instanceof net.minecraft.world.level.material.Fluid f ? f.defaultFluidState() : null;
+    }
+
     private static final Map<String, Set<Block>> TOOL_BLOCKS = new ConcurrentHashMap<>();
 
     /** 1.15's {@code AxeItem.DIGGABLES}: one set per game that mods read and add to. */
