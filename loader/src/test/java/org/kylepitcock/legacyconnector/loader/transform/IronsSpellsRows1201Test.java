@@ -151,4 +151,33 @@ class IronsSpellsRows1201Test implements Opcodes {
         for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) call = c;
         assertEquals(HELPER + ".weaponDamage" + desc, call.owner + "." + call.name + call.desc);
     }
+
+    /** 1.20.1 read a new container from the stack on every call; the component is one object for all copies of a stack. */
+    @Test
+    void aContainerReadFromAStackIsTheCallersOwn() {
+        String type = I + "api/spells/ISpellContainer", stack = "Lnet/minecraft/world/item/ItemStack;";
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "addon/Table";
+        n.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_STATIC, "run", "(" + stack + "L" + type + ";)V", null, null);
+        for (String name : List.of("get", "getOrCreate")) {
+            m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(INVOKESTATIC, type, name, "(" + stack + ")L" + type + ";", true));
+            m.instructions.add(new InsnNode(POP));
+        }
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, type, "set", "(" + stack + "L" + type + ";)V", true));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = m.maxLocals = 2;
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h);
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) calls.add(c.owner.equals(HELPER) + " " + c.itf + " " + c.name);
+        assertEquals(List.of("true false container", "true false containerOrNew", "true false setContainer"), calls);
+    }
 }

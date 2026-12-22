@@ -6,9 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
+import io.redspace.ironsspellbooks.api.spells.ISpellContainerMutable;
 import io.redspace.ironsspellbooks.api.spells.SchoolType;
 import io.redspace.ironsspellbooks.item.weapons.AttributeContainer;
 import io.redspace.ironsspellbooks.item.weapons.StaffTier;
+import io.redspace.ironsspellbooks.registries.ComponentRegistry;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +39,8 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import org.junit.jupiter.api.BeforeAll;
@@ -51,6 +59,99 @@ class IronsSpellsCompatTest {
         }
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        // the one component the container tests store
+        var types = (net.minecraft.core.MappedRegistry<net.minecraft.core.component.DataComponentType<?>>) BuiltInRegistries.DATA_COMPONENT_TYPE;
+        ResourceLocation id = ComponentRegistry.SPELL_CONTAINER.getId();
+        if (!types.containsKey(id)) {
+            types.unfreeze();
+            net.minecraft.core.Registry.register(types, id, net.minecraft.core.component.DataComponentType.<ISpellContainer>builder()
+                    .persistent(com.mojang.serialization.Codec.unit(() -> ISpellContainer.create(1, false, false))).build());
+            types.freeze();
+        }
+    }
+
+    /** A spell without the mod's registries: only its identity is used. */
+    private static AbstractSpell spell() throws Exception {
+        var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        field.setAccessible(true);
+        return (AbstractSpell) ((sun.misc.Unsafe) field.get(null)).allocateInstance(io.redspace.ironsspellbooks.spells.NoneSpell.class);
+    }
+
+    /**
+     * The native container as the helper sees it, immutable with a mutable copy: the mod's own needs its registries and GeckoLib to hold a spell. That
+     * {@code SpellContainer} keeps this contract is read from its class; the client scenario runs the real one.
+     */
+    private static ISpellContainer holding(List<AbstractSpell> spells) {
+        return (ISpellContainer) Proxy.newProxyInstance(IronsSpellsCompatTest.class.getClassLoader(), new Class<?>[] {ISpellContainer.class, Spells.class},
+                (self, method, args) -> switch (method.getName()) {
+                    case "spells" -> spells;
+                    case "mutableCopy" -> changing(new ArrayList<>(spells));
+                    case "equals" -> args[0] instanceof Spells other && other.spells().equals(spells);
+                    case "hashCode" -> spells.hashCode();
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+    }
+
+    private static ISpellContainerMutable changing(List<AbstractSpell> spells) {
+        return (ISpellContainerMutable) Proxy.newProxyInstance(IronsSpellsCompatTest.class.getClassLoader(), new Class<?>[] {ISpellContainerMutable.class},
+                (self, method, args) -> switch (method.getName()) {
+                    case "addSpell" -> spells.add((AbstractSpell) args[0]);
+                    case "toImmutable" -> holding(List.copyOf(spells));
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+    }
+
+    interface Spells {
+        List<AbstractSpell> spells();
+    }
+
+    private static List<AbstractSpell> spells(ItemStack stack) {
+        return ((Spells) ISpellContainer.get(stack)).spells();
+    }
+
+    @Test
+    void copiesOfAStackKeepTheirOwnSpells() throws Exception {
+        AbstractSpell a = spell(), b = spell(), c = spell();
+        ItemStack one = new ItemStack(Items.STICK);
+        IronsSpellsCompat.setContainer(one, holding(List.of()));
+        ItemStack two = one.copy(), three = one.copy();
+        assertSame(ISpellContainer.get(one), ISpellContainer.get(two), "the component is shared: what the test is about");
+        assertTrue(IronsSpellsCompat.addSpell(IronsSpellsCompat.container(one), a, 1, false, one));
+        assertTrue(IronsSpellsCompat.addSpell(IronsSpellsCompat.containerOrNew(two), b, 1, false, two));
+        IronsSpellsCompat.save(IronsSpellsCompat.container(three), three);
+        assertEquals(List.of(a), spells(one));
+        assertEquals(List.of(b), spells(two));
+        assertEquals(List.of(), spells(three));
+        ItemStack four = one.copy();
+        IronsSpellsCompat.addSpell(IronsSpellsCompat.container(four), c, 1, false, four);
+        assertEquals(List.of(a), spells(one));
+        assertEquals(List.of(a, c), spells(four));
+    }
+
+    @Test
+    void aHeldContainerKeepsEverySpellAddedToIt() throws Exception {
+        AbstractSpell a = spell(), b = spell();
+        ItemStack stack = new ItemStack(Items.STICK);
+        IronsSpellsCompat.setContainer(stack, holding(List.of()));
+        ISpellContainer held = IronsSpellsCompat.container(stack);
+        IronsSpellsCompat.addSpell(held, a, 1, false, stack);
+        IronsSpellsCompat.addSpell(held, b, 1, false, stack);
+        assertEquals(List.of(a, b), spells(stack));
+    }
+
+    /** What nearly every add-on does for a new item: create, add without a stack, then save (or set). */
+    @Test
+    void spellsAddedWithoutAStackAreSavedLater() throws Exception {
+        AbstractSpell a = spell();
+        ItemStack saved = new ItemStack(Items.STICK), set = new ItemStack(Items.STICK), other = new ItemStack(Items.STICK);
+        ISpellContainer made = holding(List.of());
+        IronsSpellsCompat.addSpell(made, a, 1, true, null);
+        IronsSpellsCompat.save(made, saved);
+        IronsSpellsCompat.setContainer(set, made);
+        IronsSpellsCompat.save(holding(List.of()), other);
+        assertEquals(List.of(a), spells(saved));
+        assertEquals(List.of(a), spells(set));
+        assertEquals(List.of(), spells(other));
     }
 
     private static List<ItemAttributeModifiers.Entry> modifiers(Item.Properties p) throws Exception {
@@ -139,6 +240,20 @@ class IronsSpellsCompatTest {
         assertSame(SoundEvents.ANVIL_LAND, school.getCastSound());
     }
 
+    /** A 1.20.1 school may have no resistance attribute: {@code getResistanceFor} asks the entity's attribute map, which must answer "none" and not throw. */
+    @Test
+    void aSchoolWithoutAResistanceHasAHolderNoMapContains() {
+        SchoolType school = new SchoolType(ResourceLocation.parse("a:plain"), ItemTags.PLANKS, Component.literal("s"),
+                IronsSpellsCompat.attribute(LazyOptional.of(Attributes.LUCK::value)), IronsSpellsCompat.attribute(LazyOptional.empty()),
+                IronsSpellsCompat.sound(LazyOptional.of(() -> SoundEvents.ANVIL_LAND)), DamageTypes.MAGIC);
+        assertEquals(null, IronsSpellsCompat.resistanceAttribute(school).get());
+        Holder<Attribute> none = IronsSpellsCompat.attribute(LazyOptional.empty());
+        assertEquals(false, new HashMap<>(Map.of(Attributes.LUCK, "x")).containsKey(none));
+        assertEquals(false, none.isBound() || none.is(Attributes.LUCK.getKey()) || none.unwrapKey().isPresent() || none.equals(Attributes.LUCK));
+        var empty = new net.minecraft.world.entity.ai.attributes.AttributeMap(net.minecraft.world.entity.ai.attributes.AttributeSupplier.builder().add(Attributes.LUCK).build());
+        assertEquals(false, empty.hasAttribute(none));
+    }
+
     @Test
     void anImpactSoundIsAHolderWhateverTheAddOnAnswered() {
         Holder<?> real = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.ANVIL_LAND);
@@ -159,17 +274,3 @@ class IronsSpellsCompatTest {
         assertEquals(UUID.nameUUIDFromBytes("irons_spellbooks:config".getBytes()), AttributeHelper.uuidFromId(ResourceLocation.parse("irons_spellbooks:config")));
     }
 }
-    /** A 1.20.1 school may have no resistance attribute: {@code getResistanceFor} asks the entity's attribute map, which must answer "none" and not throw. */
-    @Test
-    void aSchoolWithoutAResistanceHasAHolderNoMapContains() {
-        SchoolType school = new SchoolType(ResourceLocation.parse("a:plain"), ItemTags.PLANKS, Component.literal("s"),
-                IronsSpellsCompat.attribute(LazyOptional.of(Attributes.LUCK::value)), IronsSpellsCompat.attribute(LazyOptional.empty()),
-                IronsSpellsCompat.sound(LazyOptional.of(() -> SoundEvents.ANVIL_LAND)), DamageTypes.MAGIC);
-        assertEquals(null, IronsSpellsCompat.resistanceAttribute(school).get());
-        Holder<Attribute> none = IronsSpellsCompat.attribute(LazyOptional.empty());
-        assertEquals(false, new HashMap<>(Map.of(Attributes.LUCK, "x")).containsKey(none));
-        assertEquals(false, none.isBound() || none.is(Attributes.LUCK.getKey()) || none.unwrapKey().isPresent() || none.equals(Attributes.LUCK));
-        var empty = new net.minecraft.world.entity.ai.attributes.AttributeMap(net.minecraft.world.entity.ai.attributes.AttributeSupplier.builder().add(Attributes.LUCK).build());
-        assertEquals(false, empty.hasAttribute(none));
-    }
-

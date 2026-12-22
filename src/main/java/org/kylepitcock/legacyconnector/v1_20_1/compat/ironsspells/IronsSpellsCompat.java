@@ -219,8 +219,27 @@ public final class IronsSpellsCompat {
 
     // ---- spell containers: 1.20.1's changed in place and wrote themselves to the stack, 1.21.1's are immutable components
 
-    /** What was added to a container the mod still holds: its next call goes on from there. Weak and by identity. */
+    /**
+     * What was added to a container the mod still holds: its next call goes on from there. Weak and by identity, so no container two stacks share may be a key:
+     * 1.20.1 read a new one from the stack on every call, and {@link #container} hands out a new one too (a component is shared by all copies of a stack).
+     */
     private static final Map<ISpellContainer, ISpellContainer> CHANGED = new MapMaker().weakKeys().makeMap();
+
+    /** {@code ISpellContainer.get}: a container of the caller's own, as 1.20.1's was. */
+    public static ISpellContainer container(ItemStack stack) {
+        ISpellContainer stored = ISpellContainer.get(stack);
+        return stored == null ? null : stored.mutableCopy().toImmutable();
+    }
+
+    /** {@code ISpellContainer.getOrCreate}: likewise. */
+    public static ISpellContainer containerOrNew(ItemStack stack) {
+        return ISpellContainer.getOrCreate(stack).mutableCopy().toImmutable();
+    }
+
+    /** {@code ISpellContainer.set}, with what was added to the container since the mod got it. */
+    public static void setContainer(ItemStack stack, ISpellContainer container) {
+        ISpellContainer.set(stack, container == null ? null : current(container));
+    }
 
     private static ISpellContainer current(ISpellContainer container) {
         return CHANGED.getOrDefault(container, container);
