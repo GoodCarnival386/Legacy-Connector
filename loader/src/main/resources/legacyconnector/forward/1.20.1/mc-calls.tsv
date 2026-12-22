@@ -2792,3 +2792,10 @@ net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer	tryPla
 net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer	$get$placing	()Ljava/util/Deque;	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawPlacer1182	placing	-
 # Forge's default respawn position (super call of an override, mc-bridges.tsv)
 net/minecraft/world/level/block/Block	getRespawnPosition	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;FLnet/minecraft/world/entity/LivingEntity;)Ljava/util/Optional;@special	RespawnBlocks1201	defaultPosition	-
+# a recipe written inside another one: the packet's static reader and writer
+net/minecraft/network/protocol/game/ClientboundUpdateRecipesPacket	fromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/Recipe;	RecipeSerializerCompat	packetFromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/item/crafting/Recipe;
+net/minecraft/network/protocol/game/ClientboundUpdateRecipesPacket	toNetwork	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/world/item/crafting/Recipe;)V	RecipeSerializerCompat	packetToNetwork	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/world/item/crafting/Recipe;)V
+net/minecraft/advancements/Advancement$Builder	$get$criteria	()Ljava/util/Map;	AdvancementCompat	builderCriteria	-
+# Forge's capability gathering asked for again: the layer attaches on the first query
+net/minecraft/world/entity/Entity	gatherCapabilities	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
+net/minecraft/world/level/block/entity/BlockEntity	gatherCapabilities	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
