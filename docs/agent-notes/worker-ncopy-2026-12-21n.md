@@ -7,7 +7,7 @@ the loader does nothing new in the game. Tool: `tools/compat/copy_survey.py`, Gr
 
 | Version | Mods | Stubbed members | Copyable | Mods using them | Mods without a lossy stub: now | with copies |
 |---|---:|---:|---:|---:|---:|---:|
-| 1.12.2 | 781 | 2854 | 25 | 18 | 538 | 542 |
+| 1.12.2 | 781 | 2854 | 25 | 19 | 538 | 542 |
 | 1.5.2 | 39 | 147 | 2 | 3 | 17 | 17 |
 | 1.4.7 | 28 | 94 | 1 | 1 | 10 | 10 |
 | 1.2.5 | 45 | 366 | 1 | 1 | 22 | 22 |
@@ -24,7 +24,10 @@ their members are not found there: weak rows.
 First random sample of 15 copyable: 2 wrong (`Advancement.copy`: the shim object is a view and its private fields are empty; `MinecraftServer.allowSpawnMonsters`: the dedicated
 server overrides it). All 28 read: 4 wrong, also `Advancement$Builder.writeTo` (as the first) and `AdvancementTreeNode.layout` (it writes positions into an object the shim makes
 anew on every call). Rules added for the first three; `layout` still counts as copyable and no rule sees it. 10 random refused: 1 too strict (`LanServerInfo` is plain data in
-a client package).
+a client package). 10 more from the refusals that are not CLIENT: none wrong (one, `SPacketSetExperience.getLevel`, is a close call).
+
+Relaxing one rule on 1.12.2 (324 refused; such copies would not be right): INSTANCE_STATE 95 more, CLIENT 45, STATIC_STATE 12, GAME_OBJECT 6, OVERRIDDEN 1, any other 0;
+INSTANCE_STATE and CLIENT together 231; 46 stay refused with every rule off, because they reach a stub or are too large.
 
 ## Traps
 
