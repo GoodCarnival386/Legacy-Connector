@@ -436,9 +436,13 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType getRenderType(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         if (MCC_RENDER18.get(getClass())) {
-            // a 1.8 block's own render type number (BlockContainer was invisible by default; a model block says 3): -1 is no model
-            return getRenderType() == -1 ? legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.INVISIBLE
-                    : legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.MODEL;
+            // a 1.8 block's own render type number (BlockContainer was invisible by default): BlockRendererDispatcher drew 3 (a model) and 1 (a
+            // liquid), 2 was the tile entity renderer's, and any other number (-1, -2, a leftover 1.7 render id) drew nothing
+            return switch (getRenderType()) {
+                case 1, 3 -> legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.MODEL;
+                case 2 -> legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.ENTITYBLOCK_ANIMATED;
+                default -> legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.INVISIBLE;
+            };
         }
         if (mcc$vanilla != null) {
             var v = mcc$vanilla.constant(mcc$vmeta(state), "render", legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.class);
@@ -1400,10 +1404,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         }
     };
 
-    /** 1.8: whether a block's class (below the shim's own classes) overrides {@link #getRenderType()}. */
+    /**
+     * 1.8: whether a 1.8 mod's block class (below the shim's own classes) overrides {@link #getRenderType()}. Only there: in a mod of 1.9 to 1.12 a
+     * method of that name is a leftover the game never called.
+     */
     public static final ClassValue<Boolean> MCC_RENDER18 = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> c) {
+            if (c.getName().startsWith("legacyconnector.") || !org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(c).startsWith("1.8")) return false;
             for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
                 for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
                     if (m.getName().equals("getRenderType") && m.getParameterCount() == 0 && m.getReturnType() == int.class) return true;

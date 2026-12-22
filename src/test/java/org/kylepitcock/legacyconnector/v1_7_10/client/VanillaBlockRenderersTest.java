@@ -29,4 +29,11 @@ class VanillaBlockRenderersTest {
         assertFalse(VanillaBlockRenderers.isUnhandledVanillaType(42));
         assertFalse(VanillaBlockRenderers.isUnhandledVanillaType(4000));
     }
+
+    @Test
+    void typesOutsideTheVanillaOnesDrawNothingWithoutAHandler() {
+        // -2 for a block its tile's renderer draws: 1.7.10 found no shape and no handler for it, here it became a cube over the tile's model
+        for (int type : new int[] {-1, -2, -100, 42, 4000}) assertTrue(org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockCore.drawnByNobody(type), "type " + type);
+        for (int type = 0; type <= 41; type++) assertFalse(org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockCore.drawnByNobody(type), "type " + type);
+    }
 }
