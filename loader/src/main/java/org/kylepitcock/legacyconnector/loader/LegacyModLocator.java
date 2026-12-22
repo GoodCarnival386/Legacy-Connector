@@ -1253,9 +1253,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // scan finds is in each of them
             Set<String> withCoremods = new HashSet<>();
             for (LegacyJar j : loading) if (j.coreModClass != null && !j.coreModClass.isBlank()) withCoremods.add(j.version.id());
-            Set<String> scanAgain = scanNotes.retry(withCoremods, mc -> org.kylepitcock.legacyconnector.loader.transform.CoremodScanNotes.missing(
-                    org.kylepitcock.legacyconnector.loader.transform.VanillaJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc),
-                    org.kylepitcock.legacyconnector.loader.transform.ForgeJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc), mc));
+            Set<String> scanAgain = scanNotes.retry(withCoremods, org.kylepitcock.legacyconnector.loader.transform.CoremodScanNotes.missingNow(gameDir, LibraryBridges.readConfig(modsDir)));
             if (!scanAgain.isEmpty()) {
                 LOG.info("Legacy Connector: the original jars legacy coremods are shown are there now; the {} mods are translated again to add their hooks", scanAgain);
                 for (LegacyJar jar : legacy) {
@@ -1469,10 +1467,16 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // every jar is translated: the coremod changes (a before and an after tree of each class a coremod touched, about 15k
             // ClassNodes and 230 MB in a 35-mod pack) are not read again and must not stay for the game's life
             org.kylepitcock.legacyconnector.loader.transform.CoremodAdditionMixins.clear();
+            boolean mayDownload = org.kylepitcock.legacyconnector.loader.transform.CoremodScanNotes.mayDownload(LibraryBridges.readConfig(modsDir));
             for (String mc : scanNotes.versions()) {
+                if (!mayDownload) { // the player's choice: no screen
+                    LOG.info("Legacy Connector: changes legacy mods make to Minecraft {} itself are missing or incomplete, as coremods.downloadVanilla is off and its "
+                            + "original jars are not in .legacyconnector/vanilla", mc);
+                    continue;
+                }
                 String text = "Some legacy mods for Minecraft {0} change the game itself. Those changes are missing or incomplete, because the original files of "
                         + "Minecraft {0} or its Forge could not be downloaded. Connect to the internet and start the game again.";
-                LOG.warn("Legacy Connector: {} (coremods.downloadVanilla must be on, or the jars in .legacyconnector/vanilla)", text.replace("{0}", mc));
+                LOG.warn("Legacy Connector: {} (or put the jars in .legacyconnector/vanilla)", text.replace("{0}", mc));
                 if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(text, mc));
             }
             if (shared != null) {
