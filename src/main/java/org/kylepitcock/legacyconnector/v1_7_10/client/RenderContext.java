@@ -218,6 +218,8 @@ public final class RenderContext {
         com.mojang.blaze3d.vertex.VertexSorting savedSorting;
         org.joml.Matrix4f savedModelView;
         PoseStack.Pose foldedPose;
+        /** How far the folded base was moved to the old GUI depth ({@link LegacyGuiDepth}); taken back when the projection ends. */
+        float guiDepthShift;
         /** The legacy code loaded the identity into the model-view before starting its own projection (a HUD that draws in normalised coordinates). */
         boolean modelIdentityPending;
         /** Scratch for {@link #quad}: the corners with the texture matrix applied. */
@@ -850,8 +852,8 @@ public final class RenderContext {
         MultiBufferSource buffers = buffers(s);
         Frame f = s.frames.peek();
         if (f == null || f.gui != null || f.kind != KIND_WORLD || !RenderSystem.isOnRenderThread() || IrisState.compatShadowPass()) return buffers;
-        MultiBufferSource.BufferSource source = batched(buffers);
-        return source == null ? buffers : type -> buffers.getBuffer(f.order.next(type, s.blend, source, held -> {
+        MultiBufferSource.BufferSource source = batched(IrisState.unwrapped(buffers));
+        return source == null ? buffers : type -> buffers.getBuffer(f.order.next(type, s.blend, buffers, source, held -> {
             s.drawBuffer = null;
             s.lineBuffer = null;
             held.endLastBatch();
@@ -1712,9 +1714,10 @@ public final class RenderContext {
     /** {@code cullable}: legacy culling applies (raw geometry; model boxes are drawn from both sides as before). */
     private static RenderType statedState(State s, RenderType base, boolean cullable) {
         Frame frame=s.frames.peek();boolean exactDepthState=frame!=null&&frame.exactDepthState;
-        // Untextured world glows (AM2's lectern rays) must not occlude geometry behind their transparent edges.
+        // Blended geometry drawn with glDepthMask(false) must not hide what is drawn behind it later: the game's own blended entity types write depth
+        // (armour behind the see-through body of an invisible teammate, AM2's lectern rays).
         boolean depthState = (gui(s) != null || exactDepthState || itemMask(s, s.depthFunc)) && !(s.depthFunc == 515 && s.depthWrite && s.colorWrite == 0xF)
-                || !s.texture2d && s.blend && !s.depthWrite
+                || s.blend && !s.depthWrite
                 // a colour mask is carried wherever it is set: a type that carries one puts the host's mask back to all channels after
                 // it draws, so the next draw of a type that carried none wrote the masked channels (glPopAttrib(GL_ENABLE_BIT) between)
                 || s.colorWrite != 0xF;
@@ -1724,7 +1727,7 @@ public final class RenderContext {
         // GL_CULL_FACE on: the types draw both sides
         int cullFace = s.cull && cullable ? s.cullFace : -1;
         if (!depthState && !blendState && worldDepthFunc < 0 && cullFace < 0) return base;
-        // -1: the part is not carried, the base type's own state stays (a translucent type's depth writes are off)
+        // -1: the part is not carried, the base type's own state stays
         Stated key = new Stated(base, depthState ? s.depthFunc : -1, !depthState || s.depthWrite, depthState ? s.colorWrite : 0xF,
                 blendState ? s.blendSrc : NO_BLEND, blendState ? s.blendDst : NO_BLEND, worldDepthFunc, cullFace, cullFace < 0 ? 2305 : s.frontFace);
         RenderType known = STATED.get(key);
@@ -1929,8 +1932,8 @@ public final class RenderContext {
     /** The corners with their UVs moved from a 1.4.7 sheet's positions into the atlas sprite of the tile the quad lies on; null when the pack has no such tile. */
     private static double[][] mapSheetUv(String sheet, double[] v0, double[] v1, double[] v2, double[] v3) {
         double cu = (v0[3] + v1[3] + v2[3] + v3[3]) / 4, cv = (v0[4] + v1[4] + v2[4] + v3[4]) / 4;
-        int col = net.minecraft.util.Mth.clamp((int) Math.floor(cu * 16), 0, 15), row = net.minecraft.util.Mth.clamp((int) Math.floor(cv * 16), 0, 15);
-        var tile = IsbrhQuads.sheetTile(sheet, row * 16 + col);
+        int index = org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.tileAt(sheet, cu, cv), col = index % 16, row = index / 16;
+        var tile = IsbrhQuads.sheetTile(sheet, index);
         if (tile == null) return null;
         double[][] out = {v0.clone(), v1.clone(), v2.clone(), v3.clone()};
         for (double[] c : out) {
@@ -2596,7 +2599,13 @@ public final class RenderContext {
         if (s.matrixMode == GL_TEXTURE) {
             s.textureMatrix = new org.joml.Matrix4f(m);
         } else if (s.matrixMode == GL_PROJECTION) {
-            if (beginProjection(s)) setProjection(s, m);
+            boolean first = s.projection == null, identity = s.modelIdentityPending;
+            if (!beginProjection(s)) return;
+            if (first && !identity && gui(s) != null) {
+                s.guiDepthShift = LegacyGuiDepth.shift(s.foldedPose.pose());
+                s.foldedPose.pose().translateLocal(0, 0, s.guiDepthShift);
+            }
+            setProjection(s, m);
         } else if (s.projection == null && pose(s) != null && m.equals(new org.joml.Matrix4f())) {
             // glPushMatrix, glLoadIdentity, then glMatrixMode(GL_PROJECTION): the identity belongs to the projection the code is about to
             // start; beginProjection puts it into the pose (the HUD pass sits at a raised depth that a projection of its own would clip)
@@ -2664,6 +2673,13 @@ public final class RenderContext {
         }
     }
 
+    /** The current pose as the modern renderer sees it: without the base model-view a legacy projection still in force put into it. */
+    static org.joml.Matrix4f modernPose() {
+        State s = st();
+        org.joml.Matrix4f m = new org.joml.Matrix4f(pose(s).last().pose());
+        return s.projection == null ? m : LegacyGuiDepth.unfold(m, s.savedModelView, s.guiDepthShift);
+    }
+
     /** Puts the modern projection and model-view back (the legacy code popped its projection, or the frame ended). */
     private static void endProjection(State s) {
         if (s.projection == null) return;
@@ -2678,10 +2694,11 @@ public final class RenderContext {
                     RenderSystem.applyModelViewMatrix();
                 } finally {
                     // The folded base may sit below the top pose when legacy code pops projection first.
-                    if (s.foldedPose != null) s.foldedPose.pose().mulLocal(new org.joml.Matrix4f(s.savedModelView).invert());
+                    if (s.foldedPose != null) LegacyGuiDepth.unfold(s.foldedPose.pose(), s.savedModelView, s.guiDepthShift);
                     s.projection = null;
                     s.projectionStack.clear();
                     s.foldedPose = null;
+                    s.guiDepthShift = 0;
                 }
             }
         }

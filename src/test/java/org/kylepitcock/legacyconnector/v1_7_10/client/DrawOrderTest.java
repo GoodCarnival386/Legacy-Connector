@@ -32,7 +32,7 @@ class DrawOrderTest {
         for (int i = 0; i < typeAndBlend.length; i += 2) {
             RenderType type = (RenderType) typeAndBlend[i];
             int at = i / 2;
-            assertSame(type, order.next(type, (Boolean) typeAndBlend[i + 1], source, held -> {
+            assertSame(type, order.next(type, (Boolean) typeAndBlend[i + 1], source, source, held -> {
                 assertSame(source, held);
                 out.add("before " + at);
             }));

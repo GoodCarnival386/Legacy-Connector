@@ -89,14 +89,48 @@ public final class Textures152 {
     }
 
     /**
-     * After a renderer bound {@code path}: with the 1.4.7 terrain sheet bound, its raw tile UVs are positions in that 256x256 image, which
-     * the modern atlas is not (RedPower's pointer on a placed timer, drawn by a tile entity renderer, sampled a missing texture).
+     * After {@code renderer} (an entity or tile entity renderer) bound {@code path}: with a vanilla sheet of 1.4.7 and older bound, its raw tile UVs
+     * are positions in that 256x256 image, which the modern atlas is not (RedPower's pointer on a placed timer sampled a missing texture; a
+     * thrown item or rocket drawn from {@code /gui/items.png} showed the eight atlas sprites that lie there, #665).
      */
-    public static void noteTerrainSheet(String path) {
-        if (SpriteSheets147.TERRAIN.equals(path)) org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.setSheet(path);
+    public static void noteVanillaSheet(Object renderer, String path) {
+        if (isVanillaSheet(path) && drawsSheetTiles(org.kylepitcock.legacyconnector.util.LegacyCallers.writtenFor(renderer.getClass()))) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.setSheet(path);
+        }
     }
 
-    /** The location a 1.5.2 texture path names. */
+    /** Whether the path is one of the two sheets 1.5 replaced by stitched atlases of the same path. */
+    static boolean isVanillaSheet(String path) {
+        if (path == null || !path.endsWith(".png")) return false;
+        String sheet = SpriteSheets147.normalize(path);
+        return sheet.equals(SpriteSheets147.TERRAIN) || sheet.equals(SpriteSheets147.ITEMS);
+    }
+
+    /**
+     * Whether a mod written for this version draws a vanilla sheet by tile position. 1.5 bound its stitched atlases by the same two paths and drew
+     * with the UVs of an {@code Icon}, which are atlas positions already; 1.6 no longer binds by path. Empty (no translated jar): as 1.4.7.
+     */
+    static boolean drawsSheetTiles(String writtenFor) {
+        return writtenFor == null || !(writtenFor.startsWith("1.5") || writtenFor.startsWith("1.6") || writtenFor.startsWith("1.7"));
+    }
+
+    private static volatile Boolean mixed;
+
+    /**
+     * Whether the vanilla sheet just bound through the engine is a 1.5.2 mod's atlas, in a game that also has 1.4.7 mods (only there are raw UVs
+     * read as sheet positions, so only there the caller's version is looked up).
+     */
+    public static boolean boundAsAtlas(String path) {
+        if (!isVanillaSheet(path)) return false;
+        Boolean both = mixed;
+        if (both == null) {
+            var mods = org.kylepitcock.legacyconnector.core.LegacyMods.ordered();
+            both = mods.stream().anyMatch(m -> "1.4.7".equals(m.version)) && mods.stream().anyMatch(m -> "1.5.2".equals(m.version));
+            mixed = both;
+        }
+        return both && !drawsSheetTiles(org.kylepitcock.legacyconnector.util.LegacyCallers.callerWrittenFor());
+    }
+
     /**
      * Whether an entity of this class names its own skin by string path (1.5.2's {@code EntityLiving.texture} / {@code getTexture()}). Only jars
      * written for 1.5.2 or older do: 1.6 removed both, so a {@code String getTexture()} of a 1.6.4 or 1.7.10 entity is the mod's own helper (a mod

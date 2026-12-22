@@ -193,6 +193,16 @@ public final class SpriteSheets147 {
         ICONS.keySet().removeIf(k -> k.startsWith(norm + "#" + index));
     }
 
+    /**
+     * The tile of the sheet at a UV position. Rows below the sixteenth are the virtual tiles of {@code addOverride}: a mod that computes
+     * {@code index / 16 * 16 / 256} for the index it was given lands there; any other position outside the image is taken to its edge.
+     */
+    public static int tileAt(String sheet, double u, double v) {
+        int col = Math.min(Math.max((int) Math.floor(u * 16), 0), 15), row = Math.max((int) Math.floor(v * 16), 0);
+        if (row > 15 && !OVERRIDES.containsKey(normalize(sheet) + "#" + (row * 16 + col))) row = 15;
+        return row * 16 + col;
+    }
+
     // ---- names
 
     /** A sheet path in one form: leading slash, lower case. */

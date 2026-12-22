@@ -494,4 +494,115 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
         assertEquals("(" + ARMOR_ARGS + "FFFFFF" + CALLBACK + ref + ")V", injected.desc);
         assertNotNull(injected.invisibleParameterAnnotations[13], "the shared value stays marked");
     }
+
+    /** The armour pair again, with the storing hook at a call 1.21.1 no longer has; {@code id} is the storing hook's value. */
+    private static ClassNode pairWithoutItsWriter(String id) {
+        return pairWithout(id, true);
+    }
+
+    /** {@code writerGone} false: the hook at the missing call reads the value, the other sets it. */
+    private static ClassNode pairWithout(String id, boolean writerGone) {
+        String ref = "Lcom/llamalad7/mixinextras/sugar/ref/LocalRef;";
+        ClassNode n = mixin("m/SharedArmorMixin", ARMOR_LAYER);
+        for (String name : new String[] {"store", "draw"}) {
+            AnnotationNode at = name.equals("store") ? at("INVOKE", "Lnet/minecraft/world/entity/LivingEntity;noSuchMethodAnyMore(I)V") : at("HEAD", null);
+            MethodNode m = handler(n, name, "(" + CALLBACK + ref + ")V", INJECT, "renderArmorPiece", null, "at", new ArrayList<Object>(List.of(at)));
+            boolean sets = name.equals("store") == writerGone;
+            m.instructions.clear();
+            m.instructions.add(new VarInsnNode(ALOAD, 2));
+            if (sets) m.instructions.add(new InsnNode(ACONST_NULL));
+            m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, "com/llamalad7/mixinextras/sugar/ref/LocalRef", sets ? "set" : "get",
+                    sets ? "(Ljava/lang/Object;)V" : "()Ljava/lang/Object;", true));
+            if (!sets) m.instructions.add(new InsnNode(POP));
+            m.instructions.add(new InsnNode(RETURN));
+            m.maxLocals = 3;
+            m.maxStack = 2;
+            share(m, 1);
+            if (name.equals("store")) m.invisibleParameterAnnotations[1].get(0).values = new ArrayList<>(List.of("value", id));
+        }
+        return n;
+    }
+
+    private static List<String> hooks(ClassNode n) {
+        List<String> out = new ArrayList<>();
+        for (MethodNode m : n.methods) if (m.invisibleAnnotations != null && m.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(INJECT))) out.add(m.name);
+        return out;
+    }
+
+    @Test
+    void aHookWhoseSharedValueNobodySetsAnyMoreIsLeftOutToo() {
+        ClassNode own = pairWithoutItsWriter("another");
+        Mixin1201.Stats kept = run(own);
+        assertEquals(1, hooks(own).size(), "a hook with a value of its own stays: " + kept.repair.notes);
+
+        ClassNode n = pairWithoutItsWriter("item_by_slot");
+        Mixin1201.Stats st = run(n);
+        assertEquals(List.of(), hooks(n), st.repair.notes.toString());
+        assertTrue(st.repair.notes.stream().anyMatch(s -> s.contains(".draw(") && s.contains("shares the shared value")), st.repair.notes.toString());
+    }
+
+    @Test
+    void aHookThatSetsASharedValueOutlivesItsReader() {
+        ClassNode n = pairWithout("item_by_slot", false);
+        Mixin1201.Stats st = run(n);
+        assertEquals(1, hooks(n).size(), "it may do more than set the value: " + st.repair.notes);
+    }
+
+    /** One hook writes a field of the mixin, another reads it: only a reader without any writer left is left out. */
+    @Test
+    void aHookThatReadsAFieldNobodyWritesAnyMoreIsLeftOutToo() {
+        for (String shape : new String[] {"writer gone", "reader gone", "set elsewhere"}) {
+            ClassNode n = pairWithoutItsWriter("another");
+            n.fields = new ArrayList<>(List.of(new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "seen", "I", null, null)));
+            for (MethodNode m : n.methods) {
+                boolean writes = m.name.equals("store") != shape.equals("reader gone");
+                m.invisibleParameterAnnotations = null;
+                m.desc = "(" + CALLBACK + ")V";
+                m.instructions.clear();
+                m.instructions.add(new VarInsnNode(ALOAD, 0));
+                if (writes) m.instructions.add(new InsnNode(ICONST_1));
+                m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(writes ? PUTFIELD : GETFIELD, n.name, "seen", "I"));
+                if (!writes) m.instructions.add(new InsnNode(POP));
+                m.instructions.add(new InsnNode(RETURN));
+            }
+            if (shape.equals("set elsewhere")) {
+                MethodNode setter = new MethodNode(ACC_PUBLIC, "setSeen", "(I)V", null, null);
+                setter.instructions.add(new VarInsnNode(ALOAD, 0));
+                setter.instructions.add(new VarInsnNode(ILOAD, 1));
+                setter.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(PUTFIELD, n.name, "seen", "I"));
+                setter.instructions.add(new InsnNode(RETURN));
+                setter.maxLocals = setter.maxStack = 2;
+                n.methods.add(setter);
+            }
+            Mixin1201.Stats st = run(n);
+            assertEquals(shape.equals("writer gone") ? 0 : 1, hooks(n).size(), shape + " " + st.repair.notes);
+            assertEquals(shape.equals("writer gone"), st.repair.notes.stream().anyMatch(s -> s.contains(".draw(") && s.contains("reads the field seen, set by store")), shape);
+        }
+    }
+
+    /** The game calls the longer overloads: a view a mod holds still, a camera roll and a tooltip background hooked in the short ones never showed. */
+    @Test
+    void hooksInTheCameraAndTooltipOverloadsTheGameNoLongerCallsFollowTheCalledOnes() {
+        ClassNode n = mixin("m/CameraMixin", "net/minecraft/client/Camera");
+        MethodNode hold = handler(n, "hold", "(FF" + CALLBACK + ")V", INJECT, "setRotation", null, "at", new ArrayList<Object>(List.of(at("HEAD", null))), "cancellable", true);
+        MethodNode roll = handler(n, "roll", "(F)F", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "setRotation",
+                at("INVOKE", "Lorg/joml/Quaternionf;rotationYXZ(FFF)Lorg/joml/Quaternionf;"), "index", 2);
+        String painter = "Lnet/minecraft/client/gui/GuiGraphics;";
+        ClassNode t = mixin("m/TooltipMixin", "net/minecraft/client/gui/screens/inventory/tooltip/TooltipRenderUtil");
+        MethodNode fill = handler(t, "fill", "(" + painter + "IIIIII" + CALLBACK + ")V", INJECT, "renderRectangle", null, "at", new ArrayList<Object>(List.of(at("HEAD", null))));
+        fill.access |= ACC_STATIC;
+        for (MethodNode m : List.of(hold, fill)) {
+            m.instructions.clear();
+            m.instructions.add(new InsnNode(RETURN));
+        }
+        Mixin1201.Stats camera = run(n), tooltip = run(t);
+        assertEquals(0, camera.repair.dropped + tooltip.repair.dropped, camera.repair.notes + " " + tooltip.repair.notes);
+        assertEquals("setRotation(FFF)V", selector(roll.invisibleAnnotations.get(0)));
+        for (ClassNode c : List.of(n, t)) {
+            MethodNode hook = c.methods.stream().filter(m -> m.invisibleAnnotations != null && m.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(INJECT))).findFirst().orElseThrow();
+            String args = c == n ? "FFF" : painter + "IIIIIII";
+            assertEquals((c == n ? "setRotation(" : "renderRectangle(") + args + ")V", selector(hook.invisibleAnnotations.stream().filter(a -> a.desc.equals(INJECT)).findFirst().orElseThrow()));
+            assertEquals("(" + args + CALLBACK + ")V", hook.desc);
+        }
+    }
 }
