@@ -23,6 +23,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import org.slf4j.Logger;
@@ -546,9 +547,10 @@ public final class BuiltinRegistries1192 {
             Object named = vanillaKeyOf(method, args);
             if (named != null) return named;
             if (target == local && args != null) {
-                Object biome = vanillaBiomeBeforeWorld(method, args);
-                if (biome != null) return biome;
+                Object entry = vanillaEntryBeforeWorld(method, args);
+                if (entry != null) return entry;
             }
+            if (target == local && key.equals(Registries.NOISE_SETTINGS) && WALKS.contains(method.getName())) target = withVanilla();
             Object out = call(method, target, args);
             // template pools only: a mod copies one to extend it (Pools1192.registerOrOverride); other entries handed out would be written into mods'
             // data inline (whole vanilla objects) where 1.19.2 wrote a reference
@@ -590,16 +592,45 @@ public final class BuiltinRegistries1192 {
             return Holder.Reference.createStandAlone(local.holderOwner(), (ResourceKey) id);
         }
 
+        /** The {@link Registry} methods that go through all entries. */
+        private static final java.util.Set<String> WALKS = java.util.Set.of("entrySet", "keySet", "registryKeySet", "iterator", "spliterator", "forEach", "stream",
+                "holders", "size");
+
+        /**
+         * What mods registered so far and the game's own noise settings, for code that goes through the registry before a world exists: 1.16 to 1.19.2
+         * held vanilla's settings by then. 1.16/1.17 mods add their structures' spacing to {@code structureSettings()} of every entry at common setup, and
+         * some nowhere else, so an empty registry left their structures without a grid. Noise settings only, the registry mods go through for that.
+         */
+        private Registry<Object> withVanilla() {
+            MappedRegistry<Object> all = new MappedRegistry<>(key, Lifecycle.stable());
+            for (ResourceKey<?> id : List.of(NoiseGeneratorSettings.OVERWORLD, NoiseGeneratorSettings.LARGE_BIOMES, NoiseGeneratorSettings.AMPLIFIED,
+                    NoiseGeneratorSettings.NETHER, NoiseGeneratorSettings.END, NoiseGeneratorSettings.CAVES, NoiseGeneratorSettings.FLOATING_ISLANDS)) {
+                @SuppressWarnings("unchecked")
+                ResourceKey<Object> k = (ResourceKey<Object>) id;
+                boolean replaced;
+                synchronized (local) {
+                    replaced = local.containsKey(k);
+                }
+                Object value = replaced ? null : vanillaValue(key, id.location());
+                if (value != null) all.register(k, value, RegistrationInfo.BUILT_IN);
+            }
+            synchronized (local) {
+                for (Map.Entry<ResourceKey<Object>, Object> e : local.entrySet()) all.register(e.getKey(), e.getValue(), RegistrationInfo.BUILT_IN);
+            }
+            return all;
+        }
+
         /**
          * {@code BIOME.get(key)}, {@code getOrThrow(key)} or {@code getOptional(key)} of one of the game's own biomes before a world exists: 1.16.5's
          * {@code WorldGenRegistries.BIOME} (and 1.18.2's/1.19.2's built-in registry) held vanilla's biomes while mods loaded; 1.21.1's biomes are data.
          * The biome from the game's worldgen bootstrap ({@link #vanillaValue}), whose id {@link #vanillaKeyOf} answers. BYG 1.3.5 writes its biome
-         * config from {@code BIOME.getKey(BIOME.getOrThrow(Biomes.BEACH))} at common setup, and the throw lost every one of its biomes' settings. Biomes
-         * only: an object of another registry handed out could be written into a mod's data whole where the old game wrote its id. Null for anything else.
+         * config from {@code BIOME.getKey(BIOME.getOrThrow(Biomes.BEACH))} at common setup, and the throw lost every one of its biomes' settings. Noise
+         * settings too (1.16/1.17 mods add their structures' spacing to {@code get(OVERWORLD).structureSettings()}). No other registry: an object handed out
+         * could be written into a mod's data whole where the old game wrote its id. Null for anything else.
          */
         @SuppressWarnings({"unchecked", "rawtypes"})
-        private Object vanillaBiomeBeforeWorld(Method method, Object[] args) {
-            if (!key.equals(Registries.BIOME) || args.length != 1) return null;
+        private Object vanillaEntryBeforeWorld(Method method, Object[] args) {
+            if (!key.equals(Registries.BIOME) && !key.equals(Registries.NOISE_SETTINGS) || args.length != 1) return null;
             String name = method.getName();
             if (!name.equals("get") && !name.equals("getOrThrow") && !name.equals("getOptional") && !name.equals("getValue")) return null;
             ResourceLocation id = args[0] instanceof ResourceKey<?> k && k.registry().equals(key.location()) ? k.location()
