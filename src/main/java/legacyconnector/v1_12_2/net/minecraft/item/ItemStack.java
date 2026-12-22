@@ -774,6 +774,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     /** The {@code ench} list: compounds of a numeric enchantment id and a level. */
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList getEnchantmentTagList() {
+        mcc$refreshTag();
         return stackTagCompound != null ? stackTagCompound.getTagList("ench", 10) : new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
     }
 

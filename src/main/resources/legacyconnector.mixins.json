@@ -340,7 +340,7 @@
     "EnderManDodgeHookMixin",
     "BaseSpawnerHookMixin",
     "BaseSpawnerNearbyCountMixin", "BaseSpawnerLegacyRulesMixin",
-    "EnchantmentHelperLegacyHookMixin", "EnchantmentHelperLegacyDamageMixin", "EnchantmentLegacyMinLevelMixin", "EnchantCommandLegacyMinLevelMixin",
+    "EnchantmentHelperLegacyHookMixin", "EnchantmentHelperLegacyDamageMixin", "EnchantmentHelperLegacyCallbacksMixin", "PlayerSweepEnchantmentsMixin", "EnchantmentLegacyMinLevelMixin", "EnchantCommandLegacyMinLevelMixin",
     "ServerGamePacketActivityHookMixin",
     "ServerGamePacketLegacyHandlerMixin",
     "FoodDataExhaustionHookMixin",

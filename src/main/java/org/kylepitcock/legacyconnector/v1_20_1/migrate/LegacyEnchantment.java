@@ -21,8 +21,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
  * Stands in for the 1.20.1 {@code Enchantment} class in translated mods. In 1.21.1 an enchantment is a final record read from a data pack, so a mod's
  * subclass (cost methods, compatibility, category) cannot link. The subclass extends this class instead; {@link LegacyEnchantments} registers it in a registry of
  * its own and writes the data pack entry (costs, supported items, exclusive set) from its methods, so the enchantment exists in the game under the mod's id and
- * the mod's code finds its level on stacks through {@link #holder()}. Hooks that vanilla 1.21.1 runs through effect components ({@code doPostAttack}...) are not
- * run. For the vanilla enchantments this is a thin wrapper around the data-driven entry ({@link #of(Holder)}).
+ * the mod's code finds its level on stacks through {@link #holder()}. The damage, protection and after-hit hooks of a mod's own enchantment are asked by
+ * {@link LegacyEnchantmentViews}. For the vanilla enchantments this is a thin wrapper around the data-driven entry ({@link #of(Holder)}).
  */
 public class LegacyEnchantment {
     /** 1.20.1's rarity (a weight in the enchanting table). */

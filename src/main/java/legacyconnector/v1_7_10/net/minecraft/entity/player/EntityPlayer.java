@@ -137,6 +137,14 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         throw new IllegalStateException("Cannot create a stand-in player without a server");
     }
 
+    /** A player's active items are the four armour pieces (boots first), without the held item a mob's have. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.ItemStack[] getLastActiveItems() {
+        var out = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack[4];
+        for (int i = 0; i < 4; i++) out[i] = getEquipmentInSlot(i + 1);
+        return out;
+    }
+
     public Player mcc$player() {
         return (Player) mcc$entity;
     }
