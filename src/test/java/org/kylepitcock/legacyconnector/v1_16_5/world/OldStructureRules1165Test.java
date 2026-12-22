@@ -77,6 +77,14 @@ class OldStructureRules1165Test {
     }
 
     @Test
+    void theExplorableBiomesAreTheOverworlds() {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (Object biome : org.kylepitcock.legacyconnector.v1_15_2.migrate.Biomes1152.explorable()) names.add(RegistryNames1182.getRegistryName(biome).getPath());
+        org.junit.jupiter.api.Assertions.assertTrue(names.containsAll(List.of("plains", "desert", "windswept_hills", "ocean")), names.toString());
+        assertFalse(names.contains("nether_wastes") || names.contains("the_end"));
+    }
+
+    @Test
     void theTextOfABiomesNameIsTheOldOne() {
         ResourceLocation id = ResourceLocation.withDefaultNamespace("old_growth_pine_taiga");
         assertEquals("giant_tree_taiga", BiomeNames1165.oldPath(id));
