@@ -269,7 +269,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         super.containerTick();
         if (legacy != null) guard(() -> {
             keys.flush(legacy);
-            legacy.updateScreen();
+            legacy.mcc$tick();
         });
     }
 

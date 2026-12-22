@@ -115,7 +115,7 @@ public class LegacyScreen extends Screen implements ScreenGuard.Host {
     @Override
     public void tick() {
         keyPairing.flush(this::sendKey);
-        legacy.updateScreen();
+        legacy.mcc$tick();
     }
 
     @Override

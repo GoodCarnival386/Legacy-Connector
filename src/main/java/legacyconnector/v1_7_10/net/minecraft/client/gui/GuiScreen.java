@@ -128,7 +128,21 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     public void initGui() {
     }
 
+    /** Called once a tick (see {@link #mcc$tick}); the hosting screen hands each event to the handlers itself. */
     public void handleInput() {
+    }
+
+    /**
+     * One client tick of an open screen, in the game's order: {@link #handleInput}, then {@link #updateScreen} unless the input changed the
+     * screen. The hosting screen has handed out the events already, so the base method does nothing; a screen that overrides it does its
+     * once-a-tick work there (Galacticraft's star map clears the distance of the last drag, which every frame adds to its position:
+     * without the call the map ran on after a drag until it was out of sight).
+     */
+    public void mcc$tick() {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        var open = game == null ? null : game.screen;
+        handleInput();
+        if (game == null || game.screen == open) updateScreen();
     }
 
     /**

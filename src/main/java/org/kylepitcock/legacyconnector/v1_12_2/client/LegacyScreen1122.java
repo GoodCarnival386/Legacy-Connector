@@ -121,7 +121,7 @@ public class LegacyScreen1122 extends Screen implements ScreenGuard.Host {
     public void tick() {
         guard(() -> {
             keys.flush(legacy);
-            legacy.updateScreen();
+            legacy.mcc$tick();
         });
     }
 
