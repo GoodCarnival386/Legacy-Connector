@@ -85,6 +85,14 @@ cache key carries the source version.
 - Tags: the wrappers and the 1.15 tag constants. Small: about 60 removed members (`LazyOptional.filter`, `NbtUtils` UUID compounds, `PlantType` enum constants, lightning bolts,
   game event packet ids, level names, `netherBedExplosion`, projectile owners, ...).
 
+- Library members (2026-12-22): a mod's own tag entry and tag builder, state definitions with 1.15's two-argument factory, loot table maps, a list's header click,
+  `BiomeDefaultFeatures`' 59 configuration constants (`BiomeConfigs1152`, values read from the 1.15.2 server) and the plain and forest flower providers (to 1.17.1).
+- Shared members (2026-12-22, `Members1152`, `ClientMembers1152`): the DataFixerUpper's Optional answers, `Block.getMapColor`, `GameRules.register` without a category,
+  the client's `Locale` map (`I18n.locale.storage`; a text put there is used where the languages have none), `MusicManager.Music`, ray casts along the motion
+  (`Raycasts1152`), `Entity.updateInWaterState`, `LayeredTexture`. Hopper shapes and firework particles made from a tag are fixed for every in-place version.
+- Forge 28 to 31 declared `HarvestDropsEvent`, `GetCollisionBoxesEvent` and `PlayerEvent.Visibility` (this one to Forge 36) but no patch of theirs posted them. The
+  classes exist here and are not posted: a handler that never ran in 1.15.2 does not run here.
+
 ## Results
 
 First headless server run with mods loaded (2026-12-22, suite `mc1152`): the five small mods load, 0 fail, 80 items register (Fantasy Weapons 77, xptome 2, Void Totem 1; Ageing Spawners and BetterBurning register nothing by design); no crash, no verify error. None of them has a block, block entity or entity, and no gameplay was tried.

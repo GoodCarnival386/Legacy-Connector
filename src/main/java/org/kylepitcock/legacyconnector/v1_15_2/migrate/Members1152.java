@@ -135,6 +135,24 @@ public final class Members1152 {
         return enderman::isAngryAt;
     }
 
+    private static java.lang.reflect.Method updateInWater;
+
+    /** {@code entity.updateInWaterState()} asked from outside the entity: protected since 1.16, a mod's own override answers too. */
+    public static boolean updateInWaterState(Entity entity) {
+        try {
+            if (updateInWater == null) {
+                updateInWater = net.neoforged.fml.util.ObfuscationReflectionHelper.findMethod(Entity.class, "updateInWaterStateAndDoFluidPushing");
+            }
+            return (Boolean) updateInWater.invoke(entity);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     // ------------------------------------------------------------------ tags
 
     /** Counts tag reloads from the first question on: a cache compares two answers, the number itself means nothing. */
