@@ -555,4 +555,17 @@ public final class ClientCompat {
         return net.minecraft.client.model.geom.builders.LayerDefinition.create(
                 net.minecraft.client.model.WolfModel.createMeshDefinition(net.minecraft.client.model.geom.builders.CubeDeformation.NONE), 64, 32);
     }
+
+    /**
+     * 1.20.1's {@code Minecraft.addCustomNbtData(stack, blockEntity)} (a block-picking tooltip mod copies a block entity's data onto the picked stack): 1.21.1
+     * keeps it private with the registries as a third argument; the same steps with the client level's registries.
+     */
+    public static void addCustomNbtData(net.minecraft.client.Minecraft mc, net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        net.minecraft.core.HolderLookup.Provider registries = mc.level != null ? mc.level.registryAccess() : blockEntity.getLevel() != null ? blockEntity.getLevel().registryAccess() : null;
+        if (registries == null) return;
+        net.minecraft.nbt.CompoundTag tag = blockEntity.saveCustomAndMetadata(registries);
+        blockEntity.removeComponentsFromTag(tag);
+        net.minecraft.world.item.BlockItem.setBlockEntityData(stack, blockEntity.getType(), tag);
+        stack.applyComponents(blockEntity.collectComponents());
+    }
 }
