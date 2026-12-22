@@ -73,6 +73,12 @@ public class AdvancementProgress implements Comparable<AdvancementProgress> {
         return c == null ? null : new CriterionProgress(c);
     }
 
+    /** When the first criterion was met, or null while none is. */
+    public java.util.Date getFirstProgressDate() {
+        var first = progress.getFirstProgressDate();
+        return first == null ? null : java.util.Date.from(first);
+    }
+
     @Override
     public int compareTo(AdvancementProgress other) {
         return progress.compareTo(other.progress);

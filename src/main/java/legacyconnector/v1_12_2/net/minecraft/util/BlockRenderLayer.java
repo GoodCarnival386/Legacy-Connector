@@ -5,6 +5,11 @@ public enum BlockRenderLayer {
 
     private final String layerName;
 
+    /** The compiler's own array of the constants, which mods' class patches read by its name. */
+    public static BlockRenderLayer[] mcc$get$$VALUES() {
+        return values();
+    }
+
     BlockRenderLayer(String layerName) {
         this.layerName = layerName;
     }

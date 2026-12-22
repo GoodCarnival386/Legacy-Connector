@@ -392,4 +392,35 @@ public class PlayerList {
         EntityPlayerMP v = view(fresh);
         return v != null ? v : playerIn;
     }
+
+    public void addWhitelistedPlayer(GameProfile profile) {
+        var m = modern();
+        if (m != null) m.getWhiteList().add(new net.minecraft.server.players.UserWhiteListEntry(profile));
+    }
+
+    public void removePlayerFromWhitelist(GameProfile profile) {
+        var m = modern();
+        if (m != null) m.getWhiteList().remove(profile);
+    }
+
+    public String[] getWhitelistedPlayerNames() {
+        var m = modern();
+        return m == null ? new String[0] : m.getWhiteListNames();
+    }
+
+    /** The names (uuid file names) of the players with saved data. */
+    public String[] getAvailablePlayerDat() {
+        return legacyconnector.v1_12_2.net.minecraft.world.storage.IPlayerFileData.mcc$server().getAvailablePlayerDat();
+    }
+
+    /** Moves the player to the dimension through that world's own teleporter (nether and end portals did this). */
+    public void changePlayerDimension(EntityPlayerMP player, int dimensionIn) {
+        var sp = player == null ? null : player.mcc$serverPlayer();
+        if (sp == null) return;
+        var target = org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.levelOf(sp.server, dimensionIn);
+        if (target == null) return;
+        transferPlayerToDimension(player, dimensionIn,
+                org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer world
+                        ? world.getDefaultTeleporter() : null);
+    }
 }
