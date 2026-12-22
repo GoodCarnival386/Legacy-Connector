@@ -126,8 +126,8 @@ modern feature:
 - The waiting blocks (`DeferredGenWrites`) are packed per chunk, one long per position (`PackedChunkWrites`): a later write to a position replaces the earlier
   one, so filler that is built over counts once. They may take 64 MB in all and one generator half of that (about 1.2 million positions); what finds no room
   is dropped and the log says how many blocks. They are saved with the level (`data/legacyconnector_deferred.nbt`) and restored at the next start. So is
-  what a generator put into a waiting block entity (chest loot), and the redstone updates still to come. In 1.12.2 dimensions a generator that
-  reaches a neighbour before that one is decorated sees the blocks waiting there, and what it builds replaces them. Beta 1.7.3 writes keep a saved record each, tile entities included, and are limited to a million.
+  what a generator put into a waiting block entity (chest loot), and the redstone updates still to come. In both versions (and the older ones hosted on them, except Beta) a generator that
+  reaches a neighbour before that one is decorated sees the blocks waiting there, and what it builds replaces them, unless its call is undone (it built into a modern structure). Beta 1.7.3 writes keep a saved record each, tile entities included, and are limited to a million.
 - Reads past the region (`GenerationFarReads`; a generator that tests the ground far from its chunk, such as a cave or dungeon
   generator) answer in this order: a block still waiting to be placed there, the block of a loaded chunk, the block of a chunk another
   worker has already filled with terrain (status NOISE or later), else the chunk generator's base column (rock, water and air without
