@@ -225,7 +225,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      * A jar of the Forge era that is, or nests under {@code META-INF/jarjar/}, an FML language provider ({@code FMLModType: LANGPROVIDER}: Forge's Kotlin for
      * Forge 4.x, Scala providers). NeoForge 1.21.1's FML has no such type and stops the launch on it. A jar with {@code neoforge.mods.toml} is not taken.
      */
-    static boolean forgeLanguageProvider(Path archive) {
+    public static boolean forgeLanguageProvider(Path archive) {
         try (ZipFile zip = new ZipFile(archive.toFile())) {
             if (zip.getEntry("META-INF/neoforge.mods.toml") != null) return false;
             for (var en = zip.entries(); en.hasMoreElements(); ) {
@@ -1423,6 +1423,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             List<Path> splitInputs;
             if (moduleConflicts.jars().isEmpty() || runtimeJar == null) {
                 if (runtimeJar != null) pipeline.addPath(runtimeJar, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
+                // the runtime is not an input here: a translated jar's renamed copy of a layer class is stripped (SplitPackageResolver.layerPackages)
+                try {
+                    String devRuntime = LoaderFlags.RUNTIME_CLASSES.get(); // development: the runtime's build folder
+                    Path runtimeClasses = runtimeJar != null ? runtimeJar : devRuntime != null ? Path.of(devRuntime) : null;
+                    SplitPackageResolver.layerPackages(runtimeClasses != null && Files.exists(runtimeClasses) ? SplitPackageResolver.classPackages(runtimeClasses) : Set.of());
+                } catch (IOException e) {
+                    LOG.debug("Legacy Connector: could not read the runtime's packages", e);
+                }
                 splitInputs = translated;
                 split = SplitPackageResolver.resolve(splitInputs, cacheDir, ownerKeeping, Set.copyOf(proofScratch.values()));
             } else {
@@ -1430,6 +1438,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 moduleJars.add(runtimeJar);
                 moduleJars.addAll(moduleConflicts.jars());
                 moduleJars.addAll(translated);
+                SplitPackageResolver.layerPackages(Set.of()); // the runtime is an input: an overlap is a shared package, richest copy wins
                 Set<Path> contentHashed = new HashSet<>(moduleJars.subList(0, 1 + moduleConflicts.jars().size()));
                 contentHashed.addAll(proofScratch.values());
                 try {

@@ -10,8 +10,9 @@ $gd = $GameDir.Replace('/', '\').TrimEnd('\') + '\'
 $mine = @(Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object {
     $c = $_.CommandLine
     if (-not $c) { return $false }
-    $n = $c.Replace('/', '\')
-    ($n -like ('*' + $root + '*')) -and (($n -like ('*' + $gd + '*')) -or (($n -like '*screenshotTestRunProgramArgs*') -and -not ($n -like '*\.lc-launch\*')))
+    # plain substring tests, case ignored: -like would read [ ] in a path as a wildcard class and miss a checkout named with brackets
+    $n = $c.Replace('/', '\').ToLowerInvariant()
+    $n.Contains($root.ToLowerInvariant()) -and ($n.Contains($gd.ToLowerInvariant()) -or ($n.Contains('screenshottestrunprogramargs') -and -not $n.Contains('\.lc-launch\')))
 })
 $mine | ForEach-Object {
     Write-Host "killing client pid $($_.ProcessId)"

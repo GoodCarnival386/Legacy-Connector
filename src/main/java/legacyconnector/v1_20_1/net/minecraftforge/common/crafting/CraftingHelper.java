@@ -335,6 +335,33 @@ public final class CraftingHelper {
         return conditionCodec(s);
     }
 
+    private static final ClassValue<java.lang.reflect.Method> CONDITION_ID = new ClassValue<>() {
+        @Override
+        protected java.lang.reflect.Method computeValue(Class<?> type) {
+            try {
+                java.lang.reflect.Method m = type.getMethod("getID");
+                return ResourceLocation.class.isAssignableFrom(m.getReturnType()) ? m : null;
+            } catch (NoSuchMethodException e) {
+                return null;
+            }
+        }
+    };
+
+    /**
+     * {@code codec()} of a 1.20.1 condition whose class leaves {@code getID()} to its subclasses (an abstract condition base: 1.20.1's {@code ICondition}
+     * declared it, 1.21.1's has none, so the class cannot call it by name): the id comes from the condition's own class, as Forge's virtual call did.
+     */
+    @SuppressWarnings("rawtypes")
+    public static com.mojang.serialization.MapCodec conditionCodecOfCondition(Object condition) {
+        java.lang.reflect.Method getId = CONDITION_ID.get(condition.getClass());
+        if (getId == null) throw new IllegalStateException("Condition " + condition.getClass().getName() + " has no getID()");
+        try {
+            return conditionCodecOf((ResourceLocation) getId.invoke(condition));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Condition " + condition.getClass().getName() + ": getID() failed", e.getCause() != null ? e.getCause() : e);
+        }
+    }
+
     /** {@code getItem(name, disallowsAirInRecipe)}: the item of a recipe's item name; an unknown name (or air, when not allowed) is a syntax error. */
     public static Item getItem(String itemName, boolean disallowsAirInRecipe) {
         Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(itemName)).orElseThrow(() -> new JsonSyntaxException("Unknown item '" + itemName + "'"));

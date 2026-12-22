@@ -156,10 +156,45 @@ public final class ForgeModelBakery {
         if (current != null) org.kylepitcock.legacyconnector.v1_20_1.migrate.ModelLocationCompat.registerAdditional(current, model);
     }
 
-    /** The models mods asked for with {@link #addSpecialModel}. */
-    public static synchronized Set<ResourceLocation> specialModels() {
-        return Set.copyOf(SPECIAL);
+    /**
+     * The models mods asked for with {@link #addSpecialModel}, as Forge 36-40's live set: a mod that adds to it (Integrated Dynamics adds the sub-models
+     * of its variable model while its geometry is read) asks for that model, as {@link #addSpecialModel} does. Iteration walks a snapshot.
+     */
+    public static Set<ResourceLocation> specialModels() {
+        return SPECIAL_VIEW;
     }
+
+    private static final Set<ResourceLocation> SPECIAL_VIEW = new java.util.AbstractSet<>() {
+        @Override
+        public java.util.Iterator<ResourceLocation> iterator() {
+            synchronized (ForgeModelBakery.class) {
+                return java.util.List.copyOf(SPECIAL).iterator();
+            }
+        }
+
+        @Override
+        public int size() {
+            synchronized (ForgeModelBakery.class) {
+                return SPECIAL.size();
+            }
+        }
+
+        @Override
+        public boolean contains(Object o) {
+            synchronized (ForgeModelBakery.class) {
+                return SPECIAL.contains(o);
+            }
+        }
+
+        @Override
+        public boolean add(ResourceLocation model) {
+            synchronized (ForgeModelBakery.class) {
+                if (SPECIAL.contains(model)) return false;
+                addSpecialModel(model);
+                return true;
+            }
+        }
+    };
 
     /**
      * The models mods asked for with {@link #addSpecialModel} (static, as jars linked against this shim call it). Forge 37 to 40 had an instance method of

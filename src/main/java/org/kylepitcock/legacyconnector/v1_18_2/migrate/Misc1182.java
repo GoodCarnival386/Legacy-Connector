@@ -258,7 +258,8 @@ public final class Misc1182 {
 
     /**
      * A write of 1.18.2's {@code ChunkGenerator.runtimeBiomeSource} (BYG puts its own source into the vanilla Nether and End generators, through both
-     * fields): 1.19 merged the two, so the write sets the one biome source the generator uses (nothing to do when the mod already set that one).
+     * fields): 1.19 merged the two, so the write sets the one biome source the generator uses (the mod usually set that one already). The generator's
+     * feature index follows the new source before the next chunk is decorated ({@code ChunkGeneratorSwappedSourceMixin}, for every way a mod swaps it).
      */
     public static void setRuntimeBiomeSource(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.biome.BiomeSource source) {
         if (generator.getBiomeSource() == source) return;

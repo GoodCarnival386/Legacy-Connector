@@ -161,6 +161,16 @@ public final class GuiBridge1122 {
     }
 
     private static void receive(LegacyPayload payload, IPayloadContext context) {
+        if ("resync".equals(payload.channel())) {
+            // the client's screen took a manually opened menu after its first contents had arrived: send them again
+            if (context.player() instanceof ServerPlayer sp) {
+                int id = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.wrap(payload.data()).readInt();
+                context.enqueueWork(() -> {
+                    if (sp.containerMenu instanceof LegacyMenu1122 menu && menu.containerId == id) menu.sendAllDataToRemote();
+                });
+            }
+            return;
+        }
         if (!FMLEnvironment.dist.isClient()) return;
         ByteBuf buf = org.kylepitcock.legacyconnector.core.network.LegacyBuffers.wrap(payload.data());
         context.enqueueWork(() -> {

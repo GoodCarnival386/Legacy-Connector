@@ -55,7 +55,12 @@ final class SplitPackageResolver {
      * The game's own copy of Nashorn ({@code org.openjdk.nashorn}, NeoForge's coremod engine): HuajiAge bundles another one, and the
      * Scala/Akka library reads both modules ("Modules org.openjdk.nashorn and huajiage export package ... to module akka.actor").
      */
-    private static final java.util.regex.Pattern HOST_PREFIXES = java.util.regex.Pattern.compile("org/openjdk/nashorn(/.*)?|jdk/internal/dynalink(/.*)?");
+    private static final java.util.regex.Pattern HOST_PREFIXES = java.util.regex.Pattern.compile("org/openjdk/nashorn(/.*)?|jdk/internal/dynalink(/.*)?"
+            // NeoForge's own MixinExtras (mixinextras.neoforge, a GAME-layer library from NeoForge's jar-in-jar, so in no layer above this one): a 1.16-1.20
+            // mod shading it unrelocated (Valkyrien Skies 2 for 1.16.5) is a second exporter and no mod loads ("Module valkyrienskies contains package
+            // com.llamalad7.mixinextras..., module mixinextras.neoforge exports package ... to valkyrienskies"). MixinExtras keeps its annotations
+            // backward compatible, so NeoForge's newer copy serves the mod's mixins.
+            + "|com/llamalad7/mixinextras(/.*)?");
 
     /** Packages of every named module in the layers above this one (boot layer, the game's library layers): a legacy jar's copy would be a second exporter. */
     private static volatile Set<String> hostPackages;
@@ -67,6 +72,19 @@ final class SplitPackageResolver {
      * copy is stripped, as for the game's own modules; the native one serves both.
      */
     private static volatile Set<String> nativeLibraryPackages = Set.of();
+
+    /**
+     * Packages of the layer's own runtime jar, when the runtime is not itself an input of the resolution: a translated jar whose own copy of a class the
+     * rename tables send to the layer's replacement (Valkyrien Skies 2 for 1.16.5 shades Guava with {@code TreeTraverser}, which {@code lib-classes.tsv}
+     * renames to the 1.12.2 shim's copy) would hold a package of the {@code legacyconnector} module, and no mod loads ("Module valkyrienskies contains
+     * package legacyconnector.v1_12_2.com.google.common.collect, module legacyconnector exports package ..."). The renamed copy goes; the layer's serves.
+     */
+    private static volatile Set<String> layerPackages = Set.of();
+
+    /** Sets {@link #layerPackages}: the runtime jar's class packages, or none when the runtime jar takes part in the resolution itself. */
+    static void layerPackages(Set<String> packages) {
+        layerPackages = Set.copyOf(packages);
+    }
 
     /** Reads the nested library jars of the native mod archives ({@code META-INF/jarjar/}, {@code META-INF/jars/}) for {@link #nativeLibraryPackages}. */
     static void nativeLibraries(List<Path> nativeModArchives) {
@@ -170,7 +188,7 @@ final class SplitPackageResolver {
 
     /** Visible for tests: the decision for a package given the host's packages. */
     static boolean droppedWith(String pkg, Set<String> host) {
-        if (host.contains(pkg) || HOST_PREFIXES.matcher(pkg).matches() || nativeLibraryPackages.contains(pkg)) return true;
+        if (host.contains(pkg) || HOST_PREFIXES.matcher(pkg).matches() || nativeLibraryPackages.contains(pkg) || layerPackages.contains(pkg)) return true;
         return DROP.contains(pkg) || JDK_XML.matcher(pkg).matches() || pkg.equals("org/w3c/dom") || pkg.startsWith("org/w3c/dom/")
                 || pkg.equals("org/xml/sax") || pkg.startsWith("org/xml/sax/");
     }
@@ -182,6 +200,16 @@ final class SplitPackageResolver {
     /** Packages with class files in a jar, excluding multi-release entries and the default package. */
     static Set<String> classPackages(Path jar) throws IOException {
         Set<String> packages = new TreeSet<>();
+        if (Files.isDirectory(jar)) { // a class folder (the runtime of a development run)
+            try (var walk = Files.walk(jar)) {
+                walk.filter(f -> f.getFileName().toString().endsWith(".class")).forEach(f -> {
+                    String n = jar.relativize(f).toString().replace('\\', '/');
+                    int slash = n.lastIndexOf('/');
+                    if (slash > 0 && !n.startsWith("META-INF/")) packages.add(n.substring(0, slash));
+                });
+            }
+            return packages;
+        }
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
