@@ -205,4 +205,67 @@ public final class Client1152 {
                                   net.minecraft.network.chat.Component message) {
         org.kylepitcock.legacyconnector.v1_18_2.migrate.ChatHud1182.handleChat(gui, type, message, net.minecraft.Util.NIL_UUID);
     }
+
+    /** 1.15's item renderer call named no display context. */
+    public static net.minecraft.world.item.ItemDisplayContext noContext() {
+        return net.minecraft.world.item.ItemDisplayContext.NONE;
+    }
+
+    /** 1.15's {@code ItemStackTileEntityRenderer.instance}: the game's own renderer of items with block entities. */
+    public static net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer itemStackRenderer() {
+        return net.minecraft.client.Minecraft.getInstance().getItemRenderer().getBlockEntityRenderer();
+    }
+
+    /** 1.15's {@code new TextFieldHelper(minecraft, getter, setter, maxWidth)}: 1.16 took the clipboard and the length check as functions. */
+    public static net.minecraft.client.gui.font.TextFieldHelper textFieldHelper(net.minecraft.client.Minecraft minecraft, java.util.function.Supplier<String> getter,
+                                                                                java.util.function.Consumer<String> setter, int maxWidth) {
+        return new net.minecraft.client.gui.font.TextFieldHelper(getter, setter, net.minecraft.client.gui.font.TextFieldHelper.createClipboardGetter(minecraft),
+                net.minecraft.client.gui.font.TextFieldHelper.createClipboardSetter(minecraft), s -> minecraft.font.width(s) <= maxWidth);
+    }
+
+    private static String text(net.minecraft.network.chat.Component c) {
+        return c == null ? null : c.getString();
+    }
+
+    private static net.minecraft.network.chat.Component component(String s) {
+        return s == null ? null : net.minecraft.network.chat.Component.literal(s);
+    }
+
+    /** 1.15's server list entry held its texts as strings. */
+    public static String serverStatus(net.minecraft.client.multiplayer.ServerData data) {
+        return text(data.status);
+    }
+
+    public static void setServerStatus(net.minecraft.client.multiplayer.ServerData data, String value) {
+        data.status = component(value);
+    }
+
+    public static String serverVersion(net.minecraft.client.multiplayer.ServerData data) {
+        return text(data.version);
+    }
+
+    public static void setServerVersion(net.minecraft.client.multiplayer.ServerData data, String value) {
+        data.version = component(value);
+    }
+
+    /** The hover text of the player count: one line per player (null before the first ping). */
+    public static String serverPlayerList(net.minecraft.client.multiplayer.ServerData data) {
+        if (data.playerList == null) return null;
+        StringBuilder out = new StringBuilder();
+        for (net.minecraft.network.chat.Component line : data.playerList) {
+            if (out.length() > 0) out.append('\n');
+            out.append(line.getString());
+        }
+        return out.toString();
+    }
+
+    /** 1.15's {@code pinger.pingServer(data)}: later versions report the end of the ping to callbacks. */
+    public static void pingServer(net.minecraft.client.multiplayer.ServerStatusPinger pinger, net.minecraft.client.multiplayer.ServerData data)
+            throws java.net.UnknownHostException {
+        pinger.pingServer(data, () -> {}, () -> {});
+    }
+
+    public static void setNowPlaying(net.minecraft.client.gui.Gui gui, String record) {
+        gui.setNowPlaying(net.minecraft.network.chat.Component.literal(record));
+    }
 }

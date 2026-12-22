@@ -93,4 +93,88 @@ public final class Mobs1152 {
         if (goal == null) SIT_GOALS.remove(mob);
         else SIT_GOALS.put(mob, goal);
     }
+
+    /** Forge 31's {@code EntityClassification.create(name, key, max, friendly, persistent)}: 1.16 added the despawn distance, 128 for every 1.15 one. */
+    public static net.minecraft.world.entity.MobCategory createMobCategory(String name, String key, int max, boolean friendly, boolean persistent) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.RoundCompat.createMobCategory(name, key, max, friendly, persistent, 128);
+    }
+
+    public static boolean checkMonsterSpawnRules(net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.monster.Monster> type,
+            net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason, net.minecraft.core.BlockPos pos, java.util.Random random) {
+        return net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, serverAccessor(level), reason, pos, source(random));
+    }
+
+    public static boolean isDarkEnoughToSpawn(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, java.util.Random random) {
+        return net.minecraft.world.entity.monster.Monster.isDarkEnoughToSpawn(serverAccessor(level), pos, source(random));
+    }
+
+    public static <T extends net.minecraft.world.entity.Entity> boolean checkSpawnRules(net.minecraft.world.entity.EntityType<T> type,
+            net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason, net.minecraft.core.BlockPos pos, java.util.Random random) {
+        return net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(type, serverAccessor(level), reason, pos, source(random));
+    }
+
+    private static net.minecraft.util.RandomSource source(java.util.Random random) {
+        return org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.source(random);
+    }
+
+    /** 1.15's {@code entity.collision}: a collision on any axis in the last move. */
+    public static boolean collision(net.minecraft.world.entity.Entity entity) {
+        return entity.horizontalCollision || entity.verticalCollision;
+    }
+
+    /** 1.15's {@code entity.isUnderLiquid(tag, checkChunk)}: the eyes are in that fluid. */
+    public static boolean isUnderLiquid(net.minecraft.world.entity.Entity entity,
+            org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171<net.minecraft.world.level.material.Fluid> tag, boolean checkChunk) {
+        return org.kylepitcock.legacyconnector.v1_17_1.migrate.Tags1171.isEyeInFluid(entity, tag);
+    }
+
+    /** 1.15's {@code path.currentPos()}: the corner of the node the mob walks to. */
+    public static net.minecraft.world.phys.Vec3 currentPos(net.minecraft.world.level.pathfinder.Path path) {
+        return net.minecraft.world.phys.Vec3.atLowerCornerOf(path.getNextNodePos());
+    }
+
+    /** 1.15's {@code inventory.hurtArmor(damage)}: a quarter of the damage, at least one, to each worn armor piece. */
+    public static void hurtArmor(net.minecraft.world.entity.player.Inventory inventory, float damage) {
+        if (damage <= 0) return;
+        int wear = Math.max(1, (int) (damage / 4));
+        for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            if (slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) continue;
+            net.minecraft.world.item.ItemStack stack = inventory.player.getItemBySlot(slot);
+            if (stack.getItem() instanceof net.minecraft.world.item.ArmorItem) stack.hurtAndBreak(wear, inventory.player, slot);
+        }
+    }
+
+    /** 1.15's {@code Player.checkBedValidRespawnPosition(level, pos, forced)}: where a player stands up beside the bed, or on a forced spawn point. */
+    public static java.util.Optional<net.minecraft.world.phys.Vec3> bedRespawnPosition(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos,
+                                                                                         boolean forced) {
+        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof net.minecraft.world.level.block.BedBlock) {
+            return net.minecraft.world.level.block.BedBlock.findStandUpPosition(net.minecraft.world.entity.EntityType.PLAYER, level, pos,
+                    state.getValue(net.minecraft.world.level.block.BedBlock.FACING), 0.0F);
+        }
+        if (!forced) return java.util.Optional.empty();
+        boolean free = state.getBlock().isPossibleToRespawnInThis(state)
+                && level.getBlockState(pos.above()).getBlock().isPossibleToRespawnInThis(level.getBlockState(pos.above()));
+        return free ? java.util.Optional.of(new net.minecraft.world.phys.Vec3(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5)) : java.util.Optional.empty();
+    }
+
+    /** 1.15's test for a free block to spawn in asked for no entity type; the type only decides which blocks hurt it (a zombie: the common ones). */
+    public static boolean isValidEmptySpawnBlock(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+        return net.minecraft.world.level.NaturalSpawner.isValidEmptySpawnBlock(level, pos, state, fluid, net.minecraft.world.entity.EntityType.ZOMBIE);
+    }
+
+    /** 1.15's {@code generator.getMobsAt(category, pos)}: the generator knew its level then; here the level that runs this generator is looked up. */
+    public static java.util.List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> getMobsAt(net.minecraft.world.level.chunk.ChunkGenerator generator,
+            net.minecraft.world.entity.MobCategory category, net.minecraft.core.BlockPos pos) {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+                if (level.getChunkSource().getGenerator() == generator) {
+                    return generator.getMobsAt(level.getBiome(pos), level.structureManager(), category, pos).unwrap();
+                }
+            }
+        }
+        return java.util.List.of();
+    }
 }

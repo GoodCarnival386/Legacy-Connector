@@ -54,4 +54,9 @@ public class LegacyHarvestDrops1152 extends BlockEvent {
     public Player getHarvester() {
         return harvester;
     }
+
+    /** Forge 31's {@code BlockEvent.getWorld()}. */
+    public net.minecraft.world.level.LevelAccessor getWorld() {
+        return getLevel();
+    }
 }

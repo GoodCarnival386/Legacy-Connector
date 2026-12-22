@@ -4,7 +4,7 @@ Forge 1.15.2 mods (Forge 31; Forge 29 and 30 jars, 1.15 and 1.15.1, come along) 
 the jar gets Mojang's 1.15.2 names, is translated with the 1.15.2 to 1.16.5 tables (**forward stage A0**), then goes through A1 (1.16.5 to 1.17.1), A2, B, C and D
 ([Legacy-1.16.5](Legacy-1.16.5.md)). There is no shim of its own. The measurements and the plan are in [Legacy-1.15.2-Estimate](Legacy-1.15.2-Estimate.md).
 
-Status: recognition, the name step and stage A0's first three batches exist; the offline link probe rates 83 of 200 corpus jars "links" (see below).
+Status: recognition, the name step and stage A0's tables cover the common API; the offline link probe rates 124 of 200 corpus jars "links" (see below).
 **Nothing has been played in a game client.** Server runs: see "Results".
 
 ## How a jar is recognised
@@ -34,6 +34,8 @@ cache key carries the source version.
   name), `tools/dev/gen_tag_fields_1152.py` (the 1.15 tag constants, typed `Tag`), `tools/dev/gen_gui_rows_1152.py` (the pose-less `GuiComponent` drawing calls).
 - Loader pass: `Attributes1152Pass` (a living entity's own `registerAttributes()` runs at the end of its constructors). `Rows1152Test` checks that every A0 call row names a
   helper with the descriptor the loader calls.
+- Two table rules with a test each: a bridge whose super calls go through a helper names a method 1.21.1 has (`ForwardedSuperTargetTest`; a row that stops at a later stage's
+  old shape ends in NoSuchMethodError at the first `super` call), and a member row is keyed by the class's name in 1.15.2, not the new one (`MemberRowOwnerTest`).
 - Offline delta: `py -3 tools/compat/forward_delta_mojang.py test-mods-1152 --work <cache dir>` (the same tool serves any pair of versions it has sources for).
 
 ## What stage A0 translates
@@ -55,7 +57,13 @@ cache key carries the source version.
   `CHANCE_RANGE`, ... with their configurations) place as 1.15 did through placement modifiers (`LegacyDecorator1152`; heights 1.15 drew with headroom above a heightmap go on
   the surface); the ore filler enum is `RuleTest`. Biomes: `biome.addFeature(step, feature)` and `biome.getMobs(category).add(spawn)` are recorded per biome id and handed to the
   biome by the layer's biome modifier (the native extension point); before a world, `ForgeRegistries.BIOMES`, `Registry.BIOME` and `Biomes.X` answer the game's own biomes.
+  `addCarver`, `addStructureStart` and `addSpawn` in code work the same way, and the structure constants 1.15 kept in `Feature` are found there.
   Removals from biome lists have no effect, and biomes a 1.15 mod builds itself (`Biome.Builder`) are not translated yet.
+- Block answers 1.16 made block properties (hardness, redstone conduction, suffocation, valid spawns, light) and a 1.15 block still overrides:
+  `BlockOverrides1152Pass` hands them to the states after registration (`Blocks1152.overrides`). An answer that depends on the position is asked with the real level where
+  1.21.1 passes one; hardness and light are taken once per state.
+- World types: `LegacyLevelType1152` answers which vanilla type the running world has (a client can tell only flat from not flat). A mod's own type can be created and looked
+  up, but it is not offered on the create-world screen and no world is made with it.
 - Storage and resources: `world.getSaveHandler()` (a stand-in answering the world folder), `server.getStorageSource()`, `server.getResources()` (a loader registered there joins
   every later data reload, not the initial load, which 1.21.1 runs before the server starts).
 - Tags: the wrappers and the 1.15 tag constants. Small: about 60 removed members (`LazyOptional.filter`, `NbtUtils` UUID compounds, `PlantType` enum constants, lightning bolts,
@@ -70,13 +78,15 @@ Offline link probe, `tools/compat/probe.py test-mods-1152 --mc 1.15.2` (200 Modr
 | before stage A0 (p0) | 39 | 17 | 144 |
 | A0 batch 1, recognition fix (p2) | 74 | 17 | 109 |
 | A0 batch 2 (p4) | 83 | 17 | 100 |
+| A0 batches 3 to 5 (p5) | 113 | 17 | 70 |
+| A0 batch 6 (p6) | 124 | 17 | 59 |
 
-"Links" means every reference resolves, not that the mod works. The largest remaining gaps: world types (`LevelType`, `ChunkGeneratorType`, `BiomeSourceType`, 10 jars), mod
-dimensions, biomes built in code (`Biome.Builder`, `BiomeDictionary`), `BlockEvent.HarvestDropsEvent`, the 1.15 tree configurations, `IShearable`'s 1.15 signatures,
-`BlockEntityWithoutLevelRenderer.renderByItem` without a display context.
+"Links" means every reference resolves, not that the mod works. The largest gaps of p5: world types (`LevelType`, 10 jars; a stand-in was added after that run), biomes built in code
+(`Biome.Builder`, 6), the 1.15 tree configurations (6), chunk generator and biome source types with their settings (5), mod dimensions (4).
 
 ## Limits
 
-Realms classes are not carried. Mod dimensions and world types need adapters not written yet. Codecs made from 1.15 deserializers read but cannot write. A 1.15 `PlantType`
+Realms classes are not carried. Mod dimensions and mod world types need adapters not written yet.
+`BlockEvent.HarvestDropsEvent` exists but is never posted (its stand-in explains why). Codecs made from 1.15 deserializers read but cannot write. A 1.15 `PlantType`
 created by a mod has no stable ordinal in a switch. `Biome.getMobs` and `addFeature` only add. Attribute values a 1.15 mob sets outside `registerAttributes` are kept, but
 every 1.15 mod entity type gets all registered attributes (Mob's defaults otherwise).

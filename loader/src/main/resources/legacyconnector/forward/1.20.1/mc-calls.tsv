@@ -949,6 +949,9 @@ net/minecraft/world/level/block/Block	appendHoverText	(Lnet/minecraft/world/item
 net/minecraft/Util	isBlank	(Ljava/lang/String;)Z	Round6Compat	isBlank	-
 net/minecraft/world/entity/decoration/Painting	storeVariant	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/Holder;)V	Round6Compat	storePaintingVariant	-
 net/minecraft/world/entity/Entity	$get$portalEntrancePos	()Lnet/minecraft/core/BlockPos;	Round6Compat	portalEntrancePos	-
+net/minecraft/world/item/ArmorItem	$get$defense	()I	Round6Compat	armorDefense	-
+net/minecraft/world/item/ArmorItem	$get$toughness	()F	Round6Compat	armorToughness	-
+net/minecraft/world/item/SwordItem	$get$attackDamage	()F	MiscCompat	swordDamage	-
 net/minecraft/world/item/ArmorItem	$get$knockbackResistance	()F	Round6Compat	armorKnockbackResistance	-
 # ArmorItem.defaultModifiers was the armour's modifier multimap (mods widen it and add their own attributes in the constructor); 1.21.1 holds a supplier
 net/minecraft/world/item/ArmorItem	$get$defaultModifiers	()Lcom/google/common/collect/Multimap;	Round6Compat	armorDefaultModifiers	(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;

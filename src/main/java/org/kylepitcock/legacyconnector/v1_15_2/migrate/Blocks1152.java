@@ -139,4 +139,66 @@ public final class Blocks1152 {
     public static net.minecraft.world.phys.shapes.CollisionContext noContext() {
         return net.minecraft.world.phys.shapes.CollisionContext.empty();
     }
+
+    /** 1.15's {@code properties.materialColor} was the color itself, 1.21.1's is a function of the state (one that needs the state answers NONE here). */
+    public static net.minecraft.world.level.material.MapColor propertiesColor(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        try {
+            return properties.mapColor.apply(null);
+        } catch (NullPointerException perState) {
+            return net.minecraft.world.level.material.MapColor.NONE;
+        }
+    }
+
+    public static void setPropertiesColor(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties, net.minecraft.world.level.material.MapColor color) {
+        properties.mapColor = state -> color;
+    }
+
+    /** 1.15's {@code properties.lightEmission}, a number; 1.21.1 asks a function of the state (0 for one that needs the state). */
+    public static int propertiesLight(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        try {
+            return properties.lightEmission.applyAsInt(null);
+        } catch (NullPointerException perState) {
+            return 0;
+        }
+    }
+
+    public static void setPropertiesLight(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties, int light) {
+        properties.lightEmission = state -> light;
+    }
+
+    /** 1.15's {@code state.spawnAfterBreak(level, pos, tool)} (the level is a server's; 1.19 added whether experience drops, which it did). */
+    public static void spawnAfterBreak(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack tool) {
+        if (level instanceof net.minecraft.server.level.ServerLevel server) state.spawnAfterBreak(server, pos, tool, true);
+    }
+
+    /** 1.15's {@code level.containsMaterial(box, material)}. */
+    public static boolean containsMaterial(net.minecraft.world.level.Level level, net.minecraft.world.phys.AABB box, LegacyMaterial1192 material) {
+        return net.minecraft.core.BlockPos.betweenClosedStream(net.minecraft.util.Mth.floor(box.minX), net.minecraft.util.Mth.floor(box.minY),
+                net.minecraft.util.Mth.floor(box.minZ), net.minecraft.util.Mth.ceil(box.maxX) - 1, net.minecraft.util.Mth.ceil(box.maxY) - 1,
+                net.minecraft.util.Mth.ceil(box.maxZ) - 1).anyMatch(pos -> org.kylepitcock.legacyconnector.v1_19_2.migrate.Materials1192.getMaterial(level.getBlockState(pos)) == material);
+    }
+
+    /** Forge 31's {@code BlockSnapshot.getBlockSnapshot(level, pos)}. */
+    public static net.neoforged.neoforge.common.util.BlockSnapshot blockSnapshot(net.minecraft.world.level.LevelAccessor accessor, net.minecraft.core.BlockPos pos) {
+        net.minecraft.world.level.Level level = accessor instanceof net.minecraft.world.level.Level l ? l : Misc1152.level(accessor);
+        return net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), accessor, pos);
+    }
+
+    /** Forge 31's {@code ForgeHooks.onRightClickBlock(player, hand, pos, face)}: the hit is the middle of that face's block. */
+    public static net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock onRightClickBlock(net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.InteractionHand hand, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face) {
+        return net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(player, hand, pos,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), face, pos, false));
+    }
+
+    /** 1.15's {@code inventory.canDestroy(state)}: the held item gets the block's drops. */
+    public static boolean canDestroy(net.minecraft.world.entity.player.Inventory inventory, BlockState state) {
+        return !state.requiresCorrectToolForDrops() || inventory.getSelected().isCorrectToolForDrops(state);
+    }
+
+    /** Forge 31's {@code ForgeEventFactory.fireBlockHarvesting(...)}: the harvest event is not posted ({@link LegacyHarvestDrops1152}), the chance stays. */
+    public static float harvestChance(net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> drops, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, BlockState state, int fortune, float dropChance, boolean silkTouch, net.minecraft.world.entity.player.Player player) {
+        return dropChance;
+    }
 }
