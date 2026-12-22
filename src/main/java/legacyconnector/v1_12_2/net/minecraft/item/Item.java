@@ -32,6 +32,8 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     public Object mcc$modern;
     /** The modern vanilla item this one stands for, when it is a vanilla item. */
     public net.minecraft.world.item.Item mcc$vanillaModern;
+    /** What a stand-in shows of another item's data as its own damage and tag keys, or null (nearly always). */
+    public org.kylepitcock.legacyconnector.v1_12_2.bridge.StackView1122 mcc$stackView;
     /**
      * What 1.12.2's own item answered (org.kylepitcock.legacyconnector.v1_12_2.bridge.VanillaTable1122), for the shim's vanilla items only (set when Items or
      * Vanilla1122 binds them; null for every mod item): the base methods below answer from it before their defaults.
@@ -756,7 +758,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     public boolean isValidArmor(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot armorType, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
-        return false;
+        return legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.getSlotForItemStack(stack) == armorType;
     }
 
     public legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot getEquipmentSlot(ItemStack stack) {

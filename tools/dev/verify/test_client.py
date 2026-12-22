@@ -484,6 +484,12 @@ class JarTest(unittest.TestCase):
             self.assertIsNone(got)
             self.assertIn("matches only other versions' jars: thermal_expansion-1.18.2-9.2.2.24.jar (1.18.2)", out)
 
+    def test_api_library_folder_takes_its_versions_jar(self):
+        with tempfile.TemporaryDirectory() as d:
+            (right,) = self.jars(d, "Library-1.12.2-2.13.jar")
+            self.assertEqual(self.find("Library-1.12.2", [d], "1.12.2/api"), (right, ""))
+            self.assertIsNone(self.find("Library-1.12.2", [d], "1.7.10/api")[0])
+
     def test_next_root_when_the_first_has_only_other_versions(self):
         with tempfile.TemporaryDirectory() as d:
             self.jars(d, "a/1.12.2/forestry_1.12.2-5.8.2.427.jar")

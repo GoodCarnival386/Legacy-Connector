@@ -15,7 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Loot table handlers of 1.14 and 1.15 mods that ask for the server ({@code LogicalSidedProvider.get(SERVER)}). Those versions read a world's loot tables
+ * Loot table handlers of 1.13 to 1.15 mods that ask for the server ({@code LogicalSidedProvider.get(SERVER)}). Those versions read a world's loot tables
  * with the server running; since 1.16 they are read before it exists, and NeoForge answers with an exception. The handler of such a mod is run again for the
  * same table when the server is reachable, before the world's levels load, with the table open for changes.
  */
@@ -32,7 +32,7 @@ public final class LootAfterStart1152 {
 
     /** Whether {@code failure} is the missing server of a mod from before 1.16; {@code handler} then runs when there is one. */
     public static boolean later(String modId, String sourceVersion, LootTableLoadEvent event, Throwable failure, Runnable handler) {
-        if (!"1.15.2".equals(sourceVersion) && !"1.14.4".equals(sourceVersion)) return false;
+        if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.before1165(sourceVersion)) return false;
         if (ServerLifecycleHooks.getCurrentServer() != null || !askedForServer(failure)) return false;
         synchronized (WAITING) {
             WAITING.add(new Waiting(modId, event, handler));

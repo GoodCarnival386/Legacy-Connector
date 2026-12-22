@@ -30,7 +30,9 @@ public final class Stacks1122 {
         // a subtype item that merely claims isDamageable (CoFH's multi-tier items, for the charge bar) has its metadata in the item, not in a damage the
         // modern item would clamp to its durability (every tier above Hardened became Hardened, #311)
         boolean subtypeItem = item.mcc$vanillaModern == null && item.getHasSubtypes() && ItemBridge1122.hasVariant(item, stack.getMetadata());
-        if ((item.isDamageable() || item.mcc$vanillaModern != null && modern.components().has(DataComponents.MAX_DAMAGE)) && stack.getMetadata() > 0
+        if (item.mcc$stackView != null) {
+            if (stack.getTagCompound() != null) item.mcc$stackView.write(stack.getTagCompound().mcc$modern());
+        } else if ((item.isDamageable() || item.mcc$vanillaModern != null && modern.components().has(DataComponents.MAX_DAMAGE)) && stack.getMetadata() > 0
                 && !(subtypeItem && !modern.components().has(DataComponents.MAX_DAMAGE))) {
             out.setDamageValue(stack.getMetadata());
         }
@@ -159,26 +161,13 @@ public final class Stacks1122 {
     }
 
     /**
-     * 1.12's spawn egg was one item whose {@code EntityTag} named the entity (ItemMonsterPlacer.applyEntityIdToItemStack): the modern egg of that
-     * entity, or, for an entity without one, the egg with the entity in its entity data (which the modern egg spawns).
+     * 1.12's spawn egg was one item whose {@code EntityTag} named the entity (ItemMonsterPlacer.applyEntityIdToItemStack): the egg of that entity, or the
+     * same stack when there is none. What else the tag says is {@link PlacedData1122.Entity}'s.
      */
     static net.minecraft.world.item.ItemStack spawnEggToModern(net.minecraft.nbt.CompoundTag data, net.minecraft.world.item.ItemStack out) {
-        if (!data.contains("EntityTag", 10)) return out;
-        var entityTag = data.getCompound("EntityTag").copy();
-        String id = entityTag.getString("id");
-        if (id.isEmpty()) return out;
-        String modernId = Registries1122.modernEntityId(id);
-        var key = net.minecraft.resources.ResourceLocation.tryParse(modernId);
-        var type = key == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElse(null);
-        if (type == null) return out;
-        var egg = net.minecraft.world.item.SpawnEggItem.byId(type);
-        if (egg != null && egg != out.getItem()) out = out.transmuteCopy(egg, out.getCount());
-        entityTag.remove("id");
-        if (egg == null || !entityTag.isEmpty()) {
-            entityTag.putString("id", modernId);
-            out.set(DataComponents.ENTITY_DATA, CustomData.of(entityTag));
-        }
-        return out;
+        var type = PlacedData1122.entityType(data.getCompound("EntityTag").getString("id"));
+        var egg = type == null ? null : net.minecraft.world.item.SpawnEggItem.byId(type);
+        return egg == null || egg == out.getItem() ? out : out.transmuteCopy(egg, out.getCount());
     }
 
     /** A string with section-sign formatting codes as a styled component. */
@@ -427,6 +416,7 @@ public final class Stacks1122 {
         dataTag = ItemTags1122.PARTS.show(stack, dataTag == null ? new net.minecraft.nbt.CompoundTag() : dataTag);
         if (data == null && dataTag.isEmpty()) dataTag = null;
         ItemStack out = new ItemStack(legacy, stack.getCount(), meta);
+        if (dataTag != null && legacy.mcc$stackView != null) legacy.mcc$stackView.read(dataTag);
         if (dataTag != null) out.setTagCompound(new NBTTagCompound(dataTag));
         if (stack.getItem() == net.minecraft.world.item.Items.WRITTEN_BOOK && stack.has(DataComponents.WRITTEN_BOOK_CONTENT))
             out.mcc$bookBaseline = dataTag == null ? new net.minecraft.nbt.CompoundTag() : dataTag.copy();
@@ -465,6 +455,8 @@ public final class Stacks1122 {
     /** A stand-in's stack keeps the modern stack's component changes (enchantments, contents, names...) in its tag, so they come back unchanged. */
     private static void keepComponents(net.minecraft.world.item.ItemStack stack, ItemStack out) {
         var patch = stack.getComponentsPatch();
+        // the wear is the legacy stack's metadata, which legacy code changes: a second copy of it here put the old wear back
+        if (stack.getItem().components().has(DataComponents.MAX_DAMAGE) && out.getMetadata() == stack.getDamageValue()) patch = patch.forget(t -> t == DataComponents.DAMAGE);
         if (patch.isEmpty()) return;
         try {
             var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries());

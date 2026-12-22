@@ -158,6 +158,25 @@ public class Advancement {
             return mcc$read(json);
         }
 
+        /**
+         * The builder of 1.12's network form: parent id, display, the criteria's names (the server keeps what they ask for) and the requirement groups;
+         * the first two follow a flag telling whether they are there.
+         */
+        public static Builder readFrom(legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer buf) throws java.io.IOException {
+            ResourceLocation parent = buf.readBoolean() ? buf.readResourceLocation() : null;
+            DisplayInfo shown = buf.readBoolean() ? DisplayInfo.read(buf) : null;
+            java.util.Map<String, Criterion> named = new java.util.LinkedHashMap<>();
+            for (int left = buf.readVarInt(); left > 0; left--) named.put(buf.readString(32767), new Criterion());
+            // lists, not arrays of the announced size: a broken packet must not allocate what it merely claims
+            java.util.List<String[]> groups = new java.util.ArrayList<>();
+            for (int left = buf.readVarInt(); left > 0; left--) {
+                java.util.List<String> group = new java.util.ArrayList<>();
+                for (int names = buf.readVarInt(); names > 0; names--) group.add(buf.readString(32767));
+                groups.add(group.toArray(new String[0]));
+            }
+            return new Builder(parent, shown, AdvancementRewards.EMPTY, named, groups.toArray(new String[0][]));
+        }
+
         /** Looks the parent up by its id: false when it has a parent id that names nothing. */
         public boolean resolveParent(java.util.function.Function<ResourceLocation, Advancement> lookup) {
             if (parentId == null) return true;

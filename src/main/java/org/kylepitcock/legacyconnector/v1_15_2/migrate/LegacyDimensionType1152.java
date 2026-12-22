@@ -31,6 +31,14 @@ public class LegacyDimensionType1152 {
     public static final LegacyDimensionType1152 NETHER = register(vanilla("the_nether"), -1, "_nether");
     public static final LegacyDimensionType1152 THE_END = register(vanilla("the_end"), 1, "_end");
 
+    /**
+     * What makes the {@code Dimension} of a level of this type: {@code (level, type) -> dimension}. The game's until a mod puts its own here (1.14 and
+     * 1.15 mods open the field with an access transformer). A mod dimension is made by whatever stands here; the three vanilla dimensions stay 1.21.1's
+     * data-driven ones, so a mod's factory for them is kept and can be read back, but does not generate them ({@code ModDimensions1152} logs that).
+     */
+    @SuppressWarnings("rawtypes")
+    public volatile java.util.function.BiFunction factory = new OwnFactory();
+
     private final ResourceKey<Level> key;
     private final int id;
     private final String fileSuffix;
@@ -130,6 +138,27 @@ public class LegacyDimensionType1152 {
         type.modType = dimension;
         OF_MODS.put(name, type);
         return type;
+    }
+
+    /** The dimension this type's {@link #factory} makes for {@code level} (null while a mod dimension's type is asked for before its level exists). */
+    @SuppressWarnings("unchecked")
+    public LegacyDimension1152 make(Level level) {
+        return (LegacyDimension1152) factory.apply(level, this);
+    }
+
+    /** Whether a mod replaced the {@link #factory}. */
+    public boolean factoryReplaced() {
+        return !(factory instanceof OwnFactory);
+    }
+
+    /** The factory a type starts with: the {@code ModDimension}'s for a mod's type, else the level's 1.15 view. Untyped: this class's initialiser makes three. */
+    private static final class OwnFactory implements java.util.function.BiFunction<Object, Object, Object> {
+        @Override
+        public Object apply(Object level, Object type) {
+            org.kylepitcock.legacyconnector.v1_15_2.world.LegacyModDimension1152 mod = ((LegacyDimensionType1152) type).modType;
+            if (mod != null) return mod.getFactory().apply((Level) level, (LegacyDimensionType1152) type);
+            return level == null ? null : LegacyDimension1152.viewOf((Level) level);
+        }
     }
 
     public static boolean anyOfMods() {

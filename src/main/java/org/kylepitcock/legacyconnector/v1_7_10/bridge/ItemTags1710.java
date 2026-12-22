@@ -26,7 +26,8 @@ public final class ItemTags1710 {
             // the text stays as the mod wrote it, codes included: the game's font reads them, and mods hide data in them
             PlainItemData.name(Component::literal), PlainItemData.lore(Component::literal), PlainItemData.colour(),
             PlainItemData.plainSignedBook(), PlainItemData.quill(), PlainItemData.star(), PlainItemData.rocket(),
-            PlainItemData.repairCost(), PlainItemData.unbreakable(), PlainItemData.modifiers(attributes(), false), PlainItemData.head(), new Effects());
+            PlainItemData.repairCost(), PlainItemData.unbreakable(), PlainItemData.modifiers(attributes(), false), PlainItemData.head(), new Effects(),
+            PlainItemData.mapScale("map_is_scaling"));
 
     private ItemTags1710() {}
 

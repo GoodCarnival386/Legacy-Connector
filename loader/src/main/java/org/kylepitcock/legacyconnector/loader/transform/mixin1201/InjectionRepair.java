@@ -162,6 +162,8 @@ public final class InjectionRepair {
             return standInSelectors(node, targets, hints, counts) | librarySelectors(node, targets, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
         }
         boolean changed = false;
+        SharedHooks shared = SharedHooks.of(node);
+        int firstNote = counts.notes.size();
         for (MethodNode handler : new ArrayList<>(node.methods)) {
             List<AnnotationNode> injectors = injectorAnnotations(handler);
             if (injectors.isEmpty()) continue;
@@ -178,6 +180,7 @@ public final class InjectionRepair {
             if (injectors.isEmpty()) continue;
             changed |= repairHandler(node, handler, injectors, hosts, idx, hints, counts);
         }
+        changed |= shared.settle(counts, firstNote);
         for (MethodNode m : node.methods) if (TargetRemap.retired(m)) changed |= renameRetired(node, m, hosts, idx);
         return changed;
     }
@@ -973,7 +976,7 @@ public final class InjectionRepair {
             if (s == null || !s.atNew().equals(target)) continue;
             if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
-            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            setList(a, "method", new ArrayList<>(List.of(s.anyLambda() ? s.lambdaSelector() : prefix + s.newName() + s.newDesc())));
             if (s.ordinal() != null) {
                 for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
                     if (!"ordinal".equals(at.values.get(i))) continue;
@@ -2111,15 +2114,33 @@ public final class InjectionRepair {
 
     /** Whether a {@code @WrapMethod} handler (the method's parameters, then the operation) has the shape of one of the methods; Mixin refuses the class otherwise. */
     private static boolean wrapsAny(MethodNode handler, java.util.Collection<String> declared) {
+        String shape = wrappedShape(handler);
+        return shape == null || declared.contains(shape);
+    }
+
+    /** The descriptor of the method a {@code @WrapMethod} handler wraps; null when its parameters do not say. */
+    private static String wrappedShape(MethodNode handler) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int op = 0;
         while (op < ha.length && !ha[op].getDescriptor().equals("Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;")) op++;
-        if (op == ha.length || hasParamAnnotations(handler, 0, op)) return true;
-        String shape = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(ha, op));
-        return declared.contains(shape);
+        if (op == ha.length || hasParamAnnotations(handler, 0, op)) return null;
+        return Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(ha, op));
     }
 
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
+        // NeoForge may keep the old overload beside the one the game calls now (HumanoidArmorLayer.renderArmorPiece): an injection there would never run
+        String uncalled = TargetRemap.uncalledOverload(owner, name, lk.declared(), idx.allSupers(owner));
+        if (uncalled != null && (desc == null ? hint == null || hint.equals(uncalled) : desc.equals(uncalled))) {
+            List<String> called = new ArrayList<>(lk.declared());
+            called.remove(uncalled);
+            // an injector without a callback, into the same method with parameters appended: its handler (sugar included, a value it shares with another
+            // hook of the mixin) fits as it is. Any number of them, the row names the overload
+            String now = TargetRemap.method(owner, name, uncalled, idx.allSupers(owner)).newDesc();
+            List<ParamAlignment.Insert> ins = INJECT.equals(injector) || WRAP_METHOD.equals(injector) ? null : appended(uncalled, now);
+            if (ins != null && !(MODIFY_VARIABLE.equals(injector) && (has(a, "index") || mirrorsType(handler, ins))) && HandlerResigner.localsSurvive(handler, ins))
+                return Outcome.repair((ownerPart == null ? "" : ownerPart) + name + now, List.of());
+            return oneInner(idx, injector, handler, owner, ownerPart, name, uncalled, hint, new HostIndex.Lookup(called, lk.chain(), lk.chainComplete()), a);
+        }
         String prefix = ownerPart == null ? "" : ownerPart;
         String original = prefix + name + (desc == null ? "" : desc);
         if (lk.gone()) {
@@ -2169,8 +2190,13 @@ public final class InjectionRepair {
             }
             return Outcome.KEEP;
         }
-        if (WRAP_METHOD.equals(injector) && !wrapsAny(handler, lk.declared()))
+        if (WRAP_METHOD.equals(injector) && !wrapsAny(handler, lk.declared())) {
+            // the shape an M row gives the 1.21.1 parameters of: a wrapper of the new shape runs the handler with the old ones (TargetRemap.wrapMethod)
+            String shape = wrappedShape(handler);
+            TargetRemap.Entry re = shape == null ? null : TargetRemap.method(owner, name, shape, idx.allSupers(owner));
+            if (re != null && lk.declared().contains(re.newDesc()) && TargetRemap.wrapsMethod(re, shape)) return Outcome.remap(prefix + name + re.newDesc(), re);
             return Outcome.dead("the parameters or the value of " + name + " changed in 1.21.1 and the method wrapper " + handler.name + " takes the old ones");
+        }
         // a static target needs a static handler; an instance target takes either
         List<String> decl = new ArrayList<>();
         for (String d : lk.declared()) if (!Boolean.TRUE.equals(idx.isStatic(owner, name, d)) || (handler.access & Opcodes.ACC_STATIC) != 0) decl.add(d);
@@ -2884,6 +2910,17 @@ public final class InjectionRepair {
     private static List<String> additions(String oldDesc, List<String> candidates) {
         List<String> out = new ArrayList<>();
         for (String d : candidates) if (ParamAlignment.pureInsertions(oldDesc, d) != null) out.add(d);
+        return out;
+    }
+
+    /** The parameters {@code newDesc} has after all of {@code oldDesc}'s, or null when it is not the old descriptor with parameters appended. */
+    private static List<ParamAlignment.Insert> appended(String oldDesc, String newDesc) {
+        Type[] before = Type.getArgumentTypes(oldDesc);
+        Type[] after = Type.getArgumentTypes(newDesc);
+        if (after.length <= before.length || !Type.getReturnType(oldDesc).equals(Type.getReturnType(newDesc))
+                || !Arrays.equals(before, Arrays.copyOf(after, before.length))) return null;
+        List<ParamAlignment.Insert> out = new ArrayList<>();
+        for (int i = before.length; i < after.length; i++) out.add(new ParamAlignment.Insert(before.length, after[i].getDescriptor()));
         return out;
     }
 

@@ -459,16 +459,10 @@ public final class ClientCompat {
     public static net.minecraft.client.renderer.entity.LivingEntityRenderer getSkin(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event, String name) {
         if (!"default".equals(name) && !"slim".equals(name)) {
             // a name a 1.20.1 mod's own mixin added to the player renderers (createPlayerRenderers was keyed by name): that renderer
-            Object r = rawSkinMap(Minecraft.getInstance().getEntityRenderDispatcher()).get(name);
+            Object r = NamedPlayerRenderers.all().get(name);
             if (r instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> living) return living;
         }
         return (net.minecraft.client.renderer.entity.LivingEntityRenderer) event.getSkin(skinModel(name));
-    }
-
-    /** The player renderers keyed as they are: {@code PlayerSkin.Model}, and the names 1.20.1 mods' mixins put into {@code createPlayerRenderers}. */
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static java.util.Map<Object, Object> rawSkinMap(net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher) {
-        return dispatcher == null ? java.util.Map.of() : (java.util.Map) dispatcher.getSkinMap();
     }
 
     /** A player renderer key in 1.20.1's terms: the model's name, or the name itself when a mod added it by name. */
@@ -483,9 +477,8 @@ public final class ClientCompat {
         // before the first resource reload built the player renderers (a 1.16 mod adding its layers in a setup event): stand-ins that keep them
         if (dispatcher.getSkinMap().isEmpty()) return PendingSkinRenderersClient.skinMap();
         java.util.Map<String, net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player>> out = new java.util.LinkedHashMap<>();
-        for (var e : rawSkinMap(dispatcher).entrySet()) {
-            out.put(skinName(e.getKey()), (net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player>) e.getValue());
-        }
+        for (var e : dispatcher.getSkinMap().entrySet()) out.put(skinName(e.getKey()), e.getValue());
+        NamedPlayerRenderers.all().forEach((name, r) -> out.put(name, (net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player>) r));
         return out;
     }
 
@@ -499,9 +492,13 @@ public final class ClientCompat {
      * a translated mod's own mixin added to the player renderers stay names (the cast to Model threw for them, and the mod's AddLayers handler stopped).
      */
     public static java.util.Set<String> getSkins(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event) {
+        return skinNames(event.getSkins());
+    }
+
+    static java.util.Set<String> skinNames(java.util.Set<?> models) {
         java.util.Set<String> out = new java.util.LinkedHashSet<>();
-        // a 1.20.1 mod's mixin into createPlayerRenderers puts its own renderer in under a name: that key is a String, kept as it is
-        for (Object key : (java.util.Set<?>) event.getSkins()) out.add(skinName(key));
+        for (Object key : models) out.add(skinName(key));
+        out.addAll(NamedPlayerRenderers.all().keySet());
         return out;
     }
 

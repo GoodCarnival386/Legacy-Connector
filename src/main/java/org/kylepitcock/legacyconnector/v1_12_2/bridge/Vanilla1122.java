@@ -584,6 +584,8 @@ public final class Vanilla1122 {
         for (var m : accessor.getDeclaredMethods()) if (m.getName().equals("sget$" + field)) getter = m;
         if (getter == null) return null;
         Class<?> type = getter.getReturnType();
+        // the compiler's own array of an enum's constants, which mods' class patches read by its name
+        if (field.equals("$VALUES") && type.isArray() && type.getComponentType().isEnum()) return type.getComponentType().getEnumConstants();
         if (field.equals("REGISTRY") && key.equals("net.minecraft.potion.PotionType.REGISTRY")) return Registries1122.view(Registries1122.POTION_TYPES, "empty");
         if (type == legacyconnector.v1_12_2.net.minecraft.potion.PotionType.class && key.startsWith("net.minecraft.init.PotionTypes.")) {
             return legacyconnector.v1_12_2.net.minecraft.potion.PotionType.mcc$vanilla(field.toLowerCase(java.util.Locale.ROOT));

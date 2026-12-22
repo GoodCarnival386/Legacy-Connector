@@ -2911,12 +2911,28 @@ public final class Forge1201Transformer {
     static int addLegacySerializable(List<ClassNode> nodes, Mc1201Hierarchy hierarchy) {
         int added = 0;
         for (ClassNode node : nodes) {
-            if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.superName == null || !hierarchy.isMinecraft(node.superName)) continue;
-            if (node.interfaces.contains(LEGACY_SERIALIZABLE) || !hierarchy.isSubclassOf(node.superName, NEO_SERIALIZABLE)) continue;
+            if (node.superName == null || node.interfaces.contains(LEGACY_SERIALIZABLE)) continue;
+            boolean minecraft = (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0 && hierarchy.isMinecraft(node.superName)
+                    && hierarchy.isSubclassOf(node.superName, NEO_SERIALIZABLE);
+            if (!minecraft && !nativeSerializable(node, hierarchy)) continue;
             node.interfaces.add(LEGACY_SERIALIZABLE);
             added++;
         }
         return added;
+    }
+
+    /**
+     * The same for a super type from an installed native library (a spell library's cast data interface): its 1.20.1 build extended Forge's interface, so the
+     * mod wrote the methods without a provider, which nothing calls on the native type (an {@code AbstractMethodError} when the library saves the object).
+     */
+    private static boolean nativeSerializable(ClassNode node, Mc1201Hierarchy hierarchy) {
+        List<String> supers = new ArrayList<>(node.interfaces);
+        supers.add(node.superName);
+        for (String s : supers) {
+            if (hierarchy.isMinecraft(s) || hierarchy.isMod(s) || NativeClasses1201.info(s) == null) continue;
+            if (hierarchy.isSubclassOf(s, NEO_SERIALIZABLE)) return true;
+        }
+        return false;
     }
 
     /** The {@code bus} of an {@code @EventBusSubscriber} ({@code GAME} when absent: Forge's default was its game bus, NeoForge's is too). */

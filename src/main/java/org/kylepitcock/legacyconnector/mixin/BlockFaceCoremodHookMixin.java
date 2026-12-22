@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 /**
  * Coremod hook site (generic, {@code CoremodSites.Client.SIDE_RENDERED}): 1.7.10 coremods hook the result of the base {@code Block.shouldSideBeRendered};
  * 1.21 culls a block's face in {@code Block.shouldRenderFace} (the last argument is the neighbour, as in the legacy call). Sodium culls in its own
- * occlusion cache (compat {@code SodiumOcclusionSideMixin}). No-op without such hooks. Wraps the whole method: a culling mod that answers it with a
+ * occlusion cache (compat {@code SodiumOcclusionSideMixin}). Not applied without such hooks ({@code LegacyMixinPlugin.ONLY_WITH_HOOK}). Wraps the whole method: a culling mod that answers it with a
  * cancelling injector (MoreCulling) adds a return that an injector at RETURN never sees, whatever its priority (Mixin finds the returns first).
  */
 @CoremodHook

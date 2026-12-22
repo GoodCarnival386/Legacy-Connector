@@ -191,6 +191,14 @@ public final class LiveItemTag extends CompoundTag {
         }
     }
 
+    /** Whether the tag also holds the key that {@code earlier} is an old name of. */
+    private static boolean currentKeyIn(CompoundTag tag, ItemTagKeys.Key earlier, ItemStack stack) {
+        for (ItemTagKeys.Key key : ItemTagKeys.all()) {
+            if (!key.earlier() && key.sources.length == 1 && key.sources[0] == earlier.sources[0] && tag.tags.containsKey(key.name) && key.on(stack)) return true;
+        }
+        return false;
+    }
+
     /** Everything {@code setTag} does: the stack's data becomes {@code tag} (null: none). Only what differs from the stack's own is written. */
     public static void replace(ItemStack stack, CompoundTag tag) {
         WaitingItemData.adopt(stack);
@@ -218,11 +226,21 @@ public final class LiveItemTag extends CompoundTag {
             if (now == null && rest == null && !key.present(stack) || !key.on(stack)) continue;
             if (rest != null) custom.put(key.name, rest);
             if (key == ItemTagKeys.HIDE_FLAGS) flags = now;
+            if (now != null && key.earlier() && currentKeyIn(source, key, stack)) {
+                custom.put(key.name, now); // 1.20.1 read the current key and left this one alone
+                source.remove(key.name);
+                continue;
+            }
             if (!Objects.equals(key.value(stack, before, provider), now)) changed.put(key, now);
             source.remove(key.name);
         }
         custom.putAll(source.tags);
-        for (Map.Entry<ItemTagKeys.Key, Tag> e : changed.entrySet()) if (e.getKey() != ItemTagKeys.HIDE_FLAGS) e.getKey().write(stack, custom, e.getValue(), provider);
+        // the removals first: the value of one key may be in the component another one leaves (a key and its earlier name)
+        for (boolean removals : new boolean[] {true, false}) {
+            for (Map.Entry<ItemTagKeys.Key, Tag> e : changed.entrySet()) {
+                if (e.getKey() != ItemTagKeys.HIDE_FLAGS && e.getValue() == null == removals) e.getKey().write(stack, custom, e.getValue(), provider);
+            }
+        }
         // last: a component written above may be one the flags hide
         if (flags != null || changed.containsKey(ItemTagKeys.HIDE_FLAGS)) ItemTagKeys.HIDE_FLAGS.write(stack, custom, flags, provider);
         if (custom.isEmpty() && !emptyTag) stack.remove(DataComponents.CUSTOM_DATA);

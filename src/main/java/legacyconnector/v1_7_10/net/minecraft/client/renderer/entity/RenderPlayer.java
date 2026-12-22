@@ -16,6 +16,9 @@ public class RenderPlayer extends RendererLivingEntity {
     public ModelBiped modelArmorChestplate;
     public ModelBiped modelArmor;
 
+    /** The objects of the 1.3 to 1.4.7 player renderer hook API ({@code RenderPlayerHooks}). */
+    public Object mcc$hookBases;
+
     public RenderPlayer() {
         super(new ModelBiped(0.0F), 0.5F);
         this.modelBipedMain = (ModelBiped) this.mainModel;
@@ -398,5 +401,18 @@ public class RenderPlayer extends RendererLivingEntity {
     /** 1.2.5 {@code renderPlayerSleep(player, x, y, z)}: moves the model to where the player lies in a bed (the bed offset is part of the modern pose). */
     public void renderPlayerSleep(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, double x, double y, double z) {
         renderLivingAt(player, x, y, z);
+    }
+
+    /** For the 1.6.4 facade: the inherited protected fields. */
+    public RenderManager mcc$renderManager() {
+        return renderManager;
+    }
+
+    public void mcc$setMainModel(legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase model) {
+        mainModel = model;
+    }
+
+    public void mcc$setShadowSize(float size) {
+        shadowSize = size;
     }
 }

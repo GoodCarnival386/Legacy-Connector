@@ -41,7 +41,7 @@ Maturity differs per version (table below), so back up your worlds before you tr
 | 1.16.5 | `mods/1.16.5/` | 🧪 Alpha | Forge 1.16.5 mods translated stage by stage up to 1.20.1; a dedicated server with 133 ATM 6 jars starts and generates the world |
 | 1.15.2 | `mods/1.15.2/` | 🧪 Alpha (started) | Five small mods load on a test server; untested in a game client. Use the nightly |
 | 1.14.4 | `mods/1.14.4/` | 🧪 Alpha (started), nightly only | Six mods load on a test server; untested in a game client |
-| 1.13.2 | not in a build yet | 🚧 In development | Groundwork only; no mod has run yet |
+| 1.13.2 | `mods/1.13.2/` | 🚧 In development, nightly only | Groundwork only; no mod has been run in a game yet |
 | **1.12.2** | `mods/1.12.2/` | ✅ Beta | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft |
 | 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
 | 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |

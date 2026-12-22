@@ -235,7 +235,8 @@ public final class HudEvents1710 {
             org.joml.Matrix4f start = new org.joml.Matrix4f(graphics.pose().last().pose());
             if (fromIcons(type)) bindIcons();
             boolean canceled = MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Pre(root, type));
-            org.joml.Matrix4f now = RenderContext.pose().last().pose();
+            // a handler that set a projection of its own (a minimap's framebuffer pass) still has it here: its depth is no move of the element
+            org.joml.Matrix4f now = RenderContext.modernPose();
             if (!canceled && type != ElementType.ALL && !start.equals(now, 1.0e-4f)) preTransform = start.invert().mul(now);
             return canceled;
         } catch (RuntimeException | LinkageError ex) {

@@ -216,6 +216,25 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
         return super.getEquipmentSlot(stack);
     }
 
+    /** 1.12's armor slots asked {@code Item.isValidArmor(stack, slot, entity)}: an item without an armor slot of its own may be worn, an armor piece may refuse. */
+    @Override
+    public boolean canEquip(ItemStack stack, net.minecraft.world.entity.EquipmentSlot armorType, net.minecraft.world.entity.LivingEntity entity) {
+        legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot = switch (armorType) {
+            case HEAD -> legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.HEAD;
+            case CHEST -> legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.CHEST;
+            case LEGS -> legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.LEGS;
+            case FEET -> legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.FEET;
+            default -> null;
+        };
+        if (slot == null) return super.canEquip(stack, armorType, entity);
+        try {
+            return legacy.isValidArmor(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack), slot,
+                    entity == null ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(entity));
+        } catch (RuntimeException | LinkageError e) {
+            return super.canEquip(stack, armorType, entity);
+        }
+    }
+
     /**
      * The item's attribute modifiers per slot (armor points and toughness of armor, attack damage and speed of weapons, mods' own
      * modifiers) from the legacy getAttributeModifiers(slot, stack). Without this every legacy armor gave 0 armor and every weapon

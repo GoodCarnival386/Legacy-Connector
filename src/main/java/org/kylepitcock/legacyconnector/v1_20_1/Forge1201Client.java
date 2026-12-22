@@ -64,6 +64,8 @@ final class Forge1201Client {
         org.kylepitcock.legacyconnector.v1_18_2.client.Client1182.install(modBus, Forge1201Runtime.modIds());
         // Forge 1.16.5 item renderers given with the item properties (forward stage A1)
         org.kylepitcock.legacyconnector.v1_16_5.migrate.Client1165.install(modBus);
+        // Forge 28's event before a living entity's name (forward stage Z0)
+        org.kylepitcock.legacyconnector.v1_14_4.migrate.Specials1144.install();
         // before every handler: 1.18.2 and 1.19.2 mods draw their own hearts from the sheet Forge left bound
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Pre e) -> org.kylepitcock.legacyconnector.core.client.LegacyHudIcons.bind(e.getName()));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Post e) -> org.kylepitcock.legacyconnector.core.client.LegacyHudIcons.bind(e.getName()));

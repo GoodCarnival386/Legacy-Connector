@@ -89,3 +89,9 @@ net/minecraft/world/level/levelgen/feature/FlowerFeature	org/kylepitcock/legacyc
 net/minecraft/world/level/levelgen/feature/HellSpringConfiguration	org/kylepitcock/legacyconnector/v1_14_4/migrate/HellSpringConfiguration1144	hand
 net/minecraft/world/level/levelgen/feature/PillagerOutpostConfiguration	org/kylepitcock/legacyconnector/v1_14_4/migrate/PillagerOutpostConfiguration1144	hand
 net/minecraft/world/level/levelgen/feature/TreeFeature	org/kylepitcock/legacyconnector/v1_14_4/migrate/RoundTree1144	hand
+# the frustum's planes (FrustumData, and Frustum, which held the game's own); heads and the dragon model moved
+net/minecraft/client/renderer/culling/FrustumData	org/kylepitcock/legacyconnector/v1_14_4/migrate/FrustumData1144	hand
+net/minecraft/client/renderer/culling/Frustum	org/kylepitcock/legacyconnector/v1_14_4/migrate/Frustum1144	hand
+net/minecraft/client/renderer/entity/HeadedModel	net/minecraft/client/model/HeadedModel	hand
+net/minecraft/client/model/dragon/DragonModel	net/minecraft/client/renderer/entity/EnderDragonRenderer$DragonModel	hand
+net/minecraft/world/level/newbiome/layer/VoronoiZoom	org/kylepitcock/legacyconnector/v1_14_4/world/VoronoiZoom1144	hand

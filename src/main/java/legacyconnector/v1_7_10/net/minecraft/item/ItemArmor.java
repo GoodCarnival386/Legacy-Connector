@@ -185,6 +185,18 @@ public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
         return 10511680;
     }
 
+    /** The first layer of the icon has the armour's colour ({@link #getColor}, which mods override for robes of their own), the one over it none. */
+    @Override
+    public int getColorFromItemStack(ItemStack stack, int pass) {
+        int color = pass > 0 ? -1 : getColor(stack);
+        return color < 0 ? 16777215 : color;
+    }
+
+    /** Whether {@link #getColor} can say a colour: leather, or a class with an answer of its own. */
+    public boolean mcc$coloured() {
+        return material == ArmorMaterial.CLOTH || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(this, "getColor", ItemStack.class);
+    }
+
     public void func_82813_b(ItemStack stack, int color) {
         if (mcc$vanilla != null) {
             // vanilla leather armour keeps its dye in the modern component (what the client tints it by)

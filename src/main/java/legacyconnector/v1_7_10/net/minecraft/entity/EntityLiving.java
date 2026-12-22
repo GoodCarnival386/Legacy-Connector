@@ -284,6 +284,11 @@ public abstract class EntityLiving extends EntityLivingBase {
         if ((isInWater() || handleLavaMovement()) && getRNG().nextFloat() < 0.8F) mcc$pulseJump();
     }
 
+    /** Who the entity is looking at while idle ({@code currentTarget}), or null. */
+    public Entity mcc$lookTarget() {
+        return mcc$lookTarget;
+    }
+
     public int getVerticalFaceSpeed() {
         return 40;
     }

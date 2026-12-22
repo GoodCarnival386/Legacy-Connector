@@ -396,7 +396,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
 
     @Override
     public BlockPos getPos() {
-        return getPosition();
+        return new BlockPos(this);
     }
 
     /** Right-click: trading with a villager that has trades (a view opens the modern villager's own screen). */

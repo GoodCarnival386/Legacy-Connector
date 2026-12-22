@@ -20,8 +20,14 @@ Regression since 0.5.8 (lycanitesmobs 2.0.8.10, "Unsupported file scheme: union"
 again". Offline scan of 3629 local jars: 83 have a class that gets a resource URL and compares its scheme or protocol with jar/file (1.12.2 audit set 39 of
 1425, 1.7.10 32 of 825); 94 counting users of FileSystems and JarURLConnection. Candidates, not confirmed failures.
 
-Open point, not changed: on 1.12.2 an item whose onItemUse answers FAIL still got its onItemRightClick; modern Minecraft stops at FAIL, and
+Fixed later in d78b48a5c4 (see `worker-n189-2026-12-21n.md`); was open: on 1.12.2 an item whose onItemUse answers FAIL still got its onItemRightClick; modern Minecraft stops at FAIL, and
 `ItemCallbacks1122.result` passes FAIL on. AbyssalCraft 2.0.0's keys answer PASS, so they are not affected.
+
+First run of `abyssalcraft-keys` (batch 17): dimensions and portal fine, every destination "none". The script was wrong, not the layer: it looked at the
+stack it had put into the hand, but a click that changes the tag leaves a new stack in the hand (`LiveStacks1122.flush`, `ItemCallbacks1122.rightClick`).
+The portal itself shows the tag arrived: with none the destination is 0, the overworld, and the key answers with an error there. That portal led to
+the Nether (-1): the script clicked 8 times, and from 0 the silver key goes -1, 1, 50, 51, 52, 53, 0, -1 (read from the bytecode, default config). A
+key used on an anchor before any choice opens no portal in the overworld. The script now reads the hand and prints the portal's destination.
 
 ## Server checks owed
 
@@ -53,7 +59,8 @@ expect-log: right click abyssalcraft:gatewaykey: destinations (.* )?50
 expect-log: right click abyssalcraft:gatewaykeydl: destinations (.* )?51
 expect-log: right click abyssalcraft:gatewaykeyjzh: destinations (.* )?52
 expect-log: levels .*abyssalcraft:abyssal_wasteland
-expect-log: portal entity above the anchor: 1
+expect-log: silver key on a portal anchor: destination 50
+expect-log: portal entity above the anchor: 1 abyssalcraft:portal to 50
 control-log: right click minecraft:stick: destinations none none none none none
 ```
 

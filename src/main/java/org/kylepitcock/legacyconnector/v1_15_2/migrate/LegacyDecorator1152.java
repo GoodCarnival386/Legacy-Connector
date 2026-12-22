@@ -20,6 +20,7 @@ import org.kylepitcock.legacyconnector.v1_17_1.world.ConfiguredDecorator1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.DecoratorConfiguration1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.FeatureDecorator1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.FrequencyWithExtraChanceDecoratorConfiguration1171;
+import org.kylepitcock.legacyconnector.v1_17_1.world.NoiseCountFactorDecoratorConfiguration1171;
 
 /**
  * The decorators 1.15 had and 1.16 folded into its composable ones ({@code COUNT_RANGE}, {@code COUNT_HEIGHTMAP}, {@code CHANCE_RANGE}, ...): a 1.15
@@ -68,6 +69,13 @@ public final class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorCon
         List<PlacementModifier> out = new ArrayList<>();
         switch (kind) {
             case "COUNT_HEIGHTMAP", "COUNT_HEIGHTMAP_32", "COUNT_HEIGHTMAP_DOUBLE" -> out.addAll(surface(ConstantInt.of(count(c)), Heightmap.Types.MOTION_BLOCKING));
+            case "TOP_SOLID_HEIGHTMAP_NOISE_BIASED" -> {
+                NoiseCountFactorDecoratorConfiguration1171 n = c instanceof NoiseCountFactorDecoratorConfiguration1171 x ? x
+                        : new NoiseCountFactorDecoratorConfiguration1171(1, 80.0, 0.0);
+                out.add(net.minecraft.world.level.levelgen.placement.NoiseBasedCountPlacement.of(n.noiseToCountRatio, n.noiseFactor, n.noiseOffset));
+                out.add(InSquarePlacement.spread());
+                out.add(HeightmapPlacement.onHeightmap(n.heightmap != null ? n.heightmap : Heightmap.Types.OCEAN_FLOOR_WG));
+            }
             case "COUNT_TOP_SOLID" -> out.addAll(surface(ConstantInt.of(count(c)), Heightmap.Types.OCEAN_FLOOR_WG));
             case "COUNT_EXTRA_HEIGHTMAP" -> {
                 // count, and extraCount more with extraChance

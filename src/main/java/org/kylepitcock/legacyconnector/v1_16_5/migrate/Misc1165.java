@@ -464,6 +464,17 @@ public final class Misc1165 {
         return new net.minecraft.world.level.levelgen.structure.BoundingBox(0, 0, 0, 0, 0, 0);
     }
 
+    /**
+     * {@code BoundingBox.getUnknownBox()} (1.16): the box around nothing, which grows with the first box it is expanded by. 1.21.1's constructor puts its
+     * corners in order, which would make it the box around everything.
+     */
+    public static net.minecraft.world.level.levelgen.structure.BoundingBox unknownBox() {
+        net.minecraft.world.level.levelgen.structure.BoundingBox box = emptyBox();
+        box.minX = box.minY = box.minZ = Integer.MAX_VALUE;
+        box.maxX = box.maxY = box.maxZ = Integer.MIN_VALUE;
+        return box;
+    }
+
     /** {@code new BoundingBox(a, b)} (1.16): the box spanning both corners. */
     public static net.minecraft.world.level.levelgen.structure.BoundingBox box(Vec3i a, Vec3i b) {
         return net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b);

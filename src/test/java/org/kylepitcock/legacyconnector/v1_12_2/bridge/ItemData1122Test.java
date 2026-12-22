@@ -6,18 +6,22 @@ import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.network.Filterable;
+import net.minecraft.world.LockCode;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -36,9 +40,14 @@ import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.MapDecorations;
+import net.minecraft.world.item.component.MapItemColor;
+import net.minecraft.world.item.component.MapPostProcessing;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.item.component.SeededContainerLoot;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.component.WritableBookContent;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,7 +63,11 @@ class ItemData1122Test {
     @BeforeAll
     static void bootstrap() throws Exception {
         EnchantmentRules1122Test.bootstrap();
-        legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.init.Blocks.CHEST); // its item, as in the game
+        // their items, as in the game
+        for (var block : List.of(legacyconnector.v1_12_2.net.minecraft.init.Blocks.CHEST, legacyconnector.v1_12_2.net.minecraft.init.Blocks.FURNACE,
+                legacyconnector.v1_12_2.net.minecraft.init.Blocks.MOB_SPAWNER, legacyconnector.v1_12_2.net.minecraft.init.Blocks.JUKEBOX,
+                legacyconnector.v1_12_2.net.minecraft.init.Blocks.BEACON, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DIRT))
+            legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(block);
     }
 
     @BeforeEach
@@ -94,7 +107,18 @@ class ItemData1122Test {
                 "{Explosion:{Type:4b,Colors:[I;7],Flicker:0b,Trail:0b}}", explosion(FireworkExplosion.Shape.BURST, 7)),
         CHEST(Items.CHEST, DataComponents.CONTAINER, "{BlockEntityTag:{Items:[{Slot:1b,id:\"minecraft:diamond\",Count:3b,Damage:0s}]}}",
                 ItemContainerContents.fromItems(List.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 3))),
-                "{BlockEntityTag:{Items:[{Slot:0b,id:\"minecraft:stick\",Count:1b,Damage:0s}]}}", ItemContainerContents.fromItems(List.of(new ItemStack(Items.STICK))));
+                "{BlockEntityTag:{Items:[{Slot:0b,id:\"minecraft:stick\",Count:1b,Damage:0s}]}}", ItemContainerContents.fromItems(List.of(new ItemStack(Items.STICK)))),
+        LOOT(Items.CHEST, DataComponents.CONTAINER_LOOT, "{BlockEntityTag:{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:5L}}", loot("chests/simple_dungeon", 5),
+                "{BlockEntityTag:{LootTable:\"minecraft:chests/desert_pyramid\"}}", loot("chests/desert_pyramid", 0)),
+        LOCK(Items.CHEST, DataComponents.LOCK, "{BlockEntityTag:{Lock:\"key\"}}", new LockCode("key"), "{BlockEntityTag:{Lock:\"other\"}}", new LockCode("other")),
+        FURNACE(Items.FURNACE, DataComponents.BLOCK_ENTITY_DATA, "{BlockEntityTag:{id:\"minecraft:furnace\",BurnTime:200s,CookTime:5s}}",
+                CustomData.of(tag("{id:\"minecraft:furnace\",BurnTime:200s,CookTime:5s}")), "{BlockEntityTag:{id:\"minecraft:furnace\",BurnTime:7s}}",
+                CustomData.of(tag("{id:\"minecraft:furnace\",BurnTime:7s}"))),
+        MAP_ICONS(Items.FILLED_MAP, DataComponents.MAP_DECORATIONS, "{Decorations:[{type:8b,id:\"+\",x:10.0d,z:-20.0d,rot:180.0d}]}",
+                new MapDecorations(Map.of("+", new MapDecorations.Entry(MapDecorationTypes.WOODLAND_MANSION, 10, -20, 180))),
+                "{Decorations:[{type:4b,id:\"x\",x:1.0d,z:2.0d,rot:0.0d}]}", new MapDecorations(Map.of("x", new MapDecorations.Entry(MapDecorationTypes.TARGET_X, 1, 2, 0)))),
+        MAP_COLOUR(Items.FILLED_MAP, DataComponents.MAP_COLOR, "{display:{MapColor:5393476}}", new MapItemColor(5393476), "{display:{MapColor:7}}", new MapItemColor(7)),
+        MAP_SCALE(Items.FILLED_MAP, DataComponents.MAP_POST_PROCESSING, "{map_scale_direction:1}", MapPostProcessing.SCALE, "{map_scale_direction:1}", MapPostProcessing.SCALE);
 
         final Item item;
         final DataComponentType<Object> type;
@@ -112,7 +136,9 @@ class ItemData1122Test {
         }
 
         ItemStack stack() {
-            return new ItemStack(item);
+            ItemStack stack = new ItemStack(item);
+            if (item == Items.FILLED_MAP) stack.set(DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(0)); // its damage: a 1.12.2 map has a number
+            return stack;
         }
 
         ItemStack fromMod() {
@@ -138,6 +164,10 @@ class ItemData1122Test {
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new AssertionError(snbt, e);
         }
+    }
+
+    private static SeededContainerLoot loot(String table, long seed) {
+        return new SeededContainerLoot(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace(table)), seed);
     }
 
     private static ItemLore lore(String... lines) {
@@ -475,5 +505,235 @@ class ItemData1122Test {
         assertEquals(tag("{Fireworks:{Flight:2b,Explosions:[{Type:1b,Colors:[I;255]}]}}"), shown(stack.copy()));
         stack.set(DataComponents.FIREWORKS, new Fireworks(3, List.of()));
         assertEquals(tag("{Fireworks:{Flight:3b,Explosions:[]}}"), shown(stack));
+    }
+
+    // ------------------------------------------------------------------ data for the block or entity an item places
+
+    private static ItemStack given(Item item, String snbt) {
+        ItemStack stack = new ItemStack(item);
+        Stacks1122.view(stack).setTagCompound(new NBTTagCompound(tag(snbt)));
+        return stack;
+    }
+
+    private static CompoundTag placed(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
+    }
+
+    private static ItemStack withData(Item item, DataComponentType<CustomData> type, String snbt) {
+        ItemStack stack = new ItemStack(item);
+        stack.set(type, CustomData.of(tag(snbt)));
+        return stack;
+    }
+
+    @Test
+    void aSignsLinesArePlacedAndReadBack() {
+        String own = "{BlockEntityTag:{Text1:\"{\\\"text\\\":\\\"one\\\"}\",Text2:\"two words\"}}";
+        ItemStack stack = given(Items.OAK_SIGN, own);
+        var lines = placed(stack).getCompound("front_text").getList("messages", 8);
+        assertEquals("minecraft:sign", placed(stack).getString("id"));
+        assertEquals(List.of("one", "two words", "", ""), lines.stream().map(t -> Component.Serializer.fromJson(t.getAsString(), net.minecraft.core.RegistryAccess.EMPTY).getString()).toList());
+        assertEquals(tag(own), shown(stack.copy()));
+        ItemStack games = withData(Items.OAK_SIGN, DataComponents.BLOCK_ENTITY_DATA,
+                "{id:\"minecraft:sign\",is_waxed:1b,front_text:{color:\"red\",messages:['{\"text\":\"a\"}','\"\"','\"\"','\"\"']},back_text:{messages:['\"b\"','\"\"','\"\"','\"\"']}}");
+        CompoundTag old = shown(games).getCompound("BlockEntityTag");
+        assertEquals("{\"text\":\"a\"}", old.getString("Text1"));
+        assertFalse(old.contains("front_text"));
+        var view = Stacks1122.view(games);
+        view.getTagCompound().getCompoundTag("BlockEntityTag").setString("Text2", "\"new\"");
+        view.mcc$commit();
+        assertEquals("\"new\"", placed(games).getCompound("front_text").getList("messages", 8).getString(1));
+        assertEquals("red", placed(games).getCompound("front_text").getString("color"), "1.12.2 has no word for it");
+        assertTrue(placed(games).contains("back_text") && placed(games).getBoolean("is_waxed"));
+    }
+
+    @Test
+    void aSpawnersMobIsPlacedAndReadBack() {
+        for (String mob : List.of("minecraft:zombie_pigman", "somemod:ghost")) {
+            String own = "{BlockEntityTag:{Delay:20s,SpawnData:{id:\"" + mob + "\"},SpawnPotentials:[{Weight:2,Entity:{id:\"" + mob + "\"}}]}}";
+            ItemStack stack = given(Items.SPAWNER, own);
+            String now = mob.startsWith("minecraft") ? "minecraft:zombified_piglin" : mob;
+            assertEquals(now, placed(stack).getCompound("SpawnData").getCompound("entity").getString("id"));
+            CompoundTag potential = placed(stack).getList("SpawnPotentials", 10).getCompound(0);
+            assertEquals(now, potential.getCompound("data").getCompound("entity").getString("id"));
+            assertEquals(2, potential.getInt("weight"));
+            assertEquals(tag(own), shown(stack.copy()));
+            CompoundTag old = shown(withData(Items.SPAWNER, DataComponents.BLOCK_ENTITY_DATA,
+                    "{id:\"minecraft:mob_spawner\",SpawnData:{entity:{id:\"" + now + "\"}}}")).getCompound("BlockEntityTag");
+            assertEquals(tag("{id:\"minecraft:mob_spawner\",SpawnData:{id:\"" + mob + "\"}}"), old);
+        }
+    }
+
+    @Test
+    void theDiscInAJukeboxAndTheEffectsOfABeacon() {
+        String disc = "{BlockEntityTag:{RecordItem:{id:\"minecraft:record_13\",Count:1b,Damage:0s}}}";
+        ItemStack stack = given(Items.JUKEBOX, disc);
+        assertEquals("minecraft:music_disc_13", placed(stack).getCompound("RecordItem").getString("id"));
+        assertEquals(tag(disc), shown(stack.copy()));
+        assertEquals("minecraft:record_13", shown(withData(Items.JUKEBOX, DataComponents.BLOCK_ENTITY_DATA,
+                "{id:\"minecraft:jukebox\",RecordItem:{id:\"minecraft:music_disc_13\",count:1}}")).getCompound("BlockEntityTag").getCompound("RecordItem").getString("id"));
+        ItemStack beacon = given(Items.BEACON, "{BlockEntityTag:{Primary:1,Secondary:10,Levels:4}}");
+        assertEquals("minecraft:speed", placed(beacon).getString("primary_effect"));
+        assertEquals("minecraft:regeneration", placed(beacon).getString("secondary_effect"));
+        assertEquals(tag("{BlockEntityTag:{Primary:1,Secondary:10,Levels:4}}"), shown(beacon.copy()));
+        assertEquals(1, shown(withData(Items.BEACON, DataComponents.BLOCK_ENTITY_DATA, "{id:\"minecraft:beacon\",primary_effect:\"minecraft:speed\"}"))
+                .getCompound("BlockEntityTag").getInt("Primary"));
+    }
+
+    @Test
+    void aBlockWithoutDataOfItsOwnKeepsTheTagAsItIs() {
+        ItemStack stack = given(Items.DIRT, "{BlockEntityTag:{energy:5}}");
+        assertFalse(stack.has(DataComponents.BLOCK_ENTITY_DATA));
+        assertEquals(tag("{BlockEntityTag:{energy:5}}"), shown(stack.copy()));
+    }
+
+    @Test
+    void anEggsEntityIsItsTag() {
+        assertEquals(tag("{EntityTag:{id:\"minecraft:zombie\"}}"), shown(new ItemStack(Items.ZOMBIE_SPAWN_EGG)));
+        assertEquals(tag("{EntityTag:{id:\"minecraft:zombie_pigman\"}}"), shown(new ItemStack(Items.ZOMBIFIED_PIGLIN_SPAWN_EGG)));
+        ItemStack stack = given(Items.PIG_SPAWN_EGG, "{EntityTag:{id:\"minecraft:illusion_illager\",CustomName:\"Bob\"}}"); // it has no egg of its own
+        CompoundTag data = stack.get(DataComponents.ENTITY_DATA).copyTag();
+        assertEquals("minecraft:illusioner", data.getString("id"));
+        assertEquals("Bob", Component.Serializer.fromJson(data.getString("CustomName"), net.minecraft.core.RegistryAccess.EMPTY).getString());
+        assertEquals(tag("{EntityTag:{id:\"minecraft:illusion_illager\",CustomName:\"Bob\"}}"), shown(stack.copy()));
+        stack.set(DataComponents.ENTITY_DATA, CustomData.of(tag("{id:\"minecraft:illusioner\",CustomName:'\"Al\"',NoAI:1b}")));
+        assertEquals(tag("{EntityTag:{id:\"minecraft:illusion_illager\",CustomName:\"Al\",NoAI:1b}}"), shown(stack));
+    }
+
+    /** The game reads these keys today; its upgrade of old saves would make them too, but costs seconds and stays in memory. */
+    @Test
+    void whatAnEggsMobHoldsAndHasIsConvertedWithoutTheSaveUpgrade() {
+        String own = "{EntityTag:{id:\"minecraft:zombie_pigman\",HandItems:[{id:\"minecraft:record_13\",Count:1b,Damage:0s},{}],"
+                + "Attributes:[{Name:\"generic.maxHealth\",Base:40.0d,Modifiers:[{Name:\"m\",Amount:2.0d,Operation:0,UUIDMost:1L,UUIDLeast:2L}]}],"
+                + "ActiveEffects:[{Id:1b,Amplifier:2b,Duration:60,Ambient:0b,ShowParticles:1b}],Passengers:[{id:\"minecraft:illusion_illager\",CustomName:\"Al\"}]}}";
+        assertFalse(PlacedData1122.needsUpgrade(tag(own).getCompound("EntityTag")));
+        CompoundTag made = given(Items.ZOMBIFIED_PIGLIN_SPAWN_EGG, own).get(DataComponents.ENTITY_DATA).copyTag();
+        assertEquals("minecraft:zombified_piglin", made.getString("id"));
+        assertEquals("minecraft:music_disc_13", made.getList("HandItems", 10).getCompound(0).getString("id"));
+        assertEquals(tag("{}"), made.getList("HandItems", 10).getCompound(1));
+        CompoundTag health = made.getList("attributes", 10).getCompound(0);
+        assertEquals("minecraft:generic.max_health", health.getString("id"));
+        assertEquals(40, health.getDouble("base"));
+        assertEquals("add_value", health.getList("modifiers", 10).getCompound(0).getString("operation"));
+        CompoundTag effect = made.getList("active_effects", 10).getCompound(0);
+        assertEquals("minecraft:speed", effect.getString("id"));
+        assertEquals(60, effect.getInt("duration"));
+        assertFalse(effect.contains("neoforge:cures"), "the game writes them in any order, so equal eggs would differ");
+        CompoundTag rider = made.getList("Passengers", 10).getCompound(0);
+        assertEquals("minecraft:illusioner", rider.getString("id"));
+        assertEquals("\"Al\"", rider.getString("CustomName"));
+        for (String gone : List.of("Attributes", "ActiveEffects")) assertFalse(made.contains(gone), gone);
+        assertEquals(tag(own).get("EntityTag"), shown(given(Items.ZOMBIFIED_PIGLIN_SPAWN_EGG, own).copy()).get("EntityTag")); // the rest is a stand-in's copy of its components
+        // what the game says itself, a mod reads in the old form
+        CompoundTag seen = shown(withData(Items.ZOMBIFIED_PIGLIN_SPAWN_EGG, DataComponents.ENTITY_DATA, made.toString())).getCompound("EntityTag");
+        for (String same : List.of("id", "HandItems", "ActiveEffects", "Passengers")) assertEquals(tag(own).getCompound("EntityTag").get(same), seen.get(same), same);
+        CompoundTag old = seen.getList("Attributes", 10).getCompound(0);
+        assertEquals("generic.maxHealth", old.getString("Name"));
+        assertEquals(2, old.getList("Modifiers", 10).getCompound(0).getLong("UUIDLeast"));
+        assertTrue(PlacedData1122.needsUpgrade(tag("{Passengers:[{OwnerUUID:\"x\"}]}")), "the rare rest is the game's");
+    }
+
+    @Test
+    void anEggOfAnUnknownEntityKeepsItsName() {
+        String own = "{EntityTag:{id:\"somemod:gone\"}}";
+        ItemStack stack = given(Items.PIG_SPAWN_EGG, own);
+        assertFalse(stack.has(DataComponents.ENTITY_DATA));
+        assertEquals(tag(own), shown(stack.copy()));
+    }
+
+    /** Written straight into the saved data, by a stack from before the layer knew the key. */
+    @Test
+    void anEntityInAnEggsSavedDataIsMadeItsComponent() {
+        ItemStack stack = withData(Items.PIG_SPAWN_EGG, DataComponents.CUSTOM_DATA, "{EntityTag:{id:\"minecraft:illusion_illager\",NoAI:1b}}");
+        assertEquals(tag("{EntityTag:{id:\"minecraft:illusion_illager\",NoAI:1b}}"), shown(stack));
+        write(stack, "other", 1);
+        assertEquals("minecraft:illusioner", stack.get(DataComponents.ENTITY_DATA).copyTag().getString("id"));
+        assertEquals(tag("{other:1}"), stack.get(DataComponents.CUSTOM_DATA).copyTag());
+    }
+
+    @Test
+    void anEggWithTheOldNameOfAnEntityBecomesThatEntitysEgg() {
+        var legacy = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(Stacks1122.view(new ItemStack(Items.PIG_SPAWN_EGG)).getItem());
+        legacy.setTagCompound(new NBTTagCompound(tag("{EntityTag:{id:\"zombie_pigman\"}}")));
+        ItemStack made = Stacks1122.toModern(legacy);
+        assertTrue(made.is(Items.ZOMBIFIED_PIGLIN_SPAWN_EGG));
+        assertFalse(made.has(DataComponents.ENTITY_DATA));
+    }
+
+    @Test
+    void whatAnArmourStandIsPlacedWith() {
+        String own = "{EntityTag:{Small:1b,ShowArms:1b}}";
+        ItemStack stack = given(Items.ARMOR_STAND, own);
+        assertEquals(tag("{id:\"minecraft:armor_stand\",Small:1b,ShowArms:1b}"), stack.get(DataComponents.ENTITY_DATA).copyTag());
+        assertEquals(tag(own), shown(stack.copy()));
+        assertTrue(shown(new ItemStack(Items.ARMOR_STAND)).isEmpty());
+        assertNull(stack.get(DataComponents.CUSTOM_DATA));
+    }
+
+    @Test
+    void aMapIconTheOldGameDidNotHaveStaysOnTheMap() {
+        ItemStack stack = new ItemStack(Items.FILLED_MAP);
+        var village = new MapDecorations.Entry(MapDecorationTypes.DESERT_VILLAGE, 3, 4, 0);
+        stack.set(DataComponents.MAP_DECORATIONS, new MapDecorations(Map.of("v", village)));
+        assertTrue(shown(stack).isEmpty());
+        var view = Stacks1122.view(stack);
+        view.setTagCompound(new NBTTagCompound(tag("{Decorations:[{type:9b,id:\"m\",x:1.0d,z:2.0d,rot:0.0d}]}")));
+        assertEquals(Map.of("v", village, "m", new MapDecorations.Entry(MapDecorationTypes.OCEAN_MONUMENT, 1, 2, 0)), stack.get(DataComponents.MAP_DECORATIONS).decorations());
+    }
+
+    @Test
+    void theOlderKeyForAMapToGrow() {
+        ItemStack stack = given(Items.FILLED_MAP, "{map_is_scaling:1b}");
+        assertEquals(MapPostProcessing.SCALE, stack.get(DataComponents.MAP_POST_PROCESSING));
+        assertEquals(tag("{map_scale_direction:1}"), shown(stack.copy()));
+        stack.remove(DataComponents.MAP_POST_PROCESSING); // the game made the bigger map: it must not grow again
+        assertTrue(shown(stack).isEmpty());
+        assertTrue(stack.getComponentsPatch().isEmpty());
+    }
+
+    /** A flag the game changed is in the tag too: what a stack is compared by is its whole patch. */
+    @Test
+    void aTooltipFlagTheGameChangesShows() {
+        ItemStack stack = given(Items.DIAMOND_SWORD, "{Unbreakable:1b}");
+        assertEquals(0, shown(stack).getInt("HideFlags"));
+        stack.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
+        assertEquals(4, shown(stack).getInt("HideFlags"));
+    }
+
+    private static net.minecraft.world.item.ItemStack waiting() {
+        var stack = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.DIAMOND_SWORD);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        var list = new net.minecraft.nbt.ListTag();
+        var entry = new net.minecraft.nbt.CompoundTag();
+        entry.putShort("id", (short) 16);
+        entry.putShort("lvl", (short) 3);
+        list.add(entry);
+        tag.put("ench", list);
+        stack.setTagCompound(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(tag));
+        return Stacks1122.toModern(stack);
+    }
+
+    /** A recipe result written while mods load: the game hands out copies of it, which the mod need never look at. */
+    @Test
+    void aCopyMadeInAWorldHasTheEnchantmentsWrittenBeforeIt() {
+        EnchantmentWorld.leave();
+        net.minecraft.world.item.ItemStack result = waiting();
+        var before = result.copy();
+        org.kylepitcock.legacyconnector.core.EnchantmentLists.copied(before);
+        assertTrue(before.getOrDefault(net.minecraft.core.component.DataComponents.ENCHANTMENTS, net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY).isEmpty(), "no world yet");
+        EnchantmentWorld now = new EnchantmentWorld("minecraft:sharpness").join();
+        var crafted = result.copy();
+        org.kylepitcock.legacyconnector.core.EnchantmentLists.copied(crafted); // the mixin on ItemStack.copy
+        assertEquals(3, now.level(crafted, net.minecraft.core.component.DataComponents.ENCHANTMENTS, "minecraft:sharpness"));
+        assertNull(crafted.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA));
+    }
+
+    @Test
+    void theGamesLevelCountsWhereAnEntryStillWaits() {
+        EnchantmentWorld.leave();
+        net.minecraft.world.item.ItemStack stack = waiting();
+        EnchantmentWorld now = new EnchantmentWorld("minecraft:sharpness").join();
+        now.enchant(stack, net.minecraft.core.component.DataComponents.ENCHANTMENTS, "minecraft:sharpness", 5);
+        org.kylepitcock.legacyconnector.core.EnchantmentLists.copied(stack);
+        assertEquals(5, now.level(stack, net.minecraft.core.component.DataComponents.ENCHANTMENTS, "minecraft:sharpness"));
     }
 }

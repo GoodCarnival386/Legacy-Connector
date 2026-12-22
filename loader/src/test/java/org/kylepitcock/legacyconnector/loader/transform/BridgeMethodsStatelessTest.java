@@ -83,6 +83,15 @@ class BridgeMethodsStatelessTest implements Opcodes {
         assertEquals(List.of(INVOKEVIRTUAL + " getDefaultState()" + l(STATE), INVOKESPECIAL + " canProvidePower" + now), ops(find(n, "canProvidePower", "()Z")));
     }
 
+    /** Hosted as 1.12.2, but a sound without a namespace in a 1.8.9 jar's sounds.json is the mod's own. */
+    @Test
+    void bareSoundNamesOfOneEightJarsAreTheModsOwn() {
+        assertEquals(false, LegacyJarTransformer.bareSoundsAreVanilla(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9));
+        assertEquals(true, LegacyJarTransformer.bareSoundsAreVanilla(LegacyVersion.V1_12_2, LegacyVersion.V1_9_4));
+        assertEquals(true, LegacyJarTransformer.bareSoundsAreVanilla(LegacyVersion.V1_12_2, null));
+        assertEquals(false, LegacyJarTransformer.bareSoundsAreVanilla(LegacyVersion.V1_7_10, null));
+    }
+
     @Test
     void anItemHookThatTookTheBlockReadsItFromTheState() {
         Hierarchy h = hierarchy();

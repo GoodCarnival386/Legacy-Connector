@@ -549,5 +549,6 @@ net/minecraft/world/level/levelgen/structure/TemplateStructurePiece	<init>	(Lnet
 org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165	$get$tagManager	()Lnet/minecraft/tags/TagManager;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerResources1165	tagManager	-
 # members 1.17.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/world/level/levelgen/DebugLevelSource	<init>	(Lnet/minecraft/core/Registry;)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/world/Levels1165.debugBiome@0	(Lnet/minecraft/core/Holder$Reference;)V
-# 1.17 passed the level and position to a spawner's save (a mod's own spawner block entity); 1.18 dropped them
+# 1.17 only: a spawner was saved with its level and position (Dungeon Crawl, found by the structures1171 suite)
 net/minecraft/world/level/BaseSpawner	save	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	=args	2	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;
+net/minecraft/client/renderer/ItemModelShaper	getParticleIcon	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;	org/kylepitcock/legacyconnector/v1_15_2/migrate/ClientMembers1152	particleIcon	(Lnet/minecraft/client/renderer/ItemModelShaper;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;

@@ -1,15 +1,27 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -83,10 +95,57 @@ public final class CoremodScanNotes {
         return out;
     }
 
+    /** Whether the player lets the layer download the original jars ({@code coremods.downloadVanilla}). */
+    public static boolean mayDownload(Properties config) {
+        return "true".equalsIgnoreCase(config.getProperty("coremods.downloadVanilla", "true").trim());
+    }
+
+    /** How long a start waits to learn that there is no internet. */
+    private static final Duration PATIENCE = Duration.ofSeconds(2);
+
     /**
-     * The original jars of a version that cannot be had, after looking for them and trying the download. Without the Minecraft jar there is no scan, so the
-     * Forge jar, there or not, was not used either: counting it as had made each start translate the whole set again while only Minecraft's was missing.
+     * {@link #missing} for a later start: looks where the jars may lie by now, and tries the download only when its host answers, as this is asked at
+     * every start until the jars are there.
      */
+    public static Function<String, Set<String>> missingNow(Path gameDir, Properties config) {
+        Map<String, Boolean> hosts = new HashMap<>(); // asked once a start, however many versions wait
+        return mc -> missingNow(mc, mayDownload(config), v -> VanillaJar.findLocal(gameDir, v), v -> ForgeJar.findLocal(gameDir, v),
+                url -> hosts.computeIfAbsent(URI.create(url).getHost(), h -> answers(url, PATIENCE)), v -> VanillaJar.find(gameDir, config, v), v -> ForgeJar.find(gameDir, config, v));
+    }
+
+    static Set<String> missingNow(String mc, boolean download, Function<String, Path> localVanilla, Function<String, Path> localForge, Predicate<String> answers,
+            Function<String, Path> vanilla, Function<String, Path> forge) {
+        Set<String> missing = missing(localVanilla.apply(mc), localForge.apply(mc), mc);
+        if (missing.isEmpty() || !download || !answers.test(missing.contains(MINECRAFT) ? VanillaJar.url(mc) : ForgeJar.url(mc))) return missing;
+        return missing(vanilla.apply(mc), forge.apply(mc), mc);
+    }
+
+    /** Whether the host of {@code url} answers at all within {@code patience}, the name lookup included (which no timeout of the HTTP client covers). */
+    static boolean answers(String url, Duration patience) {
+        CompletableFuture<Boolean> answer = new CompletableFuture<>();
+        Thread asking = new Thread(() -> {
+            try {
+                HttpClient client = HttpClient.newBuilder().connectTimeout(patience).build();
+                client.send(HttpRequest.newBuilder(URI.create(url)).timeout(patience).method("HEAD", HttpRequest.BodyPublishers.noBody()).build(),
+                        HttpResponse.BodyHandlers.discarding());
+                answer.complete(true);
+            } catch (IOException | InterruptedException | RuntimeException e) {
+                answer.complete(false);
+            }
+        }, "legacyconnector-host-check");
+        asking.setDaemon(true);
+        asking.start();
+        try {
+            return answer.get(patience.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (ExecutionException | TimeoutException e) {
+            return false;
+        }
+    }
+
+    /** The original jars of a version that cannot be had, after looking for them and trying the download. */
     public static Set<String> missing(Path vanillaJar, Path forgeJar, String mc) {
         Set<String> out = new TreeSet<>();
         if (vanillaJar == null) out.add(MINECRAFT);

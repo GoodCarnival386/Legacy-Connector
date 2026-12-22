@@ -163,6 +163,11 @@ public final class BlockSelfTest {
                 && b.legacy() instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFalling;
     }
 
+    /** Whether nothing stands where the block was placed. A block of air material (an invisible light source) is an air state itself. */
+    static boolean gone(BlockState now, net.minecraft.world.level.block.Block placed) {
+        return now.isAir() && !now.is(placed);
+    }
+
     /** The reason the block of {@link #PLACED} entry {@code i}, now air, is gone. */
     private static Gone whyGone(ServerLevel level, int i) {
         BlockPos pos = PLACED.get(i);
@@ -504,7 +509,7 @@ public final class BlockSelfTest {
         java.util.List<String> withoutReason = new java.util.ArrayList<>();
         // before the activations and removals below change what stands around them
         for (int i = 0; i < PLACED.size(); i++) {
-            if (!level.getBlockState(PLACED.get(i)).isAir()) continue;
+            if (!gone(level.getBlockState(PLACED.get(i)), BLOCKS.get(i))) continue;
             Gone gone = whyGone(level, i);
             why[gone.ordinal()]++;
             if (gone == Gone.WITHOUT_REASON) withoutReason.add(NAMES.get(i));
@@ -513,7 +518,7 @@ public final class BlockSelfTest {
             BlockPos pos = PLACED.get(i);
             String name = NAMES.get(i);
             BlockState state = level.getBlockState(pos);
-            if (state.isAir()) {
+            if (gone(state, BLOCKS.get(i))) {
                 vanished.merge(name.contains(":") ? name.substring(0, name.indexOf(':')) : name, 1, Integer::sum);
                 goneNames.add(name);
                 continue;

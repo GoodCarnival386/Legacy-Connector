@@ -2160,4 +2160,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public int getLightOpacity() {
         return getLightOpacity(getDefaultState());
     }
+
+    /** Forge: the state an eye at the viewpoint is in (fluids and glass-like blocks answer another one); by default the block's own. */
+    public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getStateAtViewpoint(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+            legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+            legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d viewpoint) {
+        return state;
+    }
 }

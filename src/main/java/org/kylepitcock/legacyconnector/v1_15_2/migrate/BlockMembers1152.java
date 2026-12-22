@@ -70,6 +70,11 @@ public final class BlockMembers1152 {
         else if (level.getLevelData() instanceof net.minecraft.world.level.storage.WritableLevelData data) data.setSpawn(pos, level.getSharedSpawnAngle());
     }
 
+    /** The falling entity 1.15's {@code onLand} did not have. */
+    public static net.minecraft.world.entity.item.FallingBlockEntity noFallingBlock() {
+        return null;
+    }
+
     /** Forge 31's {@code player.setSpawnPoint(pos, forced, message, dimension)}. */
     public static void setSpawnPoint(ServerPlayer player, BlockPos pos, boolean forced, boolean message, LegacyDimensionType1152 dimension) {
         player.setRespawnPosition(dimension == null ? player.level().dimension() : dimension.key(), pos, 0.0F, forced, message);
@@ -125,6 +130,21 @@ public final class BlockMembers1152 {
     public static net.minecraft.server.players.GameProfileCache profileCache() {
         MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server == null ? null : server.getProfileCache();
+    }
+
+    /**
+     * 1.15's private {@code GameProfileCache.getProfileInfo(uuid)}: the cached entry, marked as used, or null. The entry's class is not public, so it is
+     * answered as an Object (the caller gets a cast to it).
+     */
+    public static Object profileInfo(net.minecraft.server.players.GameProfileCache cache, java.util.UUID id) {
+        cache.get(id);   // marks the entry as used
+        try {
+            var field = net.minecraft.server.players.GameProfileCache.class.getDeclaredField("profilesByUUID");
+            field.setAccessible(true);
+            return ((java.util.Map<?, ?>) field.get(cache)).get(id);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The profile cache cannot be read", e);
+        }
     }
 
     /** 1.15's {@code ProjectileUtil.getEntityHitResult(level, shooter, from, to, box, filter, maxDistanceSquared)}: only entities nearer than that. */

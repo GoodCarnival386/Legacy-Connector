@@ -77,7 +77,7 @@ public class LegacyChestItemRenderer extends BlockEntityWithoutLevelRenderer {
      */
     public static void renderDefault(Block block) {
         PoseStack pose = RenderContext.pose();
-        if (pose == null) return;
+        if (pose == null || block == null) return;
         pose.pushPose();
         // the legacy chest without a world faced south; the modern block state's default faces north
         pose.translate(0.5, 0.5, 0.5);

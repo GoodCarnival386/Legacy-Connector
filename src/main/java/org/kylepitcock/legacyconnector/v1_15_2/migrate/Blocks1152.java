@@ -34,7 +34,7 @@ public final class Blocks1152 {
      * with {@code requiresTool()} (stone, metal, heavy metal, snow blocks, cobweb).
      */
     public static boolean isAlwaysDestroyable(LegacyMaterial1192 material) {
-        return material != LegacyMaterial1192.STONE && material != LegacyMaterial1192.METAL && material != LegacyMaterial1192.HEAVY_METAL
+        return material.alwaysDestroyable && material != LegacyMaterial1192.STONE && material != LegacyMaterial1192.METAL && material != LegacyMaterial1192.HEAVY_METAL
                 && material != LegacyMaterial1192.SNOW && material != LegacyMaterial1192.TOP_SNOW && material != LegacyMaterial1192.WEB;
     }
 

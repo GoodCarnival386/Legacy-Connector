@@ -1,7 +1,10 @@
 package org.kylepitcock.legacyconnector.core.itemdata;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.nbt.CompoundTag;
@@ -21,6 +24,8 @@ public abstract class TagPart {
     private final String[] keys;
     /** Whether the value is several keys together (a book's title, author and pages): a compound of those there are. */
     private final boolean several;
+    /** The keys of the compound that are other parts' or no part's, when this one's are all the others; else null. */
+    private final Set<String> except;
     final DataComponentType<?> type;
 
     protected TagPart(DataComponentType<?> type, String parent, String key) {
@@ -32,6 +37,25 @@ public abstract class TagPart {
         this.parent = parent;
         this.several = several;
         this.keys = keys;
+        this.except = null;
+    }
+
+    /** A part for everything in the compound {@code parent} that is not in {@code except}, key by key. */
+    protected TagPart(DataComponentType<?> type, String parent, Set<String> except) {
+        this.type = type;
+        this.parent = parent;
+        this.several = true;
+        this.keys = new String[0];
+        this.except = except;
+    }
+
+    /** The keys to look at in these compounds (null: none). */
+    private Collection<String> keys(Tag... at) {
+        if (except == null) return List.of(keys);
+        Set<String> out = new LinkedHashSet<>();
+        for (Tag tag : at) if (tag instanceof CompoundTag c) out.addAll(c.getAllKeys());
+        out.removeAll(except);
+        return out;
     }
 
     // ------------------------------------------------------------------ what each kind of data says
@@ -114,7 +138,7 @@ public abstract class TagPart {
         if (at == null) return null;
         if (!several) return at.get(keys[0]);
         CompoundTag out = null;
-        for (String key : keys) {
+        for (String key : keys(at)) {
             Tag value = at.get(key);
             if (value == null) continue;
             if (out == null) out = new CompoundTag();
@@ -133,7 +157,7 @@ public abstract class TagPart {
             if (there == null) tag.put(parent, at);
         }
         boolean removed = false;
-        for (String key : keys) {
+        for (String key : keys(at, value)) {
             Tag now = several ? value == null ? null : ((CompoundTag) value).get(key) : value, was = at.get(key);
             if (Objects.equals(was, now)) continue;
             if (now != null) at.put(key, now);
@@ -149,7 +173,7 @@ public abstract class TagPart {
     final Tag merge(Tag base, Tag mine, Tag current) {
         if (!several || mine == null) return mine;
         CompoundTag out = new CompoundTag();
-        for (String key : keys) {
+        for (String key : keys(base, mine, current)) {
             Tag was = base instanceof CompoundTag b ? b.get(key) : null, is = ((CompoundTag) mine).get(key);
             Tag value = Objects.equals(was, is) && current instanceof CompoundTag c ? c.get(key) : is;
             if (value != null) out.put(key, value);

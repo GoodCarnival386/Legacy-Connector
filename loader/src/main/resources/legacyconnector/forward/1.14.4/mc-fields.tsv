@@ -97,3 +97,6 @@ net/minecraft/world/level/levelgen/feature/Feature	FOREST_FLOWER	Lorg/kylepitcoc
 net/minecraft/world/level/levelgen/feature/Feature	PLAIN_FLOWER	Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/FlowerFeature1144;	-	none-name	org/kylepitcock/legacyconnector/v1_14_4/migrate/Plants1144.flower
 net/minecraft/world/level/levelgen/feature/Feature	SWAMP_FLOWER	Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/FlowerFeature1144;	-	none-name	org/kylepitcock/legacyconnector/v1_14_4/migrate/Plants1144.flower
 net/minecraft/world/level/levelgen/feature/Feature	GENERAL_FOREST_FLOWER	Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/FlowerFeature1144;	-	none-name	org/kylepitcock/legacyconnector/v1_14_4/migrate/Plants1144.flower
+# GLX.lastBrightnessX/Y (1.15: GlStateManager): the light coordinates last set
+com/mojang/blaze3d/platform/GLX	lastBrightnessX	F	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessX
+com/mojang/blaze3d/platform/GLX	lastBrightnessY	F	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessY

@@ -176,6 +176,13 @@ public final class Biomes1152 {
         return registry;
     }
 
+    /** The name a biome was registered under in code, or has in the list mods walk before a world; null when neither knows it. */
+    public static ResourceLocation nameBeforeWorld(Biome biome) {
+        ResourceLocation id = org.kylepitcock.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(Registries.BIOME, biome);
+        Registry<Biome> list = vanilla;
+        return id == null && list != null ? list.getKey(biome) : id;
+    }
+
     private static ResourceLocation id(Biome biome) {
         MinecraftServer server = server();
         ResourceLocation id = server == null ? null : server.registryAccess().registryOrThrow(Registries.BIOME).getKey(biome);

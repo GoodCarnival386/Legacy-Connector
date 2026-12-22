@@ -205,7 +205,7 @@ public final class Colors1122 {
         // 1.8 items tint their layers themselves (getColorFromItemStack(stack, renderPass)): the handler 1.9 introduced for it
         try {
             for (Item i : Item.REGISTRY) {
-                if (i != null && ITEMS.mcc$handlers().get(i) == null && Item.MCC_COLOR18.get(i.getClass())) {
+                if (i != null && ITEMS.mcc$handlers().get(i) == null && (Item.MCC_COLOR18.get(i.getClass()) || armour18(i))) {
                     ITEMS.registerItemColorHandler((stack, tint) -> i.getColorFromItemStack(stack, tint) & 0xFFFFFF, i);
                 }
             }
@@ -217,6 +217,12 @@ public final class Colors1122 {
             if (modern.length > 0) event.register(modernItem(e.getValue()), modern);
         }
         itemsOpen = true;
+    }
+
+    /** Armour of a 1.8 mod: 1.8's own ItemArmor tinted the icon by getColor. From 1.9 on only the game's leather had a handler, a mod registers its own. */
+    private static boolean armour18(Item item) {
+        return item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemArmor && item.getRegistryName() != null
+                && org.kylepitcock.legacyconnector.v1_12_2.Assets1122.source189(item.getRegistryName().getNamespace());
     }
 
     /** The game's colour of a state with no legacy handler (vanilla grass, leaves, water). */

@@ -37,6 +37,8 @@ import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.MapItemColor;
+import net.minecraft.world.item.component.MapPostProcessing;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.component.WritableBookContent;
@@ -574,6 +576,72 @@ public final class PlainItemData {
                 // a stack whose component cannot be encoded (a name no player can have) cannot be saved at all
                 if (ResolvableProfile.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, profile).result().isEmpty()) return false;
                 set(stack, DataComponents.PROFILE, profile);
+                return true;
+            }
+        };
+    }
+
+    // ------------------------------------------------------------------ maps
+
+    /**
+     * The mark a map has between the recipe that enlarges it and the moment it is taken out: {@code map_is_scaling} up to 1.8.9, {@code map_scale_direction}
+     * after. Either is understood and {@code key} is shown. It is never kept beside the component: the game takes that away when it has made the bigger map.
+     */
+    public static TagPart mapScale(String key) {
+        return new TagPart(DataComponents.MAP_POST_PROCESSING, null, true, "map_is_scaling", "map_scale_direction") {
+            @Override
+            protected boolean on(ItemStack stack) {
+                return stack.is(Items.FILLED_MAP);
+            }
+
+            @Override
+            protected Tag read(ItemStack stack) {
+                if (own(stack, DataComponents.MAP_POST_PROCESSING) != MapPostProcessing.SCALE) return null;
+                CompoundTag out = new CompoundTag();
+                if (key.equals("map_is_scaling")) out.putBoolean(key, true);
+                else out.putInt(key, 1);
+                return out;
+            }
+
+            @Override
+            protected boolean write(ItemStack stack, Tag value) {
+                CompoundTag c = (CompoundTag) value;
+                if (!c.getBoolean("map_is_scaling") && c.getInt("map_scale_direction") <= 0) return false;
+                set(stack, DataComponents.MAP_POST_PROCESSING, MapPostProcessing.SCALE);
+                return true;
+            }
+
+            @Override
+            protected Tag apply(ItemStack stack, Tag value) {
+                Tag left = super.apply(stack, value);
+                return read(stack) != null ? null : left;
+            }
+
+            @Override
+            protected Tag settle(ItemStack stack, Tag kept) {
+                return write(stack, kept) ? null : kept;
+            }
+        };
+    }
+
+    /** {@code display.MapColor}: the colour of the drawing on a map's icon. */
+    public static TagPart mapColour() {
+        return new TagPart(DataComponents.MAP_COLOR, DISPLAY, "MapColor") {
+            @Override
+            protected boolean on(ItemStack stack) {
+                return stack.is(Items.FILLED_MAP);
+            }
+
+            @Override
+            protected Tag read(ItemStack stack) {
+                MapItemColor colour = own(stack, DataComponents.MAP_COLOR);
+                return colour == null ? null : IntTag.valueOf(colour.rgb());
+            }
+
+            @Override
+            protected boolean write(ItemStack stack, Tag value) {
+                if (!(value instanceof NumericTag n)) return false;
+                set(stack, DataComponents.MAP_COLOR, new MapItemColor(n.getAsInt()));
                 return true;
             }
         };

@@ -45,6 +45,18 @@ class ReflectiveAdapters1201Test {
     }
 
     @Test
+    void aLootTableRegisteredByReflectionAnswersItsId() throws Exception {
+        // private in 1.14.4 to 1.20.1: a mod without an access transformer calls it this way in a static initialiser
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lctest", "dungeon_loot");
+        var tables = net.minecraft.world.level.storage.loot.BuiltInLootTables.class;
+        Method byHelper = Round7Compat.findMethod(tables, "register", net.minecraft.resources.ResourceLocation.class);
+        assertTrue(ReflectiveAdapters1201.isAdapter(byHelper));
+        assertEquals(id, legacyconnector.v1_20_1.Early1201.methodInvoke(byHelper, null, new Object[] {id}));
+        Method byClass = legacyconnector.v1_20_1.Early1201.classGetDeclaredMethod(tables, "register", net.minecraft.resources.ResourceLocation.class);
+        assertEquals(id, legacyconnector.v1_20_1.Reflect1201.methodInvoke(byClass, null, new Object[] {id}));
+    }
+
+    @Test
     void forgesPrivateConfigDataFieldHasAStandIn() throws Exception {
         // Kiwi loads its config files itself and writes them to ModConfig.configData before handing them to the spec
         java.lang.reflect.Field field = legacyconnector.v1_20_1.Early1201.classGetDeclaredField(ModConfig.class, "configData");

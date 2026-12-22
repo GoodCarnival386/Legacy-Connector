@@ -95,6 +95,7 @@ class Mc1144JarsTest {
         assertTrue(j.versionEvidence.contains("net.minecraft.util.BlockRenderLayer"), j.versionEvidence);
         // an open range that names 1.14 and newer falls through to the class evidence
         assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("o.jar", toml("[28,)", "[1.14.4,)"), "net/minecraft/world/IEnviromentBlockReader"))));
+        assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("e.jar", toml("[24,)", "[1.14,)"), "net/minecraftforge/fml/client/event/ConfigChangedEvent"))));
     }
 
     @Test

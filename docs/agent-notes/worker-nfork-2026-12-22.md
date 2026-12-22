@@ -1,4 +1,6 @@
-# nfork: review and merge of maxgamer134's all-lanes up to 521ff4f1ff (2026-12-22)
+# nfork: review and merge of maxgamer134's all-lanes (2026-12-22)
+
+## Round 1: up to 521ff4f1ff
 
 35 commits since ea8a589c72 and his merge of master, read whole. Nothing unsafe (no process start, network, build script, workflow or binary). Not run on a server or client here.
 
@@ -18,7 +20,6 @@ Changed in the merge:
 
 Left as they are (small):
 - An offline start looks for the missing original jars again: up to a connect timeout of 10 s per file where packets are dropped.
-- `BlockFaceCoremodHookMixin`, `SodiumOcclusionSideMixin`: `@WrapMethod` costs an argument array per face test even when no coremod listed a hook.
 - `SoftLink1201Runtime.initFailed`/`hookFailed` warn in the game log but add no line to the compatibility report.
 - `NativeOverwrites1201`: a mixin of several classes that loses a hook entirely also loses the report notes of its other dropped hooks on that class.
 - `RecipeCompat.parsingRecipeFile` also skips (and logs) a modern mod's recipe that fails with a LinkageError, where the data load failed before.
@@ -28,7 +29,133 @@ Same defect in other versions, not checked or open:
 - 1.12.2 code that looks at a 1.7.10 tile without a capability (the reverse of `TileEntityBridge.otherVersionView`): not checked.
 - 1.12.2 side-rendered coremod hooks with a culling mod that decides the face itself: not checked.
 - End biome source of 1.14.4/1.15.2 mixins (another shape than 1.16's): not checked.
-- `TagAppender` constructor invoker of 1.19.2 mods: not checked.
+
+## Round 2: up to 0cf3b0a590, on batch17 293421aece
+
+Not compiled, not run. `shim-members.txt.gz` needs `check_shim_members.py --update` after a build: `ForgeChunkManager.STORE_NAME` and `.Store` are gone on purpose.
+
+One implementation kept per defect:
+- #665 id of generated item classes: `IdConstructors.superCall` (ours). Used-up stack turned into another item: `ItemStack.setItem` (ours).
+- #665 rocket: the exact `EntityFireworkRocket` makes the game's rocket (ours); a mod's subclass is hosted, keeps its item and explodes through state 17
+  (fork). `World.makeFireworks` (fork) reads explosions through `PlainItemData.rocketOf` (ours).
+- `CoremodScanNotes`: the fork's two second host check with our `missing()`.
+- #707, #720, #667, #706, #714, #703: batch17's version.
+
+Added: the face culling hook mixins apply only with a hooking coremod (`LegacyMixinPlugin.ONLY_WITH_HOOK`); a 1.19.2 `TagAppender` constructor row; 1.12.2 class `@ObjectHolder` fills only public static finals, as f26265c757 does for 1.7.10.
+
+## Round 3: open points of round 2, on batch18
+
+Not compiled, not run.
+
+- Ore names 1.12.2, compared entry by entry with the bytecode of Forge 14.23.5.2859: added `wool<Colour>`, red sandstone, ender and trapped chest under
+  `chest`; removed what Forge does not have: glowstone dust as `glowstone` (one dust counted as a block in ore recipes), `glass`, `clay`, `bookshelf`;
+  `blockQuartz` is the plain block only. Not removed: entries with any damage where Forge names damage 0 (blocks without subtypes).
+- 3x3 grid of custom recipes: 1.12.2 not affected, `LegacyRecipes1122.grid` is at least 3 wide and tries each offset.
+- Dyed armour icon: 1.9 to 1.12.2 not affected (mods register their own handler); 1.8.9 was: armour that inherits `getColorFromItemStack` is now tinted.
+- `TagAppender`: constructor `(TagBuilder, Registry, String)` confirmed by Forge 43.3.0's own patch of `TagsProvider`. No local 1.19.2 mod uses the class
+  (two jars), so no mod bytecode was seen.
+- `@ObjectHolder` on a class: Forge 1.8.9, 1.10.2 and 1.12.2 all test public, static and final, and skip annotated fields. Scan of 1671 local 1.12.2 jars:
+  307 holder classes in 154 jars, 46 with other object statics (766 fields, 709 public non-final); Forge leaves those to the mod too.
+- `PlacedData1122.Block.id` is remembered per block. `EnchantmentLists.copied` asks for the list keys first; the flag itself stays on.
+
+Beta break speed already starts from the changed speed.
+
+## Round 4: up to acc98f7bff, on batch18 38bb8b51d0
+
+20 commits, no conflict, merged unchanged. Not compiled, not run here.
+
+- Iron's Spells: classes in `v1_20_1/compat/ironsspells` are reached only from table rows, which are off while the 1.20.1 jar is the translated fallback
+  (`Mc1201Tables.fallbackRoots`); `ModTagKeys1201` adds no key without the native component. Farmer's Delight is three rows of `mod-data-1201.tsv`, read only
+  with its native build.
+- Suppliers from holders, refmaps, easing names, named player renderers, game events and on-demand item models are in code every version from 1.14.4 to
+  1.20.1 passes (each stage chain ends in stage D). The tag key order and false flag changes concern only keys added through `ModTagKeys`.
+- `Set.of` of two old game events that are one now (ENTITY_ROAR and ENTITY_SHAKE, several of 1.18.2's) still throws "duplicate element". Left: no mod known.
+- The crash on NeoForge 21.1.235 that 1e0261745d names is in no issue, comment, attached log or note found. #719 only asks for support.
+
+## Round 5: up to 23567eb8d0, on batch18 0b8d30f78b
+
+Eight commits; one conflict (accesstransformer.cfg, his lines our side already had are left out). No code of the merge was changed.
+
+| change | also reaches | open |
+|---|---|---|
+| armour hooks (`uncalled` M row) | 1.17.1 to 1.19.2 by the same SRG id of `renderArmorPiece`; 1.16.5 when its descriptor is the same (not compared) | 1.13.2 to 1.15.2 not checked; the `renderModel` A row is Forge 1.20.1's shape only |
+| `VertexCompat` answers the sprite's buffer | every version (stage D rows) | - |
+| one object per 1.18.2 HUD element | 1.13.2 to 1.17.1 through `ForgeIngameGui1182` | 1.19.2/1.20.1 `VanillaGuiOverlay` has a type object per constant: not affected |
+| order of the stitch events | 1.13.2 to 1.19.2 (one path, `Client1182.lateStitch`) | - |
+| curio `super.getAttributeModifiers` with a UUID | every version with that signature | the older one with a slot name (String) has a bridge for overrides, no row for super calls; no mod seen |
+| loot filters naming an absent registry entry | every version | rows for one mod, in `compat` |
+
+- The S row of 1.18.2's armour layers (`lc$legacyArmorPiece`) keeps those hooks: it matches `renderModel(.., IZ`, the new A row the call with an `ArmorItem`.
+- n1201srv's armour work is on the item side (the renderer factory's marker, `getArmorTexture` mixins, the animal slot): no overlap.
+- `@special` rows now apply when the class they name declares the method natively. The curio row is the only library row of that kind.
+- Compiled without Gradle: `javac` with `-sourcepath`, the Gradle cache's jars, NeoForge 21.1.268 merged, and the access transformer applied to copies of its
+  classes with a small ASM program (512 to 800 MB heap, about a minute). All changed files compile; the only errors were four in `SableCompat` (its API jar was not on
+  the class path). 354 loader tests in 9 classes and the 9 tests of the 4 new main test classes pass.
+
+## Round 6: up to 58e972a7a1, on batch18 fed300f355
+
+Twelve commits. The conflicts come from the fork's merge of our batch 16 (ac6d2e73ca), whose code batch18 has since replaced: `ItemBlend1122`, `ModelUvs1122`,
+`PaintingQuads` on 1.12.2, `cellOfHit`, `ClientPredictionTest`... are batch 16's names for what batch18 holds as `BlendedBlockItems1122`, `ModelUv1122`,
+`PaintingDraw1122`, `meetingCell`, `ClickAimTest`. The merge is batch18's tree plus the twelve commits; no line of the fork's merge edits is missing in it otherwise.
+
+| change | also reaches | open |
+|---|---|---|
+| `SharedHooks` (`@Share` and mixin fields) | every in-place version | a `@Share` across two mixin classes (`namespace`) is not seen |
+| `AutoSubscribers1201` takes public methods | every in-place version | - |
+| draw order behind Iris' wrapper | every version on `RenderContext` | - |
+| `glDepthMask(false)` on textured blended world draws | 1.4.7 to 1.12.2 (one `RenderContext`, 1.12.2's `GlStateManager.depthMask` ends in it) | not seen in a client |
+| vanilla sheets by tile position | 1.2.5 to 1.4.7; 1.5.2 to 1.7.10 excluded by the jar's version; Beta has its own shim | - |
+| chest item helper (#680) | 1.4.7 to 1.7.10: batch18's d2292b3ea4 kept, from the fork its loader test, the scenario and the null check | 1.8 and later have no such helper |
+| HUD under a projection of the mod's own | 1.12.2 through the shared `RenderContext`; its HUD events compare no pose (`ClientEvents1122`), so that half does not apply | see below |
+| camera and tooltip overloads (M rows) | every in-place version whose descriptor is the same | older versions' tooltip painter not compared |
+
+Open in `LegacyGuiDepth` (closed in round 7): the move to the old depth happens when the projection is replaced as the first thing. After `glPushMatrix` in projection mode the emulation has
+begun already, so push, identity, `glOrtho(.., 1000, 3000)` without touching the model-view still draws at the modern depth and is clipped. No mod seen; most such code
+sets the model-view as well.
+
+Baselines (58e972a7a1): the only lower expectation is ms1122-13 `blocks_ok` 325 to 318. The numbers add up (356 placed, 31 flowed, 7 lost; mixed 952 = 925 + 3 + 10 + 7 + 7;
+smoke-coremods1710 1024 = 1018 + 4 + 2). The commit names six 1.12.2 blocks for the seven lost ones. mixed `ledger_gen_dropped` 4 to 3 is stricter, not lower, and within the
+comparison's slack of 2. batch18 had raised nothing in these suites. They were measured on the fork's tree, not on this one.
+
+Changed in the merge:
+- A gone `@Share` hook that only read the value no longer takes the hooks that set it with it (they may do more than set it).
+- An instance `@SubscribeEvent` method inherited from a superclass is passed over; `getMethods()` shows it and the class would have been refused as a whole.
+
+The depth line is ef762a8e1c's (2026-12-10); the merge ec540cf904 (2026-12-12) had kept the older one for untextured geometry only. No commit narrowed it on purpose.
+
+### What follows a compile in the gate, without Gradle
+
+`javac` in rounds of 1500 files at 760 MB, then `ShimAccessWidener` on a copy of the classes, `ShimIndexGenerator`, `check_shim_members.py --index`, tests compiled
+against the widened copy and run with the JUnit launcher. What has to be right for a true answer:
+- the generated mapping tables on the widener's class path (without them it opens fewer members and the member check lists 407 false removals);
+- the game classes with the access transformer applied;
+- `build/classes/java/{main,widened}` renewed: `Mc1201TablesAuditTest` and `Stage1165TablesTest` read them;
+- no shaded build tools (mergetool's fat jar, jst-cli, AutoRenamingTool) and no Kotlin on the test class path; mergetool's `-api` jar is needed.
+- `-g` for the shim classes (`LateInjectorsOnShimsTest` finds a local by its name), the access-transformed classes inside one copy of the merged game jar
+  (`AddListenerSafe1201Test` and `ContainedGeometryCallSitesTest` scan the jar), and `forward/` copied to `legacyconnector/forward-names` as
+  `processResources` does (`NotchNamesForwardTest`).
+
+## Round 7: up to 6452346ae6, on batch19 8616907843
+
+Thirteen commits; five of them repeat fixes batch18 had already. One path each:
+
+| fork commit | kept | why |
+|---|---|---|
+| f0fa226730 (#667) | ours (`core.client.ManualOpenWait`, `EntityPlayer.assignContainer`) | same idea; ours leaves a menu alone that a normal screen opened for the same container, the fork's would replace it on 1.12.2 |
+| b453c6424f (#666) | ours in `AbstractClientPlayer` | the same change; the fork's test is taken |
+| 5820f794d1 (#705) | ours (`core.CreativeTabLook`, bare sound names in `LegacyJarTransformer`) | from the fork: a panel image nobody ships leaves the normal panel; the search bar of 1.7.10 tabs |
+| 0a00a07c0d (#669) | ours (`RenderBlocks.mcc$itemMeta`) | identical; the fork's test is taken |
+| 4903c3040b, 6452346ae6 | the fork's `Minecraft.debug` (1.7.10 and 1.12.2 shims) | read-only text: a value a mod writes is not read back |
+| the rest | the fork's | mixin rows and accessor interfaces (every in-place version whose descriptor is the same), `glMultiTexCoord2*` of unit 0 (1.4.7 to 1.12.2; the `fv` forms and other units still draw nothing), scenarios |
+
+The damage defect of 2e4004e595 (components kept beside the stack's own damage win over a changed damage), by reading:
+- 1.7.10 family: not affected, `ComponentCarrier.VANILLA` does not carry the damage.
+- 1.13.2 to 1.20.1: not affected. The mod holds the game's own stack; `LiveItemTag` reads and writes the `Damage` component itself, there is no second copy.
+- Beta: not affected. `StacksB173.toModern` sets the legacy damage after it applied the kept components.
+
+The gap in `LegacyGuiDepth` named under round 6 is closed: the move to the old depth is made at the first projection of the code's own, also after `glPushMatrix`, as long as
+the model-view lies at the depth it had when the emulation began. It is taken back when an inner `glPopMatrix` returns to the game's projection. `glOrtho` without
+`glLoadIdentity` before it multiplies the game's projection and still moves nothing.
 
 ## Server checks owed
 
@@ -36,6 +163,25 @@ Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-
 `byg1165-generators` (Oh The Biomes You'll Go 1.3.5 for 1.16.5) and
 `aether1122-waiting-chest` (`SEARCH_EXTRA=<checkout>/test-mods-audit/1.12.2`). `mod-enchantment-levels-1122.js` is owed in
 `worker-nench-2026-12-22.md` already. The command below replaces `run-subtest/world`.
+
+Round 2, client scenarios: `firework665`, `itemdata1201`, `itemdata1122-look`, `itemdata1710-look`, `mc1165-runtime-loot`, `copycats1182-sprite-parts`,
+`tc4-seethrough` (the gated culling mixins), `plustic1122-on-tinkers1710`, `plustic1122-traits-on-1710`, `tinkers1122-modifiers-on-1710`. By hand on a server:
+a world with 1.7.10 and 1.12.2 chunk loaders saved before 4a10034b05 keeps both versions' tickets.
+
+Round 4, client scenarios: `irons1201-addons-native` (needs the native Iron's Spells and the add-ons it lists), `voidscape1201-item-model-folders` with and
+without the performance mods. By hand: a Farmer's Delight cutting recipe of a 1.20.1 add-on on the native build.
+
+Round 5, client scenarios: `journeymap1182-hud`, `atm7loom1182`. By hand: a 1.20.1 mod's armour with a model of its own (AzureLib or GeckoLib) is drawn once and not
+over the vanilla model; an Iron's Spells add-on's spell book shows its attributes; chest loot of such an add-on without its spell school.
+
+Round 6, client scenarios: `cpm1710-model-parts` (see-through body of an invisible teammate), `securitycraft1122-feed`, `securitycraft1122-feed-pack`,
+`firework665`, `firework665-climb`, `irons1201-addons-native`, `airdrop680`, `xaero1710-net`, `camera1201-held-view`, `witchery1710`. Server suites: `ms1122-13` (needs
+tinkersarsenal-0.7.2.jar), `mixed`, `smoke-coremods1710` against the new baselines. By hand, for the depth writes: 1.7.10 and 1.12.2 glows, beams and see-through models in the world,
+in front of and behind water, with and without a shader pack.
+
+Round 7, client scenarios: `factory667`, `malisis1122-container`, `malisis1710`, `station666`, `furniture705`, `pistonitems669`, `glasscraft714`,
+`irons1201-circlet`, `shared-hooks1201`, `xaero1710-net`, `b173-millenaire-furnace`. By hand: a 1.7.10 or 1.12.2 HUD or screen that draws an item or model under
+`glOrtho(.., 1000, 3000)` after `glPushMatrix` in the projection (none known); a 1.7.10 creative tab with a search bar.
 
 ```checks
 check: item-data-round

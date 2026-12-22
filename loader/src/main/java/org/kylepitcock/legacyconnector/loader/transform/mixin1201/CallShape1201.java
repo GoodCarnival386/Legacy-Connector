@@ -40,6 +40,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  * call's value to the old one's meaning, {@code (newType) -> oldType}) and {@code back=Helper.method} (the handler's answer and the new call's value to
  * the value the method goes on with, {@code (oldType, newType) -> newType}) let it modify the new call's value: 1.20.1's Lure level of
  * {@code getFishingSpeedBonus(stack)} is 1.21.1's seconds of {@code getFishingTimeReduction(level, stack, entity)}.
+ * <p>
+ * A {@code @ModifyArg} whose old argument is only a part of a new one (a colour channel of the packed colour) needs the flag {@code argN=Helper.method}
+ * (N: the old call's argument index, as {@code index} names it; {@code (newArg, answer) -> newArg}); without it such a hook does not follow the call.
  */
 public final class CallShape1201 {
     private static final String HELPER_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
@@ -54,13 +57,13 @@ public final class CallShape1201 {
 
     /** One {@code W} row. */
     public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret,
-            String val, String back) {
+            String val, String back, java.util.Map<Integer, String> argBack) {
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope) {
             this(newOwner, newName, newDesc, operands, operation, scope, false, null);
         }
 
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret) {
-            this(newOwner, newName, newDesc, operands, operation, scope, newStatic, ret, null, null);
+            this(newOwner, newName, newDesc, operands, operation, scope, newStatic, ret, null, null, java.util.Map.of());
         }
 
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic) {
@@ -250,6 +253,8 @@ public final class CallShape1201 {
         w.maxStack = slot + 4;
         // the annotation moves to the wrapper, aimed at the new call
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
+        // a @Share or @Local argument is marked on the method Mixin calls
+        if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, expected - 1, w, wrapperArgs.size() - trailing.size());
         TargetRemap.retire(handler);
         setTarget(annotation, row.target());
         if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
@@ -330,6 +335,9 @@ public final class CallShape1201 {
         if (at >= 0 && tok.substring(at + 1).contains("+") || from < 0 || from >= newArgs.length) return false;
         Type oldT = oldArgs[index], newT = newArgs[from];
         if (!oldT.equals(newT) && !(numeric(oldT) && numeric(newT))) return false;
+        String argBack = row.argBack().get(index);
+        // several old arguments made from this new one: each is a part of it, and a part cast to its type is not the whole
+        if (argBack == null && row.operands().stream().map(String::trim).filter(o -> List.of(o.substring(o.indexOf('@') + 1).split("\\+")).contains(String.valueOf(from + recv))).count() > 1) return false;
         Type[] ha = Type.getArgumentTypes(handler.desc);
         if (!Type.getReturnType(handler.desc).equals(oldT)) return false;
         boolean single = ha.length >= 1 && ha[0].equals(oldT) && !(ha.length >= oldArgs.length && List.of(ha).subList(0, oldArgs.length).equals(List.of(oldArgs)));
@@ -356,6 +364,7 @@ public final class CallShape1201 {
             hs += ha[i].getSize();
         }
         InsnList il = new InsnList();
+        if (argBack != null) il.add(new VarInsnNode(newT.getOpcode(Opcodes.ILOAD), slots[single ? 0 : from]));
         if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         if (single) {
             if (!loadOld(il, tok, oldT, recv, newArgs, slots, 0)) return false;
@@ -370,12 +379,13 @@ public final class CallShape1201 {
         for (int i = 0; i < trailing.size(); i++) il.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[base + i]));
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
-        cast(il, oldT, newT);
+        if (argBack != null) il.add(helper(argBack, "(" + newT.getDescriptor() + oldT.getDescriptor() + ")" + newT.getDescriptor()));
+        else cast(il, oldT, newT);
         il.add(new InsnNode(newT.getOpcode(Opcodes.IRETURN)));
         MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, desc, null, null);
         w.instructions = il;
         w.maxLocals = slot;
-        w.maxStack = hs + 4;
+        w.maxStack = hs + 6;
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
         if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, lead - 1, w, base);
         TargetRemap.retire(handler);

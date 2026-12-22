@@ -96,6 +96,10 @@ public final class ModDimensions1152 implements CodeDimensions.LevelSource {
         if (!hosted()) return;
         fireRegister();
         written = true;
+        for (LegacyDimensionType1152 type : java.util.List.of(LegacyDimensionType1152.OVERWORLD, LegacyDimensionType1152.NETHER, LegacyDimensionType1152.THE_END)) {
+            if (type.factoryReplaced() && FAILED.add(type + ".factory")) LOG.warn("A mod replaced the factory of the dimension {} ({}); the dimension keeps "
+                    + "the generator the game and its data packs give it", type, type.factory.getClass().getName());
+        }
         for (Map.Entry<ResourceLocation, LegacyDimensionType1152> e : LegacyDimensionType1152.ofMods().entrySet()) {
             ResourceLocation id = e.getKey();
             ResourceKey<DimensionType> key = ResourceKey.create(Registries.DIMENSION_TYPE, id);
@@ -125,7 +129,7 @@ public final class ModDimensions1152 implements CodeDimensions.LevelSource {
     private static DimensionType type(LegacyDimensionType1152 type) {
         LegacyDimension1152 made;
         try {
-            made = type.getModType().getFactory().apply(null, type);
+            made = type.make(null);
         } catch (RuntimeException | LinkageError e) {
             LOG.info("The 1.15 dimension {} needs a level to be made; its type gets the overworld's rules", type.getRegistryName());
             made = null;

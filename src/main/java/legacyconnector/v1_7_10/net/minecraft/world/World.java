@@ -125,6 +125,15 @@ public class World implements IBlockAccess {
     }
 
     /**
+     * 1.0 to 1.2.5: another dimension of the same save, made by a mod to hand it to {@code Minecraft.setWorld}. It has no level behind it (the server
+     * owns the dimensions); its provider says which dimension was meant.
+     */
+    public World(World other, WorldProvider provider) {
+        this((LevelAccessor) null);
+        this.mcc$provider = provider;
+    }
+
+    /**
      * While set on a thread, this world's methods act on the given generation region instead of the full level
      * (legacy chunk providers keep the full world and run populate/decorate from world generation threads, where
      * touching the live level deadlocks).
@@ -3575,11 +3584,18 @@ public class World implements IBlockAccess {
     /** Plays the record of that song name at the position (null or empty stops it), as the client's RenderGlobal did. */
     public void playRecord(String name, int x, int y, int z) {
         if (name == null || name.isEmpty()) {
+            if (isRemote) org.kylepitcock.legacyconnector.v1_7_10.client.NamedRecords.play(null, x, y, z);
             playAuxSFX(1005, x, y, z, 0);
             return;
         }
         var disc = legacyconnector.v1_7_10.net.minecraft.item.ItemRecord.getRecord(name.startsWith("records.") ? name.substring(8) : name);
-        if (disc != null) playAuxSFX(1005, x, y, z, legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(disc));
+        if (disc != null) {
+            if (isRemote) org.kylepitcock.legacyconnector.v1_7_10.client.NamedRecords.play(null, x, y, z);
+            playAuxSFX(1005, x, y, z, legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(disc));
+        } else if (isRemote) {
+            // no disc of that name: 1.7.10's client renderer played the name itself as a sound event
+            org.kylepitcock.legacyconnector.v1_7_10.client.NamedRecords.play(name, x, y, z);
+        }
     }
 
     /** How full the moon is (1 full .. 0 new), vanilla's per-phase table. */
@@ -3619,6 +3635,11 @@ public class World implements IBlockAccess {
     }
 
     public void makeFireworks(double x, double y, double z, double motionX, double motionY, double motionZ, legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        if (!isRemote) return;
+        var root = new net.minecraft.nbt.CompoundTag();
+        if (tag != null) root.put("Fireworks", tag.mcc$modern());
+        var explosions = org.kylepitcock.legacyconnector.core.itemdata.PlainItemData.rocketOf(root).get(net.minecraft.core.component.DataComponents.FIREWORKS).explosions();
+        if (lvl() instanceof net.minecraft.world.level.Level level) level.createFireworks(x, y, z, motionX, motionY, motionZ, explosions);
     }
 
     /** Whether any fluid block is inside the box (vanilla's func_147470_e). */

@@ -168,17 +168,15 @@ public final class Platform1710 implements LegacyPlatform {
                 }
                 for (var e : classHolders.entrySet()) {
                     Class<?> owner = Class.forName(e.getKey(), false, loader);
-                    for (Field f : owner.getDeclaredFields()) {
-                        if (!Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
-                        var own = f.getAnnotation(legacyconnector.v1_7_10.cpw.mods.fml.common.registry.GameRegistry.ObjectHolder.class);
-                        applyHolder(f, own != null ? own.value() : e.getValue() + ":" + f.getName(), e.getValue());
+                    for (Field f : org.kylepitcock.legacyconnector.core.HolderFields.ofClass(owner,
+                            legacyconnector.v1_7_10.cpw.mods.fml.common.registry.GameRegistry.ObjectHolder.class)) {
+                        if (!f.getType().isPrimitive()) applyHolder(f, e.getValue() + ":" + f.getName(), e.getValue());
                     }
                 }
                 for (var a : fieldHolders) {
                     Class<?> owner = Class.forName(a.clazz().getClassName(), false, loader);
                     Field f = owner.getDeclaredField(a.memberName());
-                    if (classHolders.containsKey(owner.getName())) continue;
-                    applyHolder(f, String.valueOf(a.annotationData().get("value")), mod.legacyId);
+                    applyHolder(f, String.valueOf(a.annotationData().get("value")), classHolders.getOrDefault(owner.getName(), mod.legacyId));
                 }
             } catch (Throwable t) {
                 LOG.warn("{}: could not inject @ObjectHolder fields: {}", mod.legacyId, t.toString());

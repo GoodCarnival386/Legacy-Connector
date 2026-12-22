@@ -27,6 +27,8 @@ public class Minecraft {
     public GuiScreen currentScreen;
     @Deprecated
     public int displayWidth;
+    /** Read through {@link #mcc$get$debug}; declared so that a mod that writes it links, as for the other virtual fields. */
+    public String debug;
     @Deprecated
     public int displayHeight;
     /** Phantom: what the crosshair is on (block or entity), null when nothing. */
@@ -336,6 +338,14 @@ public class Minecraft {
     }
 
     /**
+     * {@code Minecraft.debug}: the frame rate text of the debug screen, "60 fps, 12 chunk updates"; mods read the number in front of it (a map that
+     * draws less often at a low rate). The chunk updates are not counted.
+     */
+    public static String mcc$get$debug(Minecraft m) {
+        return net.minecraft.client.Minecraft.getInstance().getFps() + " fps, 0 chunk updates";
+    }
+
+    /**
      * {@code Minecraft.refreshTexturePacksScheduled}: mods that add a resource pack at run time (Portal Gun's downloaded sound pack)
      * set it so the game reloads its resources at the end of the frame; reading it answers false (the reload is queued at once).
      */
@@ -348,11 +358,20 @@ public class Minecraft {
     }
 
     public static int mcc$get$displayWidth(Minecraft m) {
-        return mc().getWindow().getWidth();
+        return org.kylepitcock.legacyconnector.client.LegacyDisplaySize.width();
+    }
+
+    /** A mod sizes the world it is about to draw itself ({@code entityRenderer.renderWorld}) with these; see LegacyDisplaySize. */
+    public static void mcc$set$displayWidth(Minecraft m, int width) {
+        org.kylepitcock.legacyconnector.client.LegacyDisplaySize.setWidth(width);
     }
 
     public static int mcc$get$displayHeight(Minecraft m) {
-        return mc().getWindow().getHeight();
+        return org.kylepitcock.legacyconnector.client.LegacyDisplaySize.height();
+    }
+
+    public static void mcc$set$displayHeight(Minecraft m, int height) {
+        org.kylepitcock.legacyconnector.client.LegacyDisplaySize.setHeight(height);
     }
 
     public legacyconnector.v1_7_10.net.minecraft.client.audio.SoundHandler getSoundHandler() {

@@ -74,3 +74,4 @@ net/minecraftforge/fml/loading/VersionInfo	mcpVersion	neoFormVersion
 net/minecraftforge/common/util/BlockSnapshot	getCurrentBlock	getCurrentState
 net/minecraftforge/common/util/BlockSnapshot	getReplacedBlock	getState
 net/minecraftforge/common/util/BlockSnapshot	getFlag	getFlags
+net/minecraftforge/common/extensions/IForgeItem	onHorseArmorTick(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Mob;)V	onAnimalArmorTick
