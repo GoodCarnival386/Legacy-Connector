@@ -15,6 +15,10 @@ public class EntityFireworkRocket extends legacyconnector.v1_12_2.net.minecraft.
         var m = mcc$self();
         if (m != null && !m.isAddedToLevel()) {
             var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+            // the Fireworks tag says how it flies and explodes, whatever item holds it (a mod's own rocket)
+            if (stack != null && stack.getTagCompound() != null && stack.getTagCompound().hasKey("Fireworks", 10)) {
+                modern = org.kylepitcock.legacyconnector.v1_7_10.bridge.FireworkTags.rocket(stack.getTagCompound().mcc$modern());
+            }
             var tag = new net.minecraft.nbt.CompoundTag();
             m.saveWithoutId(tag);
             if (!modern.isEmpty()) tag.put("FireworksItem", modern.save(m.registryAccess()));
