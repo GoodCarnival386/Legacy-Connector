@@ -20,7 +20,11 @@ expect within 60 ^in minecraft:the_nether$ :: 'in ' + mc.player.level().dimensio
 cmd /execute in minecraft:the_end run tp @s 1500 90 0
 wait 100
 expect within 60 ^in minecraft:the_end$ :: 'in ' + mc.player.level().dimension().location()
+wait 300
 shot end
+# the surface hook gets its chunk, and the mod's own trees find the box of their blocks
+logabsent ChunkStatus.generate hook failed
+logabsent threw while a chunk generated
 logabsent MixinDimensionType
 logabsent MixinMinecraftServer
 logabsent InvalidInjectionException
