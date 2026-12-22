@@ -125,6 +125,15 @@ public class World implements IBlockAccess {
     }
 
     /**
+     * 1.0 to 1.2.5: another dimension of the same save, made by a mod to hand it to {@code Minecraft.setWorld}. It has no level behind it (the server
+     * owns the dimensions); its provider says which dimension was meant.
+     */
+    public World(World other, WorldProvider provider) {
+        this((LevelAccessor) null);
+        this.mcc$provider = provider;
+    }
+
+    /**
      * While set on a thread, this world's methods act on the given generation region instead of the full level
      * (legacy chunk providers keep the full world and run populate/decorate from world generation threads, where
      * touching the live level deadlocks).
