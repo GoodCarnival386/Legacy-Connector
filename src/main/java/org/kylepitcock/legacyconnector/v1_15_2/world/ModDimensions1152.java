@@ -1,0 +1,170 @@
+package org.kylepitcock.legacyconnector.v1_15_2.world;
+
+import java.util.Map;
+import java.util.OptionalLong;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import org.kylepitcock.legacyconnector.core.worldgen.CodeDimensionGenerator;
+import org.kylepitcock.legacyconnector.core.worldgen.CodeDimensions;
+import org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyDimension1152;
+import org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyDimensionType1152;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The dimensions 1.14 and 1.15 mods register ({@code DimensionManager.registerDimension(name, modDimension, data, hasSkyLight)}, in Forge's
+ * {@code RegisterDimensionsEvent}). 1.16 made dimensions data, so each becomes a dimension type and a dimension of the layer's data pack
+ * ({@link CodeDimensions}): the type from what the mod's {@code Dimension} answers (sky, ceiling, natural, time, light; asked once without a level), the
+ * generator the one its {@code createRandomLevelGenerator()} makes for the level. The mod's {@code Dimension} is what {@code level.getDimension()}
+ * answers there, ticks with the level and hears of players entering and leaving.
+ */
+public final class ModDimensions1152 implements CodeDimensions.LevelSource {
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.15.2");
+    private static final String LABEL = "1.15.2";
+    private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
+    private static volatile boolean written;
+
+    private ModDimensions1152() {}
+
+    static void install() {
+        CodeDimensions.addSource(LABEL, new ModDimensions1152());
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Pre e) -> {
+            if (e.getLevel() instanceof ServerLevel level) run(level, "tick", LegacyDimension1152::tick);
+        });
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && e.getLevel() instanceof ServerLevel level) run(level, "onPlayerAdded", d -> d.onPlayerAdded(p));
+        });
+        NeoForge.EVENT_BUS.addListener((EntityLeaveLevelEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && e.getLevel() instanceof ServerLevel level) run(level, "onPlayerRemoved", d -> d.onPlayerRemoved(p));
+        });
+    }
+
+    private static void run(ServerLevel level, String what, java.util.function.Consumer<LegacyDimension1152> call) {
+        if (!LegacyDimensionType1152.anyOfMods()) return;
+        LegacyDimension1152 dimension = LegacyDimension1152.ofMod(level);
+        if (dimension == null) return;
+        try {
+            call.accept(dimension);
+        } catch (RuntimeException | LinkageError e) {
+            if (FAILED.add(dimension.getClass().getName() + "." + what)) LOG.error("The 1.15 dimension {} failed in {}", dimension.getClass().getName(), what, e);
+        }
+    }
+
+    /** {@code DimensionManager.registerDimension}. */
+    public static LegacyDimensionType1152 register(ResourceLocation name, LegacyModDimension1152 dimension, FriendlyByteBuf data, boolean hasSkyLight) {
+        boolean known = LegacyDimensionType1152.of(ResourceKey.create(Registries.DIMENSION, name)).getModType() != null;
+        LegacyDimensionType1152 type = LegacyDimensionType1152.registerMod(name, dimension, data, hasSkyLight);
+        if (!known && written) LOG.warn("The dimension {} was registered after the world's data was read; it exists from the next start of a world on", name);
+        return type;
+    }
+
+    /** Forge's {@code DimensionManager.fireRegister()}: every mod registers its dimensions (again: the same names answer the same types). */
+    public static void fireRegister() {
+        try {
+            NeoForge.EVENT_BUS.post(new LegacyRegisterDimensions1152(Set.of()));
+        } catch (RuntimeException | LinkageError e) {
+            LOG.error("A 1.15 mod failed to register its dimensions", e);
+        }
+    }
+
+    private static boolean hosted() {
+        String sources = org.kylepitcock.legacyconnector.core.flags.Flags.FORGE1201_SOURCES.get("");
+        return sources.contains("=1.15.2") || sources.contains("=1.14.4");
+    }
+
+    @Override
+    public void collect(MappedRegistry<DimensionType> types, MappedRegistry<LevelStem> stems, RegistryAccess registries, long seed) {
+        if (!hosted()) return;
+        fireRegister();
+        written = true;
+        for (Map.Entry<ResourceLocation, LegacyDimensionType1152> e : LegacyDimensionType1152.ofMods().entrySet()) {
+            ResourceLocation id = e.getKey();
+            ResourceKey<DimensionType> key = ResourceKey.create(Registries.DIMENSION_TYPE, id);
+            CodeDimensions.register(types, key, type(e.getValue()));
+            CodeDimensions.register(stems, ResourceKey.create(Registries.LEVEL_STEM, id),
+                    new LevelStem(types.getHolderOrThrow(key), new CodeDimensionGenerator(LABEL, id)));
+        }
+    }
+
+    @Override
+    public ChunkGenerator generator(ResourceLocation id, ServerLevel level) {
+        LegacyDimension1152 dimension = LegacyDimension1152.ofMod(level);
+        return dimension == null ? null : dimension.createRandomLevelGenerator();
+    }
+
+    private static <T> T ask(LegacyDimension1152 dimension, Supplier<T> question, T otherwise) {
+        if (dimension == null) return otherwise;
+        try {
+            T answer = question.get();
+            return answer == null ? otherwise : answer;
+        } catch (RuntimeException | LinkageError e) {
+            return otherwise;   // it needs its level, which does not exist yet
+        }
+    }
+
+    /** The data-driven type of a mod's dimension, from its {@code Dimension} made without a level. */
+    private static DimensionType type(LegacyDimensionType1152 type) {
+        LegacyDimension1152 made;
+        try {
+            made = type.getModType().getFactory().apply(null, type);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.info("The 1.15 dimension {} needs a level to be made; its type gets the overworld's rules", type.getRegistryName());
+            made = null;
+        }
+        LegacyDimension1152 d = made;
+        boolean ceiling = ask(d, () -> d.isHasCeiling(), false);
+        double movement = ask(d, () -> d.getMovementFactor(), 1.0D);
+        int logical = ask(d, () -> d.getActualHeight(), 256);
+        return new DimensionType(d == null ? OptionalLong.empty() : fixedTime(d), type.hasSkyLight(), ceiling, ask(d, () -> d.isUltraWarm(), false),
+                ask(d, () -> d.isNaturalDimension(), true), Math.clamp(movement, 1.0E-5D, 3.0E7D), ask(d, () -> d.mayRespawn(), true), false, 0, 256,
+                Math.clamp(logical, 0, 256), BlockTags.INFINIBURN_OVERWORLD, type.getRegistryName(), Math.clamp(d == null ? 0.0F : d.ambientLight(), 0.0F, 1.0F),
+                new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0));
+    }
+
+    /** The day time a dimension always shows, when its time does not change (1.21.1 asks its type, not the mod). */
+    private static OptionalLong fixedTime(LegacyDimension1152 d) {
+        float[] seen = new float[4];
+        for (int i = 0; i < 4; i++) {
+            long time = i * 6000L;
+            seen[i] = ask(d, () -> d.getTimeOfDay(time, 0.0F), Float.NaN);
+            if (Float.isNaN(seen[i]) || Math.abs(seen[i] - seen[0]) > 1.0E-4F) return OptionalLong.empty();
+        }
+        long best = 6000L;
+        float distance = Float.MAX_VALUE;
+        for (long time = 0; time < 24000L; time += 50L) {
+            float off = Math.abs(LegacyDimension1152.overworldTimeOfDay(time) - (seen[0] - (float) Math.floor(seen[0])));
+            off = Math.min(off, 1.0F - off);
+            if (off < distance) {
+                distance = off;
+                best = time;
+            }
+        }
+        return OptionalLong.of(best);
+    }
+
+    /** The level's sea level as 1.15 mods read it: a mod dimension's own answer, never the generator's (which may be asking). */
+    public static int seaLevel(net.minecraft.world.level.LevelReader reader) {
+        Level level = reader instanceof Level l ? l : reader instanceof net.minecraft.world.level.ServerLevelAccessor s ? s.getLevel() : null;
+        LegacyDimension1152 dimension = level == null ? null : LegacyDimension1152.ofMod(level);
+        return dimension != null ? dimension.getSeaLevel() : reader.getSeaLevel();
+    }
+}

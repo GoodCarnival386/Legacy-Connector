@@ -309,7 +309,10 @@ public final class Early1201 {
             if (forgeFirst != null) return forgeFirst;
         }
         try {
-            return owner.getDeclaredField(name);
+            java.lang.reflect.Field found = owner.getDeclaredField(name);
+            // a game field 1.21.1 kept by name but not by type: the access row's stand-in, in the type the mod was written for
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.FieldAccessRows1201.gameField(found)
+                    ? org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.retyped(found) : found;
         } catch (NoSuchFieldException e) {
             if ("capNBT".equals(name) && owner.getName().equals("net.minecraft.world.item.ItemStack")) {
                 java.lang.reflect.Field f = Early1201.class.getDeclaredField("forgeItemStackCapNBT");

@@ -15,6 +15,11 @@ import net.neoforged.neoforge.common.IShearable;
 public final class Items1152 {
     private Items1152() {}
 
+    /** 1.15's {@code item.getPropertyGetter(id)}: null without one, and on a dedicated server. */
+    public static LegacyItemProperty1152 getProperty(Item item, ResourceLocation id) {
+        return FMLEnvironment.dist.isClient() ? Client1152.getProperty(item, id) : null;
+    }
+
     /** 1.15's {@code item.addPropertyOverride(id, getter)} (1.16: {@code ItemProperties.register} on the client only); a dedicated server has no models. */
     public static void addProperty(Item item, ResourceLocation id, LegacyItemProperty1152 getter) {
         if (FMLEnvironment.dist.isClient()) Client1152.addProperty(item, id, getter);

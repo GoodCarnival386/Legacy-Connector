@@ -39,6 +39,34 @@ public abstract class RendererLivingEntity extends Render {
         if (start.active()) start.fire(this, entity, x, y, z, yaw, partialTicks);
         LivingEntity m = entity.mcc$entity instanceof LivingEntity l ? l : null;
         if (m == null) return;
+        if (mcc$postsLivingEvents()) mcc$betweenLivingEvents(this, entity, x, y, z, () -> mcc$drawLiving(entity, m, x, y, z, partialTicks));
+        else mcc$drawLiving(entity, m, x, y, z, partialTicks);
+    }
+
+    /** Whether this draw posts RenderLivingEvent (false when the game's own renderer draws the entity too and its event is passed on). */
+    protected boolean mcc$postsLivingEvents() {
+        return true;
+    }
+
+    /**
+     * Forge 1.7.10 posted RenderLivingEvent around every draw of this method, also for one a mod asks for itself (a player in a GUI, on a block).
+     * No modern living renderer runs here, so no modern event stands for it. Handlers pair the two (state pushed in Pre, popped in Post): Forge caught
+     * a failing draw before it posted Post, so Post follows every draw that Pre did not cancel.
+     */
+    static void mcc$betweenLivingEvents(RendererLivingEntity renderer, EntityLivingBase entity, double x, double y, double z, Runnable draw) {
+        var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Pre.class)
+                && bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Pre(entity, renderer, x, y, z))) return;
+        try {
+            draw.run();
+        } finally {
+            if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Post.class)) {
+                bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Post(entity, renderer, x, y, z));
+            }
+        }
+    }
+
+    private void mcc$drawLiving(EntityLivingBase entity, LivingEntity m, double x, double y, double z, float partialTicks) {
         if (mainModel == null) {
             // A vanilla renderer the shim has no model for (a mod extends it): nothing can be drawn, but the game goes on.
             if (WARNED.add(getClass().getName())) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("The entity renderer {} has no model (its vanilla base class is not ported)", getClass().getName());

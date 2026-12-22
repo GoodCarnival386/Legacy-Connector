@@ -113,6 +113,37 @@ class NotchSourceRecognitionTest {
         }
     }
 
+    /** The modules of one Beta 1.7.3 mod filed under 1.0: all of them are Beta, also the one whose names exist in 1.0 by chance at more than 60%. */
+    @Test
+    void aBetaJarInAVersionFolderIsBeta(@TempDir Path dir) throws IOException {
+        assumeTables();
+        List<String> beta = new ArrayList<>();
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream(org.kylepitcock.legacyconnector.loader.mapping.BetaMappings.RESOURCE)) {
+            assumeTrue(in != null, "no Beta 1.7.3 table in this build");
+            for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                String[] p = l.split("\t");
+                if (p.length >= 5 && p[0].equals("M") && p[1].equals("c") && p[2].indexOf('/') < 0 && p[3].length() <= 3 && !p[3].startsWith("<")) beta.add(p[2] + "\t" + p[3] + "\t" + p[4]);
+            }
+        }
+        java.util.Collections.sort(beta);
+        for (LegacyVersion folder : FOLDERS.keySet()) {
+            Set<String> theirs = methods(folder), signatures = new HashSet<>();
+            for (String m : theirs) signatures.add(m.substring(m.indexOf('\t') + 1));
+            List<String[]> calls = new ArrayList<>();
+            beta.stream().filter(theirs::contains).limit(26).forEach(m -> calls.add(m.split("\t")));
+            int shared = calls.size(); // 65% of the names exist in the folder's release
+            assertTrue(shared >= 8, folder.id() + " shares names with Beta: " + shared);
+            // a signature the release has nowhere: the measure also counts a member inherited from another class
+            beta.stream().filter(m -> !signatures.contains(m.substring(m.indexOf('\t') + 1)) && m.contains("L")).limit(Math.max(shared * 14 / 26, 20 - shared)).forEach(m -> calls.add(m.split("\t")));
+            assertTrue(calls.size() >= 20, folder.id());
+            Path file = McEarlyJarsTest.modJar(Files.createDirectories(dir.resolve(FOLDERS.get(folder))), "mod_Test.jar", calls);
+            try (ZipFile zip = new ZipFile(file.toFile())) {
+                assertTrue(McEarlyJars.misfiled(zip, folder), folder.id());
+                if (folder == LegacyVersion.V1_0) assertTrue(McEarlyJars.measure(McEarlyJars.Era.V1_0, zip)[0] >= McEarlyJars.MIN_SHARE, "the chance hits alone would keep it in the folder");
+            }
+        }
+    }
+
     /** Calls to {@code shared} methods both releases have and {@code own} ones only {@code of} has. */
     private static List<String[]> mixed(LegacyVersion of, LegacyVersion other, int shared, int own) throws IOException {
         Set<String> both = methods(of), only = methods(of);
@@ -153,6 +184,7 @@ class NotchSourceRecognitionTest {
                     shares[1] = McEarlyJars.measure(McEarlyJars.Era.V1_1, zip)[0];
                     shares[2] = Mc125Jars.measure(zip)[0];
                     shares[3] = Mc132Jars.score(zip);
+                    if (McEarlyJars.misfiled(zip, e.getKey())) System.out.println("NotchSourceRecognition misfiled: " + e.getValue() + "/" + p.getFileName() + String.format(java.util.Locale.ROOT, " Beta %.2f", BetaJars.betaShare(zip)));
                 } catch (IOException ex) {
                     Files.delete(copy);
                     continue; // not a zip

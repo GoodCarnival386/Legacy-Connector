@@ -48,6 +48,8 @@ public final class Biomes1165 {
         var id = server == null ? null : server.registryAccess().registryOrThrow(Registries.BIOME).getKey(biome);
         // before a world: a game biome read by id is the layer's copy of its data (a mod copying a vanilla biome while registering its own)
         if (id == null) id = org.kylepitcock.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaName(biome);
+        // a mod's own object of a biome it registered: the world's registry holds the copy read from its data
+        if (id == null) id = org.kylepitcock.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(Registries.BIOME, biome);
         return id == null ? null : id.toString();
     }
 

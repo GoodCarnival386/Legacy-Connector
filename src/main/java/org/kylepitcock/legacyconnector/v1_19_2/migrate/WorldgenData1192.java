@@ -64,10 +64,10 @@ public final class WorldgenData1192 {
     }
 
     /** The mod a loss of {@code id} is counted on: the mod whose code registered it, else the id's namespace. */
-    /** Whether a 1.16 mod made this biome (its features are its own objects: {@link #ownFeatures1165}). */
+    /** Whether a 1.16 (or 1.14/1.15) mod made this biome (its features are its own objects: {@link #ownFeatures1165}). */
     public static boolean madeBy1165(ResourceLocation biome) {
         try {
-            return "1.16.5".equals(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(lossOwner(biome)));
+            return org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(lossOwner(biome));
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
@@ -183,7 +183,7 @@ public final class WorldgenData1192 {
             if (json == null) continue;
             if (json.isJsonObject()) withoutUnwritten(e.getKey(), json.getAsJsonObject(), unwritten);
             if (json.isJsonObject() && e.getValue().value() instanceof net.minecraft.world.level.biome.Biome biome
-                    && "1.16.5".equals(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(lossOwner(e.getKey()))))
+                    && madeBy1165(e.getKey()))
                 ownFeatures1165(e.getKey(), json.getAsJsonObject(), biome);
             put(out, "data/" + e.getKey().getNamespace() + "/" + Registries.elementsDirPath(Registries.BIOME) + "/" + e.getKey().getPath() + ".json", json);
         }

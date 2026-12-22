@@ -16,8 +16,8 @@ import net.minecraft.world.phys.Vec3;
  * {@link DimensionType} and dropped the class. {@code world.getDimension()} answers a {@link View} of the level ({@link Dims1152#dimension}), which
  * reads the rules from the level's 1.21.1 dimension type.
  *
- * <p>A mod's own subclass (a 1.15 custom dimension) still links and can be constructed, but 1.21.1 never asks it for anything: 1.15 dimensions were
- * created by {@code ModDimension} factories, which 1.21.1's data-driven dimensions have no place for (see docs/wiki/Legacy-1.15.2.md, limits).
+ * <p>A mod's own subclass is made by its {@code ModDimension} for the level of its dimension ({@link #ofMod}); the dimension's type, generator and
+ * client effects come from it ({@code v1_15_2/world/ModDimensions1152}).
  */
 public abstract class LegacyDimension1152 {
     /** Vanilla's table (the same in 1.15.2 and 1.21.1), written out so this class's initialiser does not load DimensionType. */
@@ -30,7 +30,10 @@ public abstract class LegacyDimension1152 {
     protected final float[] brightnessRamp = new float[16];
     private final float[] sunriseCol = new float[4];
 
+    private final float ambient;
+
     protected LegacyDimension1152(Level level, LegacyDimensionType1152 type, float ambient) {
+        this.ambient = ambient;
         this.level = level;
         this.type = type;
         for (int i = 0; i <= 15; i++) {
@@ -38,6 +41,17 @@ public abstract class LegacyDimension1152 {
             float f1 = f / (4.0F - 3.0F * f);
             brightnessRamp[i] = net.minecraft.util.Mth.lerp(ambient, f1, 1.0F);
         }
+    }
+
+    /** The light a place without any has (the constructor's last argument). */
+    public final float ambientLight() {
+        return ambient;
+    }
+
+    /** 1.15's day time of the overworld (0 at noon). */
+    public static float overworldTimeOfDay(long dayTime) {
+        double d = net.minecraft.util.Mth.frac(dayTime / 24000.0D - 0.25D);
+        return (float) (d * 2.0D + (0.5D - Math.cos(d * Math.PI) / 2.0D)) / 3.0F;
     }
 
     public LegacyDimensionType1152 getType() {
@@ -188,7 +202,42 @@ public abstract class LegacyDimension1152 {
     }
 
     public int getSeaLevel() {
-        return level != null ? level.getSeaLevel() : 63;
+        return 63;
+    }
+
+    private org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 skyRenderer;
+    private org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 cloudRenderer;
+
+    /** Forge 1.15: what draws the sky instead of the game, null: the game. */
+    public org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 getSkyRenderer() {
+        return skyRenderer;
+    }
+
+    public void setSkyRenderer(org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 handler) {
+        this.skyRenderer = handler;
+        if (level != null && level.isClientSide) org.kylepitcock.legacyconnector.v1_15_2.world.RenderHandlers1152.changed(this);
+    }
+
+    public org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 getCloudRenderer() {
+        return cloudRenderer;
+    }
+
+    public void setCloudRenderer(org.kylepitcock.legacyconnector.v1_15_2.world.LegacyRenderHandler1152 handler) {
+        this.cloudRenderer = handler;
+        if (level != null && level.isClientSide) org.kylepitcock.legacyconnector.v1_15_2.world.RenderHandlers1152.changed(this);
+    }
+
+    /** Forge 1.15: a player entered the level, or left it. */
+    public void onPlayerAdded(net.minecraft.server.level.ServerPlayer player) {}
+
+    public void onPlayerRemoved(net.minecraft.server.level.ServerPlayer player) {}
+
+    public boolean canDoLightning(net.minecraft.world.level.chunk.LevelChunk chunk) {
+        return true;
+    }
+
+    public boolean canDoRainSnowIce(net.minecraft.world.level.chunk.LevelChunk chunk) {
+        return true;
     }
 
     public double getHorizonHeight() {
@@ -210,10 +259,32 @@ public abstract class LegacyDimension1152 {
 
     // ------------------------------------------------------------------ the dimension of a 1.21.1 level
 
+    private static final Map<Level, LegacyDimension1152> OF_MODS = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The mod's own {@code Dimension} of a level of its dimension (made once per level), or null for any other level. */
+    public static LegacyDimension1152 ofMod(Level level) {
+        if (level == null || !LegacyDimensionType1152.anyOfMods()) return null;
+        LegacyDimension1152 known = OF_MODS.get(level);
+        if (known != null) return known;
+        LegacyDimensionType1152 type = LegacyDimensionType1152.of(level);
+        if (type.getModType() == null) return null;
+        LegacyDimension1152 made = null;
+        try {
+            made = type.getModType().getFactory().apply(level, type);
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.15.2").error("A 1.15 mod could not make its dimension {}", type.getRegistryName(), e);
+        }
+        if (made == null) made = new View(level, type);
+        OF_MODS.put(level, made);
+        return made;
+    }
+
     private static final Map<Level, View> VIEWS = java.util.Collections.synchronizedMap(new WeakHashMap<>());
 
     /** The {@code Dimension} of a level: its 1.21.1 dimension type answers the rules. */
     static LegacyDimension1152 viewOf(Level level) {
+        LegacyDimension1152 own = ofMod(level);
+        if (own != null) return own;
         return VIEWS.computeIfAbsent(level, l -> {
             if (l.dimension() == Level.NETHER) return new Nether(l, LegacyDimensionType1152.NETHER);
             if (l.dimension() == Level.END) return new End(l, LegacyDimensionType1152.THE_END);
@@ -243,6 +314,11 @@ public abstract class LegacyDimension1152 {
         @Override
         public BlockPos getValidSpawnPosition(int x, int z, boolean checkValid) {
             return null;
+        }
+
+        @Override
+        public int getSeaLevel() {
+            return level.getSeaLevel();
         }
 
         @Override

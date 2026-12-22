@@ -81,5 +81,37 @@ net/minecraft/world/level/block/state/properties/AbstractProperty	net/minecraft/
 net/minecraft/world/level/LevelType	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152	hand
 net/minecraft/tags/TagManager	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171	hand
 net/minecraft/tags/SynchronizableTagCollection	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171	hand
+# --- batch 12: 1.16 replaced the multi block packet by one per section and dropped the temperature category
+net/minecraft/network/protocol/game/ClientboundChunkBlocksUpdatePacket	net/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket	hand
+net/minecraft/network/protocol/game/ClientboundChunkBlocksUpdatePacket$BlockUpdate	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBlocksUpdate1152	hand
+net/minecraft/world/level/biome/Biome$BiomeTempCategory	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTempCategory1152	hand
+net/minecraft/realms/RealmsScreenProxy	net/minecraft/realms/RealmsScreen	hand
+# 1.15 trees: configurations of plain heights (1.16: trunk and foliage placers), the tree feature mods extend (LegacyTreeFeature1152, TreeParts1152)
+net/minecraft/world/level/levelgen/feature/configurations/SmallTreeConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySmallTree1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/SmallTreeConfiguration$SmallTreeConfigurationBuilder	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySmallTreeBuilder1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/MegaTreeConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMegaTree1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/MegaTreeConfiguration$MegaTreeConfigurationBuilder	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMegaTreeBuilder1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration$TreeConfigurationBuilder	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeBuilder1152	hand
+net/minecraft/world/level/levelgen/feature/AbstractTreeFeature	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeFeature1152	hand
+net/minecraft/world/level/levelgen/feature/AcaciaFeature	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyAcaciaTree1152	hand
+# --- batch 16: 1.15 chunk generators, biome sources, their types and settings (v1_15_2/world; ChunkGenerator and BiomeSource themselves stay the game's, a
+# mod's subclass is moved onto LegacyChunkGenerator1152 / LegacyBiomeSource1152 by SuperStandIn1165Pass)
+net/minecraft/world/level/chunk/ChunkGeneratorType	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyGeneratorType1152	hand
+net/minecraft/world/level/chunk/ChunkGeneratorFactory	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyGeneratorFactory1152	hand
+net/minecraft/world/level/levelgen/ChunkGeneratorSettings	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyGeneratorSettings1152	hand
+net/minecraft/world/level/levelgen/OverworldGeneratorSettings	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyOverworldSettings1152	hand
+net/minecraft/world/level/levelgen/NetherGeneratorSettings	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyNetherSettings1152	hand
+net/minecraft/world/level/levelgen/TheEndGeneratorSettings	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyEndSettings1152	hand
+net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyNoiseGenerator1152	hand
+net/minecraft/world/level/levelgen/OverworldLevelSource	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyOverworldGenerator1152	hand
+net/minecraft/world/level/levelgen/NetherLevelSource	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyNetherGenerator1152	hand
+net/minecraft/world/level/levelgen/TheEndLevelSource	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyEndGenerator1152	hand
+net/minecraft/world/level/biome/BiomeSourceType	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyBiomeSourceType1152	hand
+net/minecraft/world/level/biome/BiomeSourceSettings	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyBiomeSourceSettings1152	hand
+net/minecraft/world/level/biome/FixedBiomeSourceSettings	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyFixedSourceSettings1152	hand
+net/minecraft/world/level/biome/OverworldBiomeSourceSettings	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyOverworldSourceSettings1152	hand
+net/minecraft/world/level/biome/TheEndBiomeSourceSettings	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyEndSourceSettings1152	hand
+net/minecraft/world/level/biome/OverworldBiomeSource	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyOverworldSource1152	hand
+net/minecraft/world/level/biome/TheEndBiomeSource	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyEndSource1152	hand
 net/minecraft/world/level/levelgen/feature/RandomScatteredFeature	org/kylepitcock/legacyconnector/v1_15_2/migrate/ScatteredFeature1152	hand
 net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePools	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152	hand

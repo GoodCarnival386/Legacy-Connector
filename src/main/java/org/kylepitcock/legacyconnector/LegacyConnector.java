@@ -184,6 +184,11 @@ public final class LegacyConnector {
             MENUS.register("legacy_b1_7_3", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(
                     org.kylepitcock.legacyconnector.vb1_7_3.LegacyB173Menu::client));
 
+    /** Containers of 1.13.2 mods, which had no menu types (v1_13_2.migrate.Menus1132). */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.AbstractContainerMenu>> LEGACY_MENU_1_13_2 =
+            MENUS.register("legacy_1_13_2", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(
+                    org.kylepitcock.legacyconnector.v1_13_2.migrate.Menus1132::clientMenu));
+
     public LegacyConnector(IEventBus modBus, ModContainer container) {
         // legacy ModLauncher services (1.20.1 service jars): on a client they ran before the options were read (ClientLegacyServicesMixin)
         org.kylepitcock.legacyconnector.v1_20_1.LegacyServices1201.runEarly();
@@ -291,6 +296,7 @@ public final class LegacyConnector {
                 org.kylepitcock.legacyconnector.v1_7_10.bridge.GuiBridge.setMenuType(LEGACY_MENU_1_7_10.get());
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.GuiBridge1122.setMenuType(LEGACY_MENU_1_12_2.get());
                 org.kylepitcock.legacyconnector.vb1_7_3.MenusB173.setMenuType(LEGACY_MENU_B1_7_3.get());
+                org.kylepitcock.legacyconnector.v1_13_2.migrate.Menus1132.setMenuType(LEGACY_MENU_1_13_2.get());
             }
         });
         modBus.addListener(LegacyConnector::registerCapabilities);

@@ -592,3 +592,5 @@ net/minecraft/world/entity/LivingEntity	DATA_EFFECT_COLOR_ID	Lnet/minecraft/netw
 net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.skullSessionService
 # ResourceKey.VALUES by "<registry>:<location>" (1.20.5 keys it by a record): a view (a static accessor of it reads the same helper)
 net/minecraft/resources/ResourceKey	VALUES	Ljava/util/Map;	-	none	Members1201Compat.resourceKeyValues
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/world/level/block/entity/SkullBlockEntity	profileCache	Lnet/minecraft/server/players/GameProfileCache;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/BlockMembers1152.profileCache

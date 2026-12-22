@@ -38,6 +38,8 @@ public final class ReflectiveFields1201 {
             FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(cls, name);
             if (accessor != null) return accessor.get(instance);
         }
+        FieldAccessRows1201.Accessor retyped = retyped(cls, name);
+        if (retyped != null) return retyped.get(instance);
         try {
             return net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(cls, instance, name);
         } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {
@@ -50,6 +52,13 @@ public final class ReflectiveFields1201 {
                 return org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(standIn, instance);
             throw e;
         }
+    }
+
+    /** The access row of a field 1.21.1 kept by name but not by type ({@link FieldAccessRows1201#retyped}), or null. */
+    private static FieldAccessRows1201.Accessor retyped(Class<?> cls, String name) {
+        if (cls == null || name == null) return null;
+        for (java.lang.reflect.Field f : cls.getDeclaredFields()) if (f.getName().equals(name)) return FieldAccessRows1201.retyped(f);
+        return null;
     }
 
     /** Whether {@code cls} or a super class declares a field {@code name}. */
@@ -83,6 +92,12 @@ public final class ReflectiveFields1201 {
         }
         if (instance instanceof RecipeManager manager && RecipeManager.class.isAssignableFrom(cls) && "recipes".equals(name) && value instanceof Map map) {
             Round6Compat.setRecipes(manager, map);
+            return true;
+        }
+        // a retyped field with a setter row: the write in the old type goes through it, as a direct one does
+        FieldAccessRows1201.Accessor retyped = retyped(cls, name);
+        if (retyped != null && retyped.setter() != null) {
+            retyped.set(instance, value);
             return true;
         }
         return false;

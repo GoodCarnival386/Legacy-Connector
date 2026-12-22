@@ -82,6 +82,7 @@ public final class Client1182 {
             for (var key : ClientRegistry.drain()) e.register(key);
         });
         layerBus.addListener(Client1182::onTooltipFactories);
+        layerBus.addListener(org.kylepitcock.legacyconnector.v1_13_2.migrate.ClientMenus1132::onRegisterScreens);
         // stacks mods added to the creative search trees (1.16-1.18 handed out trees that took them): search-only entries of the tabs
         layerBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacySearchRegistry::addSearchEntries);
         layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.fluids.FluidClient1182::registerExtensions);
