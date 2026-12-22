@@ -112,6 +112,20 @@ class Mc1144JarsTest {
     }
 
     @Test
+    void aWideRangeWith114ClassesIs114() throws IOException {
+        // Mc1152Jars reads 1.15's "before 1.16" markers for a range that holds later versions too; Mc1144Jars is asked first and keeps a 1.14 jar
+        assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("wa.jar", toml("[28,)", "[1.14,)"), "net/minecraft/util/BlockRenderLayer"))));
+        assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("wb.jar", toml("[28,)", "[1.14.4,1.16]"), "net/minecraft/client/renderer/entity/model/RendererModel"))));
+    }
+
+    @Test
+    void a1152JarWithPre116MarkersIsNot114() throws IOException {
+        // classes 1.14 and 1.15 share (removed in 1.16) prove nothing about 1.14: such a jar is left to Mc1152Jars
+        assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("p.jar", toml("[28,)", "[1.14,)"), "com/mojang/datafixers/Dynamic"))));
+        assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("q.jar", toml("[31,)", "[1.15,)"), "net/minecraft/client/renderer/Vector3f"))));
+    }
+
+    @Test
     void a1152JarIsNot114() throws IOException {
         assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("v.jar", toml("[31,)", "[1.15.2,1.16)"), null))));
         assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("w.jar", toml("[31,)", null), "net/minecraft/util/BlockRenderLayer"))));

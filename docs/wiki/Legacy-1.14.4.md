@@ -19,7 +19,7 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
 - Recognition test `Mc1144JarsTest` (range, class evidence, folder; not a lax Forge `[28,)` range alone, not a 1.15.2 jar, switch off). The folder `mods/1.14.4/` now
   decides whenever nothing rules 1.14 out (a Forge 28 range no longer blocks it).
 - Offline probe: `./gradlew gap1144` and `tools/compat/probe.py <dir> --mc 1.14.4` (the jars pass Z0 and every later stage).
-- `forward/1.14.4/mc-bridges.tsv`: `Block.use` boolean -> `InteractionResult` (`Use1144.useResult`; the 1.20.1 stage carries it on to `useItemOn`); marks for
+- `forward/1.14.4/mc-bridges.tsv`: `Block.use` boolean bridged straight to 1.21.1's `useItemOn` (`Use1144.toItemResult`; a 1.15-shaped step made the bridge's marked super call name a method the game lacks); marks for
   `Block.getRenderLayer`, Forge 28 `Block.canRenderInLayer`, `Fluid.getRenderLayer` (`Layers1144`); the block entity renderer's `render(te, x, y, z, partial, destroy)`
   as a `self:` bridge to the 1.15 `render(te, partial, pose, buffers, light, overlay)` (`Render1144`: pose multiplied onto the fixed-function model-view of the
   1.16.5 lane, position (0, 0, 0), destroy stage -1).
@@ -47,12 +47,17 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
   `Items1144`).
 - `IEnviromentBlockReader` (`BlockAndBiomeGetter`) -> `BlockAndTintGetter`, so colour handlers implement the modern interface; `getBiome` and the packed
   `getLightColor` through `Env1144`.
+- Block `tick`/`randomTick` and `performBonemeal` with a `World` (1.15: `ServerWorld`) bridged straight to the 1.21.1 forms with `RandomSource`, their calls
+  and super calls (`Ticks1144`); `Entity.causeFallDamage` void bridged straight to 1.21.1's boolean form with the damage source (calls too). Bridges target the 1.21.1 form
+  whenever this stage's table also has a plain call row for the old method: the bridge's marked super call names the new method on the superclass.
+- Vertex formats 1.15 removed (`BLOCK_NORMALS`, `ENTITY`, `POSITION_TEX_NORMAL`, `POSITION_TEX2_COLOR`, `POSITION_NORMAL`) -> the 1.21.1 format with the same
+  elements, else the largest one the old writes still fill; `VertexFormat.getElementCount/getElement/hasUv` (`Vf1144`).
 
 ## Not done
 
 The probe's ranking decides the order. Known: `Biome.makeComposite`/`addFeature`/`addStructureStart` (1.15 mods' `Biome.addFeature` is not handled by the
-1.15.2 stage either), the Forge 28 model system (`IModel`, `TRSRTransformation`, `UnpackedBakedQuad` with its own vertex format), 1.14 vertex formats
-(`BLOCK_NORMALS`, `POSITION_TEX_NORMAL`, `POSITION_TEX2_COLOR`, `VertexFormat.addElement`), `ModelPart$Cube` constructors, `CreativeModeTab(String)` (to
+1.15.2 stage either), the Forge 28 model system (`IModel`, `TRSRTransformation`, `UnpackedBakedQuad` with its own vertex format), mutable 1.14 vertex formats
+(`new VertexFormat()`, `addElement`), `ModelPart$Cube` constructors, `CreativeModeTab(String)` (to
 check in the probe), server runs.
 
 

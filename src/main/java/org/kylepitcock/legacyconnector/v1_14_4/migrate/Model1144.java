@@ -255,4 +255,14 @@ public final class Model1144 {
     public static ModelPart humanoidRoot() {
         return org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.humanoidRoot(0.0F);
     }
+
+    /** {@code new Cube(part, u, v, x, y, z, w, h, d, grow, mirror)} (Mojang 1.14 names; MCP {@code ModelBox}). */
+    public static ModelPart.Cube cube(ModelPart part, int u, int v, float x, float y, float z, int w, int h, int d, float grow, boolean mirror) {
+        return Parts1165.cubeOf(part, u, v, x, y, z, w, h, d, grow, mirror);
+    }
+
+    /** {@code new Cube(part, u, v, x, y, z, w, h, d, grow)}: mirrored when the part is. */
+    public static ModelPart.Cube cube(ModelPart part, int u, int v, float x, float y, float z, int w, int h, int d, float grow) {
+        return Parts1165.cubeOf(part, u, v, x, y, z, w, h, d, grow, Parts1165.getMirror(part));
+    }
 }

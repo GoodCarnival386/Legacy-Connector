@@ -47,3 +47,9 @@ com/mojang/blaze3d/platform/GLX	useVboArb	Z	-	none	org/kylepitcock/legacyconnect
 com/mojang/blaze3d/platform/GLX	needVbo	Z	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Glx1144.needVbo
 com/mojang/blaze3d/platform/GLX	isNvidia	Z	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Glx1144.isNvidia
 com/mojang/blaze3d/platform/GLX	isAmd	Z	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Glx1144.isAmd
+# DefaultVertexFormat formats 1.15 removed (Vf1144: the 1.21.1 format with the same elements, else the largest one the 1.14 writes still fill)
+com/mojang/blaze3d/vertex/DefaultVertexFormat	BLOCK_NORMALS	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.blockNormals
+com/mojang/blaze3d/vertex/DefaultVertexFormat	ENTITY	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.entity
+com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_TEX_NORMAL	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.positionTexNormal
+com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_TEX2_COLOR	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.positionTex2Color
+com/mojang/blaze3d/vertex/DefaultVertexFormat	POSITION_NORMAL	Lcom/mojang/blaze3d/vertex/VertexFormat;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Vf1144.positionNormal

@@ -23,9 +23,9 @@ net/minecraft/world/entity/LivingEntity	spawnItemUseParticles	(Lnet/minecraft/wo
 net/minecraft/world/entity/Pose	SNEAKING	:Lnet/minecraft/world/entity/Pose;	CROUCHING	hand
 net/minecraft/world/entity/ai/goal/FollowOwnerGoal	isTeleportFriendlyBlock	(Lnet/minecraft/core/BlockPos;)Z	canTeleportTo	hand
 net/minecraft/world/entity/item/ItemEntity	merge	(Lnet/minecraft/world/entity/item/ItemEntity;)V	tryToMerge	hand
-net/minecraft/world/entity/vehicle/Boat	makeStepSound	()Z	isMovementNoisy	hand
+net/minecraft/world/entity/Entity	makeStepSound	()Z	isMovementNoisy	hand
 net/minecraft/world/inventory/MenuType	CARTOGRAPHY	:Lnet/minecraft/world/inventory/MenuType;	CARTOGRAPHY_TABLE	hand
-net/minecraft/world/level/block/piston/PistonBaseBlock	isViewBlocking	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	isSuffocating	hand
+net/minecraft/world/level/block/Block	isViewBlocking	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	isSuffocating	hand
 net/minecraft/world/level/dimension/end/EndDragonFight	hasExitPortal	()Z	hasActiveExitPortal	hand
 net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	getPalette	(Ljava/util/List;Lnet/minecraft/core/BlockPos;)Ljava/util/List;	getRandomPalette	hand
 net/minecraft/world/level/timers/TimerQueue	addEvent	(Ljava/lang/String;JLnet/minecraft/world/level/timers/TimerCallback;)V	schedule	hand

@@ -12,15 +12,16 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.BridgeHelpers;
 
 /**
  * 1.14's block activation answered a boolean ({@code Block.use(...)} and {@code BlockState.use(...)}: {@code true} = handled); 1.15 answers an
- * {@code InteractionResult}. A 1.14.4 override gets a bridge with the 1.15 shape (forward/1.14.4/mc-bridges.tsv, result through {@link #useResult}), which
- * the later stages carry on to 1.21.1's {@code useItemOn}; calls of the old methods come here (forward/1.14.4/mc-calls.tsv).
+ * {@code InteractionResult}. A 1.14.4 override is bridged straight to 1.21.1's {@code useItemOn} (forward/1.14.4/mc-bridges.tsv, result through
+ * {@link #toItemResult}): an intermediate 1.15-shaped method would make the marked super call of the bridge name a method the game no longer has. Calls of
+ * the old methods come here (forward/1.14.4/mc-calls.tsv).
  */
 public final class Use1144 {
     private Use1144() {}
 
-    /** The 1.15 result of a 1.14 answer: handled is a success (the hand swings, the item is not used), not handled passes on. */
-    public static InteractionResult useResult(boolean handled) {
-        return handled ? InteractionResult.SUCCESS : InteractionResult.PASS;
+    /** The 1.21.1 item-on-block result of a 1.14 answer: handled is a success, not handled lets the block's own interaction run. */
+    public static net.minecraft.world.ItemInteractionResult toItemResult(boolean handled) {
+        return handled ? net.minecraft.world.ItemInteractionResult.SUCCESS : net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     /** {@code state.use(level, player, hand, hit)} with 1.14's boolean answer: the whole 1.21.1 interaction (item on block, then the block alone). */

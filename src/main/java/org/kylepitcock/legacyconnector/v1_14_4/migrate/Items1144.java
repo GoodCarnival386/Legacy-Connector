@@ -35,4 +35,12 @@ public final class Items1144 {
         else renderer.renderStatic(stack, context, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, 0);
         buffers.endBatch();
     }
+
+    /** {@code BlockEntityRenderDispatcher.renderItem(blockEntity)}: 1.14's item form of a block entity (a TEISR drawing a chest), drawn at once. */
+    public static void renderBlockEntityItem(net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher,
+            net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        dispatcher.renderItem(blockEntity, new PoseStack(), buffers, FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        buffers.endBatch();
+    }
 }
