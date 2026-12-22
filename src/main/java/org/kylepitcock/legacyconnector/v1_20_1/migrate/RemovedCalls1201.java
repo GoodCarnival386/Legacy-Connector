@@ -484,8 +484,7 @@ public final class RemovedCalls1201 {
 
     /** {@code FluidStack.getChildTag(key)}: a compound of the stack's NBT (its custom data); null when the stack has none. */
     public static CompoundTag getChildTag(net.neoforged.neoforge.fluids.FluidStack stack, String key) {
-        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        return data == null ? null : data.copyTag().getCompound(key);
+        return LiveFluidTag.getChildTag(stack, key);
     }
 
     /** {@code ItemPredicate.Builder.hasNbt(tag)}: the item's custom data must contain the tag. */

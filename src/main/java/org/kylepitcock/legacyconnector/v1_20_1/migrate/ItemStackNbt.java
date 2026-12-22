@@ -72,7 +72,7 @@ public final class ItemStackNbt {
     }
 
     private static net.minecraft.nbt.Tag plain(net.minecraft.nbt.Tag t) {
-        return t instanceof LiveItemTag live ? live.copy() : t;
+        return t instanceof LiveItemTag || t instanceof LiveFluidTag ? t.copy() : t;
     }
 
     public static CompoundTag getTag(ItemStack stack) {
