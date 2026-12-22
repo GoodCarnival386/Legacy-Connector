@@ -22,3 +22,7 @@ net/minecraft/world/level/chunk/ChunkGenerator	getSeaLevel	()I	org/kylepitcock/l
 # --- 1.17 made every level view answer its height; a fake level of a 1.16 mod (previews, wrappers) has none
 net/minecraft/world/level/LevelHeightAccessor	getHeight	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/AbstractGaps1165.height	-
 net/minecraft/world/level/LevelHeightAccessor	getMinBuildHeight	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/AbstractGaps1165.minBuildHeight	-
+
+# --- Forge 36's default bar colour followed getDurabilityForDisplay; 1.21.1's follows the damage. An item with its own value and no colour of its own
+# (getRGBDurabilityForDisplay, bridged to getBarColor in mc-bridges.tsv) gets Forge's default back.
+net/minecraft/world/item/Item	getBarColor	(Lnet/minecraft/world/item/ItemStack;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.barColor	getDurabilityForDisplay(Lnet/minecraft/world/item/ItemStack;)D

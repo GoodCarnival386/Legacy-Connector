@@ -185,6 +185,8 @@ public final class Client1122 {
         // 1.12 told its resource reload listeners again after every resource reload
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) -> e.registerReloadListener(
                 (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
+                    // 1.12's startGame registered the game's font renderer: its width tables are read again with the resources
+                    legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE.onResourceManagerReload(null);
                     if (legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager()
                             instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager m) m.mcc$reloaded();
                 }));

@@ -71,6 +71,9 @@ cache key carries the source version.
 
 ## Results
 
+First headless server run with mods loaded (2026-12-22, suite `mc1152`): the five small mods load, 0 fail, 80 items register (Fantasy Weapons 77, xptome 2, Void Totem 1; Ageing Spawners and BetterBurning register nothing by design); no crash, no verify error. None of them has a block, block entity or entity, and no gameplay was tried.
+An earlier run was green without a single mod: `mods/1.15.2/` was not scanned (`ScannedFoldersTest`), so check `mods_loaded_1201` before trusting a pass.
+
 Offline link probe, `tools/compat/probe.py test-mods-1152 --mc 1.15.2` (200 Modrinth jars, gitignored):
 
 | run | links | obsolete | unresolved |

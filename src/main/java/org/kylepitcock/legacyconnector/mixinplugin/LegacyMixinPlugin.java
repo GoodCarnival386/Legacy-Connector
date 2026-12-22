@@ -417,6 +417,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     private static final class Extension implements IExtension {
         private final ConcurrentHashMap<String, Boolean> legacyRoots = new ConcurrentHashMap<>();
         private final ConcurrentHashMap<String, List<String>> pendingChecks = new ConcurrentHashMap<>();
+        /** Shim classes a legacy mod's mixin changed, whose frames {@link #export} computes again. */
+        private final Set<String> pendingFrames = ConcurrentHashMap.newKeySet();
         private final ConcurrentHashMap<String, Set<String>> modIdsByRoot = new ConcurrentHashMap<>();
         private final ConcurrentHashMap<String, Map<String, Set<String>>> dependenciesByRoot = new ConcurrentHashMap<>();
         private volatile boolean rootsScanned;
@@ -658,7 +660,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 // the self check must never disturb class loading
             }
             noteLegacyRebuildTask(context);
-            recomputeLegacyFrames(context);
+            noteLegacyFrames(context);
         }
 
         /**
@@ -685,8 +687,13 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
          * which is not the code the mixin was written against, and the frames the application left can disagree with the instructions
          * (a RETURN injection in World.getCollisionBoxes left a frame with the return value on the stack where the stack is empty: VerifyError).
          * The frames are computed from the instructions; when that fails the class is left as it was.
+         *
+         * <p>Only noted here, done in {@link #export}: the new frames come with new method nodes, and MixinExtras runs its late injectors
+         * ({@code @WrapOperation}, {@code @ModifyExpressionValue}, {@code @WrapWithCondition}) and completes captured locals ({@code @Local})
+         * in its own postApply, on the nodes it noted while the mixins were applied. Replaced before that, the class lost those hooks, and the
+         * bridge of a handler with a {@code @Local} was left half made (VerifyError in EntityArrow, #717).
          */
-        private void recomputeLegacyFrames(ITargetClassContext context) {
+        private void noteLegacyFrames(ITargetClassContext context) {
             try {
                 org.objectweb.asm.tree.ClassNode node = context.getClassNode();
                 if (node == null || !node.name.startsWith("legacyconnector/") || mixinsField == null) return;
@@ -697,7 +704,15 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                         break;
                     }
                 }
-                if (!legacyMixin) return;
+                if (legacyMixin) pendingFrames.add(node.name);
+            } catch (Throwable t) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Mixin").debug("Frames of {} kept as the mixins left them: {}",
+                        context.getClassNode() == null ? "?" : context.getClassNode().name, t.toString());
+            }
+        }
+
+        private static void recomputeFrames(org.objectweb.asm.tree.ClassNode node) {
+            try {
                 org.objectweb.asm.ClassWriter writer = new ResourceFramesWriter(contextClassLoader());
                 node.accept(writer);
                 org.objectweb.asm.tree.ClassNode fresh = new org.objectweb.asm.tree.ClassNode();
@@ -710,13 +725,14 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     if (recomputed != null) node.methods.set(i, recomputed);
                 }
             } catch (Throwable t) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Mixin").debug("Frames of {} kept as the mixins left them: {}",
-                        context.getClassNode() == null ? "?" : context.getClassNode().name, t.toString());
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Mixin").debug("Frames of {} kept as the mixins left them: {}", node.name, t.toString());
             }
         }
 
+        /** Mixin calls this after every extension's postApply. */
         @Override
         public void export(MixinEnvironment env, String name, boolean force, ClassNode classNode) {
+            if (pendingFrames.remove(classNode.name)) recomputeFrames(classNode);
             try {
                 List<String> ours = pendingChecks.remove(classNode.name);
                 if (ours != null) MixinSelfCheck.record(classNode, ours);

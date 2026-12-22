@@ -379,7 +379,9 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   reports SETUP (the suite is not run and counts as a failure) when the pick is ambiguous (differently named unlabelled jars compete, or a `lib` line
   matches several versions). `tools/dev/verify.sh --list [suite ...]` is the dry run that prints the pick per line without starting anything; a
   real run prints the picks into the suite log (`build/devtools/verify-<suite>-jars.txt`, `run-verify/<suite>/logs/verify-jars.txt`). A suite
-  with a missing jar is reported as SKIP with the missing fragment, not as a failure. Fragments take `*` and `[`/`]` as wildcards.
+  with a missing jar is reported as SKIP with the missing fragment, not as a failure. A jar whose name starts with the fragment (a leading
+  `[1.7.10]` tag or version aside) wins over one that only holds it inside (`Baubles` is not `ActuallyBaubles`), which stays the fallback and is
+  named in the NOTE. Fragments take `*` and `[`/`]` as wildcards.
 - **Run:** each suite gets a fresh game directory `run-verify/<suite>` (mods copied into `mods/<version>/`, eula and `server.properties` taken from the
   main checkout's `run-subtest` with a free port, no world, no translation cache) and runs `./gradlew runServerSubTest -PsubTestDir=... -PautostopTicks=700`
   (`AUTOSTOP`, `SUITE_TIMEOUT` override). Only the server of this checkout is killed on a timeout (`verify/kill-server.ps1`).
@@ -394,13 +396,21 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   folders by their file names, sizes and times (`.legacyconnector-runtime-digest-*` beside them), so an unchanged build is not read again.
 - **Metrics** are parsed from `logs/latest.log` by `tools/dev/verify/verify.py` (`python verify.py parse <log> <crash-dir>`; unit tests:
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
-  failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached.
+  failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached. The placement test puts the level back after
+  each item, stops an item after 50,000 blocks (listed as "wrote more than"), and names an item that has not returned after 30 s (`has not returned`).
   The block self test places each legacy block (metadata 0 and 1) on an 80 by 80 grid around spawn and counts those still there after 60 ticks.
   Its chunks are force-loaded for the test (a server with no player ticks only the chunks around spawn, so a block further out was counted as kept
   without ever ticking), and each legacy fluid block's cell is walled with glass (a denser neighbour's flow displaced it, as Forge 1.7.10 does). The
-  blocks gone after 60 ticks are listed (`Blocks gone after 60 ticks:`); most are meant to go in the original too: flowing fluid levels (a mod's
-  own fluid class may keep its source at another metadata, PowerCrystalsCore's at `quantaPerBlock - 1`), plants and blocks without support,
-  falling blocks, lights and markers. The village test counts a legacy building overlapping another building or a street; the water tiles under a
+  blocks gone after 60 ticks are listed (`Blocks gone after 60 ticks:`) and split by why (`BLOCK SELF TEST GONE:`), decided by the block's class and
+  behaviour, never by mod or name, for 1.7.10 and 1.12.2 alike:
+  - `blocks_fell`: a falling block entity left the spot with that block, or a `BlockFalling` rests below the grid;
+  - `blocks_flowed`: the fluid was not a source when placed (flowing level), or the same fluid stands next to or above the spot;
+  - `blocks_unsupported`: the block's own `canPlaceBlockAt` / `canBlockStay` refuses the empty spot (a plant without soil, a torch without a face);
+  - `blocks_lost`: everything else, without a reason. This one is compared (a baseline can hold it at 0); read the names on the line. A few
+    original behaviours land here too (a self-removing marker or light, one half of a two-block piece, a mod's fluid class that reports a level
+    that drains as a source). A falling block of a class of its own that uses its own entity also does.
+  `blocks_ok` (still there) stays compared as before, so a block that starts to fall or to refuse its spot still shows. Beta 1.7.3 and 1.20.1 have no such count.
+  The village test counts a legacy building overlapping another building or a street; the water tiles under a
   village with legacy buildings (`LegacyMarkerPiece`, they place nothing) do not count, and an overlap names the pieces it hits.
   When the server stops, the self test logs one `LEDGER SUMMARY:` line (`LedgerSummary`) with the diagnostics ledgers' totals as
   `name=keys/occurrences` (swallowed exceptions, stub hits, missed classes/names, events never posted, dropped packets, generation writes
@@ -412,12 +422,17 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   A baseline compares the keys it holds; `--update` stores the pairs and drops the summary count, so older baselines move over on their
   next update.
 - **Baseline:** `tools/dev/verify/baseline.json`. A suite FAILS when a "bad" metric (failed mods, problems, failed or unspawned entities, silent
-  failures, crash reports, VerifyErrors) is higher than the baseline, when a "good" metric (blocks still there, entities alive, placed items, content
+  failures, crash reports, VerifyErrors, blocks gone without a reason, 1.20.1 entries replaced by stand-ins) is higher than the baseline, when a "good" metric (blocks still there, entities alive, placed items, content
   counts) is more than 2 percent lower (10 percent for entities alive, which varies between identical runs; a drop of one entity never counts,
   since the self test places them at random spots; a suite whose count spreads wider keeps `entities_alive_min` in its baseline, the
   lowest count of several identical runs, and then fails only below that floor, which `--update` keeps), when a ledger other than missed reflection and missed names rises by more than
   max(2, 5 percent) keys, or when the self test was not reached. A suite without a baseline entry is NEW. After an intended change run
-  `tools/dev/verify.sh --update [suite]` and commit `baseline.json`. The table is also written to `build/devtools/verify-report.txt`; the exit code is
+  `tools/dev/verify.sh --update [suite]` and commit `baseline.json`. A jar the run placed that neither the log nor `legacyconnector-report.txt` names (`jars_not_located`: the layer never
+  looked at it, for example in a folder it does not scan) fails too, baseline or not; `lib` lines are not checked, and a jar skipped on purpose is named
+  with its reason. An archive that holds no mod, only API code (decided from its contents: `ApiOnlyArchive` / `api_only`), is
+  only a note; the loader also reports it. A server that ran out of memory (`out_of_memory`, any
+  `OutOfMemoryError` in the log) always fails, baseline or not, and `--update` does not store it. Under a NEW or FAIL row the table names what did
+  not load: failed and partly loaded mods, the count of stand-ins (`stand_ins`), out of memory. Read that line before accepting a new suite. The table is also written to `build/devtools/verify-report.txt`; the exit code is
   non-zero when a suite failed.
 - **Resumable runs:** every run has an id (`YYYYMMDD-HHMMSS`, printed first with the git revision). Each suite writes
   `build/devtools/verify-<suite>-result.json` the moment it finishes, so a run that dies midway (Git Bash fork errors, RAM pressure) loses
@@ -431,6 +446,9 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   needs the same line.)
 - **Entity self test determinism:** the test pins the world to night with the daylight/weather cycles and mob griefing off (undead no longer burn
   in sunlight, whose timing made `entOk` vary between identical runs); the AI still runs, so an entity that dies from its own code counts as removed.
+  Test spawns cannot hurt each other: damage with another entity behind it (a neighbouring mob, what it threw) and explosions are refused for them
+  while the test runs (`ENTITY SELF TEST SHIELD:` logs how many, metric `entity_hits_blocked`, not compared). Who reached or hit whom differed
+  between identical runs. `SUITE_SLACK` in `verify.py` is for older baselines only: it does not apply to a suite whose baseline holds that metric.
 - **Entity self test in a void level:** the entities spawn in `legacyconnector:selftest_void` (made at runtime: overworld dimension type, void
   biome, no terrain, features or structures) on a stone floor walled with barriers, at x 1000. Mods' explosives and bosses read and clear
   blocks far around them (a Shadow World asteroid's impact, Alfheim's Flügel arena around 0,0,0); in the real world that made the server
@@ -1037,7 +1055,7 @@ chain holds every later stage: put a row in the newest stage whose source still 
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's
 bedrock floor and air above the top. Run it on the pack's jar folders (ASM, asm-tree and asm-analysis 9 on the class path):
 `java -cp "asm.jar;asm-tree.jar;asm-analysis.jar" tools/dev/ScanUnboundedScans.java mods/1.7.10 mods/1.12.2`. Upward scans end at the top (air,
-as in 1.7.10); downward ones end at the floor the shim worlds emulate below the lowest build height (one bedrock layer, air under it), so
+as in 1.7.10); downward ones end at the floor the shim worlds emulate below the lowest build height (one bedrock layer, air under it; 256 blocks deeper while a chunk generates), so
 a new hit is a bug only if it reads the world through a path that does not emulate that floor.
 
 ## Bytecode check (VerifyError smoke test without the game)

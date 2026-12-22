@@ -19,7 +19,6 @@ import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.PopulateChunk
  */
 public final class TerrainEvents1122 {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen");
-    private static final java.util.concurrent.atomic.AtomicInteger FAILURES = new java.util.concurrent.atomic.AtomicInteger();
 
     private TerrainEvents1122() {}
 
@@ -52,21 +51,24 @@ public final class TerrainEvents1122 {
         rand.setSeed(chunkX * a + chunkZ * b ^ seed);
         BlockPos corner = new BlockPos(chunkX << 4, 0, chunkZ << 4);
         ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
+        // the End's own decorator (BiomeEndDecorator) made ores and spikes only and posted no decorate event: a handler that decorates without
+        // asking for the dimension built its content into the void there (#307)
+        var level = world.mcc$levelObject();
+        boolean decorate = level == null || level.dimension() != net.minecraft.world.level.Level.END;
         exclusive(() -> {
             try {
                 MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(generator, world, rand, chunkX, chunkZ, false));
-                MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, chunk));
+                if (decorate) MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, chunk));
                 MinecraftForge.ORE_GEN_BUS.post(new OreGenEvent.Pre(world, rand, corner));
                 MinecraftForge.ORE_GEN_BUS.post(new OreGenEvent.Post(world, rand, corner));
                 for (var type : DecorateBiomeEvent.Decorate.EventType.values()) {
-                    if (type == DecorateBiomeEvent.Decorate.EventType.CUSTOM) continue;
+                    if (!decorate || type == DecorateBiomeEvent.Decorate.EventType.CUSTOM) continue;
                     MinecraftForge.TERRAIN_GEN_BUS.post(new DecorateBiomeEvent.Decorate(world, rand, chunk, corner, type));
                 }
-                MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, chunk));
+                if (decorate) MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, chunk));
                 MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(generator, world, rand, chunkX, chunkZ, false));
             } catch (RuntimeException | LinkageError e) {
-                int n = FAILURES.incrementAndGet();
-                if (n <= 3 || n % 500 == 0) LOG.error("A 1.12.2 terrain event handler failed in chunk {},{} ({} failures so far)", chunkX, chunkZ, n, e);
+                org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "1.12.2 terrain event handler", null, "chunk " + chunkX + "," + chunkZ, e);
             }
         });
     }
