@@ -755,6 +755,7 @@
     "LivingRenderPoseHookMixin1710",
     "GameRendererLegacyFrameMixin1710",
     "ItemRendererPerspectiveDrawMixin1122",
+    "ItemRendererSlotLightMixin",
     "ItemRendererHolderMixin1710",
     "CameraLegacyOverrideMixin1710",
     "ViewEntityRangeMixin1710",

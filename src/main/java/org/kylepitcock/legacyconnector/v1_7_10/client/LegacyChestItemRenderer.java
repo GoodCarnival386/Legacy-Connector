@@ -40,11 +40,13 @@ public class LegacyChestItemRenderer extends BlockEntityWithoutLevelRenderer {
             return;
         }
         RenderContext.beginWorld(pose, buffers, light, overlay);
+        Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem() : null;
         try {
             TileEntityRendererChestHelper.instance.renderChest(block, view.getItemDamage(), 0.0F);
         } catch (RuntimeException | LinkageError e) {
             // keep the inventory usable if a legacy renderer breaks
         } finally {
+            if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem(slot);
             RenderContext.end();
         }
     }
