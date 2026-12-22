@@ -1206,21 +1206,33 @@ class Mixin1201RepairTest implements Opcodes {
 
     /** Valkyrien Skies: @WrapMethod of GameEventDispatcher.post, which takes the event's holder now; Mixin refuses the class ("invalid signature"). */
     @Test
-    void aMethodWrapperOfTheOldParametersGoesAlone() {
+    void aMethodWrapperOfTheOldParametersGetsThemFromTheNewOnes() throws Exception {
         ClassNode n = mixin("m/ShipListeners", "net/minecraft/world/level/gameevent/GameEventDispatcher");
         String rest = "Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)V";
         String wrap = "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;";
         MethodNode old = handler(n, "old", "(Lnet/minecraft/world/level/gameevent/GameEvent;" + rest);
         MethodNode now = handler(n, "now", "(Lnet/minecraft/core/Holder;" + rest);
-        for (MethodNode m : List.of(old, now)) {
+        // a shape no row knows: that hook goes alone
+        MethodNode other = handler(n, "other", "(Ljava/lang/String;" + rest);
+        for (MethodNode m : List.of(old, now, other)) {
             AnnotationNode a = new AnnotationNode(wrap);
             a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("post"))));
             m.invisibleAnnotations = new ArrayList<>(List.of(a));
         }
         Mixin1201.Stats st = run(n);
         assertEquals(1, st.repair.dropped);
-        assertTrue(old.invisibleAnnotations.stream().noneMatch(a -> a.desc.equals(wrap)));
+        assertFalse(n.methods.contains(other));
         assertTrue(now.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(wrap)));
+        // the old handler stays as it is, called by a wrapper of the 1.21.1 parameters that carries the annotation
+        assertTrue(n.methods.contains(old) && old.invisibleAnnotations.stream().noneMatch(a -> a.desc.equals(wrap)));
+        MethodNode w = find(n, "old$mcc1201");
+        assertEquals("(Lnet/minecraft/core/Holder;" + rest, w.desc);
+        AnnotationNode moved = w.invisibleAnnotations.stream().filter(a -> a.desc.equals(wrap)).findFirst().orElseThrow();
+        assertEquals(List.of("post(Lnet/minecraft/core/Holder;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;)V"), methods(moved));
+        List<String> calls = new ArrayList<>();
+        for (var insn : w.instructions) if (insn instanceof org.objectweb.asm.tree.MethodInsnNode c) calls.add(c.name);
+        assertEquals(List.of("gameEventOf", "oldArguments", "old"), calls);
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, w);
     }
 
     @Test
