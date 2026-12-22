@@ -587,7 +587,10 @@ public final class DeferredGenWrites {
                     Map<BlockPos, BlockState> states = STATES.get(level);
                     if (states != null) states.remove(w.pos, w.state);
                     BlockState placed = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, w.state, w.pos, true);
-                    if (region.setBlock(w.pos, placed, 2)) refreshShapes(region, w.pos);
+                    if (region.setBlock(w.pos, placed, 2)) {
+                        refreshShapes(region, w.pos);
+                        if (region instanceof net.minecraft.server.level.WorldGenRegion r) org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, w.pos, placed);
+                    }
                 } else {
                     BlockState current = region.getBlockState(w.pos);
                     BlockState next = BlockBridge.withMeta(current, w.meta);

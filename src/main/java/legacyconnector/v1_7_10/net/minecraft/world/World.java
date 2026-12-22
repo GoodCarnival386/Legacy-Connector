@@ -1076,6 +1076,7 @@ public class World implements IBlockAccess {
             mcc$tickGeneratedFluid(region, p, state);
             ensureGeneratedBlockEntity(region, p, state);
             org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
+            if (before != state) org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(region, p, state);
             // an unchanged block is no placement (1.7.10 returned false), and a callback writing itself again would not end
             if (before != state && placedBlock != null) mcc$generatedBlockAdded(placedBlock, x, y, z);
         }
@@ -1115,7 +1116,8 @@ public class World implements IBlockAccess {
     private void mcc$generatedBlockAdded(Block block, int x, int y, int z) {
         boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
                 || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(block, "onBlockAdded", World.class, int.class, int.class, int.class));
-        if (!own) return;
+        // a mod's rail inherits the method that connects it to its neighbours
+        if (!own && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase)) return;
         try {
             block.onBlockAdded(this, x, y, z);
         } catch (RuntimeException | LinkageError e) {

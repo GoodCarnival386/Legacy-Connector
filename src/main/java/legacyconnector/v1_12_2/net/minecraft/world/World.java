@@ -847,7 +847,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(region, p, modernState);
                 ensureGeneratedBlockEntity(region, p, modernState);
                 // 1.12's Chunk.setBlockState ran onBlockAdded when the block changed, in population too
-                if (before != modernState.getBlock()) mcc$generatedBlockAdded(pos, state);
+                if (before != modernState.getBlock()) {
+                    org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(region, p, modernState);
+                    mcc$generatedBlockAdded(pos, state);
+                }
             }
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(placed ? (modernState.isAir() ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
             return placed;
@@ -875,7 +878,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (block == null) return;
         boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.overrides(block,
                 "onBlockAdded", World.class, BlockPos.class, IBlockState.class));
-        if (!own) return;
+        // a mod's rail inherits the method that connects it to its neighbours
+        if (!own && !(block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase)) return;
         try {
             block.onBlockAdded(this, pos, state);
         } catch (RuntimeException | LinkageError e) {
