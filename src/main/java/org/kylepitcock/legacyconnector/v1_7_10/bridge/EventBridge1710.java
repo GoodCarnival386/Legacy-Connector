@@ -839,7 +839,8 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (!wants(forge(), EntityInteractEvent.class)) return;
-            if (forge().post(new EntityInteractEvent(player(e.getEntity()), EntityBridge.wrap(e.getTarget())))) e.setCanceled(true);
+            if (org.kylepitcock.legacyconnector.core.EntityClickOnce.canceled(e.getEntity(), e.getTarget(), e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND,
+                    () -> forge().post(new EntityInteractEvent(player(e.getEntity()), EntityBridge.wrap(e.getTarget()))))) e.setCanceled(true);
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingFallEvent e) -> {
             if (!wants(forge(), LivingFallEvent.class)) return;
