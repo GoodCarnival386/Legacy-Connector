@@ -30,7 +30,9 @@ public final class Stacks1122 {
         // a subtype item that merely claims isDamageable (CoFH's multi-tier items, for the charge bar) has its metadata in the item, not in a damage the
         // modern item would clamp to its durability (every tier above Hardened became Hardened, #311)
         boolean subtypeItem = item.mcc$vanillaModern == null && item.getHasSubtypes() && ItemBridge1122.hasVariant(item, stack.getMetadata());
-        if ((item.isDamageable() || item.mcc$vanillaModern != null && modern.components().has(DataComponents.MAX_DAMAGE)) && stack.getMetadata() > 0
+        if (item.mcc$stackView != null) {
+            if (stack.getTagCompound() != null) item.mcc$stackView.write(stack.getTagCompound().mcc$modern());
+        } else if ((item.isDamageable() || item.mcc$vanillaModern != null && modern.components().has(DataComponents.MAX_DAMAGE)) && stack.getMetadata() > 0
                 && !(subtypeItem && !modern.components().has(DataComponents.MAX_DAMAGE))) {
             out.setDamageValue(stack.getMetadata());
         }
@@ -387,6 +389,7 @@ public final class Stacks1122 {
         dataTag = ItemTags1122.PARTS.show(stack, dataTag == null ? new net.minecraft.nbt.CompoundTag() : dataTag);
         if (data == null && dataTag.isEmpty()) dataTag = null;
         ItemStack out = new ItemStack(legacy, stack.getCount(), meta);
+        if (dataTag != null && legacy.mcc$stackView != null) legacy.mcc$stackView.read(dataTag);
         if (dataTag != null) out.setTagCompound(new NBTTagCompound(dataTag));
         if (stack.getItem() == net.minecraft.world.item.Items.WRITTEN_BOOK && stack.has(DataComponents.WRITTEN_BOOK_CONTENT))
             out.mcc$bookBaseline = dataTag == null ? new net.minecraft.nbt.CompoundTag() : dataTag.copy();

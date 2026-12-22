@@ -32,8 +32,9 @@ import org.slf4j.LoggerFactory;
  * <li>after postInit, every registered material becomes a 1.7.10 tool material (head stats on 1.7.10's scale, part builder items, part
  *     casting from its fluid), every melting, alloy, casting and fuel recipe becomes the 1.7.10 one, through Tinkers 1.7.10's own IMC handler
  *     and smeltery API.</li>
+ * <li>a 1.7.10 tool made of such a material runs the material's own 1.12.2 trait code ({@link Traits1122On1710}).</li>
  * </ul>
- * Not carried over: 1.12.2 traits and modifiers, and tools built on the 1.12.2 tool classes (they need 1.12.2 Tinkers' own stations).
+ * Not carried over: 1.12.2 modifiers, and tools built on the 1.12.2 tool classes (they need 1.12.2 Tinkers' own stations).
  */
 public final class Tinkers1122On1710 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Tinkers1122On1710");
@@ -86,6 +87,12 @@ public final class Tinkers1122On1710 {
     /** Before the 1.12.2 preInit: the API's molten fluid holders, registered as 1.12.2 fluids so add-ons find them. */
     public static void createFluidHolders() {
         if (!active()) return;
+        try {
+            // the tools of add-ons are built from these parts in their item registration
+            ToolStandIns1122.parts(Thread.currentThread().getContextClassLoader());
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            LOG.warn("The Tinkers' Construct 1.12.2 tool parts are missing for add-ons", e.getCause() == null ? e : e.getCause());
+        }
         try {
             Class<?> holders = Class.forName(API + "shared.TinkerFluids", true, Thread.currentThread().getContextClassLoader());
             int count = 0;
@@ -185,6 +192,7 @@ public final class Tinkers1122On1710 {
             }
             LOG.info("Tinkers' Construct 1.12.2 add-on registrations sent to Tinkers 1.7.10: {} materials, {} meltings, {} alloys, {} casting recipes, {} fuels",
                     materials, melting, alloys, casting, fuels);
+            Traits1122On1710.install(loader);
         } catch (ClassNotFoundException ignored) {
             // not both present
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
@@ -239,18 +247,17 @@ public final class Tinkers1122On1710 {
             Object handle = stats.invoke(material, "handle");
             int id = id(identifier, usedIds);
             usedIds.add(id);
+            ToolStandIns1122.material(id, material);
             String name = title(identifier);
             NBTTagCompound tag = new NBTTagCompound();
             tag.setInteger("Id", id);
             tag.setString("Name", name);
-            tag.setInteger("HarvestLevel", head.getClass().getField("harvestLevel").getInt(head));
-            tag.setInteger("Durability", Math.max(1, head.getClass().getField("durability").getInt(head)));
-            // 1.7.10's scale: mining speed in hundredths (iron 600 = 1.12.2's 6.0), attack half of 1.12.2's (iron 2 = 4.0)
-            tag.setInteger("MiningSpeed", Math.max(100, Math.round(head.getClass().getField("miningspeed").getFloat(head) * 100.0F)));
-            tag.setInteger("Attack", Math.max(0, Math.round(head.getClass().getField("attack").getFloat(head) / 2.0F)));
-            // 1.12.2's handle adds durability (iron +60, manyullyn -50) where 1.7.10's multiplies it (wood 1.0, iron 1.3)
-            int handleDurability = handle == null ? 0 : handle.getClass().getField("durability").getInt(handle);
-            tag.setFloat("HandleModifier", Math.max(0.5F, Math.min(2.5F, 1.0F + handleDurability / 200.0F)));
+            TinkersStats1710.Stats1710 numbers = stats(head, handle, stats.invoke(material, "extra"));
+            tag.setInteger("HarvestLevel", numbers.harvestLevel());
+            tag.setInteger("Durability", numbers.durability());
+            tag.setInteger("MiningSpeed", numbers.miningSpeed());
+            tag.setInteger("Attack", numbers.attack());
+            tag.setFloat("HandleModifier", numbers.handleModifier());
             tag.setInteger("Reinforced", 0);
             tag.setString("Style", "");
             Object color = field(material, "materialTextColor");
@@ -260,18 +267,21 @@ public final class Tinkers1122On1710 {
             legacyconnector.v1_7_10.cpw.mods.fml.common.registry.LanguageRegistry.instance().addStringLocalization(langKey, "en_US", name);
             FMLInterModComms.sendMessage(TINKERS, "addMaterial", tag);
             usedNames.add(key(identifier));
-            // part builder: the material's own items, and its ingot or gem by ore name
-            List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> items = new ArrayList<>();
-            try {
-                var representative = item1710(material.getClass().getMethod("getRepresentativeItem").invoke(material));
-                if (representative != null) items.add(representative);
-            } catch (ReflectiveOperationException | RuntimeException ignored) {
-                // no representative item
-            }
             Object suffix = oreSuffixes.get(identifier);
-            if (suffix != null) {
-                for (String prefix : new String[] {"ingot", "gem"}) {
-                    for (var s : legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOres(prefix + suffix)) if (s != null) items.add(s);
+            var fluid = fluids.get(identifier) instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid f ? fluid1710(f) : null;
+            // part builder: the material's own items, and its ingot or gem by ore name; what 1.12.2 only casts is only cast here too
+            List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> items = new ArrayList<>();
+            if (fluid == null || (boolean) material.getClass().getMethod("isCraftable").invoke(material)) {
+                try {
+                    var representative = item1710(material.getClass().getMethod("getRepresentativeItem").invoke(material));
+                    if (representative != null) items.add(representative);
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // no representative item
+                }
+                if (suffix != null) {
+                    for (String prefix : new String[] {"ingot", "gem"}) {
+                        for (var s : legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOres(prefix + suffix)) if (s != null) items.add(s);
+                    }
                 }
             }
             Set<String> seen = new HashSet<>();
@@ -283,7 +293,6 @@ public final class Tinkers1122On1710 {
                 part.setInteger("Value", 2);
                 FMLInterModComms.sendMessage(TINKERS, "addPartBuilderMaterial", part);
             }
-            var fluid = fluids.get(identifier) instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid f ? fluid1710(f) : null;
             if (fluid != null) {
                 NBTTagCompound casting = new NBTTagCompound();
                 casting.setInteger("MaterialId", id);
@@ -295,6 +304,14 @@ public final class Tinkers1122On1710 {
             count++;
         }
         return count;
+    }
+
+    /** The 1.7.10 numbers of a 1.12.2 material's stat objects ({@code handle} and {@code extra} may be absent). */
+    static TinkersStats1710.Stats1710 stats(Object head, Object handle, Object extra) {
+        float modifier = handle != null && field(handle, "modifier") instanceof Float f ? f : 1.0F;
+        int added = handle != null ? (Integer) field(handle, "durability") : extra != null ? (Integer) field(extra, "extraDurability") : 0;
+        return TinkersStats1710.to1710(new TinkersStats1710.Stats1122((Integer) field(head, "harvestLevel"), (Integer) field(head, "durability"),
+                (Float) field(head, "miningspeed"), (Float) field(head, "attack"), modifier, added, 0));
     }
 
     /** The material's ingots, nuggets, blocks, ores and dusts melt into its fluid (1.12.2 Tinkers' integration did this for an ore suffix). */
@@ -414,7 +431,7 @@ public final class Tinkers1122On1710 {
 
     // ------------------------------------------------------------------ helpers
 
-    private static Object field(Object owner, String name) {
+    static Object field(Object owner, String name) {
         for (Class<?> c = owner.getClass(); c != null; c = c.getSuperclass()) {
             try {
                 Field f = c.getDeclaredField(name);
