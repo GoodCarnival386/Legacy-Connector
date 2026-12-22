@@ -121,7 +121,7 @@ public final class Mc1201Migration {
         if (recordStandIn != null) c.recordStandIns.put(recordStandIn, recordHost);
         swapMinMaxBoundsSuper(node);
         renameBusConstant(node);
-        keepAbstractOnlyInMethods(node);
+        keepAbstractOnlyInMethods(node, h);
         keepLayerReadOnlyInMethods(node, h);
         dropEmptySubscriber(node);
         c.current = node;
@@ -743,12 +743,12 @@ public final class Mc1201Migration {
      * An abstract method marked {@code @OnlyIn(CLIENT)} (Vanimals' BaseMod.onClientSetup) is removed by the dist cleaner on a dedicated server, but the same class
      * still names it in a method reference ({@code addListener(this::onClientSetup)}), so its constructor died with NoSuchMethodError. An abstract method has no
      * code to keep off the server, so the marker goes. Not when its signature names a client-only class ({@code LayerDefinition constructLayerDefinition()}
-     * of an interface): kept on a server, reading the methods of the type (the event bus does, for a subscriber class implementing it) loads that class
-     * and fails, where Forge had removed the method.
+     * of an interface) or a class of the mod set that extends one ({@code GeoArmorRenderer supplyRenderer()}): kept on a server, reading the methods
+     * of the type (the event bus does, for a subscriber class implementing it) loads that class and fails, where Forge had removed the method.
      */
-    static void keepAbstractOnlyInMethods(ClassNode node) {
+    static void keepAbstractOnlyInMethods(ClassNode node, Mc1201Hierarchy h) {
         for (MethodNode m : node.methods) {
-            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || namesClientClass(m)) continue;
+            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || namesClientClass(m) || namesClientTypeOfTheSet(m, h)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
     }
@@ -766,7 +766,7 @@ public final class Mc1201Migration {
         for (MethodNode m : node.methods) if (clientOnly(m)) marked = true;
         if (!marked || !reachesLayerType(node.name, h)) return;
         for (MethodNode m : node.methods) {
-            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m) || namesModClass(m, h)) continue;
+            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m) || namesSetClass(m, h)) continue;
             if (helpersNeedClient(node, m, h)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
@@ -801,26 +801,36 @@ public final class Mc1201Migration {
     }
 
     /**
-     * Whether the signature of {@code m} names a class of the mod: it may be one of the mod's own client-only classes (an item's
-     * {@code @OnlyIn(CLIENT) CustomRenderer createItemRenderer()}), which the verifier loads with the class on a server. The methods the layer reads
-     * ({@code ArmorMaterial.getName}) take and return game and Java types only.
+     * Whether the signature of {@code m} names a class of the mod set, this jar's or another jar's: it may be a client-only class (an item's
+     * {@code @OnlyIn(CLIENT) CustomRenderer createItemRenderer()}, or an armor item's {@code GeoArmorRenderer supplyRenderer()} with a library's
+     * renderer), which the verifier loads with the class on a server. The methods the layer reads ({@code ArmorMaterial.getName}) take and return
+     * game and Java types only.
      */
-    private static boolean namesModClass(MethodNode m, Mc1201Hierarchy h) {
-        java.util.List<Type> types = new java.util.ArrayList<>(java.util.Arrays.asList(Type.getArgumentTypes(m.desc)));
-        types.add(Type.getReturnType(m.desc));
-        for (Type t : types) {
-            while (t.getSort() == Type.ARRAY) t = t.getElementType();
-            if (t.getSort() == Type.OBJECT && h.isMod(t.getInternalName())) return true;
-        }
-        return false;
-    }
-
     private static boolean namesSetClass(MethodNode m, Mc1201Hierarchy h) {
         java.util.List<Type> types = new java.util.ArrayList<>(java.util.Arrays.asList(Type.getArgumentTypes(m.desc)));
         types.add(Type.getReturnType(m.desc));
         for (Type t : types) {
             while (t.getSort() == Type.ARRAY) t = t.getElementType();
             if (t.getSort() == Type.OBJECT && (h.isMod(t.getInternalName()) || h.peerClasses().containsKey(t.getInternalName()))) return true;
+        }
+        return false;
+    }
+
+    /** Whether the signature of {@code m} names a class of the mod set with a client-only class above it (a library's renderer over a client model). */
+    private static boolean namesClientTypeOfTheSet(MethodNode m, Mc1201Hierarchy h) {
+        java.util.List<Type> types = new java.util.ArrayList<>(java.util.Arrays.asList(Type.getArgumentTypes(m.desc)));
+        types.add(Type.getReturnType(m.desc));
+        ArrayDeque<String> todo = new ArrayDeque<>();
+        for (Type t : types) {
+            while (t.getSort() == Type.ARRAY) t = t.getElementType();
+            if (t.getSort() == Type.OBJECT && (h.isMod(t.getInternalName()) || h.peerClasses().containsKey(t.getInternalName()))) todo.add(t.getInternalName());
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String s = todo.poll();
+            if (s == null || !seen.add(s) || s.startsWith("java/")) continue;
+            if (clientType("L" + s + ";")) return true;
+            todo.addAll(h.supers(s));
         }
         return false;
     }
