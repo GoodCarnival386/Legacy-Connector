@@ -221,6 +221,8 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
             if (records.remove(at) instanceof net.minecraft.client.resources.sounds.SoundInstance playing) mc.getSoundManager().stop(playing);
             var modern = sound == null ? null : sound.mcc$event();
             if (modern == null) return;
+            var disc = legacyconnector.v1_12_2.net.minecraft.item.ItemRecord.getBySound(sound);
+            if (disc != null) mc.gui.setNowPlaying(net.minecraft.network.chat.Component.literal(disc.getRecordNameLocal()));
             var instance = net.minecraft.client.resources.sounds.SimpleSoundInstance.forJukeboxSong(modern, net.minecraft.world.phys.Vec3.atCenterOf(at));
             records.put(at, instance);
             mc.getSoundManager().play(instance);
