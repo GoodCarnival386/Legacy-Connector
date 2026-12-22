@@ -281,6 +281,9 @@ public class RenderPlayer extends RendererLivingEntity {
         if (mcc$additionsOnly) return -1;  // the game's armour layer drew it
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack = player.inventory.armorItemInSlot(3 - pass);
         if (stack == null || !(stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)) return -1;
+        // Forge: a SetArmorModel handler may answer for the whole pass (0: nothing is drawn for the piece)
+        int answer = org.kylepitcock.legacyconnector.v1_7_10.client.ClientEvents1710.armorPass(player, this, 3 - pass, partialTicks, stack);
+        if (answer != -1) return answer;
         bindTexture(RenderBiped.getArmorResource(player, stack, pass, null));
         ModelBiped model = pass == 2 ? modelArmor : modelArmorChestplate;
         model.bipedHead.showModel = pass == 0;
@@ -290,6 +293,8 @@ public class RenderPlayer extends RendererLivingEntity {
         model.bipedLeftArm.showModel = pass == 1;
         model.bipedRightLeg.showModel = pass == 2 || pass == 3;
         model.bipedLeftLeg.showModel = pass == 2 || pass == 3;
+        // Forge: the item's own armour model replaces the vanilla one; its texture (64x64 for many) only fits that model
+        model = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.getArmorModel(player, stack, pass, model);
         model.onGround = mainModel.onGround;
         model.isRiding = mainModel.isRiding;
         model.isChild = mainModel.isChild;
