@@ -7,7 +7,7 @@
 #   SEARCH_EXTRA=<folder with the jars> tools/dev/verify-client.sh fluidtint1122
 mods: 1.12.2 industrialcraft-2-2.8
 mods: 1.12.2 LucraftCore
-mods: 1.12.2 CoFHCore
+mods: 1.12.2 CoFHCore-1.12.2
 mods: 1.12.2 CoFHWorld
 mods: 1.12.2 RedstoneFlux
 mods: 1.12.2 CodeChickenLib-1.12.2
