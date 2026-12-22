@@ -92,6 +92,18 @@ class ExtendedProperties189Test {
         assertEquals(300, b.air, "the entity's own keys are there");
     }
 
+    /** Forge's EntityPlayer.clonePlayer: back from the End, the same objects belong to the new player. */
+    @Test
+    void theNextPlayerTakesThemOver() throws ReflectiveOperationException {
+        Entity old = entity(), next = entity();
+        Mana a = new Mana(), fresh = new Mana();
+        old.registerExtendedProperties("mod:mana", a);
+        next.registerExtendedProperties("mod:mana", fresh);
+        next.mcc$takeOverExtended(old);
+        assertSame(a, next.getExtendedProperties("mod:mana"));
+        assertSame(next, a.owner);
+    }
+
     @Test
     void aLoadAsksThemAlsoWhenNothingWasSaved() throws ReflectiveOperationException {
         Entity entity = entity();

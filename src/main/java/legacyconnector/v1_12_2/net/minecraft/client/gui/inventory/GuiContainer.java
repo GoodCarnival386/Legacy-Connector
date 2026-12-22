@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 import legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreen;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderHelper;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ClickType;
 import legacyconnector.v1_12_2.net.minecraft.inventory.Container;
 import legacyconnector.v1_12_2.net.minecraft.inventory.Slot;
@@ -111,6 +113,15 @@ public abstract class GuiContainer extends GuiScreen {
         hoveredSlot = mcc$host == null ? null : mcc$host.mcc$hoveredSlot();
         if (mcc$host != null) mcc$host.mcc$renderContainer(mouseX, mouseY, partialTicks);
         else super.drawScreen(mouseX, mouseY, partialTicks);
+        // vanilla called this after the background and again between the slots and the foreground layer, at the container's corner: mods' mixins draw
+        // at the second one (here the container is complete by then)
+        boolean lighting = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.isLightingEnabled();
+        RenderHelper.disableStandardItemLighting();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((float) guiLeft, (float) guiTop, 0.0F);
+        RenderHelper.disableStandardItemLighting();
+        GlStateManager.popMatrix();
+        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.setLighting(lighting);
     }
 
     /** The tooltip of the stack under the mouse when nothing is carried. */

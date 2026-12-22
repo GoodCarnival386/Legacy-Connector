@@ -23,4 +23,15 @@ class NotchNamesMcpSuperTest {
         assertEquals("field_78115_e", notch.field("bbj", "e", null));
         assertNull(notch.field(MODEL_PLAYER, "zz", locals));
     }
+
+    /** Twilight Forest 1.3.2's hydra: after the first stage it extends the layer's EntityDragonBase and overrides getMaxHealth as 1.4.7's {@code md.aT()}. */
+    @Test
+    void overridesInASubclassOfALayerClassFindTheGameMethods() {
+        NotchNames notch = NotchNames.get("1.4.7");
+        Map<String, String[]> locals = Map.of("mod/Hydra", new String[] {"net/minecraft/src/EntityDragonBase"});
+        String direct = notch.method("md", "aT", "()I", null);
+        assertNotNull(direct, "EntityLiving.getMaxHealth");
+        assertEquals(direct, notch.method("mod/Hydra", "aT", "()I", locals));
+        assertNull(notch.method("mod/Hydra", "zz", "()I", locals));
+    }
 }

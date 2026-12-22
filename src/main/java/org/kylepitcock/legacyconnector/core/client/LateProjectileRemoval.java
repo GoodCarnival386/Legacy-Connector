@@ -1,0 +1,58 @@
+package org.kylepitcock.legacyconnector.core.client;
+
+import it.unimi.dsi.fastutil.ints.IntConsumer;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.kylepitcock.legacyconnector.v1_12_2.entity.ProjectileHost1122;
+import org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyProjectileHost;
+
+/**
+ * The client flies its own copy of a legacy projectile and runs {@code onImpact} on it, where mods draw their impact particles. Up to 1.12.2 the server
+ * queued the removal of an entity per player ({@code EntityPlayerMP.destroyedItemsNetCache}) and sent it on that player's next tick, which gave the copy
+ * the time for its own impact. 1.21 sends it in the tick of the server's impact ({@code ServerEntity.removePairing}), when the copy still has that tick
+ * ahead of it. The copy of a legacy projectile therefore lives for one more tick after the packet.
+ */
+public final class LateProjectileRemoval {
+    /** Entities whose removal is due, with their age when the packet came. Game thread only. */
+    private static final Map<Entity, int[]> HELD = new IdentityHashMap<>();
+    /** Client ticks after which an entity that does not tick (frozen, outside the ticking chunks) is removed all the same. */
+    static final int LIMIT = 3;
+
+    private LateProjectileRemoval() {}
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+            if (!HELD.isEmpty()) release(Minecraft.getInstance().level);
+        });
+    }
+
+    /** The removals of a packet: legacy projectiles are held back, the rest goes to {@code remove}. */
+    public static IntConsumer filter(ClientLevel level, IntConsumer remove) {
+        return id -> {
+            Entity entity = level == null ? null : level.getEntity(id);
+            if (entity instanceof LegacyProjectileHost || entity instanceof ProjectileHost1122) HELD.putIfAbsent(entity, new int[] {entity.tickCount, 0});
+            else remove.accept(id);
+        };
+    }
+
+    private static void release(ClientLevel level) {
+        HELD.entrySet().removeIf(e -> {
+            Entity entity = e.getKey();
+            if (entity.isRemoved() || entity.level() != level) return true;
+            int[] held = e.getValue();
+            if (!due(held[0], entity.tickCount, ++held[1])) return false;
+            // by identity: the server may have sent the same entity again meanwhile, under the same id
+            if (level.getEntity(entity.getId()) == entity) level.removeEntity(entity.getId(), Entity.RemovalReason.DISCARDED);
+            return true;
+        });
+    }
+
+    static boolean due(int ageAtPacket, int age, int ticksHeld) {
+        return age > ageAtPacket || ticksHeld >= LIMIT;
+    }
+}

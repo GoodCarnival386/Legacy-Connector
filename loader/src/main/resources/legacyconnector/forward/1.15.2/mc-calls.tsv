@@ -166,6 +166,9 @@ net/minecraft/world/entity/ai/attributes/AttributeModifier	setSerialize	(Z)Lnet/
 net/minecraft/world/level/storage/LevelData	getLevelName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	levelName	-
 net/minecraft/client/server/IntegratedServer	getLevelName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	serverLevelName	(Lnet/minecraft/server/MinecraftServer;)Ljava/lang/String;
 net/minecraft/world/damagesource/DamageSource	netherBedExplosion	()Lnet/minecraft/world/damagesource/DamageSource;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	netherBedExplosion	()Lnet/minecraft/world/damagesource/DamageSource;
+net/minecraft/world/entity/projectile/AbstractArrow	$get$ownerUUID	()Ljava/util/UUID;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	arrowOwnerUuid	-
+net/minecraft/world/entity/projectile/AbstractArrow	$set$ownerUUID	(Ljava/util/UUID;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	setArrowOwnerUuid	-
+net/minecraft/world/entity/projectile/AbstractArrow	setOwner	(Lnet/minecraft/world/entity/Entity;)V@virtual	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	setArrowOwner	-
 net/minecraft/world/entity/projectile/AbstractHurtingProjectile	$get$owner	()Lnet/minecraft/world/entity/LivingEntity;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	projectileOwner	-
 net/minecraft/world/entity/projectile/AbstractHurtingProjectile	$set$owner	(Lnet/minecraft/world/entity/LivingEntity;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	setProjectileOwner	-
 net/minecraft/client/Minecraft	getFontManager	()Lnet/minecraft/client/gui/font/FontManager;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Gui1152	fontManager	-

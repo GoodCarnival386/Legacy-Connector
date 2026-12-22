@@ -8,3 +8,5 @@ G	net/minecraft/entity/player/InventoryPlayer	armorInventory	[Lnet/minecraft/ite
 G	net/minecraft/entity/player/InventoryPlayer	offHandInventory	[Lnet/minecraft/item/ItemStack;	static	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	offHandInventory	(Lnet/minecraft/entity/player/InventoryPlayer;)[Lnet/minecraft/item/ItemStack;
 # 1.11 renamed the experience orb sound
 G	net/minecraft/init/SoundEvents	ENTITY_EXPERIENCE_ORB_TOUCH	Lnet/minecraft/util/SoundEvent;	sfield	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	ENTITY_EXPERIENCE_ORB_TOUCH
+# the world provider's hasNoSky: 1.11 split it into nether (the same field id) and hasSkyLight; reads of nether are right as they are
+S	net/minecraft/world/WorldProvider	nether	Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setNoSky	(Lnet/minecraft/world/WorldProvider;Z)V

@@ -53,8 +53,8 @@ Maturity differs per version (table below), so back up your worlds before you tr
 | **1.4.7** | `mods/1.4.7/` | ✅ Beta | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
 | 1.3.2 | `mods/1.3.2/` | 🧪 Alpha | ModLoader / Forge 4 mods (Twilight Forest, Biomes O' Plenty load on a test server) |
 | 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
-| 1.1 | not in a build yet | 🚧 In development | ModLoader mods; about half the archive jars link offline, nothing run in a game |
-| 1.0 | not in a build yet | 🚧 In development | ModLoader mods; about half the archive jars link offline, nothing run in a game |
+| 1.1 | `mods/1.1/` | 🧪 Alpha (started), nightly only | Small ModLoader mods; the first ones load on a test server; untested in a game client |
+| 1.0 | `mods/1.0/` | 🧪 Alpha (started), nightly only | Small ModLoader mods; the first ones load on a test server; untested in a game client |
 | **Beta 1.7.3** | `mods/b1.7.3/` (jars or zips) | 🧪 Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods |
 
 1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. The first 1.15.2 and 1.14.4 mods load on a test server. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.

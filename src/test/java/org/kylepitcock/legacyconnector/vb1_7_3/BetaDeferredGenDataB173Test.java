@@ -47,6 +47,15 @@ class BetaDeferredGenDataB173Test {
         assertEquals(264,loaded.inventory[3].itemId);assertEquals(4,loaded.inventory[3].count);assertEquals(pos.getX(),loaded.x);
         restored.accepted(attachment);assertFalse(restored.contains(pos));assertNull(restored.tile(pos));assertTrue(restored.entries().isEmpty());
     }
+    @Test void theMarkForAFacingTakenFromTheWallsIsSavedAndAWrittenFacingClearsIt(){
+        var data=new BetaDeferredGenData();var pos=new BlockPos(5,70,5);var state=Blocks.FURNACE.defaultBlockState();
+        long marked=data.record(pos,state,false,true,false),plain=data.record(new BlockPos(6,70,5),state,false,false,false);
+        var restored=BetaDeferredGenData.load(data.save(new CompoundTag(),null),null);
+        assertTrue(restored.fromWalls(marked));assertFalse(restored.fromWalls(plain));
+        long building=data.record(new BlockPos(7,70,5),state,false,true,true);
+        assertTrue(data.fromWalls(building));assertTrue(data.replace(new BlockPos(7,70,5),state));assertFalse(data.fromWalls(building));
+        data.keepFacing(pos);assertFalse(data.fromWalls(marked));assertSame(state,data.state(marked));data.keepFacing(new BlockPos(1,1,1));
+    }
     @Test void aPopulationBuildingOverItsOwnWriteKeepsOneRecord(){
         var data=new BetaDeferredGenData();var pos=new BlockPos(2,39,4);
         assertFalse(data.replace(pos,Blocks.STONE.defaultBlockState()));

@@ -86,13 +86,17 @@ public final class FailureAttribution1201 extends AbstractFilter {
         if (clientOnly != null && !phase.equals("running")) {
             boolean whole = stopsTheMod(logger, fatal, context);
             if (REPORTED.add(mod + "|" + whole + "|" + clientOnly)) {
-                // only a mod that did not load as a whole is left out of the next launch
-                LOG.warn(clientClassMessage(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod), mod, standInEntry(context),
-                        clientOnly.substring(org.kylepitcock.legacyconnector.core.Quarantine.CLIENT_ONLY.length()),
-                        whole && org.kylepitcock.legacyconnector.core.LegacyConfig.quarantineEnabled()));
+                String version = org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod);
+                String why = clientOnly.substring(org.kylepitcock.legacyconnector.core.Quarantine.CLIENT_ONLY.length());
+                String entry = standInEntry(context);
                 if (whole) {
+                    LOG.warn(clientClassMessage(version, mod, null, why, org.kylepitcock.legacyconnector.core.LegacyConfig.quarantineEnabled()));
                     org.kylepitcock.legacyconnector.core.Quarantine.mark(mod, clientOnly);
                 } else {
+                    // the mod is kept, so the quarantine list has no part in it
+                    if (entry != null) LOG.warn(clientClassMessage(version, mod, entry, why, false));
+                    else LOG.warn("A part of legacy {} mod '{}' does not load on a dedicated server ({}): {}. The mod is kept without that part; if it worked on "
+                            + "a server of {}, report it with latest.log.", version, mod, why, shorten(context), version);
                     org.kylepitcock.legacyconnector.core.problems.LegacyProblems.record(org.kylepitcock.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR,
                             mod, describe(t), "during " + phase + "; a part of the mod needs a client class on a dedicated server; see latest.log");
                 }
@@ -133,19 +137,6 @@ public final class FailureAttribution1201 extends AbstractFilter {
         return mod;
     }
 
-    /**
-     * Whether the report of a failure says that the mod as a whole did not load: a fatal error, the mod loader's own report (the mod's constructor, its
-     * subscriber classes, an event handler nobody contained) or the start of the server failing. Any other report comes from code that caught the failure
-     * and went on, the layer (one registry entry that got a stand-in, one handler) or the mod itself (its own optional parts): the mod is loaded.
-     */
-    static boolean stopsTheMod(String logger, boolean fatal, String context) {
-        return fatal || logger != null && logger.startsWith("net.neoforged.fml.") || startFailed(context);
-    }
-
-    private static boolean startFailed(String context) {
-        return context != null && (context.contains("Failed to start") || context.contains("Exception loading"));
-    }
-
     /** What the registry log line says of an entry that became a plain stand-in; {@link #standInEntry} reads the entry back from it. */
     public static final String STAND_IN = "could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads";
     private static final java.util.regex.Pattern STAND_IN_ENTRY = java.util.regex.Pattern.compile("(\\S+) entry (\\S+) " + java.util.regex.Pattern.quote(STAND_IN));
@@ -172,6 +163,19 @@ public final class FailureAttribution1201 extends AbstractFilter {
     static String cannotRunMessage(String version, String mod, String detail, String phase, String context, boolean quarantine) {
         return "Legacy " + version + " mod '" + mod + "' cannot run here: " + detail + " during " + phase + " (" + context + "). Remove this mod or install "
                 + "what it needs" + (quarantine ? "; quarantine.enabled is on: Legacy Connector leaves it out on the next launch when the start fails." : ".");
+    }
+
+    /**
+     * Whether the report of a failure says that the mod as a whole did not load: a fatal error, the mod loader's own report (the mod's constructor, its
+     * subscriber classes, an event handler nobody contained) or the start of the server failing. Any other report comes from code that caught the failure
+     * and went on, the layer (one registry entry that got a stand-in, one handler) or the mod itself (its own optional parts): the mod is loaded.
+     */
+    static boolean stopsTheMod(String logger, boolean fatal, String context) {
+        return fatal || logger != null && logger.startsWith("net.neoforged.fml.") || startFailed(context);
+    }
+
+    private static boolean startFailed(String context) {
+        return context != null && (context.contains("Failed to start") || context.contains("Exception loading"));
     }
 
     /** The native mod that owns the member a link failure names, or null (see {@code LoadGuard1201.nativeModOf}). */

@@ -137,6 +137,14 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         throw new IllegalStateException("Cannot create a stand-in player without a server");
     }
 
+    /** A player's active items are the four armour pieces (boots first), without the held item a mob's have. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.ItemStack[] getLastActiveItems() {
+        var out = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack[4];
+        for (int i = 0; i < 4; i++) out[i] = getEquipmentInSlot(i + 1);
+        return out;
+    }
+
     public Player mcc$player() {
         return (Player) mcc$entity;
     }
@@ -1098,5 +1106,15 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     /** 1.2.5 {@code EntityPlayer.resetHeight()}: back to the standing height (mods that shrank the player to crawl restore it). */
     public void resetHeight() {
         if (mcc$player() != null) mcc$player().refreshDimensions();
+    }
+
+    /** 1.0 and 1.1 {@code dropPlayerItem}, which returned nothing. */
+    public void mcc125$dropItem(ItemStack stack) {
+        dropPlayerItemWithRandomChoice(stack, false);
+    }
+
+    /** 1.0 and 1.1 {@code dropPlayerItemWithRandomChoice}, which returned nothing. */
+    public void mcc125$dropItem(ItemStack stack, boolean randomly) {
+        dropPlayerItemWithRandomChoice(stack, randomly);
     }
 }

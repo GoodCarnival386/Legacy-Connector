@@ -73,26 +73,6 @@ class FailureAttribution1201Test {
         assertFalse(FailureAttribution1201.lookupFailedInNativeMod(raisedAt(new AbstractMethodError("x"), iris, legacy)));
     }
 
-    /** A client class refused on a dedicated server makes the mod client-only when the loader reports that the mod did not load. */
-    @Test
-    void aModTheLoaderCouldNotLoadIsClientOnly() {
-        assertTrue(FailureAttribution1201.stopsTheMod("net.neoforged.fml.javafmlmod.FMLModContainer", false, "Failed to create mod instance. ModID: m, class m.M"));
-        assertTrue(FailureAttribution1201.stopsTheMod("net.neoforged.fml.ModContainer", false, "Caught exception during event FMLCommonSetupEvent dispatch for modid m"));
-        assertTrue(FailureAttribution1201.stopsTheMod("net.minecraft.server.Main", true, "Failed to start the minecraft server"));
-        assertTrue(FailureAttribution1201.stopsTheMod(null, false, "Failed to start the minecraft server"));
-    }
-
-    /** Single registry entries that got a stand-in, a handler the layer contained, or a part the mod itself gave up: the mod is loaded and stays. */
-    @Test
-    void aModWithSingleFailedPartsIsNotClientOnly() {
-        assertFalse(FailureAttribution1201.stopsTheMod("LegacyConnector/Registry", false,
-                "Legacy Connector: minecraft:item entry m:hood could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: java.lang"
-                        + ".RuntimeException: Attempted to load class net/minecraft/client/model/HumanoidModel for invalid dist DEDICATED_SERVER"));
-        assertFalse(FailureAttribution1201.stopsTheMod("LegacyConnector/LoadGuard", false, "Legacy 1.20.1 mod m threw in its FMLCommonSetupEvent handler; the failure is contained"));
-        assertFalse(FailureAttribution1201.stopsTheMod("m.compat.Integrations", false, "Optional integration not available"));
-        assertFalse(FailureAttribution1201.stopsTheMod(null, false, null));
-    }
-
     /** One item that became a stand-in on a dedicated server: the message names it, and speaks of the next launch only when the quarantine list is on. */
     @Test
     void aStandInIsNamedAndTheNextLaunchOnlyWithQuarantine() {
@@ -117,6 +97,26 @@ class FailureAttribution1201Test {
         assertTrue(off.startsWith("Legacy 1.20.1 mod 'amod' cannot run here: missing class a.B during loading (c)."), off);
         assertFalse(off.contains("next launch"), off);
         assertTrue(on.contains("quarantine.enabled is on") && on.contains("next launch"), on);
+    }
+
+    /** A client class refused on a dedicated server makes the mod client-only when the loader reports that the mod did not load. */
+    @Test
+    void aModTheLoaderCouldNotLoadIsClientOnly() {
+        assertTrue(FailureAttribution1201.stopsTheMod("net.neoforged.fml.javafmlmod.FMLModContainer", false, "Failed to create mod instance. ModID: m, class m.M"));
+        assertTrue(FailureAttribution1201.stopsTheMod("net.neoforged.fml.ModContainer", false, "Caught exception during event FMLCommonSetupEvent dispatch for modid m"));
+        assertTrue(FailureAttribution1201.stopsTheMod("net.minecraft.server.Main", true, "Failed to start the minecraft server"));
+        assertTrue(FailureAttribution1201.stopsTheMod(null, false, "Failed to start the minecraft server"));
+    }
+
+    /** Single registry entries that got a stand-in, a handler the layer contained, or a part the mod itself gave up: the mod is loaded and stays. */
+    @Test
+    void aModWithSingleFailedPartsIsNotClientOnly() {
+        assertFalse(FailureAttribution1201.stopsTheMod("LegacyConnector/Registry", false,
+                "Legacy Connector: minecraft:item entry m:hood could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: java.lang"
+                        + ".RuntimeException: Attempted to load class net/minecraft/client/model/HumanoidModel for invalid dist DEDICATED_SERVER"));
+        assertFalse(FailureAttribution1201.stopsTheMod("LegacyConnector/LoadGuard", false, "Legacy 1.20.1 mod m threw in its FMLCommonSetupEvent handler; the failure is contained"));
+        assertFalse(FailureAttribution1201.stopsTheMod("m.compat.Integrations", false, "Optional integration not available"));
+        assertFalse(FailureAttribution1201.stopsTheMod(null, false, null));
     }
 
     @Test
