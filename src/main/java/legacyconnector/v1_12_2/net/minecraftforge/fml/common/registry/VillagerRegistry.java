@@ -66,6 +66,16 @@ public class VillagerRegistry {
         if (entity != null && !all.isEmpty()) entity.setForgeProfession(all.get(rand.nextInt(all.size())));
     }
 
+    /** 1.9 and 1.10: a zombie becomes the zombie of a random villager. */
+    public static void setRandomProfession(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie entity, Random rand) {
+        if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager villager) {
+            setRandomProfession(villager, rand);
+            return;
+        }
+        List<VillagerProfession> all = mcc$professions();
+        if (entity != null && !all.isEmpty()) entity.setVillagerType(all.get(rand.nextInt(all.size())));
+    }
+
     /** {@code VillagerRegistry.instance().register(profession)} (1.9 to 1.11): adds a profession to the registry. */
     @SuppressWarnings("unchecked")
     public void register(VillagerProfession profession) {

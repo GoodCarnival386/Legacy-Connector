@@ -209,6 +209,19 @@ public final class Redirects194 {
         return given != null && !given.isEmpty() ? given : key.toString();
     }
 
+    /** The old name of a registry id ("minecraft:pig" was "Pig"); an unregistered one as it is. */
+    public static String oldNameOf(ResourceLocation id) {
+        EntityEntry e = ForgeRegistries.ENTITIES.getValue(id);
+        String name = e == null ? null : oldName(e);
+        return name == null ? id.toString() : name;
+    }
+
+    /** The registry id of an old name, or null when nothing is registered under it. */
+    public static ResourceLocation keyOfName(String name) {
+        EntityEntry e = entryFor(name);
+        return e == null ? null : e.getRegistryName();
+    }
+
     private static EntityEntry entryFor(String name) {
         if (name == null) return null;
         ResourceLocation direct = null;

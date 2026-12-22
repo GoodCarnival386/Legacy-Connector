@@ -348,4 +348,106 @@ public final class Redirects1102 {
     public static void setNoSky(legacyconnector.v1_12_2.net.minecraft.world.WorldProvider provider, boolean noSky) {
         provider.mcc$setNoSky(noSky);
     }
+
+    // ------------------------------------------------------------------ FluidUtil (a stack, null for "nothing", where 1.11 has a FluidActionResult)
+
+    private static ItemStack resultOf(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidActionResult result) {
+        return result.isSuccess() ? out(result.getResult()) : null;
+    }
+
+    /** 1.10 changed the given stack itself. */
+    private static void become(ItemStack stack, ItemStack now) {
+        if (now == stack) return;
+        if (now == null || now.isEmpty()) stack.setCount(0);
+        else stack.deserializeNBT(now.serializeNBT());
+    }
+
+    /** {@code FluidUtil.getFluidHandler(stack)}: a handler that works on the stack itself (1.11: on a copy it hands back as the container). */
+    public static legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler fluidHandlerOf(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        var cap = legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
+        if (cap != null && stack.hasCapability(cap, null)) {
+            var own = stack.getCapability(cap, null);
+            if (own != null) return own;
+        }
+        return legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.getFluidHandler(stack) == null ? null : new StackFluidHandler(stack);
+    }
+
+    private record StackFluidHandler(ItemStack stack) implements legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler {
+        private legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandlerItem handler() {
+            return stack.isEmpty() ? null : legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.getFluidHandler(stack);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidTankProperties[] getTankProperties() {
+            var h = handler();
+            return h == null ? new legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidTankProperties[0] : h.getTankProperties();
+        }
+
+        @Override
+        public int fill(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack resource, boolean doFill) {
+            var h = stack.getCount() == 1 ? handler() : null;
+            if (h == null) return 0;
+            int filled = h.fill(resource, doFill);
+            if (doFill && filled > 0) become(stack, h.getContainer());
+            return filled;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack drain(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack resource, boolean doDrain) {
+            var h = stack.getCount() == 1 ? handler() : null;
+            if (h == null) return null;
+            var drained = h.drain(resource, doDrain);
+            if (doDrain && drained != null) become(stack, h.getContainer());
+            return drained;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack drain(int maxDrain, boolean doDrain) {
+            var h = stack.getCount() == 1 ? handler() : null;
+            if (h == null) return null;
+            var drained = h.drain(maxDrain, doDrain);
+            if (doDrain && drained != null) become(stack, h.getContainer());
+            return drained;
+        }
+    }
+
+    public static ItemStack tryFillContainer(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler source, int max, EntityPlayer player, boolean doFill) {
+        return resultOf(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryFillContainer(in(container), source, max, player, doFill));
+    }
+
+    public static ItemStack tryEmptyContainer(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler target, int max, EntityPlayer player, boolean doDrain) {
+        return resultOf(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryEmptyContainer(in(container), target, max, player, doDrain));
+    }
+
+    public static boolean tryFillContainerAndStow(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler source,
+            legacyconnector.v1_12_2.net.minecraftforge.items.IItemHandler inventory, int max, EntityPlayer player) {
+        return stowed(container, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryFillContainerAndStow(in(container), source, inventory, max, player));
+    }
+
+    public static boolean tryEmptyContainerAndStow(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler target,
+            legacyconnector.v1_12_2.net.minecraftforge.items.IItemHandler inventory, int max, EntityPlayer player) {
+        return stowed(container, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryEmptyContainerAndStow(in(container), target, inventory, max, player));
+    }
+
+    public static boolean interactWithFluidHandler(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler handler, EntityPlayer player) {
+        return stowed(container, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(in(container), handler, player));
+    }
+
+    private static boolean stowed(ItemStack container, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidActionResult result) {
+        if (!result.isSuccess()) return false;
+        become(container, result.getResult());
+        return true;
+    }
+
+    public static ItemStack tryPickUpFluid(ItemStack container, EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        return resultOf(legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryPickUpFluid(in(container), player, world, pos, side));
+    }
+
+    /** The fluid's block was placed; the caller drained its container itself. */
+    public static boolean tryPlaceFluid(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack fluid, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (fluid == null || fluid.amount <= 0) return false;
+        return legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryPlaceFluid(player, world, pos, new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidTank(fluid.copy(), fluid.amount), fluid);
+    }
 }

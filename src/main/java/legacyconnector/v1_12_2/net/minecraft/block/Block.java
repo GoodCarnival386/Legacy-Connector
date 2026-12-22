@@ -790,6 +790,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return world == null || world.mcc$state(pos.mcc$modern()).canBeReplaced();
     }
 
+    /** Whether water next to this side falls faster (1.8's {@code isBlockSolid}, the same method). */
+    public boolean causesDownwardCurrent(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        return world.getBlockState(pos).getMaterial().isSolid();
+    }
+
     public boolean canPlaceBlockOnSide(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
         return canPlaceBlockAt(world, pos);
     }

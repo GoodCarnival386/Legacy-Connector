@@ -465,6 +465,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
         mcc$player().giveExperienceLevels(levels);
     }
 
+    /** 1.8 to 1.10: takes levels away. */
+    public void removeExperienceLevel(int levels) {
+        addExperienceLevel(-levels);
+    }
+
     public void onEnchant(ItemStack stack, int levels) {
         mcc$player().onEnchantmentPerformed(Stacks1122.toModern(stack), levels);
     }
