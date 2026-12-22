@@ -973,7 +973,7 @@ public final class InjectionRepair {
             if (s == null || !s.atNew().equals(target)) continue;
             if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
-            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            setList(a, "method", new ArrayList<>(List.of(s.anyLambda() ? s.lambdaSelector() : prefix + s.newName() + s.newDesc())));
             if (s.ordinal() != null) {
                 for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
                     if (!"ordinal".equals(at.values.get(i))) continue;

@@ -412,6 +412,26 @@ public final class TargetRemap {
             this(owner, name, oldDesc, newName, newDesc, atPrefix, atNew, null, null, null, null, null, null, null);
         }
 
+        /**
+         * The new method is a lambda named without its number ({@code lambda$startSleepInBed$*}): javac counts the lambdas of a class, so a NeoForge build
+         * that adds one before it moves the number.
+         */
+        boolean anyLambda() {
+            return newName.startsWith("lambda$") && newName.endsWith("$*");
+        }
+
+        /**
+         * Mixin's selector of that lambda: every one of the method with the descriptor. The injection lands in the one that makes the row's call; the others
+         * hold no point for it.
+         */
+        String lambdaSelector() {
+            return "name=/^" + regex(newName.substring(0, newName.length() - 1)) + "\\d+$/ desc=/^" + regex(newDesc) + "$/";
+        }
+
+        private static String regex(String text) {
+            return text.replaceAll("[\\\\$()\\[\\]./]", "\\\\$0");
+        }
+
         /** The point the row moves to is the head of the new method ({@code atNew} {@code HEAD}). */
         public boolean head() {
             return HEAD.equals(atNew);

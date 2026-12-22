@@ -98,10 +98,10 @@ class ScopedRetarget1201Test {
         a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("startSleepInBed")), "at", at));
         MethodNode handler = new MethodNode(2, "canSleep", "(Lnet/minecraft/world/level/dimension/DimensionType;)Z", null, null);
         assertTrue(InjectionRepair.scopedRetarget(handler, List.of(a), List.of("net/minecraft/server/level/ServerPlayer"), java.util.Map.of(), "test", new InjectionRepair.Counts()));
-        assertEquals(List.of("lambda$startSleepInBed$13(Lnet/minecraft/core/BlockPos;)Lcom/mojang/datafixers/util/Either;"), value(a, "method"));
+        // by the lambda's shape, not by its number, which is the compiler's (LambdaRows1201Test runs it through Mixin's matcher)
+        assertEquals(List.of("name=/^lambda\\$startSleepInBed\\$\\d+$/ desc=/^\\(Lnet\\/minecraft\\/core\\/BlockPos;\\)Lcom\\/mojang\\/datafixers\\/util\\/Either;$/"),
+                value(a, "method"));
         assertEquals(natural, value(at, "target"));
-        assertTrue(org.kylepitcock.legacyconnector.loader.transform.McMembers1201.get("net/minecraft/server/level/ServerPlayer").methods()
-                .contains("lambda$startSleepInBed$13(Lnet/minecraft/core/BlockPos;)Lcom/mojang/datafixers/util/Either;"));
     }
 
     private static final String STACK = "net/minecraft/world/item/ItemStack";
