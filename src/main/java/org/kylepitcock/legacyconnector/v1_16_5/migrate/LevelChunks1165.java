@@ -83,6 +83,8 @@ public final class LevelChunks1165 {
 
     /** 1.16's {@code AbstractChunkProvider.isTickingChunk(pos)}: whether block entities at the position tick (the server's entity-ticking chunks). */
     public static boolean isTickingChunk(ChunkSource source, BlockPos pos) {
+        // mods' own answers count, as they did for every caller
+        if ((Object) source instanceof TickingChunks1165.Source ticking && !ticking.isTickingChunk(pos)) return false;
         if (source instanceof net.minecraft.server.level.ServerChunkCache cache) return cache.isPositionTicking(net.minecraft.world.level.ChunkPos.asLong(pos));
         return source.hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
     }

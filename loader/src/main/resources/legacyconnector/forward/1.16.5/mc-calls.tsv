@@ -2428,6 +2428,8 @@ net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	<init>	()V	org/
 net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	getMapId	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapPackets1165	getMapId	-
 net/minecraft/world/item/MapItem	getMapId	(Lnet/minecraft/world/item/ItemStack;)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapPackets1165	itemMapId	-
 net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	applyToMap	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapPackets1165	applyToMap	-
+# 1.16 kept the icons in an array whose elements a mod replaces before applyToMap (MapPacketDecorations1165Mixin gives the map that array)
+net/minecraft/network/protocol/game/ClientboundMapItemDataPacket	$get$decorations	()[Lnet/minecraft/world/level/saveddata/maps/MapDecoration;	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapPackets1165	decorations	-
 
 
 # boss bar packet (round 10, wide rows): 1.16's (operation, boss event) constructor; the client boss bar built from an ADD packet (BossEvent1165)

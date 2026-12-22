@@ -967,6 +967,11 @@ public final class MixinTargetCompat {
         return value;
     }
 
+    /** {@code SpectatorGui.onMouseScrolled(double)} (up to 1.20.1) takes the whole steps as an {@code int}: the argument as the old double. */
+    public static double intToDouble(int value) {
+        return value;
+    }
+
     /**
      * The float parameter holding the double a {@code @ModifyVariable} of the old double parameter answered ({@code rewrap} row of
      * {@code Camera.getMaxZoom}); unchanged while the answer is the value it was read as.
