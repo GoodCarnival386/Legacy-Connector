@@ -33,4 +33,32 @@ class ASMDataTableTest {
         assertEquals(1, table(jar).mcc$annotationsOf(jar, null).size());
         assertTrue(table(jar).mcc$annotationsOf(null, jar).isEmpty());
     }
+
+    /** Two jars in one folder (the mods folder, the cache): each container gets the annotations of its own file only. */
+    @Test
+    void twoJarsOfOneFolderKeepTheirAnnotations() {
+        ASMDataTable table = new ASMDataTable();
+        File firstScan = new File("cache/first-01.jar"), secondScan = new File("cache/second-02.jar");
+        table.addASMData(new ModCandidate(firstScan), CONFIG, "first.Mod", "CONFIG", Map.of());
+        table.addASMData(new ModCandidate(secondScan), CONFIG, "second.Mod", "CONFIG", Map.of());
+        assertOnly("first.Mod", table.mcc$annotationsOf(new File("mods/first.jar"), firstScan));
+        assertOnly("second.Mod", table.mcc$annotationsOf(new File("mods/second.jar"), secondScan));
+        assertTrue(table.mcc$annotationsOf(new File("mods"), new File("cache")).isEmpty());
+    }
+
+    /** A jar nested in another is a file of its own: neither gets the other's annotations. */
+    @Test
+    void aNestedJarsAnnotationsAreNotItsParents() {
+        ASMDataTable table = new ASMDataTable();
+        File outer = new File("cache/outer.jar"), inner = new File("cache/outer.jar/META-INF/libraries/inner.jar");
+        table.addASMData(new ModCandidate(outer), CONFIG, "outer.Mod", "CONFIG", Map.of());
+        table.addASMData(new ModCandidate(inner), CONFIG, "inner.Mod", "CONFIG", Map.of());
+        assertOnly("outer.Mod", table.mcc$annotationsOf(new File("mods/outer.jar"), outer));
+        assertOnly("inner.Mod", table.mcc$annotationsOf(new File("mods/outer.jar"), inner));
+    }
+
+    private static void assertOnly(String className, com.google.common.collect.SetMultimap<String, ASMDataTable.ASMData> found) {
+        assertEquals(1, found.size());
+        assertEquals(className, found.get(CONFIG).iterator().next().getClassName());
+    }
 }
