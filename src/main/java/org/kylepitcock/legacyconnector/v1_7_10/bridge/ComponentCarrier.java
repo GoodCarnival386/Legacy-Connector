@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -18,8 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.CustomData;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -76,9 +73,10 @@ public final class ComponentCarrier {
         // mirrored as the legacy Explosion / Fireworks keys (FireworkTags) on the vanilla star and rocket
         if (type == DataComponents.FIREWORK_EXPLOSION) return !stack.is(net.minecraft.world.item.Items.FIREWORK_STAR);
         if (type == DataComponents.FIREWORKS) return !stack.is(net.minecraft.world.item.Items.FIREWORK_ROCKET);
-        // what the legacy tag itself holds stays the legacy tag's: mirrored enchantments, a written book's pages
-        if (type == DataComponents.ENCHANTMENTS) return !hasKey(stack, "ench");
-        if (type == DataComponents.STORED_ENCHANTMENTS) return !hasKey(stack, "StoredEnchantments");
+        // the tag's own lists show the enchantments 1.7.10 can name (EnchantmentTags): only others have to be carried
+        if (type == DataComponents.ENCHANTMENTS || type == DataComponents.STORED_ENCHANTMENTS)
+            return EnchantmentTags.unnamed((net.minecraft.world.item.enchantment.ItemEnchantments) value);
+        // what the legacy tag itself holds stays the legacy tag's: a written book's pages
         if (type == DataComponents.WRITTEN_BOOK_CONTENT) return !hasKey(stack, "title");
         if (type == DataComponents.POTION_CONTENTS) return !expressedByDamage(stack, (PotionContents) value);
         return true;
@@ -99,12 +97,13 @@ public final class ComponentCarrier {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> void set(DataComponentPatch.Builder builder, DataComponentType<T> type, Object value) {
+    static <T> void set(DataComponentPatch.Builder builder, DataComponentType<T> type, Object value) {
         builder.set(type, (T) value);
     }
 
     public static Tag encode(DataComponentPatch patch) {
         try {
+            patch = EnchantmentTags.onlyUnnamed(patch);
             return DataComponentPatch.CODEC.encodeStart(registries().createSerializationContext(NbtOps.INSTANCE), patch).getOrThrow();
         } catch (RuntimeException e) {
             failed("write", e);
@@ -112,12 +111,16 @@ public final class ComponentCarrier {
         }
     }
 
-    public static void apply(ItemStack stack, Tag encoded) {
-        if (stack.isEmpty() || encoded == null) return;
+    /** Puts carried components back on the stack. @return what was put there */
+    public static DataComponentPatch apply(ItemStack stack, Tag encoded) {
+        if (stack.isEmpty() || encoded == null) return DataComponentPatch.EMPTY;
         try {
-            stack.applyComponents(DataComponentPatch.CODEC.parse(registries().createSerializationContext(NbtOps.INSTANCE), encoded).getOrThrow());
+            DataComponentPatch patch = DataComponentPatch.CODEC.parse(registries().createSerializationContext(NbtOps.INSTANCE), encoded).getOrThrow();
+            stack.applyComponents(patch);
+            return patch;
         } catch (RuntimeException e) {
             failed("read", e);
+            return DataComponentPatch.EMPTY;
         }
     }
 
@@ -125,20 +128,8 @@ public final class ComponentCarrier {
         if (FAILURES.incrementAndGet() <= 5) LoggerFactory.getLogger("LegacyConnector/Items").warn("Could not {} the components of a legacy stack: {}", what, e.toString());
     }
 
+    /** The registries of the side this thread runs on, the same ones the enchantment lists use ({@code EnchantmentLists}). */
     private static HolderLookup.Provider registries() {
-        var server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null && (server.isSameThread() || !FMLEnvironment.dist.isClient())) return server.registryAccess();
-        if (FMLEnvironment.dist.isClient()) {
-            HolderLookup.Provider client = Client.registries();
-            if (client != null) return client;
-        }
-        return server != null ? server.registryAccess() : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-    }
-
-    private static final class Client {
-        static HolderLookup.Provider registries() {
-            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
-            return connection == null ? null : connection.registryAccess();
-        }
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.registries();
     }
 }

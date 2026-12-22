@@ -710,8 +710,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         // a populator reads back what it wrote past its generation region (placed later, see {@link #deferOutsideRegion}): a flood fill that stops at
         // the blocks it placed (The Betweenlands' Fungus.generate) otherwise never ends
-        if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !shifted() && outsideRegion(p)) {
-            BlockState written = org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.pendingState(r.getLevel(), p);
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !shifted()) {
+            BlockState written = outsideRegion(p) ? org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.pendingState(r.getLevel(), p)
+                    : org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.waitingInReach(r.getLevel(), p);
             if (written != null) return written;
         }
         if (acc() == null || unloaded(p)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
@@ -756,6 +757,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return Math.abs((p.getX() >> 4) - c.x) > 1 || Math.abs((p.getZ() >> 4) - c.z) > 1;
         }
         return acc() == null;
+    }
+
+    /** Whether the block here is one of an earlier generator run that is not placed yet (see {@code DeferredGenWrites.waitingInReach}). */
+    private boolean waitsInRegion(net.minecraft.core.BlockPos p) {
+        return acc() instanceof net.minecraft.server.level.WorldGenRegion r && !shifted()
+                && org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.waitingInReach(r.getLevel(), p) != null;
     }
 
     @Override
@@ -853,6 +860,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return false; // into a modern structure / observed as a build
         }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.overwritten(region.getLevel(), p);
             net.minecraft.world.level.block.Block before = region.getBlockState(p).getBlock();
             boolean placed = region.setBlock(p, modernState, flags & ~1);
             if (placed) {
@@ -1004,6 +1012,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         modernState = mcc$outOfWall(p, modernState);
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) return false;
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.overwritten(region.getLevel(), p);
             boolean placed = region.setBlock(p, modernState, flags & ~1);
             if (placed) {
                 region.getChunk(p).markPosForPostprocessing(p);
@@ -1769,7 +1778,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var p = modern(pos);
         TileEntity scratch = shiftedTile(p, pos);
         if (scratch != null) return scratch;
-        if (acc() != null && outsideRegion(p)) {
+        if (acc() != null && (outsideRegion(p) || waitsInRegion(p))) {
             return deferredTile(p, pos);
         }
         if (acc() == null || unloaded(p)) return null;
@@ -1837,12 +1846,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }, be -> {
             // the stand-in is looked up again: the populator may have replaced it by setTileEntity
             Object stand = org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.standIn(r.getLevel(), p);
-            if (stand instanceof TileEntity te) attachStandIn(be, te);
+            if (stand instanceof TileEntity te && attachStandIn(be, te)) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen").info("Deferred tile entity {} attached to the block entity at {}", te.getClass().getName(), be.getBlockPos());
+            }
+        }, modernState -> {
+            // the server saves while the block waits: the same contents, through a block entity of its own that is in no world
+            if (!(org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.standIn(r.getLevel(), p) instanceof TileEntity te)
+                    || !(modernState.getBlock() instanceof net.minecraft.world.level.block.EntityBlock provider)) return null;
+            var detached = provider.newBlockEntity(p.immutable(), modernState);
+            return detached != null && attachStandIn(detached, te) ? detached.saveCustomOnly(r.getLevel().registryAccess()) : null;
         });
         return tile instanceof TileEntity te ? te : null;
     }
 
-    private static void attachStandIn(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity stand) {
+    /** Whether the block entity took what the stand-in holds. */
+    private static boolean attachStandIn(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity stand) {
         if (be instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity host) {
             host.mcc$loadFrom(stand);
         } else if (stand instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityLockableLoot loot) {
@@ -1861,16 +1879,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 }
             }
         } else {
-            return;
+            return false;
         }
-        org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen").info("Deferred tile entity {} attached to the block entity at {}", stand.getClass().getName(), be.getBlockPos());
+        return true;
     }
 
     /** Puts a legacy tile entity at a position whose block hosts legacy tile entities (others have their own modern block entity). */
     public void setTileEntity(BlockPos pos, TileEntity tileEntity) {
         var p = modern(pos);
         if (acc() == null || tileEntity == null) return;
-        if (outsideRegion(p)) {
+        if (outsideRegion(p) || waitsInRegion(p)) {
             if (acc() instanceof net.minecraft.server.level.WorldGenRegion r) {
                 if (org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.replaceStandIn(r.getLevel(), p, tileEntity)) {
                     tileEntity.setWorld(this);

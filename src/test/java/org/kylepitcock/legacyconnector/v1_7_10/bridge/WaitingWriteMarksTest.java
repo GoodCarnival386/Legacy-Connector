@@ -73,6 +73,72 @@ class WaitingWriteMarksTest {
         assertEquals(1, tasks.size(), "a new write is placed at once when its chunk is loaded");
     }
 
+    /** A tunnel block that waited for a chunk was placed over the room a neighbour's populate had built there since. */
+    @Test
+    void aDirectWriteReplacesAnOlderWaitingOne() throws Exception {
+        var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        var level = (net.minecraft.server.level.ServerLevel) ((sun.misc.Unsafe) unsafeField.get(null)).allocateInstance(net.minecraft.server.level.ServerLevel.class);
+        int furnace = Block.getId(Blocks.FURNACE.defaultBlockState());
+        long key = net.minecraft.world.level.ChunkPos.asLong(4, 5);
+        String before = DeferredGenWrites.stats().replaceAll("queued=\\d+ ", "");
+        DeferredGenWrites.putBack(level, key, 1, 64, 2, furnace, 1);
+        DeferredGenWrites.putBack(level, key, 1, 65, 2, furnace, 1);
+
+        DeferredGenWrites.overwritten(level, new net.minecraft.core.BlockPos(4 * 16 + 1, 66, 5 * 16 + 2));
+        DeferredGenWrites.overwritten(level, new net.minecraft.core.BlockPos(4 * 16 + 1, 64, 5 * 16 + 2));
+        assertEquals(1, DeferredGenWrites.pendingChunks(level).length, "the block above still waits");
+        DeferredGenWrites.overwritten(level, new net.minecraft.core.BlockPos(4 * 16 + 1, 65, 5 * 16 + 2));
+        assertEquals(0, DeferredGenWrites.pendingChunks(level).length);
+        assertEquals(before, DeferredGenWrites.stats().replaceAll("queued=\\d+ ", ""), "blocks and bytes are given back");
+    }
+
+    /** A chest that waited while the server stopped came back empty: the block was saved, its loot was not. */
+    @Test
+    void theContentsOfAWaitingChestAreSavedWithIt() throws Exception {
+        var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        var unsafe = (sun.misc.Unsafe) unsafeField.get(null);
+        var server = (net.minecraft.server.MinecraftServer) unsafe.allocateInstance(net.minecraft.server.dedicated.DedicatedServer.class);
+        set(net.minecraft.util.thread.BlockableEventLoop.class, "pendingRunnables", server, new java.util.concurrent.ConcurrentLinkedQueue<Object>());
+        set(net.minecraft.server.MinecraftServer.class, "serverThread", server, Thread.currentThread());
+        var levels = new net.minecraft.server.level.ServerLevel[2];
+        for (int i = 0; i < 2; i++) {
+            levels[i] = (net.minecraft.server.level.ServerLevel) unsafe.allocateInstance(net.minecraft.server.level.ServerLevel.class);
+            set(net.minecraft.server.level.ServerLevel.class, "server", levels[i], server);
+            set(net.minecraft.world.level.Level.class, "dimensionTypeRegistration", levels[i], net.minecraft.core.Holder.direct(new net.minecraft.world.level.dimension.DimensionType(
+                    java.util.OptionalLong.empty(), true, false, false, true, 1, true, false, 0, 256, 256, net.minecraft.tags.BlockTags.INFINIBURN_OVERWORLD,
+                    net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0,
+                    new net.minecraft.world.level.dimension.DimensionType.MonsterSettings(false, false, net.minecraft.util.valueproviders.ConstantInt.of(0), 0))));
+        }
+        var chest = Blocks.CHEST.defaultBlockState();
+        if (Block.BLOCK_STATE_REGISTRY.getId(chest) < 0) Block.BLOCK_STATE_REGISTRY.add(chest);
+        var pos = new net.minecraft.core.BlockPos(65, 64, 82);
+        long key = net.minecraft.world.level.ChunkPos.asLong(4, 5);
+        DeferredGenWrites.putBack(levels[0], key, 1, 64, 2, Block.getId(chest), 1);
+        var loot = new net.minecraft.nbt.CompoundTag();
+        loot.putString("LootTable", "minecraft:chests/simple_dungeon");
+        assertEquals("stand-in", DeferredGenWrites.tile(levels[0], pos, s -> "stand-in", be -> {}, s -> s == chest ? loot : null));
+
+        var saved = DeferredGenWrites.tileContents(levels[0]);
+        assertEquals(1, saved.size());
+        var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        DeferredGenWrites.putBack(levels[1], key, 1, 64, 2, Block.getId(chest), 1);
+        assertEquals(1, DeferredGenWrites.restoreTiles(levels[1], saved, registries));
+        assertEquals(saved, DeferredGenWrites.tileContents(levels[1]), "a second restart keeps them too");
+        var f = DeferredGenWrites.class.getDeclaredField("ATTACHES");
+        f.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var attach = ((Map<Object, Map<Object, java.util.function.Consumer<net.minecraft.world.level.block.entity.BlockEntity>>>) f.get(null)).get(levels[1]).get(pos);
+        var placed = new net.minecraft.world.level.block.entity.ChestBlockEntity(pos, chest);
+        attach.accept(placed);
+        assertEquals("minecraft:chests/simple_dungeon", placed.getLootTable().location().toString());
+
+        DeferredGenWrites.overwritten(levels[1], pos);
+        assertEquals(0, DeferredGenWrites.tileContents(levels[1]).size(), "a chest built over is not saved");
+        DeferredGenWrites.overwritten(levels[0], pos);
+    }
+
     private static void set(Class<?> owner, String field, Object target, Object value) throws Exception {
         var f = owner.getDeclaredField(field);
         f.setAccessible(true);

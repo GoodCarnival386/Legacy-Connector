@@ -1861,27 +1861,47 @@ public class World implements IBlockAccess {
             } else if (stand instanceof TileEntity te && be != null) {
                 // a vanilla block entity (spawner, chest, ...) got what the populator put into the stand-in: copy it over, else
                 // everything generated past the region came out empty (Roguelike Dungeons' spawners and chests, #124)
-                try {
-                    TileEntity real = TileEntityBridge.viewOf(be);
-                    if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityMobSpawner s
-                            && real instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityMobSpawner rs) {
-                        var nbt = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
-                        s.getSpawnerBaseLogic().writeToNBT(nbt);
-                        rs.getSpawnerBaseLogic().readFromNBT(nbt);
-                    } else if (te instanceof legacyconnector.v1_7_10.net.minecraft.inventory.IInventory a
-                            && real instanceof legacyconnector.v1_7_10.net.minecraft.inventory.IInventory b && te != real) {
-                        int n = Math.min(a.getSizeInventory(), b.getSizeInventory());
-                        for (int i = 0; i < n; i++) {
-                            ItemStack stack = a.getStackInSlot(i);
-                            if (stack != null) b.setInventorySlotContents(i, stack);
-                        }
-                    }
-                } catch (RuntimeException | LinkageError e) {
-                    // keep the block entity as generated
-                }
+                copyStandIn(te, be);
             }
+        }, modernState -> {
+            // the server saves while the block waits: the same contents as a tag, the stand-in itself stays with the queue
+            if (!(org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.standIn(r.getLevel(), p) instanceof TileEntity te)
+                    || !(modernState.getBlock() instanceof net.minecraft.world.level.block.EntityBlock provider)) return null;
+            var detached = provider.newBlockEntity(p.immutable(), modernState);
+            if (detached instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity) {
+                var own = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+                te.writeToNBT(own);
+                var tag = new net.minecraft.nbt.CompoundTag();
+                tag.put("legacy", own.mcc$modern());
+                return tag;
+            }
+            if (detached == null) return null;
+            copyStandIn(te, detached);
+            return detached.saveCustomOnly(r.getLevel().registryAccess());
         });
         return tile instanceof TileEntity te ? te : null;
+    }
+
+    /** Copies what a populator put into a stand-in over to the game's own block entity. */
+    private static void copyStandIn(TileEntity te, net.minecraft.world.level.block.entity.BlockEntity be) {
+        try {
+            TileEntity real = TileEntityBridge.viewOf(be);
+            if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityMobSpawner s
+                    && real instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityMobSpawner rs) {
+                var nbt = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+                s.getSpawnerBaseLogic().writeToNBT(nbt);
+                rs.getSpawnerBaseLogic().readFromNBT(nbt);
+            } else if (te instanceof legacyconnector.v1_7_10.net.minecraft.inventory.IInventory a
+                    && real instanceof legacyconnector.v1_7_10.net.minecraft.inventory.IInventory b && te != real) {
+                int n = Math.min(a.getSizeInventory(), b.getSizeInventory());
+                for (int i = 0; i < n; i++) {
+                    ItemStack stack = a.getStackInSlot(i);
+                    if (stack != null) b.setInventorySlotContents(i, stack);
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // keep the block entity as generated
+        }
     }
 
     public void setTileEntity(int x, int y, int z, TileEntity te) {

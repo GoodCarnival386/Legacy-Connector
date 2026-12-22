@@ -65,6 +65,17 @@ public final class DeferredGenWrites {
         }
     }
 
+    /**
+     * What fills the block entity of a waiting block, and the same as a tag of that block entity's own (as {@code saveCustomOnly} gives it; null when
+     * there is nothing to keep), for a server that stops before the block is placed.
+     */
+    private record Fill(Consumer<BlockEntity> attach, Function<BlockState, net.minecraft.nbt.CompoundTag> contents) implements Consumer<BlockEntity> {
+        @Override
+        public void accept(BlockEntity be) {
+            attach.accept(be);
+        }
+    }
+
     /** The blocks of Beta interception writes, per position (what a populator that reads the block back sees). */
     private static final Map<ServerLevel, Map<BlockPos, BlockState>> STATES = new ConcurrentHashMap<>();
     /** Stand-ins for the tile entities of deferred blocks, per position. */
@@ -376,6 +387,45 @@ public final class DeferredGenWrites {
         return byChunk == null || byChunk.isEmpty() ? null : stateIn(byChunk.get(key), pos);
     }
 
+    /**
+     * The block of an earlier run that waits for a chunk the generator can write itself (a neighbour of the one it decorates, not decorated yet), or
+     * null. The old game had it in the chunk already, so the generator must see it, and what it writes there replaces it ({@link #overwritten}).
+     */
+    public static BlockState waitingInReach(ServerLevel level, BlockPos pos) {
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        if (byChunk == null || byChunk.isEmpty()) return null;
+        Waiting w = byChunk.get(key(pos));
+        return w == null || level.isOutsideBuildHeight(pos) ? null : stateIn(w, pos);
+    }
+
+    /** A generator writes a block straight into a chunk: an older one that still waits for this position must not be placed over it later. */
+    public static void overwritten(ServerLevel level, BlockPos pos) {
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        if (byChunk == null || byChunk.isEmpty()) return;
+        long key = key(pos);
+        if (!byChunk.containsKey(key)) return;
+        boolean[] gone = {false};
+        byChunk.computeIfPresent(key, (k, w) -> {
+            synchronized (w) {
+                int source = w.blocks.sourceOf(pos.getX(), pos.getY(), pos.getZ());
+                if (w.blocks.remove(pos.getX(), pos.getY(), pos.getZ())) {
+                    gone[0] = true;
+                    BLOCKS.decrementAndGet();
+                    OWN.decrementAndGet(source);
+                }
+                gone[0] |= w.others.removeIf(o -> o.durable == 0 && !o.intercepted && o.pos.equals(pos));
+                if (gone[0]) charge(w, w.isEmpty());
+                return w.isEmpty() ? null : w;
+            }
+        });
+        if (!gone[0]) return;
+        VERSION.incrementAndGet();
+        Map<BlockPos, Object> tiles = TILES.get(level);
+        if (tiles != null) tiles.remove(pos);
+        Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
+        if (attaches != null) attaches.remove(pos);
+    }
+
     private static BlockState stateIn(Waiting w, BlockPos pos) {
         if (w == null) return null;
         int value;
@@ -392,6 +442,11 @@ public final class DeferredGenWrites {
      */
     public static Object tile(ServerLevel level, BlockPos pos, Function<BlockState, Object> factory, Consumer<BlockEntity> attach) {
         return tile(level,pos,factory,attach,false);
+    }
+    /** @param contents what the stand-in holds now, as a tag of the block entity the given block makes; null for nothing. Saved with the waiting blocks. */
+    public static Object tile(ServerLevel level, BlockPos pos, Function<BlockState, Object> factory, Consumer<BlockEntity> attach,
+            Function<BlockState, net.minecraft.nbt.CompoundTag> contents) {
+        return tile(level, pos, factory, new Fill(attach, contents), false);
     }
     public static Object interceptedTile(ServerLevel level,BlockPos pos,Function<BlockState,Object> factory,Consumer<BlockEntity> attach){
         return tile(level,pos,factory,attach,true);
@@ -673,9 +728,8 @@ public final class DeferredGenWrites {
     /**
      * Keeps the pending writes of each level in a file of its own ({@code data/legacyconnector_deferred.nbt} in the dimension's folder):
      * saved with the level, restored when it loads. Without it a tree or a building that reached into a chunk nobody had generated yet was
-     * cut off for good once the server restarted before that chunk came. Only plain block and metadata writes are kept: what a generator filled
-     * into a waiting block entity (chest loot) and redstone updates are not, so such a chest comes back empty after a restart. Beta interception
-     * writes keep their own store.
+     * cut off for good once the server restarted before that chunk came. Kept are the blocks, metadata changes, redstone updates and
+     * what a generator filled into a waiting block entity (chest loot). Beta interception writes keep their own store.
      */
     public static synchronized void install() {
         if (installed) return;
@@ -723,7 +777,9 @@ public final class DeferredGenWrites {
                     }
                 });
             }
-            if (data.isEmpty()) {
+            var tiles = tileContents(level);
+            var redstone = redstoneUpdates(level);
+            if (data.isEmpty() && tiles.isEmpty() && redstone.length == 0) {
                 if (RESTORED.contains(level) || java.nio.file.Files.exists(f)) java.nio.file.Files.deleteIfExists(f);
                 SAVED.put(level, version);
                 return;
@@ -733,6 +789,8 @@ public final class DeferredGenWrites {
             for (BlockState st : palette.keySet()) list.add(net.minecraft.nbt.NbtUtils.writeBlockState(st));
             tag.put("palette", list);
             tag.putIntArray("writes", data.toIntArray());
+            if (!tiles.isEmpty()) tag.put("tiles", tiles);
+            if (redstone.length > 0) tag.putLongArray("redstone", redstone);
             java.nio.file.Files.createDirectories(f.getParent());
             net.minecraft.nbt.NbtIo.writeCompressed(tag, f);
             SAVED.put(level, version);
@@ -763,11 +821,61 @@ public final class DeferredGenWrites {
                 queue(level, key(pos), w -> merge(w, pos.getX(), pos.getY(), pos.getZ(), value, source, true, true));
                 n++;
             }
+            n += restoreTiles(level, tag.getList("tiles", 10), level.registryAccess());
+            for (long at : tag.getLongArray("redstone")) {
+                add(level, new Write(BlockPos.of(at), null, REDSTONE_UPDATE));
+                n++;
+            }
             SAVED.put(level, VERSION.get());
             LOG.info("Restored {} pending legacy generation writes of {}", n, level.dimension().location());
         } catch (java.io.IOException | RuntimeException e) {
             LOG.warn("Could not restore the pending generation writes of {}", level.dimension().location(), e);
         }
+    }
+
+    /** What the waiting block entities hold, for the save: position and tag. One that cannot be written is left out. */
+    static net.minecraft.nbt.ListTag tileContents(ServerLevel level) {
+        var out = new net.minecraft.nbt.ListTag();
+        Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        if (attaches == null || byChunk == null) return out;
+        attaches.forEach((pos, attach) -> {
+            Waiting w = attach instanceof Fill ? byChunk.get(key(pos)) : null;
+            // a generator run that has not ended holds its writes itself: its blocks are not saved either
+            BlockState state = stateIn(w, pos);
+            if (state == null) return;
+            var contents = org.kylepitcock.legacyconnector.core.NbtSaveGuard.attempt(() -> ((Fill) attach).contents.apply(state), attach,
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()), pos.toShortString());
+            if (contents == null || contents.isEmpty()) return;
+            var entry = new net.minecraft.nbt.CompoundTag();
+            entry.putLong("pos", pos.asLong());
+            entry.put("contents", contents.copy());
+            out.add(entry);
+        });
+        return out;
+    }
+
+    /** Puts saved contents back in the queue behind their blocks; returns how many. */
+    static int restoreTiles(ServerLevel level, net.minecraft.nbt.ListTag tiles, net.minecraft.core.HolderLookup.Provider registries) {
+        for (int i = 0; i < tiles.size(); i++) {
+            var pos = BlockPos.of(tiles.getCompound(i).getLong("pos"));
+            var contents = tiles.getCompound(i).getCompound("contents");
+            var fill = new Fill(be -> be.loadCustomOnly(contents, registries), state -> contents);
+            ATTACHES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(pos, fill);
+            add(level, new Write(pos, null, -1, fill, false, 0));
+        }
+        return tiles.size();
+    }
+
+    private static long[] redstoneUpdates(ServerLevel level) {
+        var out = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        if (byChunk != null) byChunk.forEach((key, w) -> {
+            synchronized (w) {
+                for (Write o : w.others) if (o.meta == REDSTONE_UPDATE && o.durable == 0) out.add(o.pos.asLong());
+            }
+        });
+        return out.toLongArray();
     }
 
     private static synchronized void listen() {
