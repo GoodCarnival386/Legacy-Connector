@@ -97,6 +97,11 @@ final class ItemTagKeys {
             return false;
         }
 
+        /** An earlier name of another key, which is only written: the other key counts when a tag holds both. */
+        boolean earlier() {
+            return false;
+        }
+
         /** The type the old value has, 0 for any: a value of another type is the mod's own and stays custom data as it is. */
         byte kind() {
             return 0;
@@ -156,6 +161,18 @@ final class ItemTagKeys {
             @Override
             boolean present(ItemStack stack) {
                 return old != null && super.present(stack);
+            }
+
+            @Override
+            boolean earlier() {
+                return old == null;
+            }
+
+            /** What the component could not take (a false flag too) is the value only while there is no component: one set since is the native mod's. */
+            @Override
+            Tag read(ItemStack stack, Tag rest, HolderLookup.Provider provider) {
+                Tag component = super.read(stack, null, provider);
+                return component != null ? component : rest == null ? null : rest.copy();
             }
 
             @Override
