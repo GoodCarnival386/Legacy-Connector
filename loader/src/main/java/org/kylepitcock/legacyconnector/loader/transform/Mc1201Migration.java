@@ -1859,10 +1859,11 @@ public final class Mc1201Migration {
     private static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         Call rule = null;
         boolean special = call.getOpcode() == Opcodes.INVOKESPECIAL;
-        boolean nativeRow = false;
+        boolean nativeRow = false, specialRow = false;
         for (String owner : h.minecraftAncestors(call.owner)) {
             if (special) rule = t.calls.get(owner + "." + call.name + call.desc + "@special");
             else rule = t.calls.get(owner + "." + call.name + call.desc + "@virtual");   // rows that must not touch super calls
+            specialRow = special && rule != null;
             if (rule == null) rule = t.calls.get(owner + "." + call.name + call.desc);
             if (rule == null && !special) {
                 rule = t.calls.get(owner + "." + call.name + call.desc + "@native");
@@ -1891,7 +1892,8 @@ public final class Mc1201Migration {
         // a static method the mod declares is its own even when an ancestor's instance method has its name and descriptor (Botania's
         // TileCorporeaIndex.clearCache() met the row of BlockEntity.clearCache(): the redirect left no receiver for the helper, a VerifyError)
         if (call.getOpcode() == Opcodes.INVOKESTATIC && !nativeTarget && h.isMod(call.owner) && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
-        if (special && h.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
+        // a super call row is meant for the class it names, also when that native library class still declares the method (Curios' empty default)
+        if (special && (specialRow ? h.declaredBelow(call.owner, rule.owner(), call.name, call.desc) : h.declaredIn(call.owner, call.name, call.desc)) == Origin.MOD) return false;
         String hd = rule.helperDesc();
         if (rule.helper().startsWith("=")) {
             Type before = Type.getReturnType(call.desc);
@@ -2147,7 +2149,7 @@ public final class Mc1201Migration {
     /**
      * {@code =args}: the call keeps its name and receiver, its arguments are produced again from the old ones. The helper-name column lists one token per
      * new parameter: {@code N} (old argument N unchanged), {@code true}/{@code false} (a new boolean constant), {@code 8.0F} (a new float constant), {@code N>getter} (a getter of old argument N), {@code this>getter} (a getter of the receiver), or {@code Class.method@a+b} (a static helper taking old arguments a and b, returning the new parameter; {@code Class.method@} takes none),
-     * and the helper-descriptor column is the new descriptor. The old arguments are spilled to fresh locals first, so any argument can be dropped, reordered or
+     * and the helper-descriptor column is the new descriptor. On a method call {@code ;Class.method} at the end converts the new result to the old one. The old arguments are spilled to fresh locals first, so any argument can be dropped, reordered or
      * converted (super constructors that lost an id, took a {@code Holder}...).
      */
     private static void rewriteArgs(MethodNode m, MethodInsnNode call, Call rule) {
@@ -2159,8 +2161,8 @@ public final class Mc1201Migration {
         if (semi >= 0) {
             post = spec.substring(semi + 1).strip();
             spec = spec.substring(0, semi);
-            if (!call.name.equals("<init>") || post.indexOf('@') < 0) {
-                throw new IllegalStateException("=args post hook needs a constructor and arguments: " + call.owner + "." + call.name + call.desc + " ;" + post);
+            if (call.name.equals("<init>") != post.indexOf('@') >= 0) {
+                throw new IllegalStateException("=args post hook needs arguments for a constructor, none for a method: " + call.owner + "." + call.name + call.desc + " ;" + post);
             }
         }
         // no tokens: the new descriptor has no parameters (a constructor that lost its only one; a post hook may still take the old ones)
@@ -2176,7 +2178,8 @@ public final class Mc1201Migration {
         for (int i = old.length - 1; i >= 0; i--) il.add(new VarInsnNode(old[i].getOpcode(Opcodes.ISTORE), slot[i]));
         // a post hook gets the constructed object: the receiver (on top once the arguments are stored) is duplicated; an uninitialized reference may be,
         // and the constructor initializes both copies
-        if (post != null) il.add(new InsnNode(Opcodes.DUP));
+        boolean constructor = call.name.equals("<init>");
+        if (post != null && constructor) il.add(new InsnNode(Opcodes.DUP));
         // a receiver helper for a later parameter ("Class.method@this+1" as the third new parameter) reads the receiver from a local: it is buried under
         // the new parameters already pushed by then (not for a constructor: its receiver is uninitialized)
         int receiver = -1;
@@ -2271,7 +2274,14 @@ public final class Mc1201Migration {
             if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), desc.toString(), false));
         }
-        if (post != null) {
+        if (post != null && !constructor) {
+            // ";Class.method" on a method: its new result goes through the static helper, which answers the old type (a super call cannot be a helper call)
+            int dot = post.lastIndexOf('.');
+            String cls = post.substring(0, dot);
+            if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
+            m.instructions.insert(call, new MethodInsnNode(Opcodes.INVOKESTATIC, cls, post.substring(dot + 1),
+                    "(" + Type.getReturnType(rule.helperDesc()).getDescriptor() + ")" + Type.getReturnType(call.desc).getDescriptor(), false));
+        } else if (post != null) {
             // ";Class.method@a+b": after the constructor a static hook takes the new object and old arguments a and b (an old argument the constructor lost,
             // such as a burn time); reference arguments go as Object, the layer cannot name library types
             int at = post.indexOf('@');

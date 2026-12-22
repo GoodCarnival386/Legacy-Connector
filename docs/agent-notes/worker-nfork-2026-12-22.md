@@ -72,6 +72,26 @@ Beta break speed already starts from the changed speed.
 - `Set.of` of two old game events that are one now (ENTITY_ROAR and ENTITY_SHAKE, several of 1.18.2's) still throws "duplicate element". Left: no mod known.
 - The crash on NeoForge 21.1.235 that 1e0261745d names is in no issue, comment, attached log or note found. #719 only asks for support.
 
+## Round 5: up to 23567eb8d0, on batch18 0b8d30f78b
+
+Eight commits; one conflict (accesstransformer.cfg, his lines our side already had are left out). No code of the merge was changed.
+
+| change | also reaches | open |
+|---|---|---|
+| armour hooks (`uncalled` M row) | 1.17.1 to 1.19.2 by the same SRG id of `renderArmorPiece`; 1.16.5 when its descriptor is the same (not compared) | 1.13.2 to 1.15.2 not checked; the `renderModel` A row is Forge 1.20.1's shape only |
+| `VertexCompat` answers the sprite's buffer | every version (stage D rows) | - |
+| one object per 1.18.2 HUD element | 1.13.2 to 1.17.1 through `ForgeIngameGui1182` | 1.19.2/1.20.1 `VanillaGuiOverlay` has a type object per constant: not affected |
+| order of the stitch events | 1.13.2 to 1.19.2 (one path, `Client1182.lateStitch`) | - |
+| curio `super.getAttributeModifiers` with a UUID | every version with that signature | the older one with a slot name (String) has a bridge for overrides, no row for super calls; no mod seen |
+| loot filters naming an absent registry entry | every version | rows for one mod, in `compat` |
+
+- The S row of 1.18.2's armour layers (`lc$legacyArmorPiece`) keeps those hooks: it matches `renderModel(.., IZ`, the new A row the call with an `ArmorItem`.
+- n1201srv's armour work is on the item side (the renderer factory's marker, `getArmorTexture` mixins, the animal slot): no overlap.
+- `@special` rows now apply when the class they name declares the method natively. The curio row is the only library row of that kind.
+- Compiled without Gradle: `javac` with `-sourcepath`, the Gradle cache's jars, NeoForge 21.1.268 merged, and the access transformer applied to copies of its
+  classes with a small ASM program (512 to 800 MB heap, about a minute). All changed files compile; the only errors were four in `SableCompat` (its API jar was not on
+  the class path). 354 loader tests in 9 classes and the 9 tests of the 4 new main test classes pass.
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
@@ -85,6 +105,9 @@ a world with 1.7.10 and 1.12.2 chunk loaders saved before 4a10034b05 keeps both 
 
 Round 4, client scenarios: `irons1201-addons-native` (needs the native Iron's Spells and the add-ons it lists), `voidscape1201-item-model-folders` with and
 without the performance mods. By hand: a Farmer's Delight cutting recipe of a 1.20.1 add-on on the native build.
+
+Round 5, client scenarios: `journeymap1182-hud`, `atm7loom1182`. By hand: a 1.20.1 mod's armour with a model of its own (AzureLib or GeckoLib) is drawn once and not
+over the vanilla model; an Iron's Spells add-on's spell book shows its attributes; chest loot of such an add-on without its spell school.
 
 ```checks
 check: item-data-round
