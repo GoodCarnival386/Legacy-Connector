@@ -157,6 +157,7 @@ net/neoforged/neoforge/energy/EnergyStorage.serializeNBT()Lnet/minecraft/nbt/Tag
 net/neoforged/neoforge/energy/EnergyStorage.deserializeNBT(Lnet/minecraft/nbt/Tag;)V	Tail.energyDeserialize
 net/neoforged/neoforge/items/ItemHandlerHelper.canItemStacksStackRelaxed(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	Tail.canItemStacksStackRelaxed
 net/neoforged/neoforge/fluids/FluidStack.getRawFluid()Lnet/minecraft/world/level/material/Fluid;	Tail.fluidGetRawFluid
+net/neoforged/neoforge/fluids/FluidStack.updateEmpty()V	Tail.fluidUpdateEmpty
 net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.getUseBlock()Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	Tail.leftClickGetUseBlock
 net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.getUseItem()Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	Tail.leftClickGetUseItem
 net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock.setUseBlock(Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;)V	Tail.leftClickSetUseBlock

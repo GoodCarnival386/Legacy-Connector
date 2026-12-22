@@ -22,6 +22,22 @@ public final class Early1201 {
     private static final String FLUID = "net.minecraft.world.level.material.Fluid";
 
     /** {@code Holder.value()} of a holder, reached reflectively (no game class is named here); any other value unchanged. */
+    /**
+     * The {@code Field} copies a mod got for Forge's {@code FluidStack.fluidDelegate} (they are NeoForge's {@code fluid}): a read of one answers the
+     * fluid's holder, as Forge's field held. By identity, since every copy of {@code fluid} is equal; a mod looks the field up once.
+     */
+    private static final java.util.Set<java.lang.reflect.Field> FLUID_DELEGATES =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /** A fluid's built-in registry holder (a {@code Holder.Reference}, what Forge's {@code fluidDelegate} held); by name, see {@link #fieldSet}. */
+    private static Object fluidHolder(Object fluid) {
+        try {
+            return fluid.getClass().getMethod("builtInRegistryHolder").invoke(fluid);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return fluid;
+        }
+    }
+
     private static Object holderValue(Object value) {
         // Forge 1.18.2's IRegistryDelegate (a mod's own delegate object; the layer's RegistryDelegate1182 is a Supplier): the entry it stands for
         if (value instanceof java.util.function.Supplier<?> delegate) {
@@ -73,6 +89,7 @@ public final class Early1201 {
         }
         if (value instanceof java.util.List<?> list && LOOT_NESTED.contains(field.getDeclaringClass().getName())) return LootPoolArrays1201.toArray(field.getName(), list, value);
         if (field.getName().equals("delegate") && field.getDeclaringClass().getName().startsWith(GUAVA_MEMOIZER) && target != null) return memoizerDelegate(field, target, value);
+        if (value != null && FLUID_DELEGATES.contains(field)) return fluidHolder(value);
         return value;
     }
 
@@ -293,7 +310,12 @@ public final class Early1201 {
             }
             // Forge's FluidStack kept its fluid as a Holder.Reference "fluidDelegate"; NeoForge keeps the fluid in "fluid". A mod that rewrites a stack's
             // fluid through it (Phosphophyllite's fluid stack, in its static initializer) gets that field; fieldSet turns the holder it writes into its fluid
-            if ("fluidDelegate".equals(name) && owner.getName().equals(FLUID_STACK)) return owner.getDeclaredField("fluid");
+            // (and fieldGet turns the fluid back into its holder for a copy handed out here)
+            if ("fluidDelegate".equals(name) && owner.getName().equals(FLUID_STACK)) {
+                java.lang.reflect.Field fluid = owner.getDeclaredField("fluid");
+                FLUID_DELEGATES.add(fluid);
+                return fluid;
+            }
             // Forge's ForgeConfigSpec.childConfig (the loaded file): a stand-in that fieldGet answers with the NeoForge-loaded config as a file config
             if ("childConfig".equals(name) && org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.isChildConfig(owner, name)) {
                 return org.kylepitcock.legacyconnector.v1_20_1.migrate.ForgeConfigInternals1201.childConfigField();
