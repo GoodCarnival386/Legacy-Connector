@@ -111,6 +111,11 @@ public final class Misc1144 {
         return getBiome(source, pos.getX(), pos.getZ());
     }
 
+    /** {@code biomeSource.getBiomesWithin(x, z, radius)}: the biomes of a square of block columns. */
+    public static java.util.Set<Biome> getBiomesWithin(BiomeSource source, int x, int z, int radius) {
+        return Biomes1165.getBiomesWithin(source, x, 64, z, radius);
+    }
+
     public static Biome getBiome(BiomeSource source, int x, int z) {
         return Biomes1165.getNoiseBiome(source, x >> 2, 16, z >> 2);
     }

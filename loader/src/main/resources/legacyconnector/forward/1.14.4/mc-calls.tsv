@@ -140,7 +140,7 @@ com/mojang/blaze3d/platform/GlStateManager	blendFuncSeparate	(Lcom/mojang/blaze3
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	renderItem	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Items1144	renderBlockEntityItem	-
 
 # 1.14 decorated a feature in one call (Worldgen1144)
-net/minecraft/world/level/biome/Biome	makeComposite	(Lnet/minecraft/world/level/levelgen/feature/Feature;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;Lorg/kylepitcock/legacyconnector/v1_17_1/world/DecoratorConfiguration1171;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Worldgen1144	makeComposite	-
+net/minecraft/world/level/biome/Biome	makeComposite	(Lnet/minecraft/world/level/levelgen/feature/Feature;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;Lorg/kylepitcock/legacyconnector/v1_17_1/world/DecoratorConfiguration1171;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Worldgen1144	makeComposite	(Ljava/lang/Object;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;Lorg/kylepitcock/legacyconnector/v1_17_1/world/DecoratorConfiguration1171;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;
 
 # render layers, item renderers, calls of the old model methods on a game model
 net/minecraft/client/renderer/entity/layers/RenderLayer	bindTexture	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	layerBindTexture	(Ljava/lang/Object;Lnet/minecraft/resources/ResourceLocation;)V
@@ -332,3 +332,5 @@ net/minecraft/world/level/material/FluidState	getRenderLayer	()Lorg/kylepitcock/
 net/minecraft/world/level/chunk/ChunkSource	getGenerator	()Lnet/minecraft/world/level/chunk/ChunkGenerator;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getGenerator	-
 net/minecraft/world/level/biome/BiomeSource	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiome	-
 net/minecraft/world/level/biome/BiomeSource	getBiome	(II)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiome	-
+# --- structures: 1.14 asked a biome source for a square of columns
+net/minecraft/world/level/biome/BiomeSource	getBiomesWithin	(III)Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144	getBiomesWithin	-

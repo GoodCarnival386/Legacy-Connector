@@ -64,16 +64,36 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
 - Renderers registered by entity class (`RenderingRegistry.registerEntityRenderingHandler(Class, factory)`) are bound to the entity type when the first entity of the class
   enters the client's level (`ClassRenderers1144`). A mod's replacement for a game entity's renderer registered this way shows only after the next resource reload.
 - `Biome.makeComposite` (`Worldgen1144`); the biome additions themselves, decorators and ore configurations are the 1.15.2 stage's (same shape in both versions).
-- `OBJLoader.addDomain` is accepted and does nothing: a blockstate that names an `.obj` file directly (Forge's `forge_marker` format, 2 of 417 corpus jars: RFTools Power, XNet) is not
-  translated.
+- `OBJLoader.addDomain` is accepted and does nothing (Forge 28 needed it to allow a namespace).
 - Suite `tools/dev/verify/suites/mc1144.txt`.
+
+## Slice 4 (2026-12-22, n1144): models and immediate draws. Unit tests only, not seen in a client
+
+- Forge's blockstate format (`forge_marker`) and `.obj` files a blockstate names become vanilla blockstates and model files when the jar is translated
+  (loader `ForgeBlockstates1144`). Forge 31 dropped the format, so 1.15.2 is not affected.
+- The Forge 28 model system, stand-ins in `v1_14_4/client/model`: `IModel` is `UnbakedModel` (Forge patched it so), `TRSRTransformation`, `IModelState`, custom model
+  loaders (`ModelLoaderRegistry`), `ItemLayerModel`, `UnpackedBakedQuad`, `handlePerspective` answering a matrix. Quads of 7 ints a vertex are brought to today's 8.
+- Draws without a pose (`Draw1144`): items, blocks, entities, block entities and outlines, in the light of the renderer that is running.
+- Vertex formats built in place, the raw bytes of a builder, vertex buffers, client arrays, `GLX`.
+
+## Slice 5 (2026-12-22, n1144): structures. Shared with 1.15.2; unit tests only, not generated on a server
+
+- Until 1.16 a structure was a feature, registered in the feature registry. It gets a stand-in entry there (`LegacyStructureEntry1152`) and is registered as a structure type
+  under the same id; `addStructureStart` records the configured structure as data (`Structures1152.record`), and it joins the biomes it was added to.
+- It had no grid in the settings: `isFeatureChunk` decided for every chunk. Each one gets a native structure set with the placement `legacyconnector:feature_chunk`
+  (`FeatureChunkPlacement1152`): every chunk is a candidate and the structure is asked, as before. `/locate` steps by the structure's own cells, whose size is measured.
+- `StructureFeature1171`, `StructureStart1171` and `TemplateStructurePiece1165` declare the 1.14 and 1.15 methods, so overrides and super calls meet them.
+- A start that overrides `postProcess` (1.14, 1.15) or `placeInChunk` (1.16, 1.17) did work beside its pieces, such as filling the ground below. It is asked after the game placed
+  the pieces, through the structure's own `afterPlace`. This was never called for 1.16.5 and 1.17.1 mods either.
+- Jigsaw pools and elements built in code, the piece helpers with a `LevelAccessor`, `(SharedSeedRandom) random` casts (every version up to 1.18.2).
+- 1.16.5 and 1.17.1 structures get a set when their grid is in the shared settings or `DEFAULTS` before the data packs load. A grid a mod adds only in the world load event comes too
+  late: the structure is not placed, and the log says so once.
 
 ## Not done
 
-The probe's ranking decides the order. Known: the Forge 28 model system (`IModel`, `TRSRTransformation`, `UnpackedBakedQuad` with its own vertex format), mutable 1.14 vertex formats
-(`new VertexFormat()`, `addElement`), `ModelPart$Cube` constructors, `CreativeModeTab(String)` (to
-check in the probe), server runs.
-
+Known: plant features and configurations 1.15 removed, `ModelDynBucket`, `ItemTextureQuadConverter`, `TRSRDeserializer`, a mod's own `ModelState.getRotation`,
+`BakedQuad` subclasses that name a format in the super constructor, code that reads quads with a hard-coded 7 ints a vertex, fast renderers drawn in one batch,
+`BufferBuilder` post-editing, overrides of the End and overworld biome sources.
 
 ## SRG ids that name two methods (MCPConfig 1.14.4 and 1.15.2)
 
