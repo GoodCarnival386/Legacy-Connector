@@ -272,7 +272,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         var host = org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.takeBinding();
         // an exact vanilla class (new EntityItem(world, ...)) is a view of a real modern entity
         net.minecraft.world.entity.Entity vanilla = host == null ? org.kylepitcock.legacyconnector.v1_12_2.entity.VanillaEntities1122.create(this, world) : null;
-        if (vanilla != null) EntityBridge1122.bind(this, vanilla);
+        if (vanilla != null) {
+            EntityBridge1122.bind(this, vanilla);
+            org.kylepitcock.legacyconnector.core.EntityKinds.made(vanilla);
+        }
         else if (host == null && world != null && !mcc$isView()) host = org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.adopt(this, world);
         if (host != null) {
             this.mcc$entity = host.mcc$self();

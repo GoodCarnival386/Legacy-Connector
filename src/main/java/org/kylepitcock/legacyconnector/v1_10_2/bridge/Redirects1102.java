@@ -228,16 +228,41 @@ public final class Redirects1102 {
 
     /** {@code skeleton.getSkeletonType()}: derived from the entity class. */
     public static legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType getSkeletonType(Object skeleton) {
+        var type = modernType(skeleton);
+        if (type == net.minecraft.world.entity.EntityType.WITHER_SKELETON) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.WITHER;
+        if (type == net.minecraft.world.entity.EntityType.STRAY) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.STRAY;
         if (skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityWitherSkeleton) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.WITHER;
         if (skeleton instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityStray) return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.STRAY;
         return legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType.NORMAL;
     }
 
-    /** {@code skeleton.setSkeletonType(type)}: an entity cannot change its class, so this does nothing (a mod spawns the right class instead). */
+    /** {@code skeleton.setSkeletonType(type)}: a vanilla skeleton becomes the modern entity of that type (a mod's own skeleton stays what it is). */
     public static void setSkeletonType(Object skeleton, legacyconnector.v1_12_2.net.minecraft.entity.monster.SkeletonType type) {
+        if (type == null || type == getSkeletonType(skeleton)) return;
+        become(skeleton, switch (type) {
+            case WITHER -> net.minecraft.world.entity.EntityType.WITHER_SKELETON;
+            case STRAY -> net.minecraft.world.entity.EntityType.STRAY;
+            case NORMAL -> net.minecraft.world.entity.EntityType.SKELETON;
+        });
+    }
+
+    /** The modern type of a vanilla mob (the one it is about to get when a change is pending); null for a mod's own entity. */
+    private static net.minecraft.world.entity.EntityType<?> modernType(Object legacy) {
+        return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.Entity e && e.mcc$entity != null && !e.mcc$hosted()
+                ? org.kylepitcock.legacyconnector.core.EntityKinds.typeOf(e.mcc$entity) : null;
+    }
+
+    private static void become(Object legacy, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type) {
+        if (modernType(legacy) == null) return;
+        var e = (legacyconnector.v1_12_2.net.minecraft.entity.Entity) legacy;
+        org.kylepitcock.legacyconnector.core.EntityKinds.become(e.mcc$entity, type, fresh -> {
+            if (fresh != e.mcc$entity) org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(e, fresh);
+        });
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType getZombieType(Object zombie) {
+        if (modernType(zombie) == net.minecraft.world.entity.EntityType.HUSK) return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.HUSK;
+        if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie z && z.isVillager()) return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.ofProfession(z.getVillagerType());
         if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityHusk) return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.HUSK;
         if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager v)
             return legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.ofProfession(v.getProfession());
@@ -245,17 +270,58 @@ public final class Redirects1102 {
     }
 
     public static void setZombieType(Object zombie, legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType type) {
+        if (type == null || type == getZombieType(zombie)) return;
+        if (type.isVillager()) {
+            if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie z) z.setVillagerType(type.getVillagerCareer());
+        } else {
+            become(zombie, type == legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType.HUSK ? net.minecraft.world.entity.EntityType.HUSK
+                    : net.minecraft.world.entity.EntityType.ZOMBIE);
+        }
     }
 
     public static boolean isZombieVillager(Object zombie) {
-        return zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager;
+        return zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager
+                || zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie z && z.isVillager();
     }
 
     public static boolean isElder(Object guardian) {
-        return guardian instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityElderGuardian;
+        return guardian instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityElderGuardian
+                || modernType(guardian) == net.minecraft.world.entity.EntityType.ELDER_GUARDIAN;
     }
 
     public static void setElder(Object guardian, boolean elder) {
+        if (elder != isElder(guardian)) become(guardian, elder ? net.minecraft.world.entity.EntityType.ELDER_GUARDIAN : net.minecraft.world.entity.EntityType.GUARDIAN);
+    }
+
+    /** {@code guardian.setElder()}: the client's form. */
+    public static void setElder(Object guardian) {
+        setElder(guardian, true);
+    }
+
+    private static final java.util.List<net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.animal.horse.AbstractHorse>> HORSES = java.util.List.of(
+            net.minecraft.world.entity.EntityType.HORSE, net.minecraft.world.entity.EntityType.DONKEY, net.minecraft.world.entity.EntityType.MULE,
+            net.minecraft.world.entity.EntityType.ZOMBIE_HORSE, net.minecraft.world.entity.EntityType.SKELETON_HORSE);
+
+    /** 1.8's {@code horse.getHorseType()}: 0 horse, 1 donkey (and llama), 2 mule, 3 zombie horse, 4 skeleton horse. */
+    public static int getHorseType(Object horse) {
+        var type = modernType(horse);
+        if (type == net.minecraft.world.entity.EntityType.LLAMA) return 1;
+        int known = type == null ? -1 : HORSES.indexOf(type);
+        return Math.max(known, 0);
+    }
+
+    /** {@code horse.setHorseType(type)}: a vanilla horse becomes the modern animal of that kind. */
+    public static void setHorseType(Object horse, int type) {
+        if (type >= 0 && type < HORSES.size() && type != getHorseType(horse)) become(horse, HORSES.get(type));
+    }
+
+    /** 1.9 and 1.10: {@code horse.getType()}. */
+    public static legacyconnector.v1_12_2.net.minecraft.entity.passive.HorseType horseType(Object horse) {
+        return legacyconnector.v1_12_2.net.minecraft.entity.passive.HorseType.getArmorType(getHorseType(horse));
+    }
+
+    public static void setHorseType(Object horse, legacyconnector.v1_12_2.net.minecraft.entity.passive.HorseType type) {
+        if (type != null) setHorseType(horse, type.getOrdinal());
     }
 
     // ------------------------------------------------------------------ banners

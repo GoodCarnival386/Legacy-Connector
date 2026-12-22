@@ -28,6 +28,11 @@ virtual	*	setZombieType	(L{S}net/minecraft/entity/monster/ZombieType;)V	org/kyle
 virtual	*	isVillager	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isZombieVillager
 virtual	*	isElder	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isElder
 virtual	*	setElder	(Z)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setElder
+virtual	*	setElder	()V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setElder
+virtual	*	getHorseType	()I	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	getHorseType
+virtual	*	setHorseType	(I)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setHorseType
+virtual	*	getType	()L{S}net/minecraft/entity/passive/HorseType;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	horseType
+virtual	*	setType	(L{S}net/minecraft/entity/passive/HorseType;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setHorseType
 # --- banners
 virtual	*	getPatternID	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	bannerPatternId
 virtual	*	setItemValues	(L{S}net/minecraft/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	bannerSetItemValues
