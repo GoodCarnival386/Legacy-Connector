@@ -99,6 +99,28 @@ class FailureTest(unittest.TestCase):
         found = verify.parse_log(log, None, jars_text=self.JARS, report_text="A mod-1.0.jar  [1.14.4]\nBaubles.jar  [1.12.2]\n")
         self.assertEqual(found["jars_not_located"], 0)
 
+    def test_an_api_only_archive_is_a_note_and_a_mod_stays_lost(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            def jar(name, entries):
+                path = os.path.join(d, name).replace("\\", "/")
+                with zipfile.ZipFile(path, "w") as z:
+                    for entry, data in entries.items():
+                        z.writestr(entry, data)
+                return path
+
+            paths = [jar("api.zip", {"com/x/api/Thing.java": "interface Thing {}"}),
+                     jar("annotated.jar", {"com/x/api/Mod.class": b"Lcpw/mods/fml/common/Mod;"}),
+                     jar("info.jar", {"com/x/api/A.class": b"", "mcmod.info": '[{"modid": "x"}]'}),
+                     jar("plain.jar", {"com/x/Thing.class": b""}),
+                     jar("resources.jar", {"assets/a.png": b""})]
+            jars = "".join("  jar [ok] 1.6.4 f -> %s\n" % p for p in paths)
+            m = verify.parse_log("SILENT FAILURE CHECKS: 1 passed, 0 failed", None, jars_text=jars, report_text="")
+            self.assertEqual(m["api_only_jars"], ["api.zip"])
+            self.assertEqual(m["not_located_jars"], ["annotated.jar", "info.jar", "plain.jar", "resources.jar"])
+            table = verify.format_table([{"suite": "s", "status": "PASS", "metrics": m, "regressions": []}])
+            self.assertIn("no mod in it (API only), not named by the layer: api.zip", table)
+
     def test_new_names_the_failures(self):
         m = verify.parse_log(self.DISABLED + "Legacy mods loaded in 5 ms (4 failed)\nSILENT FAILURE CHECKS: 1 passed, 0 failed\n" + self.STAND % "a", None)
         status, regs = verify.compare(None, m)

@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sys
+import zipfile
 
 BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "blocks_problems", "entities_failed", "entities_not_spawned", "silent_failed", "crash_reports", "blocks_lost", "stand_ins", "out_of_memory", "verify_errors", "real_level_sites", "mixins_not_applied", "village_overlaps", "village_streetless", "launcher_fatal"]
 # blocks_lost: blocks of the block self test gone without a reason (not fallen, not a flowing fluid level, not refused by their own support check)
@@ -121,7 +122,12 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
         m["failed_mods_1201"] = failed
     jars = placed_jars(jars_text)
     if jars:
-        missing = never_located(jars, text, report_text)
+        unnamed = never_located(jars, text, report_text)
+        # an archive without any mod in it has nothing to load: a note, not a failure
+        api = [j for j in unnamed if api_only(jars[j])]
+        if api:
+            m["api_only_jars"] = api
+        missing = [j for j in unnamed if j not in api]
         m["jars_not_located"] = len(missing)
         if missing:
             m["not_located_jars"] = missing
@@ -151,14 +157,51 @@ PLACED_JAR = re.compile(r"^\s*jar \[\w+\] (\S+) .*? -> (.+?)(?:\s+NOTE: .*)?$")
 
 
 def placed_jars(jars_text):
-    """The file names of the legacy jars verify.sh put into the run folder (its `jar [ok] <ver> <fragment> -> <path>` lines). `lib` lines are
-    native NeoForge libraries, which the layer does not have to find."""
-    out = []
+    """{file name: source path} of the legacy jars verify.sh put into the run folder (its `jar [ok] <ver> <fragment> -> <path>` lines). `lib`
+    lines are native NeoForge libraries, which the layer does not have to find."""
+    out = {}
     for line in (jars_text or "").splitlines():
         hit = PLACED_JAR.match(line)
         if hit and hit.group(1) != "lib" and hit.group(2) != "<none>":
-            out.append(re.split(r"[\\/]", hit.group(2).strip())[-1])
+            path = hit.group(2).strip()
+            out[re.split(r"[\\/]", path)[-1]] = path
     return out
+
+
+# class file and source markers of a mod: FML's @Mod of both generations, ModLoader's BaseMod
+MOD_MARKERS = (b"cpw/mods/fml/common/Mod;", b"net/minecraftforge/fml/common/Mod;", b"BaseMod", b"@Mod(")
+MOD_FILES = ("META-INF/mods.toml", "META-INF/neoforge.mods.toml", "fabric.mod.json", "litemod.json")
+MOD_MANIFEST = re.compile(rb"^(FMLCorePlugin|TweakClass|FMLModType|FMLAT|MixinConfigs):", re.M)
+
+
+def api_only(path):
+    """Whether the archive holds no mod, only API code, decided from its contents (never its name): no mod metadata (mcmod.info with an id,
+    mods.toml, a loading manifest entry), no nested archive, no @Mod or BaseMod, and every class or source file under an `api` package.
+    False when it cannot be read. The loader's ApiOnlyArchive applies the same rules."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            code = 0
+            for name in z.namelist():
+                low = name.lower()
+                if name.endswith("/"):
+                    continue
+                if name in MOD_FILES or low.endswith((".jar", ".zip")):
+                    return False
+                if name == "mcmod.info" and re.search(rb'"modid"\s*:\s*"[^"]+"', z.read(name)):
+                    return False
+                if name == "META-INF/MANIFEST.MF" and MOD_MANIFEST.search(z.read(name)):
+                    return False
+                if low.endswith((".class", ".java")):
+                    parts = name.split("/")
+                    if "api" not in parts[:-1] or parts[-1].startswith("mod_"):
+                        return False
+                    data = z.read(name)
+                    if any(marker in data for marker in MOD_MARKERS):
+                        return False
+                    code += 1
+            return code > 0
+    except (OSError, zipfile.BadZipFile, RuntimeError, ValueError):
+        return False
 
 
 def never_located(jars, *texts):
@@ -325,6 +368,9 @@ def format_table(rows):
             lines.append("  %s REGRESSION %s" % (r["suite"], reg))
         if r.get("note"):
             lines.append("  %s %s: %s" % (r["suite"], r["status"], r["note"]))
+        api = (r.get("metrics") or {}).get("api_only_jars")
+        if api:
+            lines.append("  %s note: no mod in it (API only), not named by the layer: %s" % (r["suite"], ", ".join(api)))
         # without a baseline nothing is compared: say what failed to load, or a run that lost mods reads like a good one
         failures = failures_note(r.get("metrics") or {}) if r["status"] in ("NEW", "FAIL") else ""
         if failures:
