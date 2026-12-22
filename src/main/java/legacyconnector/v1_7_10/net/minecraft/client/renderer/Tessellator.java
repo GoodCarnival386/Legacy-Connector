@@ -5,13 +5,15 @@ import org.kylepitcock.legacyconnector.v1_7_10.client.LegacyVertices;
 
 /** 1.7.10 Tessellator: buffered legacy geometry, emitted into the active render context on draw(). */
 public class Tessellator {
+    /** The object behind {@link #instance}, for this class's own use (the field itself is virtual for legacy code). */
+    private static final Tessellator SHARED = new Tessellator();
     /**
      * The render thread's Tessellator. Legacy code reads the field through {@link #mcc$get$instance} (a virtual field): a
      * chunk-meshing thread that captures legacy block renderers gets a Tessellator of its own, so it never shares a draw with the
      * render thread (or another chunk thread), and the public fields mods read back ({@link #color}, {@link #isDrawing}) belong to
      * the caller's thread.
      */
-    public static final Tessellator instance = new Tessellator();
+    public static final Tessellator instance = SHARED;
     private static final ThreadLocal<Tessellator> LOCAL = new ThreadLocal<>();
 
     /** {@code Tessellator.instance} as legacy code reads it: this thread's own Tessellator once it has one, else the render thread's. */
@@ -23,6 +25,18 @@ public class Tessellator {
     /** Gives the calling thread (a chunk-meshing thread about to capture a block renderer) a Tessellator of its own; idempotent. */
     public static void mcc$bindThread() {
         if (LOCAL.get() == null) LOCAL.set(new Tessellator());
+    }
+
+    /**
+     * The Tessellator a call on this one is meant for. A renderer may read {@code Tessellator.instance} once and keep it (MalisisCore's
+     * base renderer does so in its constructor, on the render thread). On a chunk-meshing thread the kept object is the render thread's:
+     * the block's faces went into that draw and the block itself stayed empty. The shared object passes the calls of such a thread on to
+     * the thread's own Tessellator. The plain field {@link #isDrawing} of a kept object still tells the render thread's state.
+     */
+    private Tessellator mcc$here() {
+        if (this != SHARED || com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return this;
+        Tessellator own = LOCAL.get();
+        return own != null ? own : this;
     }
 
     public boolean isDrawing;
@@ -49,10 +63,12 @@ public class Tessellator {
     private static final boolean LITTLE = java.nio.ByteOrder.nativeOrder() == java.nio.ByteOrder.LITTLE_ENDIAN;
 
     public static int mcc$get$rawBufferIndex(Tessellator t) {
+        t = t.mcc$here();
         return t.vertices.mcc$vertices().size() * 8;
     }
 
     public static int[] mcc$get$rawBuffer(Tessellator t) {
+        t = t.mcc$here();
         java.util.List<double[]> list = t.vertices.mcc$vertices();
         if (t.rawView != null && t.rawView.length == list.size() * 8) return t.rawView;
         t.mcc$applyRaw();
@@ -69,39 +85,47 @@ public class Tessellator {
     }
 
     public static double mcc$get$xOffset(Tessellator t) {
+        t = t.mcc$here();
         return t.vertices.mcc$tx();
     }
 
     public static double mcc$get$yOffset(Tessellator t) {
+        t = t.mcc$here();
         return t.vertices.mcc$ty();
     }
 
     public static double mcc$get$zOffset(Tessellator t) {
+        t = t.mcc$here();
         return t.vertices.mcc$tz();
     }
 
     /** Writing the index drops the vertices past it, as the next ones overwrote them. */
     public static void mcc$set$rawBufferIndex(Tessellator t, int index) {
+        t = t.mcc$here();
         java.util.List<double[]> list = t.vertices.mcc$vertices();
         while (list.size() > Math.max(0, index / 8)) list.remove(list.size() - 1);
     }
 
     /** A replaced buffer takes the place of the view; vertices past the draw's count are not added. */
     public static void mcc$set$rawBuffer(Tessellator t, int[] raw) {
+        t = t.mcc$here();
         if (raw == null) return;
         mcc$get$rawBuffer(t);
         t.rawView = raw;
     }
 
     public static void mcc$set$xOffset(Tessellator t, double x) {
+        t = t.mcc$here();
         t.vertices.translation(x, t.vertices.mcc$ty(), t.vertices.mcc$tz());
     }
 
     public static void mcc$set$yOffset(Tessellator t, double y) {
+        t = t.mcc$here();
         t.vertices.translation(t.vertices.mcc$tx(), y, t.vertices.mcc$tz());
     }
 
     public static void mcc$set$zOffset(Tessellator t, double z) {
+        t = t.mcc$here();
         t.vertices.translation(t.vertices.mcc$tx(), t.vertices.mcc$ty(), z);
     }
 
@@ -133,6 +157,8 @@ public class Tessellator {
     }
 
     public int draw() {
+        Tessellator own = mcc$here();
+        if (own != this) return own.draw();
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.draw", this);
         if (!isDrawing) throw new IllegalStateException("Not tesselating!");
         mcc$applyRaw();
@@ -148,6 +174,11 @@ public class Tessellator {
 
     /** Forge's texture switch splits the current batch without starting a new legacy draw. */
     public void mcc$flush() {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.mcc$flush();
+            return;
+        }
         if (!isDrawing) return;
         draw();
         vertices.resume();
@@ -156,6 +187,11 @@ public class Tessellator {
 
     /** Leaves a draw that a failed legacy renderer began and never ended, so the next renderer does not hit "Already tesselating!". */
     public void mcc$reset() {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.mcc$reset();
+            return;
+        }
         if (!isDrawing) return;
         isDrawing = false;
         rawView = null;
@@ -174,6 +210,11 @@ public class Tessellator {
     }
 
     public void startDrawing(int mode) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.startDrawing(mode);
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.startDrawing", this, mode);
         if (isDrawing) throw new IllegalStateException("Already tesselating!");
         isDrawing = true;
@@ -181,11 +222,21 @@ public class Tessellator {
     }
 
     public void setTextureUV(double u, double v) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.setTextureUV(u, v);
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.setTextureUV", this, u, v);
         vertices.uv(u, v);
     }
 
     public void setBrightness(int brightness) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.setBrightness(brightness);
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.setBrightness", this, brightness);
         this.brightness = brightness;
         vertices.light(brightness);
@@ -197,6 +248,11 @@ public class Tessellator {
     }
 
     public void setColorRGBA_F(float r, float g, float b, float a) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.setColorRGBA_F(r, g, b, a);
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.setColorRGBA_F", this, r, g, b, a);
         vertices.color(r, g, b, a);
         note(to255(r), to255(g), to255(b), to255(a));
@@ -208,6 +264,11 @@ public class Tessellator {
     }
 
     public void setColorRGBA(int r, int g, int b, int a) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.setColorRGBA(r, g, b, a);
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.setColorRGBA", this, r, g, b, a);
         // 1.7.10 clamped each component to 0-255: a fade computed past its end (CandyCraft's weather, alpha -510) is 0, not its low byte
         r = Math.max(0, Math.min(255, r));
@@ -231,6 +292,11 @@ public class Tessellator {
      * the emulation draws such faces uncoloured so the modern pipeline shades them, while a mod that reads the field back sees what it saw in 1.7.10.
      */
     public void mcc$noteFaceColor(float shade) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.mcc$noteFaceColor(shade);
+            return;
+        }
         int c = to255(shade);
         note(c, c, c, 255);
     }
@@ -247,30 +313,57 @@ public class Tessellator {
 
     /** The explicit vertex colour (ARGB), or -1 when none is set (the emulation then lets the modern pipeline shade). */
     public long mcc$colorState() {
+        Tessellator own = mcc$here();
+        if (own != this) return own.mcc$colorState();
         return vertices.colorState();
     }
 
     public void mcc$setColorState(long state) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.mcc$setColorState(state);
+            return;
+        }
         vertices.setColorState(state);
         if (state >= 0) note((int) (state >> 16) & 255, (int) (state >> 8) & 255, (int) state & 255, (int) (state >> 24) & 255);
     }
 
     public void disableColor() {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.disableColor();
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.disableColor", this);
         vertices.disableColor();
     }
 
     public void setNormal(float x, float y, float z) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.setNormal(x, y, z);
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.setNormal", this, x, y, z);
         vertices.normal(x, y, z);
     }
 
     public void setTranslation(double x, double y, double z) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.setTranslation(x, y, z);
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.setTranslation", this, x, y, z);
         vertices.translation(x, y, z);
     }
 
     public void addTranslation(float x, float y, float z) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.addTranslation(x, y, z);
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.addTranslation", this, x, y, z);
         vertices.addTranslation(x, y, z);
     }
@@ -282,6 +375,11 @@ public class Tessellator {
     }
 
     public void addVertex(double x, double y, double z) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.addVertex(x, y, z);
+            return;
+        }
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("T7.addVertex", this, x, y, z);
         vertices.vertex(x, y, z);
     }
@@ -302,6 +400,8 @@ public class Tessellator {
      * normal).
      */
     public legacyconnector.v1_7_10.net.minecraft.client.shader.TesselatorVertexState getVertexState(float x, float y, float z) {
+        Tessellator own = mcc$here();
+        if (own != this) return own.getVertexState(x, y, z);
         java.util.List<double[]> list = vertices.mcc$vertices();
         int quads = list.size() / 4;
         double cx = x + vertices.mcc$tx(), cy = y + vertices.mcc$ty(), cz = z + vertices.mcc$tz();
@@ -354,6 +454,11 @@ public class Tessellator {
 
     /** Replaces the vertices of the current draw with a saved state (one of {@link #getVertexState}, or built from raw data). */
     public void setVertexState(legacyconnector.v1_7_10.net.minecraft.client.shader.TesselatorVertexState state) {
+        Tessellator own = mcc$here();
+        if (own != this) {
+            own.setVertexState(state);
+            return;
+        }
         java.util.List<double[]> list = vertices.mcc$vertices();
         list.clear();
         if (state.mcc$vertices != null) {
