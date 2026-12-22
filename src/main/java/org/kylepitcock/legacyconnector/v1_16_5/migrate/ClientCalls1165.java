@@ -180,6 +180,11 @@ public final class ClientCalls1165 {
         return Parts1165.bake(PigModel.createBodyLayer(CubeDeformation.NONE));
     }
 
+    /** {@code new ShulkerBulletModel()}. */
+    public static ModelPart shulkerBulletRoot() {
+        return Parts1165.bake(net.minecraft.client.model.ShulkerBulletModel.createBodyLayer());
+    }
+
     /** {@code new CowModel()}. */
     public static ModelPart cowRoot() {
         return Parts1165.bake(CowModel.createBodyLayer());

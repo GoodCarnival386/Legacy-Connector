@@ -217,6 +217,16 @@ public final class LevelRender1165 {
         return shaper.getItemModel(new ItemStack(item)).getParticleIcon(ModelData.EMPTY);
     }
 
+    /** Until 1.16 {@code atlas.getTexture(name)} (MCP {@code getAtlasSprite}): the sprite of that name, the missing one for any other. */
+    public static TextureAtlasSprite getTexture(net.minecraft.client.renderer.texture.TextureAtlas atlas, String name) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.atlasSprite(atlas, name == null ? null : ResourceLocation.parse(name));
+    }
+
+    /** {@code getParticleIcon(stack)} (until 1.17): the particle sprite of the stack's model. */
+    public static TextureAtlasSprite getParticleIcon(ItemModelShaper shaper, ItemStack stack) {
+        return shaper.getItemModel(stack).getParticleIcon(ModelData.EMPTY);
+    }
+
     /** 1.16 {@code Atlases.signTexture(type)}: the material of the wood type's sign on the sign sheet (the game's own when it has one). */
     public static Material signTexture(WoodType type) {
         Material known = Sheets.SIGN_MATERIALS.get(type);
