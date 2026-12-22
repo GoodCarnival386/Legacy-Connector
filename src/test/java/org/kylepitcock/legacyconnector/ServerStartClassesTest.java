@@ -94,8 +94,8 @@ class ServerStartClassesTest {
             }
         };
         try {
-            // linking (and with it the verifier) comes before the static initializer, which may fail here: the class's package is another one
-            Class.forName(name, true, server);
+            // asking for the constructors links the class (and with it runs the verifier) but not its static initializer, which would register things twice
+            Class.forName(name, false, server).getDeclaredConstructors();
         } catch (Throwable e) {
             for (Throwable t = e; t != null; t = t.getCause()) {
                 if (asked[0] != null && t instanceof ClassNotFoundException && asked[0].equals(t.getMessage())) return asked[0];
