@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
  * structures and ores from {@code populate} plus the mods' {@code IWorldGenerator}s, run on the generation region (the mod's world
  * object writes into the region on that thread, see {@code World.mcc$enterRegion}).
  */
-public class LegacyChunkGenerator1122 extends ChunkGenerator {
+public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kylepitcock.legacyconnector.core.worldgen.LegacyPopulation {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
     public static final MapCodec<LegacyChunkGenerator1122> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.INT.fieldOf("dimension").forGetter(g -> g.dimension),

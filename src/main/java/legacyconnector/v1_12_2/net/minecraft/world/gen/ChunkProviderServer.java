@@ -89,9 +89,9 @@ public class ChunkProviderServer implements IChunkProvider {
 
     @Override
     public Chunk getLoadedChunk(int x, int z) {
-        // in a generation region a chunk without its terrain is not loaded yet, as in 1.12
+        // while a mod's own chunk provider populates, a chunk 1.12 would have made later is not loaded yet
         if (access() instanceof net.minecraft.server.level.WorldGenRegion region
-                && !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.hasTerrain(region, x, z)) return null;
+                && !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.generatedBefore(region, x, z)) return null;
         return mcc$chunkInView(x, z);
     }
 
@@ -262,7 +262,7 @@ public class ChunkProviderServer implements IChunkProvider {
     public boolean chunkExists(int x, int z) {
         var access = access();
         if (access instanceof net.minecraft.server.level.ServerLevel sl) return sl.getChunkSource().getChunkNow(x, z) != null;
-        return org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.hasTerrain(access, x, z);
+        return org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.generatedBefore(access, x, z);
     }
 
     @Override
