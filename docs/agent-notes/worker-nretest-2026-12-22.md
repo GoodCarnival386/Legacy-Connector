@@ -5,7 +5,7 @@ Nothing here was seen in a client or run on a server; causes come from the code,
 - #714: 1.8-1.14.4 drew every item model blended (`ItemBlend1122`).
 - #703: model texture coordinates past 16 are cut, 1.12.2 family (`ModelUvs1122`); a painting entity made without a world is drawn by our own renderer
   (`PaintingQuads`, 1.7.10 and 1.12.2 families).
-- #707: smooth light weights of models taller than a block are clamped (`FaceLightShape`).
+- #707: the contributor's `CellLight` (seen in a client by him) replaces my own fix; added here: Beta 1.7.3 blocks, whose captured quads can leave the cell too.
 - #665: items over a vanilla class the shim lacks claim their numeric id (1.0-1.6.4); `setItem` on a used-up stack reaches the slot (1.0-1.11.2); 1.4.7 stacks
   a GUI changed on the client are sent when it closes (`SharedStacks147`, single-player creative). Grey chalk dust is what 1.4.7 did too.
 - #706: models registered per metadata for values no creative tab lists are chosen per stack (`ModelLoader.mcc$chooser`). 1.7.10 picks icons by damage already.
