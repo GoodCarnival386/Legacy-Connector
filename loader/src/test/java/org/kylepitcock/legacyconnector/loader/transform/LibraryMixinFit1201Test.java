@@ -35,6 +35,7 @@ import org.objectweb.asm.tree.MethodNode;
 class LibraryMixinFit1201Test implements Opcodes {
     private static final String LIB = "net/caffeinemc/mods/sodium/client/";
     private static final String RENDERER = LIB + "test/Renderer";
+    private static final String CHILD = LIB + "test/Child";
     private static final String CONTRACT = LIB + "test/Contract";
     private static final String SP = "Lorg/spongepowered/asm/mixin/";
     private static final String CI = SP + "injection/callback/CallbackInfo;";
@@ -53,6 +54,7 @@ class LibraryMixinFit1201Test implements Opcodes {
         try (ZipOutputStream z = new ZipOutputStream(inner)) {
             add(z, RENDERER, ACC_PUBLIC);
             add(z, CONTRACT, ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
+            add(z, CHILD, ACC_PUBLIC, RENDERER);
             add(z, LIB + "gl/device/GLRenderDevice", ACC_PUBLIC);
             add(z, LIB + "SodiumClientMod", ACC_PUBLIC);
         }
@@ -71,9 +73,13 @@ class LibraryMixinFit1201Test implements Opcodes {
     }
 
     private static void add(ZipOutputStream z, String name, int access) throws IOException {
+        add(z, name, access, "java/lang/Object");
+    }
+
+    private static void add(ZipOutputStream z, String name, int access, String superName) throws IOException {
         ClassWriter cw = new ClassWriter(0);
-        cw.visit(V17, access, name, null, "java/lang/Object", null);
-        if ((access & ACC_INTERFACE) == 0) {
+        cw.visit(V17, access, name, null, superName, null);
+        if ((access & ACC_INTERFACE) == 0 && !name.equals(CHILD)) {
             cw.visitField(ACC_PRIVATE, "count", "I", null, null).visitEnd();
             cw.visitMethod(ACC_PUBLIC | ACC_NATIVE, "draw", "(IZ)V", null, null).visitEnd();
             cw.visitMethod(ACC_PUBLIC | ACC_NATIVE, "size", "(I)I", null, null).visitEnd();
@@ -202,6 +208,16 @@ class LibraryMixinFit1201Test implements Opcodes {
         assertGone(n, RENDERER + ".count");
         n = mixin(CONTRACT, ACC_PUBLIC);
         assertGone(n, CONTRACT + " is an interface");
+    }
+
+    /** The field moved to the class above (Sodium's BlockRenderer.occlusionCache): Mixin takes a shadow from the class itself only and refuses the mixin. */
+    @Test
+    void aShadowOfAMemberOfTheSuperClassTakesTheMixinToo() {
+        ClassNode n = mixin(CHILD, ACC_PUBLIC);
+        FieldNode f = new FieldNode(ACC_PRIVATE, "count", "I", null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(SP + "Shadow;")));
+        n.fields.add(f);
+        assertGone(n, CHILD + ".count");
     }
 
     @Test

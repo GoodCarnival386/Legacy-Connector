@@ -12,8 +12,8 @@ cmd /time set 6000
 cmd /tp @s 5000 -40 5000 0 35
 expect within 30 ^fading [1-9][0-9]*$ :: (function(){ var m=Java.type('net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer').instance().getRenderSectionManager(); var n=0, cx=mc.player.chunkPosition().x, cz=mc.player.chunkPosition().z; for (var x=-6;x<=6;x++) for (var z=-6;z<=6;z++) { var f=m.getFadeCoeff(cx+x,-4,cz+z); if (f>0.02 && f<0.98) n++; } return 'fading '+n; })()
 shot chunksfadein1201-fading
-wait 300
-expect ^done [1-9][0-9]* part 0$ :: (function(){ var m=Java.type('net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer').instance().getRenderSectionManager(); var n=0, p=0, cx=mc.player.chunkPosition().x, cz=mc.player.chunkPosition().z; for (var x=-3;x<=3;x++) for (var z=-3;z<=3;z++) { var f=m.getFadeCoeff(cx+x,-4,cz+z); if (f>=1) n++; else if (f>0) p++; } return 'done '+n+' part '+p; })()
+expect ^fast$ :: (function(){ var C=Java.type('com.koteinik.chunksfadein.config.Config'); C.fadeChangePerMs=0.01; return 'fast'; })()
+expect within 60 ^done [1-9][0-9]* part 0$ :: (function(){ var m=Java.type('net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer').instance().getRenderSectionManager(); var n=0, p=0, cx=mc.player.chunkPosition().x, cz=mc.player.chunkPosition().z; for (var x=-3;x<=3;x++) for (var z=-3;z<=3;z++) { var f=m.getFadeCoeff(cx+x,-4,cz+z); if (f>=1) n++; else if (f>0) p++; } return 'done '+n+' part '+p; })()
 shot chunksfadein1201-done
 logabsent InvalidInjectionException
 logabsent InvalidMixinException

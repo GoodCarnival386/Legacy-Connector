@@ -65,7 +65,7 @@ final class LibraryMixinFit1201 {
             for (FieldNode f : node.fields) {
                 for (AnnotationNode a : annotations(f.invisibleAnnotations, f.visibleAnnotations)) {
                     if (!a.desc.equals(MIXIN + "Shadow;") || value(a, "aliases") != null) continue;
-                    if (!info.fields().contains(f.name + ":" + f.desc) && supersKnown(info)) return target + "." + f.name + ": the @Shadow field is not" + INSTALLED;
+                    if (!info.fields().contains(f.name + ":" + f.desc)) return target + "." + f.name + ": the @Shadow field is not" + INSTALLED;
                 }
             }
         }
@@ -221,7 +221,8 @@ final class LibraryMixinFit1201 {
         if (!shadow && !a.desc.equals(MIXIN + "Overwrite;") || value(a, "aliases") != null) return null;
         String prefix = shadow ? value(a, "prefix") instanceof String p ? p : "shadow$" : "";
         String name = m.name.startsWith(prefix) ? m.name.substring(prefix.length()) : m.name;
-        if (info.methods().contains(name + m.desc) || !supersKnown(info)) return null;
+        // Mixin looks for the member in the class itself, never above it
+        if (info.methods().contains(name + m.desc)) return null;
         return name + ": the " + (shadow ? "@Shadow" : "@Overwrite") + " method is not" + INSTALLED;
     }
 
@@ -238,11 +239,6 @@ final class LibraryMixinFit1201 {
         Type[] args = Type.getArgumentTypes(m.desc);
         Type type = args.length == 1 ? args[0] : Type.getReturnType(m.desc);
         return args.length > 1 || type.getSort() == Type.VOID || info.fields().contains(name + ":" + type.getDescriptor()) ? null : name;
-    }
-
-    /** A member that is not declared by the class itself may come from a super class: only a class right under Object is judged. */
-    private static boolean supersKnown(NativeClasses1201.Info info) {
-        return info.supers().isEmpty() || info.supers().get(0).equals("java/lang/Object") || info.supers().get(0).equals("java/lang/Record");
     }
 
     private static List<String> named(NativeClasses1201.Info info, String name) {
