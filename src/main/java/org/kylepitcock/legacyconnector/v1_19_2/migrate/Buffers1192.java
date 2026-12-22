@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_19_2.migrate;
 
 import com.mojang.serialization.Codec;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.FriendlyByteBuf;
 
@@ -19,6 +18,6 @@ public final class Buffers1192 {
     }
 
     public static <T> T readWithCodec(FriendlyByteBuf buf, Codec<T> codec) {
-        return buf.readWithCodec(NbtOps.INSTANCE, codec, NbtAccounter.unlimitedHeap());
+        return buf.readWithCodec(NbtOps.INSTANCE, codec, org.kylepitcock.legacyconnector.core.network.PeerNbt.accounterFor(buf));
     }
 }
