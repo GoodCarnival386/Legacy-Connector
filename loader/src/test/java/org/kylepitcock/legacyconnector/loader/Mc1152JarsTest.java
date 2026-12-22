@@ -104,6 +104,47 @@ class Mc1152JarsTest {
     }
 
     @Test
+    void aRangeHolding116TooIsDecidedByTheClasses() throws IOException {
+        // [1.15.2,1.16] includes 1.16 itself, [1.15,) everything after: 1.15 classes make it a 1.15.2 jar, none leave it to the 1.16.5 rule
+        LegacyJar j = inspect(jar("r.jar", toml("[31,)", "[31,)", "[1.15.2,1.16]"), "net/minecraft/util/math/Vec3d"));
+        assertEquals(LegacyVersion.V1_15_2, j.sourceVersion);
+        assertTrue(j.versionEvidence.contains("allows minecraft [1.15.2,1.16]"), j.versionEvidence);
+        assertNotEquals(LegacyVersion.V1_15_2, inspect(jar("s.jar", toml("[31,)", null, "[1.15,)"), "net/minecraft/item/Item")).sourceVersion);
+    }
+
+    @Test
+    void aRemoved115SrgMethodIsEvidence() throws IOException {
+        // a HUD mod that names no 1.15-only class but draws with FontRenderer.drawStringWithShadow(String, ...) (func_175063_a; 1.16 has another id)
+        Path p = dir.resolve("hud.jar");
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(p))) {
+            out.putNextEntry(new ZipEntry("META-INF/mods.toml"));
+            out.write(toml("[31,)", null, null).getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+            cw.visit(org.objectweb.asm.Opcodes.V1_8, org.objectweb.asm.Opcodes.ACC_PUBLIC, "example/Hud", null, "java/lang/Object", null);
+            org.objectweb.asm.MethodVisitor mv = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_STATIC, "draw", "(Lnet/minecraft/client/gui/FontRenderer;)V", null, null);
+            mv.visitCode();
+            mv.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+            mv.visitLdcInsn("hi");
+            mv.visitInsn(org.objectweb.asm.Opcodes.FCONST_0);
+            mv.visitInsn(org.objectweb.asm.Opcodes.FCONST_0);
+            mv.visitInsn(org.objectweb.asm.Opcodes.ICONST_M1);
+            mv.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKEVIRTUAL, "net/minecraft/client/gui/FontRenderer", "func_175063_a", "(Ljava/lang/String;FFI)I", false);
+            mv.visitInsn(org.objectweb.asm.Opcodes.POP);
+            mv.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+            mv.visitMaxs(5, 1);
+            mv.visitEnd();
+            cw.visitEnd();
+            out.putNextEntry(new ZipEntry("example/Hud.class"));
+            out.write(cw.toByteArray());
+            out.closeEntry();
+        }
+        LegacyJar j = inspect(p);
+        assertEquals(LegacyVersion.V1_15_2, j.sourceVersion);
+        assertTrue(j.versionEvidence.contains("func_175063_a"), j.versionEvidence);
+    }
+
+    @Test
     void switchedOffHandsTheJarToThe1165Rule() throws IOException {
         System.setProperty(LoaderFlags.MC1152.property(), "false");
         LegacyJar j = inspect(jar("w.jar", toml("[31,)", "[31,)", "[1.15.2,1.16)"), "net/minecraft/item/Item"));

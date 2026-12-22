@@ -206,6 +206,12 @@ public final class CreativeTabBridge {
         String label = tab.getTabLabel();
         String key = null;
         try {
+            // the creative screen asked this first; a mod may answer the plain key only right after it (as in CreativeTabBridge1122.titleKey)
+            tab.drawInForegroundOfTab();
+        } catch (RuntimeException | LinkageError e) {
+            // the label alone
+        }
+        try {
             key = tab.getTranslatedTabLabel();
         } catch (RuntimeException | LinkageError e) {
             // a client-only override that needs the game: use the base key

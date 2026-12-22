@@ -150,22 +150,17 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
-        return view != null && binding.legacy().showDurabilityBar(view);
+        return ItemCallbacks.barVisible(binding.legacy(), stack);
     }
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
-        double d = view == null ? 0 : binding.legacy().getDurabilityForDisplay(view);
-        return Math.round(13.0F - (float) Math.max(0, Math.min(1, d)) * 13.0F);
+        return ItemCallbacks.barWidth(binding.legacy(), stack);
     }
 
     @Override
     public int getBarColor(ItemStack stack) {
-        var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
-        double d = view == null ? 0 : Math.max(0, Math.min(1, binding.legacy().getDurabilityForDisplay(view)));
-        return net.minecraft.util.Mth.hsvToRgb((float) (1.0 - d) / 3.0F, 1.0F, 1.0F);
+        return ItemCallbacks.barColor(binding.legacy(), stack);
     }
 
     @Override

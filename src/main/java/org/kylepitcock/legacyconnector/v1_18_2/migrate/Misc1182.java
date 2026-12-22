@@ -255,4 +255,24 @@ public final class Misc1182 {
     public static net.minecraft.world.level.biome.BiomeSource runtimeBiomeSource(net.minecraft.world.level.chunk.ChunkGenerator generator) {
         return generator.getBiomeSource();
     }
+
+    /**
+     * A write of 1.18.2's {@code ChunkGenerator.runtimeBiomeSource} (BYG puts its own source into the vanilla Nether and End generators, through both
+     * fields): 1.19 merged the two, so the write sets the one biome source the generator uses (nothing to do when the mod already set that one).
+     */
+    public static void setRuntimeBiomeSource(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.biome.BiomeSource source) {
+        if (generator.getBiomeSource() == source) return;
+        try {
+            java.lang.reflect.Field f = net.minecraft.world.level.chunk.ChunkGenerator.class.getDeclaredField("biomeSource");
+            f.setAccessible(true);
+            f.set(generator, source);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").warn("Could not set the biome source of {}: {}", generator, e.toString());
+        }
+    }
+
+    /** A read of 1.18.2's {@code BiomeSource.possibleBiomes} (a set then; 1.21.1 keeps a memoised supplier behind {@code possibleBiomes()}). */
+    public static java.util.Set<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes(net.minecraft.world.level.biome.BiomeSource source) {
+        return source.possibleBiomes();
+    }
 }

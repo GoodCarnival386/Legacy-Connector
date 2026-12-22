@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** The modern item for one metadata variant of a 1.12.2 item. */
-public class Legacy1122Item extends net.minecraft.world.item.Item implements CustomUseAction1122 {
+public class Legacy1122Item extends net.minecraft.world.item.Item implements CustomUseAction1122, org.kylepitcock.legacyconnector.util.HeldStackSwap.Hosted {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -307,6 +307,12 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     @Override
     public boolean onEntitySwing(ItemStack stack, net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.InteractionHand hand) {
         return cb().swing && cb().entitySwing(stack, entity);
+    }
+
+    /** Whether the hook is asked about every replaced stack (it may carry client state over), see HeldStackSwap. */
+    @Override
+    public boolean legacyconnector$ownReequipHook() {
+        return cb().reequip;
     }
 
     /** Forge's Item.shouldCauseReequipAnimation: whether a changed stack in hand lowers and raises the held item. */

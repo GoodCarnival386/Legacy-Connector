@@ -134,7 +134,49 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     /** 1.8's constructor claimed the numeric id ({@code biomeList[id] = this}); getBiomeForId and getIdForBiome answer it. */
     public Biome(int id, boolean register) {
         this(new BiomeProperties("Unnamed"));
+        this.mcc$owner18 = legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId();
         if (register) mcc$claim(id);
+    }
+
+    /** The mod whose code ran a 1.8-style constructor (the namespace of the name {@link #mcc$registerNumbered} makes), null for a 1.9+ biome. */
+    private String mcc$owner18;
+
+    /**
+     * 1.8 had no biome registry by name: a biome was registered once {@code biomeList[id]} held it. After every mod's postInit those biomes get a
+     * registry name made of the mod's id and their biome name, so they are generated, placed and looked up like any 1.12 biome. A biome that never
+     * got a number stays unregistered (its mod turned it off), one a mod named itself is left alone.
+     */
+    public static void mcc$registerNumbered() {
+        java.util.Map<Biome, Integer> numbered = new java.util.LinkedHashMap<>();
+        synchronized (MCC_BY_ID) {
+            mcc$syncArray();
+            for (int i = 0; i < 256; i++) {
+                Biome b = MCC_CLAIMED[i] != null ? MCC_CLAIMED[i] : mcc$arrayOut ? MCC_ARRAY[i] : null;
+                if (b != null && b.mcc$owner18 != null && b.getRegistryName() == null) numbered.putIfAbsent(b, i);
+            }
+        }
+        int done = 0;
+        for (var e : numbered.entrySet()) {
+            Biome b = e.getKey();
+            var registry = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES;
+            var name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(b.mcc$owner18.toLowerCase(java.util.Locale.ROOT), mcc$path18(b.biomeName, e.getValue()));
+            if (registry.containsKey(name)) name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name.getNamespace(), name.getPath() + "_" + e.getValue());
+            try {
+                b.setRegistryName(name);
+                registry.register(b);
+                getIdForBiome(b);
+                done++;
+            } catch (RuntimeException | LinkageError ex) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").warn("The 1.8 biome {} (id {}) could not be registered: {}", name, e.getValue(), ex.toString());
+            }
+        }
+        if (done > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").info("1.8 biomes registered by name: {}", done);
+    }
+
+    /** "Cherry Blossom Grove" as {@code cherry_blossom_grove}; a biome without a name goes by its number. */
+    static String mcc$path18(String biomeName, int id) {
+        String path = biomeName == null ? "" : biomeName.toLowerCase(java.util.Locale.ROOT).replace("'", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+        return path.isEmpty() || path.equals("unnamed") ? "biome_" + id : path;
     }
 
     /** The numeric id a 1.8-style constructor asked for. */
@@ -143,6 +185,41 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
             synchronized (MCC_BY_ID) {
                 MCC_CLAIMED[id] = this;
             }
+        }
+    }
+
+    /**
+     * 1.8's {@code biome.biomeID = id} (a field write; 1.8 mods that build their biomes with id -1 set the id afterwards, Biomes O' Plenty): the
+     * id is claimed as the constructor would have, unless the biome has a number already.
+     */
+    public static void mcc$claimId(Biome biome, int id) {
+        if (biome == null || id < 0 || id >= 256) return;
+        synchronized (MCC_BY_ID) {
+            if (!MCC_IDS.containsKey(biome)) MCC_CLAIMED[id] = biome;
+        }
+    }
+
+    /**
+     * 1.8's {@code BiomeGenBase.getBiomeGenArray()}: ONE array, as 1.8's {@code biomeList} was, so a mod that registers by writing into it
+     * ({@code getBiomeGenArray()[id] = biome}) is heard: what was written claims that id when the ids are next asked for.
+     */
+    public static Biome[] mcc$biomeArray() {
+        synchronized (MCC_BY_ID) {
+            mcc$arrayOut = true;
+            mcc$syncArray();
+            mcc$vanillaIds();
+            for (Biome r : REGISTRY) getIdForBiome(r);
+            for (int i = 0; i < 256; i++) if (MCC_ARRAY[i] == null) MCC_ARRAY[i] = MCC_BY_ID[i] != null ? MCC_BY_ID[i] : MCC_CLAIMED[i];
+            return MCC_ARRAY;
+        }
+    }
+
+    /** Biomes a mod wrote into the array of {@link #mcc$biomeArray} claim their slots (the caller holds the lock). */
+    private static void mcc$syncArray() {
+        if (!mcc$arrayOut) return;
+        for (int i = 0; i < 256; i++) {
+            Biome b = MCC_ARRAY[i];
+            if (b != null && MCC_BY_ID[i] != b && MCC_CLAIMED[i] == null && !MCC_IDS.containsKey(b)) MCC_CLAIMED[i] = b;
         }
     }
 
@@ -313,6 +390,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         if (id != null) return id;
         synchronized (MCC_BY_ID) {
             mcc$vanillaIds();
+            mcc$syncArray();
             id = MCC_IDS.get(biome);
             if (id != null) return id;
             int free = -1;
@@ -337,7 +415,11 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
                 }
             }
             if (id >= 40) {
-                Biome claimed = MCC_CLAIMED[id];
+                Biome claimed;
+                synchronized (MCC_BY_ID) {
+                    mcc$syncArray();
+                    claimed = MCC_CLAIMED[id];
+                }
                 if (claimed != null) {
                     getIdForBiome(claimed);
                     return MCC_BY_ID[id] != null ? MCC_BY_ID[id] : claimed;
@@ -359,6 +441,9 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     private static final Biome[] MCC_BY_ID = new Biome[256];
     /** The ids 1.8-style constructors claimed ({@code new BiomeGenBase(id)}). */
     private static final Biome[] MCC_CLAIMED = new Biome[256];
+    /** The array {@link #mcc$biomeArray} hands out, once it has been asked for. */
+    private static final Biome[] MCC_ARRAY = new Biome[256];
+    private static boolean mcc$arrayOut;
     private static final java.util.Set<Integer> MCC_MISSING_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final java.util.Map<Biome, Integer> MCC_IDS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     private static boolean mcc$numbered;

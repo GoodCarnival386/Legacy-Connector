@@ -251,9 +251,12 @@ public class Item {
         return maxDamage > 0 && !hasSubtypes;
     }
 
-    /** Forge: whether the damage bar shows (1.7.10 default: damageable and damaged). */
+    /**
+     * Forge: whether the damage bar shows. As Forge 1.7.10 ({@code stack.isItemDamaged()}): the stack has a maximum and the item says it is damaged; the
+     * maximum is the stack's, so items without a fixed one (charge in the tag, answered by getMaxDamage(stack) and isDamaged) get their bar too.
+     */
     public boolean showDurabilityBar(ItemStack stack) {
-        return isDamageable() && isDamaged(stack);
+        return getMaxDamage(stack) > 0 && isDamaged(stack);
     }
 
     /**

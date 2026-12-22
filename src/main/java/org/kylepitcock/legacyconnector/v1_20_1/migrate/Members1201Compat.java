@@ -71,6 +71,23 @@ public final class Members1201Compat {
         }
     }
 
+    /**
+     * 1.16.5-1.20.1 {@code Mob.enchantSpawnedWeapon(random, chance)} (1.16.5-1.18.2 without the random: the mob's own): the main-hand item, if any,
+     * is enchanted with probability {@code 0.25 * chance} at level {@code 5 + chance * random(18)}, the old rule (1.21.1's takes a difficulty and a
+     * provider).
+     */
+    public static void enchantSpawnedWeapon(net.minecraft.world.entity.Mob mob, net.minecraft.util.RandomSource random, float chance) {
+        net.minecraft.world.item.ItemStack stack = mob.getMainHandItem();
+        if (!stack.isEmpty() && random.nextFloat() < 0.25F * chance) {
+            mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, MiscCompat.enchantItem(random, stack, (int) (5.0F + chance * (float) random.nextInt(18)), false));
+        }
+    }
+
+    /** The same without the random (1.16.5-1.18.2): the mob's own. */
+    public static void enchantSpawnedWeapon(net.minecraft.world.entity.Mob mob, float chance) {
+        enchantSpawnedWeapon(mob, mob.getRandom(), chance);
+    }
+
     /** 1.20.1 {@code CrossbowItem.getShotPitches(random)}: the three pitches of a multishot volley. */
     public static float[] crossbowShotPitches(net.minecraft.util.RandomSource random) {
         boolean high = random.nextBoolean();

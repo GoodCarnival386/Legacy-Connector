@@ -61,11 +61,68 @@ public final class CreativeTabBridge1122 {
         }
     }
 
+    /**
+     * One line per mod-created tab (server self test): the label, the tab's class, the stacks the mod listed, the modern stacks the tab shows (a
+     * modern tab with none is hidden from the creative screen) and the title key. A tab listed twice by the test is the same tab asked again.
+     */
+    public static String selfTest() {
+        List<CreativeTabs> tabs;
+        synchronized (CreativeTabs.mcc$TABS) {
+            tabs = new ArrayList<>(CreativeTabs.mcc$TABS);
+        }
+        StringBuilder sb = new StringBuilder();
+        int mod = 0, empty = 0;
+        for (CreativeTabs tab : tabs) {
+            if (tab.getTabIndex() < VANILLA_TABS) continue;
+            mod++;
+            int raw = -1;
+            String failed = "";
+            try {
+                NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> list = NonNullList.create();
+                tab.displayAllRelevantItems(list);
+                raw = list.size();
+            } catch (RuntimeException | LinkageError e) {
+                failed = ", listing threw " + e;
+            }
+            int shown = contents(tab).size();
+            if (shown == 0) empty++;
+            sb.append("\n  ").append(tab.getTabLabel()).append(" (").append(tab.getClass().getName()).append("): ").append(raw).append(" legacy stacks, ")
+                    .append(shown).append(" shown, title key ");
+            try {
+                sb.append(titleKey(tab));
+            } catch (RuntimeException | LinkageError e) {
+                sb.append("threw ").append(e);
+            }
+            try {
+                // what the old title code asked (no drawInForegroundOfTab first): a mod may build a hover text there
+                sb.append(", asked alone ").append(tab.getTranslatedTabLabel());
+            } catch (RuntimeException | LinkageError e) {
+                sb.append(", asked alone threw ").append(e);
+            }
+            sb.append(failed);
+        }
+        return " " + mod + " mod tabs, " + empty + " empty" + sb;
+    }
+
+    /**
+     * The key 1.8-1.12's creative screen drew as the tab's title: {@code if (tab.drawInForegroundOfTab()) I18n.format(tab.getTranslatedTabLabel())}, in
+     * that order. Mods rely on it: 1.8 Paint This answers the plain key right after drawInForegroundOfTab and otherwise builds (and caches) the hover
+     * text "Paint This! - " + I18n.format(key), which asked before the language files are read froze as the raw key.
+     */
+    private static String titleKey(CreativeTabs tab) {
+        try {
+            tab.drawInForegroundOfTab();
+        } catch (RuntimeException | LinkageError e) {
+            // the key alone
+        }
+        return tab.getTranslatedTabLabel();
+    }
+
     /** As 1.12's creative screen drew it, {@code I18n.format(tab.getTranslatedTabLabel())}: mods override it with a plain or translated name. */
     private static Component title(CreativeTabs tab, String label) {
         String key = null;
         try {
-            key = tab.getTranslatedTabLabel();
+            key = titleKey(tab);
         } catch (RuntimeException | LinkageError e) {
             // a client-only override that needs the game: the base key
         }
@@ -85,7 +142,7 @@ public final class CreativeTabBridge1122 {
         private String text() {
             String key = first;
             try {
-                if (tab != null) key = tab.getTranslatedTabLabel();
+                if (tab != null) key = titleKey(tab);
             } catch (RuntimeException | LinkageError e) {
                 // the first answer stands
             }
