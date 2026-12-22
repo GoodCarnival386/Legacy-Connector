@@ -301,26 +301,30 @@ public final class TargetRemap {
     /**
      * One {@code covered} row. Its proof speaks for every hook of the target, unless conditions narrow it to the hooks it was read for: {@code in=method}
      * (an injection point of that call inside this method; without it the row is for hooks of the target itself), {@code uses=member} (the handler names
-     * that member) and {@code gameOnly} (the handler calls no code of the mod: it only rearranges what the game already does).
+     * that member; {@code a|b} for one of two names: the handler is read after its calls and fields were migrated), {@code also=method} (the same
+     * injector hooks that method too, where the hook lives on) and {@code gameOnly} (the handler calls no code of the mod: it only rearranges what the
+     * game already does; a line it logs is no effect).
      */
-    private record Covered(String in, List<String> uses, boolean gameOnly, String proof) {
+    private record Covered(String in, List<String> uses, String also, boolean gameOnly, String proof) {
         static Covered parse(String[] f) {
             String in = null;
             List<String> uses = new ArrayList<>();
+            String also = null;
             boolean gameOnly = false;
             for (String c : f.length > 6 ? f[6].trim().split(",") : new String[0]) {
                 if (c.startsWith("in=")) in = c.substring(3);
                 else if (c.startsWith("uses=")) uses.add(c.substring(5));
+                else if (c.startsWith("also=")) also = c.substring(5);
                 else if (c.equals("gameOnly")) gameOnly = true;
                 else if (!c.isEmpty()) throw new IllegalStateException("Unknown condition of a covered row: " + c);
             }
-            return new Covered(in, uses, gameOnly, f[4].trim() + ": " + f[5].trim());
+            return new Covered(in, uses, also, gameOnly, f[4].trim() + ": " + f[5].trim());
         }
 
         boolean matches(String inMethod, MethodNode handler) {
             if (!java.util.Objects.equals(in, inMethod)) return false;
-            if (uses.isEmpty() && !gameOnly) return true;
-            if (handler == null) return false;
+            if (uses.isEmpty() && also == null && !gameOnly) return true;
+            if (handler == null || also != null && !hooks(handler, also)) return false;
             List<String> left = new ArrayList<>(uses);
             for (var i : handler.instructions) {
                 String owner;
@@ -337,15 +341,27 @@ public final class TargetRemap {
                 } else {
                     continue;
                 }
-                left.remove(name);
-                if (gameOnly && !gameCode(owner)) return false;
+                left.removeIf(u -> List.of(u.split("\\|")).contains(name));
+                boolean logger = i instanceof org.objectweb.asm.tree.FieldInsnNode l && (l.desc.equals("Lorg/apache/logging/log4j/Logger;") || l.desc.equals("Lorg/slf4j/Logger;"));
+                if (gameOnly && !logger && !gameCode(owner)) return false;
             }
             return left.isEmpty();
         }
 
+        private static boolean hooks(MethodNode handler, String method) {
+            for (AnnotationNode a : InjectionRepair.injectorAnnotations(handler)) {
+                List<Object> selectors = InjectionRepair.stringList(a, "method");
+                if (selectors != null) for (Object s : selectors) {
+                    var m = InjectionRepair.SELECTOR.matcher(String.valueOf(s));
+                    if (m.matches() && m.group(2).equals(method)) return true;
+                }
+            }
+            return false;
+        }
+
         private static boolean gameCode(String owner) {
             if (owner.startsWith("[")) return true;
-            for (String p : new String[] {"java/", "net/minecraft/", "net/minecraftforge/", "net/neoforged/", "com/mojang/", "org/spongepowered/asm/",
+            for (String p : new String[] {"java/", "net/minecraft/", "net/minecraftforge/", "net/neoforged/", "com/mojang/", "com/google/gson/", "org/apache/logging/log4j/", "org/slf4j/", "org/spongepowered/asm/",
                     "org/kylepitcock/legacyconnector/", "legacyconnector/"}) {
                 if (owner.startsWith(p)) return true;
             }

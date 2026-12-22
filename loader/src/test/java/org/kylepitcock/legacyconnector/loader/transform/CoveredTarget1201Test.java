@@ -162,4 +162,76 @@ class CoveredTarget1201Test {
         assertTrue(st.dropped.isEmpty(), st.dropped.toString());
         assertTrue(st.droppedClasses.contains(n.name), "the class is still no mixin");
     }
+
+    /** An {@code @Inject} (or {@code injector}) of {@code selectors} whose body makes these calls: owner, name, or a field read as owner, name, descriptor. */
+    private static Mixin1201.Stats hook(String target, String injector, List<String> selectors, String desc, String[]... body) {
+        ClassNode n = mixin(target);
+        MethodNode m = new MethodNode(ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "hook", desc, null, null);
+        for (String[] b : body) {
+            m.instructions.add(b.length == 3 ? new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETSTATIC, b[0], b[1], b[2])
+                    : new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, b[0], b[1], "()V", false));
+            if (b.length == 3) m.instructions.add(new InsnNode(org.objectweb.asm.Opcodes.POP));
+        }
+        if (desc.endsWith("Z")) m.instructions.add(new InsnNode(org.objectweb.asm.Opcodes.ICONST_1));
+        m.instructions.add(new InsnNode(desc.endsWith("Z") ? org.objectweb.asm.Opcodes.IRETURN : org.objectweb.asm.Opcodes.RETURN));
+        m.maxLocals = 8;
+        m.maxStack = 1;
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(desc.endsWith("Z") ? List.of("value", "INVOKE", "target", "Lnet/minecraft/nbt/CompoundTag;remove(Ljava/lang/String;)V") : List.of("value", "HEAD"));
+        AnnotationNode inj = new AnnotationNode(injector);
+        inj.values = new ArrayList<>(List.of("method", new ArrayList<Object>(selectors), "at", new ArrayList<Object>(List.of(at))));
+        m.invisibleAnnotations = new ArrayList<>(List.of(inj));
+        n.methods.add(m);
+        return translate(n);
+    }
+
+    private static void counts(int covered, int dropped, Mixin1201.Stats st) {
+        assertEquals(covered, st.repair.covered, st.repair.notes.toString());
+        assertEquals(dropped, st.repair.dropped, st.repair.notes.toString());
+    }
+
+    private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
+    private static final String CIR = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+
+    /** The bodies are read after migration: the step attribute is the layer's helper by then. Every row missed its real hook for a detail like that. */
+    @Test
+    void theRowsKnowTheirHooksAsTheTranslationSeesThem() {
+        ClassNode n = mixin("net/neoforged/neoforge/common/extensions/IEntityExtension");
+        n.access |= org.objectweb.asm.Opcodes.ACC_INTERFACE;
+        MethodNode m = new MethodNode(ACC_PUBLIC, "getStepHeight", "()F", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC,
+                "org/kylepitcock/legacyconnector/v1_20_1/migrate/EntityCompat", "stepHeightAddition", "()F", false));
+        m.instructions.add(new InsnNode(org.objectweb.asm.Opcodes.FRETURN));
+        m.maxLocals = 1;
+        m.maxStack = 1;
+        m.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+        n.methods.add(m);
+        counts(1, 0, translate(n));
+
+        String hooks = "net/neoforged/neoforge/common/CommonHooks";
+        String cb = "org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable";
+        counts(1, 0, hook(hooks, INJECT, List.of("readPoolName"), "(Lcom/google/gson/JsonObject;" + CIR + ")V",
+                new String[] {"com/google/gson/JsonObject", "has"}, new String[] {cb, "setReturnValue"}));
+        // a line logged with the mod's own logger is no effect; a call of the mod is
+        String[] materials = {"net/minecraft/client/renderer/Sheets", "BANNER_MATERIALS", "Ljava/util/Map;"};
+        String sheet = "(Ljava/util/function/Consumer;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V";
+        counts(1, 0, hook("net/minecraft/client/renderer/Sheets", INJECT, List.of("getAllMaterials"), sheet, materials,
+                new String[] {"m/Mod", "LOGGER", "Lorg/apache/logging/log4j/Logger;"}, new String[] {"org/apache/logging/log4j/Logger", "error"}));
+        counts(0, 1, hook("net/minecraft/client/renderer/Sheets", INJECT, List.of("getAllMaterials"), sheet, materials, new String[] {"m/Mod", "addSigns"}));
+    }
+
+    @Test
+    void aHiveHookIsCoveredOnlyWhenItAlsoHooksTheMethodThatLivesOn() {
+        String hive = "net/minecraft/world/level/block/entity/BeehiveBlockEntity", when = "Lcom/llamalad7/mixinextras/injector/WrapWithCondition;";
+        String desc = "(Lnet/minecraft/nbt/CompoundTag;Ljava/lang/String;)Z";
+        counts(1, 0, hook(hive, when, List.of("writeBees", "removeIgnoredBeeTags"), desc));
+        counts(0, 1, hook(hive, when, List.of("writeBees"), desc));
+    }
+
+    @Test
+    void aLootTableHookIsCoveredOnlyForItsConditions() {
+        String hooks = "net/neoforged/neoforge/common/CommonHooks", cb = "org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable";
+        counts(1, 0, hook(hooks, INJECT, List.of("loadLootTable"), "(" + CIR + ")V", new String[] {"lib/Conditions", "checkConditions"}, new String[] {cb, "setReturnValue"}));
+        counts(0, 1, hook(hooks, INJECT, List.of("loadLootTable"), "(" + CIR + ")V", new String[] {"lib/Tables", "replaceTable"}, new String[] {cb, "setReturnValue"}));
+    }
 }
