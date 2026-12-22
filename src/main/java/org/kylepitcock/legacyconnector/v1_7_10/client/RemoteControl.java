@@ -21,6 +21,7 @@ import net.minecraft.world.phys.HitResult;
  * <pre>
  * cmd &lt;slash command&gt;   shot &lt;name&gt;   wait &lt;ticks&gt;   look &lt;yaw&gt; &lt;pitch&gt;   use   forcekey &lt;lwjgl code&gt; [on|off]   useat &lt;x&gt; &lt;y&gt; &lt;z&gt;   mouse &lt;x&gt; &lt;y&gt;   click &lt;x&gt; &lt;y&gt; [button]
  * key &lt;glfw code&gt;   type &lt;text&gt;   close   title   info   quit        (x, y are GUI-scaled coordinates)
+ * newworld [type]   (leave the world and create a new one through the create-world screen; answers "world ready" once the player is in it)
  * js &lt;JavaScript&gt;   (the rest of the file, several lines allowed; see DevScript)
  * walk forward|back|left|right [ticks] [sprint]   jump [ticks]   sneak [ticks]   attack [ticks]   slot &lt;0-8&gt;   (play like a player)
  * </pre>
@@ -60,6 +61,21 @@ public final class RemoteControl {
                 connecting = false;
                 switchingServer = false;
                 finish("connect failed: not in the server's world after 60 s");
+            }
+            return;
+        }
+        if (newWorld != null) {
+            // after "newworld": the create-world screen is driven, then the player is in the new world
+            if (!newWorldCreated) {
+                newWorldCreated = newWorld.test(mc);
+            } else if (mc.level != null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null && ++newWorldTicks > 40) {
+                newWorld = null;
+                finish("world ready");
+                return;
+            }
+            if (++newWorldWaited > 20 * 300) {
+                newWorld = null;
+                finish("error: no new world after 300 s (screen: " + (mc.screen == null ? "none" : mc.screen.getClass().getName()) + ")");
             }
             return;
         }
@@ -310,6 +326,20 @@ public final class RemoteControl {
                 }
                 waitTicks = 1;
             }
+            case "newworld" -> {
+                // leaves the world and creates a new one of the given type (default: the test's world type) through the create-world screen,
+                // like the test's first world; finishes once the player is in it. The scenario runner sets the world up afterwards.
+                String type = a.length > 0 ? a[0] : org.kylepitcock.legacyconnector.core.flags.Flags.SHOT_WORLD_TYPE.get("minecraft:flat");
+                if (mc.level != null) {
+                    mc.level.disconnect();
+                    mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(net.minecraft.network.chat.Component.literal("newworld")));
+                }
+                net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, new net.minecraft.client.gui.screens.TitleScreen());
+                newWorld = WorldScreenshotTest.createWorldDriver(type);
+                newWorldCreated = false;
+                newWorldTicks = 0;
+                newWorldWaited = 0;
+            }
             case "reload" -> {
                 // saves and closes the singleplayer world and opens it again (what a player's quit and rejoin does: chunks, entities and
                 // block entities go through their saved form)
@@ -348,6 +378,10 @@ public final class RemoteControl {
     }
 
     private boolean reloading;
+    private java.util.function.Predicate<Minecraft> newWorld;   // "newworld" in progress: drives the create-world screen
+    private boolean newWorldCreated;
+    private int newWorldTicks;
+    private int newWorldWaited;
     private boolean connecting;
     /** True while a "connect" step leaves one world for a server's: the screenshot test must not end the game on that disconnect. */
     private static volatile boolean switchingServer;
