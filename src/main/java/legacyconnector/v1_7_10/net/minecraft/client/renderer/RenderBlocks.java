@@ -459,7 +459,7 @@ public class RenderBlocks {
         // id without a handler went to FML's renderInventoryBlock, which found none. ChromatiCraft's ChromaItemRenderer calls
         // renderBlockAsItem for every placer whose tile has no TESR (AI Shutdown, Life Emitter: -1 blocks with no icons), which
         // drew a missing-texture cube here.
-        if (renderType == -1 || renderType > 41) return;
+        if (renderType < 0 || renderType > 41) return;
         if (renderType == 22 && !org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.capturing()) {
             // the chest shape: 1.4.7 to 1.7.10 turned and shifted, drew the chest and left the matrix like that (Railcraft's chest cart
             // undoes exactly these two steps); a cube with the chest's particle icon was drawn here before (#323)

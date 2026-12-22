@@ -140,6 +140,22 @@ public class BiomeGenBase {
         }
     }
 
+    /** The climate (temperature, rainfall, snow) each biome of the list had before any mod ran, by object (see {@link #mcc$climateChanged}). */
+    private static final java.util.Map<BiomeGenBase, float[]> MCC_CLIMATE = new java.util.IdentityHashMap<>();
+
+    static {
+        for (BiomeGenBase b : biomeList) if (b != null) MCC_CLIMATE.put(b, new float[] {b.temperature, b.rainfall, b.enableSnow ? 1 : 0});
+    }
+
+    /**
+     * Whether a mod changed the climate of this game biome since the game made it (temperature, rainfall or snow; 1.7.10 mods edit vanilla biomes
+     * directly, {@code BiomeGenBase.birchForest.temperature = 0}). False for a biome the game did not make.
+     */
+    public boolean mcc$climateChanged() {
+        float[] was = MCC_CLIMATE.get(this);
+        return was != null && (was[0] != temperature || was[1] != rainfall || (was[2] != 0) != enableSnow);
+    }
+
     /**
      * Biomes O' Plenty (and mods like it) replace the vanilla biome statics ({@code BiomeGenBase.plains}) by reflection with biomes
      * they create; when that creation fails the static is left null, which breaks every generator that reads it. Called once loading
