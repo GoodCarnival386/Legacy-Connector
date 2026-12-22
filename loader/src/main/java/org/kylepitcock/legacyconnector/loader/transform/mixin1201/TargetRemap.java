@@ -501,8 +501,9 @@ public final class TargetRemap {
         handler.instructions.insert(head);
         List<Type> rest = new ArrayList<>(List.of(args));
         rest.remove(p);
-        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), rest.toArray(new Type[0]));
-        handler.signature = null;
+        String fewer = Type.getMethodDescriptor(Type.getReturnType(handler.desc), rest.toArray(new Type[0]));
+        handler.signature = SugarSignature.carry(handler.signature, handler.desc, fewer);
+        handler.desc = fewer;
         if (handler.parameters != null && p < handler.parameters.size()) handler.parameters.remove(p);
         handler.invisibleParameterAnnotations = without(handler.invisibleParameterAnnotations, p, args.length);
         handler.visibleParameterAnnotations = without(handler.visibleParameterAnnotations, p, args.length);
@@ -1555,7 +1556,7 @@ public final class TargetRemap {
         return true;
     }
 
-    /** The parameter annotations of the handler's parameters after the callback move to the wrapper's, which start at {@code first}. */
+    /** The parameter annotations (and a captured {@code LocalRef}'s type argument) of the handler's parameters after the callback move to the wrapper's, which start at {@code first}. */
     @SuppressWarnings("unchecked")
     static void moveSugar(MethodNode handler, int cb, MethodNode w, int first) {
         moveSugar(handler, cb, w, first, null);
@@ -1569,6 +1570,8 @@ public final class TargetRemap {
         List<AnnotationNode>[] inv = handler.invisibleParameterAnnotations, vis = handler.visibleParameterAnnotations;
         if (inv != null) w.invisibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[wcount];
         if (vis != null) w.visibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[wcount];
+        int[] from = new int[wcount];
+        java.util.Arrays.fill(from, -1);
         for (int p = cb + 1, q = first; p < count; p++) {
             if (skip != null && skip[p - cb - 1] >= 0) continue;
             if (inv != null && p < inv.length) {
@@ -1579,8 +1582,10 @@ public final class TargetRemap {
                 w.visibleParameterAnnotations[q] = vis[p];
                 vis[p] = null;
             }
+            if (q < wcount) from[q] = p;
             q++;
         }
+        w.signature = SugarSignature.carry(handler.signature, handler.desc, w.desc, from);
     }
 
     /**

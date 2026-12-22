@@ -1343,8 +1343,9 @@ public final class InjectionRepair {
         }
         handler.instructions.insert(entry);
         Type[] kept = Arrays.copyOf(ha, ta.length + 1);
-        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), kept);
-        handler.signature = null;
+        String newDesc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), kept);
+        handler.signature = SugarSignature.carry(handler.signature, handler.desc, newDesc);
+        handler.desc = newDesc;
         handler.parameters = null;
         if (handler.invisibleParameterAnnotations != null) handler.invisibleParameterAnnotations = Arrays.copyOf(handler.invisibleParameterAnnotations, kept.length);
         if (handler.visibleParameterAnnotations != null) handler.visibleParameterAnnotations = Arrays.copyOf(handler.visibleParameterAnnotations, kept.length);
@@ -1638,9 +1639,10 @@ public final class InjectionRepair {
         handler.invisibleParameterAnnotations = truncate(handler.invisibleParameterAnnotations, lead + keep);
         if (handler.visibleParameterAnnotations != null) handler.visibleAnnotableParameterCount = lead + keep;
         if (handler.invisibleParameterAnnotations != null) handler.invisibleAnnotableParameterCount = lead + keep;
-        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(ha, lead + keep));
+        String newDesc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(ha, lead + keep));
+        handler.signature = SugarSignature.carry(handler.signature, handler.desc, newDesc);
+        handler.desc = newDesc;
         handler.parameters = null;
-        handler.signature = null;
         if (pin) methods.set(0, (m.group(1) != null ? m.group(1) : "") + m.group(2) + target);
         counts.repaired++;
         counts.handlersChanged++;
@@ -1683,9 +1685,10 @@ public final class InjectionRepair {
         }
         handler.visibleParameterAnnotations = null;
         handler.invisibleParameterAnnotations = null;
-        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), ha[cb]);
+        String newDesc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), ha[cb]);
+        handler.signature = SugarSignature.carry(handler.signature, handler.desc, newDesc);
+        handler.desc = newDesc;
         handler.parameters = null;
-        handler.signature = null;
         handler.maxLocals = Math.max(handler.maxLocals, to + 1);
         handler.maxStack = Math.max(handler.maxStack, 1);
         if (pin) methods.set(0, (m.group(1) != null ? m.group(1) : "") + m.group(2) + target);
@@ -1836,9 +1839,10 @@ public final class InjectionRepair {
         }
         handler.instructions.insert(entry);
         handler.maxStack = Math.max(handler.maxStack, 1);
-        handler.desc = Type.getMethodDescriptor(value, next);
+        String newDesc = Type.getMethodDescriptor(value, next);
+        handler.signature = SugarSignature.carry(handler.signature, handler.desc, newDesc);
+        handler.desc = newDesc;
         handler.parameters = null;
-        handler.signature = null;
         methods.set(0, (m.group(1) != null ? m.group(1) : "") + name + found);
         counts.repaired++;
         counts.handlersChanged++;
@@ -1886,9 +1890,10 @@ public final class InjectionRepair {
         }
         handler.instructions.insert(entry);
         handler.maxStack = Math.max(handler.maxStack, 1);
-        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), next);
+        String newDesc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), next);
+        handler.signature = SugarSignature.carry(handler.signature, handler.desc, newDesc);
+        handler.desc = newDesc;
         handler.parameters = null;
-        handler.signature = null;
         counts.repaired++;
         counts.handlersChanged++;
         counts.notes.add("Mixin " + id + ": injection into " + text + " re-signed for 1.21.1: captured parameter(s) " + converted
@@ -2524,8 +2529,9 @@ public final class InjectionRepair {
         }
         Type[] args = Type.getArgumentTypes(handler.desc);
         if (handler.parameters != null && handler.parameters.size() > from) handler.parameters.subList(from, handler.parameters.size()).clear();
-        handler.desc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(args, from));
-        handler.signature = null;
+        String newDesc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(args, from));
+        handler.signature = SugarSignature.carry(handler.signature, handler.desc, newDesc);
+        handler.desc = newDesc;
     }
 
     /**
