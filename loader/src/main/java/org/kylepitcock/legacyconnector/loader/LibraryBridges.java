@@ -500,6 +500,7 @@ public final class LibraryBridges {
         java.util.Map<String, Path> jarById = new java.util.HashMap<>();
         java.util.List<Path> nativeJars = new java.util.ArrayList<>();
         java.util.List<Path> libraryJars = new java.util.ArrayList<>();
+        java.util.List<Path> plainJars = new java.util.ArrayList<>();
         if (!Files.isDirectory(modsDir)) return ids;
         try (Stream<Path> files = Files.list(modsDir)) {
             for (Path p : files.filter(f -> f.toString().endsWith(".jar")).toList()) {
@@ -509,6 +510,7 @@ public final class LibraryBridges {
                     if (e == null) {
                         // a native library jar without metadata of its own (Kotlin for Forge 5: its mod and language loader are nested jars)
                         if (zip.getEntry("META-INF/mods.toml") == null) {
+                            plainJars.add(p);
                             nestedModIds(zip, ids);
                             // a NeoForge language provider that is a plain library jar (Scalable Cats Force: the Scala library itself): no mod ids, but
                             // translated code links against its classes, and a frame merging two of them (Some and None$) needs their chain
@@ -534,6 +536,7 @@ public final class LibraryBridges {
         java.util.List<Path> classJars = new java.util.ArrayList<>(nativeJars);
         classJars.addAll(libraryJars);
         org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(classJars);
+        org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setPlainJars(plainJars);
         nativeJarById = java.util.Map.copyOf(jarById);
         NATIVE_ASSETS.clear();
         return ids;

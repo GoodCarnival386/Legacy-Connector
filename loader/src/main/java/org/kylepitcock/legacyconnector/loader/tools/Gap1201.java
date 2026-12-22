@@ -125,12 +125,13 @@ public final class Gap1201 {
         org.kylepitcock.legacyconnector.loader.transform.Audit1201.layerFields(layerFields);
         // the native mod jars among the targets are what the game's NativeClasses1201 reads for hierarchy-dependent rewrites (a mod class extending a library class)
         {
-            List<Path> nativeMods = new ArrayList<>();
+            List<Path> nativeMods = new ArrayList<>(), plain = new ArrayList<>();
             for (String j : targets.split(",")) {
-                if (j.isBlank() || !j.trim().endsWith(".jar") || Path.of(j.trim()).getFileName().toString().startsWith("neoforge-") || !isNeoForgeJar(Path.of(j.trim()))) continue;
-                nativeMods.add(Path.of(j.trim()));
+                if (j.isBlank() || !j.trim().endsWith(".jar") || Path.of(j.trim()).getFileName().toString().startsWith("neoforge-")) continue;
+                (isNeoForgeJar(Path.of(j.trim())) ? nativeMods : plain).add(Path.of(j.trim()));
             }
             org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(nativeMods);
+            org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setPlainJars(plain);
             targetNativeMods = List.copyOf(nativeMods);
         }
         gap.run(mods, Path.of(args[3]));
