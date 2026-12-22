@@ -226,7 +226,7 @@ public final class LegacyJarTransformer {
         // Beta 1.7.3 jars are obfuscated: named first, then relocated like the other families
         if (jar.version == LegacyVersion.VB1_7_3) c.notes.addAll(BetaDeobfuscator.apply(jar, c.classes,shim));
         // Minecraft 1.2.5 jars (opt-in) are renamed to 1.4.7's obfuscation first and are 1.4.7 jars from here on
-        if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) {
+        if (jar.sourceVersion != null && jar.sourceVersion.isNotchSource()) {
             if (!jar.droppedClasses.isEmpty()) {
                 int before = c.classes.size();
                 c.classes.keySet().removeAll(jar.droppedClasses);
@@ -583,21 +583,9 @@ public final class LegacyJarTransformer {
         return out;
     }
 
-    /** The interfaces without repeats, in their order. */
-    static String[] distinct(String[] interfaces) {
-        return interfaces == null || interfaces.length < 2 ? interfaces : new java.util.LinkedHashSet<>(java.util.Arrays.asList(interfaces)).toArray(new String[0]);
-    }
-
     /** The class visitor that relocates and renames a legacy class (1.5.2 jars keep the real EntityLiving where they mean the class itself). */
     private static ClassRemapper classRemapper(org.objectweb.asm.ClassVisitor next, LegacyRemapper remapper) {
-        // two legacy interfaces may have become one (IPerspectiveAwareModel and IBakedModel): the JVM refuses a class that names an interface twice
-        org.objectweb.asm.ClassVisitor once = new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9, next) {
-            @Override
-            public void visit(int classVersion, int access, String name, String signature, String superName, String[] interfaces) {
-                super.visit(classVersion, access, name, signature, superName, distinct(interfaces));
-            }
-        };
-        return (remapper.version() == LegacyVersion.V1_5_2 || remapper.version() == LegacyVersion.V1_4_7) ? new Living152ClassRemapper(once, remapper) : new ClassRemapper(once, remapper);
+        return (remapper.version() == LegacyVersion.V1_5_2 || remapper.version() == LegacyVersion.V1_4_7) ? new Living152ClassRemapper(next, remapper) : new ClassRemapper(next, remapper);
     }
 
     /** 1.6.4 jars that name Minecraft by its obfuscated names need the jar's own class hierarchy to find inherited members (see NotchNames). */
@@ -935,11 +923,12 @@ public final class LegacyJarTransformer {
             result.compatRedirects += JavaCompatRedirects.apply(node);
             int superWrappers = SuperWrappers.apply(node);
             if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");
-            if (jar.sourceVersion == LegacyVersion.V1_2_5) result.compatRedirects += SingleWorldRemote.apply(node);
+            if (jar.sourceVersion != null && jar.sourceVersion.isPre13()) result.compatRedirects += SingleWorldRemote.apply(node);
             // a 1.11.2 jar reads the tables of its own source version on top of the 1.12.2 pipeline
             LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);
             result.compatRedirects += ForwardRedirects.apply(node, tables);
+            if (MergedTypes.apply(node) > 0) hierarchy.addLocal(ClassInfo.of(node));
             InterfaceFlags.apply(node, hierarchy);
             int bridged = BridgeMethods.apply(node, hierarchy, tables) + Forward1112.apply(node, hierarchy, tables);
             if (bridged > 0) {
@@ -955,6 +944,7 @@ public final class LegacyJarTransformer {
             if (entityLookups > 0) result.notes.add(entityLookups + " instance-aware entity registry lookup(s)");
             result.virtualFieldRedirects += ShimLinker.apply(node, hierarchy, result.links, shim.size() == 0 ? null : result.demand);
             result.compatRedirects += Wildcard147.apply(node, version);
+            if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) result.compatRedirects += Torches125Pass.apply(node);
             buildHeightChecks += BuildHeightRewriter.apply(node, hierarchy, version);
             floorReads += WorldFloorReadRewriter.apply(node, hierarchy, version);
             dropsMeta += DropsMetaParameter.apply(node, version);

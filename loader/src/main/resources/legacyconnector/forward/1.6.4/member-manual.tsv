@@ -269,3 +269,5 @@ F	net/minecraft/network/NetServerHandler	field_72584_h	field_147366_g
 F	net/minecraft/client/gui/GuiNewChat	field_73768_d	scrollPos
 F	net/minecraft/client/gui/GuiNewChat	field_73769_e	isScrolled
 F	net/minecraft/client/gui/GuiNewChat	field_96134_d	field_146253_i
+F	net/minecraft/block/StepSound	stepSoundVolume	volume
+F	net/minecraft/block/StepSound	stepSoundPitch	frequency

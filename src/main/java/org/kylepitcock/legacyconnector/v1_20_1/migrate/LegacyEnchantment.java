@@ -356,12 +356,23 @@ public class LegacyEnchantment {
 
     public boolean canEnchant(ItemStack stack) {
         if (vanilla != null) return stack.is(vanilla.value().definition().supportedItems());
-        return category != null && category.canEnchant(stack.getItem());
+        // Forge: the enchanting table's rule, unless the enchantment widens or narrows it
+        return canApplyAtEnchantingTable(stack);
     }
 
-    /** Forge's {@code Enchantment.canApplyAtEnchantingTable(stack)}: asks the item, whose default is the primary-item test. */
+    /**
+     * Forge's {@code Enchantment.canApplyAtEnchantingTable(stack)}: asks the item, whose default is the primary-item test. A mod's own enchantment answers
+     * by its category while its entry is being written or no world has it yet: the entry's items come from this method.
+     */
     public boolean canApplyAtEnchantingTable(ItemStack stack) {
-        return stack.getItem().isPrimaryItemFor(stack, holder());
+        if (vanilla == null && (PACK_BUILD.get() || !LegacyEnchantments.liveRegistry())) return category != null && category.canEnchant(stack.getItem());
+        Holder<Enchantment> h;
+        try {
+            h = holder();
+        } catch (IllegalStateException e) { // the world has no entry for it (removed by a data pack)
+            return category != null && category.canEnchant(stack.getItem());
+        }
+        return stack.getItem().isPrimaryItemFor(stack, h);
     }
 
     public void doPostAttack(LivingEntity attacker, Entity target, int level) {

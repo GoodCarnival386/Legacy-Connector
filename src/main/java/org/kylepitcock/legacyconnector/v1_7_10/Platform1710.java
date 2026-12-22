@@ -324,18 +324,15 @@ public final class Platform1710 implements LegacyPlatform {
                 || m.isAnnotationPresent(Mod.ServerStopping.class) || m.isAnnotationPresent(Mod.ServerStopped.class);
     }
 
-    private static List<Method> handlers(Class<?> cls) {
-        List<Method> out = new ArrayList<>();
-        // An override of an annotated superclass method is the same handler: invoking both would run it twice.
-        java.util.Set<String> seen = new java.util.HashSet<>();
-        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Method m : c.getDeclaredMethods()) {
-                // Forge 1.5/1.6 only looked at the mod class's own methods for @PreInit/@Init/...: Immibis' ModBase annotates its
-                // base _preinit too and every mod calls it from its own handler, so inheriting it would run it twice.
-                if (isLifecycleHandler(m) && m.getParameterCount() == 1
-                        && (c == cls || m.isAnnotationPresent(Mod.EventHandler.class))
-                        && seen.add(m.getName() + ":" + m.getParameterTypes()[0].getName())) out.add(m);
-            }
+    /**
+     * The mod's own handlers ({@link org.kylepitcock.legacyconnector.core.LifecycleHandlers}), not those of its superclasses. The layer's own base
+     * classes are the exception: {@code BaseMod} runs ModLoader's phases through annotated methods no mod calls.
+     */
+    static List<Method> handlers(Class<?> cls) {
+        List<Method> out = org.kylepitcock.legacyconnector.core.LifecycleHandlers.of(cls, Platform1710::isLifecycleHandler);
+        for (Class<?> c = cls.getSuperclass(); c != null; c = c.getSuperclass()) {
+            if (!c.getName().startsWith("legacyconnector.")) continue;
+            for (Method m : c.getDeclaredMethods()) if (isLifecycleHandler(m) && m.getParameterCount() == 1) out.add(m);
         }
         return out;
     }

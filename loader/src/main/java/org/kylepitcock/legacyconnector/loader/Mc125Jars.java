@@ -209,13 +209,18 @@ public final class Mc125Jars {
     /** {share, side}: the share of {@link #score} and the side it was reached on (0 client, 1 server), {-1, 0} when it cannot be told. */
     static synchronized double[] measure(ZipFile zip) {
         if (zip == lastZip && lastMeasure != null) return lastMeasure;
-        double[] m = measure0(zip);
+        double[] m = measure0(zip, MIN_REFS);
         lastZip = zip;
         lastMeasure = m;
         return m;
     }
 
-    private static double[] measure0(ZipFile zip) {
+    /** {@link #measure} without the minimum number of references: only for a jar whose era other evidence already gives ({@link McEarlyJars#detect}). -1 when it has none at all. */
+    static double[] measureFew(ZipFile zip) {
+        return measure0(zip, 1);
+    }
+
+    private static double[] measure0(ZipFile zip, int minRefs) {
         Side[] s = sides();
         if (s[0].members.isEmpty()) return new double[] {-1, 0}; // table missing from this build
         Set<String> own = new HashSet<>();
@@ -261,7 +266,7 @@ public final class Mc125Jars {
                 // an unreadable class does not count
             }
         }
-        if (total[0] < MIN_REFS) return new double[] {-1, 0};
+        if (total[0] < minRefs) return new double[] {-1, 0};
         return new double[] {Math.max(hits[0], hits[1]) / (double) total[0], hits[1] > hits[0] ? 1 : 0};
     }
 

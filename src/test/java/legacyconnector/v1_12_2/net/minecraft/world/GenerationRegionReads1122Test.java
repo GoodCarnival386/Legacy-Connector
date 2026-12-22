@@ -72,4 +72,20 @@ class GenerationRegionReads1122Test {
         // reading a slot (1.12 rolls the table there too) does not reach the real level either
         assertTrue(chest.getStackInSlot(0).isEmpty());
     }
+
+    /** The End's void, as 1.12 showed it to a generator: no ground under y=0, and no surface (#307: structures were built at y=0 there). */
+    @Test
+    void aGeneratorSeesNoGroundInAVoidColumn() {
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var world = new RegionWorld((LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
+                (proxy, method, args) -> method.getName().equals("getBlockState") ? air : method.getReturnType() == boolean.class ? (Object) false
+                        : method.getReturnType() == int.class ? (Object) 0 : null));
+        var under = new BlockPos(3, -1, 5);
+        assertTrue(world.isAirBlock(under));
+        assertFalse(world.isSideSolid(under, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP));
+        assertFalse(world.isBlockNormalCube(under, false));
+        assertEquals(-1, world.getTopSolidOrLiquidBlock(new BlockPos(3, 0, 5)).getY());
+        assertEquals(-1, world.getPrecipitationHeight(new BlockPos(3, 0, 5)).getY());
+        assertEquals(0, world.getHeight(3, 5));
+    }
 }

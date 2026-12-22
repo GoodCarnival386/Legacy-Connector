@@ -1,19 +1,26 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.tree.ClassNode;
 
 /** Two legacy interfaces renamed to one leave the class with one entry of it (the JVM refuses a repeated interface with a ClassFormatError). */
 class RepeatedInterfaceTest {
+    private static List<String> merged(String... interfaces) {
+        ClassNode n = new ClassNode();
+        n.interfaces = new java.util.ArrayList<>(List.of(interfaces));
+        MergedTypes.apply(n);
+        return n.interfaces;
+    }
+
     @Test void aRepeatedInterfaceIsNamedOnce() {
-        assertArrayEquals(new String[] {"a/Model", "b/Other"}, LegacyJarTransformer.distinct(new String[] {"a/Model", "b/Other", "a/Model"}));
+        assertEquals(List.of("a/Model", "b/Other"), merged("a/Model", "b/Other", "a/Model"));
     }
 
     @Test void othersKeepTheirOrder() {
-        assertArrayEquals(new String[] {"b/B", "a/A"}, LegacyJarTransformer.distinct(new String[] {"b/B", "a/A"}));
-        assertArrayEquals(new String[0], LegacyJarTransformer.distinct(new String[0]));
-        assertNull(LegacyJarTransformer.distinct(null));
+        assertEquals(List.of("b/B", "a/A"), merged("b/B", "a/A"));
+        assertEquals(List.of(), merged());
     }
 }

@@ -11,3 +11,11 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyConditionalFunctionSeriali
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelStorage1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimensionManager1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySitGoal1152	net/minecraft/world/entity/ai/goal/SitWhenOrderedToGoal
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyCountRange1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyChanceRange1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyFrequency1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyFrequencyChance1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyItemProperty1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyHarvestDrops1152	net/neoforged/neoforge/event/level/BlockEvent
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/SleepResult1152	java/lang/Enum
