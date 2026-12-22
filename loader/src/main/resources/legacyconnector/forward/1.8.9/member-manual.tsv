@@ -175,7 +175,6 @@ G	net/minecraft/world/gen/ChunkProviderServer	serverChunkGenerator	Lnet/minecraf
 S	net/minecraft/world/gen/ChunkProviderServer	serverChunkGenerator	Lnet/minecraft/world/chunk/IChunkProvider;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	setServerGenerator	(Ljava/lang/Object;Ljava/lang/Object;)V
 G	net/minecraft/world/WorldServer	theChunkProviderServer	Lnet/minecraft/world/gen/ChunkProviderServer;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	serverProvider	(Ljava/lang/Object;)Lnet/minecraft/world/gen/ChunkProviderServer;
 M	net/minecraft/world/WorldProvider	getBiomeGenForCoords	(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/world/biome/Biome;	getBiomeForCoords
-C	net/minecraft/world/gen/layer/GenLayerBiome	(JLnet/minecraft/world/gen/layer/GenLayer;Lnet/minecraft/world/WorldType;Ljava/lang/String;)V	(JLnet/minecraft/world/gen/layer/GenLayer;Lnet/minecraft/world/WorldType;Lnet/minecraft/world/gen/ChunkGeneratorSettings;)V	args	0	1	2	3:org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189#settings#(Ljava/lang/String;)Lnet/minecraft/world/gen/ChunkGeneratorSettings;
 # 1.8 registry names are strings; its setters answer the block or item (1.9: IForgeRegistryEntry.Impl). R rows, because mods call them on their own classes
 R	net/minecraft/block/Block	getRegistryName	()Ljava/lang/String;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	registryName	(Ljava/lang/Object;)Ljava/lang/String;
 R	net/minecraft/block/Block	setRegistryName	(Ljava/lang/String;)Lnet/minecraft/block/Block;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setRegistryName	(Lnet/minecraft/block/Block;Ljava/lang/String;)Lnet/minecraft/block/Block;
@@ -247,13 +246,6 @@ C	net/minecraft/entity/item/EntityExpBottle	(Lnet/minecraft/world/World;Lnet/min
 C	net/minecraft/entity/projectile/EntityPotion	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;)V	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Ljava/lang/Void;)V	args	0	1	-1:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#thrown#()Ljava/lang/Void;
 C	net/minecraft/entity/projectile/EntityPotion	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;)V	(Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;Ljava/lang/Void;)V	args	0	1	2	-1:org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189#thrown#()Ljava/lang/Void;
 # constants of 1.8 classes
-G	net/minecraft/init/Blocks	ACACIA_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	ACACIA_DOOR
-G	net/minecraft/init/Blocks	BIRCH_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	BIRCH_DOOR
-G	net/minecraft/init/Blocks	DARK_OAK_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	DARK_OAK_DOOR
-G	net/minecraft/init/Blocks	IRON_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	IRON_DOOR
-G	net/minecraft/init/Blocks	JUNGLE_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	JUNGLE_DOOR
-G	net/minecraft/init/Blocks	OAK_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	OAK_DOOR
-G	net/minecraft/init/Blocks	SPRUCE_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	SPRUCE_DOOR
 G	net/minecraft/enchantment/Enchantment	enchantmentsBookList	[Lnet/minecraft/enchantment/Enchantment;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Enchantments189	enchantmentsBookList
 G	net/minecraft/enchantment/Enchantment	protection	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	PROTECTION
 G	net/minecraft/enchantment/Enchantment	PROTECTION	Lnet/minecraft/enchantment/Enchantment;	sfield	legacyconnector/v1_12_2/net/minecraft/init/Enchantments	PROTECTION
@@ -343,3 +335,7 @@ G	net/minecraft/stats/AchievementList	achievementList	Ljava/util/List;	sfield	le
 # the same name with another return type
 R	net/minecraft/enchantment/Enchantment	getRarity	()I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	enchantmentWeight	(Ljava/lang/Object;)I
 R	net/minecraft/world/gen/structure/StructureStart	getComponents	()Ljava/util/LinkedList;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	components	(Ljava/lang/Object;)Ljava/util/LinkedList;
+# the chat type was a byte until 1.12
+G	net/minecraftforge/client/event/ClientChatReceivedEvent	type	B	static	legacyconnector/v1_12_2/net/minecraftforge/client/event/ClientChatReceivedEvent	mcc$typeId	(Lnet/minecraftforge/client/event/ClientChatReceivedEvent;)B
+# the chunk watchers (PlayerManager until 1.8.9)
+M	net/minecraft/world/WorldServer	getPlayerManager	()Lnet/minecraft/server/management/PlayerChunkMap;	getPlayerChunkMap

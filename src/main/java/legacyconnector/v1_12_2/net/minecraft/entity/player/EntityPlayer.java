@@ -465,6 +465,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
         mcc$player().giveExperienceLevels(levels);
     }
 
+    /** 1.8 to 1.10: takes levels away. */
+    public void removeExperienceLevel(int levels) {
+        addExperienceLevel(-levels);
+    }
+
     public void onEnchant(ItemStack stack, int levels) {
         mcc$player().onEnchantmentPerformed(Stacks1122.toModern(stack), levels);
     }
@@ -528,6 +533,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     public void disableShield(boolean always) {
         mcc$player().disableShield();
+    }
+
+    /** 1.8: a right click on an entity; whether anything happened. */
+    public boolean interactWith(Entity entity) {
+        return interactOn(entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND) == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult interactOn(Entity entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {

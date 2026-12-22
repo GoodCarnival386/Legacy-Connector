@@ -2433,6 +2433,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         for (IWorldEventListener l : mcc$listeners()) l.playRecord(sound, pos);
     }
 
+    /** 1.8's form, the sound by name (null stops the record). */
+    public void playRecord(BlockPos pos, String name) {
+        playRecord(pos, name == null ? null : org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound(name));
+    }
+
     /** Level event ids are the same as 1.12's; the block-break event's data is a block state id, translated. */
     private static int eventData(int type, int data) {
         if (type == 2001) {

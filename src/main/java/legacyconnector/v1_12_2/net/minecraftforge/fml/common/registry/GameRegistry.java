@@ -85,6 +85,11 @@ public class GameRegistry {
         return name == null ? null : new UniqueIdentifier(name.getNamespace(), name.getPath());
     }
 
+    /** 1.8 to 1.11: what a missing mapping or a substitution is about. */
+    public enum Type {
+        BLOCK, ITEM
+    }
+
     /** 1.8 to 1.10: {@code modId:name} of a registered object. */
     public static final class UniqueIdentifier {
         public final String modId;

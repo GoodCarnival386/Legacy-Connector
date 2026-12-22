@@ -50,6 +50,10 @@ A stack that is non-null and empty inside a mod (size 0, item set) is seen by th
 | `forward/1.10.2/member-manual.tsv` | `ItemStack.stackSize`, `InventoryPlayer` arrays |
 | `transform/Forward1102` | the empty-stack rule above |
 
+Added 2026-12-22 (offline checks only), also for 1.9.x: `IBlockState.getCollisionBoundingBox(World, ..)`, `neighborChanged` and `addCollisionBoxToList` in their old shape, arrays in `ItemStackHelper` and
+`ItemStackHandler`, `FluidUtil` answering stacks and booleans (its item handler works on the stack itself), `CreativeTabs.getIconItemDamage`, and the kinds of vanilla mobs (`setSkeletonType`, `setZombieType`,
+`setElder`, `setType` of a horse exchange the mob for the entity 1.11 made of that kind, `core/EntityKinds`).
+
 ## Testing
 
 Jars in `run-subtest/mods/1.10.2/` (test jars: `test-mods-1102/`, gitignored), suite `tools/dev/verify.sh mc1102`, offline probe `tools/compat/probe.py <dir> --mc 1.10.2`,
