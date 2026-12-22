@@ -90,4 +90,10 @@ class Worldgen189Test {
         p.mcc$setNoSky(false);
         assertTrue(p.hasSkyLight());
     }
+
+    @Test
+    void aStructuresPiecesAreTheListItKeeps() {
+        var start = new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureStart(0, 0);
+        assertSame(start.getComponents(), Worldgen189.components(start));
+    }
 }

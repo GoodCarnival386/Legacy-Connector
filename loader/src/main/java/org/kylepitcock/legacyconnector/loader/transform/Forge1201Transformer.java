@@ -2064,12 +2064,12 @@ public final class Forge1201Transformer {
                     bytes = DeadLocalFrames.clean(writer.toByteArray());
                 } catch (RuntimeException ex) {
                     result.notes.add("Frames of " + node.name + " could not be recomputed (" + ex + "); the class keeps the old ones and may fail to verify");
-                    ClassWriter writer = new ClassWriter(0);
+                    ClassWriter writer = MethodMaximums.writer(node);
                     node.accept(soft == null ? writer : soft.writeView(node, writer));
                     bytes = writer.toByteArray();
                 }
             } else {
-                ClassWriter writer = new ClassWriter(0);
+                ClassWriter writer = MethodMaximums.writer(node);
                 node.accept(soft == null ? writer : soft.writeView(node, writer));
                 bytes = writer.toByteArray();
             }
@@ -2089,7 +2089,7 @@ public final class Forge1201Transformer {
                     keptFallen.put(node.name, Set.of("super class " + node.superName.replace('/', '.') + " fell back"));
                     datagen.shells.add(node.name);
                     Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer);
-                    ClassWriter writer = new ClassWriter(0);
+                    ClassWriter writer = MethodMaximums.writer(node);
                     node.accept(soft == null ? writer : soft.writeView(node, writer));
                     outClasses.put(node.name + ".class", writer.toByteArray());
                     more = true;

@@ -340,11 +340,11 @@ def declared_range(path):
     return None
 
 
-def jar_serves(path, marked, wanted, by_name=True):
+def jar_serves(path, marked, wanted, by_name=True, by_metadata=True):
     """Whether a jar marked `marked` (jar_version) runs on `wanted`: its mark names it, its file name holds a version range containing it
     ("CrashAssistant-forge-1.19-1.20.1", "packetfixer-3.3.0-1.18-1.20.4"), or its own metadata declares a Minecraft range containing it (a mod's
     own version read as Minecraft's: "EuphoriaPatcher-1.7.2-r5.6.1" declares [1.13,)). A mark from a version folder (the name names none; by_name False) is meant:
-    only the mark counts then."""
+    only the mark counts then; by_metadata False leaves the declared range out."""
     if marked and version_matches(marked, wanted):
         return True
     if not by_name:
@@ -355,7 +355,7 @@ def jar_serves(path, marked, wanted, by_name=True):
             lk, hk = _vkey(lo), _vkey(hi)
             if (lo in MC_VERSIONS or hi in MC_VERSIONS) and lk[0] == hk[0] == 1 and lk <= hk and lk <= w and (w <= hk or wanted.startswith(hi + ".")):
                 return True
-    spec = declared_range(path)
+    spec = declared_range(path) if by_metadata else None
     return bool(spec) and _in_maven_range(spec, wanted)
 
 
@@ -363,11 +363,12 @@ def find_jar(fragment, roots=None, version=None):
     """The jar whose file name contains `fragment` (case ignored), from the first search root that has one. With `version` (a scenario's
     version column; '.' = a version-independent jar, e.g. a native NeoForge 1.21.1 one) a jar marked for that version (folder or file name,
     see jar_version) wins over an unmarked one, and a jar marked for another version is never taken: the search goes on to the next root. A
-    tie between different jars of the winning kind is printed (the sorted first is taken), so a run never picks among look-alikes silently;
+    jar named for another version that only declares a range holding this one (thermal_foundation-1.18.2, [1.18.2,)) is taken when no later root has
+    a jar named for this version. A tie between different jars of the winning kind is printed (the sorted first is taken), so a run never picks among look-alikes silently;
     a fragment that only other versions' jars match is printed too and stays missing."""
     frag = fragment.lower()
     want = None if version in (None, "", ".") else version
-    others = []
+    others, declared = [], None
     for r in (roots or [os.path.join(JAR_ROOT, s) for s in SEARCH] + [os.path.join(JAR_ROOT, "1.12.2 test mods")]):
         if not os.path.isdir(r):
             continue
@@ -389,6 +390,12 @@ def find_jar(fragment, roots=None, version=None):
         else:  # '.': a jar for the host (1.21.1), then one marked nowhere; never one marked for a legacy version (a Forge 1.18 Kotlin for
             # Forge filed in 1.18.2/)
             tiers = ([h for h in hits if marked[h] and version_matches(marked[h], "1.21.1")], [h for h in hits if marked[h] is None])
+        if declared or want and tiers[0]:
+            exact = [h for h in hits if marked[h] and jar_serves(h, marked[h], want, by_name=file_version(h) is not None, by_metadata=False)]
+            if not exact:  # no name here holds the version: a later root may have the right one
+                declared = declared or sorted(tiers[0])[0]
+                continue
+            tiers = (exact,)
         for tier in tiers:
             if tier:
                 tier = sorted(tier)
@@ -398,6 +405,9 @@ def find_jar(fragment, roots=None, version=None):
                           os.path.basename(tier[0])), flush=True)
                 return tier[0]
         others += ["%s (%s)" % (os.path.basename(h), marked[h]) for h in sorted(hits)]
+    if declared:
+        print("jar: %s %s: only %s, named for another version, declares this one" % (version, fragment, os.path.basename(declared)), flush=True)
+        return declared
     if others:
         print("jar: %s %s matches only other versions' jars: %s" % (version, fragment, ", ".join(others)), flush=True)
     return None

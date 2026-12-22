@@ -144,8 +144,29 @@ public class PathPackResources extends net.minecraft.server.packs.PathPackResour
     @Override
     public net.minecraft.server.packs.resources.IoSupplier<java.io.InputStream> getResource(net.minecraft.server.packs.PackType type,
             net.minecraft.resources.ResourceLocation location) {
-        if (!readsThroughLegacy()) return super.getResource(type, location);
+        if (!readsThroughLegacy()) {
+            String path = location.getPath();
+            String plain = withoutEmptyParts(path);
+            // the path is valid already (only slashes were dropped), so withPath does not throw; an empty rest names no file
+            if (plain.isEmpty()) return null;
+            return super.getResource(type, plain.equals(path) ? location : location.withPath(plain));
+        }
         return legacyFile(String.join("/", getPathFromLocation(type, location)));
+    }
+
+    /**
+     * A path without its empty parts ({@code /icons/back.png}, {@code gui//icon.png}). Forge's mod packs handed the name to the jar's file system,
+     * which drops doubled slashes, so mods' locations with a leading slash found their file; 1.21.1 refuses an empty part as an invalid path.
+     */
+    static String withoutEmptyParts(String path) {
+        if (!path.startsWith("/") && !path.endsWith("/") && !path.contains("//")) return path;
+        StringBuilder out = new StringBuilder(path.length());
+        for (String part : path.split("/")) {
+            if (part.isEmpty()) continue;
+            if (out.length() > 0) out.append('/');
+            out.append(part);
+        }
+        return out.toString();
     }
 
     /** A file read as Forge did: present when {@link #resolve} finds it, opened through {@link #getResource(String)}. */

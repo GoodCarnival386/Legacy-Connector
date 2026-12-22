@@ -298,6 +298,16 @@ public final class ClientEvents1122 {
         };
     }
 
+    /** Handlers that replace an element draw from the icon sheet without binding it (LegacyHudIcons); bound through 1.12.2's own texture manager. */
+    private static void bindIcons(ResourceLocation layer) {
+        if (!org.kylepitcock.legacyconnector.core.client.LegacyHudIcons.drawnFromIcons(layer)) return;
+        try {
+            legacyMc().getTextureManager().bindTexture(GuiIngameForge.ICONS);
+        } catch (RuntimeException | LinkageError ex) {
+            // no sheet: the handler draws from what is bound
+        }
+    }
+
     private static void onLayerPre(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre e) {
         ElementType type = LAYERS.get(e.getName());
         if (type == null) return;
@@ -312,6 +322,7 @@ public final class ClientEvents1122 {
         if (!wantsHud() || !drawnForMode(type)) return;
         RenderContext.beginGui(e.getGuiGraphics());
         try {
+            bindIcons(e.getName());
             if (post(new RenderGameOverlayEvent.Pre(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), type), "HUD")) e.setCanceled(true);
         } finally {
             RenderContext.end();
@@ -325,6 +336,7 @@ public final class ClientEvents1122 {
         if (!wantsHud() || !drawnForMode(type)) return;
         RenderContext.beginGui(e.getGuiGraphics());
         try {
+            if (type != ElementType.EXPERIENCE) bindIcons(e.getName()); // the level number left the font bound
             post(new RenderGameOverlayEvent.Post(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), type), "HUD");
         } finally {
             RenderContext.end();
