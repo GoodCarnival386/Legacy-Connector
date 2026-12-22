@@ -162,13 +162,15 @@ public final class Enchantments1710 {
         o.add("description", description);
         o.addProperty("supported_items", itemsTag);
         o.addProperty("weight", Math.max(1, Math.min(1024, safe(enchantment::getWeight, 1))));
-        o.addProperty("max_level", Math.max(1, Math.min(255, safe(enchantment::getMaxLevel, 1))));
+        int max = Math.max(1, Math.min(255, safe(enchantment::getMaxLevel, 1)));
+        o.addProperty("max_level", max);
         o.add("min_cost", cost(enchantment, true));
         o.add("max_cost", cost(enchantment, false));
         o.addProperty("anvil_cost", 4);
         JsonArray slots = new JsonArray();
         slots.add("any");
         o.add("slots", slots);
+        org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeMinLevel(o, safe(enchantment::getMinLevel, 1), max);
         return o;
     }
 

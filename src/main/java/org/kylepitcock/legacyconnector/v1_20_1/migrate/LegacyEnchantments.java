@@ -257,6 +257,7 @@ public final class LegacyEnchantments {
         }
         if (!exclusive.isEmpty()) json.add("exclusive_set", exclusive);
         json.add("effects", new JsonObject());
+        org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeMinLevel(json, e.getMinLevel(), max);
         return json;
     }
 

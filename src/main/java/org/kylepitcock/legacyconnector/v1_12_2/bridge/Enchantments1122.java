@@ -108,6 +108,7 @@ public final class Enchantments1122 {
         if (names.isEmpty()) names.add("any");
         for (String s : names) slots.add(s);
         o.add("slots", slots);
+        org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeMinLevel(o, safe(enchantment::getMinLevel, 1), max);
         return o;
     }
 
