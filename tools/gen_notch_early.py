@@ -12,8 +12,14 @@ BASE = "https://maven.ornithemc.net/releases/net/ornithemc/calamus-intermediary/
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "loader", "src", "main", "resources", "legacyconnector", "detect")
 
 
+# The 1.0.0 server was replaced by 1.0.1 at once, with another obfuscation, while the client stayed 1.0.0: every server build of a 1.0 mod seen (Railcraft, IC2, ComputerCraft,
+# Backpack, BlockHelper, Forge itself) resolves at 100% in 1.0.1's server names and at 38 to 56% in 1.0.0's
+SERVER_OF = {"1.0.0": "1.0.1"}
+
+
 def rows(version, side):
-    data = urllib.request.urlopen(BASE % {"v": version, "s": side}, timeout=60).read()
+    if side == "server": version = SERVER_OF.get(version, version)
+    data = urllib.request.urlopen(urllib.request.Request(BASE % {"v": version, "s": side}, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read()
     text = zipfile.ZipFile(io.BytesIO(data)).read("mappings/mappings.tiny").decode().splitlines()
     owner = None
     for line in text[1:]:

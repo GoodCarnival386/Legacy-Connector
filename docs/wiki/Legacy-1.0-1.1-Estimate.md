@@ -69,5 +69,5 @@ another obfuscation (1.0.1-server, a 1.0 release candidate): reported as "not 1.
 - Jar mods that replace game classes (Aether, Essence of Life, POWERFUL_AXES, Minecart Compatibility Layer): their payload is edited `Block`/`World`/`Entity...` classes under obfuscated names; same policy as 1.2.5 and Beta
   (copies of game classes are dropped and reported, a jar that is mostly such classes is not hosted).
 - API-style patches (Player API, GuiAPI, Smart Moving standalone, SinglePlayerCommands, AudioMod): they patch `EntityPlayer`/`GuiScreen`, with no `mod_*` class. The ModLoader variants (Smart Moving for ModLoader) link.
-- CraftBukkit/MCPC builds (MCP-named server classes), 1.0.1 servers and RC builds with other obfuscation: detected where possible, reported "not supported".
+- CraftBukkit/MCPC builds (MCP-named server classes) and RC builds with other obfuscation (1.0.1 server builds are hosted, see [Legacy 1.1](Legacy-1.1.md)): detected where possible, reported "not supported".
 - Alpha, Beta (before 1.0) and anything older stay as before: not feasible (Beta 1.7.3 has its own platform).
