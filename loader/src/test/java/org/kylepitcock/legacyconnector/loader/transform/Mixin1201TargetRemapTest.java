@@ -1442,4 +1442,26 @@ class Mixin1201TargetRemapTest implements Opcodes {
             assertEquals(glint.equals("armorGlint") ? 1 : 0, st.repair.covered, st.repair.notes.toString());
         }
     }
+
+    /** 1.16.5's record music and the jigsaw placer's shuffled pieces. */
+    @Test
+    void aRecordHookAndAShuffledPoolRedirectStay() {
+        ClassNode n = mixin("m/RecordMixin", "net/minecraft/client/renderer/LevelRenderer");
+        String args = "(" + NM + "sounds/SoundEvent;" + NM + "core/BlockPos;";
+        MethodNode h = handler(n, "hook", args + "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecordItem;" + CI + ")V",
+                "playRecord" + args + NM + "world/item/RecordItem;)V");
+        assertEquals(0, run(n).repair.dropped);
+        assertTrue(selector(h).startsWith("playStreamingMusic"), selector(h));
+
+        String pool = NM + "world/level/levelgen/structure/pools/StructureTemplatePool;";
+        n = mixin("m/JigsawMixin", "net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer");
+        h = handler(n, "hook", "(" + pool + "Ljava/util/Random;)Ljava/util/List;", "tryPlacingChildren(" + NM
+                + "world/level/levelgen/structure/PoolElementStructurePiece;Lorg/apache/commons/lang3/mutable/MutableObject;IIZ)V");
+        h.instructions.clear();
+        h.instructions.add(new InsnNode(ACONST_NULL));
+        h.instructions.add(new InsnNode(ARETURN));
+        atCall(h, "Redirect", pool + "getShuffledTemplates(Ljava/util/Random;)Ljava/util/List;");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+    }
 }
