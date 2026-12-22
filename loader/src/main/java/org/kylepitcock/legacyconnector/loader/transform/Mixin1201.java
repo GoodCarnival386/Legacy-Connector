@@ -861,7 +861,8 @@ final class Mixin1201 {
         String lostParent = lostSuperClass(node, targets, h, st.parentMixinTargets(t));
         // a split copy, or a mixin of a layer stand-in (a loot manager mixin that extends the 1.19.2 manager's JSON reload listener parent only to
         // compile): the stand-in extends Object, and a mixin that uses nothing of its parent but the constructor extends Object too
-        if (lostParent != null && (st.splitCopies.contains(node.name) || MIXIN_TARGET_STAND_INS.containsAll(targets))) {
+        // (or a mixin moved by a C row to the very class it extended for the constructor: MobRenderer's leash hooks to EntityRenderer)
+        if (lostParent != null && (st.splitCopies.contains(node.name) || MIXIN_TARGET_STAND_INS.containsAll(targets) || targets.equals(List.of(node.superName)))) {
             String was = node.superName;
             if (reparentSplitCopy(node)) {
                 st.repair.notes.add("Mixin " + node.name + ": extended " + was + " (not a parent of " + lostParent + " in 1.21.1) and used none of it; it extends Object now");
@@ -3530,12 +3531,12 @@ final class Mixin1201 {
         return true;
     }
 
-    /** A constructor whose code is {@code this}, its own arguments in order, the parent's constructor and return (labels and line numbers aside). */
+    /** A constructor that starts with {@code this}, its own arguments in order and the parent's constructor (labels and line numbers aside); its field initialisers may follow. */
     private static boolean onlyForwardsToSuper(MethodNode m, org.objectweb.asm.tree.MethodInsnNode superInit) {
         List<org.objectweb.asm.tree.AbstractInsnNode> code = new ArrayList<>();
         for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) if (in.getOpcode() >= 0) code.add(in);
         org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(superInit.desc);
-        if (code.size() != args.length + 3 || code.get(code.size() - 2) != superInit || code.get(code.size() - 1).getOpcode() != org.objectweb.asm.Opcodes.RETURN) return false;
+        if (code.indexOf(superInit) != args.length + 1) return false;
         if (!(code.get(0) instanceof org.objectweb.asm.tree.VarInsnNode self) || self.var != 0 || self.getOpcode() != org.objectweb.asm.Opcodes.ALOAD) return false;
         int slot = 1;
         for (int i = 0; i < args.length; i++) {
@@ -4045,6 +4046,7 @@ final class Mixin1201 {
         List<String> parentTargets = parentMixin.apply(node.superName);
         List<String> wanted = parentTargets != null ? parentTargets : List.of(node.superName);
         for (String target : targets) {
+            if (target.equals(node.superName)) return target;   // Mixin asks for a parent of the target, not the target itself
             for (String w : wanted) {
                 Boolean keeps = superClassChainHas(target, w, h);
                 if (keeps == null || keeps) return null;

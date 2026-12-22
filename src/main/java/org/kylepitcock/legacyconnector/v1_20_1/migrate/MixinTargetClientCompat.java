@@ -117,4 +117,9 @@ public final class MixinTargetClientCompat {
     public static net.minecraft.resources.ResourceLocation modelNameOf(net.minecraft.client.renderer.block.model.BlockModel model) {
         return model == null || model.name == null ? null : net.minecraft.resources.ResourceLocation.tryParse(model.name);
     }
+
+    /** 1.19.2 {@code Minecraft.doWorldLoad} took the world's folder name beside its storage access. */
+    public static String levelIdOf(net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access) {
+        return access.getLevelId();
+    }
 }
