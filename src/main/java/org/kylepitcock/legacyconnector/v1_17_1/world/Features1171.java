@@ -86,9 +86,15 @@ public final class Features1171 {
                 .generationSettings(net.minecraft.world.level.biome.BiomeGenerationSettings.EMPTY).build();
     }
 
+    /** A feature of an older version that is one of today's configured features (1.14's trees and plants, {@code Plants1144}): configuring it answers that one. */
+    public interface SelfConfigured {
+        ConfiguredFeature<?, ?> configure(FeatureConfiguration config);
+    }
+
     /** {@code feature.configured(config)}; a 1.17 random patch configuration given to the game's patch features runs 1.17's patch (RandomPatchFeature1171). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static ConfiguredFeature<?, ?> configured(Feature<?> feature, FeatureConfiguration config) {
+        if (feature instanceof SelfConfigured own) return own.configure(config);
         feature = AbstractFlowerFeature1171.gameFeature(feature);
         // 1.16's marker features and configurations of their own (NO_SURFACE_ORE, SimpleBlock with placement lists): Features1165
         ConfiguredFeature<?, ?> legacy116 = org.kylepitcock.legacyconnector.v1_16_5.world.Features1165.configured(feature, config);
@@ -176,7 +182,7 @@ public final class Features1171 {
         // a feature whose mod class failed to load (null): refused here, where the mod adds it, not when a chunk places it
         if (feature == null || feature.feature() == null) throw new IllegalStateException("a configured feature without a feature (its class did not load)");
         // made directly on the layer's 1.17 flower stand-in (new ConfiguredFeature(Feature.FLOWER, config)): the game's feature, which has a data form
-        if (AbstractFlowerFeature1171.gameFeature(feature.feature()) != feature.feature()) feature = configured(feature.feature(), feature.config());
+        if (feature.feature() instanceof SelfConfigured || AbstractFlowerFeature1171.gameFeature(feature.feature()) != feature.feature()) feature = configured(feature.feature(), feature.config());
         List<PlacementModifier> modifiers = new ArrayList<>();
         Holder<ConfiguredFeature<?, ?>> inner;
         if (feature.feature() == DecoratedFeature1171.INSTANCE && feature.config() instanceof DecoratedFeature1171.Config decorated) {

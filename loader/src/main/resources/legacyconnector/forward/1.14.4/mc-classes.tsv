@@ -43,7 +43,6 @@ net/minecraft/world/level/levelgen/feature/DecoratorNoiseDependant	net/minecraft
 net/minecraft/world/level/levelgen/feature/DiskConfiguration	net/minecraft/world/level/levelgen/feature/configurations/DiskConfiguration	gen
 net/minecraft/world/level/levelgen/feature/EndGatewayConfiguration	net/minecraft/world/level/levelgen/feature/configurations/EndGatewayConfiguration	gen
 net/minecraft/world/level/levelgen/feature/FeatureConfiguration	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	gen
-net/minecraft/world/level/levelgen/feature/FlowerFeature	net/minecraft/world/level/levelgen/feature/AbstractFlowerFeature	gen
 net/minecraft/world/level/levelgen/feature/HugeMushroomFeatureConfig	net/minecraft/world/level/levelgen/feature/configurations/HugeMushroomFeatureConfiguration	gen
 net/minecraft/world/level/levelgen/feature/LayerConfiguration	net/minecraft/world/level/levelgen/feature/configurations/LayerConfiguration	gen
 net/minecraft/world/level/levelgen/feature/MineshaftConfiguration	net/minecraft/world/level/levelgen/feature/configurations/MineshaftConfiguration	gen
@@ -80,3 +79,13 @@ net/minecraft/world/level/levelgen/feature/AbstractTreeFeature	org/kylepitcock/l
 net/minecraft/client/model/ChestModel	org/kylepitcock/legacyconnector/v1_14_4/migrate/ChestModel1144	hand
 net/minecraft/client/model/LargeChestModel	org/kylepitcock/legacyconnector/v1_14_4/migrate/LargeChestModel1144	hand
 net/minecraft/client/model/BedModel	org/kylepitcock/legacyconnector/v1_14_4/migrate/BedModel1144	hand
+# plants: configurations of one state, and the classes 1.15 dropped (Plants1144)
+net/minecraft/world/level/levelgen/feature/BushConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
+net/minecraft/world/level/levelgen/feature/GrassConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
+net/minecraft/world/level/levelgen/feature/DoublePlantConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
+net/minecraft/world/level/levelgen/feature/LakeConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
+net/minecraft/world/level/levelgen/feature/IcebergConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
+net/minecraft/world/level/levelgen/feature/FlowerFeature	org/kylepitcock/legacyconnector/v1_14_4/migrate/FlowerFeature1144	hand
+net/minecraft/world/level/levelgen/feature/HellSpringConfiguration	org/kylepitcock/legacyconnector/v1_14_4/migrate/HellSpringConfiguration1144	hand
+net/minecraft/world/level/levelgen/feature/PillagerOutpostConfiguration	org/kylepitcock/legacyconnector/v1_14_4/migrate/PillagerOutpostConfiguration1144	hand
+net/minecraft/world/level/levelgen/feature/TreeFeature	org/kylepitcock/legacyconnector/v1_14_4/migrate/RoundTree1144	hand
