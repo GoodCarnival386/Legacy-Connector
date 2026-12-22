@@ -2,9 +2,7 @@ package org.kylepitcock.legacyconnector.v1_15_2.migrate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.lang.reflect.Modifier;
 import java.util.UUID;
-import net.minecraft.world.entity.projectile.Projectile;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +20,6 @@ class ArrowOwner1152Test {
 
     @Test
     void theOwnersIdIsReadAndWritten() throws Exception {
-        assertTrue(Modifier.isPrivate(Projectile.class.getDeclaredField("ownerUUID").getModifiers()), "the rows are needed while the field is private");
         var unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         unsafe.setAccessible(true);
         var arrow = (net.minecraft.world.entity.projectile.Arrow) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(net.minecraft.world.entity.projectile.Arrow.class);
@@ -34,5 +31,21 @@ class ArrowOwner1152Test {
         Misc1152.setArrowOwnerUuid(arrow, null);
         assertNull(Misc1152.arrowOwnerUuid(arrow));
         assertNull(arrow.getOwner(), "the owner the arrow remembered is dropped with the id");
+        arrow.setOwner(shooter);
+        arrow.setOwner(null);
+        assertSame(shooter, arrow.getOwner(), "control: the game's own setOwner ignores null");
+        Misc1152.setArrowOwner(arrow, null);
+        assertNull(arrow.getOwner());
+        assertNull(Misc1152.arrowOwnerUuid(arrow));
+        // the owner fields of the other projectiles (fireballs, thrown items)
+        var fireball = (net.minecraft.world.entity.projectile.SmallFireball) ((sun.misc.Unsafe) unsafe.get(null))
+                .allocateInstance(net.minecraft.world.entity.projectile.SmallFireball.class);
+        Misc1152.setProjectileOwner(fireball, shooter);
+        assertSame(shooter, fireball.getOwner());
+        Misc1152.setProjectileOwner(fireball, null);
+        assertNull(fireball.getOwner());
+        Mobs1152.setOwner(fireball, shooter);
+        Mobs1152.setOwner(fireball, null);
+        assertNull(fireball.getOwner());
     }
 }

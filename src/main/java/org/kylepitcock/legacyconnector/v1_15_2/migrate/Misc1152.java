@@ -232,7 +232,7 @@ public final class Misc1152 {
     }
 
     public static void setProjectileOwner(net.minecraft.world.entity.projectile.AbstractHurtingProjectile projectile, net.minecraft.world.entity.LivingEntity owner) {
-        projectile.setOwner(owner);
+        writeOwner(projectile, owner);
     }
 
     private static final java.lang.reflect.Field OWNER_UUID = field("ownerUUID");
@@ -248,6 +248,26 @@ public final class Misc1152 {
         }
     }
 
+    /** The owner field of an old projectile, written: null clears it ({@code Projectile.setOwner(null)} does nothing since 1.16). */
+    public static void writeOwner(net.minecraft.world.entity.projectile.Projectile projectile, net.minecraft.world.entity.Entity owner) {
+        projectile.setOwner(owner);
+        if (owner == null) storeOwnerId(projectile, null);
+    }
+
+    /** {@code AbstractArrow.setOwner}, which cleared the owner for null in 1.14 and 1.15. A mod's override runs first. */
+    public static void setArrowOwner(net.minecraft.world.entity.projectile.AbstractArrow arrow, net.minecraft.world.entity.Entity owner) {
+        writeOwner(arrow, owner);
+    }
+
+    private static void storeOwnerId(net.minecraft.world.entity.projectile.Projectile projectile, java.util.UUID id) {
+        try {
+            OWNER_UUID.set(projectile, id);
+            CACHED_OWNER.set(projectile, null); // looked up again by the new id
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** 1.14's and 1.15's public field {@code AbstractArrow.ownerUUID} (MCP {@code shootingEntity}); private in the projectile since 1.16. */
     public static java.util.UUID arrowOwnerUuid(net.minecraft.world.entity.projectile.AbstractArrow arrow) {
         try {
@@ -258,12 +278,7 @@ public final class Misc1152 {
     }
 
     public static void setArrowOwnerUuid(net.minecraft.world.entity.projectile.AbstractArrow arrow, java.util.UUID owner) {
-        try {
-            OWNER_UUID.set(arrow, owner);
-            CACHED_OWNER.set(arrow, null); // looked up again by the new id
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
+        storeOwnerId(arrow, owner);
     }
 
     /** 1.15's {@code configuredFeature.place(world, generator, random, pos)}: the 1.21.1 placement into the generation level, with the caller's random. */

@@ -15,6 +15,8 @@
   apply. The game's table opens the pair only when a mod's mixin hooks the container's constructor, `broadcastData` or `updateProgressBar`
   (`EnchantingTable1122`); other packs keep the modern menu. `@At("FIELD")` points on virtual shim fields become their accessor calls.
 - 1.15.2 and 1.14.4: `AbstractArrow.ownerUUID` reads and sets the modern owner.
+  `setOwner(null)` and a null written to an owner field clear it, as those versions did (read in their server jars; 1.16.5 already ignored null).
+  Not covered: `super.setOwner(null)` inside a mod's own override. To do after batch 7: `Misc1152` uses `core/entity/ProjectileOwner` instead of reflection.
 
 ## Limits
 
