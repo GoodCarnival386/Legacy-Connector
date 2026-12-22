@@ -83,6 +83,22 @@ class FailureTest(unittest.TestCase):
             with open(base) as f:
                 self.assertEqual(json.load(f), {})
 
+    JARS = ("  jar [ok] 1.14.4 a -> C:/m/A mod-1.0.jar\n  jar [ok] 1.12.2 Baubles -> C:/m/Baubles.jar   NOTE: passed over: x.jar\n"
+            "  jar [ok] 1.4.7 tf -> C:/m/forest-1.0.zip\n  jar [ok] lib geckolib -> C:/m/geckolib.jar\n  jar [ok] 1.12.2 e -> C:/m/Engine.jar\n")
+
+    def test_a_jar_the_layer_never_names_fails(self):
+        log = ("[x] Legacy Connector: translated forest-1.0-unwrapped.jar (3 classes)\n[x] Legacy Connector skipped Engine.jar: engine mod\n"
+               "SILENT FAILURE CHECKS: 1 passed, 0 failed\n")
+        report = "ActuallyBaubles.jar  [1.12.2]\n"
+        m = verify.parse_log(log, None, jars_text=self.JARS, report_text=report)
+        self.assertEqual(m["not_located_jars"], ["A mod-1.0.jar", "Baubles.jar"])
+        for base in (None, {"jars_not_located": 2, "reached_selftest": 1}):
+            status, regs = verify.compare(base, m)
+            self.assertEqual(status, "FAIL")
+            self.assertIn("A mod-1.0.jar", regs[0])
+        found = verify.parse_log(log, None, jars_text=self.JARS, report_text="A mod-1.0.jar  [1.14.4]\nBaubles.jar  [1.12.2]\n")
+        self.assertEqual(found["jars_not_located"], 0)
+
     def test_new_names_the_failures(self):
         m = verify.parse_log(self.DISABLED + "Legacy mods loaded in 5 ms (4 failed)\nSILENT FAILURE CHECKS: 1 passed, 0 failed\n" + self.STAND % "a", None)
         status, regs = verify.compare(None, m)

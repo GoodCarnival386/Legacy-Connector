@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Log parsing, baseline comparison and report formatting for tools/dev/verify.sh (standard library only).
 
-  verify.py parse <latest.log> [<crash-dir> [<degraded.txt>]] prints the metrics as JSON
+  verify.py parse <latest.log> [<crash-dir> [<degraded.txt> [<verify-jars.txt> [<report.txt>]]]] prints the metrics as JSON
   verify.py compare <baseline.json> <suite> <metrics.json>    prints {"status", "regressions"} as JSON
   verify.py report <baseline.json> <results.json> [--update]  prints the table, exit 1 when a suite failed
   verify.py report [<baseline.json>] --run <id> [--dir D] [--update]   same, rebuilt from the per-suite result files of run <id>
@@ -55,10 +55,10 @@ LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "mi
 NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
 COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
            "silent_failed", "placement_placed", "placement_total", "content_items", "content_blocks", "content_entities",
-           "crash_reports", "out_of_memory", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
+           "crash_reports", "out_of_memory", "jars_not_located", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
            "ledger_swallowed", "ledger_stub_hit", "ledger_gen_dropped", "selftest_probes"]
 SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
-         "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "entities_alive": "entOk",
+         "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "jars_not_located": "jarLost", "entities_alive": "entOk",
          "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
          "placement_total": "plcT", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
          "crash_reports": "crash", "verify_errors": "verr", "real_level_sites": "rlSite", "mixins_applied": "mixOk", "mixins_not_applied": "mixBad", "launcher_fatal": "fatal", "server_done": "done", "reached_selftest": "test"}
@@ -84,7 +84,7 @@ PATTERNS = [
 ]
 
 
-def parse_log(text, crash_dir=None, degraded_text=None):
+def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_text=None):
     m = {}
     compiled = [(re.compile(p), g) for p, g in PATTERNS]
     for line in text.splitlines():
@@ -119,6 +119,12 @@ def parse_log(text, crash_dir=None, degraded_text=None):
         # FML aborts the start at the first phase with errors: the mods it names are the failed ones (id -> first line of the cause)
         m["mods_failed_1201"] = len(failed)
         m["failed_mods_1201"] = failed
+    jars = placed_jars(jars_text)
+    if jars:
+        missing = never_located(jars, text, report_text)
+        m["jars_not_located"] = len(missing)
+        if missing:
+            m["not_located_jars"] = missing
     contained = sorted(set(CONTAINED_1201.findall(text)) - set(m.get("failed_mods_1201", {})))
     if contained:
         m["contained_mods_1201"] = contained
@@ -139,6 +145,37 @@ def parse_log(text, crash_dir=None, degraded_text=None):
 OUT_OF_MEMORY = re.compile(r"java\.lang\.OutOfMemoryError|insufficient memory for the Java Runtime Environment")
 STAND_IN = re.compile(r"Legacy Connector: (\S+) entry (\S+) could not be created on 1\.21\.1, a plain stand-in")
 CONTAINED_1201 = re.compile(r"Legacy \S+ mod '?([\w.\-]+)'? cannot run here")
+
+
+PLACED_JAR = re.compile(r"^\s*jar \[\w+\] (\S+) .*? -> (.+?)(?:\s+NOTE: .*)?$")
+
+
+def placed_jars(jars_text):
+    """The file names of the legacy jars verify.sh put into the run folder (its `jar [ok] <ver> <fragment> -> <path>` lines). `lib` lines are
+    native NeoForge libraries, which the layer does not have to find."""
+    out = []
+    for line in (jars_text or "").splitlines():
+        hit = PLACED_JAR.match(line)
+        if hit and hit.group(1) != "lib" and hit.group(2) != "<none>":
+            out.append(re.split(r"[\\/]", hit.group(2).strip())[-1])
+    return out
+
+
+def never_located(jars, *texts):
+    """The placed jars that neither the game log nor the compatibility report names. The layer names every jar it finds: translated, reused, or
+    skipped with a reason (a library with a native build, an engine mod, an unsupported version). A jar named nowhere was never looked at, for
+    example because its mods/<version>/ folder is not scanned. A whole file name only: Baubles.jar is not found by ActuallyBaubles.jar."""
+    out = []
+    for jar in jars:
+        names = re.escape(jar)
+        base, ext = os.path.splitext(jar)
+        if ext.lower() in (".zip", ".jar"):
+            # a mod zipped inside one root folder is read from a repacked "<name>-unwrapped.jar" and only named so
+            names = "(?:%s|%s)" % (names, re.escape(base + "-unwrapped.jar"))
+        rx = re.compile(r"(?:^|(?<=[\s/\\\"'\[\](){}=,:;!]))" + names + r"(?![\w-])", re.M)
+        if not any(rx.search(t) for t in texts if t):
+            out.append(jar)
+    return out
 
 
 def legacy_failed_mods(text):
@@ -249,6 +286,9 @@ def compare(baseline, metrics, unstable=(), suite=None):
     for k in ALWAYS_BAD:
         if metrics.get(k, 0) > (baseline or {}).get(k, 0):
             regs.append("%s: baseline %s, measured %s" % (k, (baseline or {}).get(k, 0), metrics.get(k, 0)))
+    # never held by a baseline: a jar the layer did not even find was not tested at all
+    if metrics.get("jars_not_located"):
+        regs.append("jars_not_located: %s: %s" % (metrics["jars_not_located"], ", ".join(metrics.get("not_located_jars", []))))
     if baseline is None:
         return ("FAIL" if regs else "NEW"), regs
     for k in BAD:
@@ -350,11 +390,13 @@ def main(argv):
     if len(argv) >= 3 and argv[1] == "parse":
         with open(argv[2], encoding="utf-8", errors="replace") as f:
             text = f.read()
-        degraded = None
-        if len(argv) > 4 and os.path.isfile(argv[4]):
-            with open(argv[4], encoding="utf-8", errors="replace") as f:
-                degraded = f.read()
-        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, degraded), indent=1, sort_keys=True))
+        def optional(i):
+            if len(argv) > i and os.path.isfile(argv[i]):
+                with open(argv[i], encoding="utf-8", errors="replace") as f:
+                    return f.read()
+            return None
+
+        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, optional(4), optional(5), optional(6)), indent=1, sort_keys=True))
         return 0
     if len(argv) >= 5 and argv[1] == "compare":
         base = load(argv[2], {}).get(argv[3])
@@ -409,8 +451,8 @@ def main(argv):
             if r.get("skipped"):
                 rows.append({"suite": r["suite"], "status": "SKIP", "note": "missing jar: " + r["skipped"]})
                 continue
-            # never record a server that ran out of memory: it falls through to the comparison and fails
-            if update and r["metrics"].get("reached_selftest") and not r["metrics"].get("out_of_memory"):
+            # never record a server that ran out of memory or lost a jar: it falls through to the comparison and fails
+            if update and r["metrics"].get("reached_selftest") and not r["metrics"].get("out_of_memory") and not r["metrics"].get("jars_not_located"):
                 floors = {k + "_min": base[r["suite"]][k + "_min"] for k in FLOORS if k + "_min" in base.get(r["suite"], {})}
                 base[r["suite"]] = dict(baseline_entry(r["metrics"]), **floors)
                 rows.append({"suite": r["suite"], "status": "PASS", "metrics": r["metrics"], "regressions": [], "note": "baseline updated"})
