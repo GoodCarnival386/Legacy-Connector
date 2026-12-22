@@ -74,6 +74,9 @@ public final class FailureAttribution1201 extends AbstractFilter {
         // a lookup a native mod made itself (its optional compat looking a member up by name) failed: the legacy mod further down the stack only
         // happened to be running when that code first ran
         if (lookupFailedInNativeMod(t)) return null;
+        // a stack marker another mod's code logged (new Exception() to show who called it, as ModernFix's check of a renderer layer added off the render
+        // thread does): nothing was thrown, the mod's call went on
+        if (isStackMarker(t, mod)) return null;
         String clientOnly = org.kylepitcock.legacyconnector.core.Quarantine.clientOnlyReason(t);
         if (clientOnly != null && !phase.equals("running")) {
             if (REPORTED.add(mod + "|" + clientOnly)) {
@@ -159,6 +162,22 @@ public final class FailureAttribution1201 extends AbstractFilter {
             return "TRANSFORMER".equals(f.getClassLoaderName()) && module != null && !module.equals("minecraft") && !module.equals("neoforge");
         }
         return false;
+    }
+
+    /**
+     * A bare {@code Exception}/{@code Throwable} with no message and no cause that was made outside {@code mod}'s own code: a logger's stack marker (the
+     * code that logs it builds it only to print where it was called from), not a failure of the mod further down the stack. A bare exception the
+     * mod's own code raised still counts.
+     */
+    static boolean isStackMarker(Throwable t, String mod) {
+        return isStackMarker(t, mod, ModOwners1201::of);
+    }
+
+    static boolean isStackMarker(Throwable t, String mod, java.util.function.Function<StackTraceElement, String> ownerOf) {
+        if (t.getClass() != Exception.class && t.getClass() != Throwable.class) return false;
+        if (t.getMessage() != null || t.getCause() != null || t.getSuppressed().length > 0) return false;
+        StackTraceElement at = raisingFrame(t);
+        return at != null && !mod.equals(ownerOf.apply(at));
     }
 
     /** The frame that raised {@code t}: its first frame outside the JDK and the layer, or null. */

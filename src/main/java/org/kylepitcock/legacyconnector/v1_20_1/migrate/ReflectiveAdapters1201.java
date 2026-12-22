@@ -70,6 +70,10 @@ public final class ReflectiveAdapters1201 {
             if (owner != null && net.minecraft.world.level.chunk.ChunkGenerator.class.isAssignableFrom(owner) && "getPlacementsForFeature".equals(name)
                     && params.length == 1 && params[0] == net.minecraft.core.Holder.class)
                 return ReflectiveAdapters1201.class.getMethod("chunkGeneratorPlacementsForFeature", Object.class, net.minecraft.core.Holder.class);
+            // Forge's MobBucketItem.getFishType() (up to 1.20.1; NeoForge keeps the type in a private field): a mod that reads a bucket's mob type by
+            // reflection got a lookup that failed when called; the answer a direct call gets (mc-calls.tsv of 1.20.1, RoundCompat.fishType)
+            if (owner != null && net.minecraft.world.item.MobBucketItem.class.isAssignableFrom(owner) && "getFishType".equals(name) && params.length == 0)
+                return ReflectiveAdapters1201.class.getMethod("mobBucketFishType", Object.class);
             // members of entities that 1.21.1 reshaped, looked up by reflection (a direct call gets the same through mc-calls.tsv / mc-bridges.tsv): a lookup
             // that only "succeeds" would fail when the mod calls it
             if (name.equals("onEffectUpdated") && params.length == 2 && params[0] == net.minecraft.world.effect.MobEffectInstance.class && params[1] == boolean.class
@@ -127,6 +131,11 @@ public final class ReflectiveAdapters1201 {
     /** {@code chunkGenerator.codec()} as 1.20.1 and older answered it: a Codec (the receiver comes first, as Method.invoke hands it on). */
     public static com.mojang.serialization.Codec<?> chunkGeneratorCodec(Object generator) {
         return mapCodecOf(net.minecraft.world.level.chunk.ChunkGenerator.class, generator);
+    }
+
+    /** {@code mobBucketItem.getFishType()} as Forge answered it up to 1.20.1 (the receiver comes first, as Method.invoke hands it on). */
+    public static net.minecraft.world.entity.EntityType<?> mobBucketFishType(Object item) {
+        return RoundCompat.fishType((net.minecraft.world.item.MobBucketItem) item);
     }
 
     /** {@code chunkGenerator.getPlacementsForFeature(structure)} as 1.18.2-1.19.2 answered it (the receiver comes first, as Method.invoke hands it on). */
