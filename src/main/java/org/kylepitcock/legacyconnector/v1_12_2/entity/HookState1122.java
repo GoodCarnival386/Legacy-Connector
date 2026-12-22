@@ -101,8 +101,13 @@ final class HookState1122 {
 
     /** Whether the legacy class places its passengers itself (updatePassenger or getMountedYOffset changed). */
     static boolean customRider(Entity legacy) {
-        Class<?> c = legacy.getClass();
-        return Hosts1122.overrides(c, "updatePassenger", Entity.class) || Hosts1122.overrides(c, "getMountedYOffset");
+        return customRider(legacy.getClass());
+    }
+
+    /** 1.8's vehicles override {@code updateRiderPosition}, the ones after it {@code updatePassenger}. */
+    static boolean customRider(Class<?> c) {
+        return Hosts1122.overrides(c, "updatePassenger", Entity.class) || Hosts1122.overrides(c, "updateRiderPosition")
+                || Hosts1122.overrides(c, "getMountedYOffset");
     }
 
     /** Whether the legacy class interpolates the server position itself (boats and carts do). */

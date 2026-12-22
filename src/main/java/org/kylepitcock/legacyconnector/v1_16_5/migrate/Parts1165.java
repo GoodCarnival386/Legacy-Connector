@@ -208,6 +208,15 @@ public final class Parts1165 {
         return part;
     }
 
+    /**
+     * 1.14's {@code new ModelBox(part, u, v, x, y, z, w, h, d, grow[, mirror])}: a cube sized by the part's texture (1.15 passes the texture size itself).
+     * The cube is only built: the caller adds it to {@code part.cubes} as 1.14 code did.
+     */
+    public static ModelPart.Cube cubeOf(ModelPart part, int u, int v, float x, float y, float z, float w, float h, float d, float grow, boolean mirror) {
+        Data data = data(part);
+        return new ModelPart.Cube(u, v, x, y, z, w, h, d, grow, grow, grow, mirror, data.texWidth, data.texHeight, Faces.ALL_FACES);
+    }
+
     /** {@code addChild(child)}: 1.16 appended to the part's child list; the child gets a name of its own ({@link #freeName}). */
     public static void addChild(ModelPart part, ModelPart child) {
         own(part);

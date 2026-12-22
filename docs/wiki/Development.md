@@ -370,6 +370,10 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   Only for a value the mod itself makes random, never to hide a drop: `prehistoric1122` marks `village_blocks` (Lepidodendron's village houses
   roll `Math.random()` on every call). The village count itself is the blocks of mods each legacy village piece set while it was placed, not a
   scan of its box afterwards, which also holds what neighbouring chunks' features wrote into it (`core/worldgen/VillagePieceCount`).
+- **Villages per village are recorded, not compared.** The village test stops once every handler has built something, so it visits 6 to 14 villages and
+  the totals can change with the test. A run therefore also stores `village_count`, `village_pieces_per_village` and `village_blocks_per_village`: when a
+  total drops, look at these first. The comparison stays on the totals: within one run of 14 villages the first 6 differ from the whole by up to a
+  quarter, so the ratio needs a tolerance of its own, which takes several runs of one suite with different counts to measure.
 - **Jars** are never downloaded or committed. They are looked up in the gitignored folders of the main checkout
   (`JAR_ROOT`, default `Y:/Programming/Minecraft/Retrofit`: `test-mods*`, `run-subtest/mods`, `run-screenshots/mods`, ...; the list is `SEARCH` in the
   script; jar folders elsewhere, e.g. on another drive: absolute entries of `SEARCH_EXTRA`, `VERIFY_JAR_DIRS` (separated by newlines or `;`, so
@@ -396,7 +400,8 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   folders by their file names, sizes and times (`.legacyconnector-runtime-digest-*` beside them), so an unchanged build is not read again.
 - **Metrics** are parsed from `logs/latest.log` by `tools/dev/verify/verify.py` (`python verify.py parse <log> <crash-dir>`; unit tests:
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
-  failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached.
+  failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached. The placement test puts the level back after
+  each item, stops an item after 50,000 blocks (listed as "wrote more than"), and names an item that has not returned after 30 s (`has not returned`). A block that builds something and removes itself counts as placed and is listed apart.
   The block self test places each legacy block (metadata 0 and 1) on an 80 by 80 grid around spawn and counts those still there after 60 ticks.
   Its chunks are force-loaded for the test (a server with no player ticks only the chunks around spawn, so a block further out was counted as kept
   without ever ticking), and each legacy fluid block's cell is walled with glass (a denser neighbour's flow displaced it, as Forge 1.7.10 does). The
@@ -454,6 +459,12 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   generate each chunk they touched, with the whole pack's decoration, one at a time on the main thread. The overworld is the fallback when
   the level cannot be made.
 
+- **Launches.** A suite file line `# launches: 2` starts the same run folder again after the first launch; `# place: root` puts the jars into
+  `mods/` itself, so the layer sorts them (1.7.2 jars, which are never sorted, go to `mods/1.7.2/`). Launch 1 starts with no config, world or cache
+  (only the downloaded vanilla files stay). Each launch fails the suite, baseline or not, on a failed discovery, a failed mod, a placed jar never
+  named or a server that did not reach its self tests; a later launch also when its mods differ from launch 1's, and a root-placed jar when it is
+  not in its `mods/<version>/` afterwards. Jars translated again are listed with the logged reason. The baseline compares launch 1.
+
 ### Release pre-flight and startup smoke suites
 
 `tools/dev/release-preflight.sh [--quick] [--no-gate] [--suites "a b"]` runs the gate, then the `smoke-*` suites, then every regression suite
@@ -463,7 +474,10 @@ A stable release needs a passing pre-flight (0.5.7 went out without one and ship
 
 The startup smoke suites (`tools/dev/verify/suites/smoke-*.txt`) are small, stable jar sets that must come up cleanly, so a launch the layer itself broke fails loudly:
 `smoke-coremods1710` (coremods that touch global state while jars are translated: INpureCore, CodeChickenCore, CoFHCore, NEI, AE2 rv3),
-`smoke-old` (1.6.4, 1.5.2, 1.4.7 and 1.2.5 together), `smoke-small1710`, `smoke-small1122`, `smoke-small1201`. Two metrics make them strict:
+`smoke-old` (1.6.4, 1.5.2, 1.4.7 and 1.2.5 together), `smoke-small1710`, `smoke-small1122`, `smoke-small1201`,
+`smoke-launch-versions` (one mod per version folder, placed in `mods/`, two launches), `smoke-launch-mixinbooter` (a mixin booter that writes its
+config during translation, two launches; #717). The two launch suites need their pinned jars in the gitignored `test-mods-launch/` of the main
+checkout; without them the pre-flight lists them as MISSING-JARS. Two metrics make them strict:
 `launcher_fatal` (lines with `!![Fatal]` or `Exception caught from launcher`; never allowed, with or without a baseline entry) and `server_done` (the server logged
 `Done (...)!`); together with `mods_failed` 0 and the baselined block/item/entity counts they catch a launch that stops or a mod that no longer loads.
 
@@ -472,6 +486,10 @@ On Windows (Git Bash) nothing else is needed: `JAR_ROOT` defaults to the main ch
 the three shared slots `/tmp/legacyconnector-server.lock[.2|.3]` (`VERIFY_SLOTS` overrides, `VERIFY_NOLOCK=1` skips it) and releases it when the suite ends; the server is stopped by
 `kill-server.ps1` (only the java of this checkout). Set `VERIFY_PORT_BASE` per worker. Baseline numbers depend on which jar versions the picker takes: when a jar name matches several files,
 the first in folder order is used (the NOTE column of `--list`); differences of a few percent in one suite can be a different jar, so compare against a run of the previous release (`git worktree add ../x v0.5.6`) with the same jars.
+
+**Owed server checks.** Parallel workers do not wait for a server: they write what a run would have shown into their notes (format:
+`tools/dev/agent-tasks/BRIEF.md`, "Server checks owed"). `python tools/dev/owed_checks.py <notes ...>` runs them all in as few server starts as
+possible and prints PASS, FAIL, INVALID (a control failed), NOT RUN or MANUAL (free text); `--list` shows the plan and the commands first.
 
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
@@ -522,7 +540,13 @@ serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/l
 ```
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
-and passes when `re.search(regex, answer)` matches; it is retried for 15 s. A step whose answer starts with `error:`, `unknown command` or
+and passes when `re.search(regex, answer)` matches; it is retried for 15 s. `expect within <seconds> <regex> :: <JavaScript>` asks once a
+second for up to that long: use it instead of a `wait` that only gives something time to happen (a quarry to dig, mobs to spawn, a world to
+generate), so the step ends as soon as the game is there; keep a plain `wait` where the time itself is the point (a check that nothing
+happened over a while, a timing measurement, a fixed settle before a snapshot or shot), the pattern would match before the event, or the
+JavaScript changes the game (places, spawns, switches, teleports: asked once a second, it would do that every second, and sooner); the parser
+refuses such an `expect within` (`ACTING_CALL` in `client.py`), and `python tools/dev/verify/client.py check [scenario ...]` checks files without
+a game. A step whose answer starts with `error:`, `unknown command` or
 `use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar marked
 for that version wins over a jar that names no version. A jar is marked by its file name's first whole dotted Minecraft version
 (`forestry_1.12.2-5.8.2`; `1.12` serves 1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), else by a folder named for one
@@ -536,7 +560,19 @@ The runner (`tools/dev/verify/client.py`, unit tests `python -m unittest discove
 leaves them out; no translation cache, no world), starts `tools/dev/quick-shots.sh` with `SCENARIO=control`, polls until the player is in the world
 (8 minutes), runs the steps through `control/in/*.cmd`, then quits the game and kills only the java process of this checkout and game directory
 (`verify/kill-client.ps1`). Results: `build/devtools/verify-client/<scenario>/` (screenshots, `latest.log`, `gradle.log`, and `report.txt` one level up);
-exit code non-zero when a scenario failed. Shipped: `tc4-book`, `tc4-bow`, `villager-professions`, `fluid-bucket`, `te147-gauge`, `zen-client-forms`
+exit code non-zero when a scenario failed.
+
+**One client per group.** Scenarios given in one run that load the same mods in the same world type share one client: the first runs in the
+world the client starts in, each next one in a new world (RemoteControl `newworld`, set up like the first: creative, noon, no daylight, mob or
+weather cycle, `tp @s 0 150 0`), so no scenario sees another's world. A group holds at most `VERIFY_GROUP_MAX` (default 8). A scenario runs in a
+client of its own when it has `server:`, `script:` or `data:`, or its steps change what a new world does not reset (`mc.options`, system
+properties, config or other files of the game folder, `title`, `connect`, `quit`, `forcekey`, `forcebutton`); `--no-group` (or
+`VERIFY_NO_GROUP=1`) runs every scenario alone, and so do runs with `VERIFY_KEEP_SAVES` or `-PshotLoadWorld`. Results stay per scenario: a
+scenario's `logabsent` reads the launch part of the log and its own part, its folder gets its screenshots, the group's `latest.log` and
+`group.txt`. The first failure ends the group: the scenarios after it run again alone, each in its own client. A launch is about 60% of a
+scenario's time (36 s median on lcbox), so a group of n saves about n-1 launches.
+
+Shipped: `tc4-book`, `tc4-bow`, `villager-professions`, `fluid-bucket`, `te147-gauge`, `zen-client-forms`
 (legacy ZenScript on KubeJS with TConstruct 1.12.2: a liquid's tooltip on its bucket, a `setLocalization` name, an ore-tag fuel burning, a script-hardened
 block digging slower; KubeJS, Rhino and Architectury found through `SEARCH_EXTRA`), `create1165-chunk-unload` (1.16.5 Create's replaced `FULL` status:
 `/create util chunk unload` keeps a chunk from loading until `/create util chunk clear`). Scenario JavaScript that reads block entities or calls legacy block code
@@ -555,7 +591,7 @@ TooManyItems on a dedicated server; generator `tools/dev/verify/gen_b173_join_se
 
 The window stays hidden (`legacyconnector.testWindow`) and the client is silent: `runClientTest` and `runScreenshotTest` start the game with OpenAL Soft's
 null backend (`ALSOFT_DRIVERS=null`) and set `soundCategory_master:0.0`, `narrator:0` and `pauseOnLostFocus:false` in the test game directory's
-`options.txt` (`-PtestSound=true` keeps the sound). To keep jars and game directories off the system drive: `SEARCH_EXTRA` (jar folders searched first)
+`options.txt` (`-PtestSound=true` keeps the sound). To keep jars and game directories off the system drive: `SEARCH_EXTRA` (jar folders searched first, separated by `;` on any system)
 and `VERIFY_CLIENT_DIR` (where the game directories go; no spaces in the path); `VERIFY_WORLD_TIMEOUT` (seconds, default 480, the build
 included) gives a slow first start more time; `VERIFY_KEEP_SAVES=1` keeps the game directory's saves from the previous run (a scenario that reopens a world saved by another build or setting, `id-prefix-world`); `VERIFY_EXTRA` adds Gradle properties to the client (`-PembeddedLibs` for a scenario with
 a native Scala language provider: without it the layer's own Scala library on the development class path clashes with its module). A crash report written during the run (a crash at mod loading leaves the game open on its error screen) fails the scenario at once with the report's path and failure message, instead of after the world timeout. `JAVA_TOOL_OPTIONS` reaches the game JVM: `-Xlog:exceptions=info` logs every
@@ -878,7 +914,7 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
   public API (SHA-1 checked). The jars are only for the probe: keep them in a gitignored or temporary folder, never commit or redistribute them.
   Mods only on CurseForge: `tools/compat/fetch_curseforge.py <slug>[@fileId] ... --mc <version> --out <dir> [--all] [--list]` takes the
   project's file list from cfwidget and the jar from CurseForge's CDN (no API key; size and zip checked). Same rule for the jars.
-- **CI.** `.github/workflows/probe.yml` runs fetch + probe for every supported version (1.2.5 in a separate, non-failing step: MCArchive jars, mapping download at build time) on every published release, weekly and on demand
+- **CI.** `.github/workflows/probe.yml` runs fetch + probe for every supported version (1.2.5 in a separate, non-failing step: MCArchive jars, mapping download at build time; 1.15.2, 1.14.4, 1.3.2, 1.1 and 1.0 in the second job `probe-new`, which starts after the first because both write the same data files) on every published release, weekly and on demand
   (`workflow_dispatch`, input `limit`), then commits `docs/data/mods.json` and `docs/data/probe.json`. The jars exist only on the runner.
   Local runs against your own corpus (`test-mods2`) work the same way, only the committed results matter.
 
@@ -1056,7 +1092,7 @@ version still had (`--apply` moves them up; then run the dedup tool). Run it aft
 world there (1.7.10 and 1.12.2 block getters) and end only on what the world answers, with no counter bound: they relied on 1.7.10's
 bedrock floor and air above the top. Run it on the pack's jar folders (ASM, asm-tree and asm-analysis 9 on the class path):
 `java -cp "asm.jar;asm-tree.jar;asm-analysis.jar" tools/dev/ScanUnboundedScans.java mods/1.7.10 mods/1.12.2`. Upward scans end at the top (air,
-as in 1.7.10); downward ones end at the floor the shim worlds emulate below the lowest build height (one bedrock layer, air under it), so
+as in 1.7.10); downward ones end at the floor the shim worlds emulate below the lowest build height (one bedrock layer, air under it; 256 blocks deeper while a chunk generates), so
 a new hit is a bug only if it reads the world through a path that does not emulate that floor.
 
 ## Bytecode check (VerifyError smoke test without the game)
@@ -1171,7 +1207,7 @@ Besides the offline resource check above, the layer records broken content while
 | `runtime_error` | an exception thrown in a translated mod's code that is not a missing API (FailureAttribution1201, LoadGuard1201): the mod is kept, not quarantined; the cause may also be another mod or the layer | `FailureAttribution1201`, `LoadGuard1201` |
 | `late_registration` | a hosted mod whose classes native 1.21.1 mods call runs its postInit after every mod's common setup (`LegacyLifecycle`); what it registers there comes after the registries are frozen and is left out; the subject is the id and the registry | `LegacyRegistrar` |
 | `workaround` | the layer did something another way than the mod did (it works, but not exactly as before): a registry a 1.19.2 mod made after the registries were frozen was added to the frozen root registry late | `Common1192.register` |
-| `mixin_dropped` | a mixin injection, injection point or mixin class of a translated 1.20.1 mod was dropped at translation because its 1.21.1 target is gone or changed shape (a name-only `@Inject` whose `CallbackInfoReturnable<T>` no longer fits the method's return type counts too); that part of the mod does nothing. The subject is the dropped entry, as listed in the jar's `META-INF/legacyconnector/mixin-dropped.txt`; neutralised members that still answer are not counted |
+| `mixin_dropped` | a mixin injection, injection point or mixin class of a translated 1.20.1 mod was dropped at translation because its 1.21.1 target is gone or changed shape (a name-only `@Inject` whose `CallbackInfoReturnable<T>` no longer fits the method's return type counts too); that part of the mod does nothing. The subject is the dropped entry, as listed in the jar's `META-INF/legacyconnector/mixin-dropped.txt`; neutralised members that still answer are not counted, and neither are hooks a `covered` row of `forward/1.20.1/mixin-targets.tsv` names (a gone target whose work 1.21.1 does itself: the row holds the 1.21.1 member and one line of proof, `tools/dev/check_forward_tables.py` fails a row without it; the file lists them as `covered ...` lines and the translation notes say "covered by 1.21.1"; they make no degraded entry and no problem) |
 
 Only plain vanilla-loader models are scanned for textures; models that draw by code (legacy renderers, wrappers) are not asked. Blocks with more than 64 states are sampled.
 

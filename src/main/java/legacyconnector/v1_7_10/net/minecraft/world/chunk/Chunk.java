@@ -633,7 +633,10 @@ public class Chunk {
 
     /** The height rain and snow fall to in the column (local coordinates). */
     public int getPrecipitationHeight(int x, int z) {
-        if (mcc$blocks != null || worldObj == null) return getHeightValue(x, z);
+        if (mcc$blocks != null || worldObj == null) {
+            int top = getHeightValue(x, z);
+            return top == 0 ? org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : top;
+        }
         return worldObj.getPrecipitationHeight(wx(x), wz(z));
     }
 

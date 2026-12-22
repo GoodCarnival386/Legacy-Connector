@@ -201,3 +201,5 @@ net/minecraft/world/item/AxeItem	STRIPABLES	Ljava/util/Map;	STRIPPABLES	Ljava/ut
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	BIOME_WEIGHTS	[F	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165.biomeWeights
 # the loading screen background colour: an int in 1.16, a private IntSupplier in 1.21.1, following the monochrome-logo option (ClientCalls1165.brandBackground: the colour now)
 net/minecraft/client/gui/screens/LoadingOverlay	BRAND_BACKGROUND	I	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.brandBackground
+# members 1.16.5 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	instance	Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Client1152.itemStackRenderer

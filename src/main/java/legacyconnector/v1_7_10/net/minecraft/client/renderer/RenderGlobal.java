@@ -80,6 +80,31 @@ public class RenderGlobal {
         if (mc == null || self != mc.renderGlobal) self.mcc$boundWorld = world;
     }
 
+    /**
+     * Phantom field: {@code renderEntitiesStartupCounter}, 2 when the renderer got a world, one less per frame of entity rendering, then 0 (mods read
+     * it by field position to do a step during a world's first frames). Counted in ticks of the client player, which the game makes anew for every
+     * level it loads: 2 for a new player, 0 two ticks later. A write sets the counter for the current player.
+     */
+    @Deprecated
+    private int renderEntitiesStartupCounter;
+
+    private static java.lang.ref.WeakReference<net.minecraft.client.player.LocalPlayer> mcc$startupPlayer = new java.lang.ref.WeakReference<>(null);
+    private static int mcc$startupTick;
+
+    public static int mcc$get$renderEntitiesStartupCounter(RenderGlobal self) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null) return 0;
+        int start = mcc$startupPlayer.get() == player ? mcc$startupTick : 0;
+        return Math.max(0, Math.min(2, 2 - (player.tickCount - start)));
+    }
+
+    public static void mcc$set$renderEntitiesStartupCounter(RenderGlobal self, int value) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null) return;
+        mcc$startupPlayer = new java.lang.ref.WeakReference<>(player);
+        mcc$startupTick = player.tickCount - (2 - Math.max(0, Math.min(2, value)));
+    }
+
     public static legacyconnector.v1_7_10.net.minecraft.client.Minecraft mcc$get$mc(RenderGlobal self) {
         return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
     }

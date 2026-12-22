@@ -13,7 +13,7 @@ import argparse, collections, gzip, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TABLES = ROOT / "loader/src/main/resources/legacyconnector/forward"
 MAPPINGS = ROOT / "loader/build/mojang-mappings"
-STAGES = ["1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1"]
+STAGES = ["1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1"]
 PRIMITIVES = {"void": "V", "boolean": "Z", "byte": "B", "char": "C", "short": "S", "int": "I", "long": "J", "float": "F", "double": "D"}
 
 
@@ -176,7 +176,7 @@ def bridged(key, chain, up):
 
 def find():
     """{(table, newest version that still has the member): [(stage the row is in, row)]}; of several stages' rows for a member the newest stage's."""
-    declared = {s: members(s) for s in STAGES}
+    declared = {s: members(s) for s in STAGES[1:]}   # the oldest stage has no older rows
     now, up = host(), supers()
     found, taken = collections.defaultdict(list), {}
     for table, width, answered in (("mc-calls.tsv", 5, covered), ("mc-fields.tsv", 6, covered), ("mc-bridges.tsv", 8, bridged)):
@@ -186,10 +186,10 @@ def find():
                 if len(row) < width:
                     continue
                 key = (row[0], "$get$" + row[1], "()" + row[2]) if table == "mc-fields.tsv" else (row[0], row[1], row[2].split("@")[0])
-                if inherits(key, now, up):
+                if not key[0].startswith(("net/minecraft/", "com/mojang/")) or inherits(key, now, up):   # a class of the layer answers its members itself
                     continue
                 later = next((v for v in reversed(STAGES[index + 1:]) if key in declared[v]), None)
-                if later is None or taken.setdefault((table, key), stage) != stage or answered(key, STAGES[STAGES.index(later):], up):
+                if later is None or taken.setdefault((table, key), stage) != stage or answered(key, STAGES[STAGES.index(later):], up) or bridged(key, STAGES[STAGES.index(later):], up):
                     continue
                 if table == "mc-calls.tsv" and "/" not in row[3] and not row[3].startswith("="):
                     row = row[:3] + [f"org/kylepitcock/legacyconnector/v{stage.replace('.', '_')}/migrate/{row[3]}"] + row[4:]

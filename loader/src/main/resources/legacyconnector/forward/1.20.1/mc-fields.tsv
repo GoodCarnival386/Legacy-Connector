@@ -588,3 +588,5 @@ net/minecraft/sounds/SoundEvents	MUSIC_DISC_RELIC	Lnet/minecraft/sounds/SoundEve
 net/minecraft/client/resources/model/ModelBakery	STATIC_DEFINITIONS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.staticDefinitions
 net/minecraft/world/entity/LivingEntity	DATA_EFFECT_COLOR_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.effectColorAccessor
 net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.skullSessionService
+# ResourceKey.VALUES by "<registry>:<location>" (1.20.5 keys it by a record): a view (a static accessor of it reads the same helper)
+net/minecraft/resources/ResourceKey	VALUES	Ljava/util/Map;	-	none	Members1201Compat.resourceKeyValues

@@ -3,3 +3,5 @@
 # --- 1.16 made loot conditions and functions answer their registered type (1.15: the serializer registry knew the class)
 net/minecraft/world/level/storage/loot/predicates/LootItemCondition	getType	()Lnet/minecraft/world/level/storage/loot/predicates/LootItemConditionType;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Loot1152.conditionType	-
 net/minecraft/world/level/storage/loot/functions/LootItemFunction	getType	()Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Loot1152.functionType	-
+# --- 1.16 made the level view used for drawing answer the shade of a face
+net/minecraft/world/level/BlockAndTintGetter	getShade	(Lnet/minecraft/core/Direction;Z)F	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152.shade	-

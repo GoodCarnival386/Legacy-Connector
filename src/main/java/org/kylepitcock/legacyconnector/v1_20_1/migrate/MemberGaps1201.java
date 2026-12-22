@@ -9,7 +9,6 @@ import net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket;
 import net.minecraft.network.protocol.game.ClientboundPlaceGhostRecipePacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -49,11 +48,6 @@ public final class MemberGaps1201 {
     /** {@code new ClientboundForgetLevelChunkPacket(x, z)}. */
     public static ClientboundForgetLevelChunkPacket newForgetChunk(int x, int z) {
         return new ClientboundForgetLevelChunkPacket(new ChunkPos(x, z));
-    }
-
-    /** {@code ServerPlayer.untrackChunk(pos)}: the player's chunk sender does it since 1.20.2 (a chunk not sent yet is only taken off its list). */
-    public static void untrackChunk(ServerPlayer player, ChunkPos pos) {
-        player.connection.chunkSender.dropChunk(player, pos);
     }
 
     /** {@code new ClientboundPlaceGhostRecipePacket(containerId, recipe)}: only the recipe's id is sent. */

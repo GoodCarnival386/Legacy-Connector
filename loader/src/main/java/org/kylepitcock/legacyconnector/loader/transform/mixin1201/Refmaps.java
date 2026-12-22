@@ -5,7 +5,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The refmaps of a 1.20.1 jar, read for one thing: the old descriptor of a mixin target the annotation names without one. The refmap value of an
@@ -22,8 +24,9 @@ public final class Refmaps {
      */
     public static Map<String, Map<String, String>> parseNames(Map<String, byte[]> resources) {
         Map<String, Map<String, String>> out = new HashMap<>();
+        Set<String> named = configRefmaps(resources);
         for (var e : resources.entrySet()) {
-            if (!e.getKey().endsWith("refmap.json")) continue;
+            if (!named.contains(e.getKey()) && !e.getKey().endsWith("refmap.json")) continue;
             try {
                 JsonObject root = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
                 JsonObject mappings = root.has("mappings") && root.get("mappings").isJsonObject() ? root.getAsJsonObject("mappings") : null;
@@ -45,8 +48,9 @@ public final class Refmaps {
     /** Mixin class (internal name) to annotation string to old method descriptor. */
     public static Map<String, Map<String, String>> parse(Map<String, byte[]> resources) {
         Map<String, Map<String, String>> out = new HashMap<>();
+        Set<String> named = configRefmaps(resources);
         for (var e : resources.entrySet()) {
-            if (!e.getKey().endsWith("refmap.json")) continue;
+            if (!named.contains(e.getKey()) && !e.getKey().endsWith("refmap.json")) continue;
             try {
                 JsonObject root = JsonParser.parseString(new String(e.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
                 JsonObject mappings = root.has("mappings") && root.get("mappings").isJsonObject() ? root.getAsJsonObject("mappings") : null;
@@ -65,6 +69,29 @@ public final class Refmaps {
                 }
             } catch (RuntimeException ignored) {
                 // not a refmap we understand: no hints from it
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The refmap files the jar's mixin configs name ({@code "refmap": "refmap.defaultoptions.json"}). Mixin reads the file a config names, whatever its
+     * name; most build scripts call it {@code <mod>.refmap.json}, but a config may name any file, and a refmap that is not read leaves the
+     * annotations in the names the mod was compiled with (a 1.16 mod's MCP names), which no 1.21.1 member has.
+     */
+    static Set<String> configRefmaps(Map<String, byte[]> resources) {
+        Set<String> out = new HashSet<>();
+        for (var e : resources.entrySet()) {
+            if (!e.getKey().endsWith(".json")) continue;
+            String text = new String(e.getValue(), StandardCharsets.UTF_8);
+            if (!text.contains("\"refmap\"")) continue;
+            try {
+                JsonElement root = JsonParser.parseString(text);
+                if (!root.isJsonObject()) continue;
+                JsonElement r = root.getAsJsonObject().get("refmap");
+                if (r != null && r.isJsonPrimitive()) out.add(r.getAsString());
+            } catch (RuntimeException ignored) {
+                // not JSON we understand
             }
         }
         return out;

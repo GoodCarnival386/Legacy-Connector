@@ -27,7 +27,7 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122;
  * The item hooks a 1.12.2 item overrides, forwarded from its modern item (plain items and block items alike). Which hooks the mod
  * overrides is looked up once per item; the others keep the modern behaviour. Stacks are passed as live views, flushed after each call.
  */
-final class ItemCallbacks1122 {
+public final class ItemCallbacks1122 {
     private final Item legacy;
     final boolean rightClick;
     final boolean use;
@@ -236,7 +236,7 @@ final class ItemCallbacks1122 {
     private static volatile java.util.Map<net.minecraft.resources.ResourceLocation, legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment> legacyEnchantments;
 
     /** The 1.12 enchantment behind a modern one (vanilla ids, mods' ids as {@code Enchantments1122} registers them), or null. */
-    static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment legacyEnchantment(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder) {
+    public static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment legacyEnchantment(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder) {
         var key = holder.unwrapKey().orElse(null);
         if (key == null) return null;
         var map = legacyEnchantments;
@@ -252,12 +252,15 @@ final class ItemCallbacks1122 {
         return map.get(key.location());
     }
 
-    /** Forge's Item.canApplyAtEnchantingTable for a modern enchantment; null when the enchantment has no 1.12 counterpart. */
+    /**
+     * The enchanting table's question for a modern enchantment on an item that answers it itself: Forge asks the enchantment
+     * ({@code Enchantment.canApplyAtEnchantingTable}), which asks the item unless a mod overrides it. Null when the enchantment has no 1.12 counterpart.
+     */
     Boolean enchantingTable(net.minecraft.world.item.ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
         var legacyEnchantment = legacyEnchantment(enchantment);
         if (legacyEnchantment == null) return null;
         try {
-            return legacy.canApplyAtEnchantingTable(Stacks1122.fromModern(stack), legacyEnchantment);
+            return legacyEnchantment.canApplyAtEnchantingTable(Stacks1122.fromModern(stack));
         } catch (RuntimeException | LinkageError e) {
             failure("canApplyAtEnchantingTable", e);
             return null;

@@ -44,18 +44,21 @@ public final class TerrainEvents1710 {
         long a = rand.nextLong() / 2L * 2L + 1L;
         long b = rand.nextLong() / 2L * 2L + 1L;
         rand.setSeed(chunkX * a + chunkZ * b ^ seed);
-        boolean decorate = !LegacyBiomes.isLegacyChunk(level, chunkX, chunkZ);
+        boolean ores = !LegacyBiomes.isLegacyChunk(level, chunkX, chunkZ);
+        // the End's own decorator (BiomeEndDecorator) made ores and spikes only and posted no decorate event: a handler that decorates without
+        // asking for the dimension built its content into the void there (#307)
+        boolean decorate = ores && level.getLevel().dimension() != net.minecraft.world.level.Level.END;
         int x = chunkX << 4, z = chunkZ << 4;
         // the arriving player's chunks first: every populated chunk of every vanilla dimension queues here
         try (var turn = org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.turn(LOCK, level.getLevel(), chunkX, chunkZ)) {
             exclusive(() -> {
                 MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(provider, world, rand, chunkX, chunkZ, false));
-                if (decorate) {
-                    MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, x, z));
+                if (decorate) MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, x, z));
+                if (ores) {
                     MinecraftForge.ORE_GEN_BUS.post(new OreGenEvent.Pre(world, rand, x, z));
                     MinecraftForge.ORE_GEN_BUS.post(new OreGenEvent.Post(world, rand, x, z));
-                    MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, x, z));
                 }
+                if (decorate) MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, x, z));
                 MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(provider, world, rand, chunkX, chunkZ, false));
             });
         }

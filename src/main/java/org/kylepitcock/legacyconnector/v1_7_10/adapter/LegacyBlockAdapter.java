@@ -48,7 +48,7 @@ public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.w
         LegacyBlockCore.refreshAll();
     }
 
-    /** A render id above the vanilla ones with no handler behind it: the block is invisible. */
+    /** A render id outside the vanilla ones (above 41 or negative) with no handler behind it: the block is invisible. */
     static boolean drawnByNobody(int type) {
         return LegacyBlockCore.drawnByNobody(type);
     }

@@ -26,6 +26,8 @@ net/minecraft/world/entity/EntityType	is	(Lorg/kylepitcock/legacyconnector/v1_17
 net/minecraft/world/entity/player/Inventory	contains	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Z	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	inventoryContains	(Lnet/minecraft/world/entity/player/Inventory;Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Z
 net/minecraft/world/item/crafting/Ingredient	of	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	ingredientOf
 net/minecraft/world/entity/Entity	isEyeInFluid	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Z	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	isEyeInFluid	(Lnet/minecraft/world/entity/Entity;Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)Z
+net/minecraft/world/entity/Entity	$get$fluidOnEyes	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	fluidOnEyes
+net/minecraft/world/entity/Entity	$set$fluidOnEyes	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)V	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	setFluidOnEyes
 net/minecraft/world/entity/Entity	getFluidHeight	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)D	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	getFluidHeight	(Lnet/minecraft/world/entity/Entity;Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)D
 net/minecraft/world/entity/Entity	updateFluidHeightAndDoFluidPushing	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;D)Z	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	updateFluidHeightAndDoFluidPushing	(Lnet/minecraft/world/entity/Entity;Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;D)Z
 net/minecraft/world/level/Level	getTagManager	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171	tagManager	(Ljava/lang/Object;)Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171;
@@ -405,3 +407,12 @@ net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft
 net/minecraft/world/level/SpawnData	$set$tag	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setSpawnTag	-
 net/minecraft/world/entity/ai/control/LookControl	$get$hasWanted	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	lookHasWanted	-
 net/minecraft/world/entity/ai/control/LookControl	$set$hasWanted	(Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setLookHasWanted	-
+# gaps1165 top3 (Pixelmon): DisplayEffectsScreen.renderBackgrounds/Icons/Labels(stack, x, spacing, effects), the full-width effect list (1.18 added the compact one);
+# super.jumpInLiquid(tag) in a mod's override (a tag key since 1.18; the override itself is reached through jumpInFluid, forward/1.20.1/mc-bridges.tsv)
+net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen	renderBackgrounds	(Lcom/mojang/blaze3d/vertex/PoseStack;IILjava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	renderBackgrounds	-
+net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen	renderIcons	(Lcom/mojang/blaze3d/vertex/PoseStack;IILjava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	renderIcons	-
+net/minecraft/world/entity/LivingEntity	jumpInLiquid	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)V	=args	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171.fluidKey@0	(Lnet/minecraft/tags/TagKey;)V
+# calculateRGBColor took the brightness as a number (0 low, 1 normal, 2 high, 3 lowest) before 1.18 made it an enum with the same ids
+net/minecraft/world/level/material/MapColor	calculateRGBColor	(I)I	org/kylepitcock/legacyconnector/v1_17_1/migrate/Misc1171	calculateRgbColor	(Lnet/minecraft/world/level/material/MapColor;I)I
+# members 1.17.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/core/Registry	getRandom	(Ljava/util/Random;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Misc1152	randomEntry	(Lnet/minecraft/core/Registry;Ljava/util/Random;)Ljava/lang/Object;

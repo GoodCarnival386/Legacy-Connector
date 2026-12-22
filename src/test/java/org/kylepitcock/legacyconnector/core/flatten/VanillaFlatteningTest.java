@@ -21,6 +21,47 @@ class VanillaFlatteningTest {
         Bootstrap.bootStrap();
     }
 
+    /** Metadata as 1.7.10 and 1.12.2 wrote it: 1 east, 2 west, 3 south, 4 north for what hangs on a wall. */
+    @Test
+    void wallTorchesLeversAndButtonsFaceAwayFromTheWallOfTheirMetadata() {
+        var facing = BlockStateProperties.HORIZONTAL_FACING;
+        var face = BlockStateProperties.ATTACH_FACE;
+        net.minecraft.core.Direction[] sides = {net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.NORTH};
+        for (int meta = 1; meta <= 4; meta++) {
+            for (int id : new int[] {50, 75, 76, 69, 77, 143}) {
+                var state = VanillaFlattening.state(id, meta);
+                assertEquals(sides[meta - 1], state.getValue(facing), id + ":" + meta);
+                if (state.hasProperty(face)) assertEquals(net.minecraft.world.level.block.state.properties.AttachFace.WALL, state.getValue(face));
+                assertEquals(id << 4 | meta, VanillaFlattening.legacyKey(state));
+            }
+        }
+        for (int meta : new int[] {5, 6}) assertEquals(net.minecraft.world.level.block.state.properties.AttachFace.FLOOR, VanillaFlattening.state(69, meta).getValue(face));
+        for (int meta : new int[] {0, 7}) assertEquals(net.minecraft.world.level.block.state.properties.AttachFace.CEILING, VanillaFlattening.state(69, meta).getValue(face));
+        for (int id : new int[] {54, 61, 65, 68}) assertEquals(id << 4 | 2, VanillaFlattening.legacyKey(VanillaFlattening.state(id, 2)));
+    }
+
+    @Test
+    void aTorchWithoutADirectionStands() {
+        assertEquals(Blocks.TORCH.defaultBlockState(), VanillaFlattening.state(50, 0));
+        assertEquals(Blocks.TORCH.defaultBlockState(), VanillaFlattening.state(50, 5));
+        assertEquals(Blocks.REDSTONE_TORCH.defaultBlockState(), VanillaFlattening.state(76, 0));
+        assertEquals(false, VanillaFlattening.state(75, 0).getValue(BlockStateProperties.LIT));
+        assertEquals(50 << 4 | 5, VanillaFlattening.legacyKey(Blocks.TORCH.defaultBlockState()));
+    }
+
+    @Test
+    void aTorchWithoutADirectionTakesTheFirstWallOf1710() {
+        var pos = net.minecraft.core.BlockPos.ZERO;
+        var torch = Blocks.TORCH.defaultBlockState();
+        var unlit = VanillaFlattening.state(75, 0);
+        assertEquals(VanillaFlattening.state(50, 1), org.kylepitcock.legacyconnector.core.LegacyTorchSupport.attach(torch, pos, (at, side) -> true));
+        assertEquals(VanillaFlattening.state(50, 2), org.kylepitcock.legacyconnector.core.LegacyTorchSupport.attach(torch, pos, (at, side) -> !at.equals(pos.west())));
+        assertEquals(VanillaFlattening.state(50, 3), org.kylepitcock.legacyconnector.core.LegacyTorchSupport.attach(torch, pos, (at, side) -> at.getZ() != 0));
+        assertEquals(VanillaFlattening.state(75, 4), org.kylepitcock.legacyconnector.core.LegacyTorchSupport.attach(unlit, pos, (at, side) -> at.equals(pos.south())));
+        assertEquals(torch, org.kylepitcock.legacyconnector.core.LegacyTorchSupport.attach(torch, pos, (at, side) -> false));
+        assertEquals(VanillaFlattening.state(50, 3), org.kylepitcock.legacyconnector.core.LegacyTorchSupport.attach(VanillaFlattening.state(50, 3), pos, (at, side) -> true));
+    }
+
     @Test
     void nearestStatePreservesLegacyMetadataForPropertiesAddedAfterFlattening() {
         var dry = Blocks.OAK_STAIRS.defaultBlockState();

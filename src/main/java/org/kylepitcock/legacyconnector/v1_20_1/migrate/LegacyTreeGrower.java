@@ -17,8 +17,11 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
  * from a subclass gets a {@code TreeGrower} for the keys this object answers (see {@link ApiCompat#saplingGrower}).
  */
 public abstract class LegacyTreeGrower {
+    /** Null: no tree. Not abstract, since a 1.14 grower answers a tree feature instead (forward stage Z0, {@code Trees1144}). */
     @Nullable
-    protected abstract ResourceKey<ConfiguredFeature<?, ?>> getConfiguredFeature(RandomSource random, boolean hasFlowers);
+    protected ResourceKey<ConfiguredFeature<?, ?>> getConfiguredFeature(RandomSource random, boolean hasFlowers) {
+        return null;
+    }
 
     public boolean growTree(ServerLevel level, ChunkGenerator generator, BlockPos pos, BlockState state, RandomSource random) {
         ResourceKey<ConfiguredFeature<?, ?>> key = getConfiguredFeature(random, hasFlowers(level, pos));
