@@ -248,13 +248,21 @@ method; obfuscated names are not. `SourceCoremodNames` reads the string constant
 
 - **Names its targets by SRG id** (Quark, Tough As Nails, Lucraft Core): it is told `runtimeDeobfuscationEnabled = true` and is shown 1.12.2's classes in SRG
   names only, never the obfuscated ones, where a name of its own version would match another member. Its hooks go to the same places as a 1.12.2
-  coremod's; class names in the hook descriptors are brought to 1.12.2's (`VertexBuffer` to `BufferBuilder`). A patch that still writes obfuscated names is
-  left out and logged.
+  coremod's; class names in the hook descriptors are brought to 1.12.2's (`VertexBuffer` to `BufferBuilder`). A patch that still writes its own
+  version's obfuscated names is left out and logged; names it got from FML's remapper (`unmap`) are the hosting version's and are read back.
 - **Names them otherwise** (Render Player API, issue 704; also a coremod with more than twice as many obfuscated descriptors as SRG ids, Customizable Player
   Models): told `false` as before; only what it adds to game classes takes effect.
 
 A method 1.12 dropped, code 1.12 changed inside a method and a target descriptor with a renamed class are not found. Suite: `tools/dev/verify.sh coremods1102`.
 Not yet run in a game (2026-12-22): checked with made-up coremods in `SourceCoremodSrgNamesTest`.
+
+**1.7.2** jars are hosted as 1.7.10 and sorted the same way, with one difference: only a coremod that writes obfuscated names is told `false`; one that names
+members neither way (it patches mod classes) is told the truth as before.
+
+**1.3.2** jars are hosted as 1.4.7, and their coremods know obfuscated names only (`agu` is BlockMobSpawner in 1.3.2, IntCache in 1.4.7). `Notch132View` shows
+them 1.4.7's classes under 1.3.2's names, from the join table that also renames the jars, and renames the result back. What the table does not have carries the
+prefix `mcc147$`. Not covered: classes of 1.4.7 mods are still shown to a 1.3.2 coremod under 1.4.7's names, and the other way round. 1.2.5 and older had
+no coremods (FML brought them with 1.3). Checked with made-up coremods only.
 
 ## What cannot be replayed
 

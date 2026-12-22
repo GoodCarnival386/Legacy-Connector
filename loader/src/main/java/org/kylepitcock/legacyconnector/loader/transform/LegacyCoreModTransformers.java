@@ -43,8 +43,8 @@ public final class LegacyCoreModTransformers {
 
     /** @param afterDeobf its plugin sorts after FML's deobfuscation (sorting index above 1000): it saw Minecraft's classes in SRG names */
     /** {@code mc}: the Minecraft version of the jar the transformer comes from (one class loader serves 1.6.4, 1.5.2 and 1.4.7 jars). */
-    /** {@code srgSource}: the source version of a coremod hosted as 1.12.2 that names its targets by SRG id ({@link SourceCoremodNames}); null for every other one. */
-    private record Transformer(String name, Object instance, boolean afterDeobf, String mc, Path owner, LegacyVersion srgSource) {}
+    /** {@code srgSource}: the source version of a coremod hosted as 1.12.2 that names its targets by SRG id ({@link SourceCoremodNames}); null for every other one. {@code from132}: of a 1.3.2 jar ({@link Notch132View}). */
+    private record Transformer(String name, Object instance, boolean afterDeobf, String mc, Path owner, LegacyVersion srgSource, boolean from132) {}
 
     /** In-memory observations of actual transformer calls, not proof of cache contents or mixin application. */
     public record TransformEvidence(Path owner, Path targetOwner, String transformer, String className, String inputSha256,
@@ -362,7 +362,7 @@ public final class LegacyCoreModTransformers {
                             try { instance = Class.forName(transformerName, true, lcl).getDeclaredConstructor().newInstance(); }
                             finally { bootstrapTarget.invoke(lcl, (Object) null); }
                             if (transformerType.isInstance(instance)) {
-                                created.add(new Transformer(transformerName, instance, p.index() > 1000, jar.version.id(), jar.path, srgSources.get(jar)));
+                                created.add(new Transformer(transformerName, instance, p.index() > 1000, jar.version.id(), jar.path, srgSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
                                 bootstrapAdd.invoke(lcl, instance);
                             }
                         } catch (Throwable e) {
@@ -447,7 +447,7 @@ public final class LegacyCoreModTransformers {
                                 try {
                                     Object instance = Class.forName(name, true, lcl).getDeclaredConstructor().newInstance();
                                     if (transformerType.isInstance(instance) && out.stream().noneMatch(o -> o.name().equals(name))) {
-                                        out.add(new Transformer(name, instance, false, jar.version.id(), jar.path, srgSources.get(jar)));
+                                        out.add(new Transformer(name, instance, false, jar.version.id(), jar.path, srgSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
                                         owners.put(name, jar.fileName());
                                     }
                                 } catch (Throwable e) {
@@ -827,7 +827,12 @@ public final class LegacyCoreModTransformers {
     public synchronized void applyToVanilla(String name, String transformedName, byte[] bytes, boolean afterDeobf, String mc, boolean notchBytes, VanillaResult out) {
         for (Transformer t : transformers) {
             if (t.afterDeobf != afterDeobf || !t.mc.equals(mc) || notchBytes && t.srgSource != null) continue;
+            if (t.from132 && (!notchBytes || view132() == null)) continue; // FML 1.3.2 had one name per class, the obfuscated one
             try {
+                if (t.from132) {
+                    applyTo132(t, name, bytes, out);
+                    continue;
+                }
                 byte[] next;
                 CoremodLogQuiet.enter();
                 try {
@@ -854,6 +859,31 @@ public final class LegacyCoreModTransformers {
                 }
             }
         }
+    }
+
+    private Notch132View view132;
+
+    /** 1.4.7's classes in 1.3.2's names; null when this build has no 1.3.2 table (then no 1.3.2 jar is hosted either). */
+    private Notch132View view132() {
+        if (view132 == null) {
+            Notch125To147.Table table = Notch125To147.table132();
+            if (table != null) view132 = new Notch132View(table, org.kylepitcock.legacyconnector.loader.mapping.NotchNames.get("1.4.7"));
+        }
+        return view132;
+    }
+
+    private void applyTo132(Transformer t, String name, byte[] bytes, VanillaResult out) throws ReflectiveOperationException {
+        Notch132View view = view132();
+        byte[] shown = view.shown(bytes);
+        String shownName = view.toSource.map(name.replace('.', '/')).replace('/', '.');
+        byte[] next;
+        CoremodLogQuiet.enter();
+        try {
+            next = (byte[]) transform.invoke(t.instance, shownName, shownName, shown.clone());
+        } finally {
+            CoremodLogQuiet.exit();
+        }
+        if (next != null && !java.util.Arrays.equals(next, shown) && changedStructure(shown, next)) out.accept(t.name, view.back(next));
     }
 
     /** The distinct frames of a stack overflow, in order of first appearance (the loop that overflowed). */
