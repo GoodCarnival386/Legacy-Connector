@@ -263,9 +263,16 @@ public abstract class StructureFeature1171<C extends FeatureConfiguration> exten
     public StructureStart1171<?> generate(net.minecraft.core.RegistryAccess registries, ChunkGenerator generator, BiomeSource biomeSource,
             net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates, long seed, ChunkPos chunk, Biome biome,
             int references, WorldgenRandom random, StructureFeatureConfiguration1171 grid, C config) {
+        return generate(registries, generator, biomeSource, templates, seed, chunk, biome, references, random, grid, config,
+                VanillaStructureFeature1171.heights(generator));
+    }
+
+    /** 1.17's form of the same, with the level's heights (a mod that overrides 1.16's is asked through that one, see {@link #startsItself}). */
+    public StructureStart1171<?> generate(net.minecraft.core.RegistryAccess registries, ChunkGenerator generator, BiomeSource biomeSource,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates, long seed, ChunkPos chunk, Biome biome,
+            int references, WorldgenRandom random, StructureFeatureConfiguration1171 grid, C config, LevelHeightAccessor heights) {
         ChunkPos potential = getPotentialFeatureChunk(grid, seed, random, chunk.x, chunk.z);
         if (chunk.x == potential.x && chunk.z == potential.z) {
-            LevelHeightAccessor heights = VanillaStructureFeature1171.heights(generator);
             if (isFeatureChunk(generator, biomeSource, seed, random, chunk, biome, potential, config, heights)) {
                 StructureStart1171<C> start = getStartFactory().create(this, chunk.x, chunk.z, biome, net.minecraft.world.level.levelgen.structure.BoundingBox.infinite(), references, seed);
                 start.generatePieces(registries, generator, templates, chunk, biome, config, heights);
@@ -273,6 +280,52 @@ public abstract class StructureFeature1171<C extends FeatureConfiguration> exten
             }
         }
         return StructureStart1171.INVALID_START;
+    }
+
+    private volatile Class<?>[] startForm;
+
+    /**
+     * Whether a mod's class overrides {@code generate} itself (opened by its access transformer). 1.16 and 1.17 asked {@code generate} for every chunk and
+     * looked at the grid of the settings only inside it, so such a feature starts where its own code says and the grid means nothing for it (Twilight
+     * Forest's landmarks: one per 16 x 16 chunks, at a chunk of their own). It is placed by asking it for every chunk, as a 1.15 structure is.
+     */
+    public final boolean startsItself() {
+        return startForm().length > 0;
+    }
+
+    /** The parameters of the {@code generate} the mod overrides (1.16's or 1.17's form); empty when it overrides none. */
+    private Class<?>[] startForm() {
+        Class<?>[] known = startForm;
+        if (known != null) return known;
+        Class<?>[] of116 = {net.minecraft.core.RegistryAccess.class, ChunkGenerator.class, BiomeSource.class,
+                net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager.class, long.class, ChunkPos.class, Biome.class, int.class,
+                WorldgenRandom.class, StructureFeatureConfiguration1171.class, FeatureConfiguration.class};
+        Class<?>[] of117 = java.util.Arrays.copyOf(of116, of116.length + 1);
+        of117[of116.length] = LevelHeightAccessor.class;
+        for (Class<?> c = getClass(); c != null && c != StructureFeature1171.class && c != VanillaStructureFeature1171.class; c = c.getSuperclass()) {
+            for (Class<?>[] form : new Class<?>[][] {of116, of117}) {
+                try {
+                    c.getDeclaredMethod("generate", form);
+                    return startForm = form;
+                } catch (NoSuchMethodException | LinkageError e) {
+                    // not declared here
+                }
+            }
+        }
+        return startForm = new Class<?>[0];
+    }
+
+    /** The start of a feature that {@link #startsItself}, through the form it overrides; {@code null} when it starts nothing in the chunk. */
+    final StructureStart1171<?> ownStart(net.minecraft.core.RegistryAccess registries, ChunkGenerator generator, BiomeSource biomeSource,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates, long seed, ChunkPos chunk, Biome biome, C config,
+            LevelHeightAccessor heights) {
+        StructureFeatureConfiguration1171 grid = Structures1171.grid(this);
+        if (grid == null) grid = new StructureFeatureConfiguration1171(1, 0, 0);
+        WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
+        StructureStart1171<?> start = startForm().length == 11
+                ? generate(registries, generator, biomeSource, templates, seed, chunk, biome, 0, random, grid, config)
+                : generate(registries, generator, biomeSource, templates, seed, chunk, biome, 0, random, grid, config, heights);
+        return start != null && start.isValid() ? start : null;
     }
 
     /**
@@ -350,18 +403,25 @@ public abstract class StructureFeature1171<C extends FeatureConfiguration> exten
         if (!context.validBiome().test(biome)) return Optional.empty();
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
         random.setLargeFeatureSeed(context.seed(), chunk.x, chunk.z);
-        StructureStart1171<C> start;
+        StructureStart1171<?> start;
         // the chunk check sees the context too (1.16's vanilla features ask which biomes are the structure's: VanillaStructureFeature1171.validStart)
         CURRENT.set(context);
         try {
-            if (!isFeatureChunk(context.chunkGenerator(), context.biomeSource(), context.seed(), random, chunk, biome.value(), chunk, context.config(),
-                    context.heightAccessor())) {
-                return Optional.empty();
+            if (startsItself()) {
+                start = ownStart(context.registryAccess(), context.chunkGenerator(), context.biomeSource(), context.structureManager(), context.seed(), chunk,
+                        biome.value(), context.config(), context.heightAccessor());
+                if (start == null) return Optional.empty();
+            } else {
+                if (!isFeatureChunk(context.chunkGenerator(), context.biomeSource(), context.seed(), random, chunk, biome.value(), chunk, context.config(),
+                        context.heightAccessor())) {
+                    return Optional.empty();
+                }
+                StructureStart1171<C> made = getStartFactory().create(this, chunk.x, chunk.z, biome.value(),
+                        net.minecraft.world.level.levelgen.structure.BoundingBox.infinite(), 0, context.seed());
+                made.generatePieces(context.registryAccess(), context.chunkGenerator(), context.structureManager(), chunk, biome.value(), context.config(),
+                        context.heightAccessor());
+                start = made;
             }
-            start = getStartFactory().create(this, chunk.x, chunk.z, biome.value(),
-                    net.minecraft.world.level.levelgen.structure.BoundingBox.infinite(), 0, context.seed());
-            start.generatePieces(context.registryAccess(), context.chunkGenerator(), context.structureManager(), chunk, biome.value(), context.config(),
-                    context.heightAccessor());
         } finally {
             CURRENT.remove();
         }

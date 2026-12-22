@@ -541,6 +541,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   pack, rebuilt from the loaded mods at every pack reload (only the opt-in `debug.dumpPacks` writes it out, to a debug folder); a superflat world's
   `level.dat` stores its `structure_overrides` as set ids (the layer changes only the loaded level's set list, never those settings), a noise world
   stores its settings by id, and chunks store structure starts and references by structure id. A world saved with it needs no fallback.
+- A structure feature that overrides `generate(...)` itself (opened by an access transformer; Twilight Forest's landmarks, also possible in 1.17.1). 1.16 called it for every chunk and
+  looked at the settings' grid only inside it, so such a feature has no grid. The layer applied the grid first and never called the method: of Twilight Forest's landmarks (one per
+  16 x 16 chunks, any chunk) only the quarter on even chunk coordinates was left. Now it gets the placement `legacyconnector:feature_chunk` and its own `generate` is asked
+  (`StructureFeature1171.startsItself`). Unit tested; not run on a server or seen in a client.
 - Forge 36's `DeferredWorkQueue.runLater(work)` queues the work on the parallel setup event the handler runs in (`enqueueWork`: the main thread,
   after the parallel handlers), as Forge 36 did; it ran at once on the setup thread before, and Xaero's World Map, which makes its framebuffers
   there, stopped the start ("Rendersystem called from wrong thread"). Outside such an event the work still runs at once. Client scenario

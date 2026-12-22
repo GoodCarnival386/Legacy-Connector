@@ -21,7 +21,8 @@ import org.kylepitcock.legacyconnector.v1_19_2.migrate.WorldgenData1192;
  * The placement of a 1.14/1.15 structure ({@code legacyconnector:feature_chunk}, with the structure's id). Those versions had no placement grid outside
  * the structure: the generator asked every structure for every chunk ({@code isFeatureChunk}), and the structure drew its own grid there. So every
  * chunk may hold it as far as this placement goes, and the structure answers when it is about to start ({@link StructureFeature1171}). Locating walks
- * the structure's own cells: {@code getPotentialFeatureChunkFromLocationWithOffset}, which 1.14 and 1.15's search asked too.
+ * the structure's own cells: {@code getPotentialFeatureChunkFromLocationWithOffset}, which 1.14 and 1.15's search asked too. A 1.16/1.17 structure that
+ * overrides {@code generate} is placed the same way ({@link StructureFeature1171#startsItself}).
  */
 public final class FeatureChunkPlacement1152 extends RandomSpreadStructurePlacement {
     public static final MapCodec<FeatureChunkPlacement1152> CODEC = RecordCodecBuilder.mapCodec(i -> placementCodec(i).and(
