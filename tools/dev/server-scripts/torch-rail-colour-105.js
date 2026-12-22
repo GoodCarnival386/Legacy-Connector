@@ -4,6 +4,9 @@
 // for plains with the original colour xor FF, fix189c (Forge 1.8.9 public fields) GetFoliageColor for desert with 010203. Lines start with "TRC:".
 // The gen* lines need a world with decoration (level-type normal): a flat world runs no legacy generators and they read air. A dedicated server has no
 // colormap, so grass and foliage of biomes without a colour of their own are 0 there.
+// Rings of furnaces, dispensers and chests: up to 1.7.10 (and Beta) the front points away from the stone whatever was written; in 1.12.2 only a front written into the
+// stone turns round (y114 furnaces and y116 dispensers are written into it, y118 furnaces along it and must stay). The four pieces of fix1710 (a StructureComponent,
+// coordBaseMode 0-3) hold nine rails, and a torch, furnace, dispenser and chest before a wall. fixb173 is a ModLoader mod for Beta 1.7.3.
 // Controls: the same rings written into the loaded world through the legacy World, vanilla's own rails there, and the colours of biomes nobody listens for.
 function trc(s) { log.info("TRC: " + s); }
 if (tick == 20) {
@@ -19,19 +22,27 @@ if (tick == 20) {
     for (var i = 0; i < 9; i++) { a.push(show(x + i, y, z)); b.push(show(x, y, z + 3 + i)); }
     trc(name + " rails along x " + a.join(" ")); trc(name + " rails along z " + b.join(" "));
   };
-  [[40, "gen1710"], [50, "gen1122"]].forEach(function (g) {
+  [[40, "gen1710"], [50, "gen1122"], [55, "genb173"]].forEach(function (g) {
     for (var cx = g[0] - 1; cx <= g[0] + 2; cx++) for (var cz = 39; cz <= 42; cz++) level.getChunk(cx, cz);
     var x = g[0] * 16 + 8, z = 648;
-    (g[0] == 40 ? [100, 102, 104, 106, 108] : [104, 106, 108]).forEach(function (y) { ring(g[1], x, y, z); });
+    ({ 40: [100, 102, 104, 106, 108, 114, 116, 118], 50: [104, 106, 108, 114, 116, 118], 55: [100, 114, 116, 118] })[g[0]].forEach(function (y) { ring(g[1], x, y, z); });
+    trc(g[1] + " ground " + level.getHeight(Java.type("net.minecraft.world.level.levelgen.Heightmap$Types").OCEAN_FLOOR, x + 12, z + 12) + ", free furnace " + show(x + 5, 114, z) + ", free dispenser " + show(x + 5, 116, z));
     trc(g[1] + " standing " + show(x + 5, 101, z) + " meta " + W.getBlockMetadata(x + 5, 101, z));
     rows(g[1], x, 111, z);
   });
+  for (var cx = 44; cx <= 47; cx++) for (var cz = 39; cz <= 42; cz++) level.getChunk(cx, cz);
+  for (var m = 0; m < 4; m++) {
+    var found = [], y = 120 + m * 8;
+    for (var dx = 0; dx < 9; dx++) for (var dz = 0; dz < 9; dz++) { var t = show(728 + dx, y + 1, 648 + dz); if (t != "air" && t != "stone") found.push(dx + "," + dz + " " + t); }
+    trc("piece1710 mode " + m + ": " + found.join(" | "));
+  }
   var x = 648, z = 648, put = function (y, block, m) {
     W.setBlock(x, y, z, B.stone, 0, 2);
     W.setBlock(x + 1, y, z, block, m[0], 2); W.setBlock(x - 1, y, z, block, m[1], 2); W.setBlock(x, y, z + 1, block, m[2], 2); W.setBlock(x, y, z - 1, block, m[3], 2);
     ring("live1710", x, y, z);
   };
   put(150, B.torch, [0, 0, 0, 0]); put(152, B.torch, [1, 2, 3, 4]); put(154, B.lever, [1, 2, 3, 4]); put(156, B.stone_button, [1, 2, 3, 4]);
+  put(164, B.furnace, [2, 2, 2, 2]); put(166, B.dispenser, [1, 1, 1, 1]); put(168, B.chest, [0, 0, 0, 0]);
   var stone = Java.type("net.minecraft.world.level.block.Blocks").STONE.defaultBlockState(), rail = Java.type("net.minecraft.world.level.block.Blocks").RAIL.defaultBlockState();
   for (var i = 0; i < 9; i++) { level.setBlock(new BP(x + i, 160, z), stone, 2); level.setBlock(new BP(x + i, 161, z), rail, 2); level.setBlock(new BP(x, 160, z + 3 + i), stone, 2); level.setBlock(new BP(x, 161, z + 3 + i), rail, 2); }
   rows("control(vanilla)", x, 161, z);
