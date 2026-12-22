@@ -351,6 +351,8 @@ C	net/minecraft/world/level/dimension/DimensionType	defaultDimensions	org/kylepi
 # and the nether's and the end's generators (gone since 1.18): BYG answers generators with its own biome sources there
 C	net/minecraft/world/level/dimension/DimensionType	defaultNetherGenerator	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
 C	net/minecraft/world/level/dimension/DimensionType	defaultEndGenerator	org/kylepitcock/legacyconnector/v1_16_5/world/DimensionTypes1165	-
+# Advancement.Builder.fromJson (an advancement is read with a codec since 1.20.2): the layer's method with its locals, asked for every advancement read
+C	net/minecraft/advancements/Advancement$Builder	fromJson	org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201	=
 # H TAB owner TAB name(old desc) TAB stand-in: a mixin with an injector of that old method moves to the layer's stand-in of the old class as a whole.
 # 1.16's end biome source (Abnormals Core places its end biomes there)
 H	net/minecraft/world/level/biome/TheEndBiomeSource	getNoiseBiome(III)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_16_5/world/EndBiomeSource1165

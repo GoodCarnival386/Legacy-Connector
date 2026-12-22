@@ -163,6 +163,34 @@ class DimensionMixins1165Test {
         assertEquals(List.of(source), Mixin1201.targetsOf(other));
     }
 
+    /** Abnormals Core's AdvancementBuilderMixin: the point where 1.16 made the builder, with the values read before it. */
+    @Test
+    void aHookOfTheOldAdvancementReaderMovesToTheLayersWithItsLocals() {
+        String builder = "net/minecraft/advancements/Advancement$Builder";
+        ClassNode node = ae2Shape();
+        node.name = "test/AdvancementBuilderMixin";
+        node.superName = "java/lang/Object";
+        node.version = Opcodes.V17;
+        node.invisibleAnnotations.get(0).values.set(1, new ArrayList<>(List.of(Type.getObjectType(builder))));
+        node.methods.clear();
+        MethodNode hook = inject("modifyBuilder", "(Lcom/google/gson/JsonObject;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;" + CIR
+                + "Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/DisplayInfo;Lnet/minecraft/advancements/AdvancementRewards;Ljava/util/Map;"
+                + "Lcom/google/gson/JsonArray;[[Ljava/lang/String;)V", "fromJson");
+        List<Object> values = hook.visibleAnnotations.get(0).values;
+        ((AnnotationNode) ((List<?>) values.get(3)).get(0)).values = new ArrayList<>(List.of("value", "NEW", "target", builder));
+        values.add("locals");
+        values.add(new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILSOFT"});
+        node.methods.add(hook);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(node, java.util.Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.16.5"), st);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertEquals(List.of(), st.dropped);
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201"), Mixin1201.targetsOf(node));
+        AnnotationNode at = (AnnotationNode) ((List<?>) values.get(3)).get(0);
+        assertEquals(builder, at.values.get(at.values.indexOf("target") + 1), "the point is still the game's builder");
+        assertTrue(node.methods.contains(hook) && hook.visibleAnnotations.size() == 1);
+    }
+
     /** BYG 1.3.5's shape: the head of both generator methods, selected by name only. */
     @Test
     void theGeneratorHooksOfTheNetherAndTheEndMoveOntoTheStandIns() {

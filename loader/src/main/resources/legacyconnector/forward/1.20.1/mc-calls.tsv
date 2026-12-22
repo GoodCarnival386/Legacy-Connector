@@ -790,6 +790,7 @@ net/minecraft/SharedConstants	filterText	(Ljava/lang/String;)Ljava/lang/String;	
 net/minecraft/client/gui/screens/Screen	renderDirtBackground	(Lnet/minecraft/client/gui/GuiGraphics;)V	Round2Compat	renderDirtBackground
 net/minecraft/client/multiplayer/ClientAdvancements	getAdvancements	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyAdvancementList;	AdvancementCompat	clientList
 net/minecraft/advancements/AdvancementHolder	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/AdvancementHolder;Lnet/minecraft/advancements/DisplayInfo;Lnet/minecraft/advancements/AdvancementRewards;Ljava/util/Map;[[Ljava/lang/String;Z)V	AdvancementCompat	newAdvancement
+net/minecraft/advancements/Advancement$Builder	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/DisplayInfo;Lnet/minecraft/advancements/AdvancementRewards;Ljava/util/Map;[[Ljava/lang/String;Z)V	AdvancementJson1201	newBuilder
 net/minecraft/advancements/AdvancementHolder	getDisplay	()Lnet/minecraft/advancements/DisplayInfo;	AdvancementCompat	getDisplay
 net/minecraft/advancements/AdvancementHolder	getParent	()Lnet/minecraft/advancements/AdvancementHolder;	AdvancementCompat	getParent
 net/minecraft/advancements/AdvancementHolder	getCriteria	()Ljava/util/Map;	AdvancementCompat	getCriteria

@@ -4072,7 +4072,8 @@ final class Mixin1201 {
      * {@code elements}/{@code typeKeys} maps and its {@code apply} step, run at each 1.21.1 loot load (a library adding loot tables it built in code), and
      * the advancement reader ({@code Advancement.Builder.fromJson}) is asked for each advancement read.
      */
-    static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData");
+    static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData",
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201");
 
     /**
      * The enchantment stand-ins ({@code Enchantment}, {@code DamageEnchantment}...: data in 1.21.1). A mixin into one applies to the stand-in, whose objects

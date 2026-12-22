@@ -49,6 +49,12 @@ public final class ReflectedFields1165 {
      */
     public static Object STRUCTURE_FEATURES;
 
+    /** Forge 36's {@code AddReloadListenerEvent.dataPackRegistries} (1.16's {@code DataPackRegistries} of the load the event is posted for). Never holds a value. */
+    public static Object dataPackRegistries;
+
+    /** 1.16's to 1.20.1's {@code MobEffectsPredicate.effects} (effect -> what it must be like; 1.21.1's {@code effectMap} is keyed by holder). Never holds a value. */
+    public static Object effects;
+
     /**
      * Any other game field 1.21.1 no longer has that a forward stage's access row answers ({@code FieldAccessRows1201}: {@code SpawnEggItem.color1},
      * {@code PotionBrewing.POTION_MIXES}, {@code ThrownTrident.tridentItem}...): each lookup gets its own copy of this field, which stands for the row's
@@ -61,7 +67,7 @@ public final class ReflectedFields1165 {
             new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     /** Stand-ins of instance fields: a getter handle takes the object the mod read the field of. */
-    private static final java.util.Set<String> INSTANCE_FIELDS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont", "locations", "toolClasses", "ister");
+    private static final java.util.Set<String> INSTANCE_FIELDS = java.util.Set.of("legacy$serverResources", "capNBT", "tooltipFont", "locations", "toolClasses", "ister", "dataPackRegistries", "effects");
 
     private ReflectedFields1165() {}
 
@@ -76,7 +82,9 @@ public final class ReflectedFields1165 {
         boolean renderChecks = "blockRenderChecks".equals(name) && owner.getName().equals("net.minecraft.client.renderer.ItemBlockRenderTypes");
         boolean itemModels = "locations".equals(name) && (owner.getName().equals("net.minecraft.client.renderer.ItemModelShaper") || owner.getName().equals(REGISTRY_SHAPER));
         boolean flatStructures = "STRUCTURE_FEATURES".equals(name) && owner == net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings.class;
-        if (!server && !capNbt && !toolClasses && !ister && !tooltip && !renderChecks && !itemModels && !flatStructures) return accessorField(owner, name);
+        boolean reload = "dataPackRegistries".equals(name) && owner == net.neoforged.neoforge.event.AddReloadListenerEvent.class;
+        boolean effects = "effects".equals(name) && owner == net.minecraft.advancements.critereon.MobEffectsPredicate.class;
+        if (!reload && !effects && !server && !capNbt && !toolClasses && !ister && !tooltip && !renderChecks && !itemModels && !flatStructures) return accessorField(owner, name);
         try {
             return ReflectedFields1165.class.getField(name);
         } catch (NoSuchFieldException e) {
@@ -124,6 +132,11 @@ public final class ReflectedFields1165 {
         if (field.getName().equals("tooltipFont")) return ClientFont.font();
         if (field.getName().equals("blockRenderChecks")) return ClientRenderChecks.MAP;
         if (field.getName().equals("locations")) return ClientItemModels.MAP;
+        if (field.getName().equals("effects")) {
+            return target instanceof net.minecraft.advancements.critereon.MobEffectsPredicate p
+                    ? org.kylepitcock.legacyconnector.v1_20_1.migrate.AdvancementFields1201.effects(p) : null;
+        }
+        if (field.getName().equals("dataPackRegistries")) return target instanceof net.neoforged.neoforge.event.AddReloadListenerEvent e ? Misc1165.serverResources(e) : null;
         if (field.getName().equals("STRUCTURE_FEATURES")) return org.kylepitcock.legacyconnector.v1_16_5.world.Structures1165.flatStructureFeatures();
         return target instanceof MinecraftServer server ? Misc1165.serverResourcesOf(server) : null;
     }
