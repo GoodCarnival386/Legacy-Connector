@@ -1144,6 +1144,27 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(List.of("own"), n3.methods.stream().map(m -> m.name).toList());
     }
 
+    @Test
+    void aWrapOperationCapturingTheOldParametersGetsThemRebuilt() {
+        // Valkyrien Skies: @WrapOperation of renderBreakingTexture in renderLevel, the handler also takes renderLevel's 1.20.1 parameters
+        String call = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/neoforged/neoforge/client/model/data/ModelData;)V";
+        String operation = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+        String values = "(Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;" + call.substring(1, call.length() - 2) + operation;
+        String rest = "Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;";
+        ClassNode n = mixin("m/BlockDamageMixin", "net/minecraft/client/renderer/LevelRenderer");
+        MethodNode h = handler(n, "renderBlockDamage", values + "Lcom/mojang/blaze3d/vertex/PoseStack;FJZ" + rest + ")V");
+        AnnotationNode a = injector(h, "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "renderLevel", "INVOKE",
+                "Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;renderBreakingTexture" + call);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = find(n, "renderBlockDamage$mcc1201");
+        assertEquals(values + "Lnet/minecraft/client/DeltaTracker;Z" + rest + "Lorg/joml/Matrix4f;)V", w.desc);
+        assertTrue(w.invisibleAnnotations.contains(a), "the hook is the wrapper's");
+        assertTrue(h.invisibleAnnotations == null || !h.invisibleAnnotations.contains(a));
+        assertEquals(List.of("cameraPose", "partialTick", "noTime", "renderBlockDamage"), callNames(w));
+    }
+
     }
 
     @Test

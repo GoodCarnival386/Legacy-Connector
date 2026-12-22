@@ -1867,7 +1867,8 @@ public final class TargetRemap {
     }
 
     /**
-     * A {@code @Redirect} handler {@code (the call's receiver and arguments..., captured old target parameters...)} of a target whose parameters 1.21.1
+     * A {@code @Redirect} handler {@code (the call's receiver and arguments..., captured old target parameters...)}, or a {@code @WrapOperation} one with its
+     * {@code Operation} before the captured parameters, of a target whose parameters 1.21.1
      * reshaped: Mixin hands a redirect handler the target's parameters after the call's values, so the wrapper takes the call's values and all new
      * parameters, rebuilds the old parameters the handler captured from the row's argmap, and answers what the handler answers. The handler still
      * replaces the call. False when a captured parameter cannot be rebuilt with its type.
