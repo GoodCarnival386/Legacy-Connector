@@ -29,7 +29,9 @@ public final class ItemBlend1122 {
 
     static boolean blended(Item item) {
         if (item instanceof Legacy1122BlockItem || item instanceof Legacy1122Item) return true;
-        return item instanceof BlockItem block && LegacyCallers.sourceVersion(block.getBlock().getClass()).startsWith("1.14");
+        if (!(item instanceof BlockItem block)) return false;
+        String source = LegacyCallers.sourceVersion(block.getBlock().getClass());
+        return source.startsWith("1.14") || source.startsWith("1.13");
     }
 
     private static boolean isCutout(RenderType type) {

@@ -329,3 +329,5 @@ net/minecraft/world/level/biome/BiomeSource	getBiomesWithin	(III)Ljava/util/Set;
 # tags that read themselves from a stream (1.15 moved this into TagType)
 net/minecraft/nbt/CompoundTag	load	(Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Nbt1144	load	(Lnet/minecraft/nbt/CompoundTag;Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)V
 net/minecraft/nbt/ListTag	load	(Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Nbt1144	load	(Lnet/minecraft/nbt/ListTag;Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)V
+# super.canOcclude(state) in a block: Minecraft 1.14.4's answer (Occlusion1144); other calls ask the state (1.15.2 row)
+net/minecraft/world/level/block/Block	canOcclude	(Lnet/minecraft/world/level/block/state/BlockState;)Z@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Occlusion1144	superCanOcclude	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;)Z

@@ -905,3 +905,4 @@ net/minecraft/server/MinecraftServer	setNpcsEnabled	(Z)V	org/kylepitcock/legacyc
 net/minecraft/server/MinecraftServer	getDefaultDifficulty	()Lnet/minecraft/world/Difficulty;	org/kylepitcock/legacyconnector/v1_15_2/migrate/ServerMembers1152	getDefaultDifficulty	(Lnet/minecraft/server/MinecraftServer;)Lnet/minecraft/world/Difficulty;
 net/minecraft/world/level/GameRules	loadFromTag	(Lnet/minecraft/nbt/CompoundTag;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/ServerMembers1152	loadFromTag	(Lnet/minecraft/world/level/GameRules;Lnet/minecraft/nbt/CompoundTag;)V
 net/neoforged/neoforge/registries/GameData	getStructureFeatures	()Lnet/minecraft/core/Registry;	org/kylepitcock/legacyconnector/v1_15_2/migrate/ServerMembers1152	structureFeatures	()Lnet/minecraft/core/Registry;
+net/minecraft/world/level/block/Block	canOcclude	(Lnet/minecraft/world/level/block/state/BlockState;)Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/Blocks1152	canOcclude	-

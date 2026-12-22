@@ -43,6 +43,11 @@ public final class Blocks1152 {
         return state.getDestroySpeed(level, pos);
     }
 
+    /** {@code block.canOcclude(state)}: the state's (final in 1.15). */
+    public static boolean canOcclude(Block block, BlockState state) {
+        return state.canOcclude();
+    }
+
     // 1.15's own answers, for super calls of the overrides below (1.16 moved them into the block's properties)
 
     public static boolean isRedstoneConductor(Block block, BlockState state, BlockGetter level, BlockPos pos) {

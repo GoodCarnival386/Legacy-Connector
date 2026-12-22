@@ -161,6 +161,8 @@ public final class Forge1201Runtime {
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyEnchantLevelHooks::onGetLevel);
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> org.kylepitcock.legacyconnector.v1_20_1.compat.ForgeItemDelegates1201.install());
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> org.kylepitcock.legacyconnector.v1_16_5.compat.ToolInfusionLevels1165.install());
+        // 1.14.4 and 1.13.2 blocks answer themselves whether they hide their neighbours
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(org.kylepitcock.legacyconnector.v1_14_4.migrate.Occlusion1144::apply));
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPre);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onLevelTickPre);
@@ -263,10 +265,10 @@ public final class Forge1201Runtime {
         return s.getOrDefault(modId, "1.20.1");
     }
 
-    /** Whether {@code modId} is a mod of 1.16.5 or an older version of the in-place pipeline (1.15.2, 1.14.4), whose jars pass the 1.16.5 stage too. */
+    /** Whether {@code modId} is a mod of 1.16.5 or an older version of the in-place pipeline (1.15.2 to 1.13.2), whose jars pass the 1.16.5 stage too. */
     public static boolean upTo1165(String modId) {
         return switch (sourceVersion(modId)) {
-            case "1.16.5", "1.15.2", "1.14.4" -> true;
+            case "1.16.5", "1.15.2", "1.14.4", "1.13.2" -> true;
             default -> false;
         };
     }
