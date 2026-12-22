@@ -28,7 +28,7 @@ public class RenderPainting extends Render {
         bindTexture(SHEET);
         GL11.glScalef(0.0625F, 0.0625F, 0.0625F);
         GL11.glColor3f(1.0F, 1.0F, 1.0F);
-        Tessellator t = Tessellator.instance;
+        Tessellator t = Tessellator.mcc$get$instance();
         t.startDrawingQuads();
         PaintingQuads.emit(art.sizeX, art.sizeY, art.offsetX, art.offsetY, (vx, vy, vz, u, v, nx, ny, nz) -> {
             t.setNormal(nx, ny, nz);

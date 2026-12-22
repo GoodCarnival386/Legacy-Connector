@@ -3008,7 +3008,6 @@ com/mojang/blaze3d/platform/GlStateManager	_pixelTransfer	(IF)V	org/kylepitcock/
 # 1.16 PistonMovingBlockEntity.moveByPositionAndProgress(AABB) was an instance method (mixins shadow it); 1.17 made it private and static with the position
 net/minecraft/world/level/block/piston/PistonMovingBlockEntity	moveByPositionAndProgress	(Lnet/minecraft/world/phys/AABB;)Lnet/minecraft/world/phys/AABB;	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntity1165	moveByPositionAndProgress	-
 # 1.16 entities moved their box and then themselves (gone in 1.17)
-net/minecraft/world/entity/Entity	setLocationFromBoundingbox	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	setLocationFromBoundingbox	-
 net/minecraft/client/Minecraft	getAverageFps	()I	=	getFps	-
 # the jigsaw assembler run by the mod itself (JigsawPlacer1182)
 net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer	tryPlacingChildren	(Lnet/minecraft/world/level/levelgen/structure/PoolElementStructurePiece;Lorg/apache/commons/lang3/mutable/MutableObject;IIZ)V	org/kylepitcock/legacyconnector/v1_18_2/world/structure/JigsawPlacer1182	tryPlacingChildren	-
