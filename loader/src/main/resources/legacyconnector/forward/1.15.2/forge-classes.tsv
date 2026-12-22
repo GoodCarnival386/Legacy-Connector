@@ -7,4 +7,4 @@ net/minecraftforge/event/entity/EntityEvent$EyeHeight	net/minecraftforge/event/e
 # Forge 1.15's DimensionManager (removed in Forge 1.16): level lookups and the unload controls (LegacyDimensionManager1152)
 net/minecraftforge/common/DimensionManager	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimensionManager1152	hand
 net/minecraftforge/event/world/BlockEvent$HarvestDropsEvent	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyHarvestDrops1152	hand
-net/minecraftforge/common/extensions/IForgeDimension$SleepResult	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySleepResult1152	hand
+net/minecraftforge/common/extensions/IForgeDimension$SleepResult	org/kylepitcock/legacyconnector/v1_15_2/migrate/SleepResult1152	hand

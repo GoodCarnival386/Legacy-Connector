@@ -54,4 +54,45 @@ public final class ClientRegistry1165 {
         legacyconnector.v1_20_1.ForgeApiTailClient1201.registerBlockEntityProvider(type, provider);
         LateRenderers1165.blockEntity(type, provider);
     }
+
+    /** Block entity class of each type, made once from the type's factory (null: the factory failed); see {@link #bindTileEntitySpecialRenderer}. */
+    private static final java.util.Map<BlockEntityType<?>, Class<?>> TYPE_CLASSES = new ConcurrentHashMap<>();
+
+    /**
+     * Forge 28's (1.14.4) {@code bindTileEntitySpecialRenderer(blockEntityClass, renderer)}: 1.14 looked renderers up by the block entity's class (and its
+     * super classes). The renderer is bound to every registered type whose block entity is of that class or a subclass of it, unless a nearer class has a
+     * renderer of its own; the type's class is learnt by making one block entity with the type's factory (as the game does for an item's renderer).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void bindTileEntitySpecialRenderer(Class<?> blockEntityClass, BlockEntityRenderer renderer) {
+        if (blockEntityClass == null || renderer == null) return;
+        synchronized (BOUND_BY_CLASS) {
+            BOUND_BY_CLASS.put(blockEntityClass, renderer);
+        }
+        for (BlockEntityType<?> type : net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE) {
+            Class<?> made = TYPE_CLASSES.computeIfAbsent(type, ClientRegistry1165::classOf);
+            if (made == Void.class || !blockEntityClass.isAssignableFrom(made)) continue;
+            if (nearestBound(made) != blockEntityClass) continue;
+            bindTileEntityRenderer((BlockEntityType) type, dispatcher -> renderer);
+        }
+    }
+
+    private static final java.util.Map<Class<?>, BlockEntityRenderer<?>> BOUND_BY_CLASS = new java.util.HashMap<>();
+
+    /** The nearest class of {@code c}'s chain that has a renderer bound by class, or null. */
+    private static Class<?> nearestBound(Class<?> c) {
+        synchronized (BOUND_BY_CLASS) {
+            for (Class<?> k = c; k != null; k = k.getSuperclass()) if (BOUND_BY_CLASS.containsKey(k)) return k;
+        }
+        return null;
+    }
+
+    private static Class<?> classOf(BlockEntityType<?> type) {
+        try {
+            BlockEntity be = BlockEntity1165.create(type);
+            return be != null ? be.getClass() : Void.class;
+        } catch (Throwable t) {
+            return Void.class;
+        }
+    }
 }

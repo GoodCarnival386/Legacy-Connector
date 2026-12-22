@@ -20,4 +20,4 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyHarvestDrops1152	net/neofo
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBlocksUpdate1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTempCategory1152	java/lang/Enum
-org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySleepResult1152	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_15_2/migrate/SleepResult1152	java/lang/Enum

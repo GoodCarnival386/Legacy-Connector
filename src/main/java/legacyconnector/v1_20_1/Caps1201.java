@@ -109,6 +109,21 @@ public final class Caps1201 {
         return superGetCapability(recv, cap, null);
     }
 
+    /** {@code blockEntity.getCapability(cap, side)} written against {@code BlockEntity} itself: what any receiver answers (see {@link #getCapability}). */
+    public static <T> LazyOptional<T> blockEntityGetCapability(BlockEntity recv, Capability<T> cap, Direction side) {
+        return getCapability(recv, cap, side);
+    }
+
+    /**
+     * {@code super.getCapability(cap, side)} naming {@code BlockEntity} itself: Forge's {@code BlockEntity.getCapability}, the attached capabilities only.
+     * {@code BaseContainerBlockEntity}'s default item handler ({@link #defaultContainerHandler}) was the override below it, so a mixin into
+     * {@code BaseContainerBlockEntity.getCapability} that answers {@code super.getCapability} for a container of its own (sided, through its faces) skips it,
+     * as on Forge; a super call naming {@code BaseContainerBlockEntity} or a mod class below it still gets it.
+     */
+    public static <T> LazyOptional<T> superBlockEntityGetCapability(BlockEntity recv, Capability<T> cap, Direction side) {
+        return nativeGet(recv, cap, side, false, false);
+    }
+
     /** Objects whose legacy capabilities a NeoForge provider of the layer is asking on this thread (see {@link #bridged}). */
     private static final ThreadLocal<java.util.Set<Object>> BRIDGING = ThreadLocal.withInitial(() -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
 
@@ -128,9 +143,13 @@ public final class Caps1201 {
         }
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private static <T> LazyOptional<T> nativeGet(Object recv, Capability<T> cap, Direction side, boolean askNeoForge) {
-        LazyOptional<T> container = defaultContainerHandler(recv, cap, side);
+        return nativeGet(recv, cap, side, askNeoForge, true);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <T> LazyOptional<T> nativeGet(Object recv, Capability<T> cap, Direction side, boolean askNeoForge, boolean containerDefault) {
+        LazyOptional<T> container = containerDefault ? defaultContainerHandler(recv, cap, side) : null;
         if (container != null) return container;
         List<ICapabilityProvider> attached = attached(recv);
         if (attached != null) {

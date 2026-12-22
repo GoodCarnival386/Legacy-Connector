@@ -107,6 +107,10 @@ public final class LegacyConfig {
             # the game's outer islands and end cities stay, and the vanilla dragon fight is off. false: the game's End.
             dimensions.replacedEnd = true
 
+            # The climate a mod of 1.12.2 or older writes into a vanilla biome (a mod that makes the forests snowy: temperature, rainfall, setEnableSnow) is applied to the
+            # game's biome (grass colour, snow and ice follow). Only biomes a mod changed are touched. false: vanilla biomes keep the game's climate.
+            legacy.biomeClimate = true
+
             # Legacy mod dimensions have weather of their own (their own rain and thunder cycle, saved with the dimension; /weather run
             # there sets it). false: they rain when the overworld does, as secondary dimensions do in vanilla.
             dimensions.ownWeather = true
@@ -223,6 +227,9 @@ public final class LegacyConfig {
             # Minecraft 1.15.2 Forge mods (mods/1.15.2/; MCP names renamed to Mojang's, translated in place with the 1.15.2 to 1.16.5 tables, then
             # as Forge 1.16.5 mods; alpha). false hands such jars to the 1.16.5 rule (read by the loader at startup; needs experimental.forge1201).
             versions.minecraft1152 = true
+            # Minecraft 1.14.4 Forge mods (mods/1.14.4/; MCP names renamed to Mojang's, translated in place with the 1.14.4 to 1.15.2 tables, then
+            # as Forge 1.15.2 mods; alpha). false hands such jars to the 1.16.5 rule (read by the loader at startup; needs experimental.forge1201).
+            versions.minecraft1144 = true
             # A reference to a missing Minecraft 1.21.1 class, method or field no longer keeps a Forge 1.20.1 mod from loading; the
             # stand-in throws only when it runs (read by the loader at startup).
             experimental.forge1201.softlink = true
@@ -589,6 +596,11 @@ public final class LegacyConfig {
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */
     public static boolean replacedEnd() {
         return bool("dimensions.replacedEnd", true);
+    }
+
+    /** {@code legacy.biomeClimate} (on): the climate a legacy mod wrote into a vanilla biome (temperature, rainfall, snow) is applied to the modern biome by a biome modifier, and its {@code BiomeEvent} colour listeners are asked. */
+    public static boolean biomeClimate() {
+        return bool("legacy.biomeClimate", true);
     }
 
     /**

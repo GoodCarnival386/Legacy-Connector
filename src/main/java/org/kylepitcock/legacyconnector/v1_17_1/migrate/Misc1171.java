@@ -12,6 +12,16 @@ public final class Misc1171 {
         return new DefaultUncaughtExceptionHandler(LoggerFactory.getLogger(logger == null ? "Minecraft" : logger.getName()));
     }
 
+    /**
+     * {@code MaterialColor.calculateRGBColor(int)}: the brightness is an enum with the same ids since 1.18. Any other number was drawn at the normal
+     * brightness (220), while {@code Brightness.byId} throws for it.
+     */
+    public static int calculateRgbColor(net.minecraft.world.level.material.MapColor color, int brightness) {
+        var b = brightness >= 0 && brightness <= 3 ? net.minecraft.world.level.material.MapColor.Brightness.byId(brightness)
+                : net.minecraft.world.level.material.MapColor.Brightness.NORMAL;
+        return color.calculateRGBColor(b);
+    }
+
     /** 1.17 {@code chunkMap.noPlayersCloseForSpawning(pos)}: no player is close enough to the chunk for spawning (1.18's anyPlayerCloseEnoughForSpawning, negated). */
     public static boolean noPlayersCloseForSpawning(net.minecraft.server.level.ChunkMap map, net.minecraft.world.level.ChunkPos pos) {
         return !map.anyPlayerCloseEnoughForSpawning(pos);

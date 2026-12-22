@@ -24,6 +24,8 @@ concurrency:
 
 jobs:
   probe:
+    outputs:
+      version: ${{ steps.probe.outputs.version }}
     if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     timeout-minutes: 350   # every version may be probed twice (dependency rounds); results are published per version
@@ -53,6 +55,7 @@ jobs:
           restore-keys: native-modrinth-
 
       - name: Probe
+        id: probe
         env:
           LIMIT: ${{ inputs.limit || '700' }}
           GAP_HEAP: 8g   # forward gap tasks (1.16.5-1.20.1): 400+ jars need more than the 3g default
@@ -71,6 +74,7 @@ jobs:
           fi
           echo "probe version: $VERSION"
           echo "PROBE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           # a mod that got worse than in the previous run fails the job, but only after the results are committed (next step)
           REGRESSED=0
           # --resolve-deps: mods the probe finds missing (a required mod id, another mod's API packages) are downloaded from Modrinth and the
@@ -137,3 +141,65 @@ jobs:
         run: |
           echo "::error::Some mods got worse than in the previous probe run; see the REGRESSED lines in the Probe step and docs/data/probe.json"
           exit 1
+
+  # The versions added since 0.6.0: 1.15.2 and 1.14.4 (forward gap tasks, Modrinth), 1.3.2, 1.1 and 1.0 (MCArchive, the 1.2.5 to 1.4.7 name table). A job of its
+  # own because the one above already takes about 4.5 hours of the 6 a runner allows. It runs AFTER it, not beside it: site_data.sh pushes whole data files, so
+  # two jobs at once would undo each other's results. Never red: these versions are young. A version probe.py does not know yet is skipped.
+  probe-new:
+    needs: probe
+    if: ${{ !cancelled() && needs.probe.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Newest data
+        run: bash tools/compat/site_data.sh pull
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache native-version lookups
+        uses: actions/cache@v4
+        with:
+          path: tools/compat/native-modrinth.tsv
+          key: native-modrinth-new-${{ github.run_id }}
+          restore-keys: native-modrinth-
+
+      - name: Probe 1.15.2 and 1.14.4 (alpha)
+        continue-on-error: true
+        env:
+          GAP_HEAP: 8g
+          PROBE_VERSION: ${{ needs.probe.outputs.version }}
+        run: |
+          chmod +x gradlew
+          for MC in 1.15.2 1.14.4; do
+            python3 tools/compat/fetch_probe_mods.py "$MC" "$RUNNER_TEMP/jars-$MC" --limit 400 --content || true
+            if [ -z "$(ls "$RUNNER_TEMP/jars-$MC" 2>/dev/null)" ]; then echo "::warning::no jars for $MC"; continue; fi
+            python3 tools/compat/probe.py "$RUNNER_TEMP/jars-$MC" --mc "$MC" --version "$PROBE_VERSION" --source modrinth --resolve-deps 1 || { echo "::warning::$MC probe failed"; continue; }
+            bash tools/compat/site_data.sh push "Automated compatibility results: $MC" || true
+          done
+
+      - name: Probe 1.3.2, 1.1 and 1.0 (alpha)
+        continue-on-error: true
+        env:
+          PROBE_VERSION: ${{ needs.probe.outputs.version }}
+        run: |
+          chmod +x gradlew
+          if ! ./gradlew -q :loader:genMappings125; then
+            echo "::warning::1.3.2, 1.1 and 1.0 skipped: the Ornithe mapping download or its SHA-256 check failed"; exit 0
+          fi
+          for MC in 1.3.2 1.1 1.0; do
+            if ! grep -Eq "usage: probe.py .*[ |]${MC//./[.]}[|]" tools/compat/probe.py; then echo "::warning::$MC skipped: probe.py does not know it yet"; continue; fi
+            python3 tools/compat/fetch_mcarchive_mods.py "$MC" "$RUNNER_TEMP/jars-$MC" --limit 120 || true
+            if [ -z "$(ls "$RUNNER_TEMP/jars-$MC" 2>/dev/null)" ]; then echo "::warning::$MC skipped: no jars from MCArchive"; continue; fi
+            python3 tools/compat/probe.py "$RUNNER_TEMP/jars-$MC" --mc "$MC" --version "$PROBE_VERSION" --source mcarchive --resolve-deps 1 || { echo "::warning::$MC probe failed"; continue; }
+            bash tools/compat/site_data.sh push "Automated compatibility results: $MC" || true
+          done

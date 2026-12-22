@@ -392,6 +392,14 @@ public class World implements BlockView {
                         direction->torchSupport(x,y,z,direction));
         boolean unsupportedTorch=torch!=null&&torch.isAir();
         if(torch!=null&&!unsupportedTorch)next=torch;
+        // furnaces and dispensers turned away from the walls in onBlockAdded; a chest had no facing and was drawn that way
+        if(!mcc$level.isClientSide&&next.hasBlockEntity()&&(BlocksB173.legacyId(previous)!=id||id!=54&&BlocksB173.legacyMeta(previous)!=meta)){
+            var reader=mcc$access();
+            next=org.kylepitcock.legacyconnector.core.LegacyFrontFacing.ignoringWritten(next,side->{
+                var at=p.relative(side);
+                return !org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.outside(this,at)&&state(at.getX(),at.getY(),at.getZ()).isSolidRender(reader,at);
+            });
+        }
         // Beta builders commonly place each door id first and write its metadata afterwards.
         // A temporary native LOWER above LOWER would delete its partner during shape updates.
         if (inferDoorHalf && (id == 64 || id == 71) && next.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) {
@@ -410,6 +418,8 @@ public class World implements BlockView {
         boolean changed=access.setBlock(p,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
         if(changed&&chestChange)chestChanged(p);
         if(changed&&skipsShapes(access,flags))org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.refreshShapes(access,p);
+        // Beta's rails connected in onBlockAdded, which a generation region does not run
+        if(changed&&access instanceof net.minecraft.server.level.WorldGenRegion region)org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(region,p,next);
         // Original onBlockAdded drops an unsupported torch. Native destruction owns loot and neighbor updates.
         if(changed&&unsupportedTorch&&state(x,y,z)==next)access.destroyBlock(p,true);
         // Beta's chunk write ran the new block's onBlockAdded during population too (Twilight Forest's trees place fireflies with metadata 0
@@ -436,9 +446,11 @@ public class World implements BlockView {
     private void chestChanged(BlockPos pos){
         java.util.function.Function<BlockPos,BlockState> read=p->state(p.getX(),p.getY(),p.getZ());
         java.util.function.BiConsumer<BlockPos,BlockState> write=this::writeChestState;
-        org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos,read,write);
+        java.util.function.Predicate<BlockPos> solid=p->!org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.outside(this,p)
+                &&state(p.getX(),p.getY(),p.getZ()).isSolidRender(mcc$access(),p);
+        org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos,read,write,solid);
         for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL)
-            org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos.relative(side),read,write);
+            org.kylepitcock.legacyconnector.vb1_7_3.VanillaChestPlacementB173.placed(pos.relative(side),read,write,solid);
     }
     private void writeChestState(BlockPos pos,BlockState state){
         if(org.kylepitcock.legacyconnector.vb1_7_3.WorldGenWritesB173.defer(this,pos,state))return;

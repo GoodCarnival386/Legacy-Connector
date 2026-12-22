@@ -88,7 +88,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     /** The legacy tile entity, created on first use (its creation may need the world). */
     public TileEntity legacy() {
-        if (legacy == null && !failed && level != null) create(WorldBridge1122.wrap(level));
+        if (legacy == null && !failed && !creating && level != null) create(WorldBridge1122.wrap(level));
         return legacy;
     }
 
@@ -99,7 +99,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
      */
     public TileEntity mcc$legacyForGeneration(legacyconnector.v1_12_2.net.minecraft.world.World world) {
         if (level != null) return legacy();
-        if (legacy == null && !failed && world != null) create(world);
+        if (legacy == null && !failed && !creating && world != null) create(world);
         return legacy;
     }
 
@@ -123,8 +123,16 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         if (hosted != null) hosted.setLevel(level);
     }
 
+    /**
+     * Set while {@link #create} runs. A tile entity's readFromNBT may ask a neighbour, whose own creation asks back (IC2's Matter
+     * Fabricators read their redstone input while loading): in 1.12 a tile entity being read was not in its chunk yet, so the neighbour
+     * found none there; here it gets null too instead of starting a second creation, which recursed until the stack overflowed.
+     */
+    private boolean creating;
+
     private void create(legacyconnector.v1_12_2.net.minecraft.world.World world) {
-        {
+        creating = true;
+        try {
             try {
                 var block = StatesBridge1122.legacyBlock(getBlockState());
                 var state = StatesBridge1122.toLegacy(getBlockState());
@@ -155,6 +163,8 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
                     LOG.error("Legacy tile entity at {} could not be created", getBlockPos(), e);
                 }
             }
+        } finally {
+            creating = false;
         }
     }
 

@@ -57,17 +57,7 @@ public final class ModernizedTextures {
             byte[] png = vanillaTexture("block/" + name);
             if (png == null) continue;
             try {
-                java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
-                for (int y = 0; y < image.getHeight(); y++) {
-                    for (int x = 0; x < image.getWidth(); x++) {
-                        int p = image.getRGB(x, y);
-                        int r = ((p >> 16) & 255) * 0x3F / 255, g = ((p >> 8) & 255) * 0x76 / 255, b = (p & 255) * 0xE4 / 255;
-                        image.setRGB(x, y, (p & 0xFF000000) | r << 16 | g << 8 | b);
-                    }
-                }
-                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-                javax.imageio.ImageIO.write(image, "png", bytes);
-                byte[] made = bytes.toByteArray();
+                byte[] made = WaterTint.apply(png);
                 out.put(target, () -> made);
                 byte[] mcmeta = vanillaResource("textures/block/" + name + ".png.mcmeta");
                 if (mcmeta != null) out.put(target + ".mcmeta", () -> mcmeta);

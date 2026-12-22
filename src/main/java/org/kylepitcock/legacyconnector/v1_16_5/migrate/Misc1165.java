@@ -1123,4 +1123,10 @@ public final class Misc1165 {
     public static net.minecraft.world.entity.EntityDimensions dimensionsForge(net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.Pose pose) {
         return entity.getDimensions(pose);
     }
+
+    /** 1.16's {@code FishingBobberEntity.bringInHookedEntity()} (later {@code pullEntity(entity)}): pulls the hooked entity towards the angler. */
+    public static void bringInHookedEntity(net.minecraft.world.entity.projectile.FishingHook hook) {
+        net.minecraft.world.entity.Entity hooked = hook.getHookedIn();
+        if (hooked != null) hook.pullEntity(hooked);
+    }
 }

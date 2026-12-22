@@ -3,7 +3,6 @@ package org.kylepitcock.legacyconnector.v1_12_2.bridge;
 import org.kylepitcock.legacyconnector.core.flags.Flags;
 import java.util.List;
 import java.util.Random;
-import java.util.concurrent.atomic.AtomicInteger;
 import legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
@@ -23,7 +22,6 @@ import org.kylepitcock.legacyconnector.core.worldgen.LegacyWorldGenFeature;
  */
 public final class WorldGenBridge1122 {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen");
-    private static final AtomicInteger FAILURES = new AtomicInteger();
     private static final java.util.Map<IWorldGenerator, java.util.concurrent.locks.ReentrantLock> LOCKS =
             java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     private static boolean hooked;
@@ -188,11 +186,7 @@ public final class WorldGenBridge1122 {
             });
             if (TIMING) time(g.getClass().getName(), System.nanoTime() - g0);
         } catch (RuntimeException | LinkageError e) {
-            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 world generator", g, e);
-            int n = FAILURES.incrementAndGet();
-            if (n <= 3 || n % 500 == 0) {
-                LOG.error("1.12.2 world generator {} failed in chunk {},{} ({} failures so far)", g.getClass().getName(), chunkX, chunkZ, n, e);
-            }
+            org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "1.12.2 world generator", g, "chunk " + chunkX + "," + chunkZ, e);
         } finally {
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.end(audit);
         }
@@ -213,7 +207,7 @@ public final class WorldGenBridge1122 {
         try {
             WorldEvents1122.earlyLoad(level, chunkX, chunkZ);
         } catch (RuntimeException | LinkageError e) {
-            LOG.warn("1.12.2 chunk load events failed before decorating chunk {},{}: {}", chunkX, chunkZ, e.toString());
+            org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "1.12.2 chunk load events", null, "chunk " + chunkX + "," + chunkZ, e);
         }
         legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
         try {
