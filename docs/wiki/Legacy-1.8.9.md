@@ -43,7 +43,8 @@ The 3 left: IC2's `IKineticSource` (synthesized `ForgeDirection`), `Packet.<init
 ## Not done (in order)
 
 1. Block bounds (`setBlockBounds`, `setBlockBoundsBasedOnState`, `getBlockBounds*`), `getRenderType`, `Item.getColorFromItemStack`.
-2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids, 1.8 baked models (`getFaceQuads`/`getGeneralQuads`, `ISmartBlockModel`), chunk generators, loot injection of `ChestGenHooks`.
+2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids, chunk generators, loot injection of `ChestGenHooks`.
+   1.8's baked model API works through the 1.12.2 one: `IBakedModel.getFaceQuads`/`getGeneralQuads`/`getFormat`, `IFlexibleBakedModel`, `ISmartBlockModel.handleBlockState`, `ISmartItemModel.handleItemState`, `IModel.bake` and `IModelState.apply` with Guava functions and optionals. A mod that reads the 1.8 display names (`thirdperson`, `firstperson`) itself gets no in-hand transform from them.
 3. `ItemStack` nulls and `stackSize` are the 1.10.2 to 1.11.2 stage's, the 1.9.4 to 1.10.2 rows are the 1.9.4 stage's: until they merge, a 1.8.9 jar gets 1.11.2's tables and the runtime part of those stages only if they have landed.
 4. Sound names: `Redirects189` maps about 100 common 1.8 names to 1.9's; the rest is tried as given (a mod's `modid:name` plays, an unknown vanilla name is silent).
 5. `tools/dev/verify.sh` suite `mc189` and the picker entry.

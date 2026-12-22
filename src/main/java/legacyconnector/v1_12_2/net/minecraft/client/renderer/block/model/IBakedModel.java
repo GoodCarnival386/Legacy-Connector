@@ -5,6 +5,8 @@ import javax.vecmath.Matrix4f;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
+import legacyconnector.v1_12_2.net.minecraftforge.client.model.ISmartBlockModel;
+import legacyconnector.v1_12_2.net.minecraftforge.client.model.ISmartItemModel;
 import org.apache.commons.lang3.tuple.Pair;
 
 /**
@@ -13,7 +15,30 @@ import org.apache.commons.lang3.tuple.Pair;
  * that asks it for quads.
  */
 public interface IBakedModel {
-    List<BakedQuad> getQuads(IBlockState state, EnumFacing side, long rand);
+    /** 1.9 merged {@link #getFaceQuads}, {@link #getGeneralQuads} and {@link ISmartBlockModel} into this method; a 1.8 model only has those. */
+    default List<BakedQuad> getQuads(IBlockState state, EnumFacing side, long rand) {
+        IBakedModel model = this;
+        if (state != null && this instanceof ISmartBlockModel smart) {
+            IBakedModel chosen = smart.handleBlockState(state);
+            if (chosen != null) model = chosen;
+        }
+        return side == null ? model.getGeneralQuads() : model.getFaceQuads(side);
+    }
+
+    /** 1.8: the quads culled with the given side. A 1.8 model implements it, one of a later version answers from {@link #getQuads}. */
+    default List<BakedQuad> getFaceQuads(EnumFacing side) {
+        return getQuads(null, side, 0L);
+    }
+
+    /** 1.8: the quads that are never culled. */
+    default List<BakedQuad> getGeneralQuads() {
+        return getQuads(null, null, 0L);
+    }
+
+    /** Forge 1.8 ({@code IFlexibleBakedModel}): the vertex format of the model's quads. */
+    default legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexFormat getFormat() {
+        return legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats.ITEM;
+    }
 
     boolean isAmbientOcclusion();
 
@@ -28,7 +53,10 @@ public interface IBakedModel {
         return ItemCameraTransforms.DEFAULT;
     }
 
-    ItemOverrideList getOverrides();
+    /** 1.9's overrides took the place of Forge 1.8's {@link ISmartItemModel}, a model that picks one per stack itself. */
+    default ItemOverrideList getOverrides() {
+        return this instanceof ISmartItemModel ? ItemOverrideList.mcc$SMART : ItemOverrideList.NONE;
+    }
 
     default boolean isAmbientOcclusion(IBlockState state) {
         return isAmbientOcclusion();

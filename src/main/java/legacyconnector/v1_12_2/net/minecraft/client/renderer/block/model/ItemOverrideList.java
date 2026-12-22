@@ -14,6 +14,13 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
  */
 public class ItemOverrideList {
     public static final ItemOverrideList NONE = new ItemOverrideList();
+    /** The overrides of a Forge 1.8 {@code ISmartItemModel}: the model answers itself. */
+    static final ItemOverrideList mcc$SMART = new ItemOverrideList() {
+        @Override
+        public IBakedModel handleItemState(IBakedModel originalModel, ItemStack stack, World world, EntityLivingBase entity) {
+            return originalModel instanceof legacyconnector.v1_12_2.net.minecraftforge.client.model.ISmartItemModel smart ? smart.handleItemState(stack) : originalModel;
+        }
+    };
     private final List<ItemOverride> overrides = Lists.newArrayList();
 
     private ItemOverrideList() {

@@ -303,3 +303,9 @@ net/minecraft/world/pathfinder/NodeProcessor	net/minecraft/pathfinding/NodeProce
 net/minecraft/world/pathfinder/SwimNodeProcessor	net/minecraft/pathfinding/SwimNodeProcessor
 net/minecraft/world/pathfinder/WalkNodeProcessor	net/minecraft/pathfinding/WalkNodeProcessor
 net/minecraft/world/storage/SaveFormatComparator	net/minecraft/world/storage/WorldSummary
+# Forge's own classes are not in the SRG list; these are the hand rows of tools/gen_forward_189.py (FORGE)
+net/minecraftforge/client/model/IFlexibleBakedModel	net/minecraft/client/renderer/block/model/IBakedModel
+net/minecraftforge/client/model/IModelPart	net/minecraftforge/common/model/IModelPart
+net/minecraftforge/client/model/IModelState	net/minecraftforge/common/model/IModelState
+net/minecraftforge/client/model/ITransformation	net/minecraftforge/common/model/ITransformation
+net/minecraftforge/client/model/TRSRTransformation	net/minecraftforge/common/model/TRSRTransformation
