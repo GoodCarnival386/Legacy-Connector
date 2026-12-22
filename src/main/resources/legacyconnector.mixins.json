@@ -239,6 +239,7 @@
     "BaseRailWaterlogged1165Mixin",
     "LeavesWaterlogged1182Mixin",
     "CustomStatReregisterMixin",
+    "LateVanillaHelperMixin",
     "StatTypeCanonicalCustomMixin",
     "CommonModLoaderSubscribers1201Mixin",
     "ClientSetupDone1182Mixin",
