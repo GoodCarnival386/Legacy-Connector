@@ -190,3 +190,14 @@ net/minecraft/client/gui/screens/TitleScreen	$get$copyrightX	()I	org/kylepitcock
 net/minecraft/client/gui/screens/TitleScreen	$set$copyrightX	(I)V	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	setCopyrightX	-
 net/minecraft/client/gui/screens/TitleScreen	$get$copyrightWidth	()I	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	copyrightWidth	-
 net/minecraft/client/gui/screens/TitleScreen	$set$copyrightWidth	(I)V	org/kylepitcock/legacyconnector/v1_17_1/client/TitleCopyright1171	setCopyrightWidth	-
+# Guava 21 (1.16.5-1.17.1) -> 31: the executor-less future helpers (Guava 26; they ran on the completing thread) and ValueGraph.edgeValue (an Optional
+# since 23), as JavaCompatRedirects maps them for the older versions (GuavaCompat)
+com/google/common/util/concurrent/Futures	addCallback	(Lcom/google/common/util/concurrent/ListenableFuture;Lcom/google/common/util/concurrent/FutureCallback;)V	org/kylepitcock/legacyconnector/compat/jdk/GuavaCompat	addCallback	-
+com/google/common/util/concurrent/Futures	transform	(Lcom/google/common/util/concurrent/ListenableFuture;Lcom/google/common/base/Function;)Lcom/google/common/util/concurrent/ListenableFuture;	org/kylepitcock/legacyconnector/compat/jdk/GuavaCompat	transform	-
+com/google/common/graph/ValueGraph	edgeValue	(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/compat/jdk/GuavaCompat	edgeValue	(Lcom/google/common/graph/ValueGraph;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+# gaps1165 top3 (Pixelmon): DisplayEffectsScreen.renderBackgrounds/Icons/Labels(stack, x, spacing, effects), the full-width effect list (1.18 added the compact one);
+# super.jumpInLiquid(tag) in a mod's override (a tag key since 1.18; the override itself is reached through jumpInFluid, forward/1.20.1/mc-bridges.tsv)
+net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen	renderBackgrounds	(Lcom/mojang/blaze3d/vertex/PoseStack;IILjava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	renderBackgrounds	-
+net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen	renderIcons	(Lcom/mojang/blaze3d/vertex/PoseStack;IILjava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	renderIcons	-
+net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen	renderLabels	(Lcom/mojang/blaze3d/vertex/PoseStack;IILjava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_16_5/client/EffectRender1165	renderLabels	-
+net/minecraft/world/entity/LivingEntity	jumpInLiquid	(Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;)V	=args	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tags1171.fluidKey@0	(Lnet/minecraft/tags/TagKey;)V

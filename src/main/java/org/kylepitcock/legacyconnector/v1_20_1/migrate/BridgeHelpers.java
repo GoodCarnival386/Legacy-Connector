@@ -119,12 +119,45 @@ public final class BridgeHelpers {
     /** A {@link Container} as the {@link RecipeInput} 1.21.1 recipes are matched against. */
     public static RecipeInput input(Container container) {
         if (container instanceof GridContainer g) return g.input;
-        if (container instanceof CraftingContainer cc) {
-            CraftingInput in = cc.asCraftInput();
-            if (in != CraftingInput.EMPTY) CRAFT_ORIGINS.put(in, cc); // the shared empty input belongs to no container
-            return in;
-        }
+        if (container instanceof CraftingContainer cc) return craftInput(cc);
         return new ContainerInput(container);
+    }
+
+    /**
+     * The crafting input of a grid, the same object while the grid holds the same stacks: a lookup that tests every recipe of a type against one
+     * legacy container (a mod's {@code getRecipeFor} over thousands of recipes) made a new input and a new {@link #CRAFT_ORIGINS} entry per recipe,
+     * millions between two collections, and grew that map's tables to millions of slots.
+     */
+    static CraftingInput craftInput(CraftingContainer cc) {
+        LastInput last = LAST_INPUTS.get(cc);
+        if (last != null && last.holds(cc)) return last.input();
+        CraftingInput in = cc.asCraftInput();
+        if (in == CraftingInput.EMPTY) return in; // the shared empty input belongs to no container
+        CRAFT_ORIGINS.put(in, cc);
+        LAST_INPUTS.put(cc, LastInput.of(in, cc));
+        return in;
+    }
+
+    /** A grid's last input with the stacks it was made from (the same objects, and copies to see a stack changed in place). */
+    private record LastInput(CraftingInput input, ItemStack[] stacks, ItemStack[] copies) {
+        static LastInput of(CraftingInput input, CraftingContainer cc) {
+            int n = cc.getContainerSize();
+            ItemStack[] stacks = new ItemStack[n], copies = new ItemStack[n];
+            for (int i = 0; i < n; i++) {
+                stacks[i] = cc.getItem(i);
+                copies[i] = stacks[i].copy();
+            }
+            return new LastInput(input, stacks, copies);
+        }
+
+        boolean holds(CraftingContainer cc) {
+            if (cc.getContainerSize() != stacks.length) return false;
+            for (int i = 0; i < stacks.length; i++) {
+                ItemStack now = cc.getItem(i);
+                if (now != stacks[i] || !ItemStack.matches(now, copies[i])) return false;
+            }
+            return true;
+        }
     }
 
     // --- ATM8 client gaps
@@ -133,7 +166,9 @@ public final class BridgeHelpers {
      * inventory that extends the vanilla crafting container (and carries more, such as fluids) is cast back to its own type by the mod's recipe. Copied,
      * the cast failed and the server crashed ticking the block (pack client run 40).
      */
-    private static final java.util.concurrent.ConcurrentMap<RecipeInput, Container> CRAFT_ORIGINS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+    private static final java.util.concurrent.ConcurrentMap<RecipeInput, Container> CRAFT_ORIGINS = new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
+    /** Each grid's last input ({@link #craftInput}); the origins map holds its grids weakly, so a grid and its last input are collected together. */
+    private static final java.util.concurrent.ConcurrentMap<CraftingContainer, LastInput> LAST_INPUTS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
     // --- END ATM8 client gaps
 
     /**

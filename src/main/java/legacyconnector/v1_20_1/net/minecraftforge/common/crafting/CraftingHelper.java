@@ -261,6 +261,8 @@ public final class CraftingHelper {
     }
 
     public static ResourceLocation getID(IIngredientSerializer<?> serializer) {
+        // Forge's nested Serializer of its own ingredient (PartialNBTIngredient.Serializer.INSTANCE): the id of the serializer it answers through
+        if (serializer instanceof ForwardingIngredientSerializer<?> f) serializer = f.delegate();
         for (var e : INGREDIENTS.entrySet()) if (e.getValue() == serializer) return e.getKey();
         return null;
     }

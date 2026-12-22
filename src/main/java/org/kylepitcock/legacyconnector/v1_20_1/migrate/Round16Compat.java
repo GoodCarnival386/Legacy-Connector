@@ -258,18 +258,21 @@ public final class Round16Compat {
         };
     }
 
-    private static final net.minecraft.world.entity.EquipmentSlot[] ARMOR_SLOTS = {net.minecraft.world.entity.EquipmentSlot.FEET,
-            net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD};
+    /** Built on first use: a Minecraft class loaded by this helper's own initialiser could not be mixed into any more (HelperStaticInitTest). */
+    private static final class ArmorSlots {
+        static final net.minecraft.world.entity.EquipmentSlot[] ARMOR_SLOTS = {net.minecraft.world.entity.EquipmentSlot.FEET,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD};
+    }
 
     /** {@code Inventory.hurtArmor(source, damage, slots)} (moved to {@code LivingEntity.doHurtEquipment} in 1.21.1): wears the armor pieces at the inventory indexes. */
     public static void hurtArmor(net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.damagesource.DamageSource source, float damage, int[] slots) {
         if (damage <= 0.0F) return;
         int amount = (int) Math.max(1.0F, damage / 4.0F);
         for (int index : slots) {
-            if (index < 0 || index >= ARMOR_SLOTS.length) continue;
+            if (index < 0 || index >= ArmorSlots.ARMOR_SLOTS.length) continue;
             net.minecraft.world.item.ItemStack stack = inventory.armor.get(index);
             if (stack.getItem() instanceof net.minecraft.world.item.ArmorItem && stack.canBeHurtBy(source)) {
-                net.minecraft.world.entity.EquipmentSlot slot = ARMOR_SLOTS[index];
+                net.minecraft.world.entity.EquipmentSlot slot = ArmorSlots.ARMOR_SLOTS[index];
                 stack.hurtAndBreak(amount, inventory.player, slot);
             }
         }
