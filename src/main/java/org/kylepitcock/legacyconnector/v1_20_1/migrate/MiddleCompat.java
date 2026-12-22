@@ -229,6 +229,11 @@ public final class MiddleCompat {
         return level(entity, Enchantments.EFFICIENCY);
     }
 
+    /** 1.19 to 1.20.1: 0.15 of the walking speed per level of Swift Sneak. */
+    public static float getSneakingSpeedBonus(LivingEntity entity) {
+        return level(entity, Enchantments.SWIFT_SNEAK) * 0.15F;
+    }
+
     public static float getSweepingDamageRatio(LivingEntity entity) {
         int level = level(entity, Enchantments.SWEEPING_EDGE);
         return level > 0 ? 1.0F - 1.0F / (float) (level + 1) : 0.0F;

@@ -56,6 +56,16 @@ class LegacyHookTargetsTest {
      * restores: JEI's class stays as JEI built it. Once one hooks it, the put-back is kept. Put-backs not in the list are always kept.
      */
     @Test
+    void aSelectorWithASpaceCounts() {
+        // MajruszLibrary writes "getMobLooting (L...;)I"
+        String looting = "(Lnet/minecraft/world/entity/LivingEntity;)I";
+        LegacyHookTargets.record("test/Spaced", mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", "getMobLooting " + looting));
+        assertTrue(LegacyHookTargets.hooked("test/Spaced", "getMobLooting", looting));
+        assertTrue(LegacyHookTargets.hooksAny("test/Spaced", java.util.Set.of("getMobLooting")));
+        assertFalse(LegacyHookTargets.hooksAny("test/Spaced", java.util.Set.of("getSweepingDamageRatio")));
+    }
+
+    @Test
     void putBackOnAnotherModsClassIsDroppedUntilHooked() throws Exception {
         String jei = "org.kylepitcock.legacyconnector.mixin.JeiFluidHelperTooltipLegacy1201Mixin";
         String[] target = LegacyHookTargets.ONLY_WHEN_HOOKED.get(jei);
