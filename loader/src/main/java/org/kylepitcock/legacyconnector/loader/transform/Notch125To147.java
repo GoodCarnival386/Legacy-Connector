@@ -53,14 +53,21 @@ public final class Notch125To147 {
             "OpenGUI", "AddAllFuel", "AddAchievementDesc", "AddAllRenderers", "DispenseEntity", "OnTick", "PopulateChunk", "RegisterAllKeys", "RegisterAllTextureOverrides",
             "RenderInvBlock", "RenderWorldBlock");
     /** ModLoaderMP's classes, in the default package of a 1.2.5 jar (the shim has them in net/minecraft/src, like BaseMod). */
-    static final Set<String> MODLOADER_MP = Set.of("ModLoaderMp", "BaseModMp", "Packet230ModLoader");
+    static final Set<String> MODLOADER_MP = Set.of("ModLoaderMp", "BaseModMp", "Packet230ModLoader", "ISpawnable", "NetClientHandlerEntity", "EntityTrackerEntry2");
+    /** Superclasses of the API's own classes, which are in no jar and in no table: a mod class that extends {@code BaseModMp} is a BaseMod. */
+    private static final Map<String, String> API_SUPERS = Map.of("BaseModMp", "BaseMod", "net/minecraft/src/BaseModMp", "BaseMod", "forge/NetworkMod", "BaseMod", "net/minecraft/src/forge/NetworkMod", "BaseMod");
+    /** The API's own types that extend a game type (1.4.7 obfuscation: {@code ef} Packet, {@code la} IInventory): inherited members are looked up there, whatever the source version calls it. */
+    private static final Map<String, String> API_GAME_SUPERS = Map.of("Packet230ModLoader", "ef", "forge/ISidedInventory", "la");
     /** Capitalised {@code BaseMod} hooks and their 1.4.7 names. */
     public static final Map<String, String> BASEMOD_HOOKS = Map.ofEntries(Map.entry("Load", "load"), Map.entry("ModsLoaded", "modsLoaded"),
             Map.entry("OnTickInGame", "onTickInGame"), Map.entry("OnTickInGUI", "onTickInGUI"), Map.entry("KeyboardEvent", "keyboardEvent"),
             Map.entry("GenerateSurface", "generateSurface"), Map.entry("GenerateNether", "generateNether"), Map.entry("AddRenderer", "addRenderer"),
             Map.entry("RenderWorldBlock", "renderWorldBlock"), Map.entry("RenderInvBlock", "renderInvBlock"), Map.entry("TakenFromCrafting", "takenFromCrafting"),
             Map.entry("TakenFromFurnace", "takenFromFurnace"), Map.entry("AddFuel", "addFuel"), Map.entry("RegisterAnimation", "registerAnimation"),
-            Map.entry("Version", "getVersion"));
+            Map.entry("Version", "getVersion"), Map.entry("OnItemPickup", "onItemPickup"), Map.entry("DispenseEntity", "dispenseEntity"),
+            // BaseModMp's own hooks (ModLoaderMP of 1.0 and 1.1)
+            Map.entry("HandlePacket", "handlePacket"), Map.entry("HandleTileEntityPacket", "handleTileEntityPacket"), Map.entry("HandleGUI", "handleGUI"),
+            Map.entry("HandleLogin", "handleLogin"), Map.entry("HandleSendKey", "handleSendKey"));
 
     /** One side's rows. */
     public static final class Table {
@@ -240,7 +247,7 @@ public final class Notch125To147 {
         Map<String, Map<String, Local>> peers = setClasses.getOrDefault(jar == null || jar.sourceVersion == null ? org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_2_5 : jar.sourceVersion, Map.of());
         if (peers.isEmpty()) return own;
         Map<String, Local> all = new HashMap<>();
-        for (var e : peers.entrySet()) if (jar == null || !e.getKey().equals(jar.fileName())) for (var c : e.getValue().entrySet()) if (!table.classes.containsKey(c.getKey())) all.put(c.getKey(), c.getValue()); // a peer's copy of a game class is a base class edit: dropped, not a hierarchy
+        for (var e : peers.entrySet()) if (jar == null || !e.getKey().equals(jar.fileName())) for (var c : e.getValue().entrySet()) if (!table.classes.containsKey(c.getKey()) && !org.kylepitcock.legacyconnector.loader.Mc125Jars.MODLOADER_API.contains(c.getKey())) all.put(c.getKey(), c.getValue()); // a peer's copy of a game class is a base class edit: dropped, not a hierarchy
         all.putAll(own);
         return all;
     }
@@ -510,6 +517,10 @@ public final class Notch125To147 {
         public String mapMethodName(String owner, String name, String descriptor) {
             if (name.startsWith("<")) return name;
             if (MODLOADER_STATICS.contains(name) && isModLoader(owner)) return Character.toLowerCase(name.charAt(0)) + name.substring(1);
+            // ModLoaderMP of 1.0 and 1.1 spells its statics capitalised as well (RegisterGUI, SendPacket, GetModInstance)
+            if (owner.equals("ModLoaderMp") && Character.isUpperCase(name.charAt(0))) {
+                return name.equals("Init") || name.equals("InitModLoaderMp") ? "initialize" : Character.toLowerCase(name.charAt(0)) + name.substring(1);
+            }
             String hook = BASEMOD_HOOKS.get(name);
             // a class that already declares the target (the real 1.2.5 spelling is lower case, and a mod may carry a helper called Version() next to getVersion()) keeps its names
             if (hook != null && extendsBaseMod(owner) && !declaresTarget(owner, hook, descriptor)) return hook;
@@ -519,11 +530,6 @@ public final class Notch125To147 {
         @Override
         public String mapFieldName(String owner, String name, String descriptor) {
             return resolve("F", owner, name, descriptor);
-        }
-
-        private boolean isServer() {
-            Table[] t = fromResource();
-            return t != null && table == t[1];
         }
 
         private static boolean isModLoader(String owner) {
@@ -539,8 +545,7 @@ public final class Notch125To147 {
             String c = owner;
             for (int i = 0; i < 24 && c != null; i++) {
                 if (c.equals("BaseMod") || c.equals("net/minecraft/src/BaseMod")) return true;
-                Local l = local.get(c);
-                c = l == null ? null : l.superName();
+                c = superOf(local, c);
             }
             return false;
         }
@@ -598,9 +603,8 @@ public final class Notch125To147 {
                 } else if (l != null) {
                     if (l.superName() != null) queue.add(l.superName());
                     queue.addAll(List.of(l.interfaces()));
-                } else if (cls.equals("forge/ISidedInventory")) {
-                    // Forge 3.x's interface extends the game's IInventory (client obfuscation io, server ni; read from the Forge 1.2.5 3.3.7 zips)
-                    queue.add(isServer() ? "ni" : "io");
+                } else if (API_GAME_SUPERS.containsKey(cls)) {
+                    enqueue(queue, only147Names, API_GAME_SUPERS.get(cls));
                 } else {
                     String c147 = table.classes.get(cls);
                     String[] up = c147 == null ? null : n147.supertypes(c147);
@@ -649,10 +653,14 @@ public final class Notch125To147 {
         String c = cls;
         for (int i = 0; i < 24 && c != null; i++) {
             if (c.equals(target) || c.equals("net/minecraft/src/" + target)) return true;
-            Local l = local.get(c);
-            c = l == null ? null : l.superName();
+            c = superOf(local, c);
         }
         return false;
+    }
+
+    private static String superOf(Map<String, Local> local, String cls) {
+        Local l = local.get(cls);
+        return l == null ? API_SUPERS.get(cls) : l.superName();
     }
 
     /** A bridge method to add to a mod class: {@code name} with the 1.4.7 signature {@code newDesc}, calling the class's own {@code name oldDesc}. */
