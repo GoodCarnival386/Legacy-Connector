@@ -329,6 +329,7 @@
     "ItemStackHookMixin",
     "LivingEntityEffectHooks1201Mixin",
     "EntityForgeCapsMixin",
+    "LivingTravelSideMixin",
     "EntityLegacyDataMixin",
     "BlockEntityForgeCapsMixin",
     "ItemStackForgeCapsMixin",
