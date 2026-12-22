@@ -158,6 +158,11 @@ public final class CuriosCompat {
         return HolderCompat.modifierId(uuid);
     }
 
+    /** The tooltip lines a curio may add to: 1.20.1 handed over a list that takes more, Curios 9 one that may not. */
+    public static List<?> mutable(List<?> lines) {
+        return new java.util.ArrayList<>(lines);
+    }
+
     /** Multimap keys to {@code Holder<Attribute>} (the legacy code put raw attributes in; Curios' own entries already are holders). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Multimap holderKeys(Multimap legacy) {
