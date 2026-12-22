@@ -40,10 +40,17 @@ MCP names: `McpMappings` chains `mcp_stable:22-1.8.9` under the 1.12.2 names (ex
 
 The 3 left: IC2's `IKineticSource` (synthesized `ForgeDirection`), `Packet.<init>`, `OBJLoader.<init>`, Guava `HostAndPort.getHostText` and Chameleon's `ChamRender`. A link is not behaviour: nothing has been run in a server or client.
 
+## Models, display transforms, potions, biomes (2026-12-21)
+
+- Baked models: `IBakedModel.getQuads`/`getOverrides` default to `Models18`, which asks 1.8's `getFaceQuads`/`getGeneralQuads`, `ISmartBlockModel.handleBlockState` and `ISmartItemModel.handleItemState`. `IFlexibleBakedModel` is renamed to `IBakedModel` (its `Wrapper` is a shim class), `client.model.{TRSRTransformation,IModelState,IModelPart,ITransformation}` to `common.model`. `IModel.bake` with Guava's `Function` and `IModelState.apply` with Guava's `Optional` (used until 1.11.2) work in both directions. Two interfaces a rename makes one are written once (`LegacyJarTransformer.distinct`, all 1.9-1.11.2 jars too).
+- Camera transforms (`Assets1122.convertDisplay18`): every 1.8 context is converted; a root model (elements, or a `builtin/*` parent) gets the converted identity for the contexts it does not name, `builtin/entity` items their half turn. Limit: a matrix a mod builds in code (`handlePerspective`) is taken as it is.
+- An `EntityItem` made without a world (a tile entity renderer's constructor) is drawn through a stand-in in the open world (`RenderEntityItem.mcc$worldless`).
+- `new ItemStack(Items.potionitem, n, 8193)`: the damage value becomes the potion (`PotionMeta189`).
+- Biomes: 1.8 registered them by number only; after postInit every numbered biome of a 1.8-style constructor is registered as `<mod id>:<biome name>` (`Biome.mcc$registerNumbered`). A world type or dimension with a 1.8 `IChunkProvider` generator is still not hosted, so BiomesOPlenty's own world type does not generate.
+
 ## Not done (in order)
 
 1. Block bounds (`setBlockBounds`, `setBlockBoundsBasedOnState`, `getBlockBounds*`), `getRenderType`, `Item.getColorFromItemStack`.
-2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids, 1.8 baked models (`getFaceQuads`/`getGeneralQuads`, `ISmartBlockModel`), chunk generators, loot injection of `ChestGenHooks`.
+2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids, chunk generators (`IChunkProvider`), loot injection of `ChestGenHooks`.
 3. `ItemStack` nulls and `stackSize` are the 1.10.2 to 1.11.2 stage's, the 1.9.4 to 1.10.2 rows are the 1.9.4 stage's: until they merge, a 1.8.9 jar gets 1.11.2's tables and the runtime part of those stages only if they have landed.
-4. Sound names: `Redirects189` maps about 100 common 1.8 names to 1.9's; the rest is tried as given (a mod's `modid:name` plays, an unknown vanilla name is silent).
-5. `tools/dev/verify.sh` suite `mc189` and the picker entry.
+4. `tools/dev/verify.sh` suite `mc189` and the picker entry.
