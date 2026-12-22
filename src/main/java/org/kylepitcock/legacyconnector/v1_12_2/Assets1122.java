@@ -2864,8 +2864,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static java.util.Set<String> meshItemIds() {
         java.util.Set<String> ids = new java.util.HashSet<>();
         for (legacyconnector.v1_12_2.net.minecraft.item.Item item : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
-            if (item.getRegistryName() == null || legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$mesh(item) == null
-                    || legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$variantList(item).isEmpty()) continue;
+            if (item.getRegistryName() == null || legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$chooser(item) == null
+                    || legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$choices(item).isEmpty()) continue;
             for (var modern : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).values()) {
                 ResourceLocation key = modern == null ? null : BuiltInRegistries.ITEM.getKey(modern);
                 if (key != null) ids.add(key.toString());
@@ -2919,8 +2919,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     private static boolean meshModel(legacyconnector.v1_12_2.net.minecraft.item.Item item,
             legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation base, ResourceLocation id, Map<String, Supplier<byte[]>> out) {
-        if (legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$mesh(item) == null) return false;
-        var variants = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$variantList(item);
+        if (legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$chooser(item) == null) return false;
+        var variants = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$choices(item);
         if (variants.isEmpty()) return false;
         JsonArray overrides = new JsonArray();
         String fallback = null;
