@@ -1047,6 +1047,7 @@ public class World implements IBlockAccess {
         }
         state = mcc$pairDoorHalves(p, state);
         state = mcc$pairChests(p, state, flags);
+        if (meta == 0) state = mcc$attachTorch(p, state);
         // a waterloggable block written into water holds it (a generator's stairs in the sea, a mod's ladder placed underwater), as modern placement does
         state = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(state, genLevel, p);
         // 1.7.10 (Chunk.func_150807_a) did nothing and returned false for the block and metadata already there. The modern call would get the
@@ -1116,8 +1117,9 @@ public class World implements IBlockAccess {
     private void mcc$generatedBlockAdded(Block block, int x, int y, int z) {
         boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
                 || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(block, "onBlockAdded", World.class, int.class, int.class, int.class));
-        // a mod's rail inherits the method that connects it to its neighbours
-        if (!own && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase)) return;
+        // mod torches and rails inherit theirs from the game's classes: a torch without a direction finds its wall, a rail its neighbours
+        if (!own && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase)
+                && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockTorch && getBlockMetadata(x, y, z) == 0)) return;
         try {
             block.onBlockAdded(this, x, y, z);
         } catch (RuntimeException | LinkageError e) {
@@ -1128,6 +1130,14 @@ public class World implements IBlockAccess {
         }
     }
 
+
+    /** A torch written without a direction hangs on the wall 1.7.10 picked for it ({@link org.kylepitcock.legacyconnector.core.LegacyTorchSupport}). */
+    private BlockState mcc$attachTorch(BlockPos p, BlockState state) {
+        if (!org.kylepitcock.legacyconnector.core.LegacyTorchSupport.standing(state)) return state;
+        LevelAccessor level = lvl();
+        return org.kylepitcock.legacyconnector.core.LegacyTorchSupport.attach(state, p, (at, side) -> !outsideRegion(at) && level.hasChunkAt(at)
+                && level.getBlockState(at).isFaceSturdy(level, at, side));
+    }
 
     /**
      * 1.7.10 chests had no pairing state: two chests of one block side by side were one double chest (a generator's two {@code setBlock(..., chest, 0, 2)}
