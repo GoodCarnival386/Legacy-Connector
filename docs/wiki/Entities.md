@@ -21,7 +21,7 @@ An exact vanilla class a mod constructs itself (`new EntityGhast(world)`, `new E
 not a legacy entity: it is a view of the real modern entity (`VanillaEntities`, 1.12.2 `VanillaEntities1122`), which the game runs, renders and
 saves as vanilla does. Plain arrows that mods' bows, mobs and dispensers shoot are therefore vanilla arrows, under every modern rule (shields,
 impact events, other mods' hit checks); the shim forwards their damage and crit flag, the shooter and pickup rule are set when the arrow
-spawns, and the knockback strength (which a modern arrow takes only from the bow's enchantments) is applied on hit (`VanillaArrows1710`).
+spawns, and the knockback strength (which a modern arrow takes only from the bow's enchantments) is applied on hit (`LegacyArrowKnockback`, 1.12.2 too). A view's `shootingEntity` (1.12.2 also `EntityThrowable.thrower`) is the modern owner, read and written, so a mod that upgrades an arrow at `EntityJoinWorldEvent` finds its shooter.
 A vanilla or modern mod's arrow handed to 1.7.10 code is an `EntityArrow` there. A mod's own arrow subclass keeps 1.7.10's flight.
 A mod's own plain arrow is a vanilla arrow too (`ModArrows1710`): a projectile class of a mod (`IProjectile`, not an `EntityArrow`)
 whose registered name, without the prefix all of that mod's entity names share, is just "arrow" (QuiverBow's `projectilechevsky_Arrow`)
