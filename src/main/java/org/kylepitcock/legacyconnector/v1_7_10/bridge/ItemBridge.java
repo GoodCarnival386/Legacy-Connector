@@ -1592,6 +1592,11 @@ public final class ItemBridge {
         return rev;
     }
 
+    /** Whether the stack's damage is wear; an unbreakable tool keeps the damage it had, though the game no longer calls it damageable. */
+    private static boolean hasDurability(net.minecraft.world.item.ItemStack stack) {
+        return stack.isDamageableItem() || stack.has(DataComponents.UNBREAKABLE) && stack.has(DataComponents.MAX_DAMAGE);
+    }
+
     public static int legacyDamage(Item item, net.minecraft.world.item.ItemStack stack) {
         Integer explicit = stack.get(CompatComponents.legacyMeta());
         if (explicit != null) return explicit;
@@ -1608,7 +1613,7 @@ public final class ItemBridge {
         if (stack.getItem() instanceof LegacyItemHolder h) {
             return wornByDamage(item) ? stack.getDamageValue() : h.legacyMeta();
         }
-        if (stack.isDamageableItem()) return stack.getDamageValue();
+        if (hasDurability(stack)) return stack.getDamageValue();
         if (stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem egg && item.mcc$vanilla != null && SPAWN_EGG.equals(item.mcc$vanilla.legacyName())) {
             int id = SpawnEggIds.legacyId(egg);
             if (id >= 0) return id;
@@ -1697,7 +1702,7 @@ public final class ItemBridge {
             stack.set(net.minecraft.core.component.DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(Math.max(0, damage)));
             return stack;
         }
-        if (stack.isDamageableItem()) {
+        if (hasDurability(stack)) {
             if (damage == Short.MAX_VALUE) {
                 stack.set(CompatComponents.legacyMeta(), damage);
                 return stack;
