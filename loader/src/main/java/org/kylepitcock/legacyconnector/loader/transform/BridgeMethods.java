@@ -207,6 +207,7 @@ public final class BridgeMethods {
     /** Returns early for the off hand: {@code if (hand != MAIN_HAND) return <pass>} (1.8.9 had one hand, the mod's method must run once). */
     private static boolean addHandGuard(ClassNode node, InsnList il, Rule rule, Type[] newArgs, int[] slots, Hierarchy h) {
         int pi = rule.guard()[0], hi = rule.guard()[1];
+        if (pi == TYPE_GUARD || pi == SLOT_GUARD) return addSuperGuard(node, il, rule, newArgs, slots, h);
         if (pi == -1) {
             // creative tab guard: {@code if (!this.isInCreativeTab(tab)) return;}, as 1.12 mods write it themselves
             if (hi >= newArgs.length || Type.getReturnType(rule.newDesc()).getSort() != Type.VOID) return false;
@@ -248,6 +249,35 @@ public final class BridgeMethods {
     }
 
     /**
+     * "I,n": {@code if (!(argN instanceof OldType)) return super.new(...)} (the newer hook is asked with more than the old one took, e.g. any living
+     * entity where the old took the player). "S,n": the same unless the item of {@code this} counts in the slot argN (1.8 modifiers had no slot).
+     */
+    private static boolean addSuperGuard(ClassNode node, InsnList il, Rule rule, Type[] newArgs, int[] slots, Hierarchy h) {
+        int at = rule.guard()[1];
+        if (at >= newArgs.length) return false;
+        LabelNode own = new LabelNode();
+        if (rule.guard()[0] == TYPE_GUARD) {
+            Type[] oldArgs = Type.getArgumentTypes(rule.oldDesc());
+            int old = rule.target(at, oldArgs.length);
+            if (old < 0) return false;
+            il.add(new VarInsnNode(Opcodes.ALOAD, slots[at]));
+            il.add(new TypeInsnNode(Opcodes.INSTANCEOF, oldArgs[old].getInternalName()));
+        } else {
+            il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            il.add(new VarInsnNode(Opcodes.ALOAD, slots[at]));
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS189, "modifiersApply", "(Ljava/lang/Object;Ljava/lang/Object;)Z", false));
+        }
+        il.add(new JumpInsnNode(Opcodes.IFNE, own));
+        il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 0; i < newArgs.length; i++) il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        il.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, rule.newName(), rule.newDesc(), false));
+        il.add(new InsnNode(Type.getReturnType(rule.newDesc()).getOpcode(Opcodes.IRETURN)));
+        il.add(own);
+        if ((node.version & 0xFFFF) >= Opcodes.V1_6) il.add(new org.objectweb.asm.tree.FrameNode(Opcodes.F_SAME, 0, null, 0, null));
+        return true;
+    }
+
+    /**
      * Converts the value on top of the stack from type {@code from} to {@code to}; false when this is not possible (no facade).
      * Block/Item to int is the id of the object, int to Block/Item the object of the id, reference types are cast when they differ.
      */
@@ -257,6 +287,16 @@ public final class BridgeMethods {
                 && to.getInternalName().equals(h.relocate("net/minecraft/item/ItemStack"))) {   // 1.11 CreativeTabs.getTabIconItem answered the Item
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "stackOf", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
             il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
+            return true;
+        }
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && from.getInternalName().equals(h.relocate("net/minecraft/item/ItemStack"))
+                && to.getInternalName().equals(h.relocate("net/minecraft/item/Item"))) {   // 1.8 Block.getItem answered the Item
+            il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, from.getInternalName(), "getItem", "()" + to.getDescriptor(), false));
+            return true;
+        }
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && from.getInternalName().equals(h.relocate("net/minecraft/block/state/IBlockState"))
+                && to.getInternalName().equals(h.relocate("net/minecraft/block/Block"))) {   // 1.8 item hooks took the block
+            il.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, from.getInternalName(), "getBlock", "()" + to.getDescriptor(), true));
             return true;
         }
         if (from.getSort() == Type.OBJECT && to.getSort() == Type.BOOLEAN && from.getInternalName().equals(h.relocate("net/minecraft/client/util/ITooltipFlag"))) {   // 1.11 "advanced" flag
@@ -385,6 +425,7 @@ public final class BridgeMethods {
         for (int i = 0; i < Math.min(oldArgs.length, newArgs.length); i++) {
             needsConversion |= oldArgs[i].getSort() == Type.INT && (newArgs[i].getSort() == Type.OBJECT || newArgs[i].getSort() == Type.FLOAT);
             needsConversion |= oldArgs[i].getSort() == Type.FLOAT && newArgs[i].getSort() == Type.DOUBLE;
+            needsConversion |= blockToState(oldArgs[i], newArgs[i], h);
         }
         InsnList pre = new InsnList();
         if (needsConversion) {
@@ -396,6 +437,10 @@ public final class BridgeMethods {
                 slot += oldArgs[i].getSize();
             }
             for (int i = oldArgs.length - 1; i >= 0; i--) pre.add(new VarInsnNode(oldArgs[i].getOpcode(Opcodes.ISTORE), slots[i]));
+            // the receiver, now on top, for the parameters only it can supply
+            int receiver = slot++;
+            pre.add(new InsnNode(Opcodes.DUP));
+            pre.add(new VarInsnNode(Opcodes.ASTORE, receiver));
             int pushed = 0;
             for (int j = 0; j < newArgs.length; j++) {
                 int i = rule.target(j, oldArgs.length);
@@ -406,6 +451,8 @@ public final class BridgeMethods {
                         // 1.11's "advanced" tooltip flag became 1.12's ITooltipFlag
                         pre.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "tooltipFlag", "(Z)Ljava/lang/Object;", false));
                         pre.add(new TypeInsnNode(Opcodes.CHECKCAST, newArgs[j].getInternalName()));
+                    } else if (blockToState(oldArgs[i], newArgs[j], h)) {
+                        pre.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, oldArgs[i].getInternalName(), "getDefaultState", "()" + newArgs[j].getDescriptor(), false));
                     } else if (oldArgs[i].getSort() == Type.INT && newArgs[j].getSort() == Type.OBJECT) {
                         MethodInsnNode conv = fromId(h, newArgs[j].getInternalName());
                         if (conv == null) return null;
@@ -416,12 +463,12 @@ public final class BridgeMethods {
                         pre.add(new InsnNode(Opcodes.F2D));
                     }
                 } else {
-                    pre.add(new InsnNode(CtorChooser.defaultConst(newArgs[j])));
+                    addDefault(pre, newArgs[j], rule, receiver, h);
                 }
                 pushed += newArgs[j].getSize();
             }
             method.maxLocals = Math.max(method.maxLocals, slot);
-            method.maxStack += pushed + 2;
+            method.maxStack += pushed + 4;
         }
         InsnList post = new InsnList();
         if (oldRet.getSort() == Type.VOID) {
@@ -435,6 +482,37 @@ public final class BridgeMethods {
         method.instructions.insert(m, post);
         method.maxStack += 1;
         return last;
+    }
+
+    private static boolean blockToState(Type from, Type to, Hierarchy h) {
+        return from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && from.getInternalName().equals(h.relocate("net/minecraft/block/Block"))
+                && to.getInternalName().equals(h.relocate("net/minecraft/block/state/IBlockState"));
+    }
+
+    /**
+     * The value of a new parameter the old method does not have. 1.12's code never passes null for a state, a stack or a slot, so a rewritten
+     * call passes the receiver block's default state, the empty stack and the slot the receiver item counts in.
+     */
+    private static void addDefault(InsnList il, Type type, Rule rule, int receiver, Hierarchy h) {
+        if (type.getSort() == Type.OBJECT && h.find(h.relocate("net/minecraft/block/state/IBlockState")) != null) {
+            String name = type.getInternalName();
+            if (name.equals(h.relocate("net/minecraft/block/state/IBlockState")) && rule.owner().equals(h.relocate("net/minecraft/block/Block"))) {
+                il.add(new VarInsnNode(Opcodes.ALOAD, receiver));
+                il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, rule.owner(), "getDefaultState", "()" + type.getDescriptor(), false));
+                return;
+            }
+            if (name.equals(h.relocate("net/minecraft/item/ItemStack"))) {
+                il.add(new FieldInsnNode(Opcodes.GETSTATIC, name, "EMPTY", type.getDescriptor()));
+                return;
+            }
+            if (name.equals(h.relocate("net/minecraft/inventory/EntityEquipmentSlot"))) {
+                il.add(new VarInsnNode(Opcodes.ALOAD, receiver));
+                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS189, "modifierSlot", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, name));
+                return;
+            }
+        }
+        il.add(new InsnNode(CtorChooser.defaultConst(type)));
     }
 
     // ------------------------------------------------------------------ table
@@ -457,7 +535,10 @@ public final class BridgeMethods {
             if (f.length >= 8 && !f[7].isBlank()) {
                 String[] g = f[7].strip().split(",");
                 // "T,<index>": the creative tab guard (a getSubItems of 1.8-1.11 ran only for the tabs the item names)
-                guard = g[0].strip().equals("T") ? new int[] {-1, Integer.parseInt(g[1].strip())}
+                String kind = g[0].strip();
+                guard = kind.equals("I") ? new int[] {TYPE_GUARD, Integer.parseInt(g[1].strip())}
+                        : kind.equals("S") ? new int[] {SLOT_GUARD, Integer.parseInt(g[1].strip())}
+                        : kind.equals("T") ? new int[] {-1, Integer.parseInt(g[1].strip())}
                         : new int[] {Integer.parseInt(g[0].strip()), Integer.parseInt(g[1].strip())};
             }
             out.add(new Rule(h.relocate(f[0]), f[1], relocateDesc(f[2], h), f[3], relocateDesc(f[4], h), from, declarationsOnly, guard));
@@ -472,6 +553,7 @@ public final class BridgeMethods {
     static final int THIS = -1, BLOCK_ITEM = -2, PLAYER = -3, NONE = -4;
     /** {@code held<p>_<h>}: the stack in the hand of new parameter p (the player) in the hand of new parameter h; encoded as {@code HELD_BASE - (p * 64 + h)}. */
     static final int HELD_BASE = -1000;
+    private static final int TYPE_GUARD = -2, SLOT_GUARD = -3;
     private static final String HELPERS_1102 = "org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102";
 
     private static int sourceToken(String t) {
