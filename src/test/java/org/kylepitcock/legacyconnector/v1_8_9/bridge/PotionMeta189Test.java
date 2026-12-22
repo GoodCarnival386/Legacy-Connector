@@ -16,5 +16,8 @@ class PotionMeta189Test {
         assertEquals("healing", PotionMeta189.type(8261));
         assertEquals("swiftness", PotionMeta189.type(16386));
         assertEquals("mundane", PotionMeta189.type(8192));
+        assertEquals("long_swiftness", PotionMeta189.type(4162)); // without bit 13: MrCrayfish's PotionBuilder
+        assertEquals("awkward", PotionMeta189.type(16));
+        assertEquals("thick", PotionMeta189.type(32));
     }
 }

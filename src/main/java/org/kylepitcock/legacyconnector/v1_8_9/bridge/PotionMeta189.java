@@ -9,10 +9,10 @@ public final class PotionMeta189 {
 
     private PotionMeta189() {}
 
-    /** The type's path ("long_swiftness"); a value without an effect is the mundane potion. A kind without the asked form is the plain one. */
+    /** The type's path ("long_swiftness"); a value without an effect is a base potion (16 awkward, 32 thick, mundane). A kind without the asked form is the plain one. */
     public static String type(int meta) {
         String kind = KINDS[meta & 15];
-        if (kind == null) return "mundane";
+        if (kind == null) return (meta & 0x6000) != 0 ? "mundane" : (meta & 16) != 0 ? "awkward" : (meta & 32) != 0 ? "thick" : "mundane";
         if ((meta & 32) != 0 && STRONG.contains(kind)) return "strong_" + kind;
         if ((meta & 64) != 0 && !INSTANT.contains(kind)) return "long_" + kind;
         return kind;
