@@ -1101,6 +1101,9 @@ Problems that existed when the check was added are frozen in `tools/dev/forward-
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
 chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
 (`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them). A row in a too old stage is a gap for the newer sources:
+`python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
+never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
+
 `python3 tools/dev/audit_stage_rows.py` compares the call, field and bridge rows with the member lists of every source version and lists those whose member a later
 version still had (`--apply` moves them up; then run the dedup tool). Run it after adding rows to a stage older than 1.20.1.
 
