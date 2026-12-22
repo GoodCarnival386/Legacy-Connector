@@ -124,17 +124,8 @@ public final class Misc1165 {
 
     /** {@code block.hasTileEntity(state)}: the block's own override when a legacy class declares one. */
     public static boolean hasTileEntity(Block block, BlockState state) {
-        java.lang.reflect.Method m = Harvest1165.override(block.getClass(), "hasTileEntity", BlockState.class);
-        if (m == null) return baseHasTileEntity(block, state);
-        try {
-            return (Boolean) m.invoke(block, state);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            if (e.getCause() instanceof RuntimeException r) throw r;
-            if (e.getCause() instanceof Error r) throw r;
-            throw new IllegalStateException(e.getCause());
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
+        java.lang.invoke.MethodHandle m = Harvest1165.override(block.getClass(), "hasTileEntity", boolean.class, BlockState.class);
+        return m != null ? (Boolean) Harvest1165.invoke(m, block, state) : baseHasTileEntity(block, state);
     }
 
     /** 1.16 {@code Entity.hasPassenger(Class)}: 1.17+ replaced it with {@code hasPassenger(Predicate)}. */
