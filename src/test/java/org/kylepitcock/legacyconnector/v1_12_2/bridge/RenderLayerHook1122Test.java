@@ -72,6 +72,19 @@ class RenderLayerHook1122Test {
         assertFalse(block.canRenderInLayer(null, BlockRenderLayer.TRANSLUCENT));
     }
 
+    /** A 1.8.9 to 1.10.2 block overrides the form without a state; the hook's site does not get past it. */
+    @Test
+    void aBlockThatOverridesTheOldFormKeepsItsAnswer() {
+        Block block = new Block(Material.ROCK) {
+            @Override
+            public boolean canRenderInLayer(BlockRenderLayer layer) {
+                return layer == BlockRenderLayer.CUTOUT;
+            }
+        };
+        assertTrue(block.canRenderInLayer(null, BlockRenderLayer.CUTOUT));
+        assertFalse(block.canRenderInLayer(null, BlockRenderLayer.SOLID));
+    }
+
     private static String labelOf(CoremodSites.Site site) {
         try {
             var label = CoremodSites.Site.class.getDeclaredField("label");
