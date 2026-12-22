@@ -326,3 +326,5 @@ net/minecraftforge/event/entity/player/AnvilRepairEvent	getItemInput()Lnet/minec
 net/minecraftforge/event/entity/player/AnvilRepairEvent	getIngredientInput()Lnet/minecraft/world/item/ItemStack;	getRight	hand
 # ATM 7 lane (2026-12-18): IItemRenderProperties.DUMMY is IClientItemExtensions.DEFAULT (Forge 41 renamed it with the interface)
 net/minecraftforge/client/IItemRenderProperties	DUMMY	DEFAULT	hand
+# also in a later stage; kept here because a member row goes by the class name of its own stage, and this stage's forge-classes.tsv may rename the class
+net/minecraftforge/network/simple/SimpleChannel$MessageBuilder	consumer	consumerNetworkThread	hand
