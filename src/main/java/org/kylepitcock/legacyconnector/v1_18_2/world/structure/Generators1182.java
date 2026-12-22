@@ -244,4 +244,38 @@ public final class Generators1182 {
         net.minecraft.world.level.chunk.ChunkGeneratorStructureState state = stateOf(generator);
         return state != null && placement.isStructureChunk(state, chunkX, chunkZ);
     }
+
+    private static volatile java.lang.invoke.MethodHandle iterateNoiseColumn;
+
+    /**
+     * 1.17/1.18.2's {@code iterateNoiseColumn(x, z, states, stopAt, minCellY, cellCount)}: fills {@code states} (when given) from the lowest block up, or
+     * answers the height above the highest state {@code stopAt} accepts. 1.21.1 takes the height range as an accessor and gives a column back.
+     */
+    public static java.util.OptionalInt iterateNoiseColumn(net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator generator, int x, int z,
+            net.minecraft.world.level.block.state.BlockState[] states, java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> stopAt,
+            int minCellY, int cellCount) {
+        int cellHeight = generator.generatorSettings().value().noiseSettings().getCellHeight();
+        int minY = minCellY * cellHeight;
+        LevelHeightAccessor range = LevelHeightAccessor.create(minY, cellCount * cellHeight);
+        var column = states == null ? null : new org.apache.commons.lang3.mutable.MutableObject<NoiseColumn>();
+        java.util.OptionalInt found;
+        try {
+            java.lang.invoke.MethodHandle h = iterateNoiseColumn;
+            if (h == null) {
+                var m = net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator.class.getDeclaredMethod("iterateNoiseColumn", LevelHeightAccessor.class,
+                        RandomState.class, int.class, int.class, org.apache.commons.lang3.mutable.MutableObject.class, java.util.function.Predicate.class);
+                m.setAccessible(true);
+                iterateNoiseColumn = h = java.lang.invoke.MethodHandles.lookup().unreflect(m);
+            }
+            found = (java.util.OptionalInt) h.invoke(generator, range, randomState(generator), x, z, column, stopAt);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+        if (column != null && column.getValue() != null) {
+            for (int i = 0; i < states.length; i++) states[i] = column.getValue().getBlock(minY + i);
+        }
+        return found;
+    }
 }

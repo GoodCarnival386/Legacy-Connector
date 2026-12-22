@@ -91,4 +91,19 @@ public final class MemberGapsClient1201 {
         }
         return out;
     }
+
+    /** {@code ForgeEventFactory.renderFireOverlay(player, pose)}: with the client hooks since. */
+    public static boolean renderFireOverlay(net.minecraft.world.entity.player.Player player, com.mojang.blaze3d.vertex.PoseStack pose) {
+        return net.neoforged.neoforge.client.ClientHooks.renderFireOverlay(player, pose);
+    }
+
+    public static boolean renderWaterOverlay(net.minecraft.world.entity.player.Player player, com.mojang.blaze3d.vertex.PoseStack pose) {
+        return net.neoforged.neoforge.client.ClientHooks.renderWaterOverlay(player, pose);
+    }
+
+    public static boolean renderBlockOverlay(net.minecraft.world.entity.player.Player player, com.mojang.blaze3d.vertex.PoseStack pose,
+            net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent.OverlayType type, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.core.BlockPos pos) {
+        return net.neoforged.neoforge.client.ClientHooks.renderBlockOverlay(player, pose, type, state, pos);
+    }
 }
