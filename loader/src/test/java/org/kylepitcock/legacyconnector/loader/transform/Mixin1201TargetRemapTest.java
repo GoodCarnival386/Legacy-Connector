@@ -1495,7 +1495,7 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(22, mv.values.get(mv.values.indexOf("index") + 1));
 
         n = mixin("m/SaplingMixin", "net/minecraft/world/level/block/SaplingBlock");
-        String grow = level + pos + state + "Ljava/util/Random;";
+        String grow = level + pos + state + NM + "util/RandomSource;"; // Random1182Pass ran before
         MethodNode sapling = handler(n, "grow", "(" + grow + CI + ")V", "advanceTree(" + grow + ")V");
         atCall(sapling, "Inject", NM + "world/level/block/grower/AbstractTreeGrower;growTree(" + level + NM + "world/level/chunk/ChunkGenerator;" + pos + state
                 + "Ljava/util/Random;)Z");
