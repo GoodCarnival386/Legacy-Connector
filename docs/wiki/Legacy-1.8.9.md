@@ -12,7 +12,7 @@ Tables: `LegacyVersion.forwardTableIds()` is `1.11.2, 1.10.2, 1.9.4, 1.8.9`, lat
 
 | File | Content |
 |---|---|
-| `class-renames.tsv` | 244 rows, generated from the 1.8.9 SRG class list (`tools/gen_forward_189.py`): `BlockPos`, `Vec3` -> `Vec3d`, `MovingObjectPosition` -> `RayTraceResult`, `ChatComponentText`, `EnumChatFormatting`, packets `S35PacketUpdateTileEntity` -> `SPacketUpdateTileEntity`, `BiomeGenBase` -> `Biome`, ... |
+| `class-renames.tsv` | 315 rows, generated from the 1.8.9 SRG class list (`tools/gen_forward_189.py`): `BlockPos`, `Vec3` -> `Vec3d`, `MovingObjectPosition` -> `RayTraceResult`, `ChatComponentText`, `EnumChatFormatting`, packets `S35PacketUpdateTileEntity` -> `SPacketUpdateTileEntity`, `BiomeGenBase` -> `Biome`, ... |
 | `member-renames.tsv` | methods whose SRG id 1.12.2 no longer has, paired with the one same-descriptor method that appeared in the shim's hierarchy and shares a word with the old name (25 rows: `getConfigurationManager` -> `getPlayerList`, `provideChunk` -> `generateChunk`, `getPosition` -> `getPos`, ...) |
 | `member-manual.tsv` | `getCurrentEquippedItem`/`getHeldItem()` -> `getHeldItemMainhand`, `getDimensionId` -> `getDimension` |
 | `call-redirects.tsv` | `GameRegistry.registerBlock/registerItem/findItem/findBlock`, `ItemStack.loadItemStackFromNBT`, `AxisAlignedBB.fromBounds`, `playSoundAtEntity/playSoundEffect/playSound(String..)`, `markBlockForUpdate`, `swingItem`, equipment accessors, all to `v1_8_9/bridge/Redirects189` |
@@ -27,7 +27,7 @@ MCP names: `McpMappings` chains `mcp_stable:22-1.8.9` under the 1.12.2 names (ex
 
 - `bridge-methods.tsv` (31 rows): hands (`Item.onItemRightClick`, `onItemUse`, `Block.onBlockActivated`, `itemInteractionForEntity`, `EntityLiving.interact`) run the mod's 1.8 method for the main hand only (a `guard` column: the off hand returns PASS/false), the held stack comes from the new `heldPH` token, `boolean` becomes `EnumActionResult`, a returned stack replaces the held one (`Redirects189.rightClickResult`); commands (`processCommand` to `execute`, tab completion, permission), `TileEntity`/`WorldSavedData.writeToNBT` (void to returning the tag), `getDescriptionPacket` to `getUpdatePacket`, `Container.slotClick` (int mode to `ClickType`), `onNeighborBlockChange` to `neighborChanged`, `addCollisionBoxesToList`, block hooks that gained the state (`getMaterial`, `isOpaqueCube`, `isFullCube`, `getBlockHardness`, `getSelectedBoundingBox`, `shouldSideBeRendered`), mob sound names to `SoundEvent`.
 - Shim: `DataWatcher` (facade over `EntityDataManager`, id N is key 100+N; `entity.dataWatcher` is `Redirects189.dataWatcher(entity)`), `ChestGenHooks` and `WeightedRandomChestContent` (1.8 list API; additions are recorded for legacy code, not injected into loot tables), `PlayerInteractEvent.Action` (the `action` field is computed from the 1.12 subclass; `pos`, `face`, `world` read the getters), `LivingHurtEvent.ammount` field rules.
-- `IExtendedEntityProperties` (`Entity.registerExtendedProperties`/`getExtendedProperties`): kept on the entity's legacy view; as in Forge they read and write the entity's own tag, before the entity does, and every load asks them. For players and vanilla entities the tag is the layer's part of the persistent data: the mods' keys are shared there, the vanilla ones (`Health`, `Pos`, ...) are not in it.
+- `IExtendedEntityProperties` (`Entity.registerExtendedProperties`/`getExtendedProperties`): kept on the entity's legacy view; as in Forge they read and write the entity's own tag, before the entity does, and every load asks them. For players and vanilla entities the tag is the layer's part of the persistent data: the mods' keys are shared there, the vanilla ones (`Health`, `Pos`, ...) are not in it. They are put there right before the entity is written (`core/EntityLegacyData`), so a chunk unload or a mob's dimension change keeps them. A player back from the End keeps the objects; after a death the mod copies them in `PlayerEvent.Clone`. Forge removed the interface on 2016-03-23, early in 1.9.
 - Known gaps of these: 1.12 fires `PlayerInteractEvent` once per hand (a 1.8.9 listener can run twice); `getRenderType` (int to enum) and mutable block bounds (`setBlockBounds*`) have no row yet; `FluidContainerRegistry`, `FishingHooks`, `BossStatus`, `LongHashMap` are not ported. `EntityInteractEvent` is posted once per click, as in 1.8 (`core/EntityClickOnce`).
 
 ## Link probe (offline, 2026-12-21; gate ok)
@@ -47,11 +47,19 @@ The 3 left: IC2's `IKineticSource` (synthesized `ForgeDirection`), `Packet.<init
 - Camera transforms (`Assets1122.convertDisplay18`): every 1.8 context is converted; a root model (elements, or a `builtin/*` parent) gets the converted identity for the contexts it does not name, `builtin/entity` items their half turn. Limit: a matrix a mod builds in code (`handlePerspective`) is taken as it is.
 - An `EntityItem` made without a world (a tile entity renderer's constructor) is drawn through a stand-in in the open world (`RenderEntityItem.mcc$worldless`).
 - `new ItemStack(Items.potionitem, n, 8193)`: the damage value becomes the potion (`PotionMeta189`).
-- Biomes: 1.8 registered them by number only; after postInit every numbered biome of a 1.8-style constructor is registered as `<mod id>:<biome name>` (`Biome.mcc$registerNumbered`). A world type or dimension with a 1.8 `IChunkProvider` generator is still not hosted, so BiomesOPlenty's own world type does not generate.
+- Biomes: 1.8 registered them by number only; after postInit every numbered biome of a 1.8-style constructor is registered as `<mod id>:<biome name>` (`Biome.mcc$registerNumbered`).
+
+## World generation (2026-12-22)
+
+- Generators: 1.8's `IChunkProvider` was the generator too (1.9: `IChunkGenerator`). A mod class that implements it gets `IChunkProvider189` (loader `ChunkProviders189`), which is both: the 1.12 members call the mod's `provideChunk`, `populate(provider, x, z)`, `populateChunk`, ... Vanilla's generators are only `IChunkGenerator`, so every 1.8 call on an `IChunkProvider` goes through `Worldgen189`, which calls what the object has. `WorldType.getChunkGenerator`/`getChunkManager`, `WorldProvider.createChunkGenerator` and `MapGenBase.generate` get bridge methods.
+- Dimensions: `DimensionManager.registerProviderType(id, class, keepLoaded)` and `registerDimension(id, providerId)` make a `DimensionType` of the provider class (named after it); `WorldProvider.getDimensionType` answers the registered one for providers that have none.
+- `hasNoSky`, a field until 1.11, sets `nether` and `hasSkyLight` (1.10.2 and 1.9.4 too: their caves had sky light).
+- Events: `ChunkProviderEvent` is `ChunkGeneratorEvent`; `event.chunkProvider` reads the generator. Not there: `InitNoiseGensEvent` with its array (a generator keeps its own noise).
+- Not run in a world yet; offline only.
 
 ## Not done (in order)
 
 1. Block bounds (`setBlockBounds`, `setBlockBoundsBasedOnState`, `getBlockBounds*`), `getRenderType`, `Item.getColorFromItemStack`.
-2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids, chunk generators (`IChunkProvider`), loot injection of `ChestGenHooks`.
+2. The rest of the 1.7.10 donor classes (above), `Potion`/`Enchantment` numeric ids, loot injection of `ChestGenHooks`.
 3. `ItemStack` nulls and `stackSize` are the 1.10.2 to 1.11.2 stage's, the 1.9.4 to 1.10.2 rows are the 1.9.4 stage's: until they merge, a 1.8.9 jar gets 1.11.2's tables and the runtime part of those stages only if they have landed.
 4. `tools/dev/verify.sh` suite `mc189` and the picker entry.
