@@ -343,6 +343,7 @@ net/neoforged/neoforge/client/model/data/ModelDataManager	getModelData	(Lnet/min
 net/neoforged/neoforge/client/ClientHooks	drawItemLayered	(Lnet/minecraft/client/renderer/entity/ItemRenderer;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IIZ)V	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	drawItemLayered	-
 net/minecraft/client/resources/model/ModelBakery	getSpriteMap	()Lnet/minecraft/client/resources/model/AtlasSet;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	getAtlasSet	-
 net/minecraft/world/level/block/entity/BannerPattern	values	()[Lnet/minecraft/world/level/block/entity/BannerPattern;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	values	-
+net/minecraft/world/level/block/entity/BannerPattern	ordinal	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	ordinal	(Lnet/minecraft/world/level/block/entity/BannerPattern;)I
 net/minecraft/world/level/block/entity/BannerPattern	getFilename	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	getFilename	-
 net/minecraft/world/level/block/entity/BannerPattern	location	(Z)Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Banners1165	location	-
 net/minecraft/client/resources/model/ModelState	getPartTransformation	(Ljava/lang/Object;)Lcom/mojang/math/Transformation;	org/kylepitcock/legacyconnector/v1_16_5/client/model/Models1165	getPartTransformation	-
