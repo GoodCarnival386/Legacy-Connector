@@ -1773,6 +1773,11 @@ net/minecraft/advancements/AdvancementHolder	$set$requirements	([[Ljava/lang/Str
 java/lang/System	exit	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	exit	-
 java/lang/Runtime	exit	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	exit	-
 java/lang/Runtime	halt	(I)V	org/kylepitcock/legacyconnector/compat/jdk/JdkCompat	halt	-
+# Java 8 had a JavaScript engine (Nashorn); the game ships it as a library a mod's manager does not find (as JavaCompatRedirects for the shim versions)
+javax/script/ScriptEngineManager	getEngineByName	(Ljava/lang/String;)Ljavax/script/ScriptEngine;	org/kylepitcock/legacyconnector/compat/jdk/ScriptEngineCompat	getEngineByName	(Ljavax/script/ScriptEngineManager;Ljava/lang/String;)Ljavax/script/ScriptEngine;
+javax/script/ScriptEngineManager	getEngineByExtension	(Ljava/lang/String;)Ljavax/script/ScriptEngine;	org/kylepitcock/legacyconnector/compat/jdk/ScriptEngineCompat	getEngineByExtension	(Ljavax/script/ScriptEngineManager;Ljava/lang/String;)Ljavax/script/ScriptEngine;
+javax/script/ScriptEngineManager	getEngineByMimeType	(Ljava/lang/String;)Ljavax/script/ScriptEngine;	org/kylepitcock/legacyconnector/compat/jdk/ScriptEngineCompat	getEngineByMimeType	(Ljavax/script/ScriptEngineManager;Ljava/lang/String;)Ljavax/script/ScriptEngine;
+javax/script/ScriptEngineManager	getEngineFactories	()Ljava/util/List;	org/kylepitcock/legacyconnector/compat/jdk/ScriptEngineCompat	getEngineFactories	(Ljavax/script/ScriptEngineManager;)Ljava/util/List;
 # Direct LWJGL3 / GlStateManager shader uploads from 1.16.5-1.20.1 mods: translate legacy GLSL 1.10/1.20/1.30 to GLSL 1.50 for Core Profile drivers
 org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
