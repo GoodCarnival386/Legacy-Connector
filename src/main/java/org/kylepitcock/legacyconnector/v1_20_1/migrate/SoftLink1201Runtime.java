@@ -78,7 +78,6 @@ public final class SoftLink1201Runtime {
         LOG.warn("A static value that mixin {} adds to a game class cannot be made here and is left out: {}", mixin.replace('/', '.'), failure.toString());
     }
 
-    /**
     /** A fluent stand-in: logged once per symbol; the receiver stays the result. */
     public static void note(String symbol) {
         if (SEEN.add(symbol)) {

@@ -1165,8 +1165,6 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(List.of("cameraPose", "partialTick", "noTime", "renderBlockDamage"), callNames(w));
     }
 
-    }
-
     @Test
     void aShadowOfTheOldOuterSpriteReadsTheContentsAndItsOwnerAndTheFrameOrdinalFollows() {
         // Steam 'n' Rails: @Mixin(TextureAtlasSprite.AnimatedTexture) shadows its outer sprite and modifies uploadFrame(frame)'s frame (ordinal 0 int);
