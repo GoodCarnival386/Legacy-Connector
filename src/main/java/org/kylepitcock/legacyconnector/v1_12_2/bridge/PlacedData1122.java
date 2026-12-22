@@ -322,10 +322,15 @@ final class PlacedData1122 {
             return stack.getItem() instanceof BlockItem b && b.getBlock() instanceof EntityBlock && isGame(stack);
         }
 
+        /** The block entity id of each of the game's blocks asked for ("" for none): only a made block entity tells it, and one is enough. */
+        private static final java.util.Map<net.minecraft.world.level.block.Block, String> IDS = new java.util.concurrent.ConcurrentHashMap<>();
+
         private static String id(ItemStack stack) {
-            var block = ((BlockItem) stack.getItem()).getBlock();
-            var made = ((EntityBlock) block).newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
-            return made == null ? null : String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(made.getType()));
+            String id = IDS.computeIfAbsent(((BlockItem) stack.getItem()).getBlock(), block -> {
+                var made = ((EntityBlock) block).newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
+                return made == null ? "" : String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(made.getType()));
+            });
+            return id.isEmpty() ? null : id;
         }
 
         @Override

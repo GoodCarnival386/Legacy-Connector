@@ -63,13 +63,19 @@ public final class EnchantmentLists {
     public static void copied(ItemStack copy) {
         if (!waiting || copy.isComponentsPatchEmpty()) return;
         CustomData data = copy.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-        if (data == null || data.isEmpty() || registry() == null) return;
+        if (data == null || !hasList(data) || registry() == null) return;
         for (Version version : VERSIONS) {
             for (var key : version.keys.entrySet()) {
                 if (data.getUnsafe().get(key.getKey()) instanceof ListTag list && sameForAll(list)) adopt(copy, key.getKey(), key.getValue(), version.names);
             }
             data = copy.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         }
+    }
+
+    /** Whether the custom data has a list under a hosted version's key: the cheap question, asked first as every copied stack with custom data gets it. */
+    private static boolean hasList(CustomData data) {
+        for (Version version : VERSIONS) for (String key : version.keys.keySet()) if (data.contains(key)) return true;
+        return false;
     }
 
     private static boolean sameForAll(ListTag list) {
