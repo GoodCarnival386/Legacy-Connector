@@ -114,6 +114,28 @@ public final class Round6Compat {
         return condition;
     }
 
+    /** {@code new PlayerTrigger.TriggerInstance(triggerId, player)}: 1.21.1's condition does not name its trigger, so it is remembered with it. */
+    public static net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance playerCondition(ResourceLocation trigger,
+            net.minecraft.advancements.critereon.ContextAwarePredicate player) {
+        var condition = new net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance(Round16Compat.optionalPredicate(player));
+        var made = net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.get(trigger);
+        if (made != null) MADE_BY.put(condition, made);
+        return condition;
+    }
+
+    /** {@code PlayerInteractTrigger.TriggerInstance.itemUsedOnEntity(player, item, entity)}. */
+    public static net.minecraft.advancements.critereon.PlayerInteractTrigger.TriggerInstance itemUsedOnEntity(
+            net.minecraft.advancements.critereon.ContextAwarePredicate player, ItemPredicate.Builder item,
+            net.minecraft.advancements.critereon.ContextAwarePredicate entity) {
+        return condition(net.minecraft.advancements.critereon.PlayerInteractTrigger.TriggerInstance.itemUsedOnEntity(
+                Round16Compat.optionalPredicate(player), item, Round16Compat.optionalPredicate(entity)));
+    }
+
+    public static net.minecraft.advancements.critereon.PlayerInteractTrigger.TriggerInstance itemUsedOnEntity(ItemPredicate.Builder item,
+            net.minecraft.advancements.critereon.ContextAwarePredicate entity) {
+        return itemUsedOnEntity(null, item, entity);
+    }
+
     /**
      * {@code LocationPredicate.inBiome(key)}: 1.21.1 builds it from a biome holder; the key is kept in a set resolved against the live registries when
      * tested (mods build advancement conditions before a world exists).

@@ -146,4 +146,35 @@ public final class MemberGaps1201 {
     public static net.minecraft.advancements.AdvancementRewards.Builder addRewardLoot(net.minecraft.advancements.AdvancementRewards.Builder builder, ResourceLocation table) {
         return builder.addLootTable(ResourceKey.create(Registries.LOOT_TABLE, table));
     }
+
+    /** Forge's {@code PlayerList.addPlayer(player)} / {@code removePlayer(player)}: the list of players itself, nothing else is told. */
+    public static boolean addPlayer(net.minecraft.server.players.PlayerList list, net.minecraft.server.level.ServerPlayer player) {
+        return list.players.add(player);
+    }
+
+    public static boolean removePlayer(net.minecraft.server.players.PlayerList list, net.minecraft.server.level.ServerPlayer player) {
+        return list.players.remove(player);
+    }
+
+    /** {@code CompoundTag.entries()} (reached through a mixin invoker): the tags by name, not to be changed; a set of entries in 1.21.1. */
+    public static java.util.Map<String, net.minecraft.nbt.Tag> tagEntries(net.minecraft.nbt.CompoundTag tag) {
+        return java.util.Collections.unmodifiableMap(tag.tags);
+    }
+
+    /** {@code Frog.setVariant(variant)}: 1.21.1 takes its holder. */
+    public static void setFrogVariant(net.minecraft.world.entity.animal.frog.Frog frog, net.minecraft.world.entity.animal.FrogVariant variant) {
+        frog.setVariant(net.minecraft.core.registries.BuiltInRegistries.FROG_VARIANT.wrapAsHolder(variant));
+    }
+
+    /** The grower a {@code new MangrovePropaguleBlock(properties)} had built in. */
+    public static net.minecraft.world.level.block.grower.TreeGrower mangroveGrower() {
+        return net.minecraft.world.level.block.grower.TreeGrower.MANGROVE;
+    }
+
+    /** Forge's private {@code ItemStack.capNBT}: the capability data a stack was read with. NeoForge stacks have none, so nothing is kept. */
+    public static net.minecraft.nbt.CompoundTag stackCapabilityData(net.minecraft.world.item.ItemStack stack) {
+        return null;
+    }
+
+    public static void setStackCapabilityData(net.minecraft.world.item.ItemStack stack, net.minecraft.nbt.CompoundTag data) {}
 }

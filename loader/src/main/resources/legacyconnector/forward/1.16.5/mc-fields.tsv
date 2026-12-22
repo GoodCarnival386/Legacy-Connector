@@ -176,5 +176,7 @@ net/minecraft/client/gui/screens/LoadingOverlay	BRAND_BACKGROUND	I	-	none	org/ky
 # PickaxeItem.DIGGABLES / ShovelItem.DIGGABLES (block tags since 1.17), read through an access transformer or the field itself
 net/minecraft/world/item/PickaxeItem	DIGGABLES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.pickaxeBlocks
 net/minecraft/world/item/ShovelItem	DIGGABLES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.shovelBlocks
+net/minecraft/world/item/HoeItem	DIGGABLES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.hoeBlocks
+net/minecraft/world/item/AxeItem	OTHER_DIGGABLE_BLOCKS	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.otherAxeBlocks
 # members 1.16.5 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	instance	Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Client1152.itemStackRenderer

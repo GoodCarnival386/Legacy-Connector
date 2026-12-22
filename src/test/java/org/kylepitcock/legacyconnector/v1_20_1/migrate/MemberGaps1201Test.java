@@ -86,4 +86,31 @@ class MemberGaps1201Test {
         assertSame(BuiltInRegistries.FROG_VARIANT.get(FrogVariant.COLD), cold);
         assertTrue(cold.texture().getPath().contains("cold"));
     }
+
+    @Test
+    void aCompoundsEntriesAreAReadOnlyMap() {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putInt("a", 3);
+        var entries = MemberGaps1201.tagEntries(tag);
+        assertEquals(java.util.Map.of("a", net.minecraft.nbt.IntTag.valueOf(3)), entries);
+        org.junit.jupiter.api.Assertions.assertThrows(UnsupportedOperationException.class, entries::clear);
+    }
+
+    /** 1.20.1's condition named its trigger; the criterion built from it later must be of that trigger, not of any player trigger. */
+    @Test
+    void aPlayerConditionKeepsTheTriggerItWasMadeFor() {
+        var slept = Round6Compat.playerCondition(ResourceLocation.withDefaultNamespace("slept_in_bed"), null);
+        assertSame(net.minecraft.advancements.CriteriaTriggers.SLEPT_IN_BED, Round6Compat.newCriterion(slept).trigger());
+        assertTrue(slept.player().isEmpty());
+        var used = Round6Compat.itemUsedOnEntity(null, net.minecraft.advancements.critereon.ItemPredicate.Builder.item(), null);
+        assertSame(net.minecraft.advancements.CriteriaTriggers.PLAYER_INTERACTED_WITH_ENTITY, Round6Compat.newCriterion(used).trigger());
+    }
+
+    @Test
+    void theToolBlockSetsOf1165AreTheSameSetEachTime() {
+        var other = org.kylepitcock.legacyconnector.v1_15_2.migrate.Removed1152.otherAxeBlocks();
+        assertTrue(other.contains(Blocks.LADDER));
+        assertSame(other, org.kylepitcock.legacyconnector.v1_15_2.migrate.Removed1152.otherAxeBlocks());
+        assertTrue(org.kylepitcock.legacyconnector.v1_15_2.migrate.Removed1152.hoeBlocks().contains(Blocks.HAY_BLOCK));
+    }
 }

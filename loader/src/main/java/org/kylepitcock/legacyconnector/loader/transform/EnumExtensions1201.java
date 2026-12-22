@@ -80,6 +80,10 @@ public final class EnumExtensions1201 {
             new Spec(MIGRATE + "RoundCompat", "createDisplayContext",
                     "(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/ItemDisplayContext;)Lnet/minecraft/world/item/ItemDisplayContext;",
                     0, -1, "net/minecraft/world/item/ItemDisplayContext", "(ILjava/lang/String;Ljava/lang/String;)V", List.of("-1", "@name", "null")),
+            // Forge 36 to 43's form without a fallback
+            new Spec(MIGRATE + "RoundCompat", "createDisplayContext",
+                    "(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/item/ItemDisplayContext;",
+                    0, -1, "net/minecraft/world/item/ItemDisplayContext", "(ILjava/lang/String;Ljava/lang/String;)V", List.of("-1", "@name", "null")),
             new Spec(MIGRATE + "ClientCompat", "createArmPose",
                     "(Ljava/lang/String;ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)Lnet/minecraft/client/model/HumanoidModel$ArmPose;",
                     0, -1, "net/minecraft/client/model/HumanoidModel$ArmPose", "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
