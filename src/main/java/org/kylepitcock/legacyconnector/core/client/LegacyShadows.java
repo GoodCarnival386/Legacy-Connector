@@ -23,8 +23,12 @@ public final class LegacyShadows {
         BASE.putIfAbsent(legacyRenderer, size);
     }
 
-    /** Call with the size after the handlers ran. */
-    public static void forward(EntityRenderer<?> modern, Object legacyRenderer, float now) {
+    /**
+     * Call with the size after the handlers ran. The renderer is an Object here: callers are common classes, and passing a PlayerRenderer as an
+     * EntityRenderer makes the verifier load both on a dedicated server, which then does not start.
+     */
+    public static void forward(Object modernRenderer, Object legacyRenderer, float now) {
+        EntityRenderer<?> modern = (EntityRenderer<?>) modernRenderer;
         Float base = BASE.get(legacyRenderer);
         if (base == null || (now == base && !OWN.containsKey(modern))) return;
         try {
