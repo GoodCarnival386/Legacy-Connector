@@ -174,6 +174,33 @@ public final class Enchantments1122 {
         }
     }
 
+    /**
+     * The extra melee damage of the weapon's mod enchantments against the target ({@code Enchantment.calcDamageByCreature}): 1.12 added it to a player's
+     * and a mob's own hit, not to projectiles. Vanilla's enchantments are left out, 1.21.1 adds theirs from their data.
+     */
+    public static float meleeBonus(net.minecraft.world.item.ItemStack tool, net.minecraft.world.entity.Entity target) {
+        float bonus = 0.0F;
+        legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute kind = null;
+        for (var e : tool.getTagEnchantments().entrySet()) {
+            var key = e.getKey().unwrapKey().orElse(null);
+            if (key == null || "minecraft".equals(key.location().getNamespace())) continue;
+            try {
+                Enchantment legacy = org.kylepitcock.legacyconnector.v1_12_2.adapter.ItemCallbacks1122.legacyEnchantment(e.getKey());
+                if (legacy == null) continue;
+                if (kind == null) {
+                    kind = EntityBridge1122.wrap(target) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living ? living.getCreatureAttribute()
+                            : legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute.UNDEFINED;
+                }
+                bonus += legacy.calcDamageByCreature(e.getIntValue(), kind);
+            } catch (RuntimeException | LinkageError ex) {
+                if (FAILED.add(key.location())) LOG.warn("{} failed while adding its melee damage: {}", key.location(), ex.toString());
+            }
+        }
+        return bonus;
+    }
+
+    private static final Set<ResourceLocation> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static void put(Map<String, Supplier<byte[]>> out, String path, JsonObject json) {
         byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
         out.put(path, () -> bytes);

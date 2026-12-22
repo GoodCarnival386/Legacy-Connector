@@ -40,4 +40,32 @@ class EnchantmentRules1710Test {
         assertTrue(e.canApplyAtEnchantingTable(null));
         assertFalse(new Ench(201).canApplyAtEnchantingTable(null));
     }
+
+    @Test
+    void damageComesFromTheMethodTheModOverrides() throws Exception {
+        // an entity without a world: only its creature attribute is asked
+        var unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        var target = (EntityLivingBase) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityZombie.class);
+        Enchantment byKind = new Ench(202) {
+            @Override
+            public float func_152376_a(int level, EnumCreatureAttribute kind) {
+                return level * 2.0F;
+            }
+        };
+        assertEquals(6.0F, Enchantments1710.damage(byKind, 3, target));
+        Enchantment float164 = new Ench(203) {
+            public float calcModifierLiving(int level, EntityLivingBase living) {
+                return level + 0.5F;
+            }
+        };
+        assertEquals(3.5F, Enchantments1710.damage(float164, 3, target));
+        Enchantment int147 = new Ench(204) {
+            public int calcModifierLiving(int level, EntityLivingBase living) {
+                return level * 4;
+            }
+        };
+        assertEquals(12.0F, Enchantments1710.damage(int147, 3, target));
+        assertEquals(0.0F, Enchantments1710.damage(new Ench(205), 3, target));
+    }
 }

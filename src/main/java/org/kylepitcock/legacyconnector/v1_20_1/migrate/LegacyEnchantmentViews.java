@@ -155,6 +155,14 @@ public final class LegacyEnchantmentViews {
         return mixed(view.getClass()) ? view : null;
     }
 
+    /** The mod's own enchantment object behind an entry the generated pack wrote for it; null for vanilla's and other packs' entries. */
+    static LegacyEnchantment modEnchantment(Enchantment value) {
+        if (LegacyEnchantments.REGISTRY.size() == 0) return null;
+        LegacyEnchantment view = LegacyEnchantment.viewOf(value);
+        ResourceLocation id = view == null ? null : view.holder().unwrapKey().map(net.minecraft.resources.ResourceKey::location).orElse(null);
+        return id == null || "minecraft".equals(id.getNamespace()) ? null : LegacyEnchantments.REGISTRY.get(id);
+    }
+
     /** {@link #mixedView} by the entry's value (the 1.21.1 work points that have no holder). */
     static LegacyEnchantment mixedView(Enchantment value) {
         if (ASKING.get()) return null;
@@ -234,10 +242,18 @@ public final class LegacyEnchantmentViews {
 
     /**
      * {@code Enchantment.modifyDamage}: 1.20.1 added {@code getDamageBonus(level, mobType, stack)} per enchantment. For an entry a mixin changed, the
-     * view's answer replaces what the entry's own effects added. 1.21.1's value effects see no target, so no data route can ask the mob type.
+     * view's answer replaces what the entry's own effects added. 1.21.1's value effects see no target, so no data route can ask the mob type. A mod's own
+     * enchantment answers itself, for a hit of a living attacker or a thrown trident (1.20.1 asked for no other projectile).
      */
-    public static void damage(Enchantment value, int level, ItemStack tool, net.minecraft.world.entity.Entity target, org.apache.commons.lang3.mutable.MutableFloat damage, float before) {
-        LegacyEnchantment view = mixedView(value);
+    public static void damage(Enchantment value, int level, ItemStack tool, net.minecraft.world.entity.Entity target, net.minecraft.world.damagesource.DamageSource source,
+            org.apache.commons.lang3.mutable.MutableFloat damage, float before) {
+        LegacyEnchantment view = modEnchantment(value);
+        if (view != null) {
+            boolean melee = source.getDirectEntity() instanceof net.minecraft.world.entity.LivingEntity attacker && source.getEntity() == attacker;
+            if (!melee && !(source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.ThrownTrident)) return;
+        } else {
+            view = mixedView(value);
+        }
         if (view == null) return;
         ASKING.set(Boolean.TRUE);
         try {

@@ -100,4 +100,14 @@ class EnchantmentRules1122Test {
         assertTrue(sharpness.canApply(axe));
         assertFalse(sharpness.canApplyAtEnchantingTable(axe));
     }
+
+    @Test
+    void aModEnchantmentAddsItsDamageAndVanillasDoesNot() {
+        Enchantment e = new Ench(EnumEnchantmentType.WEAPON);
+        e.setRegistryName(new ResourceLocation("rulestest", "harder_hit"));
+        Registries1122.ENCHANTMENTS.register(e);
+        assertEquals(6.0F, Enchantments1122.meleeBonus(enchanted("rulestest:harder_hit", 4), null));
+        assertEquals(0.0F, Enchantments1122.meleeBonus(enchanted("minecraft:sharpness", 5), null), "1.21.1 adds vanilla's itself");
+        assertEquals(0.0F, Enchantments1122.meleeBonus(enchanted("othermod:modern", 5), null));
+    }
 }
