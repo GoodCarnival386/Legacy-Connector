@@ -34,13 +34,18 @@ public final class FieldAccessRows1201 {
             new String[] {"1.20.1", "org.kylepitcock.legacyconnector.v1_20_1.migrate."});
 
     /** A field's helpers: class and method names, and the method descriptor when the row gives one (null: by name and argument count). */
-    record Row(String owner, String getterClass, String getter, String getterDesc, String setterClass, String setter, String setterDesc) {
-        Row withGetter(String c, String m, String d) {
-            return getter != null ? this : new Row(owner, c, m, d, setterClass, setter, setterDesc);
+    record Row(String owner, String getterClass, String getter, String getterDesc, String setterClass, String setter, String setterDesc, String oldType) {
+        Row(String owner, String getterClass, String getter, String getterDesc, String setterClass, String setter, String setterDesc) {
+            this(owner, getterClass, getter, getterDesc, setterClass, setter, setterDesc, null);
+        }
+
+        /** {@code type}: the descriptor of the field in the stage's version, or null when the row does not say. */
+        Row withGetter(String c, String m, String d, String type) {
+            return getter != null ? this : new Row(owner, c, m, d, setterClass, setter, setterDesc, type);
         }
 
         Row withSetter(String c, String m, String d) {
-            return setter != null ? this : new Row(owner, getterClass, getter, getterDesc, c, m, d);
+            return setter != null ? this : new Row(owner, getterClass, getter, getterDesc, c, m, d, oldType);
         }
     }
 
@@ -101,6 +106,50 @@ public final class FieldAccessRows1201 {
         return null;
     }
 
+    /**
+     * The accessor of a field 1.21.1 still has by that name but with another type ({@code ItemOverrides.overrides}, a list in 1.16, an array now;
+     * {@code ModelPart.children}, a list, a map now), when a row of the calling mod's stage or a later one answers it in the old type: the mod casts what
+     * it reads to that type. Null when the field's value still fits the old type, when no translated mod asks, and for primitive fields (reflection
+     * converts those, or the mod fails as it would have).
+     */
+    public static Accessor retyped(java.lang.reflect.Field real) {
+        if (!gameField(real)) return null;
+        String version = callerVersion();
+        return version.isEmpty() ? null : retyped(real, stageOf(version));
+    }
+
+    /** Whether a row names this very field: the cheap question every successful lookup asks first. */
+    public static boolean gameField(java.lang.reflect.Field real) {
+        String owner = real.getDeclaringClass().getName();
+        return (owner.startsWith("net.minecraft.") || owner.startsWith("com.mojang.blaze3d.")) && rows().containsKey(owner.replace('.', '/') + "." + real.getName());
+    }
+
+    static Accessor retyped(java.lang.reflect.Field real, int fromStage) {
+        String key = real.getDeclaringClass().getName().replace('.', '/') + "." + real.getName();
+        Row[] staged = rows().get(key);
+        if (staged == null || real.getType().isPrimitive()) return null;
+        for (int stage = fromStage; stage < staged.length; stage++) {
+            Row row = staged[stage];
+            if (row == null) continue;
+            if (row.getter == null || row.oldType == null || row.oldType.length() == 1 || fits(real.getType(), row.oldType)) return null;
+            // loot lists that were arrays: Early1201.fieldGet/fieldSet convert those on the real field, by what the calling mod's Forge had there
+            if (row.oldType.startsWith("[") && real.getType() == List.class && row.owner.startsWith("net/minecraft/world/level/storage/loot/")) return null;
+            Accessor a = ACCESSORS.computeIfAbsent(key + "#" + stage, k -> java.util.Optional.ofNullable(accessor(key, row))).orElse(null);
+            return a == null || a.getter() == null ? null : a;
+        }
+        return null;
+    }
+
+    /** Whether a value of {@code type} is one of the class {@code desc} names; by name, so no game class loads here. */
+    static boolean fits(Class<?> type, String desc) {
+        if (desc.startsWith("[")) return type.isArray() && (type.descriptorString().equals(desc) || !type.getComponentType().isPrimitive() && desc.length() > 2
+                && fits(type.getComponentType(), desc.substring(1)));
+        String name = desc.substring(1, desc.length() - 1).replace('/', '.');
+        if (name.equals("java.lang.Object")) return true;
+        for (Class<?> c : withSupers(type)) if (c.getName().equals(name)) return true;
+        return false;
+    }
+
     /** The class, its super classes, then the interfaces of all of them (a 1.16 class that became an interface plus an implementation keeps its row on the interface). */
     private static List<Class<?>> withSupers(Class<?> owner) {
         List<Class<?>> out = new java.util.ArrayList<>();
@@ -113,12 +162,16 @@ public final class FieldAccessRows1201 {
 
     /** The stage index of the nearest translated mod on the stack (its source version's stage), or 0 (the first) when there is none. */
     static int callerStage() {
-        String version = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
+        return stageOf(callerVersion());
+    }
+
+    /** The version the nearest translated mod on the stack was written for, or an empty string. */
+    private static String callerVersion() {
+        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
                 .map(StackWalker.StackFrame::getDeclaringClass)
                 .filter(org.kylepitcock.legacyconnector.util.LegacyCallers::fromTranslatedJar)
                 .map(org.kylepitcock.legacyconnector.util.LegacyCallers::writtenFor)
                 .findFirst().orElse(""));
-        return stageOf(version);
     }
 
     /** The stage whose source version {@code version} is (by minor version: 1.16.x is the first stage); 0 when it is none of them. */
@@ -190,7 +243,7 @@ public final class FieldAccessRows1201 {
                 String desc = p.length > 5 && !p[5].equals("-") && p[5].startsWith("(") ? p[5] : null;
                 Row[] staged = map.computeIfAbsent(key, k -> new Row[STAGES.size()]);
                 Row row = staged[i] != null ? staged[i] : new Row(p[0], null, null, null, null, null, null);
-                staged[i] = get ? row.withGetter(cls, p[4], desc) : row.withSetter(cls, p[4], desc);
+                staged[i] = get ? row.withGetter(cls, p[4], desc, p[2].startsWith("()") ? p[2].substring(2) : null) : row.withSetter(cls, p[4], desc);
             }
             for (String[] p : table(stage[0], "mc-fields.tsv")) {
                 if (p.length < 6 || !p[4].equals("none") || p[5].indexOf('.') < 0) continue;
@@ -199,7 +252,7 @@ public final class FieldAccessRows1201 {
                 Row[] staged = map.computeIfAbsent(key, k -> new Row[STAGES.size()]);
                 Row row = staged[i] != null ? staged[i] : new Row(p[0], null, null, null, null, null, null);
                 // the loader calls these as {@code ()old type} in the last stage's helper package, whichever stage's table has the row (Mc1201ApiMappings)
-                staged[i] = row.withGetter(helperClass(p[5].substring(0, dot), FIELD_HELPERS), p[5].substring(dot + 1), "()" + p[2]);
+                staged[i] = row.withGetter(helperClass(p[5].substring(0, dot), FIELD_HELPERS), p[5].substring(dot + 1), "()" + p[2], null);
             }
         }
         rows = map;

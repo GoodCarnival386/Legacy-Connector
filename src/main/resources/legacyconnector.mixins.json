@@ -715,6 +715,7 @@
     "ObjLoaderEarlyAssetMixin",
     "GeometryParentsContainMixin",
     "GeometryBakeContainMixin",
+    "ItemOverridesSourceMixin",
     "GeometryHelperBakeContainMixin",
     "MouseHandlerTestWindowMixin",
     "WindowTestHiddenMixin",

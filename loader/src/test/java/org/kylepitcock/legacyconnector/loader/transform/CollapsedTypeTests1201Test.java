@@ -246,4 +246,23 @@ class CollapsedTypeTests1201Test {
     void aClassThatAlsoCastsToDelegatingPackResourcesKeepsTheTest() {
         assertEquals(List.of("instanceof " + DPR, "checkcast " + DPR), packTest(true));
     }
+
+    /** #659: a mod draws its fallback when a model's sprite is the missing one; that class is no sprite any more, so the plain test was never true. */
+    @Test
+    void theMissingSpriteIsTestedByName() {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "m/Models", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "missing", "(Ljava/lang/Object;)Z", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitTypeInsn(Opcodes.INSTANCEOF, "net/minecraft/client/renderer/texture/MissingTextureAtlasSprite");
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        ClassNode node = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(new CollapsedTypeTests1201(node, new AtomicInteger()), 0);
+        MethodInsnNode call = (MethodInsnNode) node.methods.get(0).instructions.get(1);
+        assertEquals("org/kylepitcock/legacyconnector/v1_19_2/client/MissingSprites1192.isMissing", call.owner + "." + call.name);
+        assertTrue(java.nio.file.Files.isRegularFile(java.nio.file.Path.of("..").resolve("src/main/java/" + call.owner + ".java")));
+    }
 }
