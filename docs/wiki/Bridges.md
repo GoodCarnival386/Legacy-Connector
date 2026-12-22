@@ -291,6 +291,12 @@ translated in place) meet through that modern object. One copy of a mod serves t
   for that version, as before, and the log names one missing member. A rewritten API needs an adapter in `compat/` that feeds the
   other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
   result is cached in `.legacyconnector/cache/cross-version-fit.txt` and reaches the runtime as `legacyconnector.crossVersionMods`.
+- **Optional interfaces of a mod hosted in another version.** An `@Optional.Interface` stays on a class when only another version's jar holds
+  the interface (it was removed as absent). The class gets the interface's methods in that version's shape, which call its own: RFTools
+  1.7.10's machines answer 1.12.2 Ender IO's `IRedstoneConnectable` (a position and a facing for three coordinates and a direction). Class
+  files older than Java 7 reach the conversion through the same kind of generated helper as their calls. A method the class has no
+  counterpart for answers nothing (false, 0, null). In the other direction, a tile another version's code gets from its world is a view, and a
+  check for an interface sees the hosted mod's own tile behind it (1.7.10 RFTools' power monitor on a 1.12.2 capacitor bank).
 - **A dependency installed only for another version.** A required dependency that only another version's jar provides, whose API there
   does not link for the dependent (EnderIO 1.12.2 given only EnderCore 1.7.10), is a missing dependency: NeoForge's missing-dependency
   screen names it with the folder to put the right build in (`LegacyDependencies.otherVersionOnly`, run once the fit is known). Before, the
@@ -301,9 +307,18 @@ translated in place) meet through that modern object. One copy of a mod serves t
   (`core.crossversion.VersionBridges`: old names and metas and the hosted items they became) makes the hosted release answer them while it runs
   and the add-ons' own release is not installed: the mod counts as loaded for their version, its old names are items and blocks from their
   preInit on (`VersionBridges1710`, bound to the hosted items once that version's registry events ran), the ore dictionary already answers
-  across versions, and old message formats go through `CrossImc.registerTranslator`. EnderIO 1.7.10 over a hosted EnderIO 1.12.2 is one
+  across versions, and old message formats go through `CrossImc.registerTranslator`. The bridge also gives the old release's name and version,
+  and the add-ons' mod list (`Loader.getIndexedModList`) holds that entry while the bridge is active, so a version check reads the release the
+  add-on was written for. A target may also be a modern id (`=enderio:hootch_bucket`), for a filled bucket or a block without an item. When the
+  hosted release takes a metadata value but lists no subtype for it (tin powder in a pack without tin), the stack is the hosted item's first
+  variant with the hosted meta on it, as that version's own stacks are, and reads back as the old name and meta.
+  Add-ons that do link to the mod's old classes are served by rows of `cross-fills.tsv`, which `include`s the table a bridge keeps in its own
+  folder (`legacyconnector/compat/enderio/cross-fills.tsv`): `class` rows name the class that took an old one's place, `members` rows a method
+  whose shape changed too much to convert, and `static` rows the old main class's item and block fields, whose reads answer the bridged item of
+  that name. None of these rows applies when a jar of the add-ons' own version holds the class. EnderIO 1.7.10 over a hosted EnderIO 1.12.2 is one
   (`compat/enderio/EnderIO1710On1122`): 1.7.10 Simply Jetpacks' Dark Soularium alloy and flight control unit soul binding reach the 1.12.2
-  alloy smelter and soul binder, and JEI. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat`, `recipe:enchanter`, `recipe:slicensplice`
+  alloy smelter and soul binder, and JEI. Flaxbeard's Steam Power reads `EnderIO.itemAlloy` and `itemMaterial`, RFTools the capacitor bank's
+  stored power (`IPowerStorage`), and BuildCraft Compat the item conduit's connections. `recipe:alloysmelter`, `recipe:sagmill`, `recipe:vat`, `recipe:enchanter`, `recipe:slicensplice`
   (XML) and `recipe:soulbinder` (NBT) are rewritten as 1.12.2 recipe XML and sent as `recipe:xml`, which 1.12.2 EnderIO's own loader reads.
   They go under the sender's id marked `(1.7.10)`: 1.12.2 EnderIO groups IMC recipes by sender and refuses a duplicate name inside a group,
   and a mod present in both releases (EnderCore) sends its own 1.12.2 recipe for the same enchantment.

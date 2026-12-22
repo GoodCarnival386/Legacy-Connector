@@ -1026,7 +1026,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
                 return transformers;
             };
-            var foreignCoremods = new org.kylepitcock.legacyconnector.loader.transform.ForeignCoremods(loading, () -> runtimeResource(runtimeJar, CROSS_FILLS));
+            var crossFills = org.kylepitcock.legacyconnector.loader.transform.CrossFillTable.table(name -> runtimeResource(runtimeJar, name));
+            var foreignCoremods = new org.kylepitcock.legacyconnector.loader.transform.ForeignCoremods(loading, crossFills);
             transformer.patcher((jar, name, bytes) -> {
                 if (!org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(jar.version)) return bytes;
                 LegacyVersion api = org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.apiFor(jar.version);
@@ -1116,7 +1117,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             boolean bridgeVersions = !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get());
             var fit = bridgeVersions
                     ? org.kylepitcock.legacyconnector.loader.transform.CrossVersionFit.compute(
-                            legacy.stream().filter(j -> j.version != null && skipReason(j) == null).toList(), cacheDir, () -> runtimeResource(runtimeJar, CROSS_FILLS))
+                            legacy.stream().filter(j -> j.version != null && skipReason(j) == null).toList(), cacheDir, crossFills)
                     : org.kylepitcock.legacyconnector.loader.transform.CrossVersionFit.Result.NONE;
             LoaderFlags.CROSS_VERSION_MODS.set(String.join(",", fit.fit()));
             if (!fit.fit().isEmpty()) LOG.info("Legacy Connector: mods of other legacy versions that count as loaded (their API links): {}", fit.fit());
@@ -3016,8 +3017,6 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
         return LegacyJarInspector.inspect(path);
     }
-
-    private static final String CROSS_FILLS = org.kylepitcock.legacyconnector.loader.transform.CrossFillTable.RESOURCE;
 
     /** A resource of the runtime: from its jar, or in a development run from the {@code fml.modFolders} folders or the class path. Null when absent. */
     private static InputStream runtimeResource(Path runtimeJar, String name) {
