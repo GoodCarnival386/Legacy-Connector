@@ -49,6 +49,11 @@ class MismatchedEarlyTomlTest {
         zip.putNextEntry(new ZipEntry(path)); zip.write(bytes); zip.closeEntry();
     }
 
+    /** The toml is believed: not a 1.12 jar, but one of the version the toml names (1.13.2, hosted since stage Y0), or none. */
+    private static void assertNot112(LegacyJar result) {
+        if (result != null) assertEquals(LegacyVersion.V1_13_2, result.sourceVersion);
+    }
+
     @Test void matchingLegacyEntrypointOverridesStray113Toml() throws Exception {
         var result = LegacyJarInspector.inspect(jar("legacy.jar", "1.13.2", "[1.12.2]", "1.12.2", "example"));
         assertNotNull(result);
@@ -57,9 +62,9 @@ class MismatchedEarlyTomlTest {
     }
 
     @Test void unrelatedOrModernEvidenceNeverOverridden() throws Exception {
-        assertNull(LegacyJarInspector.inspect(jar("id.jar", "1.13.2", "[1.12.2]", "1.12.2", "other")));
-        assertNull(LegacyJarInspector.inspect(jar("info.jar", "1.13.2", "[1.12.2]", "1.13.2", "example")));
-        assertNull(LegacyJarInspector.inspect(jar("annotation.jar", "1.13.2", "[1.13.2]", "1.12.2", "example")));
+        assertNot112(LegacyJarInspector.inspect(jar("id.jar", "1.13.2", "[1.12.2]", "1.12.2", "other")));
+        assertNot112(LegacyJarInspector.inspect(jar("info.jar", "1.13.2", "[1.12.2]", "1.13.2", "example")));
+        assertNot112(LegacyJarInspector.inspect(jar("annotation.jar", "1.13.2", "[1.13.2]", "1.12.2", "example")));
         var modern = LegacyJarInspector.inspect(jar("modern.jar", "1.20.1", "[1.12.2]", "1.12.2", "example"));
         assertTrue(modern == null || modern.version == LegacyVersion.V1_20_1);
     }
@@ -71,7 +76,7 @@ class MismatchedEarlyTomlTest {
         mod.visit("value", "example");
         mod.visitEnd();
         cw.visitEnd();
-        assertNull(LegacyJarInspector.inspect(jar("dual.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", "", cw.toByteArray())));
+        assertNot112(LegacyJarInspector.inspect(jar("dual.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", "", cw.toByteArray())));
     }
 
     @Test void modernLifecycleReferencePreventsLegacyOverride() throws Exception {
@@ -79,7 +84,7 @@ class MismatchedEarlyTomlTest {
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/ModernMod", null, "java/lang/Object", null);
         cw.visitField(Opcodes.ACC_PRIVATE, "context", "Lnet/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext;", null, null).visitEnd();
         cw.visitEnd();
-        assertNull(LegacyJarInspector.inspect(jar("modern-api.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", "", cw.toByteArray())));
+        assertNot112(LegacyJarInspector.inspect(jar("modern-api.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", "", cw.toByteArray())));
     }
 
     @Test void staleOlderForgeTomlOnA112ModIsLegacy() throws Exception {
@@ -97,16 +102,16 @@ class MismatchedEarlyTomlTest {
     }
 
     @Test void staleOlderForgeTomlNeedsCorroboration() throws Exception {
-        assertNull(LegacyJarInspector.inspect(jar("stale-info.jar", "1.13.2", "[1.12.2]", "1.13.2", "example")));
-        assertNull(LegacyJarInspector.inspect(jar("stale-annotation.jar", "1.13.2", "[1.13.2]", "1.12.2", "example")));
-        assertNull(LegacyJarInspector.inspect(jar("stale-id.jar", "1.13.2", "[1.12.2]", "1.12.2", "other")));
+        assertNot112(LegacyJarInspector.inspect(jar("stale-info.jar", "1.13.2", "[1.12.2]", "1.13.2", "example")));
+        assertNot112(LegacyJarInspector.inspect(jar("stale-annotation.jar", "1.13.2", "[1.13.2]", "1.12.2", "example")));
+        assertNot112(LegacyJarInspector.inspect(jar("stale-id.jar", "1.13.2", "[1.12.2]", "1.12.2", "other")));
     }
 
     @Test void rejectsMultipleModIdsAndCrossOwnedMinecraftDependency() throws Exception {
         String secondMod = "[[mods]]\nmodId=\"other\"\nversion=\"1\"\n";
-        assertNull(LegacyJarInspector.inspect(jar("multimod.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", secondMod, null)));
+        assertNot112(LegacyJarInspector.inspect(jar("multimod.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", secondMod, null)));
         String anotherMinecraftRange = "[[dependencies.other]]\nmodId=\"minecraft\"\nversionRange=\"[1.20.1]\"\n";
-        assertNull(LegacyJarInspector.inspect(jar("cross-owner.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", anotherMinecraftRange, null)));
-        assertNull(LegacyJarInspector.inspect(jar("wrong-owner.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", "other", "", null)));
+        assertNot112(LegacyJarInspector.inspect(jar("cross-owner.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", anotherMinecraftRange, null)));
+        assertNot112(LegacyJarInspector.inspect(jar("wrong-owner.jar", "1.13.2", "[1.12.2]", "1.12.2", "example", "other", "", null)));
     }
 }

@@ -19,15 +19,15 @@ class SrgJoin1132Test {
     @Test
     void idsBeatNames() {
         // 1.13's Potion is 1.14's Effect, and 1.14 has another class named Potion
-        var a = tsrg("a p/Potion", "\tb field_1_a", "\tc func_2_b ()V", "d p/PotionType", "\te field_3_c");
-        var b = tsrg("x p/Effect", "\ty field_1_a", "\tz func_2_b ()V", "w p/Potion", "\tv field_3_c");
+        var a = tsrg("a p/Potion", "\tb field_1_a", "\tc ()V func_2_b", "d p/PotionType", "\te field_3_c");
+        var b = tsrg("x p/Effect", "\ty field_1_a", "\tz ()V func_2_b", "w p/Potion", "\tv field_3_c");
         assertEquals(Map.of("p/Potion", "p/Effect", "p/PotionType", "p/Potion"), SrgJoin1132.pairClasses(a, b, Map.of()));
     }
 
     @Test
     void descriptorsEnumsAndStyle() {
-        var a = tsrg("a u/EnumHand", "\ta MAIN", "\tb OFF", "b w/World", "\tm func_1_a (La;)V", "c e/EntityCow", "d r/EnumShape", "\ta CROSS", "\tb STEM", "e s/SPacketHeld");
-        var b = tsrg("q u/Hand", "\ta MAIN", "\tb OFF", "r w/World", "\tm func_1_a (Lq;)V", "s e/CowEntity", "t r/Shape", "\ta CROSS", "\tb STEM", "u s/SHeldPacket");
+        var a = tsrg("a u/EnumHand", "\ta MAIN", "\tb OFF", "b w/World", "\tm (La;)V func_1_a", "c e/EntityCow", "d r/EnumShape", "\ta CROSS", "\tb STEM", "e s/SPacketHeld");
+        var b = tsrg("q u/Hand", "\ta MAIN", "\tb OFF", "r w/World", "\tm (Lq;)V func_1_a", "s e/CowEntity", "t r/Shape", "\ta CROSS", "\tb STEM", "u s/SHeldPacket");
         assertEquals(Map.of("u/EnumHand", "u/Hand", "w/World", "w/World", "e/EntityCow", "e/CowEntity", "r/EnumShape", "r/Shape", "s/SPacketHeld", "s/SHeldPacket"),
                 SrgJoin1132.pairClasses(a, b, Map.of()));
     }
@@ -42,8 +42,8 @@ class SrgJoin1132Test {
 
     @Test
     void aMemberWithoutCounterpartGetsNoRow() {
-        var a = tsrg("a p/A", "\tb field_1_a", "\tc func_2_b ()V", "\td func_3_c ()V", "\te func_4_d ()V");
-        var b = tsrg("x p/A", "\ty field_1_a", "\tz func_4_d ()V");
+        var a = tsrg("a p/A", "\tb field_1_a", "\tc ()V func_2_b", "\td ()V func_3_c", "\te ()V func_4_d");
+        var b = tsrg("x p/A", "\ty field_1_a", "\tz ()V func_4_d");
         var t = SrgJoin1132.join(a, b, Map.of("p/A", "q/B"), Map.of("field_1_a", "size", "func_4_d", "tick"), Map.of(), Map.of("func_2_b", "stop", "func_4_d", "wrong"));
         assertEquals(Map.of("p/A", "q/B"), t.classes());
         assertEquals(Map.of("field_1_a", "size", "func_2_b", "stop", "func_4_d", "tick"), t.members());

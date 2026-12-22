@@ -24,6 +24,16 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.HolderCompat;
 public final class Entity1132 {
     private Entity1132() {}
 
+    /** Forge 25's {@code builder.tracker(range, updateFrequency, sendVelocityUpdates)}; the range was in blocks, now it is in chunks. */
+    public static EntityType.Builder<?> tracker(EntityType.Builder<?> builder, int range, int updateFrequency, boolean velocityUpdates) {
+        return builder.clientTrackingRange(Math.max(1, (range + 15) / 16)).updateInterval(updateFrequency).setShouldReceiveVelocityUpdates(velocityUpdates);
+    }
+
+    /** Forge 25's {@code ActionResult.newResult(type, value)}. */
+    public static net.minecraft.world.InteractionResultHolder<?> newResult(net.minecraft.world.InteractionResult result, Object value) {
+        return new net.minecraft.world.InteractionResultHolder<>(result, value);
+    }
+
     // ------------------------------------------------------------------ motionX/Y/Z (one vector since 1.14)
 
     public static double motionX(Entity entity) {

@@ -3,3 +3,9 @@ net/minecraft/world/level/ClipContext$Fluid	NEVER	Lnet/minecraft/world/level/Cli
 net/minecraft/world/level/ClipContext$Fluid	ALWAYS	Lnet/minecraft/world/level/ClipContext$Fluid;	ANY	-	-
 # the lightmap's texture unit
 com/mojang/blaze3d/platform/GLX	field_77476_b	I	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Glx1144.GL_TEXTURE1
+# the registries were all typed as the plain registry (1.14 typed those with a default as DefaultedRegistry)
+net/minecraft/core/Registry	FLUID	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.FLUID	Lnet/minecraft/core/DefaultedRegistry;	-
+net/minecraft/core/Registry	BLOCK	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.BLOCK	Lnet/minecraft/core/DefaultedRegistry;	-
+net/minecraft/core/Registry	ENTITY_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.ENTITY_TYPE	Lnet/minecraft/core/DefaultedRegistry;	-
+net/minecraft/core/Registry	ITEM	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.ITEM	Lnet/minecraft/core/DefaultedRegistry;	-
+net/minecraft/core/Registry	POTION	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.POTION	-	-

@@ -101,7 +101,7 @@ net/minecraft/client/gui/components/ObjectSelectionList$Entry	func_195001_c	()I	
 net/minecraft/client/gui/components/ObjectSelectionList$Entry	func_195002_d	()I	org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132	entryX	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/events/GuiEventListener	mouseScrolled	(D)Z	=args	org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.mouseX@,org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.mouseY@,org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.noScroll@,0	(DDDD)Z
 net/minecraft/client/gui/screens/Screen	mouseScrolled	(D)Z	=args	org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.mouseX@,org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.mouseY@,org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.noScroll@,0	(DDDD)Z
-com/mojang/blaze3d/platform/InputConstants	isKeyDown	(I)Z	=args	org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.window@,0	(JI)Z
+com/mojang/blaze3d/platform/InputConstants	func_197956_a	(I)Z	=args:isKeyDown	org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.window@,0	(JI)Z
 # GUI drawing (the owners later stages draw through)
 net/minecraft/client/gui/Gui	func_146110_a	(IIFFIIFF)V	org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132	blit	(IIFFIIFF)V
 net/minecraft/client/gui/Gui	func_152125_a	(IIFFIIIIFF)V	org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132	blitScaled	(IIFFIIIIFF)V
@@ -182,3 +182,10 @@ net/minecraft/client/model/EntityModel	func_78087_a	(FFFFFFLnet/minecraft/world/
 net/minecraft/client/renderer/texture/TextureAtlas	func_199362_a	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_18_2/client/TextureStitchPre1182	registerSprite	(Lnet/minecraft/client/renderer/texture/TextureAtlas;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/resources/ResourceLocation;)V
 net/minecraft/server/packs/resources/ReloadableResourceManager	func_199006_a	(Lnet/minecraft/server/packs/resources/ResourceManagerReloadListener;)V	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	addReloadListener	-
 net/minecraft/client/color/block/BlockColors	func_186724_a	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;I)I	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	blockColor	-
+# screens had no title; a button's text was the public field displayString
+net/minecraft/client/gui/screens/Screen	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_13_2/migrate/Gui1132.noTitle@	(Lnet/minecraft/network/chat/Component;)V
+net/minecraft/client/gui/components/AbstractWidget	$get$message	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Gui1152	getMessage	-
+net/minecraft/client/gui/components/AbstractWidget	$set$message	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Gui1152	setMessage	-
+# Forge 25: tracker(range in blocks, update interval, velocity updates); ActionResult.newResult(type, value)
+net/minecraft/world/entity/EntityType$Builder	tracker	(IIZ)Lnet/minecraft/world/entity/EntityType$Builder;	org/kylepitcock/legacyconnector/v1_13_2/migrate/Entity1132	tracker	-
+net/minecraft/world/InteractionResultHolder	newResult	(Lnet/minecraft/world/InteractionResult;Ljava/lang/Object;)Lnet/minecraft/world/InteractionResultHolder;	org/kylepitcock/legacyconnector/v1_13_2/migrate/Entity1132	newResult	(Lnet/minecraft/world/InteractionResult;Ljava/lang/Object;)Lnet/minecraft/world/InteractionResultHolder;
