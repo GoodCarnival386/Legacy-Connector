@@ -772,15 +772,17 @@ public final class TargetRemap {
                     String ret = null;
                     String val = null;
                     String back = null;
+                    Map<Integer, String> argBack = new HashMap<>();
                     if (f.length > 9) for (String flag : f[9].split(",")) {
                         if (flag.trim().startsWith("in=")) scope = flag.trim().substring(3);
                         else if (flag.trim().startsWith("ret=")) ret = flag.trim().substring(4);
                         else if (flag.trim().startsWith("val=")) val = flag.trim().substring(4);
                         else if (flag.trim().startsWith("back=")) back = flag.trim().substring(5);
                         else if (flag.trim().equals("static")) newStatic = true;
+                        else if (flag.trim().matches("arg\\d+=.+")) argBack.put(Integer.valueOf(flag.trim().substring(3, flag.trim().indexOf('='))), flag.trim().substring(flag.trim().indexOf('=') + 1));
                     }
                     CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
-                            scope, newStatic, ret, val, back));
+                            scope, newStatic, ret, val, back, argBack));
                     continue;
                 }
                 if (f[0].equals("X") && f.length >= 10) {

@@ -187,6 +187,15 @@ public final class MixinTargetCompat {
         return new java.util.HashSet<>();
     }
 
+    /**
+     * {@code Operation} of 1.20.1's {@code model.renderToBuffer(pose, buffer, light, overlay, red, green, blue, alpha)} over the wrapped call with one packed
+     * colour; {@code argb}: the colour the game draws with, kept for every channel the handler passes back unchanged.
+     */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> modelDraw(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original, int argb) {
+        return args -> original.call(args[0], args[1], args[2], args[3], args[4],
+                withAlpha(withBlue(withGreen(withRed(argb, (Float) args[5]), (Float) args[6]), (Float) args[7]), (Float) args[8]));
+    }
+
     /** The int map id 1.20.1 passed (1.21.1: a {@code MapId}). */
     public static int mapIdInt(net.minecraft.world.level.saveddata.maps.MapId id) {
         return id.id();

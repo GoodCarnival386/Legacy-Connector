@@ -586,4 +586,64 @@ class Mixin1201NonCallbackRemapTest implements Opcodes {
             assertEquals("(" + args + CALLBACK + ")V", hook.desc);
         }
     }
+
+    /** The ghost pair of a mod: one hook picks the render type, the other wraps the model's draw and lowers the alpha; both share the type. */
+    @Test
+    void aWrappedModelDrawGetsTheColourFloatsAndKeepsItsSharedValue() {
+        String type = "Lnet/minecraft/client/renderer/RenderType;";
+        String ref = "Lcom/llamalad7/mixinextras/sugar/ref/LocalRef;";
+        String operation = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+        String model = "Lnet/minecraft/client/model/EntityModel;";
+        String draw = POSE + "Lcom/mojang/blaze3d/vertex/VertexConsumer;II";
+        String render = "render(Lnet/minecraft/world/entity/LivingEntity;FF" + POSE + "Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
+        ClassNode n = mixin("m/GhostMixin", "net/minecraft/client/renderer/entity/LivingEntityRenderer");
+        MethodNode pick = handler(n, "pick", "(" + type + ref + ")" + type, MODIFY_EXPRESSION, render, at("INVOKE",
+                "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getRenderType(Lnet/minecraft/world/entity/LivingEntity;ZZZ)" + type));
+        share(pick, 1);
+        MethodNode alpha = handler(n, "alpha", "(" + model + draw + "FFFF" + operation + ref + ")V", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;",
+                render, at("INVOKE", model + "renderToBuffer(" + draw + "FFFF)V"));
+        alpha.instructions.clear();
+        alpha.instructions.add(new InsnNode(RETURN));
+        alpha.maxLocals = 12;
+        share(alpha, 10);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        MethodNode wrapper = n.methods.stream().filter(m -> m.name.equals("alpha$mcc1201call")).findFirst().orElseThrow(() -> new AssertionError(st.repair.notes.toString()));
+        assertEquals("(" + model + draw + "I" + operation + ref + ")V", wrapper.desc);
+        assertNotNull(wrapper.invisibleParameterAnnotations[7], "the shared value stays marked on the method Mixin calls");
+        assertEquals(1, pick.invisibleAnnotations.size(), "the partner stays: " + st.repair.notes);
+    }
+
+    /** The listener pingServer makes got two constructor parameters: a hook that keeps the ping's ServerData gets the old ones. */
+    @Test
+    void aHookInTheStatusListenersConstructorGetsTheOldParameters() {
+        String data = "Lnet/minecraft/client/multiplayer/ServerData;", run = "Ljava/lang/Runnable;", address = "Ljava/net/InetSocketAddress;";
+        String lead = "Lnet/minecraft/client/multiplayer/ServerStatusPinger;Lnet/minecraft/network/Connection;" + data + run;
+        ClassNode n = mixin("m/StatusMixin", "net/minecraft/client/multiplayer/ServerStatusPinger$1");
+        MethodNode keep = handler(n, "keep", "(" + lead + address + CALLBACK + ")V", INJECT, "<init>", null, "at", new ArrayList<Object>(List.of(at("RETURN", null))));
+        keep.instructions.clear();
+        keep.instructions.add(new VarInsnNode(ALOAD, 3));
+        keep.instructions.add(new InsnNode(POP));
+        keep.instructions.add(new InsnNode(RETURN));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        MethodNode hook = n.methods.stream().filter(m -> m.invisibleAnnotations != null && m.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(INJECT))).findFirst().orElseThrow();
+        assertEquals("(" + lead + run + address + "Lnet/minecraft/client/multiplayer/resolver/ServerAddress;" + CALLBACK + ")V", hook.desc);
+    }
+
+    /** A tint: a colour channel of the model's draw goes back into the packed colour, not in place of it. */
+    @Test
+    void aModifiedColourChannelOfAModelDrawStaysAChannel() {
+        String draw = POSE + "Lcom/mojang/blaze3d/vertex/VertexConsumer;II";
+        ClassNode n = mixin("m/TintMixin", "net/minecraft/client/renderer/entity/LivingEntityRenderer");
+        handler(n, "blue", "(F)F", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
+                "render(Lnet/minecraft/world/entity/LivingEntity;FF" + POSE + "Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+                at("INVOKE", "Lnet/minecraft/client/model/EntityModel;renderToBuffer(" + draw + "FFFF)V"), "index", 6);
+        Mixin1201.Stats st = run(n);
+        MethodNode wrapper = n.methods.stream().filter(m -> m.name.equals("blue$mcc1201arg")).findFirst().orElseThrow(() -> new AssertionError(st.repair.notes.toString()));
+        assertEquals("(I)I", wrapper.desc);
+        List<String> calls = new ArrayList<>();
+        for (org.objectweb.asm.tree.AbstractInsnNode in : wrapper.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) calls.add(c.name + c.desc);
+        assertEquals(List.of("colorBlue(I)F", "blue(F)F", "withBlue(IF)I"), calls);
+    }
 }
