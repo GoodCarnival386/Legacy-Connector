@@ -891,6 +891,30 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 new java.util.HashMap<>(), file, true);
     }
 
+    /** The legacy fluid name a {@code forge:fluid} item location draws (the variant's {@code "custom": {"fluid": name}}), or null. */
+    public static String fluidOfItemLocation(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
+        if (mrl == null || "inventory".equals(mrl.getVariant())) return null;
+        JsonObject alt = variantAlt(mrl);
+        return alt == null ? null : fluidName(alt);
+    }
+
+    /** The fluid of a merged {@code forge:fluid} variant, or null (for tests: the variant of {@code file}). */
+    static String fluidOfVariant(JsonObject file, String variant) {
+        TreeMap<String, String> props = new TreeMap<>();
+        for (String part : variant.split(",")) {
+            int eq = part.indexOf('=');
+            if (eq > 0) props.put(part.substring(0, eq), part.substring(eq + 1));
+        }
+        Acc acc = merge(file, props, List.of(variant, keyOf(props)));
+        return acc.alts.isEmpty() ? null : fluidName(acc.alts.get(0));
+    }
+
+    private static String fluidName(JsonObject alt) {
+        if (!alt.has("model") || !alt.get("model").isJsonPrimitive() || !"forge:fluid".equalsIgnoreCase(alt.get("model").getAsString())) return null;
+        JsonObject custom = alt.has("custom") && alt.get("custom").isJsonObject() ? alt.getAsJsonObject("custom") : null;
+        return custom != null && custom.has("fluid") && custom.get("fluid").isJsonPrimitive() ? custom.get("fluid").getAsString().replace("\"", "") : null;
+    }
+
     /** The merged blockstate variant an item location names (its transform), or null. */
     private static JsonObject variantAlt(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
         try {
@@ -966,6 +990,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             JsonObject textures = new JsonObject();
             textures.addProperty("layer0", t.has("base") && t.get("base").isJsonPrimitive() ? lowerRef(t.get("base").getAsString()) : "minecraft:item/bucket");
             if (t.has("cover") && t.get("cover").isJsonPrimitive()) textures.addProperty("layer1", lowerRef(t.get("cover").getAsString()));
+            model.add("textures", textures);
+            applyItemTransform(model, alt, out);
+            return model;
+        }
+        if (m.equals("forge:fluid")) {
+            // Forge's ModelFluid baked its item form as one flat quad of the fluid's still texture, coloured with the fluid's colour
+            // (Fluids1122.onItemColors tints it): IC2's fluid blocks as items
+            JsonObject custom = alt.has("custom") && alt.get("custom").isJsonObject() ? alt.getAsJsonObject("custom") : new JsonObject();
+            JsonObject model = new JsonObject();
+            model.addProperty("parent", "minecraft:item/generated");
+            JsonObject textures = new JsonObject();
+            textures.addProperty("layer0", fluidParticle(custom));
             model.add("textures", textures);
             applyItemTransform(model, alt, out);
             return model;
