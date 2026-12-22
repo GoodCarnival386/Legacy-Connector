@@ -198,6 +198,12 @@ public abstract class WorldProvider {
 
     public abstract DimensionType getDimensionType();
 
+    /** 1.10 and older: the write of {@code hasNoSky}, which 1.11 split into {@code nether} and {@code hasSkyLight}. */
+    public final void mcc$setNoSky(boolean noSky) {
+        this.nether = noSky;
+        this.hasSkyLight = !noSky;
+    }
+
     /** Pre-1.11 name of {@code !hasSkyLight()}, still called by some 1.12 mods. */
     public boolean hasNoSky() {
         return !hasSkyLight();

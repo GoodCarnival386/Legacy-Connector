@@ -240,4 +240,11 @@ public final class Redirects1102 {
         tag.setInteger("Base", baseColor);
         if (patterns != null) tag.setTag("Patterns", patterns);
     }
+
+    // ------------------------------------------------------------------ world providers
+
+    /** {@code provider.hasNoSky = value}: one field until 1.11 split it into {@code nether} (the old field's id) and {@code hasSkyLight}. */
+    public static void setNoSky(legacyconnector.v1_12_2.net.minecraft.world.WorldProvider provider, boolean noSky) {
+        provider.mcc$setNoSky(noSky);
+    }
 }
