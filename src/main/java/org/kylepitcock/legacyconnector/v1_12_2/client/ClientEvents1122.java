@@ -79,6 +79,7 @@ public final class ClientEvents1122 {
         // after the legacy highlight event: a handler that drew its own outline has canceled it
         bus.addListener(ClientEvents1122::onSelectedBox);
         bus.addListener(ClientEvents1122::onLivingPre);
+        bus.addListener(ClientEvents1122::onNameTag);
         bus.addListener(ClientEvents1122::onLivingPost);
         bus.addListener(ClientEvents1122::onPlayerPre);
         bus.addListener(ClientEvents1122::onPlayerPost);
@@ -560,7 +561,7 @@ public final class ClientEvents1122 {
     private static final java.util.ArrayDeque<Boolean> LIVING_POSE_PUSHED = new java.util.ArrayDeque<>();
 
     private static void onLivingPre(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
-        if (!wants(RenderLivingEvent.Pre.class) && !wants(RenderLivingEvent.Specials.Pre.class)) return;
+        if (!wants(RenderLivingEvent.Pre.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)) return;
         float partial = e.getPartialTick();
         var renderer = livingRenderer(e.getEntity(), living);
@@ -588,11 +589,9 @@ public final class ClientEvents1122 {
                 e.setCanceled(true);
                 return;
             }
-            // what the Pre handlers left, read before the name-tag event (its handlers push their own label transforms, which 1.12 applied to
-            // the label only) and before RenderContext.end(), which pops every matrix a handler left pushed
+            // what the Pre handlers left, read before RenderContext.end(), which pops every matrix a handler left pushed
             left = new org.joml.Matrix4f(cam.last().pose());
             leftNormal = new org.joml.Matrix3f(cam.last().normal());
-            if (wants(RenderLivingEvent.Specials.Pre.class)) post(new RenderLivingEvent.Specials.Pre<>(living, renderer, at[0], at[1], at[2]), "living specials");
         } finally {
             RenderContext.end();
         }
@@ -662,11 +661,41 @@ public final class ClientEvents1122 {
         };
     }
 
+    /** The entity whose RenderLivingEvent.Specials.Pre was posted and not cancelled, until its Post (render thread only). */
+    private static net.minecraft.world.entity.LivingEntity specialsOpen;
+
+    /**
+     * RenderLivingEvent.Specials.Pre, which 1.12's renderName posted after the model for every living entity, whether or not it had a tag to show: a
+     * handler that cancels it hides the name tag. Post follows in {@link #onLivingPost}. The legacy renderer of a mod's own entity posts both itself.
+     */
+    private static void onNameTag(net.neoforged.neoforge.client.event.RenderNameTagEvent e) {
+        specialsOpen = null;
+        if (!(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity entity)
+                || !(e.getEntityRenderer() instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?>)) return;
+        boolean pre = wants(RenderLivingEvent.Specials.Pre.class);
+        if (!pre && !wants(RenderLivingEvent.Specials.Post.class)) return;
+        boolean hidden = false;
+        if (pre && EntityBridge1122.wrap(entity) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) {
+            var frame = EntityFrame.open(e.getPoseStack(), entity, e.getPartialTick());
+            double[] at = frame.at();
+            RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+            try (frame) {
+                hidden = post(new RenderLivingEvent.Specials.Pre<>(living, livingRenderer(entity, living), at[0], at[1], at[2]), "living specials");
+            } finally {
+                RenderContext.end();
+            }
+        }
+        if (hidden) e.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE);
+        else specialsOpen = entity;
+    }
+
     private static void onLivingPost(net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) {
+        boolean specials = specialsOpen == e.getEntity() && wants(RenderLivingEvent.Specials.Post.class);
+        specialsOpen = null;
         if (!LIVING_POSE_PUSHED.isEmpty() && Boolean.TRUE.equals(LIVING_POSE_PUSHED.pop())) {
             e.getPoseStack().popPose();
         }
-        if (!wants(RenderLivingEvent.Post.class) && !wants(RenderLivingEvent.Specials.Post.class)) return;
+        if (!specials && !wants(RenderLivingEvent.Post.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)) return;
         float partial = e.getPartialTick();
         var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial);
@@ -674,7 +703,7 @@ public final class ClientEvents1122 {
         RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         try (frame) {
             var renderer = livingRenderer(e.getEntity(), living);
-            if (wants(RenderLivingEvent.Specials.Post.class)) post(new RenderLivingEvent.Specials.Post<>(living, renderer, at[0], at[1], at[2]), "living specials");
+            if (specials) post(new RenderLivingEvent.Specials.Post<>(living, renderer, at[0], at[1], at[2]), "living specials");
             post(new RenderLivingEvent.Post<>(living, renderer, partial, at[0], at[1], at[2]), "living render");
         } finally {
             RenderContext.end();
