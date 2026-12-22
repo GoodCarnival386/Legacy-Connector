@@ -174,7 +174,7 @@ public final class Round5Compat {
     public static net.minecraft.nbt.CompoundTag merchantOffersTag(net.minecraft.world.item.trading.MerchantOffers offers) {
         net.minecraft.nbt.Tag tag = net.minecraft.world.item.trading.MerchantOffers.CODEC
                 .encodeStart(MigrateContext.provider().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), offers).getOrThrow();
-        return tag instanceof net.minecraft.nbt.CompoundTag compound ? compound : new net.minecraft.nbt.CompoundTag();
+        return Merchant1201.toTag(offers, tag instanceof net.minecraft.nbt.CompoundTag compound ? compound : new net.minecraft.nbt.CompoundTag());
     }
 
     /** The two stacks {@code customArrow} gained (the weapon and the ammunition): unknown to a 1.20.1 call, so empty. */

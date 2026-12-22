@@ -253,6 +253,14 @@ public final class BridgeMethods {
      */
     private static boolean convert(InsnList il, Type from, Type to, Hierarchy h) {
         if (from.equals(to)) return true;
+        if (isGuavaPair(from, to)) {   // Forge's model API took Guava's Optional and Function up to 1.11, java.util's since 1.12
+            boolean toGuava = to.getInternalName().startsWith(GUAVA);
+            boolean optional = to.getInternalName().endsWith("Optional");
+            if (!optional && !toGuava) return true;   // Guava's Function is a java.util.function.Function
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, optional ? toGuava ? "guavaOptional" : "javaOptional" : "guavaFunction", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
+            return true;
+        }
         if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && from.getInternalName().equals(h.relocate("net/minecraft/item/Item"))
                 && to.getInternalName().equals(h.relocate("net/minecraft/item/ItemStack"))) {   // 1.11 CreativeTabs.getTabIconItem answered the Item
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "stackOf", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
@@ -332,6 +340,15 @@ public final class BridgeMethods {
         return false;
     }
 
+    private static final String GUAVA = "com/google/common/base/";
+    private static final Map<String, String> GUAVA_TYPES = Map.of(GUAVA + "Optional", "java/util/Optional", GUAVA + "Function", "java/util/function/Function");
+
+    /** Whether the two types are Guava's and java.util's form of the same thing, in either order. */
+    private static boolean isGuavaPair(Type a, Type b) {
+        if (a.getSort() != Type.OBJECT || b.getSort() != Type.OBJECT) return false;
+        return b.getInternalName().equals(GUAVA_TYPES.get(a.getInternalName())) || a.getInternalName().equals(GUAVA_TYPES.get(b.getInternalName()));
+    }
+
     private static MethodInsnNode idOf(Hierarchy h, String cls) {
         String blockCls = h.relocate("net/minecraft/block/Block");
         String itemCls = h.relocate("net/minecraft/item/Item");
@@ -385,6 +402,7 @@ public final class BridgeMethods {
         for (int i = 0; i < Math.min(oldArgs.length, newArgs.length); i++) {
             needsConversion |= oldArgs[i].getSort() == Type.INT && (newArgs[i].getSort() == Type.OBJECT || newArgs[i].getSort() == Type.FLOAT);
             needsConversion |= oldArgs[i].getSort() == Type.FLOAT && newArgs[i].getSort() == Type.DOUBLE;
+            needsConversion |= isGuavaPair(oldArgs[i], newArgs[i]);
         }
         InsnList pre = new InsnList();
         if (needsConversion) {
@@ -414,6 +432,8 @@ public final class BridgeMethods {
                         pre.add(new InsnNode(Opcodes.I2F));
                     } else if (oldArgs[i].getSort() == Type.FLOAT && newArgs[j].getSort() == Type.DOUBLE) {
                         pre.add(new InsnNode(Opcodes.F2D));
+                    } else if (isGuavaPair(oldArgs[i], newArgs[j])) {
+                        convert(pre, oldArgs[i], newArgs[j], h);
                     }
                 } else {
                     pre.add(new InsnNode(CtorChooser.defaultConst(newArgs[j])));

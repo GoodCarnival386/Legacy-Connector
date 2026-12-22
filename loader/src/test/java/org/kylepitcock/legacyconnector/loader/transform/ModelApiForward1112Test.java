@@ -1,0 +1,129 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.kylepitcock.legacyconnector.loader.LegacyVersion;
+import org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames;
+import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
+import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/** Forge's model API of 1.8 to 1.11 on 1.12's: Guava's Function and Optional against java.util's, and the interfaces 1.9 and 1.12 merged. */
+class ModelApiForward1112Test implements Opcodes {
+    private static final String S = "legacyconnector/v1_12_2/";
+    private static final String MODEL = S + "net/minecraftforge/client/model/IModel";
+    private static final String STATE = S + "net/minecraftforge/common/model/IModelState";
+    private static final String LOADER = S + "net/minecraftforge/client/model/ModelLoader";
+    private static final String BAKED = S + "net/minecraft/client/renderer/block/model/IBakedModel";
+    private static final String FORMAT = S + "net/minecraft/client/renderer/vertex/VertexFormat";
+    private static final String BAKE = "(L" + STATE + ";L" + FORMAT + ";L%s;)L" + BAKED + ";";
+    private static final String G = "com/google/common/base/", GFUN = G + "Function", GOPT = G + "Optional", JFUN = "java/util/function/Function", JOPT = "java/util/Optional";
+    private static final String HELP = "org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112.";
+
+    private static Hierarchy hierarchy() {
+        Map<String, ClassInfo> shim = new HashMap<>();
+        for (String itf : List.of(MODEL, STATE, BAKED)) shim.put(itf, new ClassInfo(itf, "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
+        for (String c : List.of(LOADER, FORMAT)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
+        shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
+        return new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_12_2);
+    }
+
+    private static ClassNode mod(String... itf) {
+        ClassNode n = new ClassNode();
+        n.version = V1_8;
+        n.access = ACC_PUBLIC;
+        n.name = "mod/Thing";
+        n.superName = "java/lang/Object";
+        n.interfaces = new ArrayList<>(List.of(itf));
+        return n;
+    }
+
+    private static MethodNode method(ClassNode n, int access, String name, String desc, AbstractInsnNode... body) {
+        MethodNode m = new MethodNode(access, name, desc, null, null);
+        for (AbstractInsnNode i : body) m.instructions.add(i);
+        m.instructions.add(new InsnNode(ARETURN));
+        n.methods.add(m);
+        return m;
+    }
+
+    private static MethodNode find(ClassNode n, String name, String desc) {
+        return n.methods.stream().filter(m -> m.name.equals(name) && m.desc.equals(desc)).findFirst().orElse(null);
+    }
+
+    private static List<String> calls(MethodNode m) {
+        List<String> out = new ArrayList<>();
+        for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) if (i instanceof MethodInsnNode c) out.add(c.owner + "." + c.name + c.desc);
+        return out;
+    }
+
+    @Test void aModelThatBakesWithGuavasFunctionIsBakedByTheShim() {
+        Hierarchy h = hierarchy();
+        ClassNode n = mod(MODEL);
+        method(n, ACC_PUBLIC, "bake", BAKE.formatted(GFUN));
+        h.addLocal(ClassInfo.of(n));
+        assertEquals(1, BridgeMethods.apply(n, h, LegacyVersion.V1_11_2));
+        MethodNode bridge = find(n, "bake", BAKE.formatted(JFUN));
+        assertNotNull(bridge);
+        assertEquals(List.of(HELP + "guavaFunction(Ljava/lang/Object;)Ljava/lang/Object;", "mod/Thing.bake" + BAKE.formatted(GFUN)), calls(bridge));
+    }
+
+    @Test void aModelStateConvertsItsOptionalsBothWays() {
+        Hierarchy h = hierarchy();
+        ClassNode n = mod(STATE);
+        method(n, ACC_PUBLIC, "apply", "(L" + GOPT + ";)L" + GOPT + ";");
+        h.addLocal(ClassInfo.of(n));
+        BridgeMethods.apply(n, h, LegacyVersion.V1_8_9);
+        MethodNode bridge = find(n, "apply", "(L" + JOPT + ";)L" + JOPT + ";");
+        assertNotNull(bridge);
+        assertEquals(List.of(HELP + "guavaOptional(Ljava/lang/Object;)Ljava/lang/Object;", "mod/Thing.apply(L" + GOPT + ";)L" + GOPT + ";",
+                HELP + "javaOptional(Ljava/lang/Object;)Ljava/lang/Object;"), calls(bridge));
+    }
+
+    @Test void callsOfTheOldShapesReachTheShim() {
+        Hierarchy h = hierarchy();
+        ClassNode n = mod();
+        MethodNode m = method(n, ACC_PUBLIC | ACC_STATIC, "use", "()Ljava/lang/Object;",
+                new MethodInsnNode(INVOKEINTERFACE, STATE, "apply", "(L" + GOPT + ";)L" + GOPT + ";", true),
+                new MethodInsnNode(INVOKESTATIC, LOADER, "defaultTextureGetter", "()L" + GFUN + ";", false),
+                new MethodInsnNode(INVOKEINTERFACE, MODEL, "bake", BAKE.formatted(GFUN), true));
+        h.addLocal(ClassInfo.of(n));
+        assertEquals(3, BridgeMethods.apply(n, h, LegacyVersion.V1_11_2));
+        String toJava = HELP + "javaOptional(Ljava/lang/Object;)Ljava/lang/Object;", toGuava = HELP + "guavaOptional(Ljava/lang/Object;)Ljava/lang/Object;";
+        assertEquals(List.of(toJava, STATE + ".apply(L" + JOPT + ";)L" + JOPT + ";", toGuava, LOADER + ".defaultTextureGetter()L" + JFUN + ";",
+                HELP + "guavaFunction(Ljava/lang/Object;)Ljava/lang/Object;", MODEL + ".bake" + BAKE.formatted(JFUN)), calls(m));
+    }
+
+    @Test void anInterfaceAndABridgeLeftTwiceByAMergeAreListedOnce() {
+        ClassNode n = mod(BAKED, BAKED, STATE);
+        MethodNode declared = method(n, ACC_PUBLIC, "handleItemState", "()L" + BAKED + ";");
+        method(n, ACC_PUBLIC | ACC_SYNTHETIC | ACC_BRIDGE, "handleItemState", "()L" + BAKED + ";");
+        MethodNode other = method(n, ACC_PUBLIC | ACC_SYNTHETIC | ACC_BRIDGE, "other", "()L" + BAKED + ";");
+        assertEquals(2, MergedTypes.apply(n));
+        assertEquals(List.of(BAKED, STATE), n.interfaces);
+        assertEquals(List.of(declared, other), n.methods);
+        assertEquals(0, MergedTypes.apply(n));
+    }
+
+    @Test void theOldModelInterfacesAreRenamedForEverySourceVersion() {
+        for (LegacyVersion v : List.of(LegacyVersion.V1_8_9, LegacyVersion.V1_9_4, LegacyVersion.V1_10_2, LegacyVersion.V1_11_2)) {
+            assertEquals("net/minecraftforge/client/model/IModel", ForwardRenames.forVersion(v).get("net/minecraftforge/client/model/IRetexturableModel"), v.id());
+        }
+        var renames = ForwardRenames.forVersion(LegacyVersion.V1_8_9);
+        assertEquals("net/minecraft/client/renderer/block/model/IBakedModel", renames.get("net/minecraftforge/client/model/IFlexibleBakedModel"));
+        assertEquals("net/minecraftforge/common/model/TRSRTransformation", renames.get("net/minecraftforge/client/model/TRSRTransformation"));
+        // the smart models are shim interfaces under their own names: the layer asks for them
+        assertTrue(!renames.containsKey("net/minecraftforge/client/model/ISmartItemModel"));
+    }
+}

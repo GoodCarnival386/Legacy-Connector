@@ -168,9 +168,8 @@ public final class HudEvents1710 {
                 legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.left_height += rows * rowHeight;
                 if (rowHeight != 10) legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.left_height += 10 - rowHeight;
             }
-            case ARMOR -> {
-                if (player.getArmorValue() > 0) legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.left_height += 10; // renderArmor drew (and counted) its row only with armour on
-            }
+            // renderArmor raised left_height whatever the armour value was (only its icons depend on it)
+            case ARMOR -> legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.left_height += 10;
             case FOOD -> legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.right_height += 10;
             case AIR -> {
                 if (player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply()) {

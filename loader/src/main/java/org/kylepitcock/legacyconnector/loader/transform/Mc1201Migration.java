@@ -340,9 +340,15 @@ public final class Mc1201Migration {
         if (declared(node, "codec", desc) != null) return;
         MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "codec", desc, null, null);
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getID", "()Lnet/minecraft/resources/ResourceLocation;", false));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper", "conditionCodecOf",
-                "(Lnet/minecraft/resources/ResourceLocation;)Lcom/mojang/serialization/MapCodec;", false));
+        if (declared(node, "getID", "()Lnet/minecraft/resources/ResourceLocation;") != null) {
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getID", "()Lnet/minecraft/resources/ResourceLocation;", false));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper", "conditionCodecOf",
+                    "(Lnet/minecraft/resources/ResourceLocation;)Lcom/mojang/serialization/MapCodec;", false));
+        } else {
+            // an abstract condition base leaves getID() to its subclasses: 1.21.1's ICondition has no such method, so the name cannot link from here
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper",
+                    "conditionCodecOfCondition", "(Ljava/lang/Object;)Lcom/mojang/serialization/MapCodec;", false));
+        }
         m.instructions.add(new InsnNode(Opcodes.ARETURN));
         m.maxStack = 1;
         m.maxLocals = 1;
@@ -752,10 +758,12 @@ public final class Mc1201Migration {
      * A class that implements one of the layer's stand-ins for a vanilla type (an armor material: {@code LegacyArmorMaterial}) copied the old vanilla
      * {@code @OnlyIn(CLIENT)} of methods the client alone called then ({@code ArmorMaterial.getName}). The layer reads them on both sides to build the
      * 1.21.1 object, and the dist cleaner had removed them on a dedicated server (AbstractMethodError for every such armor). The marker goes from methods
-     * whose signature names game and Java types only and whose code names no class that is or extends a client class; any other method keeps it. An interface
-     * the migration itself adds to a class (bridge rows, {@link Mc1201Hierarchy#isLayerMarker}) does not make the class a stand-in: an armor item that got
-     * {@code LegacyAttributeSource} lost the marker of its renderer factory in every subclass translated after it, and the verifier then loaded the
-     * renderer, a client model, with the item class on a server.
+     * whose signature names game and Java types only and whose code names no class that is or extends a client class; any other method keeps it. The code
+     * counts with the class's own lambdas and private helpers it hands work to: a screen factory whose lambdas return a mod's client-only type
+     * ({@code getScreenAddons}) keeps the marker, or the verifier loads that type with the class on a dedicated server, where Forge had removed the method
+     * and its lambdas. An interface the migration itself adds to a class (bridge rows, {@link Mc1201Hierarchy#isLayerMarker}) does not make the class a
+     * stand-in: an armor item that got {@code LegacyAttributeSource} lost the marker of its renderer factory in every subclass translated after it, and
+     * the verifier then loaded the renderer, a client model, with the item class on a server.
      */
     static void keepLayerReadOnlyInMethods(ClassNode node, Mc1201Hierarchy h) {
         boolean marked = false;
@@ -763,6 +771,7 @@ public final class Mc1201Migration {
         if (!marked || !reachesLayerType(node.name, h)) return;
         for (MethodNode m : node.methods) {
             if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m, h) || namesForeignClass(m)) continue;
+            if (helpersNeedClient(node, m, h)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
     }
@@ -776,6 +785,34 @@ public final class Mc1201Migration {
         for (String t : signatureTypes(m)) {
             if (!t.startsWith("java/") && !t.startsWith("net/minecraft/") && !t.startsWith("com/mojang/") && !t.startsWith("net/neoforged/")
                     && !t.startsWith("com/google/") && !t.startsWith("org/kylepitcock/legacyconnector/")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether a private method or lambda of {@code node} that {@code m} calls or takes a handle of (and so on, transitively) names a client class or a
+     * class of a mod or a library (a client-only interface of another jar) in its signature, or a client class in its code.
+     */
+    private static boolean helpersNeedClient(ClassNode node, MethodNode m, Mc1201Hierarchy h) {
+        java.util.Map<String, MethodNode> own = new java.util.HashMap<>();
+        for (MethodNode x : node.methods) own.put(x.name + x.desc, x);
+        ArrayDeque<MethodNode> todo = new ArrayDeque<>(java.util.List.of(m));
+        java.util.Set<MethodNode> seen = new java.util.HashSet<>(java.util.List.of(m));
+        while (!todo.isEmpty()) {
+            MethodNode cur = todo.poll();
+            if (cur != m && (namesClientClass(cur) || usesClientClass(cur, h) || namesForeignClass(cur))) return true;
+            if (cur.instructions == null) continue;
+            for (AbstractInsnNode in : cur.instructions) {
+                java.util.List<String> keys = new java.util.ArrayList<>();
+                if (in instanceof MethodInsnNode c && c.owner.equals(node.name)) keys.add(c.name + c.desc);
+                else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) {
+                    for (Object a : d.bsmArgs) if (a instanceof org.objectweb.asm.Handle hd && hd.getOwner().equals(node.name)) keys.add(hd.getName() + hd.getDesc());
+                }
+                for (String k : keys) {
+                    MethodNode t = own.get(k);
+                    if (t != null && (t.access & Opcodes.ACC_PRIVATE) != 0 && seen.add(t)) todo.add(t);
+                }
+            }
         }
         return false;
     }

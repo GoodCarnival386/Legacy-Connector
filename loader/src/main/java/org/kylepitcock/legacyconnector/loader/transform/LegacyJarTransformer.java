@@ -583,21 +583,9 @@ public final class LegacyJarTransformer {
         return out;
     }
 
-    /** The interfaces without repeats, in their order. */
-    static String[] distinct(String[] interfaces) {
-        return interfaces == null || interfaces.length < 2 ? interfaces : new java.util.LinkedHashSet<>(java.util.Arrays.asList(interfaces)).toArray(new String[0]);
-    }
-
     /** The class visitor that relocates and renames a legacy class (1.5.2 jars keep the real EntityLiving where they mean the class itself). */
     private static ClassRemapper classRemapper(org.objectweb.asm.ClassVisitor next, LegacyRemapper remapper) {
-        // two legacy interfaces may have become one (IPerspectiveAwareModel and IBakedModel): the JVM refuses a class that names an interface twice
-        org.objectweb.asm.ClassVisitor once = new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9, next) {
-            @Override
-            public void visit(int classVersion, int access, String name, String signature, String superName, String[] interfaces) {
-                super.visit(classVersion, access, name, signature, superName, distinct(interfaces));
-            }
-        };
-        return (remapper.version() == LegacyVersion.V1_5_2 || remapper.version() == LegacyVersion.V1_4_7) ? new Living152ClassRemapper(once, remapper) : new ClassRemapper(once, remapper);
+        return (remapper.version() == LegacyVersion.V1_5_2 || remapper.version() == LegacyVersion.V1_4_7) ? new Living152ClassRemapper(next, remapper) : new ClassRemapper(next, remapper);
     }
 
     /** 1.6.4 jars that name Minecraft by its obfuscated names need the jar's own class hierarchy to find inherited members (see NotchNames). */
@@ -939,6 +927,7 @@ public final class LegacyJarTransformer {
             LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);
             result.compatRedirects += ForwardRedirects.apply(node, tables);
+            if (MergedTypes.apply(node) > 0) hierarchy.addLocal(ClassInfo.of(node));
             InterfaceFlags.apply(node, hierarchy);
             int bridged = BridgeMethods.apply(node, hierarchy, tables) + Forward1112.apply(node, hierarchy, tables);
             if (bridged > 0) {

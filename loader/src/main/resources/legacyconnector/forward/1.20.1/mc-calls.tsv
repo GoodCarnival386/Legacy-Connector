@@ -295,7 +295,8 @@ net/neoforged/neoforge/client/event/ModelEvent$RegisterGeometryLoaders	register	
 net/neoforged/neoforge/client/event/ModelEvent$RegisterAdditional	register	(Lnet/minecraft/resources/ResourceLocation;)V	ApiCompatClient	registerAdditionalModel	-
 net/neoforged/neoforge/client/event/RenderLevelStageEvent	getPartialTick	()F	ApiCompatClient	partialTick	-
 # --- ATM 9 run: particles, saplings, loot types, teleporting
-net/minecraft/core/particles/ParticleType	<init>	(ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;)V	=pop	<init>	(Z)V
+# 1.20.1 ParticleType(overrideLimiter, deserializer): 1.21.1 takes the flag only; the deserializer is kept for the type (its stream codec reads with it)
+net/minecraft/core/particles/ParticleType	<init>	(ZLorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;)V	=args	0;ApiCompat.rememberParticleDeserializer@1	(Z)V
 net/minecraft/core/particles/ParticleType	getDeserializer	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	ApiCompat	noDeserializer	-
 net/minecraft/world/level/block/TorchBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/particles/ParticleOptions;)V	=args	ApiCompat.simpleParticle@1,0	(Lnet/minecraft/core/particles/SimpleParticleType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/WallTorchBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/core/particles/ParticleOptions;)V	=args	ApiCompat.simpleParticle@1,0	(Lnet/minecraft/core/particles/SimpleParticleType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
@@ -2614,3 +2615,23 @@ net/neoforged/neoforge/server/ServerLifecycleHooks	buildPackFinder	(Ljava/util/M
 # SetContainerContents.setContents(BlockEntityType): 1.21.1 takes the container component the items go into
 net/minecraft/world/level/storage/loot/functions/SetContainerContents	setContents	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)Lnet/minecraft/world/level/storage/loot/functions/SetContainerContents$Builder;	LootCompat	setContents	-
 net/minecraft/world/level/block/ChorusPlantBlock	getStateForPlacement	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	Round11Compat	chorusPlacement	(Lnet/minecraft/world/level/block/ChorusPlantBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
+# gaps1165 top3 (Pixelmon): ServerData.lan (a server type since 1.20.2) read and written as a field
+net/minecraft/client/multiplayer/ServerData	$get$lan	()Z	CallGapsClient1201	serverLan	(Lnet/minecraft/client/multiplayer/ServerData;)Z
+net/minecraft/client/multiplayer/ServerData	$set$lan	(Z)V	CallGapsClient1201	setServerLan	(Lnet/minecraft/client/multiplayer/ServerData;Z)V
+# --- ATM 9 offline audit (2026-12-21): 1.20.1 members a recipe viewer and a tooltip mod call, with a 1.21.1 counterpart of another shape
+net/minecraft/world/entity/vehicle/ContainerEntity	getLootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	containerLootTable	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/client/Minecraft	addCustomNbtData	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/entity/BlockEntity;)V	ClientCompat	addCustomNbtData	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/item/component/FireworkExplosion$Shape	getName	()Ljava/lang/String;	RemovedCalls1201	fireworkShapeName	(Lnet/minecraft/world/item/component/FireworkExplosion$Shape;)Ljava/lang/String;
+net/minecraft/world/item/FireworkStarItem	appendHoverText	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/List;)V	RemovedCalls1201	fireworkStarHoverText	(Lnet/minecraft/nbt/CompoundTag;Ljava/util/List;)V
+net/neoforged/neoforge/event/EventHooks	onItemTooltip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)Lnet/neoforged/neoforge/event/entity/player/ItemTooltipEvent;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	onItemTooltip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)Lnet/neoforged/neoforge/event/entity/player/ItemTooltipEvent;
+# RealmsMainScreen.realmsServers (a List in 1.20.1) is the private RealmsServerList serverList in 1.21.1: read as a list (a map mod's world name on a realm)
+com/mojang/realmsclient/RealmsMainScreen	$get$realmsServers	()Ljava/util/List;	ClientCompat	realmsServers	(Lcom/mojang/realmsclient/RealmsMainScreen;)Ljava/util/List;
+# Forge's ICustomPacket.setName/setData on the vanilla payload packets (Forge mixed the interface in up to 1.20.1; the payload is a record since 1.20.2)
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	setName	(Lnet/minecraft/resources/ResourceLocation;)V	FacadeCompat	clientboundSetName	-
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	setData	(Lnet/minecraft/network/FriendlyByteBuf;)V	FacadeCompat	clientboundSetData	-
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	setName	(Lnet/minecraft/resources/ResourceLocation;)V	FacadeCompat	serverboundSetName	-
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	setData	(Lnet/minecraft/network/FriendlyByteBuf;)V	FacadeCompat	serverboundSetData	-
+# ServerPlayer.untrackChunk(pos) (1.20.2 sends chunks through the player's chunk sender)
+net/minecraft/server/level/ServerPlayer	untrackChunk	(Lnet/minecraft/world/level/ChunkPos;)V	Members1201Compat	untrackChunk	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;)V
+# Path.targetNodes (the debug renderer's targets; in the path's debug data since 1.20.5)
+net/minecraft/world/level/pathfinder/Path	$get$targetNodes	()Ljava/util/Set;	Members1201Compat	pathTargetNodes	(Lnet/minecraft/world/level/pathfinder/Path;)Ljava/util/Set;

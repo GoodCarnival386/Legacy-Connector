@@ -152,17 +152,28 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return this;
     }
 
+    /**
+     * 1.12.2's func_149739_a under both its MCP names (getUnlocalizedName, getTranslationKey in the last mappings): a mod overrides one of them,
+     * and every caller of the other must reach that override (IC2's blocks name themselves "ic2." in getTranslationKey, their items asked
+     * getUnlocalizedName and showed tile.resource.tin_block), as {@link legacyconnector.v1_12_2.net.minecraft.item.Item} does for items.
+     */
     public String getUnlocalizedName() {
+        if (org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "getTranslationKey")) return getTranslationKey();
+        return defaultTranslationKey();
+    }
+
+    public String getTranslationKey() {
+        if (org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "getUnlocalizedName")) return getUnlocalizedName();
+        return defaultTranslationKey();
+    }
+
+    private String defaultTranslationKey() {
         // vanilla blocks are never named by a constructor chain: use their 1.12 names (tile.oreIron), not "tile.null"
         if (unlocalizedName == null) {
             var rn = getRegistryName();
             if (rn != null && "minecraft".equals(rn.getNamespace())) unlocalizedName = org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaNames.unlocalized(true, rn.getPath());
         }
         return "tile." + unlocalizedName;
-    }
-
-    public String getTranslationKey() {
-        return getUnlocalizedName();
     }
 
     protected Block setSoundType(SoundType type) {

@@ -1067,7 +1067,7 @@ public final class ForgeApi1201 {
             throw new IllegalStateException(why);
         }
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").error(
-                "Legacy Connector: {} entry {} could not be created on 1.21.1, a plain stand-in keeps its id so the rest of the mod loads: {}",
+                "Legacy Connector: {} entry {} " + org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.STAND_IN + ": {}",
                 registry.location(), id, why.toString(), why);
         // the player sees missing content, not an error: the report lists every id that is only a stand-in
         ResourceLocation rl = ResourceLocation.tryParse(id);

@@ -154,6 +154,19 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(verify.compare(base, {"village_blocks": 163, "blocks_ok": 90, "reached_selftest": 1}, {"village_blocks"})[0], "FAIL")
         self.assertEqual(verify.compare(base, {"village_blocks": 163, "blocks_ok": 100, "reached_selftest": 1})[0], "FAIL")
 
+    def test_villages_per_village_are_recorded_and_the_totals_compared(self):
+        line = "[x] VILLAGE TEST SUMMARY: %d villages, %d legacy pieces, %d blocks of mods in them, 0 overlapping, 0 away from a street, 9 vanilla buildings\n"
+        base = dict(verify.parse_log(line % (14, 87, 36)), reached_selftest=1)
+        self.assertEqual((base["village_count"], base["village_pieces_per_village"], base["village_blocks_per_village"]), (14, 6.21, 2.57))
+        # the same villages with a lower ratio by itself is no regression (its spread is not known), fewer pieces in all is one
+        self.assertEqual(verify.compare(base, dict(base, village_pieces_per_village=5.0, village_blocks_per_village=1.0)), ("PASS", []))
+        status, regs = verify.compare(base, dict(verify.parse_log(line % (14, 60, 36)), reached_selftest=1))
+        self.assertEqual((status, regs), ("FAIL", ["village_pieces: baseline 87, measured 60"]))
+        # no village at all: no ratio, and the totals report it
+        none = verify.parse_log(line % (0, 0, 0))
+        self.assertNotIn("village_pieces_per_village", none)
+        self.assertEqual(verify.compare(base, dict(none, reached_selftest=1))[0], "FAIL")
+
     def test_unstable_marker_needs_a_reason(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
