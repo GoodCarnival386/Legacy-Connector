@@ -540,6 +540,19 @@ successor). Not tested in a game client.
 
 Not tested in a game client.
 
+## Vanilla GUI pictures 1.20.2 removed
+
+1.20.2 split the GUI sheets into sprites, and other vanilla textures moved or went. Mods of older versions still name the old files. The generated
+pack puts them back from the pictures of the running game, so a resource pack's sprites show in them too; a file a mod ships itself is kept.
+
+- `core/client/LegacyGuiIcons`: `textures/gui/icons.png`. `v1_7_10/client/LegacyWidgets`, `LegacyToastSheet` and the creative tab sheets are composed
+  the first time they are bound.
+- `core/client/LegacySplitSheets`: the other removed sheets (recipe button, checkbox, boss bars, server, world and resource pack lists, slider,
+  accessibility, villager trades, advancements, statistics, spectator, social interactions, chat tags, ...), each as a list of parts (texture, area, place), and
+  the files that only moved (`options_background`, `entity/steve`, `entity/alex`, `enchanted_item_glint`).
+- Not served: `stream_indicator.png` (no successor), and the arrows and flames 1.20.2 cut out of container sheets that still exist (`furnace.png`, ...)
+  for 1.13 to 1.20.1 mods.
+
 ## Legacy HUD overlays: automatic layout and the editor
 
 Old mods drew their meters and readouts where the 1.7.10 or 1.12.2 HUD was empty, usually the top left corner, so a pack of them drew on
