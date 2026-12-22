@@ -158,7 +158,9 @@ public final class InjectionRepair {
     public static boolean run(ClassNode node, List<String> targets, HostIndex idx, Map<AnnotationNode, List<String>> hints, Counts counts) {
         List<String> hosts = new ArrayList<>();
         for (String t : targets) if (idx.hasClass(t)) hosts.add(t);
-        if (hosts.isEmpty()) return standInSelectors(node, targets, hints, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
+        if (hosts.isEmpty()) {
+            return standInSelectors(node, targets, hints, counts) | librarySelectors(node, targets, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
+        }
         boolean changed = false;
         for (MethodNode handler : new ArrayList<>(node.methods)) {
             List<AnnotationNode> injectors = injectorAnnotations(handler);
@@ -193,6 +195,46 @@ public final class InjectionRepair {
                 if (owner == null || owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/") || owner.startsWith("net/neoforged/")
                         || owner.startsWith("net/minecraftforge/")) continue;
                 changed |= callShape(node, handler, injector, node.name + "." + handler.name + simple(handler.desc), counts);
+            }
+        }
+        return changed;
+    }
+
+    /**
+     * An {@code @Inject} into a class of a native library whose method the library's 1.21.1 build reshaped (Sodium's {@code DefaultChunkRenderer.render}
+     * gained a flag): the {@code M} row of that very class and of the arguments the handler captures gives the handler a wrapper of the new shape. The
+     * library is not in the host index, so the selector takes the row's full descriptor: with a build that has another shape the hook finds nothing,
+     * where a name alone fails "Invalid descriptor" and leaves the class half woven, which then does not verify. A handler no wrapper fits is
+     * dropped for the same reason.
+     */
+    private static boolean librarySelectors(ClassNode node, List<String> targets, Counts counts) {
+        if (targets.size() != 1) return false;
+        String owner = targets.get(0);
+        boolean changed = false;
+        for (MethodNode handler : new ArrayList<>(node.methods)) {
+            for (AnnotationNode a : injectorAnnotations(handler)) {
+                List<Object> methods = INJECT.equals(a.desc) ? stringList(a, "method") : null;
+                if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) continue;
+                Matcher m = SELECTOR.matcher(sel);
+                String old = capturedVoidDesc(handler);
+                if (!m.matches() || old == null) continue;
+                TargetRemap.Entry row = TargetRemap.method(owner, m.group(2), old);
+                if (row == null) continue;
+                String id = node.name + "." + handler.name + simple(handler.desc);
+                String now = m.group(2) + row.newDesc();
+                changed = true;
+                if (TargetRemap.wrap(node, handler, a, row)) {
+                    setList(a, "method", new ArrayList<>(List.of(now)));
+                    counts.repaired++;
+                    counts.notes.add("Mixin " + id + ": injection into " + sel + " moved to " + now + " through a wrapper handler (the library's 1.21.1 build)");
+                    continue;
+                }
+                if (handler.invisibleAnnotations != null) handler.invisibleAnnotations.remove(a);
+                if (handler.visibleAnnotations != null) handler.visibleAnnotations.remove(a);
+                String reason = "the handler " + handler.name + " cannot be wrapped for " + row.newDesc();
+                counts.dropped++;
+                counts.notes.add("Mixin " + id + ": injection into " + sel + " dropped: " + reason);
+                counts.droppedTargets.add("method\t" + owner + "." + m.group(2) + "\t" + reason + "\tInject;");
             }
         }
         return changed;

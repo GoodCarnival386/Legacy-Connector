@@ -932,6 +932,7 @@ me/jellysquid/mods/sodium/client/gl/buffer/GlBufferUsage	net/caffeinemc/mods/sod
 me/jellysquid/mods/sodium/client/gl/buffer/GlMutableBuffer	net/caffeinemc/mods/sodium/client/gl/buffer/GlMutableBuffer
 me/jellysquid/mods/sodium/client/gl/device/CommandList	net/caffeinemc/mods/sodium/client/gl/device/CommandList
 me/jellysquid/mods/sodium/client/gl/device/GLRenderDevice	net/caffeinemc/mods/sodium/client/gl/device/GLRenderDevice
+me/jellysquid/mods/sodium/client/gl/device/GLRenderDevice$ImmediateCommandList	net/caffeinemc/mods/sodium/client/gl/device/GLRenderDevice$ImmediateCommandList
 me/jellysquid/mods/sodium/client/gl/device/MultiDrawBatch	net/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch
 me/jellysquid/mods/sodium/client/gl/device/RenderDevice	net/caffeinemc/mods/sodium/client/gl/device/RenderDevice
 me/jellysquid/mods/sodium/client/gl/shader/GlProgram	net/caffeinemc/mods/sodium/client/gl/shader/GlProgram
@@ -945,6 +946,7 @@ me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderMatrices	net/caffeinemc
 me/jellysquid/mods/sodium/client/render/chunk/DefaultChunkRenderer	net/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer
 me/jellysquid/mods/sodium/client/render/chunk/RenderSection	net/caffeinemc/mods/sodium/client/render/chunk/RenderSection
 me/jellysquid/mods/sodium/client/render/chunk/RenderSectionManager	net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager
+me/jellysquid/mods/sodium/client/render/chunk/data/BuiltSectionInfo	net/caffeinemc/mods/sodium/client/render/chunk/data/BuiltSectionInfo
 me/jellysquid/mods/sodium/client/render/chunk/data/SectionRenderDataStorage	net/caffeinemc/mods/sodium/client/render/chunk/data/SectionRenderDataStorage
 me/jellysquid/mods/sodium/client/render/chunk/data/SectionRenderDataUnsafe	net/caffeinemc/mods/sodium/client/render/chunk/data/SectionRenderDataUnsafe
 me/jellysquid/mods/sodium/client/render/chunk/lists/ChunkRenderList	net/caffeinemc/mods/sodium/client/render/chunk/lists/ChunkRenderList
