@@ -1307,4 +1307,48 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(2, ((VarInsnNode) h.instructions.get(2)).var);
         assertEquals(1, ((VarInsnNode) h.instructions.get(4)).var);
     }
+
+    private static MethodNode wrapper(ClassNode n) {
+        for (MethodNode m : n.methods) if (!m.name.equals("hook") && m.invisibleAnnotations != null && calls(m, "hook") == 1) return m;
+        return null;
+    }
+
+    /** Block and item hooks of 1.16.5 to 1.20.4 by name only, as a mod whose names are not in a refmap descriptor writes them. */
+    @Test
+    void hooksOfBlockAndItemMethodsThatLostParametersStay() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;", pos = "Lnet/minecraft/core/BlockPos;", type = "Lnet/minecraft/world/level/pathfinder/PathComputationType;";
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;", stack = "Lnet/minecraft/world/item/ItemStack;";
+        ClassNode path = mixin("m/PathMixin", "net/minecraft/world/level/block/state/BlockBehaviour");
+        handler(path, "hook", "(" + state + "Lnet/minecraft/world/level/BlockGetter;" + pos + type + cir + ")V", "isPathfindable");
+        assertEquals(0, run(path).repair.dropped);
+        MethodNode w = wrapper(path);
+        assertEquals("(" + state + type + cir + ")V", w.desc);
+        assertEquals(1, calls(w, "level"));
+        assertEquals(1, calls(w, "pos"));
+
+        ClassNode destroy = mixin("m/DestroyMixin", "net/minecraft/world/level/block/Block");
+        String args = "Lnet/minecraft/world/level/Level;" + pos + state + "Lnet/minecraft/world/entity/player/Player;";
+        handler(destroy, "hook", "(" + args + CI + ")V", "playerWillDestroy");
+        assertEquals(0, run(destroy).repair.dropped);
+        w = wrapper(destroy);
+        assertEquals("(" + args + cir + ")V", w.desc);
+        assertEquals(1, calls(w, "stateUnchanged"), "a cancel answers the state it was given");
+
+        ClassNode armor = mixin("m/ArmorMixin", "net/neoforged/neoforge/client/ClientHooks");
+        String entity = "Lnet/minecraft/world/entity/Entity;", slot = "Lnet/minecraft/world/entity/EquipmentSlot;", text = "Ljava/lang/String;";
+        MethodNode h = handler(armor, "hook", "(" + entity + stack + text + slot + text + cir + ")V", "getArmorTexture");
+        h.access |= ACC_STATIC;
+        h.instructions.clear();
+        h.instructions.add(new InsnNode(RETURN));
+        assertEquals(0, run(armor).repair.dropped);
+        w = wrapper(armor);
+        assertEquals("(" + entity + stack + "Lnet/minecraft/world/item/ArmorMaterial$Layer;Z" + slot + cir + ")V", w.desc);
+        assertEquals(1, calls(w, "locationText"));
+        assertEquals(1, calls(w, "textLocation"));
+
+        ClassNode rarity = mixin("m/RarityMixin", "net/minecraft/world/item/Item");
+        h = handler(rarity, "hook", "(" + stack + cir + ")V", "getRarity");
+        assertEquals(0, run(rarity).repair.dropped);
+        assertEquals("lc$getRarity(" + stack + ")Lnet/minecraft/world/item/Rarity;", selector(h));
+    }
 }

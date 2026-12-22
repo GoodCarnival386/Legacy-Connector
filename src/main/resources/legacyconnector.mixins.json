@@ -92,6 +92,7 @@
     "BucketUse1201Mixin",
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
+    "ItemLegacyRarityMixin",
     "ItemStackLegacyRarityMixin",
     "SpawnEggRequiredFeaturesMixin",
     "ItemTab1192Mixin",

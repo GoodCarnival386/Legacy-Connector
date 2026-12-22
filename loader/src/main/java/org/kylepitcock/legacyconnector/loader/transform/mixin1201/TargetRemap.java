@@ -48,7 +48,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code instance} (the old target was static, the new one is an instance method: the wrapper is an instance method calling the static handler) and
  * {@code voidCancel=Class.method} (see {@link Entry#voidCancel()}) and
  * {@code cancel=Class.method@N} (after the handler, a static helper taking the callback and new parameter N; it undoes what the caller of the new target
- * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed) and
+ * still does when the handler cancelled, such as adding the projectile a cancelled {@code shootProjectile} was handed, or answers for a target that
+ * returned nothing with one of the new parameters, where {@code voidCancel} knows only the callback) and
  * {@code expr<p>=<VALUE>@<target>@<ordinal>} (where the new method takes the value of old parameter {@code p}, see {@link Entry#expression}) and
  * {@code rewrap<p>=Class.method} (how a replaced value of old parameter {@code p} goes back into the new parameter it is rebuilt from, see {@link Entry#rewrap}) and
  * {@code rewrapSelf<p>=Class.method} (the same, with a helper that also takes the target instance, see {@link Entry#rewrapSelf}) and
@@ -1240,7 +1241,7 @@ public final class TargetRemap {
         boolean adapt = e.valueAdapted() && !convert;
         // the old target returned nothing, the new one a value: the handler's CallbackInfo is the new CallbackInfoReturnable
         boolean toValue = e.oldReturn().isEmpty() && Type.getReturnType(e.newDesc()).getSort() != Type.VOID && ha[cb].getInternalName().equals(CALLBACK_INFO);
-        if (toValue && e.voidCancel() == null) return false;
+        if (toValue && e.voidCancel() == null && e.cancelHook() == null) return false;
         // a @Local(argsOnly = true) after the callback reads an old parameter (the one of its type, all of them captured): the wrapper rebuilds it from
         // the row as it does the captured ones, and the wrapper itself takes no such parameter
         int[] fromOld = cap == null && fromParams == null ? argsOnlyFromOld(handler, cb, ha, e) : null;
@@ -1359,7 +1360,7 @@ public final class TargetRemap {
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", "propagateValue",
                     "(L" + CALLBACK_INFO_RETURNABLE + ";L" + CALLBACK_INFO_RETURNABLE + ";Ljava/lang/Object;)V", false));
         }
-        if (toValue) {
+        if (toValue && e.voidCancel() != null) {
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
             il.add(helper(e.voidCancel(), "(L" + CALLBACK_INFO_RETURNABLE + ";)V"));
         }

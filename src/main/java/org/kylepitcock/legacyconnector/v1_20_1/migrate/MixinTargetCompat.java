@@ -1179,6 +1179,36 @@ public final class MixinTargetCompat {
         cir.setReturnValue(true);
     }
 
+    /** {@code cancel=} of {@code Block.playerWillDestroy}: it returned nothing and now answers the state to break, which a handler that cancelled left as it was. */
+    public static void stateUnchanged(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci, net.minecraft.world.level.block.state.BlockState state) {
+        if (ci.isCancelled() && ci instanceof org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<?> cir) {
+            @SuppressWarnings("unchecked")
+            var answer = (org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object>) cir;
+            if (answer.getReturnValue() == null) answer.setReturnValue(state);
+        }
+    }
+
+    /** The default texture Forge's armour texture hook was given, as text: the one of the armour layer. */
+    public static String layerTexture(net.minecraft.world.item.ArmorMaterial.Layer layer, boolean inner) {
+        return layer.texture(inner).toString();
+    }
+
+    /** The texture type of Forge's armour texture hook: null for the material's first layer, "overlay" for the others. */
+    public static String layerType(net.minecraft.world.item.ItemStack armor, net.minecraft.world.item.ArmorMaterial.Layer layer) {
+        return armor.getItem() instanceof net.minecraft.world.item.ArmorItem a && a.getMaterial().value().layers().indexOf(layer) > 0 ? "overlay" : null;
+    }
+
+    /** {@code retOld=}: a texture location as the text 1.20.1 answered. */
+    public static Object locationText(Object location) {
+        return location == null ? null : location.toString();
+    }
+
+    /** {@code retNew=}: the location a handler's text names; the original one when it is none. */
+    public static Object textLocation(Object text, Object original) {
+        net.minecraft.resources.ResourceLocation id = text == null ? null : net.minecraft.resources.ResourceLocation.tryParse(text.toString());
+        return id == null ? original : id;
+    }
+
     /**
      * 1.20.1 {@code EnchantmentHelper.selectEnchantment}/{@code getAvailableEnchantmentResults}'s treasure flag, from the candidates 1.21.1 passes instead:
      * true when they include a treasure enchantment (loot that may roll one), false for the enchanting table's list. Reads the stream up, so only an

@@ -126,6 +126,33 @@ public final class OverrideHooks1201 {
         }
     }
 
+    /** The body of {@code Item.getRarity(ItemStack)}: the item's rarity, a step higher when the stack is enchanted. */
+    public static Rarity stackRarity(ItemStack stack) {
+        return enchantedRarity(stack.getOrDefault(net.minecraft.core.component.DataComponents.RARITY, Rarity.COMMON), stack.isEnchanted());
+    }
+
+    static Rarity enchantedRarity(Rarity rarity, boolean enchanted) {
+        if (!enchanted) return rarity;
+        return switch (rarity) {
+            case COMMON, UNCOMMON -> Rarity.RARE;
+            case RARE -> Rarity.EPIC;
+            default -> rarity;
+        };
+    }
+
+    /**
+     * {@code ItemStack.getRarity} after legacy hooks of {@code Item.getRarity(stack)}: the item's put-back method answers, {@code rarity} stays when no hook
+     * changed its answer (so what 1.21.1 mods made of it is kept). An item with its own override never ran the base method, unless the override called it.
+     */
+    public static Rarity hookedRarity(ItemStack stack, Rarity rarity) {
+        if (stack.isEmpty() || stack.getItem() instanceof LegacyRaritySource && IN_RARITY.get() != stack) return rarity;
+        return stack.getItem() instanceof LegacyRarityPoint point ? changed(rarity, stackRarity(stack), point.lc$getRarity(stack)) : rarity;
+    }
+
+    static Rarity changed(Rarity now, Rarity plain, Rarity hooked) {
+        return hooked == null || hooked == plain ? now : hooked;
+    }
+
     // ------------------------------------------------------------------ LivingEntity.getMobType()
 
     /** The result adapter of the {@code getMobType} to {@code isInvertedHealAndHarm} bridge: only undead mobs were healed by harming and harmed by healing. */

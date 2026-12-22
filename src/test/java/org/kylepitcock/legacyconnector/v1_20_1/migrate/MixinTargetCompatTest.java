@@ -91,4 +91,36 @@ class MixinTargetCompatTest {
         for (var m : owner.getDeclaredMethods()) if (m.getName().equals(name) && Type.getMethodDescriptor(m).equals(desc)) return true;
         return false;
     }
+
+    @Test
+    void aHookedRarityCountsOnlyWhenAHookChangedIt() {
+        var common = net.minecraft.world.item.Rarity.COMMON;
+        var rare = net.minecraft.world.item.Rarity.RARE;
+        var epic = net.minecraft.world.item.Rarity.EPIC;
+        assertEquals(common, OverrideHooks1201.enchantedRarity(common, false));
+        assertEquals(rare, OverrideHooks1201.enchantedRarity(common, true));
+        assertEquals(epic, OverrideHooks1201.enchantedRarity(rare, true));
+        assertEquals(epic, OverrideHooks1201.changed(epic, common, common), "what a 1.21.1 mod answered stays");
+        assertEquals(rare, OverrideHooks1201.changed(epic, common, rare));
+        assertEquals(epic, OverrideHooks1201.changed(epic, common, null));
+    }
+
+    @Test
+    void anArmourTextureTextThatNamesNoLocationKeepsTheOriginal() {
+        Object original = net.minecraft.resources.ResourceLocation.parse("minecraft:textures/models/armor/iron_layer_1.png");
+        assertEquals("minecraft:textures/models/armor/iron_layer_1.png", MixinTargetCompat.locationText(original));
+        assertEquals(net.minecraft.resources.ResourceLocation.parse("m:a.png"), MixinTargetCompat.textLocation("m:a.png", original));
+        assertEquals(original, MixinTargetCompat.textLocation("Not A Path", original));
+        assertEquals(original, MixinTargetCompat.textLocation(null, original));
+    }
+
+    @Test
+    void aCancelledCallbackAnswersTheStateOnlyWithoutAnAnswerOfItsOwn() {
+        var open = new org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object>("t", true);
+        MixinTargetCompat.stateUnchanged(open, null);
+        assertTrue(!open.isCancelled(), "a handler that did not cancel changes nothing");
+        open.cancel();
+        MixinTargetCompat.stateUnchanged(open, null);
+        assertTrue(open.isCancelled());
+    }
 }
