@@ -130,20 +130,20 @@ public final class TerrainEvents1710 {
     }
 
     /**
-     * {@code ChunkProviderEvent.ReplaceBiomeBlocks} for a chunk of the overworld or the Nether (there with the 128 high arrays its generator had): 1.7.10's generator posted it with the bare terrain (stone,
+     * {@code ChunkProviderEvent.ReplaceBiomeBlocks} for a chunk of a vanilla dimension (in the Nether and the End with the 128 high arrays their generators had): 1.7.10's generator posted it with the bare terrain (stone,
      * water, air) before the biomes' surface replaced the stone, and handlers reshape the terrain in the arrays. The chunk's blocks from 0 up
      * are handed over in 1.7.10's layout and those a handler changed are written back; the modern surface then covers the stone that is left, as
      * 1.7.10's did. Returns whether a handler denied the surface.
      */
     public static boolean surface(net.minecraft.server.level.WorldGenRegion region, net.minecraft.world.level.chunk.ChunkAccess chunk) {
         var dimension = region.getLevel().dimension();
-        boolean nether = dimension == net.minecraft.world.level.Level.NETHER;
-        if (!nether && dimension != net.minecraft.world.level.Level.OVERWORLD
+        boolean overworld = dimension == net.minecraft.world.level.Level.OVERWORLD;
+        if (!overworld && dimension != net.minecraft.world.level.Level.NETHER && dimension != net.minecraft.world.level.Level.END
                 || !MinecraftForge.EVENT_BUS.mcc$hasListeners(ReplaceBiomeBlocks.class) && !MinecraftForge.EVENT_BUS.mcc$hasListeners(ChunkProviderEvent.class)) return false;
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         boolean[] denied = new boolean[1];
         try (var turn = org.kylepitcock.legacyconnector.core.worldgen.GenerationTurns.turn(LOCK, region.getLevel(), cx, cz)) {
-            exclusive(() -> denied[0] = postSurface(World.mcc$wrap(region), chunk, cx, cz, nether ? 128 : 256));
+            exclusive(() -> denied[0] = postSurface(World.mcc$wrap(region), chunk, cx, cz, overworld ? 256 : 128));
         } catch (RuntimeException | LinkageError e) {
             org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen"),
                     "1.7.10 surface event handler", null, dimension.location() + " chunk " + cx + "," + cz, e);
@@ -151,7 +151,7 @@ public final class TerrainEvents1710 {
         return denied[0];
     }
 
-    private static boolean postSurface(World world, net.minecraft.world.level.chunk.ChunkAccess chunk, int cx, int cz, int height) {
+    static boolean postSurface(World world, net.minecraft.world.level.chunk.ChunkAccess chunk, int cx, int cz, int height) {
         Block[] blocks = new Block[256 * height];
         byte[] meta = new byte[256 * height];
         int from = Math.max(0, chunk.getMinBuildHeight()), to = Math.min(height, chunk.getMaxBuildHeight());

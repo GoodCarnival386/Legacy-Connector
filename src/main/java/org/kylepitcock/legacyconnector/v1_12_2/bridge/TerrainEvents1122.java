@@ -1,17 +1,21 @@
 package org.kylepitcock.legacyconnector.v1_12_2.bridge;
 
 import java.util.Random;
+import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.init.Biomes;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
+import legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer;
 import legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator;
 import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
+import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.ChunkGeneratorEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.DecorateBiomeEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.OreGenEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.TerrainGen;
+import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event;
 
 /**
  * The terrain events 1.12.2 posted while it populated a chunk, before the mods' world generators ran: populate Pre, the biome
@@ -153,5 +157,62 @@ public final class TerrainEvents1122 {
         TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.NETHER_MAGMA);
         TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.NETHER_LAVA2);
         MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, chunk));
+    }
+
+    /**
+     * {@code ChunkGeneratorEvent.ReplaceBiomeBlocks} for a chunk of a vanilla dimension: 1.12.2's three generators posted it with the bare terrain (stone,
+     * water, air) in a primer, before the biomes' surface; handlers replace blocks there or build structure pieces. The chunk's blocks from 0 up are
+     * handed over and those a handler changed are written back; the modern surface then covers the stone that is left. Returns whether a handler
+     * denied the surface. A mod dimension's own generator posts its event itself. Nothing is built when no handler listens.
+     */
+    public static boolean surface(net.minecraft.server.level.WorldGenRegion region, net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        var dimension = region.getLevel().dimension();
+        if (dimension != net.minecraft.world.level.Level.OVERWORLD && dimension != net.minecraft.world.level.Level.NETHER
+                && dimension != net.minecraft.world.level.Level.END
+                || !MinecraftForge.EVENT_BUS.mcc$hasListeners(ChunkGeneratorEvent.ReplaceBiomeBlocks.class)
+                && !MinecraftForge.EVENT_BUS.mcc$hasListeners(ChunkGeneratorEvent.class)) return false;
+        int cx = chunk.getPos().x, cz = chunk.getPos().z;
+        boolean[] denied = new boolean[1];
+        try {
+            World world = WorldBridge1122.wrap(region);
+            exclusive(() -> denied[0] = postSurface(world, chunk, cx, cz, GeneratorProviders1122.forWorld(world, null)));
+        } catch (RuntimeException | LinkageError e) {
+            org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "1.12.2 surface event handler", null,
+                    dimension.location() + " chunk " + cx + "," + cz, e);
+        } finally {
+            WorldBridge1122.mcc$releaseRegion();
+        }
+        return denied[0];
+    }
+
+    static boolean postSurface(World world, net.minecraft.world.level.chunk.ChunkAccess chunk, int cx, int cz, IChunkGenerator generator) {
+        var primer = new ChunkPrimer();
+        var before = new IBlockState[65536];
+        int from = Math.max(0, chunk.getMinBuildHeight()), to = Math.min(256, chunk.getMaxBuildHeight());
+        for (int y0 = from; y0 < to; y0 += 16) {
+            var section = chunk.getSection(chunk.getSectionIndex(y0));
+            if (section.hasOnlyAir()) continue;
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int y = y0; y < y0 + 16; y++) {
+                        var state = section.getBlockState(x, y & 15, z);
+                        if (!state.isAir()) primer.setBlockState(x, y, z, StatesBridge1122.toLegacy(state));
+                    }
+                }
+            }
+        }
+        // read back, not kept from above: what the primer answers for a position nobody touched
+        for (int i = 0; i < before.length; i++) before[i] = primer.getBlockState(i >> 12, i & 255, i >> 8 & 15);
+        var event = new ChunkGeneratorEvent.ReplaceBiomeBlocks(generator, cx, cz, primer, world);
+        MinecraftForge.EVENT_BUS.post(event);
+        var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int i = 0; i < before.length; i++) {
+            int x = i >> 12, y = i & 255, z = i >> 8 & 15;
+            if (y < from || y >= to) continue;
+            IBlockState now = primer.getBlockState(x, y, z);
+            if (now == before[i]) continue; // also keeps modern blocks 1.12.2 has only a stand-in for
+            chunk.setBlockState(pos.set((cx << 4) + x, y, (cz << 4) + z), StatesBridge1122.toModern(now), false);
+        }
+        return event.getResult() == Event.Result.DENY;
     }
 }
