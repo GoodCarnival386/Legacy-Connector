@@ -1,0 +1,19 @@
+# #633 HeroesExpansion 1.12.2: the portal device's own portal, leading to another dimension. The device opens its portal 20 blocks above itself; the
+# player who enters it must stand at the destination in the Nether on the server AND on the client (Forge's ITeleporter only moves the player on the
+# server: without the sync the client's confirmation put the player back at the old coordinates in the new dimension).
+mods: 1.12.2 LucraftCore-1.12.2
+mods: 1.12.2 HeroesExpansion-1.12.2
+cmd /gamemode creative
+cmd /execute in minecraft:the_nether run forceload add 96 96
+cmd /execute in minecraft:the_nether run fill 98 99 98 103 99 103 minecraft:stone
+cmd /execute in minecraft:the_nether run fill 98 100 98 103 104 103 minecraft:air
+cmd /fill -4 148 -4 4 148 4 minecraft:stone
+cmd /setblock 0 149 0 heroesexpansion:portal_device
+cmd /tp @s 3.5 149 3.5 0 10
+wait 40
+expect ^DEVICE .*portal=true :: (function(){var r="DEVICE";server.executeBlocking(function(){try{var V=Java.type("legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d"),BP=Java.type("legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos");var D=Java.type("lucraft.mods.heroesexpansion.tileentities.TileEntityPortalDevice$EnumPortalDeviceDestination");var w=Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122").wrap(server.overworld());var te=w.getTileEntity(new BP(0,149,0));te.destination=D.POSITION;te.destinationDim=-1;te.destinationPos=new V(100.5,100,100.5);te.openPortal();var n=0,at="";var it=server.overworld().getAllEntities().iterator();while(it.hasNext()){var e=it.next();if((""+e.getType()).indexOf("heroesexpansion")>=0&&(""+e.getType()).indexOf("portal")>=0){n++;at=" at "+e.position()+" box="+e.getBoundingBox();}}r+=at+" portal="+(n>0);}catch(x){r+=" err "+x;}});log.info(r);return r;})()
+cmd /tp @s 0.5 169.2 0.5 0 10
+wait 100
+expect ^SERVER .*the_nether.*near=true :: (function(){var r="SERVER";server.executeBlocking(function(){var p=server.getPlayerList().getPlayers().get(0);r+=" "+p.level().dimension().location()+" at "+p.position()+" near="+(Math.abs(p.getX()-100.5)<3&&Math.abs(p.getY()-100)<4&&Math.abs(p.getZ()-100.5)<3);});log.info(r);return r;})()
+expect ^CLIENT .*the_nether.*near=true :: (function(){var p=mc.player;var r="CLIENT "+p.level().dimension().location()+" at "+p.position()+" near="+(Math.abs(p.getX()-100.5)<3&&Math.abs(p.getY()-100)<4&&Math.abs(p.getZ()-100.5)<3);log.info(r);return r;})()
+logabsent failed to place
