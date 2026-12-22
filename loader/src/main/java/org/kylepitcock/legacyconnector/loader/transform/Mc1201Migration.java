@@ -1990,9 +1990,11 @@ public final class Mc1201Migration {
             String cls = token.substring(0, dot);
             if (!cls.contains("/")) cls = Mc1201Tables.HELPER_PACKAGE + cls;
             InsnList after = new InsnList();
+            // an old primitive result (1.15's interactions answered a boolean, 1.16's an InteractionResult): the helper answers that primitive, no cast
+            boolean primitive = oldReturn.getSort() != Type.OBJECT && oldReturn.getSort() != Type.ARRAY;
             after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1),
-                    "(" + Type.getReturnType(call.desc).getDescriptor() + ")Ljava/lang/Object;", false));
-            after.add(new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
+                    "(" + Type.getReturnType(call.desc).getDescriptor() + ")" + (primitive ? oldReturn.getDescriptor() : "Ljava/lang/Object;"), false));
+            if (!primitive) after.add(new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
             m.instructions.insert(call, after);
             m.maxStack += 1;
             return;
