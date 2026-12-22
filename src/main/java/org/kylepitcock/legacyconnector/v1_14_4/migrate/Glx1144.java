@@ -195,4 +195,8 @@ public final class Glx1144 {
         return false;
     }
 
+    /** {@code GLX.glBindBuffer(target, buffer)}. */
+    public static void glBindBuffer(int target, int buffer) {
+        com.mojang.blaze3d.platform.GlStateManager._glBindBuffer(target, buffer);
+    }
 }

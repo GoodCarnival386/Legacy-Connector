@@ -17,4 +17,9 @@ public final class Worldgen1144 {
             DecoratorConfiguration1171 decoratorConfig) {
         return Features1171.decorated(Features1171.configured(feature, config), ((FeatureDecorator1171) decorator).configured(decoratorConfig));
     }
+
+    /** {@code new ChestBlock(properties)}: 1.15 added the chest's block entity type, which 1.14 fixed as the vanilla chest's. */
+    public static java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<? extends net.minecraft.world.level.block.entity.ChestBlockEntity>> chestType() {
+        return () -> net.minecraft.world.level.block.entity.BlockEntityType.CHEST;
+    }
 }

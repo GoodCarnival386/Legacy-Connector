@@ -72,3 +72,6 @@ net/minecraft/world/level/levelgen/placement/DecoratorFrequencyWithExtraChance	n
 net/minecraft/world/level/levelgen/placement/DecoratorNoiseCountFactor	net/minecraft/world/level/levelgen/placement/NoiseCountFactorDecoratorConfiguration	gen
 net/minecraft/world/level/levelgen/placement/DecoratorRange	net/minecraft/world/level/levelgen/placement/RangeDecoratorConfiguration	gen
 net/minecraft/world/level/levelgen/placement/MonsterRoomPlacementConfiguration	net/minecraft/world/level/levelgen/placement/RangeDecoratorConfiguration	gen
+# 1.14's culling camera (interface Culler, class FrustumCuller) is 1.15's Frustum: shouldRender overrides and isVisible calls keep their shape
+net/minecraft/client/renderer/culling/Culler	net/minecraft/client/renderer/culling/Frustum	hand
+net/minecraft/client/renderer/culling/FrustumCuller	net/minecraft/client/renderer/culling/Frustum	hand

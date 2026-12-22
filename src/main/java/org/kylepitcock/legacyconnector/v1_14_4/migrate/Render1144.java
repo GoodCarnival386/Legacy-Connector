@@ -248,4 +248,49 @@ public final class Render1144 {
      * permission now; a blockstate that names an {@code .obj} file directly is not translated (2 of 417 corpus jars; the generators call this always).
      */
     public static void objDomain(org.kylepitcock.legacyconnector.v1_16_5.client.model.obj.OBJLoader1165 loader, String domain) {}
+
+    /** {@code new FrustumCuller()}: the camera's view of the current matrices ({@code prepare(x, y, z)} moves it to the camera, as in 1.14). */
+    public static net.minecraft.client.renderer.culling.Frustum frustum() {
+        return new net.minecraft.client.renderer.culling.Frustum(new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()),
+                new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix()));
+    }
+
+    /** A 1.14.4 living renderer class with its own {@code scale(entity, partialTicks)}. */
+    public interface OldScale {
+        void scale(net.minecraft.world.entity.LivingEntity entity, float partialTicks);
+    }
+
+    private static final ThreadLocal<PoseStack> SCALE_POSE = new ThreadLocal<>();
+
+    /** The 1.15 {@code scale(entity, pose, partialTicks)}: what the old method did to the GL matrix is done to the pose. */
+    public static void scale(Object renderer, net.minecraft.world.entity.LivingEntity entity, PoseStack pose, float partialTicks) {
+        if (!(renderer instanceof OldScale old)) return;
+        PoseStack outer = SCALE_POSE.get();
+        SCALE_POSE.set(pose);
+        org.joml.Matrix4f change = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).invert();
+        Render1165.pushMatrix();
+        try {
+            old.scale(entity, partialTicks);
+            change.mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+        } finally {
+            Render1165.popMatrix();
+            SCALE_POSE.set(outer);
+        }
+        pose.mulPose(change);
+    }
+
+    /** {@code super.scale(entity, partialTicks)}: the parent's 1.21.1 {@code scale} on the pose being scaled. */
+    public static void superScale(Object renderer, net.minecraft.world.entity.LivingEntity entity, float partialTicks) {
+        PoseStack pose = SCALE_POSE.get();
+        if (pose == null) return;
+        Class<?> caller = renderer.getClass();
+        while (caller.getSuperclass() != null && !caller.getSuperclass().getName().startsWith("net.minecraft.")) caller = caller.getSuperclass();
+        try {
+            java.lang.invoke.MethodHandle h = org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.superMethod(renderer, caller.getName().replace('.', '/'), "scale",
+                    java.lang.invoke.MethodType.methodType(void.class, net.minecraft.world.entity.LivingEntity.class, PoseStack.class, float.class));
+            if (h != null) h.invoke(entity, pose, partialTicks);
+        } catch (Throwable t) {
+            if (FAILED.add(caller.getName() + ".scale")) LOG.error("1.14.4 entity renderer {}: super.scale failed (logged once)", caller.getName(), t);
+        }
+    }
 }

@@ -161,3 +161,11 @@ net/minecraft/client/renderer/entity/EntityRenderer	$set$solidRender	(Z)V	org/ky
 net/minecraft/client/renderer/entity/EntityRenderer	bindTexture	(Lnet/minecraft/world/entity/Entity;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	bindEntityTexture	-
 net/minecraft/client/renderer/entity/ItemEntityRenderer	render	(Lnet/minecraft/world/entity/item/ItemEntity;DDDFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	renderItemEntity	-
 net/minecraft/world/entity/Entity	getLightColor	()I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	entityLightColor	-
+
+# constructors: Feature and its kin with the "notify" flag, the chest without its type; the culling camera; GLX buffer binding
+net/minecraft/world/level/levelgen/feature/Feature	<init>	(Ljava/util/function/Function;Z)V	=args	org/kylepitcock/legacyconnector/v1_15_2/migrate/Worldgen1152.codec@0	(Lcom/mojang/serialization/Codec;)V
+net/minecraft/world/level/block/ChestBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	0,org/kylepitcock/legacyconnector/v1_14_4/migrate/Worldgen1144.chestType@	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Ljava/util/function/Supplier;)V
+net/minecraft/client/renderer/culling/Frustum	<init>	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	frustum	()Lnet/minecraft/client/renderer/culling/Frustum;
+com/mojang/blaze3d/platform/GLX	glBindBuffer	(II)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Glx1144	glBindBuffer	-
+net/minecraft/client/renderer/entity/LivingEntityRenderer	scale	(Lnet/minecraft/world/entity/LivingEntity;F)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	superScale	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;F)V
+net/minecraft/client/particle/Particle	render	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/Camera;FFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Particles1144	superRender	(Ljava/lang/Object;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;Lnet/minecraft/client/Camera;FFFFFF)V

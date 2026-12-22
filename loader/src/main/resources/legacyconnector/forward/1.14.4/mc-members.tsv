@@ -2,6 +2,8 @@
 # names after every class rename of the chain. gen rows: tools/gen_forward_1144.py (replaced on every run); hand rows win. GlStateManager.x -> _x: the 1.16.5 stage routes _x on.
 net/minecraft/client/renderer/texture/AbstractTexture	pushFilter	(ZZ)V	setBlurMipmap	hand
 net/minecraft/client/renderer/texture/AbstractTexture	popFilter	()V	restoreLastBlurMipmap	hand
+net/minecraft/client/renderer/texture/TextureObject	pushFilter	(ZZ)V	setBlurMipmap	hand
+net/minecraft/client/renderer/texture/TextureObject	popFilter	()V	restoreLastBlurMipmap	hand
 com/mojang/blaze3d/platform/Lighting	turnOn	()V	turnBackOn	hand
 com/mojang/blaze3d/platform/Lighting	turnOnGui	()V	setupFor3DItems	hand
 net/minecraft/client/model/geom/ModelPart	neverRender	:Z	skipDraw	hand
@@ -138,3 +140,4 @@ com/mojang/blaze3d/platform/GlStateManager	texSubImage2D	(IIIIIIIIJ)V	_texSubIma
 com/mojang/blaze3d/platform/GlStateManager	translated	(DDD)V	_translated	gen
 com/mojang/blaze3d/platform/GlStateManager	translatef	(FFF)V	_translatef	gen
 com/mojang/blaze3d/platform/GlStateManager	viewport	(IIII)V	_viewport	gen
+net/minecraft/world/item/context/UseOnContext	isSneaking	()Z	isSecondaryUseActive	hand
