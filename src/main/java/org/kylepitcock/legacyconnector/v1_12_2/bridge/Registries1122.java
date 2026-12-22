@@ -446,7 +446,7 @@ public final class Registries1122 {
         }
 
         @Override
-        public synchronized void register(V value) {
+        protected synchronized void mcc$register(V value) {
             if (value == null) return; // a synthesized builder that produced nothing
             ResourceLocation name = value.getRegistryName();
             if (name == null) {

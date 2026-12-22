@@ -25,7 +25,14 @@ import org.junit.jupiter.api.Test;
 /** A 1.14 tree written in code sets its blocks and collects its logs; its leaves then know their distance to the nearest log (else they decay). */
 class TreeFeature1144Test {
     @BeforeAll
-    static void bootstrap() {
+    static void bootstrap() throws Exception {
+        // the feature flags read the mod list while the blocks initialise; without one a failed Blocks class stays broken for every later test
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.DEDICATED_SERVER);
+        if (net.neoforged.fml.loading.LoadingModList.get() == null) {
+            net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
+        }
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }

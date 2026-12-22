@@ -9,6 +9,8 @@
     "AttackArrowCheckHookMixin",
     "ArrowEmptyPickupSave1201Mixin",
     "CommandResultContext1201Mixin",
+    "LootingCountOlderNeoForge1201Mixin",
+    "LootingChanceOlderNeoForge1201Mixin",
     "BlockPredicateLegacyBlocksMixin",
     "EntityPushthrough1165Mixin",
     "LegacyBlockSpawnRuleMixin",

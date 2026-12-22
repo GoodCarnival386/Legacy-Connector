@@ -64,7 +64,11 @@ public final class Structures1171 {
     /** Registers the layer's placement type for structures whose feature picks its own chunk ({@link FeatureGridPlacement1171}). */
     public static void registerTypes(net.neoforged.bus.api.IEventBus modBus) {
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> e.register(Registries.STRUCTURE_PLACEMENT,
-                helper -> helper.register(FeatureGridPlacement1171.TYPE_ID, FeatureGridPlacement1171.TYPE)));
+                helper -> {
+                    helper.register(FeatureGridPlacement1171.TYPE_ID, FeatureGridPlacement1171.TYPE);
+                    helper.register(org.kylepitcock.legacyconnector.v1_15_2.migrate.FeatureChunkPlacement1152.TYPE_ID,
+                            org.kylepitcock.legacyconnector.v1_15_2.migrate.FeatureChunkPlacement1152.TYPE);
+                }));
     }
 
     /** Called by the mod class: the structure sets of 1.17 structures go into the layer's data pack. */
@@ -94,8 +98,14 @@ public final class Structures1171 {
                     && (shared == null || shared.structureConfig == null || !shared.structureConfig.containsKey(vanilla)
                         || shared.structureConfig.get(vanilla) == StructureSettings1171.DEFAULTS.get(vanilla))) continue;
             StructureFeatureConfiguration1171 grid = grid((StructureFeature1171<?>) c.feature);
-            if (grid == null) continue;
-            JsonObject set = structureSet(e.getKey().toString(), grid, FeatureGridPlacement1171.picksOwnChunk((StructureFeature1171<?>) c.feature));
+            // a 1.14/1.15 structure has no grid in the settings: it is asked for every chunk, as those versions did
+            boolean asked = grid == null && ((StructureFeature1171<?>) c.feature).asksEveryChunk1152();
+            if (grid == null && !asked) {
+                noGrid(e.getKey());
+                continue;
+            }
+            JsonObject set = asked ? everyChunkSet(e.getKey().toString())
+                    : structureSet(e.getKey().toString(), grid, FeatureGridPlacement1171.picksOwnChunk((StructureFeature1171<?>) c.feature));
             byte[] bytes = set.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + e.getKey().getNamespace() + "/worldgen/structure_set/" + e.getKey().getPath() + ".json", () -> bytes);
         }
@@ -127,6 +137,24 @@ public final class Structures1171 {
         placement.addProperty("salt", grid.salt());
         set.add("placement", placement);
         return set;
+    }
+
+    /** The structure set of a 1.14/1.15 structure ({@link org.kylepitcock.legacyconnector.v1_15_2.migrate.FeatureChunkPlacement1152}). */
+    static JsonObject everyChunkSet(String structure) {
+        JsonObject set = structureSet(structure, new StructureFeatureConfiguration1171(1, 0, 0));
+        JsonObject placement = new JsonObject();
+        placement.addProperty("type", org.kylepitcock.legacyconnector.v1_15_2.migrate.FeatureChunkPlacement1152.TYPE_ID.toString());
+        placement.addProperty("salt", 0);
+        placement.addProperty("structure", structure);
+        set.add("placement", placement);
+        return set;
+    }
+
+    private static final Set<ResourceLocation> NO_GRID = ConcurrentHashMap.newKeySet();
+
+    /** 1.16 and 1.17 placed no structure without a grid either; said once. A grid a mod adds only when a world loads comes too late here (no mod seen doing so). */
+    private static void noGrid(ResourceLocation structure) {
+        if (NO_GRID.add(structure)) LOG.info("Legacy Connector: the structure {} has no spacing in the structure settings before the world loads; it is not placed", structure);
     }
 
     private static StructureFeatureConfiguration1171 grid(StructureFeature1171<?> feature) {

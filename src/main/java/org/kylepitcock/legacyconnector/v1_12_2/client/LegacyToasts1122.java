@@ -110,7 +110,8 @@ public final class LegacyToasts1122 {
             Toast m = modernIn(legacy);
             if (cls.isInstance(m) && java.util.Objects.equals(m.getToken(), token)) return (T) m;
         }
-        return null;
+        // a stack around the game's own one keeps its toasts there
+        return stack == GuiToast.mcc$INSTANCE ? null : findInInstalled(GuiToast.mcc$INSTANCE, cls, token);
     }
 
     /** Draws a mod's own stack in place of the modern one, once per frame. */

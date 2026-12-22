@@ -40,7 +40,7 @@ public final class OrphanVariants1122 {
         if (generated != null) {
             var key = net.minecraft.client.resources.model.ModelResourceLocation.standalone(generated);
             var baking = CustomModels1122.baking();
-            var modern = baking != null ? baking.get(key) : Minecraft.getInstance().getModelManager().getModel(key);
+            var modern = baking != null ? CustomModels1122.bakingModel(key) : Minecraft.getInstance().getModelManager().getModel(key);
             if (modern != null && modern != Models1122.missingModern()) return Models1122.legacy(modern);
         }
         try {
