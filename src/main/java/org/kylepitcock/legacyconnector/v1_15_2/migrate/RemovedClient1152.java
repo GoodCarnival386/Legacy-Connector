@@ -146,4 +146,22 @@ public final class RemovedClient1152 {
     public static void setSliderText(org.kylepitcock.legacyconnector.v1_16_5.client.gui.Slider1165 slider, String text) {
         slider.dispString = Gui1152.literal(text);
     }
+
+    /** 1.15's {@code font.indexAtWidth(text, width)}: how many characters fit. */
+    public static int indexAtWidth(net.minecraft.client.gui.Font font, String text, int width) {
+        return font.plainSubstrByWidth(text, width).length();
+    }
+
+    /** 1.15's private {@code font.drawInternal(text, x, y, colour, matrix, shadow)}: 1.16 added the text direction. */
+    public static int drawInternal(net.minecraft.client.gui.Font font, String text, float x, float y, int color, org.joml.Matrix4f matrix, boolean shadow) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.Fonts1192.drawInternal(font, text, x, y, color, matrix, shadow, font.isBidirectional());
+    }
+
+    /** Forge 31's {@code new RenderNameplateEvent(entity, content, matrices, buffers)}, posted by a mod drawing its own name tag: the renderer and the light are the entity's. */
+    public static net.neoforged.neoforge.client.event.RenderNameTagEvent nameTagEvent(net.minecraft.world.entity.Entity entity, String content,
+            com.mojang.blaze3d.vertex.PoseStack matrices, net.minecraft.client.renderer.MultiBufferSource buffers) {
+        var dispatcher = net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher();
+        return new net.neoforged.neoforge.client.event.RenderNameTagEvent(entity, Gui1152.literal(content),
+                dispatcher.getRenderer(entity), matrices, buffers, dispatcher.getPackedLightCoords(entity, 1.0F), 1.0F);
+    }
 }

@@ -244,4 +244,16 @@ public final class Removed1152 {
         };
         return (net.minecraft.core.MappedRegistry<?>) registry;
     }
+
+    /** 1.15's {@code OldUsersConverter.convertMobOwnerIfNecessary}: the owner's id as text (1.16 answers the id); a text that is no name stays, an unknown name gives "". */
+    public static String convertMobOwner(net.minecraft.server.MinecraftServer server, String owner) {
+        java.util.UUID id = net.minecraft.server.players.OldUsersConverter.convertMobOwnerIfNecessary(server, owner);
+        if (id != null) return id.toString();
+        return owner == null || owner.isEmpty() || owner.length() > 16 ? owner : "";
+    }
+
+    /** 1.15's {@code player.getRespawnPosition()}: 1.16 moved it to the server's player; the client never knew a changed one. */
+    public static net.minecraft.core.BlockPos respawnPosition(net.minecraft.world.entity.player.Player player) {
+        return player instanceof net.minecraft.server.level.ServerPlayer p ? p.getRespawnPosition() : null;
+    }
 }
