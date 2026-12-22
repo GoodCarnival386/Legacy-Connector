@@ -14,4 +14,20 @@ class ClickAimTest {
         assertFalse(ClickAim.unconfirmed(true, 2));
         assertFalse(ClickAim.unconfirmed(false, 1), "outside a click a silent write stays silent, as the mod asked");
     }
+
+    @Test void aPredictedPacketIsAClickUntilItsHandlerEnds() {
+        assertFalse(ClickAim.clicking());
+        boolean[] inside = new boolean[2];
+        ClickAim.predicted(() -> {
+            ClickAim.predicted(() -> inside[0] = ClickAim.clicking());
+            inside[1] = ClickAim.clicking();
+        });
+        assertTrue(inside[0] && inside[1]);
+        assertFalse(ClickAim.clicking());
+        try {
+            ClickAim.predicted(() -> { throw new IllegalStateException(); });   // the network thread's first pass always ends so
+        } catch (IllegalStateException expected) {
+        }
+        assertFalse(ClickAim.clicking());
+    }
 }

@@ -2,6 +2,10 @@
 # (the stand-ins of org/kylepitcock/legacyconnector/v1_18_2/migrate included); helpers live in that package.
 # owner TAB name TAB descriptor TAB helper class TAB helper method [TAB helper descriptor]
 
+# block writes: 1.19 made the client predict a click and take back what the server does not confirm; a silent write (no flag 2) of a click is sent
+net/minecraft/world/level/LevelWriter	setBlock	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	setBlock	(Lnet/minecraft/world/level/LevelWriter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z
+net/minecraft/world/level/LevelWriter	setBlock	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z@virtual	org/kylepitcock/legacyconnector/v1_18_2/migrate/WorldMembers1182	setBlock	(Lnet/minecraft/world/level/LevelWriter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z
+
 # biome sources: 1.19 took the seed out of the end's source (BiomePresets1192 of stage C makes it)
 net/minecraft/world/level/biome/TheEndBiomeSource	<init>	(Lnet/minecraft/core/Registry;J)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/BiomePresets1192	theEnd	(Lnet/minecraft/core/Registry;J)Lnet/minecraft/world/level/biome/TheEndBiomeSource;
 

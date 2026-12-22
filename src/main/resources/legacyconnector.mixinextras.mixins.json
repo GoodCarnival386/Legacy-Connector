@@ -20,6 +20,7 @@
     "LegacyShield1165Mixin",
     "MappedRegistryOverrideMixin",
     "PlacedStackNewItemMixin",
+    "PredictedPacketsMixin",
     "SurfaceExtensions1165Mixin",
     "TemptGoal1165Mixin",
     "StructureStartEmulationMixin",
