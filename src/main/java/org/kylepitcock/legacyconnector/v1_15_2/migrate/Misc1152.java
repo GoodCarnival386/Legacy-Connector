@@ -235,23 +235,10 @@ public final class Misc1152 {
         writeOwner(projectile, owner);
     }
 
-    private static final java.lang.reflect.Field OWNER_UUID = field("ownerUUID");
-    private static final java.lang.reflect.Field CACHED_OWNER = field("cachedOwner");
-
-    private static java.lang.reflect.Field field(String name) {
-        try {
-            var f = net.minecraft.world.entity.projectile.Projectile.class.getDeclaredField(name);
-            f.setAccessible(true);
-            return f;
-        } catch (NoSuchFieldException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
     /** The owner field of an old projectile, written: null clears it ({@code Projectile.setOwner(null)} does nothing since 1.16). */
     public static void writeOwner(net.minecraft.world.entity.projectile.Projectile projectile, net.minecraft.world.entity.Entity owner) {
-        projectile.setOwner(owner);
-        if (owner == null) storeOwnerId(projectile, null);
+        if (owner == null) projectile.setOwner(null); // a mod's override sees it; the game's own method ignores it
+        org.kylepitcock.legacyconnector.core.entity.ProjectileOwner.set(projectile, owner);
     }
 
     /** {@code AbstractArrow.setOwner}, which cleared the owner for null in 1.14 and 1.15. A mod's override runs first. */
@@ -259,26 +246,14 @@ public final class Misc1152 {
         writeOwner(arrow, owner);
     }
 
-    private static void storeOwnerId(net.minecraft.world.entity.projectile.Projectile projectile, java.util.UUID id) {
-        try {
-            OWNER_UUID.set(projectile, id);
-            CACHED_OWNER.set(projectile, null); // looked up again by the new id
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** 1.14's and 1.15's public field {@code AbstractArrow.ownerUUID} (MCP {@code shootingEntity}); private in the projectile since 1.16. */
+    /** 1.14's and 1.15's public field {@code AbstractArrow.ownerUUID} (MCP {@code shootingEntity}); in the projectile since 1.16. */
     public static java.util.UUID arrowOwnerUuid(net.minecraft.world.entity.projectile.AbstractArrow arrow) {
-        try {
-            return (java.util.UUID) OWNER_UUID.get(arrow);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
+        return arrow.ownerUUID;
     }
 
     public static void setArrowOwnerUuid(net.minecraft.world.entity.projectile.AbstractArrow arrow, java.util.UUID owner) {
-        storeOwnerId(arrow, owner);
+        arrow.ownerUUID = owner;
+        arrow.cachedOwner = null; // looked up again by the new id
     }
 
     /** 1.15's {@code configuredFeature.place(world, generator, random, pos)}: the 1.21.1 placement into the generation level, with the caller's random. */
