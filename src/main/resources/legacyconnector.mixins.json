@@ -269,6 +269,8 @@
     "DataFixTypesAccess1192",
     "ItemStackItemAccess",
     "AdvancementFieldsAccess",
+    "ClientboundCustomPayloadAccess",
+    "ServerboundCustomPayloadAccess",
     "PackSelectionAccess1201",
     "FilePackResourcesAccess",
     "SharedZipFileAccessAccess",
