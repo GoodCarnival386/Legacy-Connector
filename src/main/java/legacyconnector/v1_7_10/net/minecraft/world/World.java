@@ -3646,4 +3646,59 @@ public class World implements IBlockAccess {
     public void mcc125$forceSave(legacyconnector.v1_7_10.net.minecraft.util.IProgressUpdate progress) {
         mcc125$save(true, progress);
     }
+
+    // members of Minecraft 1.0's and 1.1's World (named mcc125$<Feather name> like 1.2.5's)
+
+    /** 1.0 to 1.2.5 {@code isBlockProvidingPowerTo} as a boolean (1.3 made it a strength). */
+    public boolean mcc125$hasDirectSignal(int x, int y, int z, int side) {
+        return isBlockProvidingPowerTo(x, y, z, side) > 0;
+    }
+
+    /** 1.0 and 1.1 {@code getWorldChunkManager}. */
+    public legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager mcc125$getBiomeSource() {
+        return getWorldChunkManager();
+    }
+
+    /** 1.0 and 1.1 {@code isAirBlock}. */
+    public boolean mcc125$isAir(int x, int y, int z) {
+        return isAirBlock(x, y, z);
+    }
+
+    /** Phantom field {@code height} (1.0 and 1.1 {@code worldHeight}): the build height; those releases kept it per world, a mod cannot change it here. */
+    public static int mcc$get$mcc125$height(World w) {
+        return w.getHeight();
+    }
+
+    public static void mcc$set$mcc125$height(World w, int v) {
+    }
+
+    /** Phantom field {@code maxY} (1.0 and 1.1 {@code worldMaxY}): the highest block position. */
+    public static int mcc$get$mcc125$maxY(World w) {
+        return w.getHeight() - 1;
+    }
+
+    public static void mcc$set$mcc125$maxY(World w, int v) {
+    }
+
+    /** 1.0 and 1.1 {@code getPathToEntity}: without the door and water options 1.2 added. */
+    public legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity mcc125$findPath(Entity entity, Entity target, float distance) {
+        return getPathEntityToEntity(entity, target, distance, true, false, false, true);
+    }
+
+    /** 1.0 and 1.1 {@code getEntityPathToXYZ}: without the door and water options 1.2 added. */
+    public legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity mcc125$findPath(Entity entity, int x, int y, int z, float distance) {
+        return getEntityPathToXYZ(entity, x, y, z, distance, true, false, false, true);
+    }
+
+    /** 1.0 to 1.2.5 {@code scheduleLightingUpdate(type, x1, y1, z1, x2, y2, z2)}: recomputes the light of a box (an area over 32768 blocks is left to the light engine). */
+    public void mcc125$updateLight(EnumSkyBlock type, int x1, int y1, int z1, int x2, int y2, int z2) {
+        long volume = Math.max(0L, (long) x2 - x1 + 1) * Math.max(0L, (long) y2 - y1 + 1) * Math.max(0L, (long) z2 - z1 + 1);
+        if (volume == 0 || volume > 32768) return;
+        for (int x = x1; x <= x2; x++) for (int z = z1; z <= z2; z++) for (int y = y1; y <= y2; y++) updateLightByType(type, x, y, z);
+    }
+
+    /** 1.0 and 1.1 {@code setSpawnPoint(coordinates)}. */
+    public void mcc125$setSpawnPoint(ChunkCoordinates spawn) {
+        if (spawn != null) setSpawnLocation(spawn.posX, spawn.posY, spawn.posZ);
+    }
 }

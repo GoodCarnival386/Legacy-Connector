@@ -181,4 +181,9 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         if (text.startsWith("/")) connection.sendCommand(text.substring(1));
         else connection.sendChat(text);
     }
+
+    /** 1.0 {@code getPlayerArmorValue()}: the armour the bar above the hearts shows (0 to 20). */
+    public int mcc125$getDisplayArmorProtection() {
+        return getTotalArmorValue();
+    }
 }
