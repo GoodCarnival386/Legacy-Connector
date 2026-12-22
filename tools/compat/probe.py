@@ -257,6 +257,7 @@ def dotted(kind, sym):
 
 # Forward-remapped Forge versions that run through the 1.20.1 pipeline (build.gradle registerGap tasks)
 FORWARD_GAP_TASKS = {
+    "1.13.2": "gap1132",   # forward stage Y0 in front of the 1.14.4 stage (docs/wiki/Legacy-1.13.2.md)
     "1.14.4": "gap1144",   # forward stage Z0 in front of the 1.15.2 stage (docs/wiki/Legacy-1.14.4.md)
     "1.20.1": "gap1201",
     "1.19.2": "gap1192",

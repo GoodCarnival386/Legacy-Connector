@@ -2,7 +2,7 @@
 """Offline delta of Forge 1.13.2 jars against Minecraft 1.14.4 with Forge 28, in Mojang's 1.14.4 names (no Gradle, no game): the worklist of forward stage Y0
 (docs/wiki/Legacy-1.13.2-Estimate.md). Names come from join_1132.py; the API models from forward_delta_mojang.py.
 
-usage: delta_1132.py <jar-dir> --work <dir> [--top 100] [--out report.txt] [--json out.json] [--names-only]
+usage: delta_1132.py <jar-dir> --work <dir> [--top 100] [--out report.txt] [--json out.json]
 
 <work> caches the downloads (client jars, Mojang's 1.14.4 client.txt, both MCPConfig zips, both Forge universal jars, mcp_stable 47-1.13.2 for the plain names of the
 GL ids); nothing there is committed. Only real 1.13.2 code jars count (see real_jar). Kinds, ranked by jars:
@@ -12,6 +12,7 @@ GL ids); nothing there is committed. Only real 1.13.2 code jars count (see real_
   ctor      a vanilla constructor with these parameters is gone
   override  a method of a mod class that overrides a Minecraft method 1.14.4 lacks (gone) or declares with another descriptor (sig/ret)
   forge     a Forge class (or member of a class both have) that Forge 28 lacks
+  twice     two methods of one mod class get the same name and descriptor from the join (the translator moves the mod's own aside)
 """
 import argparse, collections, csv, io, json, pathlib, re, struct, sys, zipfile
 
