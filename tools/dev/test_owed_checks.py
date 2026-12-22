@@ -99,6 +99,15 @@ class OwedChecksTest(unittest.TestCase):
         problems = owed.run_problems(run, {"reached_selftest": 1, "server_done": 1, "mods_failed": 1}, {}, ".")
         self.assertTrue(problems and problems[0].startswith("mods_failed"))
 
+    def test_only_a_failure_in_a_shared_game_runs_again(self):
+        def row(status, run):
+            return {"check": {"check": "x"}, "run": run, "status": status, "detail": ""}
+        shared = {"name": "owed-1", "repo": False, "checks": [1, 2]}
+        failed = row("FAIL", shared)
+        rows = [failed, row("PASS", shared), row("FAIL", {"name": "owed-2", "repo": False, "checks": [1]}),
+                row("FAIL", {"name": "suite", "repo": True, "checks": [1, 2]}), row("FAIL", None)]  # None: a command check
+        self.assertEqual(owed.shared_failures(rows), [failed])
+
 
 if __name__ == "__main__":
     unittest.main()
