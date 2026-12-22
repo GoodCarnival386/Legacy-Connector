@@ -611,3 +611,5 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165	AIR	Lnet/mine
 net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement	POOLS	Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152.pools
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	EMPTY	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Structures1152.emptyPool
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	INVALID	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Structures1152.emptyPool
+# 1.14 and 1.15 Biome.EXPLORABLE_BIOMES (the overworld biomes of "Adventuring Time"; mods walk it to add features)
+net/minecraft/world/level/biome/Biome	EXPLORABLE_BIOMES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Biomes1152.explorable

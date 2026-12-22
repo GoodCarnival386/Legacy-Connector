@@ -43,7 +43,7 @@ public abstract class TemplateStructurePiece1165 extends StructurePiece {
 
     /** 1.16's {@code super(type, tag)}: a saved piece; the piece loads its template and calls {@link #setup} itself. */
     public TemplateStructurePiece1165(StructurePieceType type, CompoundTag tag) {
-        super(type, tag);
+        super(type, Structures1165.withBox(tag));
         this.templatePosition = new BlockPos(tag.getInt("TPX"), tag.getInt("TPY"), tag.getInt("TPZ"));
     }
 
