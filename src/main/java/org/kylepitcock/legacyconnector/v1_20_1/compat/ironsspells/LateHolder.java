@@ -14,7 +14,8 @@ import net.minecraft.tags.TagKey;
 
 /**
  * The registry holder of what a mod's plain supplier answers, looked up at the first use: a weapon tier or a school made in a static initialiser names its
- * attributes with {@code () -> X.get()} before they are registered. Equal to the registry's own holder, so attribute maps find it.
+ * attributes with {@code () -> X.get()} before they are registered. Equal to the registry's own holder, so attribute maps find it. A supplier that answers
+ * nothing (a school without a resistance: {@code LazyOptional.empty()}) makes a holder of no entry: it is in no map, has no key or tag, and its value is null.
  */
 final class LateHolder<T> implements Holder<T> {
     private final Registry<T> registry;
@@ -26,11 +27,12 @@ final class LateHolder<T> implements Holder<T> {
         this.supplier = supplier;
     }
 
+    /** Null while the supplier answers nothing. */
     private Holder<T> holder() {
         Holder<T> h = found;
         if (h == null) {
             T value = supplier.get();
-            if (value == null) throw new IllegalStateException("A supplier given for an entry of " + registry.key().location() + " answered nothing");
+            if (value == null) return null;
             found = h = registry.wrapAsHolder(value);
         }
         return h;
@@ -38,83 +40,100 @@ final class LateHolder<T> implements Holder<T> {
 
     @Override
     public T value() {
-        return holder().value();
+        Holder<T> h = holder();
+        return h == null ? null : h.value();
     }
 
     @Override
     public boolean isBound() {
-        return holder().isBound();
+        Holder<T> h = holder();
+        return h != null && h.isBound();
     }
 
     @Override
     public boolean is(ResourceLocation id) {
-        return holder().is(id);
+        Holder<T> h = holder();
+        return h != null && h.is(id);
     }
 
     @Override
     public boolean is(ResourceKey<T> key) {
-        return holder().is(key);
+        Holder<T> h = holder();
+        return h != null && h.is(key);
     }
 
     @Override
     public boolean is(Predicate<ResourceKey<T>> test) {
-        return holder().is(test);
+        Holder<T> h = holder();
+        return h != null && h.is(test);
     }
 
     @Override
     public boolean is(TagKey<T> tag) {
-        return holder().is(tag);
+        Holder<T> h = holder();
+        return h != null && h.is(tag);
     }
 
     @Override
     @Deprecated
     public boolean is(Holder<T> other) {
-        return holder().is(other);
+        Holder<T> h = holder();
+        return h == null ? other == this : h.is(other);
     }
 
     @Override
     public Stream<TagKey<T>> tags() {
-        return holder().tags();
+        Holder<T> h = holder();
+        return h == null ? Stream.empty() : h.tags();
     }
 
     @Override
     public Either<ResourceKey<T>, T> unwrap() {
-        return holder().unwrap();
+        Holder<T> h = holder();
+        return h == null ? Either.right(null) : h.unwrap();
     }
 
     @Override
     public Optional<ResourceKey<T>> unwrapKey() {
-        return holder().unwrapKey();
+        Holder<T> h = holder();
+        return h == null ? Optional.empty() : h.unwrapKey();
     }
 
     @Override
     public Kind kind() {
-        return holder().kind();
+        Holder<T> h = holder();
+        return h == null ? Kind.DIRECT : h.kind();
     }
 
     @Override
     public boolean canSerializeIn(HolderOwner<T> owner) {
-        return holder().canSerializeIn(owner);
+        Holder<T> h = holder();
+        return h != null && h.canSerializeIn(owner);
     }
 
     @Override
     public Holder<T> getDelegate() {
-        return holder().getDelegate();
+        Holder<T> h = holder();
+        return h == null ? this : h.getDelegate();
     }
 
     @Override
     public ResourceKey<T> getKey() {
-        return holder().getKey();
+        Holder<T> h = holder();
+        return h == null ? null : h.getKey();
     }
 
     @Override
     public boolean equals(Object other) {
-        return other == this || holder().equals(other instanceof LateHolder<?> late ? late.holder() : other);
+        if (other == this) return true;
+        Holder<T> h = holder();
+        return h != null && h.equals(other instanceof LateHolder<?> late ? late.holder() : other);
     }
 
     @Override
     public int hashCode() {
-        return holder().hashCode();
+        Holder<T> h = holder();
+        return h == null ? System.identityHashCode(this) : h.hashCode();
     }
 
     @Override

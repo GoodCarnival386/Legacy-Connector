@@ -159,3 +159,17 @@ class IronsSpellsCompatTest {
         assertEquals(UUID.nameUUIDFromBytes("irons_spellbooks:config".getBytes()), AttributeHelper.uuidFromId(ResourceLocation.parse("irons_spellbooks:config")));
     }
 }
+    /** A 1.20.1 school may have no resistance attribute: {@code getResistanceFor} asks the entity's attribute map, which must answer "none" and not throw. */
+    @Test
+    void aSchoolWithoutAResistanceHasAHolderNoMapContains() {
+        SchoolType school = new SchoolType(ResourceLocation.parse("a:plain"), ItemTags.PLANKS, Component.literal("s"),
+                IronsSpellsCompat.attribute(LazyOptional.of(Attributes.LUCK::value)), IronsSpellsCompat.attribute(LazyOptional.empty()),
+                IronsSpellsCompat.sound(LazyOptional.of(() -> SoundEvents.ANVIL_LAND)), DamageTypes.MAGIC);
+        assertEquals(null, IronsSpellsCompat.resistanceAttribute(school).get());
+        Holder<Attribute> none = IronsSpellsCompat.attribute(LazyOptional.empty());
+        assertEquals(false, new HashMap<>(Map.of(Attributes.LUCK, "x")).containsKey(none));
+        assertEquals(false, none.isBound() || none.is(Attributes.LUCK.getKey()) || none.unwrapKey().isPresent() || none.equals(Attributes.LUCK));
+        var empty = new net.minecraft.world.entity.ai.attributes.AttributeMap(net.minecraft.world.entity.ai.attributes.AttributeSupplier.builder().add(Attributes.LUCK).build());
+        assertEquals(false, empty.hasAttribute(none));
+    }
+
