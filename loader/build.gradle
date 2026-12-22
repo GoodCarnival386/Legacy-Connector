@@ -629,14 +629,14 @@ sourceSets.main.runtimeClasspath += files(srgMojangDir1144).builtBy(gen1144, 'ge
 // (same SRG id = same member) and the hand rows of forward/1.13.2/. MCPConfig: modified zlib licence, checked by SHA-256; built locally, never committed.
 def srgMojangDir1132 = layout.buildDirectory.dir('generated/srg-mojang-1132')
 def gen1132 = tasks.register('genSrgMojang1132', JavaExec) {
-    dependsOn gen1144, tasks.named('classes')
+    dependsOn gen1144, 'genSrgIdentityChanges1144', tasks.named('classes')
     def joined1132 = layout.buildDirectory.file('tmp/mcpconfig1132/joined.tsrg')
     def joined1144 = layout.buildDirectory.file('tmp/mcpconfig1144/joined.tsrg')
     def names1144 = srgMojangDir1144.map { it.dir('legacyconnector/mappings/1.14.4') }
     def hand = layout.projectDirectory.dir('src/main/resources/legacyconnector/forward/1.13.2')
     def out = srgMojangDir1132.map { it.dir('legacyconnector/mappings/1.13.2') }
     inputs.files(configurations.mcpconfig1132, joined1144, hand.file('class-pairs-hand.tsv'), hand.file('member-names-hand.tsv'))
-    inputs.dir(names1144)
+    inputs.files(names1144.map { [it.file('mc-classes.tsv'), it.file('srg-mojang.tsv')] })
     outputs.dir(srgMojangDir1132)
     classpath = sourceSets.main.output
     mainClass = 'org.kylepitcock.legacyconnector.loader.mapping.SrgJoin1132'
