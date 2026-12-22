@@ -553,6 +553,11 @@ pack puts them back from the pictures of the running game, so a resource pack's 
 - Not served: `stream_indicator.png` (no successor), and the arrows and flames 1.20.2 cut out of container sheets that still exist (`furnace.png`, ...)
   for 1.13 to 1.20.1 mods.
 
+**The sheet bound at HUD events.** Up to 1.19.2 `icons.png` was bound when Forge posted the events of the hearts, armour, food, bubbles and bars, and
+mods that draw their own hearts blit from it without binding it. `core/client/LegacyHudIcons` binds it before these events (1.12.2, 1.16.5 to
+1.20.1; `HudEvents1710` does the same for 1.7.10). `GuiEvents1182.drawn` posts Forge 36's element events only where Forge drew the element: no hearts
+event in creative, the mount's hearts instead of the food, the jump bar instead of the experience bar.
+
 ## Legacy HUD overlays: automatic layout and the editor
 
 Old mods drew their meters and readouts where the 1.7.10 or 1.12.2 HUD was empty, usually the top left corner, so a pack of them drew on
