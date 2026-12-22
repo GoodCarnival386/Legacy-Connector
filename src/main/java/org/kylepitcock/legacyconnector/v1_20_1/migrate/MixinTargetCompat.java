@@ -1271,4 +1271,36 @@ public final class MixinTargetCompat {
             case PASS -> net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         };
     }
+
+    /** The block at an exact place (1.16 {@code ClientLevel.getSkyColor} took the camera's block, 1.17 its exact position). */
+    public static net.minecraft.core.BlockPos blockAt(net.minecraft.world.phys.Vec3 at) {
+        return net.minecraft.core.BlockPos.containing(at);
+    }
+
+    /** The data packs of a world configuration (1.16-1.19.2 passed them alone, 1.19.3 with the enabled features). */
+    public static net.minecraft.world.level.DataPackConfig dataPacksOf(net.minecraft.world.level.WorldDataConfiguration configuration) {
+        return configuration.dataPacks();
+    }
+
+    /** {@link #dataPacksOf} of a returned value; null stays null (nothing returned yet at the head). */
+    public static Object dataPacksOfResult(Object result) {
+        return result instanceof net.minecraft.world.level.WorldDataConfiguration c ? c.dataPacks() : result;
+    }
+
+    /** The data packs a handler answered, with the features the game had returned (the default ones when it had returned nothing yet). */
+    public static Object dataPacksResult(Object packs, Object original) {
+        if (!(packs instanceof net.minecraft.world.level.DataPackConfig d)) return packs;
+        return new net.minecraft.world.level.WorldDataConfiguration(d, original instanceof net.minecraft.world.level.WorldDataConfiguration c ? c.enabledFeatures()
+                : net.minecraft.world.level.WorldDataConfiguration.DEFAULT.enabledFeatures());
+    }
+
+    /** The player of a connection (1.20.2 sends chunks per connection, 1.16 per player). */
+    public static net.minecraft.server.level.ServerPlayer connectionPlayer(net.minecraft.server.network.ServerGamePacketListenerImpl connection) {
+        return connection.player;
+    }
+
+    /** 1.16 {@code ChunkMap.playerLoadedChunk} filled the two packets of a chunk into an array shared by its players; 1.21.1 makes one packet per player. */
+    public static net.minecraft.network.protocol.Packet<?>[] noChunkPackets() {
+        return new net.minecraft.network.protocol.Packet<?>[2];
+    }
 }

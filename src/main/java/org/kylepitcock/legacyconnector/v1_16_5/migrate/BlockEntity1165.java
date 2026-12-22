@@ -250,4 +250,14 @@ public final class BlockEntity1165 {
     public static net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket noUpdatePacket(Object be) {
         return null;
     }
+
+    /** 1.16 {@code PistonMovingBlockEntity.moveByPositionAndProgress(box)}: the box at the moving block's place (1.17 made it a private static method). */
+    public static net.minecraft.world.phys.AABB moveByPositionAndProgress(net.minecraft.world.level.block.piston.PistonMovingBlockEntity piston,
+            net.minecraft.world.phys.AABB box) {
+        float progress = piston.getProgress(1.0F);
+        double moved = piston.isExtending() ? progress - 1.0F : 1.0F - progress;
+        BlockPos pos = piston.getBlockPos();
+        net.minecraft.core.Direction facing = piston.getDirection();
+        return box.move(pos.getX() + moved * facing.getStepX(), pos.getY() + moved * facing.getStepY(), pos.getZ() + moved * facing.getStepZ());
+    }
 }
