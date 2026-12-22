@@ -298,21 +298,24 @@ public final class Redirects1102 {
         setElder(guardian, true);
     }
 
-    private static final java.util.List<net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.animal.horse.AbstractHorse>> HORSES = java.util.List.of(
-            net.minecraft.world.entity.EntityType.HORSE, net.minecraft.world.entity.EntityType.DONKEY, net.minecraft.world.entity.EntityType.MULE,
-            net.minecraft.world.entity.EntityType.ZOMBIE_HORSE, net.minecraft.world.entity.EntityType.SKELETON_HORSE);
+    /** The horses by their old number; made on use, as no static initialiser of a helper may touch a game class. */
+    private static java.util.List<net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.animal.horse.AbstractHorse>> horses() {
+        return java.util.List.of(net.minecraft.world.entity.EntityType.HORSE, net.minecraft.world.entity.EntityType.DONKEY,
+                net.minecraft.world.entity.EntityType.MULE, net.minecraft.world.entity.EntityType.ZOMBIE_HORSE,
+                net.minecraft.world.entity.EntityType.SKELETON_HORSE);
+    }
 
     /** 1.8's {@code horse.getHorseType()}: 0 horse, 1 donkey (and llama), 2 mule, 3 zombie horse, 4 skeleton horse. */
     public static int getHorseType(Object horse) {
         var type = modernType(horse);
         if (type == net.minecraft.world.entity.EntityType.LLAMA) return 1;
-        int known = type == null ? -1 : HORSES.indexOf(type);
+        int known = type == null ? -1 : horses().indexOf(type);
         return Math.max(known, 0);
     }
 
     /** {@code horse.setHorseType(type)}: a vanilla horse becomes the modern animal of that kind. */
     public static void setHorseType(Object horse, int type) {
-        if (type >= 0 && type < HORSES.size() && type != getHorseType(horse)) become(horse, HORSES.get(type));
+        if (type >= 0 && type < horses().size() && type != getHorseType(horse)) become(horse, horses().get(type));
     }
 
     /** 1.9 and 1.10: {@code horse.getType()}. */
