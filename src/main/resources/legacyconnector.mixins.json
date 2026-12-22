@@ -519,6 +519,7 @@
     "VanillaSwapEffectTick1122Mixin",
     "ServerMainFailedStartMixin",
     "MinecraftServerSpinMixin",
+    "ServerSpawnSwitchesMixin",
     "AbstractVillagerClientOffers1201Mixin",
     "PlantGrowthHookMixin",
     "PlantLightHookMixin",
