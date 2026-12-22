@@ -85,6 +85,19 @@ public final class Forward164 {
         return legacyconnector.v1_7_10.net.minecraft.client.audio.SoundManager.INSTANCE;
     }
 
+    private static volatile boolean soundManagerReplaced;
+
+    /**
+     * {@code Minecraft.sndManager = ...}: 1.0 mods put a changed copy of the whole sound manager there, to add music of their own. Its engine is not there, so the layer's
+     * manager stays and keeps playing; only what the copy adds by itself is missing.
+     */
+    public static void setSndManager(legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc, legacyconnector.v1_7_10.net.minecraft.client.audio.SoundManager manager) {
+        if (manager == null || manager == legacyconnector.v1_7_10.net.minecraft.client.audio.SoundManager.INSTANCE || soundManagerReplaced) return;
+        soundManagerReplaced = true;
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Client").info("{} is not used as Minecraft's sound manager: the modern one plays the sounds, without what that copy adds",
+                manager.getClass().getName());
+    }
+
     private static legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation soundLocation(String name) {
         return new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(name == null ? "" : name);
     }

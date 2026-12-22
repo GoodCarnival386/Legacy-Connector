@@ -667,7 +667,13 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public void respawnPlayer() {
     }
 
+    /** Also gives the health back; the server owns it, so nothing happens to it on a client. */
+    @Override
     public void preparePlayerToSpawn() {
+        super.preparePlayerToSpawn();
+        if (mcc$entity == null || mcc$entity.level().isClientSide()) return;
+        setHealth(getMaxHealth());
+        ((net.minecraft.world.entity.LivingEntity) mcc$entity).deathTime = 0;
     }
 
     public boolean hasReducedDebug() {

@@ -1282,6 +1282,11 @@ public abstract class Entity implements ICommandSender {
         this.mcc$world = world;
     }
 
+    /** Lifts the entity out of the blocks it stands in and stops it (a player at a new place). */
+    protected void preparePlayerToSpawn() {
+        org.kylepitcock.legacyconnector.core.SpawnPlacement.liftToFreeSpace(mcc$entity);
+    }
+
     public void setDead() {
         if (mcc$entity != null) mcc$entity.discard();
         else mcc$set$isDead(this, true);
