@@ -66,7 +66,7 @@ js (function(){try{var r='';mc.gameMode.handleInventoryMouseClick(mc.player.cont
 wait 6
 shot furniture705-washing
 js (function(){mc.player.closeContainer();return 'closed';})()
-expect ^SOUNDS 5 $ :: (function(){try{var r='';var RL=Java.type('net.minecraft.resources.ResourceLocation');var bad=[],n=0;['doorbell','channel_1','flush','washing_machine','microwave_finish'].forEach(function(k){var e=mc.getSoundManager().getSoundEvent(RL.parse('cfm:'+k));if(e==null){bad.push(k+' unknown');return;}var s=e.getSound(Java.type('net.minecraft.util.RandomSource').create());if(!mc.getResourceManager().getResource(s.getPath()).isPresent())bad.push(k+' -> '+s.getPath());else n++;});r='SOUNDS '+n+' '+bad.join(', ');log.info(r);return r;}catch(e){log.info('CFM err '+e);return 'CFM err '+e;}})()
+expect ^SOUNDS 5\s*$ :: (function(){try{var r='';var RL=Java.type('net.minecraft.resources.ResourceLocation');var bad=[],n=0;['doorbell','channel_1','flush','washing_machine','microwave_finish'].forEach(function(k){var e=mc.getSoundManager().getSoundEvent(RL.parse('cfm:'+k));if(e==null){bad.push(k+' unknown');return;}var s=e.getSound(Java.type('net.minecraft.util.RandomSource').create());if(!mc.getResourceManager().getResource(s.getPath()).isPresent())bad.push(k+' -> '+s.getPath());else n++;});r='SOUNDS '+n+' '+bad.join(', ');log.info(r);return r;}catch(e){log.info('CFM err '+e);return 'CFM err '+e;}})()
 cmd /setblock 0 149 2 cfm:oven
 cmd /setblock 2 149 2 cfm:cookie_jar
 cmd /setblock -2 149 2 cfm:tv
@@ -95,6 +95,6 @@ js (function(){mc.setScreen(null);return 'closed';})()
 wait 5
 inv
 wait 20
-expect ^TAB minecraft:textures/gui/container/creative_inventory/tab_furniture\.png$ :: (function(){try{var r='';var s=mc.screen;var tab=null;Java.type('net.minecraft.core.registries.BuiltInRegistries').CREATIVE_MODE_TAB.entrySet().forEach(function(e){if(String(e.getKey().location()).indexOf('legacyconnector:legacy12_')==0&&tab==null)tab=e.getValue();});var m=null;for(var c=s.getClass();c!=null&&m==null;c=c.getSuperclass())c.getDeclaredMethods().forEach(function(q){if(String(q.getName())=='selectTab')m=q;});m.setAccessible(true);m.invoke(s,tab);r='TAB '+tab.getBackgroundTexture();log.info(r);return r;}catch(e){log.info('CFM err '+e);return 'CFM err '+e;}})()
+expect ^TAB minecraft:textures/gui/container/creative_inventory/tab_furniture\.png$ :: (function(){try{var r='';var s=mc.screen;var tab=null;Java.type('net.minecraft.core.registries.BuiltInRegistries').CREATIVE_MODE_TAB.entrySet().forEach(function(e){if(String(e.getKey().location()).indexOf('legacyconnector:legacy12_')==0&&tab==null)tab=e.getValue();});var m=null;for(var c=s.getClass();c!=null&&m==null;c=c.getSuperclass())Java.from(c.getDeclaredMethods()).forEach(function(q){if(String(q.getName())=='selectTab')m=q;});m.setAccessible(true);m.invoke(s,tab);r='TAB '+tab.getBackgroundTexture();log.info(r);return r;}catch(e){log.info('CFM err '+e);return 'CFM err '+e;}})()
 wait 15
 shot furniture705-tab
