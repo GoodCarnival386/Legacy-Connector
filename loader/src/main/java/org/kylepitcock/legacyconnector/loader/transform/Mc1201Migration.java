@@ -1118,6 +1118,16 @@ public final class Mc1201Migration {
                         && field.getOpcode() == Opcodes.PUTSTATIC && field.name.startsWith("$SwitchMap$") && field.desc.equals("[I"));
     }
 
+    /**
+     * Whether the running game's class still has {@code values()}. Forge's {@code PlantType} (an enum until 1.15) and {@code BannerPattern} (until 1.18.2)
+     * are plain classes now: their values() row must also apply in a switch map, whose class initialiser failed with NoSuchMethodError otherwise.
+     */
+    static boolean stillEnum(String owner) {
+        if (owner.startsWith("legacyconnector/") || owner.startsWith("org/kylepitcock/legacyconnector/")) return false;   // a layer enum keeps its own values(): it has no row
+        McMembers1201.Members members = McMembers1201.get(owner);
+        return members == null || members.methods().contains("values()[L" + owner + ";");
+    }
+
     /** Whether the cast types what a {@code Supplier.get()} (a registry object's too) or {@code Holder.value()} just answered. */
     private static boolean suppliedValue(TypeInsnNode cast) {
         AbstractInsnNode before = cast.getPrevious();
@@ -1213,7 +1223,7 @@ public final class Mc1201Migration {
                     }
                 } else if (call.owner.startsWith("[")) {
                     // array clone and friends
-                } else if (switchMapSize(m, call)) {
+                } else if (switchMapSize(m, call) && stillEnum(call.owner)) {
                     // an enum switch's ordinal table (new int[E.values().length]) must cover every constant of the running game, so a values() row that
                     // narrows the constants to the legacy set (ArmorItem.Type) is not applied here
                 } else if (c.standInSuperCalls.contains(call)) {
