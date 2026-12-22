@@ -233,7 +233,7 @@ public final class LegacyJarInspector {
                 if (folderEra != null) {
                     early = new McEarlyJars.Found(folderEra, "in mods/" + folderEra.folder, McEarlyJars.sideOf(folderEra, zip));
                 } else if (!modLoaderMods.isEmpty() || bare) {
-                    if (folder == null || !folder.toString().equals(BetaJars.FOLDER)) early = McEarlyJars.detect(zip, () -> NotchFingerprint.scores(zip));
+                    if (folder == null || !folder.toString().equals(BetaJars.FOLDER)) early = McEarlyJars.detect(zip, () -> NotchFingerprint.scores(zip), folder != null && folder.toString().equals(Mc125Jars.FOLDER));
                 }
                 if (early != null) {
                     McEarlyJars.Era era = early.era();

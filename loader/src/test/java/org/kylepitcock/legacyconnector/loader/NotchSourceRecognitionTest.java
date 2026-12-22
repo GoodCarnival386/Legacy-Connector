@@ -74,6 +74,24 @@ class NotchSourceRecognitionTest {
         }
     }
 
+    /** A small 1.1 mod whose names mostly exist in 1.2.5 as well (36 of 40): the full fit wins, except in {@code mods/1.2.5/}, which only a clear lead overrules. */
+    @Test
+    void aFullFitWinsOverAPartialOneWithoutAWideMargin(@TempDir Path dir) throws IOException {
+        assumeTables();
+        Set<String> shared = methods(LegacyVersion.V1_1), own = methods(LegacyVersion.V1_1);
+        shared.retainAll(methods(LegacyVersion.V1_2_5));
+        own.removeAll(methods(LegacyVersion.V1_2_5));
+        own.removeAll(methods(LegacyVersion.V1_0));
+        List<String[]> calls = new ArrayList<>();
+        shared.stream().sorted().limit(36).forEach(m -> calls.add(m.split("\t")));
+        own.stream().sorted().limit(4).forEach(m -> calls.add(m.split("\t")));
+        assertEquals(40, calls.size());
+        LegacyJar root = LegacyJarInspector.inspect(McEarlyJarsTest.modJar(Files.createDirectories(dir.resolve("root")), "mod_Test.jar", calls));
+        assertEquals(LegacyVersion.V1_1, root.sourceVersion, root.versionEvidence);
+        LegacyJar sorted = LegacyJarInspector.inspect(McEarlyJarsTest.modJar(Files.createDirectories(dir.resolve("1.2.5")), "mod_Test.jar", calls));
+        assertEquals(LegacyVersion.V1_2_5, sorted.sourceVersion, sorted.versionEvidence);
+    }
+
     @Test
     void theEarlyFoldersDecideAgainstTheNewerNames(@TempDir Path dir) throws IOException {
         assumeTables();
@@ -132,6 +150,27 @@ class NotchSourceRecognitionTest {
                 } else wrong.add(line + " -> " + jar.versionEvidence);
             }
             System.out.println("NotchSourceRecognition " + e.getValue() + ": " + taken + " taken, " + none + " not hosted as one of the four, of " + jars.size());
+        }
+        // a 1.4.7 jar is none of the four
+        if (Files.isDirectory(root.resolve("1.4.7"))) {
+            List<Path> jars;
+            try (var s = Files.list(root.resolve("1.4.7"))) {
+                jars = s.filter(p -> p.toString().toLowerCase().endsWith(".zip") || p.toString().toLowerCase().endsWith(".jar")).sorted().toList();
+            }
+            List<String> claimed = new ArrayList<>();
+            for (Path p : jars) {
+                Path copy = dir.resolve(p.getFileName());
+                Files.copy(p, copy, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                try {
+                    LegacyJar jar = LegacyJarInspector.inspect(copy);
+                    if (jar != null && jar.sourceVersion != null && FOLDERS.containsKey(jar.sourceVersion)) claimed.add(p.getFileName() + " -> " + jar.versionEvidence);
+                } catch (IOException | RuntimeException ex) {
+                    // unreadable
+                }
+                Files.delete(copy);
+            }
+            System.out.println("NotchSourceRecognition 1.4.7: " + claimed.size() + " of " + jars.size() + " taken for an older release");
+            assertTrue(claimed.isEmpty(), "1.4.7 jars taken for an older release: " + claimed);
         }
         assumeTrue(all > 0, "no corpus at " + root);
         wrong.forEach(w -> System.out.println("NotchSourceRecognition other: " + w));

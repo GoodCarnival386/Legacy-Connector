@@ -24,7 +24,7 @@ import java.util.zip.ZipFile;
  * Minecraft 1.1 and 1.0.0 (ModLoader / ModLoaderMP / early Forge) jars, see {@code docs/wiki/Legacy-1.0-1.1-Estimate.md}. The same route as 1.2.5 ({@link Mc125Jars}): the jar names
  * the game by the obfuscation of its own release (re-randomized with every release), the share of its member references that resolve in
  * {@code detect/notch-<version>.txt.gz} (client and server, {@code tools/gen_notch_early.py}) recognises it, {@code transform.Notch125To147} renames it to 1.4.7's names with the join
- * table of that version ({@code :loader:genMappings11} / {@code genMappings10}), and it is hosted as 1.4.7 from there on. One class for both releases: an {@link Era} holds what differs.
+ * table of that version (the 1.0 server names are 1.0.1's: the server was re-released with another obfuscation right after 1.0.0) ({@code :loader:genMappings11} / {@code genMappings10}), and it is hosted as 1.4.7 from there on. One class for both releases: an {@link Era} holds what differs.
  */
 public final class McEarlyJars {
     /** One early release: its source version, the folder of {@code mods/}, the detection table and the toggle. */
@@ -132,6 +132,10 @@ public final class McEarlyJars {
 
     /** {share, side} of the jar against one release: the share of its obfuscated member references that resolve in the names of the better-fitting side, {-1, 0} when it cannot be told. */
     static double[] measure(Era era, ZipFile zip) {
+        return measure(era, zip, MIN_REFS);
+    }
+
+    private static double[] measure(Era era, ZipFile zip, int minRefs) {
         Mc125Jars.Side[] s = era.sides();
         if (s[0].members.isEmpty()) return new double[] {-1, 0}; // table missing from this build
         Set<String> own = new HashSet<>();
@@ -177,7 +181,7 @@ public final class McEarlyJars {
                 // an unreadable class does not count
             }
         }
-        if (total[0] < MIN_REFS) return new double[] {-1, 0};
+        if (total[0] < minRefs) return new double[] {-1, 0};
         return new double[] {Math.max(hits[0], hits[1]) / (double) total[0], hits[1] > hits[0] ? 1 : 0};
     }
 
@@ -190,11 +194,22 @@ public final class McEarlyJars {
     /** What {@link #detect} found: the release, the evidence text and the side ('c' or 's'). */
     public record Found(Era era, String evidence, char side) {}
 
-    /**
-     * The release whose names the jar fits (at least {@link #MIN_SHARE} of its obfuscated member references, clearly better than the other release, 1.2.5, 1.3.2 and the 1.4.7+ tables), or null.
-     * {@code others} are the scores of the 1.4.7, 1.5.2 and 1.6.4 tables ({@code NotchFingerprint.scores}) or null.
-     */
+    /** From this share on a release fits (nearly) completely, and the better of two such fits wins without a margin. */
+    static final double FULL_SHARE = 0.9;
+
+    /** {@link #detect(ZipFile, Supplier, boolean)} for a jar outside {@code mods/1.2.5/}. */
     static Found detect(ZipFile zip, Supplier<double[]> others) {
+        return detect(zip, others, false);
+    }
+
+    /**
+     * The release whose names the jar fits, or null: at least {@link #MIN_SHARE} of its obfuscated member references, better than the other release, 1.2.5 and 1.3.2 (which are measured
+     * the same way: any lead counts for a fit of {@link #FULL_SHARE}, else a clear one) and clearly better than the 1.4.7+ tables. A small mod uses few names, and many of them exist in the
+     * neighbouring releases too (a 1.1 mod of 30 references resolves at 100% in 1.1 and at 85% in 1.2.5), so a fixed margin alone would hand it to the wrong release.
+     * {@code others} are the scores of the 1.4.7, 1.5.2 and 1.6.4 tables ({@code NotchFingerprint.scores}) or null; {@code in125Folder}: the jar lies in {@code mods/1.2.5/}, which only a
+     * clear lead overrules.
+     */
+    static Found detect(ZipFile zip, Supplier<double[]> others, boolean in125Folder) {
         Era best = null;
         double bestShare = -1, runnerUp = -1;
         char side = 'c';
@@ -209,24 +224,53 @@ public final class McEarlyJars {
                 runnerUp = Math.max(runnerUp, m[0]);
             }
         }
-        if (best == null || bestShare < MIN_SHARE) return null;
-        // 1.1 and 1.0 resemble each other: a clear winner counts. A small mod that uses only names both releases share fits both about equally; then its references
-        // resolve (nearly) fully in both and map to the same official names, so the newer release's table is as good as the other (a folder decides otherwise)
-        boolean tie = runnerUp + 0.1 >= bestShare;
-        if (tie && !(bestShare >= 0.9 && runnerUp >= 0.9)) return null;
+        if (best == null || bestShare < MIN_SHARE) return in125Folder ? null : byForgeApi(zip, others);
+        // names both releases share map to the same official names, so for a jar that fits both (nearly) fully either table does (a folder decides otherwise)
+        boolean tie = runnerUp + 0.1 >= bestShare, full = bestShare >= FULL_SHARE;
+        if (tie && !full) return null;
         if (Mc125Jars.fitsBeta(zip)) return null;
-        double share125 = Mc125Jars.score(zip);
-        if (share125 + 0.15 >= bestShare || Mc132Jars.score(zip) + 0.15 >= bestShare) return null;
-        double[] o = others.get();
-        if (o != null) for (double x : o) if (x + 0.15 >= bestShare) return null;
-        return new Found(best, "obfuscated names match Minecraft " + best.folder + " (" + Math.round(bestShare * 100) + "% of the member references" + (tie ? ", the 1.0 and 1.1 names agree for this jar" : "") + ")", side);
+        for (double share : new double[] {Mc125Jars.score(zip), Mc132Jars.score(zip)}) {
+            if (full && !in125Folder ? share >= bestShare : share + 0.15 >= bestShare) return null;
+        }
+        if (othersFit(others, bestShare)) return null;
+        return new Found(best, "obfuscated names match Minecraft " + best.folder + " (" + Math.round(bestShare * 100) + "% of the member references" + (tie ? ", the 1.0 and 1.1 names nearly agree for this jar" : "") + ")", side);
     }
 
-    /** Share of the member references that must resolve in a release's names for a jar of a neighbouring build (1.0.1 servers, release candidates: the obfuscation changes a little). */
+    private static boolean othersFit(Supplier<double[]> others, double share) {
+        double[] o = others.get();
+        if (o != null) for (double x : o) if (x + 0.15 >= share) return true;
+        return false;
+    }
+
+    /**
+     * A mod on the pre-1.3 Forge API or ModLoaderMP that names the game too rarely, or only partly, for the fingerprint alone (the add-on modules of a big mod: three classes that call the
+     * core). The API says "1.2.5 or older"; the few names it does use say which: all of a handful, or a clear lead of a partial fit. Without such a sign 1.2.5 keeps the jar.
+     */
+    private static Found byForgeApi(ZipFile zip, Supplier<double[]> others) {
+        Era best = null;
+        double bestShare = -1;
+        char side = 'c';
+        boolean few = true;
+        for (Era e : Era.values()) {
+            double[] m = measure(e, zip, 1);
+            if (measure(e, zip)[0] >= 0) few = false;
+            if (m[0] > bestShare) {
+                bestShare = m[0];
+                best = e;
+                side = m[1] == 1 ? 's' : 'c';
+            }
+        }
+        double share125 = Mc125Jars.measureFew(zip)[0];
+        if (best == null || (few ? bestShare < FULL_SHARE || share125 >= bestShare : bestShare < NEAR_SHARE || share125 + 0.15 >= bestShare)) return null;
+        if (!Mc125Jars.usesPre13Forge(zip) || Mc125Jars.fitsBeta(zip) || !few && othersFit(others, bestShare)) return null;
+        return new Found(best, "references the pre-1.3 Forge API (forge/*, ModLoaderMP), and its game names fit Minecraft " + best.folder + " best (" + Math.round(bestShare * 100) + "% of the member references)", side);
+    }
+
+    /** Share of the member references that must resolve in a release's names for a jar of a neighbouring build (release candidates: the obfuscation changes a little). */
     static final double NEAR_SHARE = 0.25;
 
     /**
-     * Evidence when the jar names the game by an obfuscation that is close to 1.1's or 1.0.0's without being it (a 1.0.1 server build, a build for a 1.0 release candidate): between
+     * Evidence when the jar names the game by an obfuscation that is close to 1.1's or 1.0.0's without being it (a build for a 1.0 release candidate): between
      * {@link #NEAR_SHARE} and {@link #MIN_SHARE} of the references resolve in one release, clearly better than in 1.2.5, 1.3.2 and the 1.4.7 and later tables. Without it such a jar would be
      * hosted as a bare 1.4.7 ModLoader jar and fail at link time or misbehave. Null otherwise.
      */
@@ -244,7 +288,7 @@ public final class McEarlyJars {
         if (Mc125Jars.fitsBeta(zip) || Mc125Jars.score(zip) + 0.15 >= bestShare || Mc132Jars.score(zip) + 0.15 >= bestShare) return null;
         double[] o = others.get();
         if (o != null) for (double x : o) if (x + 0.2 >= bestShare) return null;
-        return new Found(best, "obfuscated names resemble Minecraft " + best.folder + " only partly (" + Math.round(bestShare * 100) + "% of the member references), so the jar is for another build of the 1.0/1.1 era (a 1.0.1 server, a release candidate)", sideOf(best, zip));
+        return new Found(best, "obfuscated names resemble Minecraft " + best.folder + " only partly (" + Math.round(bestShare * 100) + "% of the member references), so the jar is for another build of the 1.0/1.1 era (a release candidate)", sideOf(best, zip));
     }
 
     /** The side ('c' or 's') whose names the jar fits better in the given release. */

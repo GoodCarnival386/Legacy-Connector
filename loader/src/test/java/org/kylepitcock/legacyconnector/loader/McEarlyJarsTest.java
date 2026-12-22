@@ -27,13 +27,17 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Detection of Minecraft 1.1 and 1.0.0 ModLoader jars on tiny synthetic jars: told apart from each other and from 1.2.5, reported when switched off. */
 class McEarlyJarsTest {
     private static Set<String> table(String resource) throws IOException {
+        return table(resource, "c");
+    }
+
+    private static Set<String> table(String resource, String side) throws IOException {
         Set<String> out = new HashSet<>();
         try (InputStream raw = McEarlyJarsTest.class.getClassLoader().getResourceAsStream(resource)) {
             assertNotNull(raw, resource);
             BufferedReader r = new BufferedReader(new InputStreamReader(new GZIPInputStream(raw), StandardCharsets.UTF_8));
             for (String l = r.readLine(); l != null; l = r.readLine()) {
                 String[] p = l.split("\t");
-                if (p.length == 5 && p[0].equals("c") && p[1].equals("M") && p[2].indexOf('/') < 0) out.add(p[2] + "\t" + p[3] + "\t" + p[4]);
+                if (p.length == 5 && p[0].equals(side) && p[1].equals("M") && p[2].indexOf('/') < 0) out.add(p[2] + "\t" + p[3] + "\t" + p[4]);
             }
         }
         return out;
@@ -89,6 +93,25 @@ class McEarlyJarsTest {
             McEarlyJars.Found f = McEarlyJars.detect(z, () -> null);
             assertNotNull(f, "a jar that calls 1.0-only members is 1.0");
             assertEquals(McEarlyJars.Era.V1_0, f.era());
+        }
+    }
+
+    /**
+     * The server of 1.0 is 1.0.1 (re-released with another obfuscation at once), and every server build of a 1.0 mod uses its names.
+     */
+    @Test
+    void aServerBuildOf10IsRecognisedOnTheServerSide(@TempDir Path dir) throws IOException {
+        Set<String> server = table("legacyconnector/detect/notch-1.0.0.txt.gz", "s");
+        for (String o : new String[] {"legacyconnector/detect/notch-1.0.0.txt.gz", "legacyconnector/detect/notch-1.1.txt.gz", Mc125Jars.RESOURCE}) server.removeAll(table(o, "c"));
+        for (String o : new String[] {"legacyconnector/detect/notch-1.1.txt.gz", Mc125Jars.RESOURCE}) server.removeAll(table(o, "s"));
+        List<String[]> calls = new ArrayList<>();
+        server.stream().sorted().limit(40).forEach(m -> calls.add(m.split("\t")));
+        assertEquals(40, calls.size());
+        try (ZipFile z = new ZipFile(modJar(dir, "s.jar", calls).toFile())) {
+            McEarlyJars.Found f = McEarlyJars.detect(z, () -> null);
+            assertNotNull(f);
+            assertEquals(McEarlyJars.Era.V1_0, f.era());
+            assertEquals('s', f.side());
         }
     }
 
