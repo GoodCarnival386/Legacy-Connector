@@ -86,3 +86,11 @@ net/minecraft/network/protocol/game/ClientboundChunkBlocksUpdatePacket	net/minec
 net/minecraft/network/protocol/game/ClientboundChunkBlocksUpdatePacket$BlockUpdate	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBlocksUpdate1152	hand
 net/minecraft/world/level/biome/Biome$BiomeTempCategory	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTempCategory1152	hand
 net/minecraft/realms/RealmsScreenProxy	net/minecraft/realms/RealmsScreen	hand
+# 1.15 trees: configurations of plain heights (1.16: trunk and foliage placers), the tree feature mods extend (LegacyTreeFeature1152, TreeParts1152)
+net/minecraft/world/level/levelgen/feature/configurations/SmallTreeConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySmallTree1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/SmallTreeConfiguration$SmallTreeConfigurationBuilder	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySmallTreeBuilder1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/MegaTreeConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMegaTree1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/MegaTreeConfiguration$MegaTreeConfigurationBuilder	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMegaTreeBuilder1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration$TreeConfigurationBuilder	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeBuilder1152	hand
+net/minecraft/world/level/levelgen/feature/AbstractTreeFeature	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeFeature1152	hand
+net/minecraft/world/level/levelgen/feature/AcaciaFeature	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyAcaciaTree1152	hand

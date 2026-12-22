@@ -167,4 +167,15 @@ public final class Removed1152 {
         for (int i = 0; i < path.getNodeCount(); i++) out.add(path.getNode(i));
         return out;
     }
+
+    /** {@code =args} token: the flame of {@code new TorchBlock(properties)} (1.15's torches all had vanilla's). */
+    public static net.minecraft.core.particles.SimpleParticleType flame() {
+        return net.minecraft.core.particles.ParticleTypes.FLAME;
+    }
+
+    /** 1.15's {@code mob.shootProjectile(target, crossbow, projectile, angle)}: 1.16's {@code shootCrossbowProjectile}. */
+    public static void shootProjectile(net.minecraft.world.entity.monster.CrossbowAttackMob mob, net.minecraft.world.entity.LivingEntity target,
+            net.minecraft.world.item.ItemStack crossbow, net.minecraft.world.entity.projectile.Projectile projectile, float angle) {
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.Round13Compat.shootCrossbowProjectile(mob, target, crossbow, projectile, angle);
+    }
 }

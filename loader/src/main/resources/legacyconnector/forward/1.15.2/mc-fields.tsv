@@ -584,3 +584,11 @@ net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	instance	Lnet/mine
 # --- batch 12: the tools' block sets (tags since 1.17) and a damage constant that became a factory
 net/minecraft/world/item/AxeItem	DIGGABLES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.axeBlocks
 net/minecraft/world/damagesource/DamageSource	FIREWORKS	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FIREWORKS
+# --- 1.15's tree features (1.16: Feature.TREE with a trunk placer)
+net/minecraft/world/level/levelgen/feature/Feature	NORMAL_TREE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature
+net/minecraft/world/level/levelgen/feature/Feature	ACACIA_TREE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature
+net/minecraft/world/level/levelgen/feature/Feature	FANCY_TREE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature
+net/minecraft/world/level/levelgen/feature/Feature	JUNGLE_GROUND_BUSH	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature
+net/minecraft/world/level/levelgen/feature/Feature	DARK_OAK_TREE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature
+net/minecraft/world/level/levelgen/feature/Feature	MEGA_JUNGLE_TREE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature
+net/minecraft/world/level/levelgen/feature/Feature	MEGA_SPRUCE_TREE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature

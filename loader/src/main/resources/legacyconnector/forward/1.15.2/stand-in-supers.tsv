@@ -22,3 +22,10 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBlocksUpdate1152	java/lang
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTempCategory1152	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_15_2/migrate/SleepResult1152	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152	net/minecraft/world/level/biome/Biome
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySmallTree1152	net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMegaTree1152	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySmallTree1152
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeBuilder1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySmallTreeBuilder1152	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeBuilder1152
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMegaTreeBuilder1152	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeBuilder1152
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeFeature1152	net/minecraft/world/level/levelgen/feature/Feature
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyAcaciaTree1152	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeFeature1152

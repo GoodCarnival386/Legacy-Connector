@@ -45,6 +45,16 @@ public final class DecoratedFeature1171 extends Feature<DecoratedFeature1171.Con
         return () -> config.feature().value();
     }
 
+    /** 1.15's {@code config.feature}: the configured feature itself. */
+    public static ConfiguredFeature<?, ?> feature1152(Config config) {
+        return config.feature().value();
+    }
+
+    /** 1.15's {@code new DecoratedFeatureConfiguration(feature, decorator)}. */
+    public static Config config1152(ConfiguredFeature<?, ?> feature, ConfiguredDecorator1171 decorator) {
+        return new Config(Holder.direct(feature), decorator.modifiers());
+    }
+
     /** 1.16/1.17's {@code config.decorator}: the placement, as one decorator. */
     public static ConfiguredDecorator1171 decorator1171(Config config) {
         return ConfiguredDecorator1171.of(config.placement().toArray(new PlacementModifier[0]));
