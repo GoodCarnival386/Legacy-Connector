@@ -572,7 +572,7 @@ public final class ApiCompat {
         return protection;
     }
 
-    /** {@code EnchantmentHelper.getDamageBonus(stack, mobType)}: sharpness, smite and bane of arthropods as 1.20.1 computed them. */
+    /** {@code EnchantmentHelper.getDamageBonus(stack, mobType)}: sharpness, smite and bane of arthropods as 1.20.1 computed them, and mods' own enchantments. */
     public static float damageBonus(ItemStack stack, LegacyMobType type) {
         net.minecraft.core.HolderLookup.Provider provider = MigrateContext.provider();
         var enchantments = provider.lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
@@ -583,6 +583,10 @@ public final class ApiCompat {
             bonus += stack.getEnchantments().getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SMITE)) * 2.5f;
         } else if (type == LegacyMobType.ARTHROPOD) {
             bonus += stack.getEnchantments().getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BANE_OF_ARTHROPODS)) * 2.5f;
+        }
+        for (var e : stack.getEnchantments().entrySet()) {
+            LegacyEnchantment own = LegacyEnchantmentViews.modEnchantment(e.getKey().value());
+            if (own != null) bonus += own.getDamageBonus(e.getIntValue(), type, stack);
         }
         return bonus;
     }

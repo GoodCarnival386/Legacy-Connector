@@ -483,6 +483,28 @@ public final class ClientEvents1122 {
     /** Tracks whether {@link #onLivingPre} pushed a legacy matrix transform onto {@code e.getPoseStack()} to pop in {@link #onLivingPost}. */
     private static final java.util.ArrayDeque<Boolean> LIVING_POSE_PUSHED = new java.util.ArrayDeque<>();
 
+    /** The shadow size each legacy renderer handed to RenderLivingEvent had before a handler wrote it. */
+    private static final java.util.Map<Object, Float> LEGACY_SHADOWS = new java.util.WeakHashMap<>();
+    /** The own shadow radius of each modern renderer whose radius a handler's shadow size has replaced. */
+    private static final java.util.Map<Object, Float> MODERN_SHADOWS = new java.util.WeakHashMap<>();
+
+    /**
+     * 1.12 handlers resize the shadow by writing {@code Render.shadowSize} of the event's renderer (LucraftCore's size changing). The game
+     * draws the shadow from the modern renderer's radius, right after this entity's model, so the radius is scaled by the same factor.
+     */
+    private static void forwardShadow(net.minecraft.client.renderer.entity.EntityRenderer<?> modern, float base, float now) {
+        if (base <= 0.0F || (now == base && !MODERN_SHADOWS.containsKey(modern))) return;
+        try {
+            var field = net.minecraft.client.renderer.entity.EntityRenderer.class.getDeclaredField("shadowRadius");
+            field.setAccessible(true);
+            Float own = MODERN_SHADOWS.get(modern);
+            if (own == null) MODERN_SHADOWS.put(modern, own = field.getFloat(modern));
+            field.setFloat(modern, own * Math.max(0.0F, now / base));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static void onLivingPre(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
         if (!wants(RenderLivingEvent.Pre.class) && !wants(RenderLivingEvent.Specials.Pre.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)) return;
@@ -501,9 +523,13 @@ public final class ClientEvents1122 {
         var before = new org.joml.Matrix4f(cam.last().pose());
         org.joml.Matrix4f left;
         org.joml.Matrix3f leftNormal;
+        if (renderer != null) LEGACY_SHADOWS.putIfAbsent(renderer, renderer.mcc$shadowSize());
         RenderContext.beginWorld(cam, e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         try {
-            if (post(new RenderLivingEvent.Pre<>(living, renderer, partial, at[0], at[1], at[2]), "living render")) {
+            boolean canceled = post(new RenderLivingEvent.Pre<>(living, renderer, partial, at[0], at[1], at[2]), "living render");
+            // also for a canceled render: the shadow is drawn apart from the model, as 1.12 drew it
+            if (renderer != null) forwardShadow(e.getRenderer(), LEGACY_SHADOWS.get(renderer), renderer.mcc$shadowSize());
+            if (canceled) {
                 e.setCanceled(true);
                 return;
             }

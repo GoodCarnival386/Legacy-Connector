@@ -76,4 +76,18 @@ public final class Worldgen1152 {
     public static BlockState blockState(Dynamic<?> dynamic) {
         return parse(BlockState.CODEC, dynamic);
     }
+
+    /** 1.15 kept the structures as constants of {@code Feature} (1.16: {@code StructureFeature}). */
+    public static org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171<?> structure(String field) {
+        try {
+            return (org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171<?>)
+                    org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171.class.getField(field).get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new NoSuchFieldError("Feature." + field);
+        }
+    }
+
+    public static com.google.common.collect.BiMap<String, org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171<?>> structures() {
+        return org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171.STRUCTURES_REGISTRY;
+    }
 }

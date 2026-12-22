@@ -141,3 +141,6 @@ net/minecraft/world/level/storage/LevelSummary	isRequiresConversion	()Z	requires
 net/minecraft/client/gui/components/events/ContainerEventHandler	magicalSpecialHackyFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V	setFocused	hand
 # Forge 36's own ParticleManager.renderParticles(..., ClippingHelper) overload is Forge 40's (and 1.20.1 Forge's) ParticleEngine.render (same parameters)
 net/minecraft/client/particle/ParticleEngine	renderParticles	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V	render	hand
+# --- member rows are looked up by the source name of their class: the same members under the name this version had
+net/minecraft/util/IntRange	getMinInclusive	()I	getMinValue	hand
+net/minecraft/util/IntRange	getMaxInclusive	()I	getMaxValue	hand
