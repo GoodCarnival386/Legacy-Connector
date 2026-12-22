@@ -771,6 +771,11 @@ public final class Mc1201Hierarchy {
         return declaredIn(owner, name, desc, new HashSet<>(), false);
     }
 
+    /** Like {@link #declaredIn(String, String, String)}, without what {@code base} itself declares: whether a class below it does. */
+    Origin declaredBelow(String owner, String base, String name, String desc) {
+        return declaredIn(owner, name, desc, new HashSet<>(Set.of(base)), true);
+    }
+
     private Origin declaredIn(String owner, String name, String desc, Set<String> seen) {
         return declaredIn(owner, name, desc, seen, true);
     }

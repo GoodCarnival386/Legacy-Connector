@@ -116,4 +116,44 @@ class CuriosRows1201Test implements Opcodes {
             assertTrue(copied, name);
         }
     }
+
+    /** An override that asks its superclass: the native item answers the method with an id, the one with a UUID is the interface's empty default. */
+    @Test
+    void anOverridesSuperCallReachesTheNativeItemsModifiers(@TempDir Path dir) throws IOException {
+        String context = "Ltop/theillusivec4/curios/api/SlotContext;", id = "Lnet/minecraft/resources/ResourceLocation;", stack = "Lnet/minecraft/world/item/ItemStack;";
+        String result = ")Lcom/google/common/collect/Multimap;", old = "(" + context + "Ljava/util/UUID;" + stack + result;
+        String book = "testlib/item/Book", base = "testlib/item/CurioBase";
+        Path jar = dir.resolve("native-books.jar");
+        try (OutputStream o = Files.newOutputStream(jar); ZipOutputStream z = new ZipOutputStream(o)) {
+            for (String owner : List.of(CURIO, base, book)) {
+                boolean itf = owner.equals(CURIO);
+                ClassWriter cw = new ClassWriter(0);
+                cw.visit(V17, ACC_PUBLIC | ACC_ABSTRACT | (itf ? ACC_INTERFACE : 0), owner, null, owner.equals(book) ? base : "java/lang/Object",
+                        owner.equals(base) ? new String[] {CURIO} : null);
+                if (!owner.equals(book)) cw.visitMethod(ACC_PUBLIC | ACC_ABSTRACT, "getAttributeModifiers", "(" + context + id + stack + result, null, null).visitEnd();
+                if (itf) cw.visitMethod(ACC_PUBLIC | ACC_ABSTRACT, "getAttributeModifiers", old, null, null).visitEnd();
+                cw.visitEnd();
+                z.putNextEntry(new ZipEntry(owner + ".class"));
+                z.write(cw.toByteArray());
+                z.closeEntry();
+            }
+        }
+        NativeClasses1201.setJars(List.of(jar));
+        ClassNode n = cls("test/OldBook");
+        n.superName = book;
+        MethodNode m = new MethodNode(ACC_PUBLIC, "getAttributeModifiers", old, null, null);
+        for (int i = 0; i < 4; i++) m.instructions.add(new VarInsnNode(ALOAD, i));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, book, "getAttributeModifiers", old, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = m.maxLocals = 4;
+        n.methods.add(m);
+        migrate(n);
+        MethodInsnNode call = null;
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c && c.getOpcode() == INVOKESPECIAL) call = c;
+        assertEquals(book + ".getAttributeModifiers(" + context + id + stack + result, call.owner + "." + call.name + call.desc);
+        MethodInsnNode after = (MethodInsnNode) call.getNext();
+        assertEquals(HELPER + ".rawKeys(Lcom/google/common/collect/Multimap;" + result, after.owner + "." + after.name + after.desc);
+        assertTrue(n.methods.stream().anyMatch(x -> x.name.equals("getAttributeModifiers") && x.desc.equals("(" + context + id + stack + result)),
+                "the method Curios calls");
+    }
 }

@@ -1,6 +1,8 @@
 # Library bridges for 1.20.1 mods: calls into libraries whose 1.21.1 build changed (same format as mc-calls.tsv, read after it; helpers in
 # org/kylepitcock/legacyconnector/v1_20_1/migrate). See docs/wiki/Legacy-1.20.1-Estimate.md, section 13.
 # Curios 5.x to 9.x
+# super.getAttributeModifiers(context, uuid, stack): the native item overrides the method with an id, the one with a UUID is an empty default
+top/theillusivec4/curios/api/type/capability/ICurioItem	getAttributeModifiers	(Ltop/theillusivec4/curios/api/SlotContext;Ljava/util/UUID;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap;@special	=args	0,CuriosCompat.id@1,2;CuriosCompat.rawKeys	(Ltop/theillusivec4/curios/api/SlotContext;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/item/ItemStack;)Lcom/google/common/collect/Multimap;
 top/theillusivec4/curios/api/CuriosApi	getCuriosInventory	(Lnet/minecraft/world/entity/LivingEntity;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	CuriosCompat	getCuriosInventory	-
 top/theillusivec4/curios/api/CuriosApi	getCurio	(Lnet/minecraft/world/item/ItemStack;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;	CuriosCompat	getCurio	-
 top/theillusivec4/curios/api/CuriosApi	getSlotUuid	(Ltop/theillusivec4/curios/api/SlotContext;)Ljava/util/UUID;	CuriosCompat	slotUuid	-
