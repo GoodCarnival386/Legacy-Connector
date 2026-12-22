@@ -52,6 +52,15 @@ class Forward147Test {
         assertEquals("net/minecraft/src/Block", ForwardRenames.map(LegacyVersion.V1_7_10, "net/minecraft/src/Block"));
     }
 
+    /** The chest drawing helper mods call or replace (a falling chest drawn as an entity) has 1.7.10's name in every older version. */
+    @Test
+    void theChestHelperOfTheOlderVersionsIsThe1710One() {
+        String now = "net/minecraft/client/renderer/tileentity/TileEntityRendererChestHelper";
+        assertEquals(now, ForwardRenames.map(LegacyVersion.V1_6_4, "net/minecraft/client/renderer/ChestItemRenderHelper"));
+        assertEquals(now, ForwardRenames.map(LegacyVersion.V1_5_2, "net/minecraft/client/renderer/ChestItemRenderHelper"));
+        assertEquals(now, ForwardRenames.map(LegacyVersion.V1_4_7, "net/minecraft/src/ChestItemRenderHelper"));
+    }
+
     @Test
     void flatTableTargetsExistInThe152Hierarchy() {
         var h147 = LegacyHierarchyData.forVersion(LegacyVersion.V1_4_7);

@@ -72,8 +72,13 @@ public class LegacyChestItemRenderer extends BlockEntityWithoutLevelRenderer {
             TileEntityRendererChestHelper.instance.renderChest(block, meta, brightness);
             return;
         }
+        renderDefaultInContext(block);
+    }
+
+    /** What 1.7.10's own chest helper drew (never a mod's helper, which may call this through {@code super}). */
+    public static void renderDefaultInContext(Block block) {
         PoseStack pose = RenderContext.pose();
-        if (pose == null) return;
+        if (pose == null || block == null) return;
         pose.pushPose();
         // the legacy chest without a world faced south; the modern block state's default faces north
         pose.translate(0.5, 0.5, 0.5);
