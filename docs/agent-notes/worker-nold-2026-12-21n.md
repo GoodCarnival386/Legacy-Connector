@@ -8,3 +8,13 @@
   `GameData.modObjectTable`/`idMap`, `GameRegistry.fuelHandlers`, `VillagerRegistry.newVillagerIds`, `ForgeHooks.toolEffectiveness`,
   `FluidContainerRegistry.containerFluidMap`/`emptyContainers`/`filledContainerMap`, `KeyBindingRegistry.keyHandlers`, `FMLCommonHandler.scheduledClientTicks`,
   `FMLModContainer.eventBus`, `FMLDeobfuscatingRemapper.classNameBiMap`, `RelaunchClassLoader.cachedClasses`.
+
+## Server checks owed
+
+Command for both: `SEARCH_EXTRA="<this worktree>/test-mods-nold;test-mods-preflight" bash tools/dev/verify.sh old152c old164c` (`test-mods-nold/1.6.4` holds the nine
+unpacked Growthcraft zips; worktree `agent-a413f87994584abaf`).
+
+- old152c, jar `test-mods-audit/1.5.2/Factorization-0.8.01.jar`. Expected: 0 failed mods (was 3), no `miss_reflection` for `deobfuscatedEnvironment`, more than
+  9 blocks and 310 items (the baseline's 15 and 402 may come from another Factorization build). Control: the other mods' content, unchanged from the pre-flight run.
+- old164c. Expected: 142 blocks, 522 items, 51 entity types, the same 2 failed mods (alchemymod, MinorAlchemy). Entities alive should return to about 21; if it
+  stays near 14, Growthcraft does not explain that number. Control: without the nine zips 112 / 469 / 50, as in the pre-flight run.
