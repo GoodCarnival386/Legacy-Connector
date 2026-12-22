@@ -126,6 +126,61 @@ class Mc1144JarsTest {
     }
 
     @Test
+    void aJarWithoutARangeThatCallsA114MethodIs114() throws IOException {
+        // Vec3d is shared with 1.15 (Mc1152Jars' marker); isSneaking's 1.14 id is not
+        assertEquals(LegacyVersion.V1_14_4, source(inspect(callJar("m.jar", "func_70093_af"))));
+        assertEquals(LegacyVersion.V1_15_2, source(inspect(callJar("n.jar", "func_225608_bj_"))));
+    }
+
+    @Test
+    void theMethodIdsOnlyExistIn114() throws IOException {
+        for (String id : Mc1144Jars.SRG_ONLY_114) {
+            assertTrue(srgIds("1.14.4").contains(id), id + " is no 1.14.4 id");
+            for (String later : new String[] {"1.15.2", "1.16.5"}) assertTrue(!srgIds(later).contains(id), id + " also exists in " + later);
+        }
+    }
+
+    private final java.util.Map<String, java.util.Set<String>> idsByVersion = new java.util.HashMap<>();
+
+    private java.util.Set<String> srgIds(String version) throws IOException {
+        java.util.Set<String> known = idsByVersion.get(version);
+        if (known != null) return known;
+        java.util.Set<String> out = new java.util.HashSet<>();
+        try (java.io.InputStream in = Mc1144Jars.class.getClassLoader().getResourceAsStream("legacyconnector/mappings/" + version + "/srg-mojang.tsv")) {
+            assertNotNull(in, "no name table for " + version);
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) out.add(line.split("[\t@]", 2)[0]);
+        }
+        idsByVersion.put(version, out);
+        return out;
+    }
+
+    /** A jar without a minecraft range whose class makes a {@code Vec3d} and calls {@code Entity.<id>()}. */
+    private Path callJar(String name, String id) throws IOException {
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+        cw.visit(org.objectweb.asm.Opcodes.V1_8, org.objectweb.asm.Opcodes.ACC_PUBLIC, "example/Example", null, "java/lang/Object", null);
+        org.objectweb.asm.MethodVisitor mv = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_STATIC, "make", "(Lnet/minecraft/entity/Entity;)Ljava/lang/Object;", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKEVIRTUAL, "net/minecraft/entity/Entity", id, "()Z", false);
+        mv.visitInsn(org.objectweb.asm.Opcodes.POP);
+        mv.visitTypeInsn(org.objectweb.asm.Opcodes.NEW, "net/minecraft/util/math/Vec3d");
+        mv.visitInsn(org.objectweb.asm.Opcodes.ARETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        Path p = dir.resolve(name);
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(p))) {
+            out.putNextEntry(new ZipEntry("META-INF/mods.toml"));
+            out.write(toml("[28,)", null).getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry("example/Example.class"));
+            out.write(cw.toByteArray());
+            out.closeEntry();
+        }
+        return p;
+    }
+
+    @Test
     void a1152JarIsNot114() throws IOException {
         assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("v.jar", toml("[31,)", "[1.15.2,1.16)"), null))));
         assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("w.jar", toml("[31,)", null), "net/minecraft/util/BlockRenderLayer"))));

@@ -99,6 +99,11 @@ public final class Mc1152Jars {
 
     /** The first id of {@link #SRG_ONLY_115} a class of the jar calls (a member reference) or declares, or null. */
     static String srg115(ZipFile zip) throws IOException {
+        return srgMember(zip, SRG_ONLY_115);
+    }
+
+    /** The first of {@code ids} a class of the jar calls (a member reference) or declares, or null ({@link Mc1144Jars} asks with 1.14's). */
+    static String srgMember(ZipFile zip, java.util.Set<String> ids) throws IOException {
         for (java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
             java.util.zip.ZipEntry e = en.nextElement();
             if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
@@ -106,13 +111,13 @@ public final class Mc1152Jars {
             try (java.io.InputStream in = zip.getInputStream(e)) {
                 bytes = in.readAllBytes();
             }
-            String id = srg115(bytes);
+            String id = srgMember(bytes, ids);
             if (id != null) return id;
         }
         return null;
     }
 
-    static String srg115(byte[] bytes) {
+    static String srgMember(byte[] bytes, java.util.Set<String> ids) {
         try {
             org.objectweb.asm.ClassReader cr = new org.objectweb.asm.ClassReader(bytes);
             char[] buf = new char[cr.getMaxStringLength()];
@@ -120,13 +125,13 @@ public final class Mc1152Jars {
                 int offset = cr.getItem(i);
                 if (offset <= 0 || bytes[offset - 1] != 12) continue;   // CONSTANT_NameAndType: the member's name
                 String name = cr.readUTF8(offset, buf);
-                if (SRG_ONLY_115.contains(name)) return name;
+                if (ids.contains(name)) return name;
             }
             String[] found = new String[1];
             cr.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
                 @Override
                 public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
-                    if (found[0] == null && SRG_ONLY_115.contains(name)) found[0] = name;
+                    if (found[0] == null && ids.contains(name)) found[0] = name;
                     return null;
                 }
             }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);

@@ -45,7 +45,7 @@ public final class Mc1144Jars {
      * <ol>
      *   <li>a {@code minecraft} range that contains a 1.14 version and nothing newer ({@code [1.14.4]}, {@code [1.14,1.15)});</li>
      *   <li>Forge 29 or later, or a range that names no 1.14 version: not 1.14;</li>
-     *   <li>otherwise: classes that use MCP class names only 1.14 has ({@link #classEvidence}) when no class uses a name only 1.15 or later has, or the
+     *   <li>otherwise: classes that use MCP class names only 1.14 has ({@link #classEvidence}) or call SRG methods only 1.14 has ({@link #SRG_ONLY_114}), or the
      *       file sitting in {@code mods/1.14.4/}.</li>
      * </ol>
      * Ranges that name 1.14 and also newer versions ({@code [1.14.4,)}) fall through to the class evidence. The Forge range alone decides nothing: {@code [28,)}
@@ -63,6 +63,8 @@ public final class Mc1144Jars {
         if (Mc1165Jars.mojangApi(zip) != null) return null;
         String classes = classEvidence(zip);
         if (classes != null) return classes;
+        String id = Mc1152Jars.srgMember(zip, SRG_ONLY_114);
+        if (id != null) return "classes use " + id + " (a Minecraft 1.14 SRG method 1.15 does not have)";
         // the folder is the user's word: it decides when nothing above ruled 1.14 out (no 1.15+ Forge, no range without 1.14, no Mojang names)
         if (inFolder(path)) return "the file is in mods/" + FOLDER + "/";
         return null;
@@ -94,6 +96,15 @@ public final class Mc1144Jars {
             "net/minecraft/client/renderer/culling/ICamera", "net/minecraft/util/math/BlockPos$PooledMutableBlockPos",
             "net/minecraft/world/storage/loot/ValidationResults", "net/minecraft/client/renderer/culling/ClippingHelper",
             "net/minecraft/util/text/translation/LanguageMap"};
+
+    /**
+     * SRG method ids of 1.14.4 that MCPConfig 1.15.2 and 1.16.5 do not have, the commonest ones of the 417-jar corpus: {@code isSneaking}, {@code Block.use},
+     * {@code BufferBuilder}'s old chain, {@code render} with a position... 14 corpus jars without a {@code minecraft} range carry one and no class of
+     * {@link #MCP_114}; {@link Mc1152Jars} would take them by the classes 1.14 and 1.15 share.
+     */
+    static final java.util.Set<String> SRG_ONLY_114 = java.util.Set.of("func_70093_af", "func_220051_a", "func_180664_k", "func_181662_b", "func_187315_a",
+            "func_222280_a", "func_78088_a", "func_199341_a", "func_78785_a", "func_76986_a", "func_196267_b", "func_74520_c", "func_180494_b", "func_181666_a",
+            "func_147117_R", "func_181669_b", "func_178969_c", "func_180434_a", "func_187462_a", "func_70830_n");
 
     /** Report text naming the first 1.14-only MCP class the jar's classes use, or null (also when a class references a Mojang-named package). */
     static String classEvidence(ZipFile zip) throws IOException {
