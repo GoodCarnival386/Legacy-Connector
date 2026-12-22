@@ -106,6 +106,7 @@ public final class LegacyConnector {
         /** {@code legacyconnector:random_density_1165}: 1.16's random density offset of noise settings the loader approximated (RandomDensity1165). */
         DENSITY_FUNCTION_TYPES.register("random_density_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.RandomDensity1165.CODEC);
         BLOCK_STATE_PROVIDER_TYPES.register("forest_flower_provider_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.ForestFlowerProvider1165.TYPE);
+        BLOCK_STATE_PROVIDER_TYPES.register("plain_flower_provider_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.PlainFlowers1165.TYPE);
         MATERIAL_RULES.register("surface_builder_1165", () -> org.kylepitcock.legacyconnector.v1_16_5.world.LegacySurfaceRule1165.CODEC);
         // Mod dimensions (see org.kylepitcock.legacyconnector.v1_7_10.dimension): ids "legacyconnector:legacy".
         CHUNK_GENERATORS.register("legacy", () -> org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.CODEC);
