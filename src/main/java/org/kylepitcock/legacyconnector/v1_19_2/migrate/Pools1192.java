@@ -107,6 +107,16 @@ public final class Pools1192 {
         return registry == null ? null : registry.getHolder(net.minecraft.data.worldgen.Pools.EMPTY).orElse(null);
     }
 
+    /**
+     * 1.18.2's {@code Pools.bootstrap()}: it registered the vanilla template pools and answered the empty pool (structure_gel calls it to make sure they
+     * exist before it places a jigsaw). 1.21.1's pools are data, loaded with the world: the empty pool's holder of the running server, else null.
+     */
+    public static Holder<StructureTemplatePool> bootstrap() {
+        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return null;
+        return bootstrap(server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.TEMPLATE_POOL));
+    }
+
     /** The holder of {@code key} when the registry already holds it, else null. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static Holder<?> existingHolder(net.minecraft.core.Registry registry, ResourceKey key) {
