@@ -706,30 +706,18 @@ public class World implements IBlockAccess {
         return out;
     }
 
+    private List mcc$tileList;
+
+    /** The tile entities the world ticks: a live view that costs nothing until it is read (see LoadedTiles1710). */
     public static List mcc$get$loadedTileEntityList(World w) {
-        return new ModTickList();
-    }
-
-    /**
-     * What a mod does to the world's tile entity ticking list: a tile entity it adds is ticked by the layer's host, one it removes is
-     * not (IndustrialCraft 2 adds its tiles to the list from a world tick callback on the server only and never on the client, which
-     * does not simulate them; {@code canUpdate()} is false for all of them). Nothing is kept, so it holds no tile entity alive.
-     */
-    private static final class ModTickList extends ArrayList<Object> {
-        @Override
-        public boolean add(Object o) {
-            if (o instanceof TileEntity te) {
-                te.mcc$modTicked = true;
-                if (te.mcc$host instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity be) be.mcc$tickingChanged();
-            }
-            return true;
+        LevelAccessor in = w.lvl();
+        // a generation region holds no loaded tile entities; what a generator adds is still marked as ticked
+        if (in != null && !(in instanceof Level)) return org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.mcc$listOf(null);
+        if (w.mcc$tileList == null) {
+            // a mod's own world without a level keeps what is put into its list
+            w.mcc$tileList = in == null ? new ArrayList<>() : org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.mcc$listOf((Level) in);
         }
-
-        @Override
-        public boolean remove(Object o) {
-            if (o instanceof TileEntity te) te.mcc$modTicked = false;
-            return false;
-        }
+        return w.mcc$tileList;
     }
 
     // ------------------------------------------------------------------ blocks
@@ -1805,12 +1793,8 @@ public class World implements IBlockAccess {
 
     /** Every loaded tile entity inside the box (inclusive corners). */
     public List func_147486_a(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-        List out = new java.util.ArrayList();
-        for (Object o : new java.util.ArrayList((List) mcc$get$loadedTileEntityList(this))) {
-            TileEntity te = (TileEntity) o;
-            if (te.xCoord >= minX && te.xCoord <= maxX && te.yCoord >= minY && te.yCoord <= maxY && te.zCoord >= minZ && te.zCoord <= maxZ) out.add(te);
-        }
-        return out;
+        if (!(lvl() instanceof Level level)) return new java.util.ArrayList();
+        return org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.mcc$inBox(level, minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     @Override
@@ -3466,7 +3450,11 @@ public class World implements IBlockAccess {
         if (outsideRegion(p) || lvl().isOutsideBuildHeight(p)) return;
         if (tile.worldObj == null) tile.worldObj = this;
         legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity there = TileEntityBridge.legacyAt(this, p);
-        if (there == tile) return;
+        if (there == tile) {
+            // in the world already: 1.7.10 only put it (back) into the ticking list
+            if (tile.mcc$unlisted) mcc$get$loadedTileEntityList(this).add(tile);
+            return;
+        }
         if (there == null || there.getClass() == tile.getClass()) TileEntityBridge.setAt(this, p, tile);
     }
 
