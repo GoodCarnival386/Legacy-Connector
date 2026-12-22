@@ -8,3 +8,7 @@ net/minecraftforge/event/entity/EntityEvent$EyeHeight	net/minecraftforge/event/e
 net/minecraftforge/common/DimensionManager	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimensionManager1152	hand
 net/minecraftforge/event/world/BlockEvent$HarvestDropsEvent	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyHarvestDrops1152	hand
 net/minecraftforge/common/extensions/IForgeDimension$SleepResult	org/kylepitcock/legacyconnector/v1_15_2/migrate/SleepResult1152	hand
+# an event Forge kept the class of but posted no more
+net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152	hand
+net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent$Pre	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152$Pre	hand
+net/minecraftforge/client/event/GuiScreenEvent$ActionPerformedEvent$Post	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152$Post	hand

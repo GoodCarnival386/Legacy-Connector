@@ -275,3 +275,4 @@ net/minecraftforge/scorge/lang/ScorgeModLoadingContext	net/minecraftforge/fml/ja
 net/minecraftforge/scorge/lang/ScorgeModLoadingContext$	org/kylepitcock/legacyconnector/v1_16_5/migrate/ScorgeContextModule1165	hand
 # Forge 36's fingerprint violation event, removed in Forge 37 and never posted: a never-posted stand-in
 net/minecraftforge/fml/event/lifecycle/FMLFingerprintViolationEvent	org/kylepitcock/legacyconnector/v1_16_5/migrate/FingerprintViolation1165	hand
+net/minecraftforge/fml/client/gui/HoverChecker	org/kylepitcock/legacyconnector/v1_16_5/client/gui/HoverChecker1165	hand

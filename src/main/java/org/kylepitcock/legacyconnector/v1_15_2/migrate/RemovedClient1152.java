@@ -132,4 +132,18 @@ public final class RemovedClient1152 {
     public static net.minecraft.realms.RealmsScreen realmsScreen(net.minecraft.realms.RealmsScreen screen) {
         return screen;
     }
+
+    /** 1.15's {@code screen.handleComponentClicked(text)}: 1.16 took the style of the clicked text. */
+    public static boolean componentClicked(net.minecraft.client.gui.screens.Screen screen, Component text) {
+        return text != null && screen.handleComponentClicked(text.getStyle());
+    }
+
+    /** Forge 31's {@code slider.dispString} (a component since 1.16). */
+    public static String sliderText(org.kylepitcock.legacyconnector.v1_16_5.client.gui.Slider1165 slider) {
+        return slider.dispString == null ? null : slider.dispString.getString();
+    }
+
+    public static void setSliderText(org.kylepitcock.legacyconnector.v1_16_5.client.gui.Slider1165 slider, String text) {
+        slider.dispString = Gui1152.literal(text);
+    }
 }

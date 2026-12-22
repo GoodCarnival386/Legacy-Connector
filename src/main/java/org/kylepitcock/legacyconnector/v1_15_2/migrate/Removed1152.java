@@ -178,4 +178,70 @@ public final class Removed1152 {
             net.minecraft.world.item.ItemStack crossbow, net.minecraft.world.entity.projectile.Projectile projectile, float angle) {
         org.kylepitcock.legacyconnector.v1_20_1.migrate.Round13Compat.shootCrossbowProjectile(mob, target, crossbow, projectile, angle);
     }
+
+    /** 1.15's {@code new BlockSourceImpl(level, pos)}: any level then, a server level since 1.16. */
+    public static net.minecraft.core.dispenser.BlockSource blockSource(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.GapCompat.newBlockSource((net.minecraft.server.level.ServerLevel) level, pos);
+    }
+
+    /** {@code =args} token: the recipe book tab of a furnace menu, which 1.15 told by the recipe type. */
+    public static net.minecraft.world.inventory.RecipeBookType furnaceBook(net.minecraft.world.item.crafting.RecipeType<?> type) {
+        return type == net.minecraft.world.item.crafting.RecipeType.BLASTING ? net.minecraft.world.inventory.RecipeBookType.BLAST_FURNACE
+                : type == net.minecraft.world.item.crafting.RecipeType.SMOKING ? net.minecraft.world.inventory.RecipeBookType.SMOKER
+                : net.minecraft.world.inventory.RecipeBookType.FURNACE;
+    }
+
+    /** Forge 31's {@code block.getExtendedState(state, level, pos)} as Forge answered it: the state. */
+    public static net.minecraft.world.level.block.state.BlockState extendedState(net.minecraft.world.level.block.Block block,
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        return state;
+    }
+
+    /** 1.15's {@code level.markAndNotifyBlock(pos, chunk, old, new, flags)}: 1.16 added the update limit, 512 where none was given. */
+    public static void markAndNotifyBlock(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.chunk.LevelChunk chunk,
+            net.minecraft.world.level.block.state.BlockState before, net.minecraft.world.level.block.state.BlockState after, int flags) {
+        level.markAndNotifyBlock(pos, chunk, before, after, flags, 512);
+    }
+
+    /** 1.15's {@code mutablePos.set(entity)}. */
+    public static net.minecraft.core.BlockPos.MutableBlockPos setPos(net.minecraft.core.BlockPos.MutableBlockPos pos, net.minecraft.world.entity.Entity entity) {
+        return pos.set(entity.getX(), entity.getY(), entity.getZ());
+    }
+
+    /** 1.15's {@code dimensionType.getBiomeZoomer()}: the overworld took the biome of a column, the others the biome at the height. */
+    public static org.kylepitcock.legacyconnector.v1_17_1.world.BiomeZoomer1171 biomeZoomer(LegacyDimensionType1152 type) {
+        return type == LegacyDimensionType1152.OVERWORLD ? org.kylepitcock.legacyconnector.v1_17_1.world.FuzzyOffsetConstantColumnBiomeZoomer1171.INSTANCE
+                : org.kylepitcock.legacyconnector.v1_17_1.world.FuzzyOffsetBiomeZoomer1171.INSTANCE;
+    }
+
+    /** {@code Registry.REGISTRY} as 1.15 typed it. */
+    public static net.minecraft.core.WritableRegistry<?> rootRegistry() {
+        return (net.minecraft.core.WritableRegistry<?>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY;
+    }
+
+    /** 1.15's {@code MappedRegistry.storage}: the names and values, a copy. */
+    public static <T> com.google.common.collect.BiMap<net.minecraft.resources.ResourceLocation, T> registryStorage(net.minecraft.core.MappedRegistry<T> registry) {
+        com.google.common.collect.BiMap<net.minecraft.resources.ResourceLocation, T> out = com.google.common.collect.HashBiMap.create();
+        for (var entry : registry.entrySet()) out.put(entry.getKey().location(), entry.getValue());
+        return out;
+    }
+
+    /** Forge 31's {@code GameData.getWrapper(type)}: the game's registry of a class of values. */
+    public static net.minecraft.core.MappedRegistry<?> registryOf(Class<?> type) {
+        net.minecraft.core.Registry<?> registry = switch (type.getName()) {
+            case "net.minecraft.world.level.block.Block" -> net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+            case "net.minecraft.world.item.Item" -> net.minecraft.core.registries.BuiltInRegistries.ITEM;
+            case "net.minecraft.world.level.material.Fluid" -> net.minecraft.core.registries.BuiltInRegistries.FLUID;
+            case "net.minecraft.world.effect.MobEffect" -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT;
+            case "net.minecraft.world.item.alchemy.Potion" -> net.minecraft.core.registries.BuiltInRegistries.POTION;
+            case "net.minecraft.sounds.SoundEvent" -> net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT;
+            case "net.minecraft.world.entity.EntityType" -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
+            case "net.minecraft.world.level.block.entity.BlockEntityType" -> net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE;
+            case "net.minecraft.world.inventory.MenuType" -> net.minecraft.core.registries.BuiltInRegistries.MENU;
+            case "net.minecraft.core.particles.ParticleType" -> net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE;
+            case "net.minecraft.world.level.biome.Biome" -> Biomes1152.registry();
+            default -> throw new IllegalArgumentException("Legacy Connector: no registry of " + type.getName() + " for GameData.getWrapper");
+        };
+        return (net.minecraft.core.MappedRegistry<?>) registry;
+    }
 }

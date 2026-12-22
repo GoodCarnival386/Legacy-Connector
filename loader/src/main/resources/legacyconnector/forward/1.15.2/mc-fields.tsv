@@ -592,3 +592,10 @@ net/minecraft/world/level/levelgen/feature/Feature	JUNGLE_GROUND_BUSH	Lnet/minec
 net/minecraft/world/level/levelgen/feature/Feature	DARK_OAK_TREE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature
 net/minecraft/world/level/levelgen/feature/Feature	MEGA_JUNGLE_TREE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature
 net/minecraft/world/level/levelgen/feature/Feature	MEGA_SPRUCE_TREE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/TreeParts1152.feature
+# --- walls: the boolean sides 1.15's WallBlock inherited (Walls1152 reads and writes them on a wall's state); the root registry; the disc item tag
+net/minecraft/world/level/block/WallBlock	NORTH	Lnet/minecraft/world/level/block/state/properties/BooleanProperty;	net/minecraft/world/level/block/state/properties/BlockStateProperties.NORTH	-	-
+net/minecraft/world/level/block/WallBlock	EAST	Lnet/minecraft/world/level/block/state/properties/BooleanProperty;	net/minecraft/world/level/block/state/properties/BlockStateProperties.EAST	-	-
+net/minecraft/world/level/block/WallBlock	SOUTH	Lnet/minecraft/world/level/block/state/properties/BooleanProperty;	net/minecraft/world/level/block/state/properties/BlockStateProperties.SOUTH	-	-
+net/minecraft/world/level/block/WallBlock	WEST	Lnet/minecraft/world/level/block/state/properties/BooleanProperty;	net/minecraft/world/level/block/state/properties/BlockStateProperties.WEST	-	-
+net/minecraft/core/Registry	REGISTRY	Lnet/minecraft/core/WritableRegistry;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.rootRegistry
+net/neoforged/neoforge/common/Tags$Items	MUSIC_DISCS	Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171;	-	none-name	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTagWrapper1152.forgeItemField

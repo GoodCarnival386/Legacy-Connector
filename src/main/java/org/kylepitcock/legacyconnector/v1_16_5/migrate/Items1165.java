@@ -105,4 +105,9 @@ public final class Items1165 {
     public static net.minecraft.world.item.Item extensionItem(Object item) {
         return (net.minecraft.world.item.Item) item;
     }
+
+    /** 1.16's {@code hopper.entityInside(entity)}: an item fell into the hopper. */
+    public static void hopperEntityInside(net.minecraft.world.level.block.entity.HopperBlockEntity hopper, net.minecraft.world.entity.Entity entity) {
+        net.minecraft.world.level.block.entity.HopperBlockEntity.entityInside(hopper.getLevel(), hopper.getBlockPos(), hopper.getBlockState(), entity, hopper);
+    }
 }

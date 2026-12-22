@@ -29,3 +29,4 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacySmallTreeBuilder1152	org/k
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMegaTreeBuilder1152	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeBuilder1152
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeFeature1152	net/minecraft/world/level/levelgen/feature/Feature
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyAcaciaTree1152	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTreeFeature1152
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyActionPerformed1152	net/neoforged/bus/api/Event
