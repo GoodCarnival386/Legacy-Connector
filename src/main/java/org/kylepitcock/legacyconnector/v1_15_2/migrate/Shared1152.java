@@ -14,6 +14,22 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 public final class Shared1152 {
     private Shared1152() {}
 
+    /** Forge's {@code state.isFoliage(level, pos)}: leaves. */
+    public static boolean isFoliage(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos) {
+        return state.is(net.minecraft.tags.BlockTags.LEAVES);
+    }
+
+    /** Forge's {@code state.canBeReplacedByLeaves(level, pos)}: air, leaves, and blocks that are no full cube. */
+    public static boolean canBeReplacedByLeaves(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos) {
+        return state.isAir() || state.is(net.minecraft.tags.BlockTags.LEAVES) || !state.isSolidRender(level, pos);
+    }
+
+    /** Forge's {@code state.canBeReplacedByLogs(level, pos)}: what a trunk may grow through. */
+    public static boolean canBeReplacedByLogs(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos) {
+        return state.isAir() || state.is(net.minecraft.tags.BlockTags.LEAVES) || state.is(net.minecraft.tags.BlockTags.DIRT)
+                || state.is(net.minecraft.tags.BlockTags.LOGS) || state.is(net.minecraft.tags.BlockTags.SAPLINGS) || state.is(net.minecraft.world.level.block.Blocks.VINE);
+    }
+
     /** {@code template.placeInWorld(level, pos, settings)} and {@code placeInWorldChunk}: the settings' own random, block updates to clients (flag 2). */
     public static void placeInWorld(StructureTemplate template, LevelAccessor level, BlockPos pos, StructurePlaceSettings settings) {
         placeInWorld(template, level, pos, settings, 2);

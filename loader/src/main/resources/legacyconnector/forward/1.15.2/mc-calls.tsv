@@ -614,3 +614,7 @@ net/minecraft/world/entity/Entity	getWaterHeight	()D	org/kylepitcock/legacyconne
 net/minecraft/world/level/biome/Biome	getTemperatureNoCache	(Lnet/minecraft/core/BlockPos;)F	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	temperature	-
 net/minecraft/world/item/DyeColor	getTextureDiffuseColorBGR	()I	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	textureColor	-
 net/minecraft/util/Mth	colorMultiply	(II)I	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	colorMultiply	(II)I
+net/minecraft/world/level/biome/Biome	getFeaturesForStep	(Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Biomes1152	featuresForStep	-
+net/minecraft/world/level/block/state/BlockState	isFoliage	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	isFoliage	-
+net/minecraft/world/level/block/state/BlockState	canBeReplacedByLeaves	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	canBeReplacedByLeaves	-
+net/minecraft/world/level/block/state/BlockState	canBeReplacedByLogs	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152	canBeReplacedByLogs	-
