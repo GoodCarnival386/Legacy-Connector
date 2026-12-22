@@ -104,6 +104,12 @@ public class RenderPlayer extends RendererLivingEntity {
 
     public static boolean mcc$inRenderPlayerEvent;
 
+    /** The game draws the player as well when this renderer only adds to it, and posts the event for that draw. */
+    @Override
+    protected boolean mcc$postsLivingEvents() {
+        return !mcc$additionsOnly;
+    }
+
     /**
      * Draws the player at (x, y, z) relative to the current matrix through this renderer's models ({@link #modelBipedMain} and the armour
      * models), with the player's own skin: what 1.7.10 mods call to draw a player or fake player somewhere (GUI previews, NPC and morph
