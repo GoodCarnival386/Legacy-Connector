@@ -16,12 +16,14 @@ import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.OreGenEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.TerrainGen;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event;
+import net.minecraft.world.level.WorldGenLevel;
+import org.kylepitcock.legacyconnector.core.worldgen.DeniedKinds;
 
 /**
  * The terrain events 1.12.2 posted while it populated a chunk, before the mods' world generators ran: populate Pre, the biome
  * decorator's decorate Pre, ore Pre and Post (around vanilla's ores), one Decorate per kind of decoration (terrain bus), decorate Post,
  * populate Post. The modern generator makes the vanilla features, so only the events go out; mods generate from them (ores on ore Post,
- * flowers on Decorate FLOWERS, structures on populate Post). A DENY result cannot take the modern feature away. Nothing is built when no
+ * flowers on Decorate FLOWERS, structures on populate Post). A DENY result takes the modern feature away for dungeons and ice only ({@link #KINDS}). Nothing is built when no
  * handler listens.
  */
 public final class TerrainEvents1122 {
@@ -58,10 +60,7 @@ public final class TerrainEvents1122 {
      */
     public static void populate(World world, long seed, int chunkX, int chunkZ, IChunkGenerator generator, boolean decorate) {
         if (!wanted()) return;
-        Random rand = new Random(seed);
-        long a = rand.nextLong() / 2L * 2L + 1L;
-        long b = rand.nextLong() / 2L * 2L + 1L;
-        rand.setSeed(chunkX * a + chunkZ * b ^ seed);
+        Random rand = populateRandom(seed, chunkX, chunkZ);
         BlockPos corner = new BlockPos(chunkX << 4, 0, chunkZ << 4);
         var level = world.mcc$levelObject();
         boolean end = level != null && level.dimension() == net.minecraft.world.level.Level.END;
@@ -76,12 +75,53 @@ public final class TerrainEvents1122 {
                     end(world, rand, chunkX, chunkZ, generator);
                     return;
                 }
-                overworld(world, rand, chunkX, chunkZ, generator, world.getBiome(corner.add(16, 0, 16)), decorate);
+                overworld(world, rand, chunkX, chunkZ, generator, world.getBiome(corner.add(16, 0, 16)), decorate,
+                        kind -> world.mcc$access() instanceof WorldGenLevel g && DeniedKinds.asked(KINDS, g, chunkX, chunkZ, kind));
             } catch (RuntimeException | LinkageError e) {
                 org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "1.12.2 terrain event handler", null, "chunk " + chunkX + "," + chunkZ, e);
             }
         });
     }
+
+    /** Vanilla's populate seed. */
+    private static Random populateRandom(long seed, int chunkX, int chunkZ) {
+        Random rand = new Random(seed);
+        long a = rand.nextLong() / 2L * 2L + 1L;
+        long b = rand.nextLong() / 2L * 2L + 1L;
+        rand.setSeed(chunkX * a + chunkZ * b ^ seed);
+        return rand;
+    }
+
+    /** The kinds a mod can deny, asked when their modern feature is about to be placed. */
+    static final DeniedKinds.Source KINDS = new DeniedKinds.Source() {
+        @Override
+        public boolean listens() {
+            return MinecraftForge.TERRAIN_GEN_BUS.mcc$hasListeners(PopulateChunkEvent.Populate.class)
+                    || MinecraftForge.TERRAIN_GEN_BUS.mcc$hasListeners(PopulateChunkEvent.class);
+        }
+
+        @Override
+        public boolean denies(WorldGenLevel level, int chunkX, int chunkZ, DeniedKinds.Kind kind) {
+            var type = kind == DeniedKinds.Kind.DUNGEON ? PopulateChunkEvent.Populate.EventType.DUNGEON : PopulateChunkEvent.Populate.EventType.ICE;
+            boolean[] denied = new boolean[1];
+            World world = WorldBridge1122.wrap(level);
+            try {
+                WorldEvents1122.earlyLoad(level, chunkX, chunkZ); // handlers saw a loaded chunk (once per chunk, whoever comes first)
+            } catch (RuntimeException | LinkageError e) { // the kind still goes out, as in the population pass
+                org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "1.12.2 chunk load events", null,
+                        "chunk " + chunkX + "," + chunkZ, e);
+            }
+            legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
+            try {
+                Random rand = populateRandom(level.getSeed(), chunkX, chunkZ);
+                exclusive(() -> denied[0] = !TerrainGen.populate(GeneratorProviders1122.forWorld(world, null), world, rand, chunkX, chunkZ, false, type));
+            } finally {
+                legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
+                WorldBridge1122.mcc$releaseRegion();
+            }
+            return denied[0];
+        }
+    };
 
     private static final DecorateBiomeEvent.Decorate.EventType[] DECORATIONS = {
         DecorateBiomeEvent.Decorate.EventType.SAND, DecorateBiomeEvent.Decorate.EventType.CLAY, DecorateBiomeEvent.Decorate.EventType.SAND_PASS2,
@@ -93,18 +133,19 @@ public final class TerrainEvents1122 {
     /**
      * What {@code ChunkGeneratorOverworld.populate} and the biome decorator it runs posted, with 1.12.2's default generator settings: a water lake was
      * asked for in one of four chunks and never in a desert, a lava lake in one of eight. The decorator gave no placement position. Ice spikes, rocks,
-     * wells and fossils were asked for in their own biomes only; the second FLOWERS and GRASS of the forest and plains classes are left out.
+     * wells and fossils were asked for in their own biomes only; a kind in {@code asked} already went out with its modern feature; the second FLOWERS and GRASS of the forest and plains classes are left out.
      */
-    static void overworld(World world, Random rand, int chunkX, int chunkZ, IChunkGenerator generator, Biome biome, boolean decorate) {
+    static void overworld(World world, Random rand, int chunkX, int chunkZ, IChunkGenerator generator, Biome biome, boolean decorate,
+            java.util.function.Predicate<DeniedKinds.Kind> asked) {
         MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(generator, world, rand, chunkX, chunkZ, false));
         if (biome != Biomes.DESERT && biome != Biomes.DESERT_HILLS && rand.nextInt(4) == 0) {
             TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.LAKE);
         }
         if (rand.nextInt(8) == 0) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.LAVA);
-        TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.DUNGEON);
+        if (!asked.test(DeniedKinds.Kind.DUNGEON)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.DUNGEON);
         if (decorate) decoration(world, rand, chunkX, chunkZ, biome);
         TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ANIMALS);
-        TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ICE);
+        if (!asked.test(DeniedKinds.Kind.ICE)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ICE);
         MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(generator, world, rand, chunkX, chunkZ, false));
     }
 

@@ -22,8 +22,11 @@ The Nether gets what Forge's Nether generators posted, in their order: no `OreGe
 `ReplaceBiomeBlocks` goes out in all three vanilla dimensions between the bare terrain and the surface (`NoiseSurfaceHookMixin`; 1.7.10 in block arrays, 128 high in the
 Nether and the End, 1.12.2 in a `ChunkPrimer`): only blocks a handler changed are written back, and `DENY` skips the modern surface. The overworld gets the `Populate` kinds (lake by chance, lava, dungeon, animals, ice) and every `Decorate` kind in the order of
 Forge's decorator (`TerrainEvents1710`/`1122.overworld`): Botania's flowers and Actually Additions' wild plants generate from them. A chunk of a legacy biome
-gets the decoration events from its own decorator, a mod dimension from its own generator. Only the ore kinds can be denied (`VanillaOreGate`): a denied
-`Populate` or `Decorate` kind does not take the modern feature away.
+gets the decoration events from its own decorator, a mod dimension from its own generator. Besides the ore kinds (`VanillaOreGate`)
+only two kinds stop the modern feature when a mod denies them: `Populate` `DUNGEON` (monster rooms) and `ICE` (the top layer freeze), in 1.7.10 and the versions on it and in
+1.8.9 to 1.12.2 (`core/worldgen/DeniedKinds`, switch `worldgen.deniedKinds`). Each goes out once per chunk: when the first feature of the kind is about to be placed, which is
+before `Populate.Pre`, or else with the other population events. A handler that throws has not denied. Every other `Populate` or `Decorate` kind that is denied leaves the
+modern feature in place.
 Failures of legacy code on these paths are logged through `core/worldgen/GenerationFailures`: mod, place and stack once per failing thing, then at
 powers of two.
 
