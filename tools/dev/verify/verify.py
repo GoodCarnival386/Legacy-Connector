@@ -15,9 +15,12 @@ import os
 import re
 import sys
 
-BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "blocks_problems", "entities_failed", "entities_not_spawned", "silent_failed", "crash_reports", "verify_errors", "real_level_sites", "mixins_not_applied", "village_overlaps", "village_streetless", "launcher_fatal"]
+BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "blocks_problems", "entities_failed", "entities_not_spawned", "silent_failed", "crash_reports", "blocks_lost", "stand_ins", "out_of_memory", "verify_errors", "real_level_sites", "mixins_not_applied", "village_overlaps", "village_streetless", "launcher_fatal"]
+# blocks_lost: blocks of the block self test gone without a reason (not fallen, not a flowing fluid level, not refused by their own support check)
+# stand_ins: 1.20.1 registry entries replaced by a plain stand-in; out_of_memory: 1 when the server ran out of memory
 # launcher_fatal counts "!![Fatal]" and "Exception caught from launcher" lines: a launch the layer itself broke (startup smoke suites); never allowed, baseline or not
-ALWAYS_BAD = ["launcher_fatal"]
+# out_of_memory: whatever such a server still counted is not the mod set's result
+ALWAYS_BAD = ["launcher_fatal", "out_of_memory"]
 GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "blocks_ok", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
 TOLERANCE = 0.02
 # alive/removed after the entity self test is not deterministic (random despawns; Traincraft varies 308 to 319 between identical runs)
@@ -31,6 +34,9 @@ ABS_SLACK = {"entities_alive": 1}
 # tc4 has the same kind of noise (33..35 alive of 50: eldritch crab, firebat, mind spider, tiny taintacle "KILLED, damage mob" by neighbouring
 # hostile mobs) but keeps a floor in its baseline (entities_alive_min 31), which already covers it. entities_failed / entities_not_spawned stay strict.
 SUITE_SLACK = {"smoke-small1122": {"entities_alive": 3}}
+# the slack is for baselines recorded while test spawns could hurt each other: an entry that holds this metric was recorded with them shielded
+# (EntitySelfTest), so its suite gets none. Remove SUITE_SLACK once no listed suite's entry lacks it.
+SHIELDED_METRIC = "entity_hits_blocked"
 # a suite whose count spreads more than that between identical runs (projectiles that may or may not hit the arena wall, mobs that may or may
 # not kill a neighbour) keeps a floor in its baseline: "<metric>_min", the lowest count of several runs. With a floor only a count below it
 # is a regression, and "--update" keeps the floor (one run cannot measure a spread)
@@ -47,11 +53,12 @@ LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "mi
 # time. Both are measured; a suite's baseline compares the keys it holds, and "--update" stores the pairs without the summary count, so
 # old baselines keep comparing the summary count until their next update.
 NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
-COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "blocks_placed", "blocks_ok", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
+COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
            "silent_failed", "placement_placed", "placement_total", "content_items", "content_blocks", "content_entities",
-           "crash_reports", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
+           "crash_reports", "out_of_memory", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
            "ledger_swallowed", "ledger_stub_hit", "ledger_gen_dropped", "selftest_probes"]
-SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad", "entities_alive": "entOk",
+SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
+         "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "entities_alive": "entOk",
          "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
          "placement_total": "plcT", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
          "crash_reports": "crash", "verify_errors": "verr", "real_level_sites": "rlSite", "mixins_applied": "mixOk", "mixins_not_applied": "mixBad", "launcher_fatal": "fatal", "server_done": "done", "reached_selftest": "test"}
@@ -63,6 +70,9 @@ PATTERNS = [
     (r"Legacy mods loaded in \d+ ms \((\d+) failed\)", [("mods_failed", 1)]),
     (r"BLOCK SELF TEST: (\d+) placed, (\d+) still there after 60 ticks, (\d+) activated, (\d+) with problems",
      [("blocks_placed", 1), ("blocks_ok", 2), ("blocks_problems", 4)]),
+    (r"BLOCK SELF TEST GONE: (\d+) fell, (\d+) flowed away, (\d+) without support, (\d+) without a reason",
+     [("blocks_fell", 1), ("blocks_flowed", 2), ("blocks_unsupported", 3), ("blocks_lost", 4)]),
+    (r"ENTITY SELF TEST SHIELD: (\d+) hits", [("entity_hits_blocked", 1)]),
     (r"ENTITY SELF TEST: (\d+) alive, (\d+) removed, (\d+) failed, (\d+) not spawned of (\d+) types",
      [("entities_alive", 1), ("entities_failed", 3), ("entities_not_spawned", 4)]),
     (r"SILENT FAILURE CHECKS: (\d+) passed, (\d+) failed", [("silent_failed", 2)]),
@@ -98,6 +108,10 @@ def parse_log(text, crash_dir=None, degraded_text=None):
         m["b173_mods_constructed"] = constructed
         m["b173_tests_failed"] = len(re.findall(r"\[LegacyConnector/B173\w+/\]: B1\.7\.3 .*TEST failed", text))
     m["launcher_fatal"] = text.count("!![Fatal]") + text.count("Exception caught from launcher")
+    m["out_of_memory"] = 1 if OUT_OF_MEMORY.search(text) else 0
+    stand_ins = set(STAND_IN.findall(text))
+    if stand_ins:
+        m["stand_ins"] = len(stand_ins)
     m["server_done"] = 1 if re.search(r'\bDone \(\d+[.,]\d+s\)!', text) else 0
     m["reached_selftest"] = 1 if ("BLOCK SELF TEST" in text or "SILENT FAILURE CHECKS" in text) else 0
     failed = failed_mods_1201(text)
@@ -105,6 +119,12 @@ def parse_log(text, crash_dir=None, degraded_text=None):
         # FML aborts the start at the first phase with errors: the mods it names are the failed ones (id -> first line of the cause)
         m["mods_failed_1201"] = len(failed)
         m["failed_mods_1201"] = failed
+    contained = sorted(set(CONTAINED_1201.findall(text)) - set(m.get("failed_mods_1201", {})))
+    if contained:
+        m["contained_mods_1201"] = contained
+    for key, names in legacy_failed_mods(text).items():
+        if names:
+            m[key] = names
     n = 0
     if crash_dir and os.path.isdir(crash_dir):
         n = len([f for f in os.listdir(crash_dir) if os.path.isfile(os.path.join(crash_dir, f))])
@@ -113,6 +133,42 @@ def parse_log(text, crash_dir=None, degraded_text=None):
     if never is not None:
         m["ledger_event_never_posted_pairs"] = never
     return m
+
+
+# a Java heap/metaspace error, or the JVM's own report when native memory ran out
+OUT_OF_MEMORY = re.compile(r"java\.lang\.OutOfMemoryError|insufficient memory for the Java Runtime Environment")
+STAND_IN = re.compile(r"Legacy Connector: (\S+) entry (\S+) could not be created on 1\.21\.1, a plain stand-in")
+CONTAINED_1201 = re.compile(r"Legacy \S+ mod '?([\w.\-]+)'? cannot run here")
+
+
+def legacy_failed_mods(text):
+    """{"failed_mods": [...], "partly_loaded_mods": [...]} from the failure summary of the 1.7.10 / 1.12.2 lifecycle (names with their phase)."""
+    out = {}
+    for key, head in (("failed_mods", r"failed to load and are disabled: "), ("partly_loaded_mods", r"loading stopped in the phase shown\): ")):
+        names = []
+        for hit in re.finditer(head + r"(.+?\))\.(?= |$)", text, re.M):
+            names += [n for n in hit.group(1).split(", ") if n not in names]
+        out[key] = names
+    return out
+
+
+def failures_note(metrics):
+    """What went wrong in a run, in one line: the counts and the mods' names. Empty when nothing did."""
+    parts = []
+    for key, names_key, label in (("mods_failed", "failed_mods", "legacy mod(s) failed"), ("mods_failed_1201", "failed_mods_1201", "1.20.1 mod(s) failed")):
+        names = list(metrics.get(names_key) or [])
+        if key == "mods_failed_1201":
+            names += [n for n in metrics.get("contained_mods_1201") or [] if n not in names]
+        count = metrics.get(key, 0)
+        if count or names:
+            parts.append("%s %s%s" % (count or len(names), label, ": " + ", ".join(names) if names else ""))
+    if metrics.get("partly_loaded_mods"):
+        parts.append("partly loaded: " + ", ".join(metrics["partly_loaded_mods"]))
+    if metrics.get("stand_ins"):
+        parts.append("%s entries replaced by stand-ins" % metrics["stand_ins"])
+    if metrics.get("out_of_memory"):
+        parts.append("OutOfMemoryError")
+    return "; ".join(parts)
 
 
 def baseline_entry(metrics):
@@ -209,7 +265,8 @@ def compare(baseline, metrics, unstable=(), suite=None):
             if v < baseline[k + "_min"]:
                 regs.append("%s: floor %s (baseline %s), measured %s" % (k, baseline[k + "_min"], b, v))
             continue
-        if v < b * (1 - TOLERANCES.get(k, TOLERANCE)) and b - v > max(ABS_SLACK.get(k, 0), SUITE_SLACK.get(suite, {}).get(k, 0)):
+        slack = 0 if SHIELDED_METRIC in baseline else SUITE_SLACK.get(suite, {}).get(k, 0)
+        if v < b * (1 - TOLERANCES.get(k, TOLERANCE)) and b - v > max(ABS_SLACK.get(k, 0), slack):
             regs.append("%s: baseline %s, measured %s" % (k, b, v))
     return ("FAIL" if regs else "PASS"), regs
 
@@ -228,6 +285,10 @@ def format_table(rows):
             lines.append("  %s REGRESSION %s" % (r["suite"], reg))
         if r.get("note"):
             lines.append("  %s %s: %s" % (r["suite"], r["status"], r["note"]))
+        # without a baseline nothing is compared: say what failed to load, or a run that lost mods reads like a good one
+        failures = failures_note(r.get("metrics") or {}) if r["status"] in ("NEW", "FAIL") else ""
+        if failures:
+            lines.append("  %s %s: %s" % (r["suite"], r["status"], failures))
     return "\n".join(lines)
 
 
@@ -348,7 +409,8 @@ def main(argv):
             if r.get("skipped"):
                 rows.append({"suite": r["suite"], "status": "SKIP", "note": "missing jar: " + r["skipped"]})
                 continue
-            if update and r["metrics"].get("reached_selftest"):
+            # never record a server that ran out of memory: it falls through to the comparison and fails
+            if update and r["metrics"].get("reached_selftest") and not r["metrics"].get("out_of_memory"):
                 floors = {k + "_min": base[r["suite"]][k + "_min"] for k in FLOORS if k + "_min" in base.get(r["suite"], {})}
                 base[r["suite"]] = dict(baseline_entry(r["metrics"]), **floors)
                 rows.append({"suite": r["suite"], "status": "PASS", "metrics": r["metrics"], "regressions": [], "note": "baseline updated"})
