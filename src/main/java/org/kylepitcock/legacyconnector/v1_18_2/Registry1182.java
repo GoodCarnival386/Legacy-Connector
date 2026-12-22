@@ -293,7 +293,7 @@ public final class Registry1182 {
         for (ResourceKey<? extends Registry<?>> held : stillHeld) postLegacy(held, modIds);
         // no LOW phase of a registry event follows: the late part of what is still pending goes out now
         postLate(modIds);
-        org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructureEntry1152.registerStructures();
+        org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyStructures1152.registerStructures();
         postBiomesOnce(modIds);
         ResourceKey key = WORLD_TYPES;
         net.minecraft.core.MappedRegistry<Object> own = new net.minecraft.core.MappedRegistry<>(key, com.mojang.serialization.Lifecycle.stable());
