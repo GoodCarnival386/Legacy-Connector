@@ -15,6 +15,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
+import org.kylepitcock.legacyconnector.core.client.LegacyHudIcons;
 
 /**
  * Posts Forge 1.18.2's HUD events ({@link RenderGameOverlay1182}) from NeoForge's: the whole HUD ({@code ALL}) around {@code RenderGuiEvent}, the
@@ -119,6 +120,29 @@ public final class GuiEvents1182 {
         return null;
     }
 
+    /**
+     * Whether Forge 36 drew the element now, which decided whether it posted its events: the status rows only in survival and adventure, the mount's
+     * hearts in place of the food, the jump bar in place of the experience bar (that one in every game mode). The modern layers run always and skip
+     * their drawing themselves, so without this a handler that draws its own hearts shows them in creative too.
+     */
+    static boolean drawn(RenderGameOverlay1182.ElementType type, boolean survivalHud, boolean livingMount, boolean jumpBar) {
+        return switch (type) {
+            case HEALTH, ARMOR, AIR -> survivalHud;
+            case FOOD -> survivalHud && !livingMount;
+            case HEALTHMOUNT -> survivalHud && livingMount;
+            case JUMPBAR -> jumpBar;
+            case EXPERIENCE -> !jumpBar;
+            default -> true;
+        };
+    }
+
+    private static boolean drawn(RenderGameOverlay1182.ElementType type) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gameMode == null || mc.player == null) return true;
+        return drawn(type, mc.gameMode.canHurtPlayer() && mc.getCameraEntity() instanceof net.minecraft.world.entity.player.Player,
+                mc.player.getVehicle() instanceof net.minecraft.world.entity.LivingEntity, mc.player.jumpableVehicle() != null);
+    }
+
     private static void onLayerPre(RenderGuiLayerEvent.Pre e) {
         ResourceLocation layer = e.getName();
         if (OverlayRegistry1182.disabled(layer)) {
@@ -128,6 +152,7 @@ public final class GuiEvents1182 {
         Minecraft mc = Minecraft.getInstance();
         float partial = partial(e.getPartialTick());
         IIngameOverlay1182 element = ForgeIngameGui1182.elementOf(layer);
+        LegacyHudIcons.bind(layer);
         if (element != null && NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.PreLayer(e.getGuiGraphics().pose(), partial, mc.getWindow(), element)).isCanceled()) {
             e.setCanceled(true);
             return;
@@ -138,6 +163,8 @@ public final class GuiEvents1182 {
             return;
         }
         for (RenderGameOverlay1182.ElementType legacy : FIRST.getOrDefault(layer, List.of())) {
+            if (!drawn(legacy)) continue;
+            LegacyHudIcons.bind(layer);
             if (NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Pre(e.getGuiGraphics().pose(), partial, mc.getWindow(), legacy)).isCanceled()) CANCELLED.add(legacy);
         }
         for (RenderGameOverlay1182.ElementType legacy : SPAN.getOrDefault(layer, List.of())) {
@@ -153,11 +180,14 @@ public final class GuiEvents1182 {
         Minecraft mc = Minecraft.getInstance();
         float partial = partial(e.getPartialTick());
         for (RenderGameOverlay1182.ElementType legacy : LAST.getOrDefault(layer, List.of())) {
+            if (!drawn(legacy)) continue;
+            LegacyHudIcons.bind(layer);
             NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Post(e.getGuiGraphics().pose(), partial, mc.getWindow(), legacy));
         }
         RenderGameOverlay1182.ElementType type = typeOf(layer);
         if (type != null) NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Post(e.getGuiGraphics().pose(), partial, mc.getWindow(), type));
         IIngameOverlay1182 element = ForgeIngameGui1182.elementOf(layer);
+        LegacyHudIcons.bind(layer);
         if (element != null) NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.PostLayer(e.getGuiGraphics().pose(), partial, mc.getWindow(), element));
     }
 

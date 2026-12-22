@@ -112,4 +112,27 @@ public final class Gl1144 {
     public static void tearDownSolidRenderingTextureCombine() {
         Render1165.color4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
+
+    // 1.14's client array pointers into a bound buffer take the offset as an int, 1.15's as a long
+
+    public static void vertexPointer(int size, int type, int stride, int offset) {
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165.vertexPointer(size, type, stride, offset);
+    }
+
+    public static void colorPointer(int size, int type, int stride, int offset) {
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.GlFixed1165.colorPointer(size, type, stride, offset);
+    }
+
+    public static void texCoordPointer(int size, int type, int stride, int offset) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.ClientArrays1165.glTexCoordPointer(size, type, stride, (long) offset);
+    }
+
+    public static void normalPointer(int type, int stride, int offset) {
+        org.kylepitcock.legacyconnector.v1_16_5.client.ClientArrays1165.glNormalPointer(type, stride, (long) offset);
+    }
+
+    /** {@code GLX.isNextGen()}, {@code isUsingFBOs()}, {@code supportsOpenGL2()}: every graphics card that runs the game. */
+    public static boolean yes() {
+        return true;
+    }
 }

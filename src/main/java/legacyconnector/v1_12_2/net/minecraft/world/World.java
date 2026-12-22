@@ -1055,7 +1055,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public boolean isBlockLoaded(BlockPos pos, boolean allowEmpty) {
         if (acc() == null || isOutsideBuildHeight(pos)) return false;
         if (acc() instanceof ServerLevel sl) return sl.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
-        return acc().hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        return org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     public boolean isAreaLoaded(BlockPos center, int radius) {
@@ -1087,7 +1087,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (acc() == null || y2 < acc().getMinBuildHeight() || y1 >= acc().getMaxBuildHeight()) return false;
         for (int cx = x1 >> 4; cx <= x2 >> 4; cx++) {
             for (int cz = z1 >> 4; cz <= z2 >> 4; cz++) {
-                boolean has = acc() instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(cx, cz) != null : acc().hasChunk(cx, cz);
+                boolean has = acc() instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(cx, cz) != null
+                        : org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), cx, cz);
                 if (!has) return false;
             }
         }

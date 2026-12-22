@@ -1278,6 +1278,8 @@ dependencies {
     // ModsToml reads mods.toml with night-config (on the game's class path, compileOnly in the loader): the offline tools read nested jars' mods.toml too
     loaderTools "com.electronwill.night-config:toml:3.8.3"
     loaderTools "com.electronwill.night-config:core:3.8.3"
+    // SplitPackageResolver orders library versions with Maven's ComparableVersion (FML provides it in the game): the gap probes run it too
+    loaderTools "org.apache.maven:maven-artifact:3.8.5"
 }
 
 // The process runner build steps use (Gradle 9 removed Project.exec / Project.javaexec).

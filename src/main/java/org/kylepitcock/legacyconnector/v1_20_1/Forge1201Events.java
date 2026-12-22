@@ -94,17 +94,17 @@ final class Forge1201Events {
 
     /**
      * Forge's {@code LootingLevelEvent} from NeoForge's {@code EnchantedEntityLootEvent}, which NeoForge 21.1 has since build 21.1.263 (earlier builds
-     * have no hook for the looting level of a kill). Its own class, so that only {@link #register} names the event: on an older build the listener is
-     * left out with a warning, legacy looting listeners are not asked there, and everything else starts.
+     * have no hook for the looting level of a kill). Its own class, so that only {@link Listener} names the event: an older build does not load it, and
+     * the layer's own hooks ask the legacy listeners there ({@link LootingLevels1201}).
      */
     static final class Looting {
         static final String EVENT = "net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent";
 
         static void register() {
             if (!available(EVENT)) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn(
-                        "This NeoForge build has no {} (added in 21.1.263): 1.20.1 mods' LootingLevelEvent listeners are not asked for the looting level of a kill. Update NeoForge to have them.",
-                        EVENT);
+                LootingLevels1201.activate();
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector").info(
+                        "This NeoForge build has no {} (added in 21.1.263): the layer's own hooks ask 1.20.1 mods' LootingLevelEvent listeners.", EVENT);
                 return;
             }
             Listener.register();
@@ -119,6 +119,13 @@ final class Forge1201Events {
             }
         }
 
+        /** The looting level after the legacy listeners. */
+        static int ask(net.minecraft.world.entity.LivingEntity victim, net.minecraft.world.damagesource.DamageSource source, int level) {
+            LootingLevelEvent legacy = new LootingLevelEvent(victim, source, level);
+            NeoForge.EVENT_BUS.post(legacy);
+            return Math.max(0, legacy.getLootingLevel());
+        }
+
         /** Loaded only when the event exists. */
         static final class Listener {
             static void register() {
@@ -127,9 +134,7 @@ final class Forge1201Events {
 
             private static void onLooting(net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent e) {
                 if (!e.getEnchantment().is(net.minecraft.world.item.enchantment.Enchantments.LOOTING)) return;
-                LootingLevelEvent legacy = new LootingLevelEvent(e.getEntity(), e.getDamageSource(), e.getEnchantmentLevel());
-                NeoForge.EVENT_BUS.post(legacy);
-                e.setEnchantmentLevel(Math.max(0, legacy.getLootingLevel()));
+                e.setEnchantmentLevel(ask(e.getEntity(), e.getDamageSource(), e.getEnchantmentLevel()));
             }
         }
     }

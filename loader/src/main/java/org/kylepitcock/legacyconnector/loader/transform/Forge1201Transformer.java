@@ -1527,6 +1527,11 @@ public final class Forge1201Transformer {
                 viaCalls += StageInterfaces.apply(node, source);
                 // an interface a stage erased to Object (Forge 1.18.2's IForgeRegistryEntry): a class cannot implement Object
                 if (node.interfaces.removeIf("java/lang/Object"::equals)) viaCalls++;
+                // two interfaces a stage made one (Forge 28's IModel is IUnbakedModel here): a class file may name an interface once
+                if (node.interfaces.size() != new HashSet<>(node.interfaces).size()) {
+                    node.interfaces = new ArrayList<>(new java.util.LinkedHashSet<>(node.interfaces));
+                    viaCalls++;
+                }
                 // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet(), Mc1201Tables.forSource(source));
                 // 1.18.2 / 1.19.2: a biome source handing its biomes to BiomeSource's old constructor (collectPossibleBiomes since 1.19.3)
@@ -2064,12 +2069,12 @@ public final class Forge1201Transformer {
                     bytes = DeadLocalFrames.clean(writer.toByteArray());
                 } catch (RuntimeException ex) {
                     result.notes.add("Frames of " + node.name + " could not be recomputed (" + ex + "); the class keeps the old ones and may fail to verify");
-                    ClassWriter writer = new ClassWriter(0);
+                    ClassWriter writer = MethodMaximums.writer(node);
                     node.accept(soft == null ? writer : soft.writeView(node, writer));
                     bytes = writer.toByteArray();
                 }
             } else {
-                ClassWriter writer = new ClassWriter(0);
+                ClassWriter writer = MethodMaximums.writer(node);
                 node.accept(soft == null ? writer : soft.writeView(node, writer));
                 bytes = writer.toByteArray();
             }
@@ -2089,7 +2094,7 @@ public final class Forge1201Transformer {
                     keptFallen.put(node.name, Set.of("super class " + node.superName.replace('/', '.') + " fell back"));
                     datagen.shells.add(node.name);
                     Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer);
-                    ClassWriter writer = new ClassWriter(0);
+                    ClassWriter writer = MethodMaximums.writer(node);
                     node.accept(soft == null ? writer : soft.writeView(node, writer));
                     outClasses.put(node.name + ".class", writer.toByteArray());
                     more = true;
@@ -2447,6 +2452,12 @@ public final class Forge1201Transformer {
         }
         if (AlienEvoResourceCompat1201.ensureAddonResourceRootMarker(outResources)) {
             result.notes.add("AlienEvo: added the 1.21.1 addon resource-root marker for its nonstandard addon/ asset tree");
+        }
+        // a 1.14.4 jar (forward stage Z0): Forge's own blockstate format, and .obj files named by a blockstate, as vanilla blockstates and model files
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144)) {
+            DataConverter1201.Stats stats1144 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylepitcock.legacyconnector.loader.resource.ForgeBlockstates1144.convertAll(outResources, stats1144));
+            if (stats1144.total() > 0) result.notes.add("1.14.4 blockstates converted: " + stats1144);
         }
         // a 1.16.5 jar (forward stage A1): model files of Forge 36's OBJ loader name their options as NeoForge's OBJ loader does (ObjModels1165)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) {

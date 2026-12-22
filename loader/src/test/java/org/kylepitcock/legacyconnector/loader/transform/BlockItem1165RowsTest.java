@@ -34,7 +34,8 @@ class BlockItem1165RowsTest {
     private static void migrate(ClassNode node) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
-        Mc1201Migration.apply(node, h, Mc1201Tables.load(ForwardStage.A1_1165));
+        // the chain, as a 1.16.5 jar gets it: a row stands in the newest stage whose source still has the member
+        Mc1201Migration.apply(node, h, Mc1201Tables.forSource("1.16.5"));
     }
 
     @Test
@@ -51,6 +52,26 @@ class BlockItem1165RowsTest {
         migrate(node);
         MethodInsnNode c = calls(m).get(0);
         assertEquals(HELPER + ".soulFireBase(Lnet/minecraft/world/level/block/Block;)Z", c.owner + "." + c.name + c.desc);
+    }
+
+    @Test
+    void aStackAwareHarvestOverrideAnswersTheCorrectToolCheck() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;", aware = "(Lnet/minecraft/world/item/ItemStack;" + state + ")Z";
+        ClassNode node = modClass("mod/HeadedTool", "net/minecraft/world/item/Item");
+        for (String desc : List.of("(" + state + ")Z", aware)) {   // the stackless override is declared first
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, desc.equals(aware) ? "canHarvestBlock" : "isCorrectToolForDrops", desc, null, null);
+            m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+            m.instructions.add(new InsnNode(Opcodes.IRETURN));
+            m.maxStack = 1;
+            m.maxLocals = 3;
+            node.methods.add(m);
+        }
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.loadChain(ForwardStage.chainFrom("1.16.5")));
+        List<MethodNode> bridges = node.methods.stream().filter(m -> m.name.equals("isCorrectToolForDrops") && m.desc.equals(aware)).toList();
+        assertEquals(1, bridges.size(), "one method answers 1.21.1's check");
+        assertEquals("mod/HeadedTool.canHarvestBlock" + aware, calls(bridges.get(0)).stream().map(c -> c.owner + "." + c.name + c.desc).reduce("", String::concat));
     }
 
     @Test

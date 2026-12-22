@@ -212,6 +212,14 @@ public final class Round12ClientCompat {
     /** {@code AbstractSelectionList.setRenderTopAndBottom(boolean)} (1.20.1): 1.21.1 lists have header and footer separators of their own. No-op: APPROXIMATION. */
     public static void setRenderTopAndBottom(AbstractSelectionList<?> list, boolean render) {}
 
+    /**
+     * The height of a list built with {@code (minecraft, width, height, top, bottom, itemHeight)} (1.20.1). Its {@code height} was the screen's and only
+     * {@code top} and {@code bottom} bounded the list; 1.21.1 takes the list's own height, so the screen's let it run on below {@code bottom}.
+     */
+    public static int listHeight(int top, int bottom) {
+        return bottom - top;
+    }
+
     /** {@code AbstractSelectionList.updateSize(width, height, top, bottom)} (1.20.1): the list is as wide as the screen, {@code bottom - top} high, starting at {@code top}. */
     public static void updateSize(AbstractSelectionList<?> list, int width, int height, int top, int bottom) {
         list.updateSizeAndPosition(width, bottom - top, top);

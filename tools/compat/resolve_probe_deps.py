@@ -282,6 +282,76 @@ def holds_members(data, symbols):
         return 0
 
 
+def class_references(data):
+    """What a class file (bytes) uses of other classes: {(class path, member name or None)}; empty when it cannot be read."""
+    import struct
+    try:
+        if data[:4] != b"\xca\xfe\xba\xbe":
+            return set()
+        count, pool, i, k = struct.unpack(">H", data[8:10])[0], {}, 10, 1
+        while k < count:
+            tag = data[i]
+            if tag == 1:
+                n = struct.unpack(">H", data[i + 1:i + 3])[0]
+                pool[k] = (1, data[i + 3:i + 3 + n].decode("utf-8", "replace"))
+                i += 3 + n
+            elif tag in (7, 8, 16, 19, 20):
+                pool[k] = (tag, struct.unpack(">H", data[i + 1:i + 3])[0])
+                i += 3
+            elif tag == 15:
+                i += 4
+            elif tag in (3, 4, 9, 10, 11, 12, 17, 18):
+                pool[k] = (tag, *struct.unpack(">HH", data[i + 1:i + 5]))
+                i += 5
+            elif tag in (5, 6):
+                i += 9
+                k += 1   # long and double take two entries
+            else:
+                return set()
+            k += 1
+        text = lambda n: pool[n][1]
+        out = {(text(e[1]), None) for e in pool.values() if e[0] == 7}
+        out |= {(text(pool[e[1]][1]), text(pool[e[2]][1])) for e in pool.values() if e[0] in (9, 10, 11)}
+        return out
+    except Exception:
+        return set()
+
+
+def jar_supplies(data):
+    """{class path: names it declares} of a jar (bytes)."""
+    out = {}
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for n in z.namelist():
+                if n.endswith(".class"):
+                    out[n[:-6]] = class_members(z.read(n)) or set()
+    except Exception:
+        pass
+    return out
+
+
+def swap_effect(current, candidate, jars):
+    """(jars that lose, jars that gain) something they use when the folder's build of a library (bytes) gives way to another build. One add-on made
+    for an old Create once replaced Create 6 for the whole probe set, and eleven add-ons that need Create 6 were rated as broken (2026-12-22)."""
+    a, b = jar_supplies(current), jar_supplies(candidate)
+    def has(build, cls, member):
+        return cls in build and (member is None or member in build[cls])
+    lose = gain = 0
+    for data in jars:
+        refs = set()
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for n in z.namelist():
+                    if n.endswith(".class"):
+                        refs |= {r for r in class_references(z.read(n)) if r[0] in a or r[0] in b}
+        except Exception:
+            continue
+        # a member neither build declares in that class is inherited or missing from both: no difference
+        lose += any(has(a, *r) and not has(b, *r) for r in refs)
+        gain += any(has(b, *r) and not has(a, *r) for r in refs)
+    return lose, gain
+
+
 def pick_build(builds, symbols):
     """Index of the build to keep among a project's builds (bytes, newest first) that all are the wanted mod: the newest that supplies
     every missing symbol, else the one that supplies most of them (newest on a tie), else the newest. A mod built against an older
@@ -455,6 +525,13 @@ def main():
                 older = older_build(h["project_id"], symbols, data)
                 if older:
                     o = file_of(older[0])["filename"]
+                    lose, gain = swap_effect(data, older[1], (f.read_bytes() for f in dest.glob("*.jar") if f.name not in (name, o)))
+                    if lose >= gain:
+                        print(f"  {h.get('slug')}: {older[0].get('version_number')} has the missing members, but {lose} mod(s) use what only {name} has"
+                              f" ({gain} need the older one): the folder keeps {name}")
+                        tried.add(h["project_id"])
+                        lacking.add(h["project_id"])
+                        continue
                     keep(o, older[1], why + f" (build {older[0].get('version_number')}: the members the newest build lacks)", older[0])
                     supersede(o, older[1])
                     return True
