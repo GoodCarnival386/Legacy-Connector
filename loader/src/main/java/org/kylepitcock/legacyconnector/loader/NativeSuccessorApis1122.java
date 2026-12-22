@@ -15,6 +15,10 @@ import org.slf4j.LoggerFactory;
  * link against the original classes, and the runtime fills the library's object holders with the native mod's blocks and items
  * ({@code v1_12_2/bridge/ApiLibraryHolders1122}); mod-specific adapters of such libraries (loader {@code transform/compat}) also run only then.
  *
+ * <p>A jar that registers nothing itself ({@link #registersNothing}: a pure code library) keeps running beside the native build as {@code <id>_legacy}: the
+ * native mod has no content of it to own, and its add-ons need what its own startup sets up (a block model library's blockstate loader and sprite lists;
+ * without them its add-ons' machines and tanks were plain blocks).
+ *
  * <p>With {@code experimental.nativeApiLibraries = false}, both copies are left as they are and a warning names the clash. Jars a library bridge replaces (JEI, Baubles, ...) are
  * left to the bridge. {@code mods.nativeApi.exclude = id, id} keeps a jar running as a mod.
  */
@@ -55,10 +59,51 @@ public final class NativeSuccessorApis1122 {
                         + "1.12.2 jar as the native mod's API library for its 1.12.2 add-ons", jar.path.getFileName(), id, KEY);
                 continue;
             }
+            if (registersNothing(jar.path)) {
+                LOG.info("Legacy Connector: {} (1.12.2) runs beside the native mod '{}': it is a library without content of its own", jar.path.getFileName(), id);
+                continue;
+            }
             legacy.remove(jar);
             if (!java.nio.file.Files.exists(apiDir.resolve(jar.path.getFileName()))) LegacyApiLibraries1122.addInPlace(jar.path);
             LOG.info("Legacy Connector: {} (1.12.2) is not loaded because the native mod '{}' is installed; it serves its 1.12.2 add-ons as the API library",
                     jar.path.getFileName(), id);
         }
+    }
+
+    private static final byte[][] REGISTERING = {
+            "net/minecraftforge/event/RegistryEvent$Register".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            "net/minecraftforge/fml/common/registry/GameRegistry".getBytes(java.nio.charset.StandardCharsets.UTF_8)};
+
+    /**
+     * Whether a mod jar brings no content into the game: no blockstate or item model file, and no class that names Forge's registry event or
+     * {@code GameRegistry}. False when the jar cannot be read.
+     */
+    static boolean registersNothing(Path path) {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(path.toFile())) {
+            boolean classes = false;
+            for (var entry : (Iterable<java.util.zip.ZipEntry>) zip.stream().map(e -> (java.util.zip.ZipEntry) e)::iterator) {
+                String name = entry.getName();
+                if (name.startsWith("assets/") && !entry.isDirectory() && (name.contains("/blockstates/") || name.contains("/models/item/"))) return false;
+                if (!name.endsWith(".class")) continue;
+                classes = true;
+                byte[] bytes;
+                try (var in = zip.getInputStream(entry)) {
+                    bytes = in.readAllBytes();
+                }
+                for (byte[] use : REGISTERING) if (contains(bytes, use)) return false;
+            }
+            return classes;
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static boolean contains(byte[] in, byte[] what) {
+        outer:
+        for (int i = 0; i <= in.length - what.length; i++) {
+            for (int j = 0; j < what.length; j++) if (in[i + j] != what[j]) continue outer;
+            return true;
+        }
+        return false;
     }
 }
