@@ -641,6 +641,7 @@
     "CameraHookModern1122Mixin",
     "ClientPacketListenerHookModern1122Mixin",
     "ClientPacketListenerHook1710Mixin",
+    "ClientPacketListenerLateRemovalMixin",
     "LocalPlayerRespawnHook1710Mixin",
     "GameRendererHookModern1122Mixin",
     "LevelRendererHookModern1122Mixin",
