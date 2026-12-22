@@ -581,3 +581,6 @@ net/minecraft/client/RecipeBookCategories	REDSTONE	Lnet/minecraft/client/RecipeB
 net/minecraft/client/RecipeBookCategories	EQUIPMENT	Lnet/minecraft/client/RecipeBookCategories;	CRAFTING_EQUIPMENT	Lnet/minecraft/client/RecipeBookCategories;	-
 net/minecraft/client/RecipeBookCategories	MISC	Lnet/minecraft/client/RecipeBookCategories;	CRAFTING_MISC	Lnet/minecraft/client/RecipeBookCategories;	-
 net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	instance	Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Client1152.itemStackRenderer
+# --- batch 12: the tools' block sets (tags since 1.17) and a damage constant that became a factory
+net/minecraft/world/item/AxeItem	DIGGABLES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.axeBlocks
+net/minecraft/world/damagesource/DamageSource	FIREWORKS	Lnet/minecraft/world/damagesource/DamageSource;	-	none	org/kylepitcock/legacyconnector/v1_19_2/migrate/Damage1192.FIREWORKS

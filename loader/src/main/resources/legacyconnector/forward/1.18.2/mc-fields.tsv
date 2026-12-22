@@ -113,3 +113,5 @@ net/minecraft/world/entity/LivingEntity	DATA_EFFECT_COLOR_ID	Lnet/minecraft/netw
 net/minecraft/client/gui/screens/options/VideoSettingsScreen	OPTIONS	[Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;	-	none	org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182.videoOptions
 # ArgumentTypes.BY_CLASS (private in 1.18.2, read through an access transformer or mixin): built from 1.21.1's argument type registry
 org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182	BY_CLASS	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/Arguments1182.byClass
+# PoiType.TYPE_BY_STATE read directly (through an access transformer): the live view reflection already gets
+net/minecraft/world/entity/ai/village/poi/PoiType	TYPE_BY_STATE	Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PoiStates1201.VIEW	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/PoiStates1201;	-

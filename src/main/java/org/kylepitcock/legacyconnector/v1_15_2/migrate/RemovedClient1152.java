@@ -1,0 +1,135 @@
+package org.kylepitcock.legacyconnector.v1_15_2.migrate;
+
+import java.util.function.Function;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerTabOverlay;
+import net.minecraft.client.gui.font.FontSet;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.criteria.ObjectiveCriteria;
+import org.kylepitcock.legacyconnector.v1_16_5.client.Option1165;
+import org.lwjgl.glfw.GLFW;
+
+/** Client members of Minecraft 1.15 that 1.16 removed (stage A0, {@code forward/1.15.2/mc-calls.tsv}, batch 12). */
+public final class RemovedClient1152 {
+    private RemovedClient1152() {}
+
+    // ------------------------------------------------------------------ fonts
+
+    /** {@code =args} token of {@code new Font(textureManager, fontSet)}: 1.16 fonts look their glyphs up by font name; this one has the one set. */
+    public static Function<ResourceLocation, FontSet> fontLookup(FontSet glyphs) {
+        return id -> glyphs;
+    }
+
+    /** {@code =args} token: the filter of odd glyphs 1.19 added. */
+    public static boolean noFilter() {
+        return false;
+    }
+
+    /** 1.15's {@code font.fonts}, the glyph set of the font (the default font's, of the game's own). */
+    public static FontSet fontSet(Font font) {
+        return font.fonts.apply(Minecraft.DEFAULT_FONT);
+    }
+
+    public static TextureManager textureManager(Font font) {
+        return Minecraft.getInstance().getTextureManager();
+    }
+
+    // ------------------------------------------------------------------ player list
+
+    /** {@code overlay.renderTablistScore(objective, y, name, x, maxX, player)}: the score at the right end of the column, hearts as a number of them. */
+    public static void renderTablistScore(PlayerTabOverlay overlay, Objective objective, int y, String name, int x, int maxX, PlayerInfo player) {
+        var info = objective.getScoreboard().getPlayerScoreInfo(net.minecraft.world.scores.ScoreHolder.forNameOnly(name), objective);
+        int score = info == null ? 0 : info.value();
+        boolean hearts = objective.getRenderType() == ObjectiveCriteria.RenderType.HEARTS;
+        String text = hearts ? ChatFormatting.RED + "" + score / 2.0F + "\u2764" : ChatFormatting.YELLOW + "" + score;
+        Font font = Minecraft.getInstance().font;
+        GuiGraphics g = Gui1152.graphics();
+        g.drawString(font, text, maxX - font.width(text), y, 0xFFFFFF);
+    }
+
+    // ------------------------------------------------------------------ options (their texts were strings)
+
+    public static String optionMessage(Option1165 option, net.minecraft.client.Options options) {
+        Component message = option.getMessage(options);
+        return message == null ? "" : message.getString();
+    }
+
+    public static String optionCaption(Option1165 option) {
+        Component caption = option.getCaption();
+        return caption == null ? "" : caption.getString();
+    }
+
+    // ------------------------------------------------------------------ keys
+
+    /** {@code InputConstants.translateKeyCode(key)}: the keyboard layout's name of a key, or null. */
+    public static String keyName(int key) {
+        return GLFW.glfwGetKeyName(key, -1);
+    }
+
+    /** {@code InputConstants.translateScanCode(scanCode)}. */
+    public static String scanCodeName(int scanCode) {
+        return GLFW.glfwGetKeyName(GLFW.GLFW_KEY_UNKNOWN, scanCode);
+    }
+
+    public static String keyPrefix(com.mojang.blaze3d.platform.InputConstants.Type type) {
+        return switch (type) {
+            case KEYSYM -> "key.keyboard";
+            case SCANCODE -> "scancode";
+            case MOUSE -> "key.mouse";
+        };
+    }
+
+    // ------------------------------------------------------------------ the create world screen's world type
+
+    /** {@code createWorldScreen.levelTypeIndex}: the id of the 1.15 world type of the chosen preset (the default type's for a preset 1.15 had not). */
+    public static int levelTypeIndex(CreateWorldScreen screen) {
+        Holder<WorldPreset> preset = screen.getUiState().getWorldType().preset();
+        ResourceKey<WorldPreset> key = preset == null ? null : preset.unwrapKey().orElse(null);
+        for (LegacyLevelType1152 type : LegacyLevelType1152.LEVEL_TYPES) if (type != null && key != null && key.equals(preset(type))) return type.getId();
+        return LegacyLevelType1152.NORMAL.getId();
+    }
+
+    /** Writes it: chooses the preset. A world type a mod made itself has none, and the choice stays as it is. */
+    public static void setLevelTypeIndex(CreateWorldScreen screen, int index) {
+        LegacyLevelType1152 type = index < 0 || index >= LegacyLevelType1152.LEVEL_TYPES.length ? null : LegacyLevelType1152.LEVEL_TYPES[index];
+        ResourceKey<WorldPreset> key = type == null ? null : preset(type);
+        if (key == null) return;
+        WorldCreationUiState state = screen.getUiState();
+        for (var list : java.util.List.of(state.getNormalPresetList(), state.getAltPresetList())) {
+            for (WorldCreationUiState.WorldTypeEntry entry : list) {
+                if (entry.preset() != null && entry.preset().is(key)) {
+                    state.setWorldType(entry);
+                    return;
+                }
+            }
+        }
+    }
+
+    private static ResourceKey<WorldPreset> preset(LegacyLevelType1152 type) {
+        if (type == LegacyLevelType1152.NORMAL) return WorldPresets.NORMAL;
+        if (type == LegacyLevelType1152.FLAT) return WorldPresets.FLAT;
+        if (type == LegacyLevelType1152.LARGE_BIOMES) return WorldPresets.LARGE_BIOMES;
+        if (type == LegacyLevelType1152.AMPLIFIED) return WorldPresets.AMPLIFIED;
+        if (type == LegacyLevelType1152.BUFFET) return WorldPresets.SINGLE_BIOME_SURFACE;
+        if (type == LegacyLevelType1152.DEBUG_ALL_BLOCK_STATES) return WorldPresets.DEBUG;
+        return null;
+    }
+
+    /** 1.15 showed a Realms screen through a proxy ({@code proxy.getScreen()}); since 1.16 it is a screen itself, and the proxy's class is that one. */
+    public static net.minecraft.realms.RealmsScreen realmsScreen(net.minecraft.realms.RealmsScreen screen) {
+        return screen;
+    }
+}

@@ -100,4 +100,9 @@ public final class Items1165 {
     public static int noBurnTime(Object item, ItemStack stack) {
         return -1;
     }
+
+    /** Forge's {@code IForgeItem.getItem()} (until Forge 36): the item an interface that extends it is implemented by. */
+    public static net.minecraft.world.item.Item extensionItem(Object item) {
+        return (net.minecraft.world.item.Item) item;
+    }
 }

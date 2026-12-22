@@ -240,3 +240,6 @@ net/minecraft/world/item/AxeItem	STRIPABLES	Ljava/util/Map;	STRIPPABLES	Ljava/ut
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	BIOME_WEIGHTS	[F	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/NoiseGenerator1165.biomeWeights
 # the loading screen background colour: an int in 1.16, a private IntSupplier in 1.21.1, following the monochrome-logo option (ClientCalls1165.brandBackground: the colour now)
 net/minecraft/client/gui/screens/LoadingOverlay	BRAND_BACKGROUND	I	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.brandBackground
+# PickaxeItem.DIGGABLES / ShovelItem.DIGGABLES (block tags since 1.17), read through an access transformer or the field itself
+net/minecraft/world/item/PickaxeItem	DIGGABLES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.pickaxeBlocks
+net/minecraft/world/item/ShovelItem	DIGGABLES	Ljava/util/Set;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Removed1152.shovelBlocks

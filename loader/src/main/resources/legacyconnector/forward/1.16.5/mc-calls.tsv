@@ -3494,3 +3494,7 @@ net/minecraft/world/entity/ai/behavior/GateBehavior	$get$behaviors	()Lorg/kylepi
 # Forge 36's item.getBurnTime(stack) (see mc-bridges.tsv)
 net/minecraft/world/item/Item	getBurnTime	(Lnet/minecraft/world/item/ItemStack;)I@virtual	=args	0,null	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/crafting/RecipeType;)I
 net/minecraft/world/item/Item	getBurnTime	(Lnet/minecraft/world/item/ItemStack;)I@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	noBurnTime	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)I
+# members 1.15 and 1.16 share: the shown skin parts, a user made of strings, the item behind a Forge item interface
+net/minecraft/client/Options	getModelParts	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGapsClient1165	modelParts	-
+net/minecraft/client/User	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGapsClient1165	user	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/client/User;
+net/neoforged/neoforge/common/extensions/IItemExtension	getItem	()Lnet/minecraft/world/item/Item;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Items1165	extensionItem	(Ljava/lang/Object;)Lnet/minecraft/world/item/Item;

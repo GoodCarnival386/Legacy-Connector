@@ -317,4 +317,16 @@ public final class Members1201Compat {
     public static java.util.Map<net.minecraft.world.item.Item, net.minecraft.core.cauldron.CauldronInteraction> cauldronInteractions(net.minecraft.world.level.block.AbstractCauldronBlock block) {
         return block.interactions.map();
     }
+
+    /** {@code path.getOpenSet()} (until 1.20.1): debug data, which a path has only when the game recorded it. */
+    public static net.minecraft.world.level.pathfinder.Node[] openSet(net.minecraft.world.level.pathfinder.Path path) {
+        var debug = path.debugData();
+        return debug == null ? new net.minecraft.world.level.pathfinder.Node[0] : debug.openSet();
+    }
+
+    /** {@code path.getClosedSet()}, as {@link #openSet}. */
+    public static net.minecraft.world.level.pathfinder.Node[] closedSet(net.minecraft.world.level.pathfinder.Path path) {
+        var debug = path.debugData();
+        return debug == null ? new net.minecraft.world.level.pathfinder.Node[0] : debug.closedSet();
+    }
 }

@@ -130,6 +130,11 @@ public abstract class LegacyDimension1152 {
         return level;
     }
 
+    /** Forge 31's {@code canSleepAt}: whether a bed works here. */
+    public LegacySleepResult1152 canSleepAt(Player player, BlockPos pos) {
+        return LegacySleepResult1152.of(level);
+    }
+
     public double getMovementFactor() {
         return level != null ? level.dimensionType().coordinateScale() : 1.0D;
     }

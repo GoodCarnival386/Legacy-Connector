@@ -81,3 +81,8 @@ net/minecraft/world/level/block/state/properties/AbstractProperty	net/minecraft/
 net/minecraft/world/level/LevelType	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152	hand
 net/minecraft/tags/TagManager	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171	hand
 net/minecraft/tags/SynchronizableTagCollection	org/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171	hand
+# --- batch 12: 1.16 replaced the multi block packet by one per section and dropped the temperature category
+net/minecraft/network/protocol/game/ClientboundChunkBlocksUpdatePacket	net/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket	hand
+net/minecraft/network/protocol/game/ClientboundChunkBlocksUpdatePacket$BlockUpdate	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBlocksUpdate1152	hand
+net/minecraft/world/level/biome/Biome$BiomeTempCategory	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTempCategory1152	hand
+net/minecraft/realms/RealmsScreenProxy	net/minecraft/realms/RealmsScreen	hand

@@ -99,6 +99,11 @@ public abstract class Option1165 {
 
     public abstract AbstractWidget createButton(Options options, int x, int y, int width);
 
+    /** The text of the option with its value; each kind of option writes its own, one that does not shows its name. */
+    public Component getMessage(Options options) {
+        return getCaption();
+    }
+
     public Component getCaption() {
         return caption;
     }
