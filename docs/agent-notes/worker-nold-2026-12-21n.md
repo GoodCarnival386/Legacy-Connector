@@ -4,10 +4,16 @@
   v0.6.0. Fixed for every synthesized Forge/FML class: `legacy/<ver>/forge-fields.txt` + `ForgeFields` (loader). Forge 1.4.7 has no such field.
 - old164c: Growthcraft's archive holds 9 mod zips and has not been loaded since 063623fb9 (2026-12-07, limit of 4 inner archives). The suite now names the inner
   zips; unpack `Growthcraft-01-19-2014_2.zip` into a searched `test-mods-*/1.6.4` folder.
-- Open: fields 1.4.7-1.6.4 mods read by name that hand-written shim classes lack (the scan matched names in constant pools, so check each use first):
-  `GameData.modObjectTable`/`idMap`, `GameRegistry.fuelHandlers`, `VillagerRegistry.newVillagerIds`, `ForgeHooks.toolEffectiveness`,
-  `FluidContainerRegistry.containerFluidMap`/`emptyContainers`/`filledContainerMap`, `KeyBindingRegistry.keyHandlers`, `FMLCommonHandler.scheduledClientTicks`,
-  `FMLModContainer.eventBus`, `FMLDeobfuscatingRemapper.classNameBiMap`, `RelaunchClassLoader.cachedClasses`.
+- Fields 1.4.7-1.6.4 mods read by name on hand-written shim classes, now there and live: `FMLModContainer.eventBus` (Thermal Expansion 3 hears load complete only
+  through it and loads its machine recipes there), `GameRegistry.fuelHandlers` (MineTweaker, also 1.7.10's MineTweaker 3), `VillagerRegistry.newVillagerIds`,
+  `ForgeHooks.toolEffectiveness`, `KeyBindingRegistry.keyHandlers` + `instance()`, `FMLCommonHandler.scheduledClientTicks`/`scheduledServerTicks`. Copies only (a
+  removal changes nothing): `GameData.idMap`, `modObjectTable`. Still missing: `FluidContainerRegistry.containerFluidMap`/`emptyContainers`/`filledContainerMap`
+  (only MineTweaker 1.6.4, which logs it), `FMLDeobfuscatingRemapper.classNameBiMap`, `RelaunchClassLoader.cachedClasses` (uses not inspected).
+- Probe gaps: `LC.computeO` (Forge Microblocks, Tinkers' Construct 1.6.4) and `Closeables.closeQuietly` fixed. Not ours: Applied Energistics rv14 (1.6.4) calls an
+  `IItemConduit.insertItem` with a boolean that the CoFH API copy in the probed set does not have. CC: Tweaked 1.4.7 was fixed by 9a307b3507 after that probe.
+
+- Methods only the 1.6.4 facades have (NEI's `API.hideItem(int)`: OpenBlocks 1.2.5-1.2.9, Mad Science, the Mystcraft NEI plugin; `World.getBlockId`: Old Vein Miner)
+  are now found by `Class.getMethod` too, for mods of 1.6.4 and older only (`ReflectionCompat.facadeMethod`). `Class.getMethods()` does not list them.
 
 ## Server checks owed
 
@@ -18,3 +24,5 @@ unpacked Growthcraft zips; worktree `agent-a413f87994584abaf`).
   9 blocks and 310 items (the baseline's 15 and 402 may come from another Factorization build). Control: the other mods' content, unchanged from the pre-flight run.
 - old164c. Expected: 142 blocks, 522 items, 51 entity types, the same 2 failed mods (alchemymod, MinorAlchemy). Entities alive should return to about 21; if it
   stays near 14, Growthcraft does not explain that number. Control: without the nine zips 112 / 469 / 50, as in the pre-flight run.
+- 1.6.4 Thermal Expansion 3.0.0.7 (+ CoFHCore 2.0.0.5, jars in `test-mods-audit/1.6.4`), server. Expected: a pulverizer or furnace of the mod processes iron ore; the
+  recipe managers are not empty after loading (they are filled in `loadComplete`). Before: they stayed empty (read from the bytecode, not seen in a run).
