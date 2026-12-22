@@ -69,6 +69,16 @@ public final class SoftLink1201Runtime {
         throw unresolvedSite(site);
     }
 
+    /**
+     * A statement of a mixin's static initializer failed (the loader's {@code MixinStaticInit1201} guards those that read a stand-in): it is left out, the game
+     * class it was merged into still loads.
+     */
+    public static void initFailed(Throwable failure, String mixin) {
+        if (failure instanceof VirtualMachineError fatal && !(failure instanceof StackOverflowError)) throw fatal;
+        LOG.warn("A static value that mixin {} adds to a game class cannot be made here and is left out: {}", mixin.replace('/', '.'), failure.toString());
+    }
+
+    /**
     /** A fluent stand-in: logged once per symbol; the receiver stays the result. */
     public static void note(String symbol) {
         if (SEEN.add(symbol)) {
