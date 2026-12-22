@@ -97,6 +97,8 @@ Not covered by stage 1: writes to `Entity.level` (no public setter in 1.21.1), t
   mod asks the `BuiltinRegistries` stand-in for it by key (`getHolderOrThrow` while building a biome).
 - `@OnlyIn(CLIENT)` that 1.19.2 vanilla put on server-safe methods (`ArmorMaterial.getName`) and mods copied is dropped in classes that implement a
   layer stand-in, as long as the method touches no client class: the layer reads those methods on the server.
+  It stays on a method that names a mod or library class or creates a client class (an armor item's renderer factory), and an interface the
+  migration itself adds to a class does not count as a stand-in.
 
 ## Link numbers (ATM 8, 379 jars with code)
 
