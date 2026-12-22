@@ -10,6 +10,8 @@ if (tick == 10) {
   ITEMS.unshift("minecraft:apple"); // control: vanilla food through the same ticking
   out("food-like items: " + ITEMS.join(","));
   fp = realPlayer("tf2eater");
+  fp.setInvulnerable(true);
+  out("player at " + fp.position() + " alive=" + fp.isAlive() + " lastDamage=" + fp.getLastDamageSource());
 }
 // one trial per 60 ticks: item i, hunger full or reduced
 if (fp != null && tick >= 20 && tick % 60 == 20) {
@@ -19,7 +21,7 @@ if (fp != null && tick >= 20 && tick % 60 == 20) {
     var item = BI.ITEM.get(Java.type("net.minecraft.resources.ResourceLocation").parse(id));
     var stack = new (Java.type("net.minecraft.world.item.ItemStack"))(item, 3);
     fp.setItemInHand(Hand.MAIN_HAND, stack);
-    fp.setHealth(10.0);
+    fp.setHealth(10.0); fp.setInvulnerable(true);
     fp.getFoodData().setFoodLevel(full ? 20 : 8);
     var before = "health=" + fp.getHealth() + " food=" + fp.getFoodData().getFoodLevel() + " count=" + stack.getCount();
     var r = stack.use(lv0(), fp, Hand.MAIN_HAND);
@@ -31,12 +33,13 @@ if (fp != null && tick >= 20 && tick % 60 == 20) {
 if (typeof TRIAL !== "undefined" && TRIAL != null && fp != null) {
   if (fp.isUsingItem() && TRIAL.left > 0) {
     TRIAL.left--; var hs = fp.getItemInHand(Hand.MAIN_HAND), us = fp.getUseItem();
-    fp.tick();
+    if (typeof UPD === "undefined") { UPD = Java.type("net.minecraft.world.entity.LivingEntity").class.getDeclaredMethod("updatingUsingItem"); UPD.setAccessible(true); }
+    UPD.invoke(fp); // the per-tick use step of LivingEntity.tick: fp.tick() did not advance the use of a scripted player (the vanilla apple control)
     var hs2 = fp.getItemInHand(Hand.MAIN_HAND);
     if (TRIAL.left % 8 == 0 || TRIAL.left > 30) out(TRIAL.id + " tick " + TRIAL.left + ": remaining=" + fp.getUseItemRemainingTicks() + " handSame=" + (hs === hs2) + " useIsHand=" + (us === hs2) + " sameItem=" + Java.type("net.minecraft.world.item.ItemStack").isSameItemSameComponents(us, hs2) + " using=" + fp.isUsingItem());
   }
   else if (TRIAL.left >= 0) {
-    out(TRIAL.id + " after ticking: remaining=" + fp.getUseItemRemainingTicks() + " using=" + fp.isUsingItem() + " alive=" + fp.isAlive() + " health=" + fp.getHealth() + " tickLeft=" + TRIAL.left);
+    out(TRIAL.id + " pos=" + fp.position() + " lastDamage=" + fp.getLastDamageSource() + "; after ticking: remaining=" + fp.getUseItemRemainingTicks() + " using=" + fp.isUsingItem() + " alive=" + fp.isAlive() + " health=" + fp.getHealth() + " tickLeft=" + TRIAL.left);
     var wasUsing = fp.isUsingItem();
     if (wasUsing) { var fin = fp.getItemInHand(Hand.MAIN_HAND).finishUsingItem(lv0(), fp); fp.setItemInHand(Hand.MAIN_HAND, fin); fp.stopUsingItem(); }
     out(TRIAL.id + " finish called by the script (ticking did not complete it): " + wasUsing);
