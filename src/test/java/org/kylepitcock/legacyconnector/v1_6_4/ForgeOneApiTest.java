@@ -9,7 +9,6 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import legacyconnector.v1_6_4.net.minecraft.src.forge.ArmorProperties;
 import legacyconnector.v1_6_4.net.minecraft.src.forge.Configuration;
 import legacyconnector.v1_6_4.net.minecraft.src.forge.MinecraftForge;
 import org.junit.jupiter.api.Test;
@@ -48,8 +47,8 @@ class ForgeOneApiTest {
     void armourOfForgeOneTakesItsHalfHeartsOffTheHit() {
         legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialArmor armour = new legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialArmor() {
             @Override
-            public ArmorProperties getProperties(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int damage, int slot) {
-                return new ArmorProperties(4, true);
+            public legacyconnector.v1_6_4.net.minecraft.src.forge.ArmorProperties getProperties(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int damage, int slot) {
+                return new legacyconnector.v1_6_4.net.minecraft.src.forge.ArmorProperties(4, true); // the bare name is the inherited member class here
             }
         };
         // no player: the 1.x interface only knew players
