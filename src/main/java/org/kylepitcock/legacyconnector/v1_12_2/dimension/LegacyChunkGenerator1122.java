@@ -451,6 +451,9 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
                 org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "chunk load events of 1.12.2 dimension " + dimension, null, "chunk " + chunk.getPos(), e);
             }
             if (POPULATE_AUDIT != null) auditPopulate(cx, cz);
+            // blocks the populators of other chunks put into this one go in first, as 1.12 had them in the chunk already: placed at the chunk's load
+            // they came after everything built here since and cut into it
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.applyDuringGeneration(level, cx, cz);
             if (generator != null) {
                 try {
                     long t0 = System.nanoTime();
