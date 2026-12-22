@@ -121,7 +121,7 @@ public final class Mc1201Migration {
         if (recordStandIn != null) c.recordStandIns.put(recordStandIn, recordHost);
         swapMinMaxBoundsSuper(node);
         renameBusConstant(node);
-        keepAbstractOnlyInMethods(node);
+        keepAbstractOnlyInMethods(node, h);
         keepLayerReadOnlyInMethods(node, h);
         dropEmptySubscriber(node);
         c.current = node;
@@ -738,11 +738,12 @@ public final class Mc1201Migration {
      * still names it in a method reference ({@code addListener(this::onClientSetup)}), so its constructor died with NoSuchMethodError. An abstract method has no
      * code to keep off the server, so the marker goes. Not when its signature names a client-only class ({@code LayerDefinition constructLayerDefinition()}
      * of an interface): kept on a server, reading the methods of the type (the event bus does, for a subscriber class implementing it) loads that class
-     * and fails, where Forge had removed the method.
+     * and fails, where Forge had removed the method. The same for a type that only leads to a client class ({@code GeoArmorRenderer<?> supplyRenderer()}: the
+     * library's renderer extends {@code HumanoidModel}).
      */
-    static void keepAbstractOnlyInMethods(ClassNode node) {
+    static void keepAbstractOnlyInMethods(ClassNode node, Mc1201Hierarchy h) {
         for (MethodNode m : node.methods) {
-            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || namesClientClass(m)) continue;
+            if ((m.access & Opcodes.ACC_ABSTRACT) == 0 || m.visibleAnnotations == null || !clientOnly(m) || namesClientClass(m) || signatureReachesClient(m, h)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
     }
@@ -751,29 +752,60 @@ public final class Mc1201Migration {
      * A class that implements one of the layer's stand-ins for a vanilla type (an armor material: {@code LegacyArmorMaterial}) copied the old vanilla
      * {@code @OnlyIn(CLIENT)} of methods the client alone called then ({@code ArmorMaterial.getName}). The layer reads them on both sides to build the
      * 1.21.1 object, and the dist cleaner had removed them on a dedicated server (AbstractMethodError for every such armor). The marker goes from methods
-     * whose signature and code name no client class; any other method keeps it.
+     * whose signature names game and Java types only and whose code names no class that is or extends a client class; any other method keeps it. An interface
+     * the migration itself adds to a class (bridge rows, {@link Mc1201Hierarchy#isLayerMarker}) does not make the class a stand-in: an armor item that got
+     * {@code LegacyAttributeSource} lost the marker of its renderer factory in every subclass translated after it, and the verifier then loaded the
+     * renderer, a client model, with the item class on a server.
      */
     static void keepLayerReadOnlyInMethods(ClassNode node, Mc1201Hierarchy h) {
         boolean marked = false;
         for (MethodNode m : node.methods) if (clientOnly(m)) marked = true;
         if (!marked || !reachesLayerType(node.name, h)) return;
         for (MethodNode m : node.methods) {
-            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m) || namesModClass(m, h)) continue;
+            if (!clientOnly(m) || (m.access & Opcodes.ACC_STATIC) != 0 || namesClientClass(m) || usesClientClass(m, h) || namesForeignClass(m)) continue;
             m.visibleAnnotations.removeIf(a -> a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;"));
         }
     }
 
     /**
-     * Whether the signature of {@code m} names a class of the mod: it may be one of the mod's own client-only classes (an item's
-     * {@code @OnlyIn(CLIENT) CustomRenderer createItemRenderer()}), which the verifier loads with the class on a server. The methods the layer reads
-     * ({@code ArmorMaterial.getName}) take and return game and Java types only.
+     * Whether the signature of {@code m} names a class of a mod or a library: it may be a client-only class (an item's
+     * {@code @OnlyIn(CLIENT) CustomRenderer createItemRenderer()}, or GeckoLib's {@code GeoArmorRenderer} there), which the verifier loads with the class on a
+     * server. The methods the layer reads ({@code ArmorMaterial.getName}) take and return game and Java types only.
      */
-    private static boolean namesModClass(MethodNode m, Mc1201Hierarchy h) {
+    private static boolean namesForeignClass(MethodNode m) {
+        for (String t : signatureTypes(m)) {
+            if (!t.startsWith("java/") && !t.startsWith("net/minecraft/") && !t.startsWith("com/mojang/") && !t.startsWith("net/neoforged/")
+                    && !t.startsWith("com/google/") && !t.startsWith("org/kylepitcock/legacyconnector/")) return true;
+        }
+        return false;
+    }
+
+    /** The class names in the parameters and return type of {@code m}, arrays by their element. */
+    private static java.util.List<String> signatureTypes(MethodNode m) {
         java.util.List<Type> types = new java.util.ArrayList<>(java.util.Arrays.asList(Type.getArgumentTypes(m.desc)));
         types.add(Type.getReturnType(m.desc));
+        java.util.List<String> out = new java.util.ArrayList<>();
         for (Type t : types) {
-            while (t.getSort() == Type.ARRAY) t = t.getElementType();
-            if (t.getSort() == Type.OBJECT && h.isMod(t.getInternalName())) return true;
+            if (t.getSort() == Type.ARRAY) t = t.getElementType();
+            if (t.getSort() == Type.OBJECT) out.add(t.getInternalName());
+        }
+        return out;
+    }
+
+    private static boolean signatureReachesClient(MethodNode m, Mc1201Hierarchy h) {
+        for (String t : signatureTypes(m)) if (reachesClient(t, h)) return true;
+        return false;
+    }
+
+    /** Whether {@code name} is a client class or has one above it: loading it on a dedicated server fails. An unknown class counts as not. */
+    private static boolean reachesClient(String name, Mc1201Hierarchy h) {
+        ArrayDeque<String> todo = new ArrayDeque<>(java.util.List.of(name));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        while (!todo.isEmpty()) {
+            String s = todo.poll();
+            if (s == null || !seen.add(s) || s.startsWith("java/")) continue;
+            if (SubscriberClientMethods.clientClass(s)) return true;
+            todo.addAll(h.supers(s));
         }
         return false;
     }
@@ -787,14 +819,14 @@ public final class Mc1201Migration {
         java.util.Set<String> seen = new java.util.HashSet<>();
         while (!todo.isEmpty()) {
             String s = todo.poll();
-            if (s == null || !seen.add(s) || s.startsWith("java/")) continue;
+            if (s == null || !seen.add(s) || s.startsWith("java/") || Mc1201Hierarchy.isLayerMarker(s)) continue;
             if (s.startsWith("org/kylepitcock/legacyconnector/")) return true;
             todo.addAll(h.supers(s));
         }
         return false;
     }
 
-    private static boolean usesClientClass(MethodNode m) {
+    private static boolean usesClientClass(MethodNode m, Mc1201Hierarchy h) {
         if (m.instructions == null) return false;
         for (AbstractInsnNode in : m.instructions) {
             String text = switch (in) {
@@ -805,6 +837,9 @@ public final class Mc1201Migration {
                 case org.objectweb.asm.tree.LdcInsnNode ldc -> String.valueOf(ldc.cst);
                 default -> null;
             };
+            // the verifier loads the classes a method creates or casts to
+            if (in instanceof TypeInsnNode ti && reachesClient(Type.getObjectType(ti.desc).getSort() == Type.ARRAY
+                    ? Type.getObjectType(ti.desc).getElementType().getClassName().replace('.', '/') : ti.desc, h)) return true;
             if (text != null && (text.contains("net/minecraft/client/") || text.contains("net/neoforged/neoforge/client/") || text.contains("com/mojang/blaze3d/"))) {
                 return true;
             }
