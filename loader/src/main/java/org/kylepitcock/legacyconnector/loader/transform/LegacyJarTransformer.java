@@ -970,7 +970,7 @@ public final class LegacyJarTransformer {
             BetaClassForName.apply(node,version);
             BetaMLPropEarly.apply(node,version);
             dropFramesOfOldClasses(node);
-            ClassWriter writer = new ClassWriter(0);
+            ClassWriter writer = MethodMaximums.writer(node);
             node.accept(writer);
             outClasses.put(node.name + ".class", writer.toByteArray());
             result.classes++;
