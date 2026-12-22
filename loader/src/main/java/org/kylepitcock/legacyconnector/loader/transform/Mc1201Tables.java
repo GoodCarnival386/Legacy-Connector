@@ -98,6 +98,11 @@ public final class Mc1201Tables {
             out.add(b.newName());
         }
         for (String[] o : overrides) out.add(o[1]);
+        // a peer's own implementation of a method mc-defaults.tsv would add: unseen, the class got a second one (over a final method: it did not load)
+        for (Default d : defaults) {
+            out.add(d.name());
+            if (d.requires() != null) out.add(d.requires().substring(0, d.requires().indexOf('(')));
+        }
         // Forge's Event members (forge-call-rewrites "@event." rules): a peer event class that declares one keeps its own (ForgeApiRewrites1201)
         out.addAll(java.util.List.of("setCanceled", "isCanceled", "isCancelable", "setResult", "getResult", "hasResult", "getPhase"));
         return watched = out;
