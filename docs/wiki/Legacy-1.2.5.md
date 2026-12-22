@@ -468,3 +468,27 @@ Defect classes fixed in the loader (transformer 200):
 - `@SidedProxy` written as the default-package annotation of the ModLoader era (`LSidedProxy;`) was not collected by the inspector, so the runtime never injected the proxy (BlockHelper).
 Shim (1.7.10 classes the forward layers share): the minecart class has the 1.2.x single-class shape (the kind constructor, `minecartType`, `fuel`, `pushX/Z`, `cargoItems`, `isStorageCart`, `getDrag` that the rolling drag now asks, `setMaxSpeedRail`, `getItemsDropped`, `setInventorySlotContents`; `getMinecartType` is not abstract any more, so a mod's cart class that never heard of it can be created); `Block.blockStrength`, the int-side `getFlammability` (the ForgeDirection shape asks it), `Options.SOUND/MUSIC`, `RenderGlobal.updateClouds`, the F3 lines of `Minecraft`, `TextureManager.createTextureFromBytes`, `WorldChunkManager.getTemperatures`, `EntityLivingBase.lastDamage` over the modern `lastHurt`, and a dozen server-side members (`getPlayerEntity`, `sendPacket(name, packet)`, the FML root directory, ...). Retyped fields and results go through G/S/R rows of `forward/1.4.7/member-manual.tsv` (`lastDamage`, `MapData.dimension` byte, `MapGenStructure.structureMap` HashMap, `DimensionManager.getWorlds` as `World[]`, `EntityMinecart.getDamage` int).
 Findings that need no change: More Pistons' blocks name `/morePistons/blocks/block_textures.png`, which the zip does not contain (the 14 tile PNGs it has are all `addOverride` tiles, present), so the original draws missing textures as well; CustomRecipes calls `ModLoader.addRecipe(Laan;...)` with a class that is not 1.2.5's ItemStack, so it is built against another obfuscation and cannot link (13 junk members).
+
+## Fields read by position (2026-12-21)
+
+1.2.5 mods read game fields by index (`ModLoader.getPrivateValue(Class, Object, int)`, `getDeclaredFields()[n]`). 1.3 to 1.4.7 declared
+the fields of 109 of 700 vanilla classes in another order, so the 1.4.7 order answered the wrong field. A survey of the 60-archive corpus found such reads on changed classes:
+`Minecraft` #1 (the static instance; GuiAPI, AudioMod, as 1.2.5's own `ModLoader.getMinecraftInstance` did), `InventoryPlayer` #4 (the cursor
+stack, read and written), `RenderEngine` #11, `RenderGlobal` #25 and `EntityLiving` #78 (`jumpTicks`). 1.2.5 mods now get Forge 1.2.5's own
+field order (`v1_2_5/field-order.txt`, `tools/gen_field_order.py 1.2.5`; see [Bridges](Bridges.md)). Unit-tested; not run in a client.
+
+A field the 1.7.10 shim does not declare gets a stand-in, so later indices stay right, but the stand-in holds its own value. The ones mods read in play
+are live views now (phantom fields of the 1.7.10 shim, also reached by name):
+
+- `RenderEngine.textureList` (`TextureManager`): the registered texture animations; adding a `TextureFX` registers it (`Animations147.liveList`).
+  1.2.5's own ModLoader read it, but the layer replaces ModLoader, whose `addAnimation` was already live.
+- `RenderGlobal.renderEntitiesStartupCounter` (NEI 1.2.1 caches the tile renderers' view while it is above 0): 2 for the new client player of a loaded level,
+  0 two ticks later.
+- `BlockFire.chanceToEncourageFire` / `abilityToCatchFire` (SDK's Mods turn fire off by setting both to zeros and put the copies back later):
+  reading builds the arrays from the odds the game uses now; writing sets the changed odds in the legacy table and in the modern fire block.
+
+The rest: `ItemArmor.damageReduceAmount` (SDK zeroes it for its utility armor) is a real field and is written before the modern item is built;
+`RenderPlayer.armorFilenamePrefix` is read only by the replaced ModLoader (`addArmor` is the layer's); the `EntityAIRestrictOpenDoor` hit was NEI
+Server's server-side name for another class. Not fixed: Zeppelin draws a piston frozen mid-move inside an airship with the piston tile renderer's
+`RenderBlocks`, and the layer has no legacy piston tile renderer, so that one block fails to draw. The live views are checked in the scenario
+`rp125-covers` (in a client, not with these mods).

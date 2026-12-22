@@ -97,9 +97,9 @@ class MismatchedEarlyTomlTest {
     }
 
     @Test void staleOlderForgeTomlNeedsCorroboration() throws Exception {
-        assertNull(LegacyJarInspector.inspect(jar("stale-info.jar", "1.14.4", "[1.12.2]", "1.14.4", "example")));
-        assertNull(LegacyJarInspector.inspect(jar("stale-annotation.jar", "1.14.4", "[1.14.4]", "1.12.2", "example")));
-        assertNull(LegacyJarInspector.inspect(jar("stale-id.jar", "1.14.4", "[1.12.2]", "1.12.2", "other")));
+        assertNull(LegacyJarInspector.inspect(jar("stale-info.jar", "1.13.2", "[1.12.2]", "1.13.2", "example")));
+        assertNull(LegacyJarInspector.inspect(jar("stale-annotation.jar", "1.13.2", "[1.13.2]", "1.12.2", "example")));
+        assertNull(LegacyJarInspector.inspect(jar("stale-id.jar", "1.13.2", "[1.12.2]", "1.12.2", "other")));
     }
 
     @Test void rejectsMultipleModIdsAndCrossOwnedMinecraftDependency() throws Exception {

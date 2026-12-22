@@ -53,6 +53,7 @@ configurations {
     mcpconfig1171
     mcpconfig1165
     mcpconfig1152
+    mcpconfig1144
     intermediary1201
     intermediary1211
     betaIntermediary
@@ -131,6 +132,8 @@ dependencies {
     mcpconfig1165 "de.oceanlabs.mcp:mcp_config:1.16.5-20210115.111550@zip"
     // Forge 1.15.2 mods (forward stage A0, docs/wiki/Legacy-1.15.2.md): tsrg1 as 1.16.5's; names the jar to Mojang's 1.15.2 names before stage A0
     mcpconfig1152 "de.oceanlabs.mcp:mcp_config:1.15.2-20200515.085601@zip"
+    // Forge 1.14.4 mods (forward stage Z0, docs/wiki/Legacy-1.14.4.md): tsrg1 as 1.15.2's; names the jar to Mojang's 1.14.4 names before stage Z0
+    mcpconfig1144 "de.oceanlabs.mcp:mcp_config:1.14.4-20201018.162339@zip"
     // Versioned Fabric Intermediary maps provide stable candidate class/member IDs across Minecraft releases.
     // The bridge audit consumes only the Tiny mappings locally; it does not emit or package runtime mappings.
     intermediary1201("net.fabricmc:intermediary:1.20.1") { transitive = false }
@@ -519,7 +522,7 @@ def srgMojangTables = { String ver, String shortVer, org.gradle.api.artifacts.Co
             def sha1 = mappingFileSha(mojangFile.get().asFile, 'SHA-1')
             if (!sha1.equalsIgnoreCase(mojangSha1)) throw new GradleException("Mojang ${ver} client mappings SHA-1 mismatch: expected ${mojangSha1}, got ${sha1}")
             def header = joined.get().asFile.withReader('UTF-8') { it.readLine() }
-            if (header == null || !(header.startsWith('tsrg2 ') || ((ver == '1.16.5' || ver == '1.15.2') && header.split(' ').length == 2))) throw new GradleException('MCPConfig joined.tsrg does not have the expected TSRG2 header.')
+            if (header == null || !(header.startsWith('tsrg2 ') || ((ver == '1.16.5' || ver == '1.15.2' || ver == '1.14.4') && header.split(' ').length == 2))) throw new GradleException('MCPConfig joined.tsrg does not have the expected TSRG2 header.')
             println "Mojang ${ver} client mapping SHA-1 verified: ${sha1}"
         }
     }
@@ -546,7 +549,7 @@ def srgMojangTables = { String ver, String shortVer, org.gradle.api.artifacts.Co
     }
     // the ids MCPConfig handed to another member in 1.20.1: they keep this version's name (SrgMojangTable.loadChain, SrgIdentityChanges)
     // 1.16.5's func_/field_ ids never occur in a later table (1.17 renumbered every id as m_/f_), so none can have been handed to another member: an empty list
-    if (ver == '1.16.5' || ver == '1.15.2') {
+    if (ver == '1.16.5' || ver == '1.15.2' || ver == '1.14.4') {
         def emptyList = outDir.map { it.file("legacyconnector/mappings/${ver}/srg-identity-changes.tsv") }
         def none = tasks.register("genSrgIdentityChanges${shortVer}") {
             outputs.file(emptyList)
@@ -626,6 +629,16 @@ tasks.named('jar') {
     from(srgMojangDir1152) { include 'legacyconnector/mappings/1.15.2/srg-mojang.tsv', 'legacyconnector/mappings/1.15.2/mc-classes.tsv', 'legacyconnector/mappings/1.15.2/srg-identity-changes.tsv' }
 }
 sourceSets.main.runtimeClasspath += files(srgMojangDir1152).builtBy(gen1152, 'genSrgIdentityChanges1152')
+// 1.14.4 (forward stage Z0; Forge 28): built and packed like 1.15.2 (tsrg1, MCP class names; Mcp1165Names.get("1.14.4")). The com.mojang.blaze3d members have plain names, not ids
+// (SrgMojangTable keys them by class and name). Mojang's 1.14.4 mappings, checked by SHA-1.
+def gen1144 = srgMojangTables('1.14.4', '1144', configurations.mcpconfig1144,
+        'https://piston-data.mojang.com/v1/objects/6073e4ba6949217eb708c4512be2ccc1850a603f/client.txt', '6073e4ba6949217eb708c4512be2ccc1850a603f')
+def srgMojangDir1144 = layout.buildDirectory.dir('generated/srg-mojang-1144')
+tasks.named('jar') {
+    dependsOn gen1144, 'genSrgIdentityChanges1144'
+    from(srgMojangDir1144) { include 'legacyconnector/mappings/1.14.4/srg-mojang.tsv', 'legacyconnector/mappings/1.14.4/mc-classes.tsv', 'legacyconnector/mappings/1.14.4/srg-identity-changes.tsv' }
+}
+sourceSets.main.runtimeClasspath += files(srgMojangDir1144).builtBy(gen1144, 'genSrgIdentityChanges1144')
 
 // Fabric Intermediary bridge audit for Minecraft 1.20.1 -> 1.21.1.
 // The input jars and extracted Tiny mappings stay in build/tmp and are never added to the loader jar.
@@ -1112,8 +1125,8 @@ test {
     useJUnitPlatform()
     // test classes run in 2 JVMs (each class stays in one; capped by --max-workers): a one-file gate's tests took 61 s instead of 119 s. -PtestForks=N
     maxParallelForks = (project.findProperty('testForks') ?: '2').toString() as int
-    dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192', gen1182, 'genSrgIdentityChanges1182', gen1171, 'genSrgIdentityChanges1171', gen1165, 'genSrgIdentityChanges1165', gen1152, 'genSrgIdentityChanges1152'
-    classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192, srgMojangDir1182, srgMojangDir1171, srgMojangDir1165, srgMojangDir1152)
+    dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192', gen1182, 'genSrgIdentityChanges1182', gen1171, 'genSrgIdentityChanges1171', gen1165, 'genSrgIdentityChanges1165', gen1152, 'genSrgIdentityChanges1152', gen1144, 'genSrgIdentityChanges1144'
+    classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192, srgMojangDir1182, srgMojangDir1171, srgMojangDir1165, srgMojangDir1152, srgMojangDir1144)
     // Mc1201TablesAuditTest reads the runtime's compiled helper classes (../build/classes/java/main): in a build that also compiles them, test after
     mustRunAfter ':compileJava'
     // ClassOnlyTranslationTest reads through the union filesystem, which takes the JDK's private lookup as it does in the game

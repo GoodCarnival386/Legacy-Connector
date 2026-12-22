@@ -198,4 +198,9 @@ public final class Levels1165 {
     /** 1.16's {@code layer.setStart(y)}: 1.18 places each layer from the layers below it when the world generates, so nothing to keep. */
     public static void setLayerStart(net.minecraft.world.level.levelgen.flat.FlatLayerInfo layer, int start) {
     }
+
+    /** The super constructor call of a mod's own debug generator, {@code DebugChunkGenerator(biomes)}: the plains biome it fills with, as 1.21.1 takes it. */
+    public static net.minecraft.core.Holder.Reference<Biome> debugBiome(Registry<Biome> biomes) {
+        return biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
+    }
 }

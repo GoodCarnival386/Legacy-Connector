@@ -583,21 +583,9 @@ public final class LegacyJarTransformer {
         return out;
     }
 
-    /** The interfaces without repeats, in their order. */
-    static String[] distinct(String[] interfaces) {
-        return interfaces == null || interfaces.length < 2 ? interfaces : new java.util.LinkedHashSet<>(java.util.Arrays.asList(interfaces)).toArray(new String[0]);
-    }
-
     /** The class visitor that relocates and renames a legacy class (1.5.2 jars keep the real EntityLiving where they mean the class itself). */
     private static ClassRemapper classRemapper(org.objectweb.asm.ClassVisitor next, LegacyRemapper remapper) {
-        // two legacy interfaces may have become one (IPerspectiveAwareModel and IBakedModel): the JVM refuses a class that names an interface twice
-        org.objectweb.asm.ClassVisitor once = new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9, next) {
-            @Override
-            public void visit(int classVersion, int access, String name, String signature, String superName, String[] interfaces) {
-                super.visit(classVersion, access, name, signature, superName, distinct(interfaces));
-            }
-        };
-        return (remapper.version() == LegacyVersion.V1_5_2 || remapper.version() == LegacyVersion.V1_4_7) ? new Living152ClassRemapper(once, remapper) : new ClassRemapper(once, remapper);
+        return (remapper.version() == LegacyVersion.V1_5_2 || remapper.version() == LegacyVersion.V1_4_7) ? new Living152ClassRemapper(next, remapper) : new ClassRemapper(next, remapper);
     }
 
     /** 1.6.4 jars that name Minecraft by its obfuscated names need the jar's own class hierarchy to find inherited members (see NotchNames). */
@@ -924,6 +912,7 @@ public final class LegacyJarTransformer {
         int forwardCalls = 0;
         int bridgeMethods = 0;
         int emptyStackConversions = 0;
+        int slotWrites = 0;
         int livingCasts = 0;
         for (ClassNode node : nodes.values()) {
             if (LegacyAsmVisitorApi.upgrade(node)) {
@@ -939,6 +928,7 @@ public final class LegacyJarTransformer {
             LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);
             result.compatRedirects += ForwardRedirects.apply(node, tables);
+            if (MergedTypes.apply(node) > 0) hierarchy.addLocal(ClassInfo.of(node));
             InterfaceFlags.apply(node, hierarchy);
             int bridged = BridgeMethods.apply(node, hierarchy, tables) + Forward1112.apply(node, hierarchy, tables);
             if (bridged > 0) {
@@ -954,6 +944,7 @@ public final class LegacyJarTransformer {
             if (entityLookups > 0) result.notes.add(entityLookups + " instance-aware entity registry lookup(s)");
             result.virtualFieldRedirects += ShimLinker.apply(node, hierarchy, result.links, shim.size() == 0 ? null : result.demand);
             result.compatRedirects += Wildcard147.apply(node, version);
+            if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) result.compatRedirects += Torches125Pass.apply(node);
             buildHeightChecks += BuildHeightRewriter.apply(node, hierarchy, version);
             floorReads += WorldFloorReadRewriter.apply(node, hierarchy, version);
             dropsMeta += DropsMetaParameter.apply(node, version);
@@ -968,6 +959,7 @@ public final class LegacyJarTransformer {
             // 1.7.10 first: it reaches the sections below 0 and above 255 too; the bounds-safe read then covers what is left (1.12.2)
             SectionArrayRewriter.apply(node, version);
             ChunkSectionIndexRewriter.apply(node, version);
+            slotWrites += SlotArrayWrites.apply(node);
             int boundedScans = WorldGenHeightScan1122.apply(node, hierarchy, version);
             if (boundedScans > 0) result.notes.add(boundedScans + " legacy feature air scan(s) bounded to the live world height");
             BetaActorTargets.apply(node,hierarchy,version);
@@ -983,6 +975,7 @@ public final class LegacyJarTransformer {
 
         if (bridgeMethods > 0) result.notes.add(bridgeNote(bridgeMethods, version, jar.sourceVersion));
         if (emptyStackConversions > 0) result.notes.add(emptyStackConversions + " null/EMPTY conversion(s) of item stacks at the boundary to the 1.12.2 API (1.10.2: an empty stack is null)");
+        if (slotWrites > 0) result.notes.add(slotWrites + " assignment(s) to an element of a player's slot arrays now reach the inventory");
         if (forwardCalls > 0) result.notes.add(forwardCalls + " call(s) of " + version.id() + " API now call their " + forwardId(version) + " equivalent");
         if (livingCasts > 0) result.notes.add(livingCasts + " use(s) of members only EntityLiving has (1.5.2 has no EntityLivingBase) now cast to it");
         if (intPools > 0) result.notes.add(intPools + " shared int array pool(s) (copies of IntCache) hand out new arrays, as world generation uses several threads");

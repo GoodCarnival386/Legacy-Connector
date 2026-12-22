@@ -72,6 +72,26 @@ Profiles of an ATM10 client and server with about seven legacy mods (CPU samples
 3% of the allocating frames of the render thread and under 0.5% on the server thread: the heap of such a pack is the modern
 mods'. Heap histograms (`/spark heapsummary`) are what attributes the rest.
 
+### A whole 1.20.1 pack: ATM9 (2026-12-21)
+
+ATM9 (432 Forge 1.20.1 jars, all translated) needs a 12-14G heap on the layer; the pack's own recommendation on Forge is 10-12G.
+At 10G the client ran out of memory in the first resource reload. The live heap in a loaded world, from a heap dump read with
+Eclipse MAT and a referrer count, was 10.7 GB, nearly all of it the pack's content as 1.21.1 holds it:
+
+| Top-level dominator | Retained |
+|---|---|
+| 1.33M block states (state values, neighbour tables, shape caches; the count is the mods' own state-heavy blocks: posts, walls, pipes) | 2.16 GB |
+| Baked models: 314k simple (7.65M quads) and 492k multipart (their condition/model selectors: 10.6M `Optional`, 7.3M pairs) | 2.60 GB |
+| GregTech recipes | 0.68 GB |
+| JEI recipe manager and ingredient filter | 0.57 GB |
+| Classes and the class loader | 1.03 GB |
+| Model bakery, vanilla shaped recipes, model locations, voxel shapes, structure templates | 1.32 GB |
+
+No layer class is among the top-level dominators. The one layer-made cost the dump showed, a crafting-input map that grew by one
+entry per recipe tested, is fixed. A 1.21.1 item stack (with its component map) is about 1.3-1.8x the size of a Forge 1.20.1 one,
+roughly 0.3-0.5 GB more for the pack's 7.8M live stacks (mostly recipe ingredients). Not measured side by side on Forge: the
+comparison comes from object layout, not from a Forge heap dump.
+
 ## World generation writes and per-tick work
 
 - Blocks that a legacy generator writes into a chunk that does not exist yet are kept and placed during that chunk's own

@@ -17,6 +17,31 @@ public abstract class BlockEntityRenderer1165<T extends BlockEntity> implements 
         this.renderer = renderer;
     }
 
+    // ------------------------------------------------------------------ 1.14 (forward stage Z0): 1.14.4 renderers extend this class too
+
+    /** 1.14's renderers were built without the dispatcher (it was set on registration): the game's dispatcher. */
+    public BlockEntityRenderer1165() {
+        this(net.minecraft.client.Minecraft.getInstance().getBlockEntityRenderDispatcher());
+    }
+
+    /** 1.14's {@code bindTexture(location)}: the texture the next draw samples. */
+    public void bindTexture(net.minecraft.resources.ResourceLocation location) {
+        Render1165.bind(net.minecraft.client.Minecraft.getInstance().getTextureManager(), location);
+    }
+
+    /** 1.14's {@code getLevel()}: the level being drawn. */
+    public net.minecraft.world.level.Level getLevel() {
+        return net.minecraft.client.Minecraft.getInstance().level;
+    }
+
+    /** 1.14's {@code getFont()}. */
+    public net.minecraft.client.gui.Font getFont() {
+        return net.minecraft.client.Minecraft.getInstance().font;
+    }
+
+    /** 1.14's {@code setOverlayRenderState(on)} (the breaking overlay's texture combiner): 1.15 draws that overlay itself, nothing to do. */
+    public void setOverlayRenderState(boolean on) {}
+
     /** 1.16 name of {@link #shouldRenderOffScreen}: a legacy override is asked. */
     public boolean isGlobalRenderer(T blockEntity) {
         return false;

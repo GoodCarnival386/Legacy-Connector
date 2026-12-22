@@ -433,6 +433,7 @@ public final class LegacyLifecycle {
             ClassLoader previous = thread.getContextClassLoader();
             if (mod.mainClass != null && LegacyMods.isPre13(mod)) {
                 org.kylepitcock.legacyconnector.v1_6_4.bridge.Mc125Host.registerSingleWorld(mod.mainClass.getClassLoader());
+                legacyconnector.v1_6_4.net.minecraft.util.Ids.markSource("1.2.5", mod.mainClass.getClassLoader(), mod.mainClass);
             }
             boolean numericIds = mod.version.equals("1.6.4") || mod.version.equals("1.5.2") || mod.version.equals("1.4.7");
             String previousIds = numericIds ? legacyconnector.v1_6_4.net.minecraft.util.Ids.enter(mod.version, mod.mainClass == null ? null : mod.mainClass.getClassLoader(), mod.mainClass) : null;

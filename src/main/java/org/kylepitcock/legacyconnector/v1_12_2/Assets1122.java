@@ -1032,6 +1032,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modern(item, meta);
                 if (modern == null) continue;
                 var mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta);
+                // an item with a mesh definition chooses its model per stack, whatever its subtype (IC2's ic2:te item names one block state per
+                // machine through its mesh and registers no model per metadata): every subtype gets the mesh model
+                ResourceLocation meshId = BuiltInRegistries.ITEM.getKey(modern);
+                if (mrl == null && meshIds.contains(meshId.toString()) && !COLLIDING_ITEM_MODELS.containsKey(meshId)
+                        && meshModel(item, legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, 0), meshId, out)) continue;
                 // a subtype the mod gave no model of its own shows the base subtype's (instead of the missing-model cube)
                 if (mrl == null && blockItem) continue;
                 if (mrl == null && meta != 0) mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, 0);
@@ -1123,6 +1128,30 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 new java.util.HashMap<>(), file, true);
     }
 
+    /** The legacy fluid name a {@code forge:fluid} item location draws (the variant's {@code "custom": {"fluid": name}}), or null. */
+    public static String fluidOfItemLocation(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
+        if (mrl == null || "inventory".equals(mrl.getVariant())) return null;
+        JsonObject alt = variantAlt(mrl);
+        return alt == null ? null : fluidName(alt);
+    }
+
+    /** The fluid of a merged {@code forge:fluid} variant, or null (for tests: the variant of {@code file}). */
+    static String fluidOfVariant(JsonObject file, String variant) {
+        TreeMap<String, String> props = new TreeMap<>();
+        for (String part : variant.split(",")) {
+            int eq = part.indexOf('=');
+            if (eq > 0) props.put(part.substring(0, eq), part.substring(eq + 1));
+        }
+        Acc acc = merge(file, props, List.of(variant, keyOf(props)));
+        return acc.alts.isEmpty() ? null : fluidName(acc.alts.get(0));
+    }
+
+    private static String fluidName(JsonObject alt) {
+        if (!alt.has("model") || !alt.get("model").isJsonPrimitive() || !"forge:fluid".equalsIgnoreCase(alt.get("model").getAsString())) return null;
+        JsonObject custom = alt.has("custom") && alt.get("custom").isJsonObject() ? alt.getAsJsonObject("custom") : null;
+        return custom != null && custom.has("fluid") && custom.get("fluid").isJsonPrimitive() ? custom.get("fluid").getAsString().replace("\"", "") : null;
+    }
+
     /** The merged blockstate variant an item location names (its transform), or null. */
     private static JsonObject variantAlt(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
         try {
@@ -1202,7 +1231,24 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             applyItemTransform(model, alt, out);
             return model;
         }
-        if (!(alt.has("textures") && alt.get("textures").isJsonObject() && alt.getAsJsonObject("textures").size() > 0)) return null;
+        if (m.equals("forge:fluid")) {
+            // Forge's ModelFluid baked its item form as one flat quad of the fluid's still texture, coloured with the fluid's colour
+            // (Fluids1122.onItemColors tints it): IC2's fluid blocks as items
+            JsonObject custom = alt.has("custom") && alt.get("custom").isJsonObject() ? alt.getAsJsonObject("custom") : new JsonObject();
+            JsonObject model = new JsonObject();
+            model.addProperty("parent", "minecraft:item/generated");
+            JsonObject textures = new JsonObject();
+            textures.addProperty("layer0", fluidParticle(custom));
+            model.add("textures", textures);
+            applyItemTransform(model, alt, out);
+            return model;
+        }
+        boolean ownTextures = alt.has("textures") && alt.get("textures").isJsonObject() && alt.getAsJsonObject("textures").size() > 0;
+        boolean layered = m.equals("forge:item-layer") || m.equals("builtin/generated") || m.equals("item/generated") || m.equals("minecraft:item/generated")
+                || m.equals("item/handheld") || m.equals("minecraft:item/handheld");
+        // a layered item has its sprites only in the variant; a variant naming a model of its own draws that model with the model's textures
+        // (IC2's ic2:te variants are {"model": "ic2:explosive/itnt"}, the textures in the model file), as Forge drew it
+        if (!ownTextures && (layered || m.startsWith("forge:"))) return null;
         String parent;
         if (m.equals("forge:item-layer") || m.equals("builtin/generated") || m.equals("item/generated") || m.equals("minecraft:item/generated")) {
             parent = "minecraft:item/generated";
@@ -1225,11 +1271,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         JsonObject model = new JsonObject();
         model.addProperty("parent", parent);
-        JsonObject textures = new JsonObject();
-        for (var t : alt.getAsJsonObject("textures").entrySet()) {
-            if (t.getValue().isJsonPrimitive()) textures.addProperty(t.getKey().startsWith("#") ? t.getKey().substring(1) : t.getKey(), lowerRef(t.getValue().getAsString()));
+        if (ownTextures) {
+            JsonObject textures = new JsonObject();
+            for (var t : alt.getAsJsonObject("textures").entrySet()) {
+                if (t.getValue().isJsonPrimitive()) textures.addProperty(t.getKey().startsWith("#") ? t.getKey().substring(1) : t.getKey(), lowerRef(t.getValue().getAsString()));
+            }
+            model.add("textures", textures);
         }
-        model.add("textures", textures);
         applyItemTransform(model, alt, out);
         return model;
     }
@@ -3049,7 +3097,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /** A copy of the variant (object or weighted array) whose models are wrappers with the render type; models that must stay as they are are kept. */
-    private static JsonElement withRenderType(JsonElement variant, String renderType, ResourceLocation blockId, Map<String, Supplier<byte[]>> out) {
+    static JsonElement withRenderType(JsonElement variant, String renderType, ResourceLocation blockId, Map<String, Supplier<byte[]>> out) {
         if (variant == null) return null;
         if (variant.isJsonArray()) {
             JsonArray array = new JsonArray();
@@ -3090,10 +3138,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
             return copy;
         }
-        // vanilla's own models keep the render type the game gives its own blocks, except the redstone dust ones: a wire of a mod is a block of its own
-        // and the mostly transparent dust textures drew black on the solid layer
-        boolean vanillaDust = model.startsWith("minecraft:block/redstone_dust");
-        if (chain.blocked || colon < 0 || (model.startsWith("minecraft:") && !vanillaDust) || model.contains("builtin/")) return copy;
+        // a vanilla model carries no render type of its own (the game gives one to each of ITS blocks in ItemBlockRenderTypes): a mod block that
+        // asks for a layer (getBlockLayer/canRenderInLayer CUTOUT, TRANSLUCENT) or whose texture has see-through texels needs it on the model, else
+        // it draws on the solid layer (Glasscraft's glass, a mod block of the model "glass", was solid grey)
+        if (chain.blocked || colon < 0 || model.contains("builtin/")) return copy;
         // the blockstate's Forge "transform" (forge:default-block...) is the display of the baked model a mod's ModelBakeEvent handler reads from the
         // model registry to wrap it as the item model (Tinkers' casting table: BakedTableModel keeps the wrapped model's transforms); a model with no
         // display draws the item at identity scale in the slot

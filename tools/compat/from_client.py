@@ -71,8 +71,8 @@ if mc == "1.20.1":
         content[m.group(1)] = (int(m.group(3)), int(m.group(2)), int(m.group(4)))
     for m in re.finditer(r"Mod (\S+) threw in its (\w+) handler", text):
         failed.setdefault(norm(m.group(1)), f"{m.group(2)} (a handler threw; contained, the mod is incomplete)")
-    # the load-complete summary prints {modid=reason, ...}: mods that cannot run here (left out on the next launch) and mods kept after a contained throw
-    for kind, why in (("that cannot run here", "loading (uses something 1.21.1 lacks; left out on the next launch)"),
+    # the load-complete summary prints {modid=reason, ...}: mods that cannot run here and mods kept after a contained throw
+    for kind, why in (("that cannot run here", "loading (uses something 1.21.1 lacks)"),
                       ("whose load-phase handlers threw", "loading (a load-phase handler threw; contained, the mod is incomplete)")):
         m = re.search(r"Legacy 1\.20\.1 mods " + kind + r" \(.*?\): \{(.*)\}\s*$", text, re.M)
         for mid in (re.findall(r"(?:^|, )([A-Za-z0-9_.\-]+)=", m.group(1)) if m else []):

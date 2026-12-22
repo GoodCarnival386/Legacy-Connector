@@ -999,6 +999,33 @@ class Mixin1201TargetRemapTest implements Opcodes {
                 "an injection into finalizeMobSpawn");
     }
 
+    /** 1.16's TileEntity.load(state, tag) on a block entity that overrides it: 1.21.1's loadAdditional(tag, registries), the state from the block entity. */
+    @Test
+    void sixteenBlockEntityLoadIsLoadAdditionalWithTheEntitysOwnState_jukebox() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;", tag = "Lnet/minecraft/nbt/CompoundTag;";
+        ClassNode n = mixin("m/JukeboxBlockEntityMixin", "net/minecraft/world/level/block/entity/JukeboxBlockEntity");
+        handler(n, "onRead", "(" + state + tag + CI + ")V", "load(" + state + tag + ")V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        MethodNode w = find(n, "onRead$mcc1201");
+        assertNotNull(w, () -> "a wrapper: " + st.repair.notes);
+        assertEquals("loadAdditional(" + tag + "Lnet/minecraft/core/HolderLookup$Provider;)V", selector(w));
+        assertEquals(1, calls(w, "blockStateOf"));
+        assertTrue(loadsThis(w), "the helper gets the target instance");
+    }
+
+    /** 1.16 TileEntity.save(tag) returned the tag it wrote; 1.21.1 writes the data in saveAdditional(tag, registries) of the same class (a sign's). */
+    @Test
+    void sixteenBlockEntitySaveIsSaveAdditional_sign() {
+        String tag = "Lnet/minecraft/nbt/CompoundTag;";
+        ClassNode n = mixin("m/SignBlockEntityMixin", "net/minecraft/world/level/block/entity/SignBlockEntity");
+        handler(n, "onWrite", "(" + tag + CIR + ")V", "save(" + tag + ")" + tag);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null
+                && String.valueOf(selector(m)).equals("saveAdditional(" + tag + "Lnet/minecraft/core/HolderLookup$Provider;)V")), "an injection into saveAdditional: " + st.repair.notes);
+    }
+
     /** 1.20.1's Minecraft.clearLevel(screen) tore the world down; 1.21.1 does it in disconnect(screen, keepPacks), not the one-argument disconnect. */
     @Test
     void clearLevelIsTheTwoArgumentDisconnect_minecraft() {

@@ -50,7 +50,8 @@ public final class ServerClientEventsCoreMod implements ICoreMod {
     }
 
     private static boolean serverWithHostedMods() {
-        if (LoaderFlags.FORGE1201_MODS.get().isEmpty()) return false;
+        String mods = LoaderFlags.FORGE1201_MODS.get();
+        if (mods == null || mods.isEmpty()) return false;
         try {   // Dist is not on the loader's compile classpath
             return !"CLIENT".equals(String.valueOf(FMLLoader.class.getMethod("getDist").invoke(null)));
         } catch (ReflectiveOperationException e) {

@@ -64,6 +64,51 @@ public final class Animations147 {
         return ENTRIES.size();
     }
 
+    /**
+     * The registered animations as a live list: what a mod reaches as the render engine's {@code textureList} (1.2.5 and 1.4.7 code that adds a
+     * {@code TextureFX} to it directly, by field position or name). Adding registers the animation, removing unregisters it, reading lists the
+     * animations the layer animates each tick.
+     */
+    public static List<Object> liveList() {
+        return LIVE;
+    }
+
+    private static final List<Object> LIVE = new java.util.AbstractList<>() {
+        @Override
+        public Object get(int index) {
+            return ENTRIES.get(index).fx;
+        }
+
+        @Override
+        public int size() {
+            return ENTRIES.size();
+        }
+
+        @Override
+        public void add(int index, Object fx) {
+            register(fx);
+        }
+
+        @Override
+        public Object remove(int index) {
+            Object fx = get(index);
+            unregister(fx);
+            return fx;
+        }
+
+        @Override
+        public boolean remove(Object fx) {
+            boolean had = indexOf(fx) >= 0;
+            unregister(fx);
+            return had;
+        }
+
+        @Override
+        public void clear() {
+            ENTRIES.clear();
+        }
+    };
+
     public static final class Listener {
         @SubscribeEvent
         public void onTick(TickEvent.ClientTickEvent e) {

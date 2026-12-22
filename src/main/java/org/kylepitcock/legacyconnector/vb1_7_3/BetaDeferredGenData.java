@@ -108,6 +108,17 @@ public final class BetaDeferredGenData extends SavedData {
         }
         setDirty();return id;
     }
+    /**
+     * Gives the last write waiting at a position another block; false when there is none, when a tile entity follows it, or when its population is
+     * complete (it may be placed at any moment).
+     */
+    public synchronized boolean replace(BlockPos position,BlockState state){
+        var order=positionOrder.get(position);if(order==null||order.isEmpty())return false;
+        long id=order.getLast();var entry=pending.get(id);
+        if(entry==null||entry.attachment()||!unready.contains(id))return false;
+        pending.put(id,new Entry(id,entry.position(),state,false));setDirty();return true;
+    }
+    public synchronized BlockState state(long id){var entry=pending.get(id);return entry==null?null:entry.state();}
     public synchronized boolean contains(BlockPos position){return references.containsKey(position);}
     public synchronized void tile(BlockPos position,CompoundTag tag){
         if(contains(position)){tiles.put(position.immutable(),tag.copy());setDirty();}
