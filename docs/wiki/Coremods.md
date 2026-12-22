@@ -241,6 +241,21 @@ one place without equivalent. Every hook of a 70-jar 1.12.2 set, checked offline
 2026-12-10): 1 hook key, replayed (OpenBlocks' in-bed check); 1.5.2 and 1.4.7 are counted from earlier records (no official jars to re-scan), 1.2.5 and
 Beta 1.7.3 have none. Counts of the other sets are in `coremod-sites-1710.md` and `coremod-sites-pre17.md`.
 
+## Coremods of 1.8.9 to 1.11.2 jars
+
+These jars are hosted as 1.12.2, so their coremods are run against 1.12.2's classes. SRG ids (`func_78087_a`) are the same in every version that has the
+method; obfuscated names are not. `SourceCoremodNames` reads the string constants of a coremod's patching code (nothing is run) and sorts it:
+
+- **Names its targets by SRG id** (Quark, Tough As Nails, Lucraft Core): it is told `runtimeDeobfuscationEnabled = true` and is shown 1.12.2's classes in SRG
+  names only, never the obfuscated ones, where a name of its own version would match another member. Its hooks go to the same places as a 1.12.2
+  coremod's; class names in the hook descriptors are brought to 1.12.2's (`VertexBuffer` to `BufferBuilder`). A patch that still writes obfuscated names is
+  left out and logged.
+- **Names them otherwise** (Render Player API, issue 704; also a coremod with more than twice as many obfuscated descriptors as SRG ids, Customizable Player
+  Models): told `false` as before; only what it adds to game classes takes effect.
+
+A method 1.12 dropped, code 1.12 changed inside a method and a target descriptor with a renamed class are not found. Suite: `tools/dev/verify.sh coremods1102`.
+Not yet run in a game (2026-12-22): checked with made-up coremods in `SourceCoremodSrgNamesTest`.
+
 ## What cannot be replayed
 
 Each class below is a reason for "no equivalent"; examples are real sites.
