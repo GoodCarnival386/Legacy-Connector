@@ -59,6 +59,16 @@ Biome registry ids are unchanged (`thaumcraft:magical_forest`, ...), so existing
 New chunks of worlds made with older versions use the new placement, so biome borders can show where old and new chunks meet.
 "Biome sample around spawn (mode): N of M points are legacy biomes {...}" in the server log samples the overworld source.
 
+### Vanilla biomes a legacy mod changes
+
+1.7.10 mods change a vanilla biome's climate by writing its fields (`BiomeGenBase.birchForest.temperature = 0F`, `setEnableSnow()`); snow then
+falls there, and grass and leaves take the cold colours, since the colour maps read the temperature (Wintercraft does this to most biomes in
+December and January, issue #716). The shim records each game biome's climate before any mod runs; the layer's biome modifier
+`legacyconnector:vanilla_climate` (`VanillaBiomeClimate`, MODIFY phase) gives the modern biome a changed legacy biome generates as its temperature
+and rainfall, and precipitation when the legacy biome snows. Where several legacy biomes generate as one modern biome, the lowest legacy id a mod
+changed decides. Biomes no legacy mod changed, and every modded biome, are left alone; the client gets the change with the synced biome registry.
+The server log names each changed biome ("A legacy mod changed the climate of biome 27 (Birch Forest): ...").
+
 ### Legacy world types
 
 Since 0.5.3 the world types of 1.12.2 mods are listed as well. A type with its own `getChunkGenerator` generates with the mod's terrain (below legacy y=0 the overworld is deepslate over a bedrock floor), the others use vanilla terrain with the mod's biomes; the layered chain below is for 1.7.10.

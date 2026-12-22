@@ -813,4 +813,32 @@ public final class ForgeApiTail1201 {
     public static boolean onLivingTick(net.minecraft.world.entity.LivingEntity entity) {
         return false;
     }
+
+    // Kept for translations made before these helpers moved to Early1201 (the shim-member snapshot): each forwards there.
+    // New translations call Early1201 directly, so loading this class is no longer needed to list the mods folder.
+    static final String LEGACY_FOLDER = Early1201.LEGACY_FOLDER;
+
+    public static java.io.File[] fileListFiles(java.io.File dir) {
+        return Early1201.fileListFiles(dir);
+    }
+
+    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FileFilter filter) {
+        return Early1201.fileListFiles(dir, filter);
+    }
+
+    public static java.io.File[] fileListFiles(java.io.File dir, java.io.FilenameFilter filter) {
+        return Early1201.fileListFiles(dir, filter);
+    }
+
+    public static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir) throws java.io.IOException {
+        return Early1201.filesList(dir);
+    }
+
+    static java.util.stream.Stream<java.nio.file.Path> filesList(java.nio.file.Path dir, java.nio.file.Path mods) throws java.io.IOException {
+        return Early1201.filesList(dir, mods);
+    }
+
+    static java.io.File[] withLegacyJars(java.io.File dir, java.io.File[] listed, java.util.function.Predicate<java.io.File> accept, java.nio.file.Path mods) {
+        return Early1201.withLegacyJars(dir, listed, accept, mods);
+    }
 }
