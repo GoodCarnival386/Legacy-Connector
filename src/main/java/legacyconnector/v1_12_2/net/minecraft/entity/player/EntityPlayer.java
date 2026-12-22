@@ -1235,4 +1235,34 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public boolean canHarvestBlock(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
         return canHarvestBlock(block.getDefaultState());
     }
+
+    /** Whether the player stands close enough to a bed to use it: within 3 blocks sideways and 2 up or down of its head or its foot. */
+    public boolean bedInRange(BlockPos head, EnumFacing facing) {
+        return mcc$nearBed(head) || facing != null && mcc$nearBed(head.offset(facing.getOpposite()));
+    }
+
+    private boolean mcc$nearBed(BlockPos part) {
+        return Math.abs(mcc$x() - part.getX()) <= 3.0D && Math.abs(mcc$y() - part.getY()) <= 2.0D && Math.abs(mcc$z() - part.getZ()) <= 3.0D;
+    }
+
+    /** Lets the entities on both shoulders (parrots) down next to the player; the modern player holds them. */
+    protected void spawnShoulderEntities() {
+        var p = mcc$player();
+        if (p == null || !(p.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        var left = p.getShoulderEntityLeft().copy();
+        var right = p.getShoulderEntityRight().copy();
+        setLeftShoulderEntity(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
+        setRightShoulderEntity(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
+        mcc$letDown(p, level, left);
+        mcc$letDown(p, level, right);
+    }
+
+    private static void mcc$letDown(Player player, net.minecraft.server.level.ServerLevel level, net.minecraft.nbt.CompoundTag saved) {
+        if (saved.isEmpty()) return;
+        net.minecraft.world.entity.EntityType.create(saved, level).ifPresent(e -> {
+            if (e instanceof net.minecraft.world.entity.TamableAnimal pet) pet.setOwnerUUID(player.getUUID());
+            e.setPos(player.getX(), player.getY() + 0.7D, player.getZ());
+            level.addWithUUID(e);
+        });
+    }
 }

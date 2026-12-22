@@ -35,3 +35,5 @@ net/minecraft/block/Block	isLadder	(Lnet/minecraft/world/World;III)Z	isLadder	(L
 net/minecraft/block/Block	isBlockSolidOnSide	(Lnet/minecraft/world/World;IIILnet/minecraftforge/common/ForgeDirection;)Z	isSideSolid	(Lnet/minecraft/world/IBlockAccess;IIILnet/minecraftforge/common/util/ForgeDirection;)Z
 # mob spawning on a block took the world, 1.7.10 an IBlockAccess
 net/minecraft/block/Block	canCreatureSpawn	(Lnet/minecraft/entity/EnumCreatureType;Lnet/minecraft/world/World;III)Z	canCreatureSpawn	(Lnet/minecraft/entity/EnumCreatureType;Lnet/minecraft/world/IBlockAccess;III)Z
+# the armour slots asked (stack, type); 1.6 also names the wearer (a call of the old form passes null)
+net/minecraft/item/Item	isValidArmor	(Lnet/minecraft/item/ItemStack;I)Z	isValidArmor	(Lnet/minecraft/item/ItemStack;ILnet/minecraft/entity/Entity;)Z	0,1

@@ -821,4 +821,9 @@ public abstract class EntityMinecart extends Entity {
     public float getCurrentCartSpeedCapOnRail() {
         return mcc$maxSpeedOnRail;
     }
+
+    /** Forge: the signal a comparator behind a detector rail reads from this cart, -1 when the cart has none of its own (a view asks the modern cart). */
+    public int getComparatorLevel() {
+        return mcc$entity instanceof net.minecraft.world.entity.vehicle.AbstractMinecart cart ? cart.getComparatorLevel() : -1;
+    }
 }
