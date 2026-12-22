@@ -80,7 +80,8 @@ public final class Mc1152Jars {
             "net/minecraft/client/renderer/Vector3f", "net/minecraft/client/renderer/Vector4f", "net/minecraft/client/renderer/Matrix4f",
             "net/minecraft/client/renderer/Quaternion", "net/minecraft/world/dimension/Dimension", "net/minecraft/world/biome/Biome$SpawnListEntry",
             "net/minecraft/entity/ai/attributes/IAttributeInstance", "net/minecraft/entity/ai/attributes/AbstractAttributeMap",
-            "net/minecraft/tags/ItemTags$Wrapper", "net/minecraft/tags/BlockTags$Wrapper", "com/mojang/datafixers/Dynamic"};
+            "net/minecraft/tags/ItemTags$Wrapper", "net/minecraft/tags/BlockTags$Wrapper", "com/mojang/datafixers/Dynamic",
+            "net/minecraft/fluid/IFluidState", "net/minecraft/world/WorldType", "net/minecraft/world/storage/WorldInfo"};
 
     /**
      * SRG method ids of 1.15 that 1.16 does not have (its text, font and block entity methods took new signatures and ids): the commonest in a 200-jar

@@ -215,7 +215,7 @@ public final class Client1165 {
         java.util.Map<Item, java.lang.reflect.Method> out = new java.util.LinkedHashMap<>();
         for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
-            if (!"1.16.5".equals(org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(id.getNamespace()))) continue;
+            if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(id.getNamespace())) continue;
             try {
                 java.lang.reflect.Method m = item.getClass().getMethod("getArmorModel", net.minecraft.world.entity.LivingEntity.class,
                         net.minecraft.world.item.ItemStack.class, net.minecraft.world.entity.EquipmentSlot.class, net.minecraft.client.model.HumanoidModel.class);

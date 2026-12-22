@@ -318,6 +318,18 @@ public final class Members1201Compat {
         return block.interactions.map();
     }
 
+    /** {@code path.getOpenSet()} (until 1.20.1): debug data, which a path has only when the game recorded it. */
+    public static net.minecraft.world.level.pathfinder.Node[] openSet(net.minecraft.world.level.pathfinder.Path path) {
+        var debug = path.debugData();
+        return debug == null ? new net.minecraft.world.level.pathfinder.Node[0] : debug.openSet();
+    }
+
+    /** {@code path.getClosedSet()}, as {@link #openSet}. */
+    public static net.minecraft.world.level.pathfinder.Node[] closedSet(net.minecraft.world.level.pathfinder.Path path) {
+        var debug = path.debugData();
+        return debug == null ? new net.minecraft.world.level.pathfinder.Node[0] : debug.closedSet();
+    }
+
     /** 1.16-1.20.1 {@code player.untrackChunk(pos)}: the client forgets the chunk (sent while the player is alive; the chunk sender since 1.20.2). */
     public static void untrackChunk(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.level.ChunkPos pos) {
         if (player.isAlive() && player.connection != null) player.connection.chunkSender.dropChunk(player, pos);

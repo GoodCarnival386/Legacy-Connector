@@ -10,6 +10,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import org.kylepitcock.legacyconnector.v1_14_4.migrate.Trees1144;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.ApiCompat;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyTreeGrower;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -31,6 +32,12 @@ public abstract class TreeGrowerLegacyMixin {
     private void legacyconnector$growLegacyTree(ServerLevel level, ChunkGenerator generator, BlockPos pos, BlockState state, RandomSource random,
             CallbackInfoReturnable<Boolean> cir) {
         Boolean grown = Trees1144.growHost((TreeGrower) (Object) this, level, generator, pos, state, random);
-        if (grown != null) cir.setReturnValue(grown);
+        if (grown != null) {
+            cir.setReturnValue(grown);
+            return;
+        }
+        // a grower that overrides growTree, or one of 2x2 patches: its own method (the game's grower made for it has no mega tree)
+        LegacyTreeGrower legacy = ApiCompat.legacyGrower((TreeGrower) (Object) this);
+        if (legacy != null && legacy.legacyconnector$growsItself()) cir.setReturnValue(legacy.growTree(level, generator, pos, state, random));
     }
 }

@@ -163,3 +163,5 @@ net/minecraft/world/entity/Display	setInterpolationDelay	(I)V	setTransformationI
 net/minecraft/world/entity/Display	getInterpolationDelay	()I	getTransformationInterpolationDelay
 net/minecraft/world/entity/Display	DATA_INTERPOLATION_DURATION_ID	:Lnet/minecraft/network/syncher/EntityDataAccessor;	DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID
 net/minecraft/world/entity/Display	DATA_INTERPOLATION_START_DELTA_TICKS_ID	:Lnet/minecraft/network/syncher/EntityDataAccessor;	DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID
+net/minecraft/client/Minecraft	chunkPath	:Z	sectionPath
+net/minecraft/client/Minecraft	chunkVisibility	:Z	sectionVisibility

@@ -1,0 +1,20 @@
+package org.kylepitcock.legacyconnector.v1_15_2.world;
+
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.storage.LevelData;
+
+/** 1.15's {@code FixedBiomeSourceSettings} (MCP {@code SingleBiomeProviderSettings}). */
+public class LegacyFixedSourceSettings1152 implements LegacyBiomeSourceSettings1152 {
+    private Biome biome;
+
+    public LegacyFixedSourceSettings1152(LevelData level) {}
+
+    public LegacyFixedSourceSettings1152 setBiome(Biome biome) {
+        this.biome = biome;
+        return this;
+    }
+
+    public Biome getBiome() {
+        return biome != null ? biome : org.kylepitcock.legacyconnector.v1_15_2.migrate.Biomes1152.vanillaField("PLAINS");
+    }
+}

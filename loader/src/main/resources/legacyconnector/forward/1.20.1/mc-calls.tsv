@@ -2620,6 +2620,9 @@ net/neoforged/neoforge/server/ServerLifecycleHooks	buildPackFinder	(Ljava/util/M
 # SetContainerContents.setContents(BlockEntityType): 1.21.1 takes the container component the items go into
 net/minecraft/world/level/storage/loot/functions/SetContainerContents	setContents	(Lnet/minecraft/world/level/block/entity/BlockEntityType;)Lnet/minecraft/world/level/storage/loot/functions/SetContainerContents$Builder;	LootCompat	setContents	-
 net/minecraft/world/level/block/ChorusPlantBlock	getStateForPlacement	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	Round11Compat	chorusPlacement	(Lnet/minecraft/world/level/block/ChorusPlantBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
+# Path.getOpenSet() / getClosedSet(): 1.21.1 keeps both in the path's debug data
+net/minecraft/world/level/pathfinder/Path	getOpenSet	()[Lnet/minecraft/world/level/pathfinder/Node;	Members1201Compat	openSet	(Lnet/minecraft/world/level/pathfinder/Path;)[Lnet/minecraft/world/level/pathfinder/Node;
+net/minecraft/world/level/pathfinder/Path	getClosedSet	()[Lnet/minecraft/world/level/pathfinder/Node;	Members1201Compat	closedSet	(Lnet/minecraft/world/level/pathfinder/Path;)[Lnet/minecraft/world/level/pathfinder/Node;
 # members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/world/level/block/entity/JukeboxBlockEntity	setRecordWithoutPlaying	(Lnet/minecraft/world/item/ItemStack;)V	=	setSongItemWithoutPlaying	-
 net/minecraft/util/HttpUtil	downloadTo	(Ljava/io/File;Ljava/net/URL;Ljava/util/Map;ILnet/minecraft/util/ProgressListener;Ljava/net/Proxy;)Ljava/util/concurrent/CompletableFuture;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ProbeGaps1192	downloadTo	-

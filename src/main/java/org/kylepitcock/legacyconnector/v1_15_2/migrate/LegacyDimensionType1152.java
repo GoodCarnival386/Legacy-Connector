@@ -34,6 +34,11 @@ public class LegacyDimensionType1152 {
     private final ResourceKey<Level> key;
     private final int id;
     private final String fileSuffix;
+    private volatile org.kylepitcock.legacyconnector.v1_15_2.world.LegacyModDimension1152 modType;
+    private volatile net.minecraft.network.FriendlyByteBuf data;
+    private volatile boolean modSkyLight = true;
+    /** The dimensions mods registered, in their order. */
+    private static final Map<ResourceLocation, LegacyDimensionType1152> OF_MODS = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>());
 
     protected LegacyDimensionType1152(ResourceKey<Level> key, int id, String fileSuffix) {
         this.key = key;
@@ -89,6 +94,7 @@ public class LegacyDimensionType1152 {
 
     /** 1.15's sky light flag: the level's dimension type when the level exists, else what the three vanilla dimensions had. */
     public boolean hasSkyLight() {
+        if (modType != null) return modSkyLight;
         ServerLevel l = level();
         if (l != null) return l.dimensionType().hasSkyLight();
         return this != NETHER && this != THE_END;
@@ -104,9 +110,36 @@ public class LegacyDimensionType1152 {
         return this == OVERWORLD || this == NETHER || this == THE_END;
     }
 
-    /** Forge 1.15: the {@code ModDimension} of a mod type; 1.21.1 dimensions are data, there is none. */
-    public Object getModType() {
-        return null;
+    /** Forge 1.15: the {@code ModDimension} of a type a mod registered, else null. */
+    public org.kylepitcock.legacyconnector.v1_15_2.world.LegacyModDimension1152 getModType() {
+        return modType;
+    }
+
+    /** Forge 1.15: the data the mod registered the dimension with. */
+    public net.minecraft.network.FriendlyByteBuf getData() {
+        return data;
+    }
+
+    /** Forge 1.15's {@code DimensionManager.registerDimension}: the type of {@code name}, made by {@code dimension}. */
+    public static LegacyDimensionType1152 registerMod(ResourceLocation name, org.kylepitcock.legacyconnector.v1_15_2.world.LegacyModDimension1152 dimension,
+            net.minecraft.network.FriendlyByteBuf data, boolean hasSkyLight) {
+        LegacyDimensionType1152 type = of(ResourceKey.create(Registries.DIMENSION, name));
+        if (type.isVanilla()) throw new IllegalArgumentException("Dimension " + name + " is the game's");
+        type.data = data;
+        type.modSkyLight = hasSkyLight;
+        type.modType = dimension;
+        OF_MODS.put(name, type);
+        return type;
+    }
+
+    public static boolean anyOfMods() {
+        return !OF_MODS.isEmpty();
+    }
+
+    public static Map<ResourceLocation, LegacyDimensionType1152> ofMods() {
+        synchronized (OF_MODS) {
+            return new java.util.LinkedHashMap<>(OF_MODS);
+        }
     }
 
     /** The server level of this type, or null without a running server or when the server has no such level. */
@@ -142,7 +175,11 @@ public class LegacyDimensionType1152 {
     public static Iterable<LegacyDimensionType1152> getAllTypes() {
         List<LegacyDimensionType1152> out = new ArrayList<>();
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return List.of(OVERWORLD, NETHER, THE_END);
+        if (server == null) {
+            out.addAll(List.of(OVERWORLD, NETHER, THE_END));
+            out.addAll(ofMods().values());
+            return out;
+        }
         for (ServerLevel l : server.getAllLevels()) out.add(of(l.dimension()));
         return out;
     }

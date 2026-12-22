@@ -211,3 +211,4 @@ net/minecraft/world/entity/ai/attributes/ModifiableAttributeInstance	getAppliedM
 net/minecraft/world/entity/ai/attributes/ModifiableAttributeInstance	modifierById	:Ljava/util/Map;	permanentModifiers	hand
 net/minecraft/world/entity/ai/attributes/ModifiableAttributeInstance	modifiers	:Ljava/util/Map;	modifiersByOperation	hand
 net/minecraft/world/level/block/Block$Properties	isTicking	:Z	isRandomlyTicking	hand
+net/minecraft/world/entity/projectile/ThrowableProjectile	ownerId	:Ljava/util/UUID;	ownerUUID	hand

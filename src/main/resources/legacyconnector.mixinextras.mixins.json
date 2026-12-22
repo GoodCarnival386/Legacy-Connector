@@ -9,6 +9,7 @@
     "AttackArrowCheckHookMixin",
     "ArrowEmptyPickupSave1201Mixin",
     "ArrowEarlyPickup1201Mixin",
+    "ChunkMapGeneratorLevelMixin",
     "CommandResultContext1201Mixin",
     "LootingCountOlderNeoForge1201Mixin",
     "LootingChanceOlderNeoForge1201Mixin",

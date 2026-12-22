@@ -40,9 +40,11 @@ public abstract class LegacyMegaTreeGrower extends LegacyTreeGrower {
         if (key == null) return false;
         var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(key);
         if (feature.isEmpty()) return false;
+        var event = net.neoforged.neoforge.event.EventHooks.fireBlockGrowFeature(level, random, pos, feature.get());
+        if (event.isCanceled() || event.getFeature() == null) return false;
         BlockState air = Blocks.AIR.defaultBlockState();
         for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) level.setBlock(pos.offset(dx + i, 0, dz + j), air, 4);
-        if (feature.get().value().place(level, generator, random, pos.offset(dx, 0, dz))) return true;
+        if (event.getFeature().value().place(level, generator, random, pos.offset(dx, 0, dz))) return true;
         for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) level.setBlock(pos.offset(dx + i, 0, dz + j), state, 4);
         return false;
     }
