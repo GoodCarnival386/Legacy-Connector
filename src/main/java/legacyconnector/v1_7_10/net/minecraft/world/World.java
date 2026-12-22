@@ -1095,7 +1095,7 @@ public class World implements IBlockAccess {
         }
         BlockState before = genLevel instanceof net.minecraft.server.level.WorldGenRegion ? genLevel.getBlockState(p) : null;
         boolean placed = genLevel.setBlock(p, state, flags);
-        if (placed) org.kylepitcock.legacyconnector.core.ClickAim.wrote(genLevel, p, flags);
+        if (placed && isRemote) org.kylepitcock.legacyconnector.core.ClientPrediction.wrote(genLevel, p, flags);
         if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
             mcc$tickGeneratedFluid(region, p, state);
@@ -1339,8 +1339,9 @@ public class World implements IBlockAccess {
         next = org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(mcc$pairDoorHalves(p, next), lvl(), p);
         if (next == current) return false;
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, next)) return false;
-        boolean changed = lvl().setBlock(p, next, flags);
-        if (changed) org.kylepitcock.legacyconnector.core.ClickAim.wrote(lvl(), p, flags);
+        LevelAccessor level = lvl();
+        boolean changed = level.setBlock(p, next, flags);
+        if (changed && isRemote) org.kylepitcock.legacyconnector.core.ClientPrediction.wrote(level, p, flags);
         return changed;
     }
 

@@ -115,3 +115,5 @@ net/minecraft/world/level/biome/OverworldBiomeSource	org/kylepitcock/legacyconne
 net/minecraft/world/level/biome/TheEndBiomeSource	org/kylepitcock/legacyconnector/v1_15_2/world/LegacyEndSource1152	hand
 net/minecraft/world/level/levelgen/feature/RandomScatteredFeature	org/kylepitcock/legacyconnector/v1_15_2/migrate/ScatteredFeature1152	hand
 net/minecraft/world/level/levelgen/feature/structures/StructureTemplatePools	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTemplatePools1152	hand
+# --- batch 19: 1.15's COUNT_TOP_SOLID decorator class (a mod extends it)
+net/minecraft/world/level/levelgen/placement/CountTopSolidDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyTopSolid1152	hand

@@ -741,6 +741,11 @@ class Mc1201TablesAuditTest {
                 {"1.19.2", "net/minecraft/world/entity/animal/Rabbit.setRabbitType(I)V"},
                 {"1.18.2", "net/minecraft/world/level/block/entity/BannerPattern.byHash(Ljava/lang/String;)Lnet/minecraft/world/level/block/entity/BannerPattern;"},
                 {"1.17.1", "net/minecraft/server/level/ServerChunkCache.$get$generator()Lnet/minecraft/world/level/chunk/ChunkGenerator;"},
+                // declared in a super type of the receiver
+                {"1.17.1", "net/minecraft/world/level/Level.getBiomeName(Lnet/minecraft/core/BlockPos;)Ljava/util/Optional;"},
+                {"1.17.1", "net/minecraft/core/DefaultedRegistry.fieldOf(Ljava/lang/String;)Lcom/mojang/serialization/MapCodec;"},
+                // added by Forge
+                {"1.20.1", "net/minecraft/world/item/ItemStack.deserializeNBT(Lnet/minecraft/nbt/CompoundTag;)V"},
         };
         for (String[] m : members) {
             for (ForwardStage s : ForwardStage.ALL) {
@@ -752,6 +757,25 @@ class Mc1201TablesAuditTest {
                 "the music discs are holders in 1.21.1");
         assertTrue(Mc1201Tables.forSource("1.20.1").bridges.stream().anyMatch(b -> b.owner().equals("net/minecraft/client/renderer/entity/player/PlayerRenderer")
                 && b.oldName().equals("setupRotations")), "a 1.20.1 mod's player renderer override is never called");
+    }
+
+    /** The class rows too: a class (and a nested one, which the outer class's row does not cover) that the later version still had. */
+    @Test
+    void aClassALaterVersionStillHadIsRenamedForThatVersion() {
+        String[][] classes = {
+                {"1.17.1", "net/minecraft/util/WeighedRandom", "v1_16_5/"},
+                {"1.17.1", "net/minecraft/world/level/levelgen/surfacebuilders/SurfaceBuilder", "v1_16_5/"},
+                {"1.17.1", "net/minecraft/client/CycleOption$OptionSetter", "client/CycleOption1165$OptionSetter"},
+                {"1.18.2", "net/minecraft/client/gui/screens/worldselection/WorldPreset", "client/WorldPreset1165"},
+                {"1.18.2", "net/minecraft/world/level/block/grower/OakTreeGrower", "OakTreeGrower1165"},
+                {"1.19.2", "net/minecraft/world/entity/ai/behavior/BackUpIfTooClose", "BackUpIfTooClose1165"},
+                {"1.20.1", "net/minecraft/client/renderer/entity/layers/StrayClothingLayer", "SkeletonClothingLayer"},
+                {"1.20.1", "net/minecraft/network/protocol/game/ServerboundResourcePackPacket$Action", "common/ServerboundResourcePackPacket$Action"},
+        };
+        for (String[] c : classes) {
+            String now = Mc1201Tables.forSource(c[0]).classes.get(c[1]);
+            assertTrue(now != null && now.contains(c[2]), c[0] + " has " + c[1] + " as " + now);
+        }
     }
 
     /** One erased descriptor, two meanings: the loom's list holds bare patterns up to 1.18.2 and holders from 1.19 on. */

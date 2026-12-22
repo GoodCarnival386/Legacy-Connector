@@ -541,29 +541,27 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     private int mcc$buildLimit = 256;
-    private static boolean mcc$spawnAnimals = true;
 
-    /** Spawning of animals and npcs: the modern level's spawn settings (monsters keep the difficulty's setting). */
+    /** Whether animals may live in the server's levels. */
     public void setCanSpawnAnimals(boolean spawnAnimals) {
-        mcc$spawnAnimals = spawnAnimals;
         var server = mcc$modern();
-        if (server == null) return;
-        for (var level : server.getAllLevels()) {
-            level.setSpawnSettings(level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL, spawnAnimals);
-        }
+        if (server != null) org.kylepitcock.legacyconnector.core.ServerSpawnSwitches.setAnimals(server, spawnAnimals);
     }
 
     public boolean getCanSpawnAnimals() {
-        return mcc$spawnAnimals;
+        var server = mcc$modern();
+        return server == null || server.isSpawningAnimals();
     }
 
-    /** Villagers (npcs) spawn with the animals in the modern level's settings. */
+    /** Whether villagers (npcs) may live in the server's levels. */
     public void setCanSpawnNPCs(boolean spawnNpcs) {
-        setCanSpawnAnimals(spawnNpcs);
+        var server = mcc$modern();
+        if (server != null) org.kylepitcock.legacyconnector.core.ServerSpawnSwitches.setNpcs(server, spawnNpcs);
     }
 
     public boolean getCanSpawnNPCs() {
-        return mcc$spawnAnimals;
+        var server = mcc$modern();
+        return server == null || server.areNpcsEnabled();
     }
 
     public legacyconnector.v1_12_2.net.minecraft.world.GameType getGameType() {

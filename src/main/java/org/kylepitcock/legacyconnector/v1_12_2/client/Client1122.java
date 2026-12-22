@@ -246,11 +246,6 @@ public final class Client1122 {
             RenderErrors1122.report("wrapping the models of custom render types", e);
         }
         try {
-            BlendedBlockItems1122.wrap(event.getModels());
-        } catch (RuntimeException | LinkageError e) {
-            RenderErrors1122.report("blending the block items with see-through textures", e);
-        }
-        try {
             DynamicItemMeshes1122.wrap(event.getModels(), meshesBefore, registry.putByName);
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("installing dynamic item meshes", e);

@@ -667,4 +667,9 @@ public abstract class EntityLiving extends EntityLivingBase {
         var m = mcc$entity;
         if (m != null) m.playSound(net.minecraft.sounds.SoundEvents.GENERIC_SPLASH, 0.2F, 1.0F + (rand.nextFloat() - rand.nextFloat()) * 0.4F);
     }
+
+    /** 1.8: the equipment slot number an item belongs in (0 held, 1 feet to 4 head). */
+    public static int getArmorPosition(ItemStack stack) {
+        return org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.slotIndexOf(getSlotForItemStack(stack));
+    }
 }

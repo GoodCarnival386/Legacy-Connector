@@ -98,11 +98,14 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - A structure is a `Feature` again (`StructureFeature1182` extends the host's class), so a mod can register it in the feature registry.
 - Every world generation configuration has its static `deserialize(Dynamic)` (`Deserializers1152`).
 - Forge's `ConfigChangedEvent` (gone since Forge 29) exists for its listeners; nothing posts it.
+- Plants and trees that were a `Feature` constant each until 1.14 (`Plants1144`): configured, each is the game's configured feature of today; grass, bushes and double plants of
+  a given state are a patch of it. A mod's own `FlowerFeature` (`FlowerFeature1144`) needs only its flower; before, it ended in `AbstractMethodError` when a chunk
+  generated. `RoundTree1144` is 1.14's `TreeFeature` with a mod's log and leaves.
 - `JigsawPlacement.Placer`/`PieceState` for mods with their own jigsaw assembly (`JigsawPlacer1182`, 1.15.2 to 1.20.1).
 
 ## Not done
 
-Known: plant features and configurations 1.15 removed, `ModelDynBucket`, `ItemTextureQuadConverter`, `TRSRDeserializer`, a mod's own `ModelState.getRotation`,
+Known: the other tree classes 1.15 removed (`MegaPineTreeFeature`, ...), `ModelDynBucket`, `ItemTextureQuadConverter`, `TRSRDeserializer`, a mod's own `ModelState.getRotation`,
 `BakedQuad` subclasses that name a format in the super constructor, code that reads quads with a hard-coded 7 ints a vertex, fast renderers drawn in one batch,
 `BufferBuilder` post-editing, overrides of the End and overworld biome sources.
 
