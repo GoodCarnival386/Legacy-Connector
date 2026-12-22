@@ -249,6 +249,10 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return false;
     }
 
+    public ItemStack onItemUseFinish(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        return stack;
+    }
+
     /** The stacks the creative inventory lists for this item: one, or one per subtype for items with subtypes (override). */
     public void getSubItems(CreativeTabs tab, NonNullList<ItemStack> items) {
         mcc$defaultSubItems(tab, items);

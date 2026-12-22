@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** The modern item of a 1.12.2 ItemBlock: places its modern block. */
-public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem {
+public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements org.kylepitcock.legacyconnector.util.HeldStackSwap.Hosted {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -124,6 +124,18 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem {
         var c = callbacks;
         if (c == null) callbacks = c = new ItemCallbacks1122(legacy);
         return c;
+    }
+
+    /** Whether the hook is asked about every replaced stack (it may carry client state over), see HeldStackSwap. */
+    @Override
+    public boolean legacyconnector$ownReequipHook() {
+        return cb().reequip;
+    }
+
+    /** Forge's Item.shouldCauseReequipAnimation: whether a changed stack in hand lowers and raises the held item. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return cb().reequip ? cb().reequip(oldStack, newStack, slotChanged) : super.shouldCauseReequipAnimation(oldStack, newStack, slotChanged);
     }
 
     @Override
