@@ -155,4 +155,13 @@ public final class GuiGaps1192 {
     public static net.minecraft.world.item.ItemStack tooltipStack(net.minecraft.client.gui.screens.Screen screen) {
         return Gui1192.graphics().tooltipStack;
     }
+
+    /**
+     * 1.19.2's private {@code Gui.renderHeart(pose, type, x, y, v, blinking, half)}: one 9 x 9 heart from the texture bound now (a mod binds its own heart
+     * sheet first, which 1.21.1's sprite drawing would lose), at the column of the heart type and the row {@code v}. As {@code ForgeGui.renderHeart}.
+     */
+    public static void renderHeart(net.minecraft.client.gui.Gui gui, PoseStack pose, net.minecraft.client.gui.Gui.HeartType type, int x, int y, int v, boolean blinking,
+            boolean half) {
+        Gui1192.blit(gui, pose, x, y, org.kylepitcock.legacyconnector.v1_20_1.migrate.Round15ClientCompat.heartTypeX(type, half, blinking), v, 9, 9);
+    }
 }

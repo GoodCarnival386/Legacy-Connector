@@ -931,6 +931,8 @@ public final class Forge1201Transformer {
             info.staticStandIns.putAll(scratch.standIns);
             info.instanceStandIns.putAll(scratch.instanceStandIns);
             scratch.reshapedInvokers.forEach((k, r) -> info.reshapedInvokers.put(k, r.encode()));
+            scratch.retypedAccessors.forEach((k, r) -> info.retypedAccessors.put(k, r.encode()));
+            info.accessorsGone = scratch.peerInterfacesGone.contains(node.name);
         } catch (RuntimeException ex) {
             // reported when the peer jar is translated
         }
@@ -954,6 +956,8 @@ public final class Forge1201Transformer {
                 st.standIns.putAll(info.staticStandIns);
                 st.instanceStandIns.putAll(info.instanceStandIns);
                 info.reshapedInvokers.forEach((k, line) -> st.reshapedInvokers.put(k, Mixin1201.Reshaped.decode(line)));
+                info.retypedAccessors.forEach((k, line) -> st.retypedAccessors.put(k, Mixin1201.Retyped.decode(line)));
+                if (info.accessorsGone) st.peerInterfacesGone.add(info.name);
             }
         }
     }
@@ -2226,6 +2230,7 @@ public final class Forge1201Transformer {
             result.notes.add("Minecraft 1.20.1 AbstractWidget.updateNarration() overrides migrated to the 1.21.1 updateWidgetNarration() hook: "
                     + mc.widgetNarrationOverrides + " widget class(es)");
         }
+        result.mixins = mixinStats;
         if (mixinStats.mixinClasses > 0) result.notes.add("Mixins: " + mixinStats.summary());
         for (String d : mixinStats.dropped) result.notes.add("Mixin dropped, its target no longer exists in Minecraft 1.21.1: " + d);
         result.notes.addAll(mixinStats.repair.notes);

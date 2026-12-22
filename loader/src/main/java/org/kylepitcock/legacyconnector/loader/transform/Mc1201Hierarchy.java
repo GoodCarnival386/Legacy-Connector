@@ -737,15 +737,17 @@ public final class Mc1201Hierarchy {
             if (members != null && members.methods().contains(key)) return true;
         } else if (name.startsWith("java/")) {
             return false;
-        } else if (shim != null && shim.contains(name) && !STAND_IN_SUPERS.containsKey(name)) {
+        } else if (shim != null && shim.contains(name)) {
             // a class of the layer (IShapedRecipe): the index says what it implements; its supertypes are walked below
             Integer access = shim.get(name).methods.get(key);
             if (access != null && (access & Opcodes.ACC_ABSTRACT) == 0) return true;
         } else if (generatedRecordBase(name) != null) {
             // a generated record base declares constructors only: what is implemented is decided above it (supers names the record)
+        } else if (STAND_IN_SUPERS.containsKey(name)) {
+            // a stand-in in no index: the game class above it answers (LegacyCheckbox: AbstractWidget has isFocused)
         } else {
             var library = NativeClasses1201.info(name);
-            if (library == null) return !STAND_IN_SUPERS.containsKey(name);
+            if (library == null) return true;
             if (library.methods().contains(key)) return true;
             for (String s : library.supers()) if (implementedBelow(s, owner, key, seen)) return true;
             return false;

@@ -916,6 +916,11 @@ public final class RoundCompat {
         return EnumBind.undeclared(net.minecraft.world.item.ItemDisplayContext.class, name, parent != null ? parent : net.minecraft.world.item.ItemDisplayContext.NONE);
     }
 
+    /** {@code TransformType.create(name, serializedName)} (Forge 36 to 43): no fallback, the models' own transform or none. */
+    public static net.minecraft.world.item.ItemDisplayContext createDisplayContext(String name, ResourceLocation id) {
+        return createDisplayContext(name, id, null);
+    }
+
     /** The (empty) feature flag varargs of a constructor 1.21.1 gave one (the constructor call keeps its other arguments). */
     public static net.minecraft.world.flag.FeatureFlag[] noFlagsOf(net.minecraft.network.chat.Component ignored) {
         return new net.minecraft.world.flag.FeatureFlag[0];

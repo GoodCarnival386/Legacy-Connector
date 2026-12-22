@@ -116,6 +116,8 @@ final class Mixin1201 {
         final Map<String, Reshaped> reshapedInvokers = new java.util.HashMap<>();
         /** accessors of retyped fields: "owner.name+desc" of the interface method to the field's $get$ / $set$ helper row ({@link #standInRetypedAccessors}) */
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
+        /** accessor interfaces of peer jars that left their config with their last accessor: casts to them go, as for this jar's own dropped ones */
+        final Set<String> peerInterfacesGone = new HashSet<>();
         /** accessors re-signed to their field's compatible 1.21.1 type ({@link #resignCompatibleAccessors}): "owner.name+oldDesc" to the new descriptor */
         final Map<String, String> resignedAccessors = new java.util.HashMap<>();
         /** getters re-signed to a wider field type whose value is always their old type ({@link #FIELD_VALUES}): "owner.name+oldDesc" to the class to cast back to */
@@ -816,6 +818,7 @@ final class Mixin1201 {
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
         wrapShadowMapViews(node, targets, h, st.repair.notes);
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
+        st.shadowsRetargeted += rerouteInheritedShadowCalls(node, h, t);
         // repeated: a shadow whose only user was another missing shadow (the old override a bridge pass kept as a shadow) goes once that one has gone
         for (int pass = 0, n; pass < 4 && (n = removeUnusedMissingShadows(node, targets, h, st.repair.notes, t)) > 0; pass++) st.unusedShadowsRemoved += n;
         String lost = "Mixin " + node.name + ": injector ";
@@ -1837,6 +1840,13 @@ final class Mixin1201 {
             if (reshapeBridgedInvoker(copy, targets.get(0), node.name, st, t, h)) continue;
             if (!standInRemovedInstanceAccessor(m, targets.get(0), node.name, st, t)) standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h);
         }
+        // accessors of a field 1.21.1 kept with another type (TitleScreen.splash, a SplashRenderer now): the peer's translation takes them off the interface
+        // too, on a copy here (the scan still reads the class's method list)
+        ClassNode rest = new ClassNode();
+        rest.name = node.name;
+        rest.access = node.access;
+        rest.methods = new ArrayList<>(node.methods);
+        if (standInRetypedAccessors(rest, targets.get(0), h, t, st) > 0 && rest.methods.stream().noneMatch(Mixin1201::hasMixinAnnotation)) st.peerInterfacesGone.add(node.name);
     }
 
     /** The field an {@code @Accessor} without a value names, the way Mixin infers it: {@code getRecipes}, {@code isOpen}, {@code setRecipes} to the lower-camel rest. */
@@ -2072,7 +2082,7 @@ final class Mixin1201 {
         // with the calling class, also where the mod's own mixin plugin left it out and the code never runs (Mixin refuses to load it then)
         for (ClassNode c : nodes) if (!st.droppedClasses.contains(c.name)) standInOwners.remove(c.name);
         // a retyped-field accessor interface left without annotations is out of its config: casts to it cannot load it either (one that still applies stays)
-        for (String k : st.retypedAccessors.keySet()) { String o = k.substring(0, k.indexOf('.')); if (st.droppedClasses.contains(o)) standInOwners.add(o); }
+        for (String k : st.retypedAccessors.keySet()) { String o = k.substring(0, k.indexOf('.')); if (st.droppedClasses.contains(o) || st.peerInterfacesGone.contains(o)) standInOwners.add(o); }
         if (!standInOwners.isEmpty()) {
             for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                 if (in instanceof org.objectweb.asm.tree.TypeInsnNode cast && cast.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST && standInOwners.contains(cast.desc)) { m.instructions.remove(cast); n++; }
@@ -2191,7 +2201,17 @@ final class Mixin1201 {
     }
 
     /** An accessor of a retyped field: the Minecraft class, the helper (internal owner, name, descriptor taking the target first) and whether it writes. */
-    record Retyped(String target, String owner, String name, String desc, boolean setter) {}
+    record Retyped(String target, String owner, String name, String desc, boolean setter) {
+        /** One line for another jar of the set ({@code ClassInfo.retypedAccessors}). */
+        String encode() {
+            return target + "|" + owner + "|" + name + "|" + desc + "|" + setter;
+        }
+
+        static Retyped decode(String line) {
+            String[] p = line.split("\\|", -1);
+            return new Retyped(p[0], p[1], p[2], p[3], Boolean.parseBoolean(p[4]));
+        }
+    }
 
     /**
      * {@code @Accessor} methods of a field whose type 1.21.1 changed ({@code LootPool.entries}: an array in 1.20.1, a List in 1.21.1) cannot apply: Mixin finds no
@@ -3294,6 +3314,45 @@ final class Mixin1201 {
         }
         node.methods.removeAll(gone);
         return gone.size();
+    }
+
+    /**
+     * The same for a shadow declared in a mixin super class of the jar ({@code SwetMixin extends SlimeMixin extends ... LivingEntityMixin}, which shadows
+     * {@code getAttribute(Attribute)}): the call names the sub mixin, which declares nothing, and the super mixin's shadow goes on its own. The row of the
+     * super mixin's target answers the call. Works whichever of the two classes is translated first; returns the calls replaced.
+     */
+    static int rerouteInheritedShadowCalls(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t) {
+        List<ClassNode> supers = new ArrayList<>();
+        Set<String> seen = new HashSet<>(Set.of(node.name));
+        for (ClassNode c = h.modClass(node.superName); c != null && isMixin(c) && seen.add(c.name); c = h.modClass(c.superName)) supers.add(c);
+        if (supers.isEmpty()) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || mi.getOpcode() != org.objectweb.asm.Opcodes.INVOKEVIRTUAL || !mi.owner.equals(node.name)
+                    || declares(node, mi)) continue;
+            Mc1201Tables.Call call = null;
+            for (ClassNode c : supers) {
+                // a method of the super mixin itself is no shadow: the call reaches it
+                if (c.methods.stream().anyMatch(o -> o.name.equals(mi.name) && o.desc.equals(mi.desc) && !plainShadow(o.invisibleAnnotations, o.visibleAnnotations))) break;
+                List<String> targets = targetsOf(c);
+                if (targets.size() != 1 || !targets.get(0).startsWith("net/minecraft/") || McMembers1201.get(targets.get(0)) == null) continue;
+                if (!Boolean.FALSE.equals(hasMember(targets.get(0), mi.name + mi.desc, true, h, new HashSet<>()))) continue;
+                List<String> owners = new ArrayList<>(List.of(targets.get(0)));
+                owners.addAll(h.supers(targets.get(0)));
+                for (String o : owners) if (call == null) call = t.calls.get(o + "." + mi.name + mi.desc);
+                if (call != null) break;
+            }
+            if (call == null || call.helper().startsWith("=")) continue;
+            m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, call.helper(), call.helperName(),
+                    call.helperDesc() != null ? call.helperDesc() : "(L" + call.owner() + ";" + mi.desc.substring(1), false));
+            n++;
+        }
+        return n;
+    }
+
+    private static boolean declares(ClassNode node, org.objectweb.asm.tree.MethodInsnNode call) {
+        for (MethodNode m : node.methods) if (m.name.equals(call.name) && m.desc.equals(call.desc)) return true;
+        return false;
     }
 
     /**

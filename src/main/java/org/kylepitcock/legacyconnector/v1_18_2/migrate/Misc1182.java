@@ -280,4 +280,14 @@ public final class Misc1182 {
     public static java.util.Set<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes(net.minecraft.world.level.biome.BiomeSource source) {
         return source.possibleBiomes();
     }
+
+    /**
+     * {@code Fluid.animateTick(level, pos, state, random)} with a {@code java.util.Random}, called through a mod's invoker of the protected method. The
+     * public way in is the fluid state's; a state of another fluid gives way to the fluid's own default state.
+     * The row is for virtual calls only: a super call of a mod's fluid would come back to the mod's override through the state.
+     */
+    public static void fluidAnimateTick(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.material.FluidState state, java.util.Random random) {
+        (state.getType() == fluid ? state : fluid.defaultFluidState()).animateTick(level, pos, Random1182.source(random));
+    }
 }

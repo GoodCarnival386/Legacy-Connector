@@ -40,6 +40,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
@@ -124,6 +125,19 @@ public final class Removed1152 {
     public static Set<Block> pickaxeBlocks() {
         return toolBlocks("mineable/pickaxe");
     }
+
+    /** {@code HoeItem.DIGGABLES} (1.16). */
+    public static Set<Block> hoeBlocks() {
+        return toolBlocks("mineable/hoe");
+    }
+
+    /** 1.16's {@code AxeItem.OTHER_DIGGABLE_BLOCKS}: what an axe was fast on beside its materials (ladders, scaffolding, wooden buttons). */
+    public static Set<Block> otherAxeBlocks() {
+        return OTHER_AXE_BLOCKS.computeIfAbsent("axe", k -> new LinkedHashSet<>(List.of(Blocks.LADDER, Blocks.SCAFFOLDING, Blocks.OAK_BUTTON, Blocks.SPRUCE_BUTTON,
+                Blocks.BIRCH_BUTTON, Blocks.JUNGLE_BUTTON, Blocks.DARK_OAK_BUTTON, Blocks.ACACIA_BUTTON, Blocks.CRIMSON_BUTTON, Blocks.WARPED_BUTTON)));
+    }
+
+    private static final Map<String, Set<Block>> OTHER_AXE_BLOCKS = new ConcurrentHashMap<>();
 
     /**
      * The blocks of a vanilla tool tag, read from the game's own data: items are built before tags are bound, and a digger a mod builds from the set

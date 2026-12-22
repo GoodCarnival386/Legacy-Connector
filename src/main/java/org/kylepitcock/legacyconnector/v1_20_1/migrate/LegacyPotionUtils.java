@@ -12,8 +12,9 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 
 /** Stands in for 1.20.1's {@code PotionUtils} (potions live in the {@code POTION_CONTENTS} component now). */
-public final class LegacyPotionUtils {
-    private LegacyPotionUtils() {}
+public class LegacyPotionUtils {
+    /** Public as Minecraft's was: a mod's own potion helper extends it. */
+    public LegacyPotionUtils() {}
 
     public static Potion getPotion(ItemStack stack) {
         return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion().map(h -> h.value()).orElse(Potions.WATER.value());

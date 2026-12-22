@@ -2400,6 +2400,7 @@ net/minecraft/world/item/BucketItem	canBlockContainFluid	(Lnet/minecraft/world/l
 # WolfModel/ColorableAgeableListModel.setColor(r, g, b): one packed colour now (a wolf-like renderer darkens its model while wet)
 net/minecraft/client/model/WolfModel	setColor	(FFF)V	ClientCompat	wolfModelColor	(Lnet/minecraft/client/model/WolfModel;FFF)V
 net/minecraft/client/model/ColorableAgeableListModel	setColor	(FFF)V	ClientCompat	modelColor	(Lnet/minecraft/client/model/ColorableAgeableListModel;FFF)V
+net/minecraft/client/model/ColorableHierarchicalModel	setColor	(FFF)V	ClientCompat	hierarchicalModelColor	(Lnet/minecraft/client/model/ColorableHierarchicalModel;FFF)V
 # DownloadedPackSource.getDownloadHeaders() (static): the resource pack download headers (a map mod reads the game version from them)
 net/minecraft/client/resources/DownloadedPackSource	getDownloadHeaders	()Ljava/util/Map;	ClientCompat	downloadHeaders	()Ljava/util/Map;
 # ResourceLocationArgument.getItemModifier(context, name): item modifiers are the reloadable ITEM_MODIFIER registry now (a command's "modifier" id)
@@ -2810,6 +2811,30 @@ net/minecraft/world/entity/Entity	gatherCapabilities	()V	ApiCompat	noCapsLifecyc
 net/minecraft/world/level/block/entity/BlockEntity	gatherCapabilities	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
 # Forge's create of a pool projection (an extensible enum from 1.14 to 1.20.1; not in NeoForge)
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection	create	(Ljava/lang/String;Ljava/lang/String;Lcom/google/common/collect/ImmutableList;)Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection;	org/kylepitcock/legacyconnector/v1_20_1/migrate/Projections1201	create	(Ljava/lang/String;Ljava/lang/String;Lcom/google/common/collect/ImmutableList;)Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool$Projection;
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V@special	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerCost@0,org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockItem1165.offerOptionalCost@1,2,3,4,5,6,7	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V
+# advancement conditions built directly: the trigger's id with the player condition, an item used on an entity by a given player
+net/minecraft/advancements/critereon/PlayerTrigger$TriggerInstance	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/critereon/ContextAwarePredicate;)V	Round6Compat	playerCondition	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/critereon/ContextAwarePredicate;)Lnet/minecraft/advancements/critereon/PlayerTrigger$TriggerInstance;
+net/minecraft/advancements/critereon/PlayerInteractTrigger$TriggerInstance	itemUsedOnEntity	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/ItemPredicate$Builder;Lnet/minecraft/advancements/critereon/ContextAwarePredicate;)Lnet/minecraft/advancements/critereon/PlayerInteractTrigger$TriggerInstance;	Round6Compat	itemUsedOnEntity	-
+net/minecraft/advancements/critereon/PlayerInteractTrigger$TriggerInstance	itemUsedOnEntity	(Lnet/minecraft/advancements/critereon/ItemPredicate$Builder;Lnet/minecraft/advancements/critereon/ContextAwarePredicate;)Lnet/minecraft/advancements/critereon/PlayerInteractTrigger$TriggerInstance;	Round6Compat	itemUsedOnEntity	-
+# Forge's way into and out of the player list (mods that respawn a player themselves), a compound's entries as a map, a frog's variant by value, the
+# propagule without a tree grower, Forge's capability data of a stack (ReflectedFields1165: NeoForge has none)
+net/minecraft/server/players/PlayerList	addPlayer	(Lnet/minecraft/server/level/ServerPlayer;)Z	MemberGaps1201	addPlayer	-
+net/minecraft/server/players/PlayerList	removePlayer	(Lnet/minecraft/server/level/ServerPlayer;)Z	MemberGaps1201	removePlayer	-
+net/minecraft/nbt/CompoundTag	entries	()Ljava/util/Map;	MemberGaps1201	tagEntries	-
+net/minecraft/world/entity/animal/frog/Frog	setVariant	(Lnet/minecraft/world/entity/animal/FrogVariant;)V	MemberGaps1201	setFrogVariant	-
+net/minecraft/world/level/block/MangrovePropaguleBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	MemberGaps1201.mangroveGrower@,0	(Lnet/minecraft/world/level/block/grower/TreeGrower;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/item/ItemStack	$get$capNBT	()Lnet/minecraft/nbt/CompoundTag;	MemberGaps1201	stackCapabilityData	-
+net/minecraft/world/item/ItemStack	$set$capNBT	(Lnet/minecraft/nbt/CompoundTag;)V	MemberGaps1201	setStackCapabilityData	-
+# IdMapper's ids by value: an object map before 1.21 (by reference now); a mod's own mapper empties it
+net/minecraft/core/IdMapper	$get$tToId	()Lit/unimi/dsi/fastutil/objects/Object2IntMap;	IdMapperIds1201	of	-
+# Gui.renderHeart (private): the row of the icons sheet is the hardcore flag now
+net/minecraft/client/gui/Gui	renderHeart	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;IIIZZ)V	Round15ClientCompat	renderHeart	-
+# EnchantmentHelper's private iteration, opened by mods' access transformers and invokers
+net/minecraft/world/item/enchantment/EnchantmentHelper	runIterationOnItem	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor;Lnet/minecraft/world/item/ItemStack;)V	MemberGaps1201	visitEnchantments	-
+net/minecraft/world/item/enchantment/EnchantmentHelper	runIterationOnInventory	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor;Ljava/lang/Iterable;)V	MemberGaps1201	visitEnchantments	-
+# a mod that builds advancements from JSON of its own
+net/minecraft/advancements/Advancement$Builder	fromJson	(Lcom/google/gson/JsonObject;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;)Lnet/minecraft/advancements/Advancement$Builder;	AdvancementCompat	builderFromJson	-
 # a list's header click returns whether it was used now (void until 1.20.1; the list took every such click)
 net/minecraft/client/gui/components/AbstractSelectionList	clickedHeader	(II)V	=ret	-	(II)Z
 # the hopper's pick-up area as a shape; a firework made from its tag

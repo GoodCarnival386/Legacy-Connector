@@ -55,6 +55,14 @@ public final class Round15ClientCompat {
 
     // ---- Gui.HeartType ---------------------------------------------------------------------------------------------------------------
 
+    /**
+     * 1.20.1's private {@code Gui.renderHeart(graphics, type, x, y, v, blinking, half)} (opened by mods' invokers and access transformers): the row {@code v}
+     * of the icons sheet, 45 for the hardcore hearts, is a flag of the heart sprite in 1.21.1.
+     */
+    public static void renderHeart(Gui gui, net.minecraft.client.gui.GuiGraphics graphics, Gui.HeartType type, int x, int y, int v, boolean blinking, boolean half) {
+        gui.renderHeart(graphics, type, x, y, v >= 45, blinking, half);
+    }
+
     /** {@code Gui.HeartType.getX(half, blinking)}: the x offset of the heart in the icons sheet (1.21.1 draws sprites instead). */
     public static int heartTypeX(Gui.HeartType type, boolean half, boolean blinking) {
         String name = type.name();

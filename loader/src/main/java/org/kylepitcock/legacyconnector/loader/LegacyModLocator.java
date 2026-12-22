@@ -528,9 +528,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
             unreadableNotes.clear();
             notSupportedNotes.clear();
+            leftOutNotes.clear();
             List<LegacyJar> legacy = new ArrayList<>();
             List<Path> nativeModArchives = new ArrayList<>();
             java.util.Set<String> seenNames = new java.util.HashSet<>();
+            java.util.Set<Path> movedHere = new java.util.HashSet<>();
             // FML also loaded mods/<minecraft version>/ (where dependency downloaders such as CodeChickenCore's put
             // CodeChickenLib); a jar present in both places is taken from mods/. These folders are also where jars that ship
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
@@ -544,7 +546,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     for (Path p0 : files.filter(f -> isModArchive(f))
                             .sorted(Comparator.comparing(f -> f.getFileName().toString().toLowerCase())).toList()) {
                         Path p = p0;
-                        if (context.isLocated(p) || !seenNames.add(p.getFileName().toString().toLowerCase())) continue;
+                        if (context.isLocated(p)) continue;
+                        if (!seenNames.add(p.getFileName().toString().toLowerCase())) {
+                            // (a jar moved here from mods/ by this launch is that file)
+                            if (!movedHere.contains(p)) leftOut(p, dir, modsDir, "a file of that name in an earlier folder is used instead");
+                            continue;
+                        }
                         try {
                             Path nestedRoot = gameDir.resolve(".legacyconnector").resolve("nested");
                             // an archive taken out of one in mods/<version>/ keeps that folder: the version of a small mod is told by it alone
@@ -670,6 +677,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 // it used to be passed over without a word: the player saw a mod in the right folder that did nothing
                                 LOG.warn("Legacy Connector: {}", jarMod);
                                 notSupportedNotes.add(jarMod);
+                            } else if (jar == null) {
+                                String why = LeftOutJars.reason(packaged != null ? packaged : p, !dir.equals(modsDir));
+                                if (why != null) leftOut(p, dir, modsDir, why);
                             }
                             if (jar != null && jar.version == LegacyVersion.V1_20_1 && !forge1201Enabled(modsDir)) {
                                 if (!forge1201NoticeLogged) {
@@ -677,11 +687,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                     LOG.info("Legacy Connector: Forge 1.20.1 mods (such as {}) are left alone: experimental.forge1201=false in config/legacyconnector.properties turns that support off. "
                                             + "Remove the line (or set it to true) to load them.", p.getFileName());
                                 }
+                                leftOut(p, dir, modsDir, "a Forge 1.20.1 mod, and experimental.forge1201=false");
                                 continue;
                             }
                             if (jar != null && jar.version != null && dir.equals(modsDir) && autoSortMods(modsDir)) {
                                 Path moved = moveIntoVersionFolder(p, modsDir, jar.sourceVersion != null ? jar.sourceVersion : jar.version);
                                 if (moved != null) {
+                                    movedHere.add(moved);
                                     if (jar.path != null && jar.path.equals(p)) jar.path = moved;
                                     p = moved;
                                 }
@@ -1334,6 +1346,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     // both builds of a library or mod installed: which one runs
                     else if (replacedBy != null && "native1201".equals(replacedBy.configKey()))
                         LOG.info("Legacy Connector: {} is left out, the installed NeoForge 1.21.1 build of {} runs instead", jar.fileName(), replacedBy.modernModId());
+                    else LOG.info("Legacy Connector: {} is left out: {}", jar.fileName(), skip);
                     continue;
                 }
                 boolean translating = false;
@@ -1736,7 +1749,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     /**
      * A jar, or a zip: Forge 1.6.4 and older loaded mods from zips, and 1.4.x mods (RedPower 2, ModLoader ones above all) were mostly distributed that way,
      * so they are dropped into {@code mods/} as often as into {@code mods/1.4.7/}. Zips that are not mods (resource packs, shader packs) are rejected
-     * by the inspector without a message.
+     * by the inspector and named in the log (LeftOutJars).
      */
     private static boolean isModArchive(Path f) {
         String name = f.getFileName().toString().toLowerCase();
@@ -3109,6 +3122,18 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     /** Jars with a mod whose required dependency is missing, and the plain-words messages (first lines of their report entry). */
     private static final Map<LegacyJar, List<String>> MISSING_DEPENDENCIES = new java.util.LinkedHashMap<>();
 
+    /** Archives of the mods folders that are not loaded, with the reason (a section of the report). */
+    private static final List<String> leftOutNotes = new ArrayList<>();
+
+    /** One line in the log and in the report for an archive that is not loaded. */
+    private static void leftOut(Path archive, Path dir, Path modsDir, String reason) {
+        String name = dir.equals(modsDir) ? archive.getFileName().toString() : dir.getFileName() + "/" + archive.getFileName();
+        // in a version folder it was meant for this layer; in mods/ another loader layer may still take it (Fabric mods)
+        if (dir.equals(modsDir)) LOG.info("Legacy Connector: {} is left out: {}", name, reason);
+        else LOG.warn("Legacy Connector: {} is left out: {}", name, reason);
+        leftOutNotes.add(name + ": " + reason);
+    }
+
     private static void writeReport(Path gameDir, Map<LegacyJar, String> outcomes, SplitPackageResolver.Outcome split) {
         Path report = gameDir.resolve("logs").resolve("legacyconnector-report.txt");
         try {
@@ -3145,6 +3170,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 if (!notSupportedNotes.isEmpty()) {
                     w.write("Mods of a Minecraft version that is not supported yet:" + System.lineSeparator());
                     for (String n : notSupportedNotes) w.write("  " + n + System.lineSeparator());
+                    w.write(System.lineSeparator());
+                }
+                if (!leftOutNotes.isEmpty()) {
+                    w.write("Files in the mods folders that were left out:" + System.lineSeparator());
+                    for (String n : leftOutNotes) w.write("  " + n + System.lineSeparator());
                     w.write(System.lineSeparator());
                 }
                 if (!LegacyJarInspector.pinnedNativeNotes().isEmpty()) {

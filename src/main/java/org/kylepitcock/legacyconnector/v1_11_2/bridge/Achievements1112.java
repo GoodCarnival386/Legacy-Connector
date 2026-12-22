@@ -55,7 +55,7 @@ public final class Achievements1112 {
         Achievements1710.write(entries, out, "1.11.2");
     }
 
-    private static net.minecraft.world.item.ItemStack iconOf(Achievement a) {
+    static net.minecraft.world.item.ItemStack iconOf(Achievement a) {
         var legacy = a.icon;
         if (legacy == null || legacy.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
         // a stack made in code has no modern stack behind it yet: it is translated here

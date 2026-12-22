@@ -89,9 +89,12 @@ public final class Round6Compat {
         return found;
     }
 
-    /** The trigger of each condition a 1.21.1 factory made as a {@code Criterion} that a legacy call got back as the bare condition ({@link #condition}). */
+    /**
+     * The trigger of each condition a 1.21.1 factory made as a {@code Criterion} that a legacy call got back as the bare condition ({@link #condition}). By
+     * identity: the conditions are records, so "slept in a bed" and "every tick" without a player predicate are equal and shared one entry.
+     */
     private static final java.util.Map<CriterionTriggerInstance, net.minecraft.advancements.CriterionTrigger<?>> MADE_BY =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     /** A 1.21.1 factory's {@code Criterion} as the 1.20.1 factory's bare condition; its trigger is remembered for {@link #newCriterion}. */
     static <T extends CriterionTriggerInstance> T condition(net.minecraft.advancements.Criterion<T> criterion) {
@@ -112,6 +115,28 @@ public final class Round6Compat {
         var condition = new net.minecraft.advancements.critereon.ConsumeItemTrigger.TriggerInstance(Optional.empty(), Optional.ofNullable(item));
         MADE_BY.put(condition, net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM);
         return condition;
+    }
+
+    /** {@code new PlayerTrigger.TriggerInstance(triggerId, player)}: 1.21.1's condition does not name its trigger, so it is remembered with it. */
+    public static net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance playerCondition(ResourceLocation trigger,
+            net.minecraft.advancements.critereon.ContextAwarePredicate player) {
+        var condition = new net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance(Round16Compat.optionalPredicate(player));
+        var made = net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.get(trigger);
+        if (made != null) MADE_BY.put(condition, made);
+        return condition;
+    }
+
+    /** {@code PlayerInteractTrigger.TriggerInstance.itemUsedOnEntity(player, item, entity)}. */
+    public static net.minecraft.advancements.critereon.PlayerInteractTrigger.TriggerInstance itemUsedOnEntity(
+            net.minecraft.advancements.critereon.ContextAwarePredicate player, ItemPredicate.Builder item,
+            net.minecraft.advancements.critereon.ContextAwarePredicate entity) {
+        return condition(net.minecraft.advancements.critereon.PlayerInteractTrigger.TriggerInstance.itemUsedOnEntity(
+                Round16Compat.optionalPredicate(player), item, Round16Compat.optionalPredicate(entity)));
+    }
+
+    public static net.minecraft.advancements.critereon.PlayerInteractTrigger.TriggerInstance itemUsedOnEntity(ItemPredicate.Builder item,
+            net.minecraft.advancements.critereon.ContextAwarePredicate entity) {
+        return itemUsedOnEntity(null, item, entity);
     }
 
     /**

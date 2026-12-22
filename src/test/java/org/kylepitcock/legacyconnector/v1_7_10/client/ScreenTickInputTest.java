@@ -9,6 +9,12 @@ import org.junit.jupiter.api.Test;
 
 /** The per-tick handleInput of a legacy screen, and which mouse event a screen reads while one is dispatched. */
 class ScreenTickInputTest {
+    /** The screen class makes the shim's Minecraft, which asks for the game folder: set here, so the test does not depend on one that ran before it. */
+    @org.junit.jupiter.api.BeforeAll
+    static void gameFolder(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(dir);
+    }
+
     private final List<String> calls = new ArrayList<>();
     private Object open = "mine";
 

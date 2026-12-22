@@ -189,18 +189,26 @@ def ancestry(owner, up):
     return seen
 
 
-def covered(key, chain, up):
-    """Whether a table of the chain already answers the member: a call row or a rename of the class or of a super type."""
+def covered(key, chain, up, special=False):
+    """Whether a table of the chain already answers the member: a call row or a rename of the class or of a super type. special: only by an @special row
+    or by a row that rewrites the call in place."""
     owners = [key[0]] if key[1] == "<init>" else ancestry(key[0], up)
     name = key[1][5:] if key[1].startswith(("$get$", "$set$")) else key[1]
     for s in chain:
         for table in ("mc-calls.tsv", "lib-calls.tsv"):
-            if any(r[0] in owners and r[1] == key[1] and r[2].split("@")[0] == key[2] for r in rows_cached(s, table) if len(r) > 2):
+            if any(r[0] in owners and r[1] == key[1] and r[2].split("@")[0] == key[2] and (not special or "@special" in r[2] or r[3].startswith("="))
+                   for r in rows_cached(s, table) if len(r) > 3):
                 return True
         for table in ("mc-members.tsv", "mc-fields.tsv"):
             if any(r[0] in owners and r[1] == name for r in rows_cached(s, table) if len(r) > 1):
                 return True
     return False
+
+
+def super_answered(key, chain, up):
+    """Whether a super call of the member is answered in the chain. A plain row or a bridge does it for a method (SuperCalls marks the call), a factory row
+    cannot for a constructor: a mod's subclass keeps super(...) of a constructor 1.21.1 does not have."""
+    return covered(key, chain, up, True) or key[1] != "<init>" and (covered(key, chain, up) or bridged(key, chain, up))
 
 
 def bridged(key, chain, up):
@@ -226,7 +234,11 @@ def find():
                 if not key[0].startswith(("net/minecraft/", "com/mojang/")) or inherits(key, now, up):   # a class of the layer answers its members itself
                     continue
                 later = next((v for v in reversed(STAGES[index + 1:]) if inherits(key, declared[v], up)), None)   # a row names the receiver: the member may be a super type's
-                if later is None or taken.setdefault((table, key), stage) != stage or answered(key, STAGES[STAGES.index(later):], up) or bridged(key, STAGES[STAGES.index(later):], up):
+                special = table == "mc-calls.tsv" and row[2].endswith("@special")
+                chain = STAGES[STAGES.index(later):] if later else []
+                if later is None or taken.setdefault((table, key, special), stage) != stage:
+                    continue
+                if super_answered(key, chain, up) if special else answered(key, chain, up) or bridged(key, chain, up):
                     continue
                 if table == "mc-bridges.tsv" and STAGES.index(stage) < STAGES.index(OVERRIDES_END.get(key[:2], STAGES[0])):
                     continue
