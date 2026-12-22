@@ -109,6 +109,7 @@ net/minecraft/entity/ai/EntityAIArrowAttack	net/minecraft/entity/ai/EntityAIAtta
 net/minecraft/entity/ai/EntityAIAttackOnCollide	net/minecraft/entity/ai/EntityAIAttackMelee
 net/minecraft/entity/ai/EntityMinecartMobSpawner	net/minecraft/entity/item/EntityMinecartMobSpawner
 net/minecraft/entity/ai/attributes/BaseAttributeMap	net/minecraft/entity/ai/attributes/AbstractAttributeMap
+net/minecraft/entity/ai/attributes/ServersideAttributeMap	net/minecraft/entity/ai/attributes/AttributeMap
 net/minecraft/event/ClickEvent	net/minecraft/util/text/event/ClickEvent
 net/minecraft/event/ClickEvent$Action	net/minecraft/util/text/event/ClickEvent$Action
 net/minecraft/event/HoverEvent	net/minecraft/util/text/event/HoverEvent

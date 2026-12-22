@@ -57,6 +57,7 @@ MANUAL = {
     # 1.9 gave the name to a new class for all six sides
     M + "block/BlockDirectional": M + "block/BlockHorizontal",
     M + "item/ItemEditableBook": M + "item/ItemWrittenBook",
+    M + "entity/ai/attributes/ServersideAttributeMap": M + "entity/ai/attributes/AttributeMap",
     M + "client/renderer/entity/RendererLivingEntity": M + "client/renderer/entity/RenderLivingBase",
     M + "inventory/ICrafting": M + "inventory/IContainerListener",
     M + "server/management/ItemInWorldManager": M + "server/management/PlayerInteractionManager",
