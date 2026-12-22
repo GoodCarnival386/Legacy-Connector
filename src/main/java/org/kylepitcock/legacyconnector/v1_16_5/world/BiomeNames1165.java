@@ -39,9 +39,9 @@ public final class BiomeNames1165 {
         return current != null && registry.containsKey(current);
     }
 
-    /** The text of an id a mod just asked a biome for (loader {@code OldBiomeNames1171Pass}): the name the biome had in 1.16 and 1.17. */
+    /** The text of an id a mod just asked a biome for (loader {@code OldBiomeNames1171Pass}): the name the biome had in 1.16 and 1.17; null for a biome without a name. */
     public static String oldString(ResourceLocation id) {
-        return VanillaBiomeIds.old(id.toString(), false);
+        return id == null ? null : VanillaBiomeIds.old(id.toString(), false);
     }
 
     /** {@link #oldString} for {@code id.getPath()}. */
@@ -51,7 +51,7 @@ public final class BiomeNames1165 {
 
     /** {@link #oldString} as 1.14 and 1.15 had it (the Nether's biome was {@code minecraft:nether}). */
     public static String oldString1152(ResourceLocation id) {
-        return VanillaBiomeIds.old(id.toString(), true);
+        return id == null ? null : VanillaBiomeIds.old(id.toString(), true);
     }
 
     /** {@link #oldPath} as 1.14 and 1.15 had it. */
