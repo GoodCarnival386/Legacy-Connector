@@ -279,10 +279,10 @@ net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent.registerSpeci
 net/neoforged/bus/api/BusBuilder.setTrackPhases(Z)Lnet/neoforged/bus/api/BusBuilder;	busBuilderTrackPhases
 net/neoforged/bus/api/BusBuilder.useModLauncher()Lnet/neoforged/bus/api/BusBuilder;	busBuilderUseModLauncher
 # Forge 1.20.1 loaded every jar from mods/, 1.20.1 jars sit in mods/1.20.1/ here: a listing of the mods folder includes them (mods finding their own jar)
-java/io/File.listFiles()[Ljava/io/File;	Tail.fileListFiles
-java/io/File.listFiles(Ljava/io/FileFilter;)[Ljava/io/File;	Tail.fileListFiles
-java/io/File.listFiles(Ljava/io/FilenameFilter;)[Ljava/io/File;	Tail.fileListFiles
-java/nio/file/Files.list(Ljava/nio/file/Path;)Ljava/util/stream/Stream;	Tail.filesList
+java/io/File.listFiles()[Ljava/io/File;	Early.fileListFiles
+java/io/File.listFiles(Ljava/io/FileFilter;)[Ljava/io/File;	Early.fileListFiles
+java/io/File.listFiles(Ljava/io/FilenameFilter;)[Ljava/io/File;	Early.fileListFiles
+java/nio/file/Files.list(Ljava/nio/file/Path;)Ljava/util/stream/Stream;	Early.filesList
 # DataPackRegistryEvent.NewRegistry.dataPackRegistry(key, codec, networkCodec): keeps the network codec and sends the registry in full, as 1.20.1 did (a 1.21.1 client would read known packs' JSON with it)
 net/neoforged/neoforge/registries/DataPackRegistryEvent$NewRegistry.dataPackRegistry(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)V	Tail.dataPackRegistryFullSync
 # ForgeHooks.loadLootTable(gson, name, json, custom): read through the 1.21.1 loot table codec

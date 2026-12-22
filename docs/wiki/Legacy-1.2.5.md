@@ -476,3 +476,19 @@ the fields of 109 of 700 vanilla classes in another order, so the 1.4.7 order an
 `Minecraft` #1 (the static instance; GuiAPI, AudioMod, as 1.2.5's own `ModLoader.getMinecraftInstance` did), `InventoryPlayer` #4 (the cursor
 stack, read and written), `RenderEngine` #11, `RenderGlobal` #25 and `EntityLiving` #78 (`jumpTicks`). 1.2.5 mods now get Forge 1.2.5's own
 field order (`v1_2_5/field-order.txt`, `tools/gen_field_order.py 1.2.5`; see [Bridges](Bridges.md)). Unit-tested; not run in a client.
+
+A field the 1.7.10 shim does not declare gets a stand-in, so later indices stay right, but the stand-in holds its own value. The ones mods read in play
+are live views now (phantom fields of the 1.7.10 shim, also reached by name):
+
+- `RenderEngine.textureList` (`TextureManager`): the registered texture animations; adding a `TextureFX` registers it (`Animations147.liveList`).
+  1.2.5's own ModLoader read it, but the layer replaces ModLoader, whose `addAnimation` was already live.
+- `RenderGlobal.renderEntitiesStartupCounter` (NEI 1.2.1 caches the tile renderers' view while it is above 0): 2 for the new client player of a loaded level,
+  0 two ticks later.
+- `BlockFire.chanceToEncourageFire` / `abilityToCatchFire` (SDK's Mods turn fire off by setting both to zeros and put the copies back later):
+  reading builds the arrays from the odds the game uses now; writing sets the changed odds in the legacy table and in the modern fire block.
+
+The rest: `ItemArmor.damageReduceAmount` (SDK zeroes it for its utility armor) is a real field and is written before the modern item is built;
+`RenderPlayer.armorFilenamePrefix` is read only by the replaced ModLoader (`addArmor` is the layer's); the `EntityAIRestrictOpenDoor` hit was NEI
+Server's server-side name for another class. Not fixed: Zeppelin draws a piston frozen mid-move inside an airship with the piston tile renderer's
+`RenderBlocks`, and the layer has no legacy piston tile renderer, so that one block fails to draw. The live views are checked in the scenario
+`rp125-covers` (in a client, not with these mods).

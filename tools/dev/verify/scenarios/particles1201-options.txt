@@ -15,4 +15,7 @@ expect ^botania true (\d+)=\1 left0 \| ae2energy true (\d+)=\2 left0 \| ae2arc t
 wait 40
 expect ^connected$ :: (mc.level!=null&&mc.player!=null&&mc.getConnection()!=null)?'connected':'disconnected'
 shot particles1201-options
+# AE2's energy particle has no codec (only a deserializer and writeToNetwork): /particle's parser reads it from the 1.20.1 command text
+# ({command:"true UP"}, read by the deserializer) and it saves and reads back through the particle codec (its network form as data)
+expect ^cmd ae2:energy_fx EnergyParticleData save true data true$ :: (function(){try{var PA=Java.type('net.minecraft.commands.arguments.ParticleArgument'),SR=Java.type('com.mojang.brigadier.StringReader'),PT=Java.type('net.minecraft.core.particles.ParticleTypes'),NO=Java.type('net.minecraft.nbt.NbtOps'),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');var ra=server.registryAccess();var ops=ra.createSerializationContext(NO.INSTANCE);var p=PA.readParticle(new SR('ae2:energy_fx{command:"true UP"}'),ra);var t1=PT.CODEC.encodeStart(ops,p).getOrThrow();var back=PT.CODEC.parse(ops,t1).getOrThrow();var t2=PT.CODEC.encodeStart(ops,back).getOrThrow();return 'cmd '+BR.PARTICLE_TYPE.getKey(p.getType())+' '+p.getClass().getSimpleName()+' save '+t1.equals(t2)+' data '+t1.contains('data');}catch(e){return 'error '+e;}})()
 logabsent DecoderException|EncoderException|Failed to decode|Error sending packet|Error receiving packet|Disconnected from the server|Particle.*(Exception|Error)

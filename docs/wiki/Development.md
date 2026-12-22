@@ -505,7 +505,13 @@ serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/l
 ```
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
-and passes when `re.search(regex, answer)` matches; it is retried for 15 s. A step whose answer starts with `error:`, `unknown command` or
+and passes when `re.search(regex, answer)` matches; it is retried for 15 s. `expect within <seconds> <regex> :: <JavaScript>` asks once a
+second for up to that long: use it instead of a `wait` that only gives something time to happen (a quarry to dig, mobs to spawn, a world to
+generate), so the step ends as soon as the game is there; keep a plain `wait` where the time itself is the point (a check that nothing
+happened over a while, a timing measurement, a fixed settle before a snapshot or shot), the pattern would match before the event, or the
+JavaScript changes the game (places, spawns, switches, teleports: asked once a second, it would do that every second, and sooner); the parser
+refuses such an `expect within` (`ACTING_CALL` in `client.py`), and `python tools/dev/verify/client.py check [scenario ...]` checks files without
+a game. A step whose answer starts with `error:`, `unknown command` or
 `use: no block` fails too. A jar is looked up for the line's version: in the first search root with a matching file name, a jar marked
 for that version wins over a jar that names no version. A jar is marked by its file name's first whole dotted Minecraft version
 (`forestry_1.12.2-5.8.2`; `1.12` serves 1.12.2; a mod's own version such as Citadel's `1.8.1` does not count), else by a folder named for one
@@ -519,7 +525,19 @@ The runner (`tools/dev/verify/client.py`, unit tests `python -m unittest discove
 leaves them out; no translation cache, no world), starts `tools/dev/quick-shots.sh` with `SCENARIO=control`, polls until the player is in the world
 (8 minutes), runs the steps through `control/in/*.cmd`, then quits the game and kills only the java process of this checkout and game directory
 (`verify/kill-client.ps1`). Results: `build/devtools/verify-client/<scenario>/` (screenshots, `latest.log`, `gradle.log`, and `report.txt` one level up);
-exit code non-zero when a scenario failed. Shipped: `tc4-book`, `tc4-bow`, `villager-professions`, `fluid-bucket`, `te147-gauge`, `zen-client-forms`
+exit code non-zero when a scenario failed.
+
+**One client per group.** Scenarios given in one run that load the same mods in the same world type share one client: the first runs in the
+world the client starts in, each next one in a new world (RemoteControl `newworld`, set up like the first: creative, noon, no daylight, mob or
+weather cycle, `tp @s 0 150 0`), so no scenario sees another's world. A group holds at most `VERIFY_GROUP_MAX` (default 8). A scenario runs in a
+client of its own when it has `server:`, `script:` or `data:`, or its steps change what a new world does not reset (`mc.options`, system
+properties, config or other files of the game folder, `title`, `connect`, `quit`, `forcekey`, `forcebutton`); `--no-group` (or
+`VERIFY_NO_GROUP=1`) runs every scenario alone, and so do runs with `VERIFY_KEEP_SAVES` or `-PshotLoadWorld`. Results stay per scenario: a
+scenario's `logabsent` reads the launch part of the log and its own part, its folder gets its screenshots, the group's `latest.log` and
+`group.txt`. The first failure ends the group: the scenarios after it run again alone, each in its own client. A launch is about 60% of a
+scenario's time (36 s median on lcbox), so a group of n saves about n-1 launches.
+
+Shipped: `tc4-book`, `tc4-bow`, `villager-professions`, `fluid-bucket`, `te147-gauge`, `zen-client-forms`
 (legacy ZenScript on KubeJS with TConstruct 1.12.2: a liquid's tooltip on its bucket, a `setLocalization` name, an ore-tag fuel burning, a script-hardened
 block digging slower; KubeJS, Rhino and Architectury found through `SEARCH_EXTRA`), `create1165-chunk-unload` (1.16.5 Create's replaced `FULL` status:
 `/create util chunk unload` keeps a chunk from loading until `/create util chunk clear`). Scenario JavaScript that reads block entities or calls legacy block code
@@ -538,7 +556,7 @@ TooManyItems on a dedicated server; generator `tools/dev/verify/gen_b173_join_se
 
 The window stays hidden (`legacyconnector.testWindow`) and the client is silent: `runClientTest` and `runScreenshotTest` start the game with OpenAL Soft's
 null backend (`ALSOFT_DRIVERS=null`) and set `soundCategory_master:0.0`, `narrator:0` and `pauseOnLostFocus:false` in the test game directory's
-`options.txt` (`-PtestSound=true` keeps the sound). To keep jars and game directories off the system drive: `SEARCH_EXTRA` (jar folders searched first)
+`options.txt` (`-PtestSound=true` keeps the sound). To keep jars and game directories off the system drive: `SEARCH_EXTRA` (jar folders searched first, separated by `;` on any system)
 and `VERIFY_CLIENT_DIR` (where the game directories go; no spaces in the path); `VERIFY_WORLD_TIMEOUT` (seconds, default 480, the build
 included) gives a slow first start more time; `VERIFY_KEEP_SAVES=1` keeps the game directory's saves from the previous run (a scenario that reopens a world saved by another build or setting, `id-prefix-world`); `VERIFY_EXTRA` adds Gradle properties to the client (`-PembeddedLibs` for a scenario with
 a native Scala language provider: without it the layer's own Scala library on the development class path clashes with its module). A crash report written during the run (a crash at mod loading leaves the game open on its error screen) fails the scenario at once with the report's path and failure message, instead of after the world timeout. `JAVA_TOOL_OPTIONS` reaches the game JVM: `-Xlog:exceptions=info` logs every

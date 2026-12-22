@@ -245,6 +245,16 @@ public final class WorldScreenshotTest {
 
     // ------------------------------------------------------------------ script
 
+    /**
+     * Drives the create-world screen (already opened with {@code CreateWorldScreen.openFresh}) to a new world of this type, as the test does
+     * at start; true once the create button was pressed (or the screen never showed). For RemoteControl's {@code newworld}: client scenarios
+     * that load the same mods run one after another in one client, each in a world of its own.
+     */
+    static java.util.function.Predicate<Minecraft> createWorldDriver(String type) {
+        Action a = createWorld(type, String.valueOf(Long.parseLong(Flags.SHOT_SEED.get("20241022"))), "LegacyConnectorShots" + System.currentTimeMillis());
+        return a::tick;
+    }
+
     private static Action createWorld(String type, String seed, String worldName) {
         int[] waited = {0};
         return mc -> {
@@ -1108,6 +1118,7 @@ public final class WorldScreenshotTest {
         LOG.info("Chest items: {}", ids);
         // the creative tab's stack of each item, as for the armor stands (a bare one of an item built from stack data shows nothing or a missing model)
         Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> listed = tabStacks(mc);
+        net.minecraft.core.RegistryAccess clientRegs = mc.level.registryAccess();
         var server = mc.getSingleplayerServer();
         var dimension = mc.player.level().dimension();
         if (server == null) return;
@@ -1116,7 +1127,7 @@ public final class WorldScreenshotTest {
             if (level == null) return;
             for (int i = 0; i < ids.size(); i++) {
                 var item = BuiltInRegistries.ITEM.get(ids.get(i));
-                var stack = listed.containsKey(item) ? listed.get(item).copyWithCount(1) : new net.minecraft.world.item.ItemStack(item);
+                var stack = listed.containsKey(item) ? toServer(clientRegs, server, listed.get(item)) : new net.minecraft.world.item.ItemStack(item);
                 if (level.getBlockEntity(new BlockPos(x + 1 - i / 27, y, z)) instanceof net.minecraft.world.Container chest) chest.setItem(i % 27, stack);
             }
         });
@@ -1235,6 +1246,7 @@ public final class WorldScreenshotTest {
         var server = mc.getSingleplayerServer();
         if (server == null || mc.player == null) return;
         Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> listed = tabStacks(mc);
+        net.minecraft.core.RegistryAccess clientRegs = mc.level.registryAccess();
         var slots = new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
                 net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.MAINHAND,
                 net.minecraft.world.entity.EquipmentSlot.OFFHAND};
@@ -1251,10 +1263,28 @@ public final class WorldScreenshotTest {
                     var item = s.get(k);
                     if (item == null) continue;
                     var listedStack = listed.get(item);
-                    found.get(i).setItemSlot(slots[k], listedStack != null ? listedStack.copyWithCount(1) : new net.minecraft.world.item.ItemStack(item));
+                    found.get(i).setItemSlot(slots[k], listedStack != null ? toServer(clientRegs, server, listedStack) : new net.minecraft.world.item.ItemStack(item));
                 }
             }
         });
+    }
+
+    /**
+     * One of a creative tab stack, rebound to the integrated server's registries. The client's tabs hold the client's holders (banner patterns,
+     * enchantments...: another registry instance with the same keys); a game moves such a stack to the server through the creative slot packet, which
+     * encodes it with the client's registries and decodes it with the server's. Put into a server container directly, a client holder made the
+     * next container packet fail ("Can't find id for ... minecraft:banner_pattern / minecraft:cross") and dropped the player. Same round trip here.
+     */
+    private static net.minecraft.world.item.ItemStack toServer(net.minecraft.core.RegistryAccess clientRegs, net.minecraft.server.MinecraftServer server,
+            net.minecraft.world.item.ItemStack stack) {
+        var one = stack.copyWithCount(1);
+        try {
+            var tag = one.save(clientRegs);
+            return net.minecraft.world.item.ItemStack.parse(server.registryAccess(), tag).orElse(new net.minecraft.world.item.ItemStack(one.getItem()));
+        } catch (RuntimeException e) {
+            LOG.warn("Item {} could not be moved to the server's registries ({}): a bare stack is used", BuiltInRegistries.ITEM.getKey(one.getItem()), e.toString());
+            return new net.minecraft.world.item.ItemStack(one.getItem());
+        }
     }
 
     /** The first stack each item has in the creative tabs (built for this world first). */

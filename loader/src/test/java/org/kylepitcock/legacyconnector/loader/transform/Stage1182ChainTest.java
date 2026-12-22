@@ -184,6 +184,22 @@ class Stage1182ChainTest {
     }
 
     @Test
+    void aModItemsOverrideOfAForgeItemHookIsRenamedThroughTheGameClass() {
+        // ATM7 run: a 1.18.2 item overrode IForgeItem.getContainerItem(stack), keyed by the interface Forge patched onto Item; the override kept its
+        // name, NeoForge's default getCraftingRemainingItem(stack) ran and made new ItemStack(null) (MineColonies' recipe scan of every such recipe)
+        Assumptions.assumeFalse(Mc1201Hierarchy.gameSupers("net/minecraft/world/item/Item").isEmpty(), "no 1.21.1 class index");
+        Forge1201Transformer t = transformer(LegacyVersion.V1_18_2);
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        assertEquals("getCraftingRemainingItem", t.inheritedThroughGameClass("net/minecraft/world/item/Item", "getContainerItem",
+                "(" + stack + ")" + stack, new java.util.HashSet<>()));
+        assertEquals("hasCraftingRemainingItem", t.inheritedThroughGameClass("net/minecraft/world/item/Item", "hasContainerItem",
+                "(" + stack + ")Z", new java.util.HashSet<>()));
+        // a method no Forge interface of the class renamed keeps its name
+        assertEquals(null, t.inheritedThroughGameClass("net/minecraft/world/item/Item", "useOn", "(Lnet/minecraft/world/item/context/UseOnContext;)"
+                + "Lnet/minecraft/world/InteractionResult;", new java.util.HashSet<>()));
+    }
+
+    @Test
     void forgeMemberRowsTakeProvenanceAndCompose() {
         Map<String, String> chain = Forge1201Transformer.forgeMembers("1.18.2");
         assertEquals("getLevel", chain.get("net/minecraftforge/event/entity/EntityJoinWorldEvent.getWorld()Lnet/minecraft/world/level/Level;"));

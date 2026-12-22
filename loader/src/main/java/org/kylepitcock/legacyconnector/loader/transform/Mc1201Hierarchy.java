@@ -310,6 +310,16 @@ public final class Mc1201Hierarchy {
         return mod.get(name);
     }
 
+    /** Direct supertypes of a 1.21.1 game class (super class first, the NeoForge extension interfaces included); empty for any other class. */
+    static List<String> gameSupers(String name) {
+        McClass c = name == null ? null : mc().get(name);
+        if (c == null) return List.of();
+        List<String> out = new ArrayList<>(1 + c.interfaces().length);
+        if (c.superName() != null) out.add(c.superName());
+        out.addAll(List.of(c.interfaces()));
+        return out;
+    }
+
     /** Direct supertypes (super class first). */
     /** True/false when the Minecraft/NeoForge class {@code name} is known to be an interface / a class, null when not known. */
     public static Boolean minecraftIsInterface(String name) {
