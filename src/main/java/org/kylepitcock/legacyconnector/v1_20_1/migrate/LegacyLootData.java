@@ -178,6 +178,7 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
         java.util.Set<ResourceLocation> passed = new java.util.HashSet<>();
         step.tableParser = (id, table) -> {
             passed.add(id);
+            LootRegistryRefs.prune(table);
             parse.accept(id, table);
         };
         step.tables = new java.util.HashMap<>();

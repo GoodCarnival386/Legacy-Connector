@@ -701,7 +701,8 @@ nothing here applies: the 1.20.1 jar and its add-ons are translated together. Wi
 * **Item data.** The keys the 1.20.1 mod wrote to a stack's tag (spell container, upgrades, affinity, casting implement, upgrade orb type, ink bottle type,
   furled map, clothing variant, and the older `ISB_Spells`) are the 1.21.1 components, both ways (`compat/ModTagKeys1201`). The same table
   (`legacyconnector/compat/mod-data-1201.tsv`) converts recipes, loot functions and registry files in add-ons' data packs. Spell configs and Curios slot files have the
-  same format in both versions.
+  same format in both versions. A spell filter of a loot function that names a spell school no installed mod has is left out, as the 1.20.1 mod did, so the
+  rest of the chest's loot stays (`migrate/LootRegistryRefs`).
 
 Not covered: the still older keys `ISBUpgrades`, `ISBEnhance` and `furledMapData`; loot and advancement predicates that test these keys in item NBT; a 1.20.1 world's
 own stacks with `ISB_Spells`; add-ons' mixins into code the 1.21.1 build changed (each such hook is left out and named in the log).
