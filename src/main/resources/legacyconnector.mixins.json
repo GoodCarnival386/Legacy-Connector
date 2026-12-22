@@ -706,6 +706,7 @@
     "ClientRenderEntityHookMixin",
     "LegacyEntityRendererFallbackMixin",
     "ClientRenderSectionsHookMixin",
+    "NamedPlayerRenderersMixin",
     "ClientRenderTileHookMixin",
     "ModelLoaderProgressMixin",
     "ModelBakeryProgressMixin",
