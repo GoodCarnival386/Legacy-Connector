@@ -761,7 +761,14 @@ final class Mixin1201 {
         st.unusedShadowsRemoved += rerouteShadowedCalls(node, targets, h, t);
         // repeated: a shadow whose only user was another missing shadow (the old override a bridge pass kept as a shadow) goes once that one has gone
         for (int pass = 0, n; pass < 4 && (n = removeUnusedMissingShadows(node, targets, h, st.repair.notes, t)) > 0; pass++) st.unusedShadowsRemoved += n;
-        st.repair.dropped += (int) st.repair.notes.stream().filter(n -> n.startsWith("Mixin " + node.name + ": injector ")).count();
+        String lost = "Mixin " + node.name + ": injector ";
+        for (String n : List.copyOf(st.repair.notes)) {
+            if (!n.startsWith(lost)) continue;
+            st.repair.dropped++;
+            // "<handler> dropped: <why>": named in the report like every other drop
+            String[] f = n.substring(lost.length()).split(" dropped: ", 2);
+            st.repair.droppedTargets.add("method\t" + targets.get(0) + "\tthe hook " + node.name + "." + f[0] + ": " + (f.length > 1 ? f[1] : "") + "\tinjector");
+        }
         String shadow = missingShadow(node, targets, h);
         if (shadow != null) {
             st.dropped.add(node.name + " (@Shadow " + shadow + " does not exist in " + targets.get(0) + ")");
