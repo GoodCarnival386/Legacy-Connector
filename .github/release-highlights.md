@@ -2,6 +2,10 @@
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
 - **Mods that open their own jar to read their data load again** (broken since 0.6.1). Lycanites Mobs stopped while loading; other mods of Beta 1.7.3 to 1.16.5 could be affected too. Checked on a test server, not yet in a game client.
+- **Item data goes both ways** (1.7.10, 1.12.2 and 1.20.1 mods): names, lore, books, enchantments, potions, banners, maps, spawn eggs and more that an old mod writes are real to the game and to new mods, and the other way round. Checked on a test server, only partly seen in a game client.
+- **1.20.1 add-ons of Iron's Spells 'n Spellbooks run on its 1.21.1 version.** Learning and casting spells, staffs, swords and a summon were tried in a game client with some of the add-ons.
+- **1.12.2 add-ons of Tinkers' Construct work with the original 1.7.10 Tinkers' Construct:** their materials, traits and modifiers (tried in a game client with PlusTiC and Tinkers' Addons). Tools of add-ons and traits on arrows and bolts do not work yet.
+- **NeoForge 21.1.235 is supported.**
 - **Items and blocks of old mods in the inventory should no longer look too dark** (1.7.10, 1.12.2 and the versions that run on them, Beta 1.7.3, 1.14.4). Not yet compared side by side in the game.
 - **Enchantments of old mods do more:** their protection, their effects after a hit, the levels they add to vanilla enchantments (1.12.2) and a mod's own enchanting table (1.12.2). Not yet tried in the game.
 - **1.14.4 and 1.15.2 (early alpha):** much more of the drawing and custom models works, and the structures of these mods generate. In a server test all 12 structures of a 1.14.4 mod were built.
