@@ -288,7 +288,7 @@ public abstract class EntityLivingBase extends Entity {
         boolean frozen = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(this);
         int level = frozen ? 0 : legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getMaxEnchantmentLevel(
                 legacyconnector.v1_12_2.net.minecraft.init.Enchantments.FROST_WALKER, this);
-        if (level > 0) legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentFrostWalker.freezeNearby(this, this.world, pos, level);
+        if (level > 0) legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentFrostWalker.freezeNearby(this, mcc$get$world(this), pos, level);
     }
 
     public final void mcc$frostWalk(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
