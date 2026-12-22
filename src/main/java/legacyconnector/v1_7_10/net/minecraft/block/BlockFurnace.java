@@ -39,14 +39,13 @@ public class BlockFurnace extends BlockContainer {
         super.onBlockAdded(world, x, y, z);
         if (world.isRemote || mcc$vanilla != null) return;
         var facing = org.kylepitcock.legacyconnector.core.LegacyFrontFacing.fromWalls(side ->
-                world.getBlock(x + side.getStepX(), y, z + side.getStepZ()).isOpaqueCube());
+                world.getBlock(x + side.getStepX(), y, z + side.getStepZ()).mcc$turnsFronts());
         world.setBlockMetadataWithNotify(x, y, z, facing.get3DDataValue(), 2);
     }
 
     /** Turns the front to the placer and hands a renamed item's name to the tile entity. */
     @Override
     public void onBlockPlacedBy(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase placer, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
-        if (mcc$vanilla != null) return; // the modern block turned itself
         world.setBlockMetadataWithNotify(x, y, z, new int[] {2, 5, 3, 4}[(int) Math.floor(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$rotationYaw(placer) * 4.0F / 360.0F + 0.5D) & 3], 2);
         if (stack != null && stack.hasDisplayName()
                 && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace tile) tile.func_145951_a(stack.getDisplayName());
