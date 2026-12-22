@@ -157,9 +157,12 @@ public final class Redirects189 {
 
     /** {@code BiomeGenBase.getBiomeGenArray()}: the biomes by numeric id (null where none). */
     public static legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[] getBiomeGenArray() {
-        legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[] all = new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[256];
-        for (int i = 0; i < all.length; i++) all[i] = legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getBiomeForId(i);
-        return all;
+        return legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$biomeArray();
+    }
+
+    /** {@code biome.biomeID = id}: claims the numeric id (see Biome.mcc$claimId). */
+    public static void setBiomeId(legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome, int id) {
+        legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$claimId(biome, id);
     }
 
     /** {@code block.getRegistryName()} / {@code item.getRegistryName()} of 1.8 answered a String ("modid:name"). */
