@@ -24,6 +24,7 @@ class SwappedClientPlayerViewTest {
         net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        org.kylepitcock.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     private static final class ModPlayer extends EntityOtherPlayerMP {
