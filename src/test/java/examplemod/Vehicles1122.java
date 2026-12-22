@@ -14,13 +14,13 @@ public final class Vehicles1122 {
         }
 
         @Override
-        protected void entityInit() {}
+        public void entityInit() {}
 
         @Override
-        protected void readEntityFromNBT(NBTTagCompound compound) {}
+        public void readEntityFromNBT(NBTTagCompound compound) {}
 
         @Override
-        protected void writeEntityToNBT(NBTTagCompound compound) {}
+        public void writeEntityToNBT(NBTTagCompound compound) {}
     }
 
     public static class Easel18 extends Plain {
