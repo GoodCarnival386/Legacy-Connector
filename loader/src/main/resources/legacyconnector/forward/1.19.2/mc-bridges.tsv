@@ -155,3 +155,5 @@ net/minecraft/world/level/pathfinder/NodeEvaluator	getBlockPathType	(Lnet/minecr
 net/minecraft/network/syncher/SynchedEntityData	packDirty	()Ljava/util/List;	packDirty	()Ljava/util/List;	-	own:org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192.wire	-
 # whether power goes through a block: Forge asked with the level reader up to 1.19.2, with the signal getter since 1.20 (every level reader is one)
 net/neoforged/neoforge/common/extensions/IBlockExtension	shouldCheckWeakPower	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z	shouldCheckWeakPower	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/SignalGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z	0,1,2,3	-	-
+# riding under water: the question was turned round in 1.19.4
+net/minecraft/world/entity/Entity	rideableUnderWater	()Z	dismountsUnderwater	()Z	-	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.dismounts	-

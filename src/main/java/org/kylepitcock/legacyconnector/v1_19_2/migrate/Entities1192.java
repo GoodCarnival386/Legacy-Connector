@@ -193,4 +193,19 @@ public final class Entities1192 {
         }
         return a;
     }
+
+    /** {@code vehicle.rideableUnderWater()}, the opposite of the 1.19.4 question. */
+    public static boolean rideableUnderWater(Entity vehicle) {
+        return !vehicle.dismountsUnderwater();
+    }
+
+    /** The answer of a mod's {@code rideableUnderWater()} or {@code canBeRiddenInWater(rider)} to {@code dismountsUnderwater()}. */
+    public static boolean dismounts(boolean rideable) {
+        return !rideable;
+    }
+
+    /** The rider {@code canBeRiddenInWater(rider)} is asked about: {@code dismountsUnderwater()} names none. */
+    public static Entity rider(Object vehicle) {
+        return ((Entity) vehicle).getFirstPassenger();
+    }
 }
