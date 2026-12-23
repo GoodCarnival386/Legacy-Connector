@@ -146,4 +146,9 @@ public class ModelLoaderRegistry1144 {
     public static UnbakedModel getMissingModel() {
         return getModelOrMissing(ModelBakery.MISSING_MODEL_LOCATION);
     }
+
+    /** {@code loadASM(file, parameters)}: the states of the file; the model does not move (Forge dropped these animations in 1.17). */
+    public static org.kylepitcock.legacyconnector.v1_16_5.client.IAnimationStateMachine1165 loadASM(ResourceLocation location, ImmutableMap<String, ?> customParameters) {
+        return new StateMachine1144(location);
+    }
 }
