@@ -529,7 +529,14 @@ public final class EventBridge1122 {
     private static void harvestDrops(net.neoforged.neoforge.event.level.BlockDropsEvent e) {
         var level = e.getLevel();
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops = new java.util.ArrayList<>();
-        for (var entity : e.getDrops()) drops.add(Stacks1122.fromModern(entity.getItem()));
+        // iron and gold ore dropped themselves in this version: shown so, and the raw metal again if no handler touches it
+        java.util.Set<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> shownAsOre = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (var entity : e.getDrops()) {
+            var old = org.kylepitcock.legacyconnector.core.OldOreDrops.asBefore(e.getState(), entity.getItem());
+            var shown = Stacks1122.fromModern(old != null ? old : entity.getItem());
+            if (old != null) shownAsOre.add(shown);
+            drops.add(shown);
+        }
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> before = new java.util.ArrayList<>();
         for (var d : drops) before.add(d.copy());
         var breaker = e.getBreaker() instanceof net.minecraft.world.entity.player.Player p ? player(p) : null;
@@ -554,7 +561,9 @@ public final class EventBridge1122 {
         var at = e.getPos();
         for (var stack : drops) {
             if (stack == null || stack.isEmpty() || level.random.nextFloat() > event.getDropChance()) continue;
-            var item = new net.minecraft.world.entity.item.ItemEntity(level, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, Stacks1122.toModern(stack));
+            var modern = Stacks1122.toModern(stack);
+            if (shownAsOre.contains(stack)) modern = org.kylepitcock.legacyconnector.core.OldOreDrops.asNow(modern);
+            var item = new net.minecraft.world.entity.item.ItemEntity(level, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, modern);
             item.setDefaultPickUpDelay();
             e.getDrops().add(item);
         }

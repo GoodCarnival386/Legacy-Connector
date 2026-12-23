@@ -586,8 +586,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return null;
     }
 
+    /** The player's spawn point in that dimension; the modern player has one, so none in the others. */
     public BlockPos getBedLocation(int dimension) {
-        return getBedLocation();
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return null;
+        var home = sp.server.getLevel(sp.getRespawnDimension());
+        return home != null && org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.dimensionId(home) == dimension ? getBedLocation() : null;
     }
 
     public boolean isSpawnForced() {

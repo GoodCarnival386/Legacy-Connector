@@ -289,6 +289,27 @@ public final class ForgeApiTailClient1201 {
         return partial(event.getPartialTick());
     }
 
+    private static java.lang.ref.WeakReference<RenderLevelStageEvent> afterLevel = new java.lang.ref.WeakReference<>(null);
+    private static com.mojang.blaze3d.vertex.PoseStack afterLevelPose;
+
+    /**
+     * {@code RenderLevelStageEvent.getPoseStack()}: up to 1.20.1 the pose of every stage held the camera's rotation. 1.21.1 keeps it in the model view during
+     * the level's own stages, but {@code AFTER_LEVEL} comes when that is reset, with an empty pose: what a mod drew there stood still in front of north, whatever
+     * way the player looked. The stage gets a pose with the rotation, the same one for all listeners of an event (render thread only).
+     */
+    public static com.mojang.blaze3d.vertex.PoseStack levelStagePose(RenderLevelStageEvent event) {
+        com.mojang.blaze3d.vertex.PoseStack own = event.getPoseStack();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return own;
+        if (afterLevel.get() == event) return afterLevelPose;
+        // a mod may post the event itself, with a pose that holds it already
+        if (!new org.joml.Matrix4f(own.last().pose()).equals(new org.joml.Matrix4f(), 1.0E-6F)) return own;
+        com.mojang.blaze3d.vertex.PoseStack pose = new com.mojang.blaze3d.vertex.PoseStack();
+        pose.mulPose(event.getModelViewMatrix());
+        afterLevel = new java.lang.ref.WeakReference<>(event);
+        afterLevelPose = pose;
+        return pose;
+    }
+
     /** 1.20.1 had one scroll value (the vertical one); 1.21.1 has an axis each. */
     public static double inputScrollDelta(InputEvent.MouseScrollingEvent event) {
         return event.getScrollDeltaY();

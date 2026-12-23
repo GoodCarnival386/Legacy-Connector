@@ -3053,3 +3053,5 @@ net/minecraft/world/level/Level	setMapData	(Lnet/minecraft/world/level/saveddata
 # a carver's test of two blocks; Forge's hook that told leaves to look for their tree
 net/minecraft/world/level/levelgen/carver/WorldCarver	canReplaceBlock	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)Z	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165	canReplaceBlock	(Lnet/minecraft/world/level/levelgen/carver/WorldCarver;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)Z
 net/minecraft/world/level/block/Block	beginLeaveDecay	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	beginLeaveDecay	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)V
+# gone since 1.17
+net/minecraft/world/entity/Entity	resetPos	()V@virtual	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	resetPos	(Lnet/minecraft/world/entity/Entity;)V

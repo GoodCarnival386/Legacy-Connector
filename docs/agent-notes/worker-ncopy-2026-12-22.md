@@ -178,3 +178,42 @@ Checks owed (nothing here ran in a game):
 
 Tests: `ModHooks1710Test`, `CauldronWash1710Test`, `ProviderHooks1122Test` (structure names, spawn radius method). Without a test: sleeping, leaves, the spawn point of
 1.12.2, the generator's structure search, `isInsideOfMaterial`, runtime dimensions (all need a level).
+
+# Sixth round: rounds 4 and 5 in 1.13.2 to 1.20.1 and Beta, optional mixins, bounded searches
+
+Read from the pipeline's rows and the class files of the local jars: 1.14.4 (420), 1.15.2 (2), 1.16.5 (35), 1.18.2 (3), 1.20.1 (405), Beta (about 80).
+There are no local jars of 1.13.2, 1.17.1 and 1.19.2: those lanes follow from the rows alone.
+
+| Fix of round 4 or 5 | 1.13.2 to 1.15.2 | 1.16.5 to 1.20.1 | Beta |
+| --- | --- | --- | --- |
+| `dealFireDamage` (`Entity.burn`) | fixed (Enigmatic Legacy, Lycanites Mobs, Tropicraft, Endergetic, ThreeCore) | not affected: nothing called it there | fixed (Portal Gun) |
+| `setOnFireFromLava` (`lavaHurt`) | not affected: 1.21.1 calls it | not affected | no override |
+| Fall sound (`getFallDamageSound`) | fixed (Lycanites Mobs, Vampirism) | fixed up to 1.17.1 (`getFallSounds` since 1.18) | no such method |
+| Washing dyed items in a cauldron | fixed | fixed for 1.16.5 (Immersive Engineering, Twilight Forest); since 1.17 mods fill the table | no cauldron |
+| `canDoLightning`, `canDoRainSnowIce` | fixed (Futurepack, The Midnight) | no such methods | none |
+| Digging state, sleep counter | not affected: same members in 1.21.1 | not affected | the shim has no digging manager; sleeping: `BedsB173` |
+| `getRarity` | handled before (`mc-bridges.tsv`) | handled before | none |
+| `setAllowedSpawnTypes`, spawn fuzz, spawn height, `isEntityInside(Material)` | no user in the local jars | no user | none |
+| Structure search | rows exist | rows exist; one generator override, same method (1.20.1) | none |
+| Leaves' drops | loot tables since 1.14; 1.13.2 not checked | loot tables | not checked |
+
+Optional mixins: `OptionalInjectorTargetsTest` checks every injector that may miss in silence (about 1,040) against Minecraft's and NeoForge's classes. It does
+not see a target of another mod that is not on the class path, nor `@Slice`, ordinals and local captures.
+
+Spawn search: in the shims a block read does not load a chunk, so round 5's walk saw air everywhere, no column was accepted and nothing was loaded; the 1,000
+chunks written above were wrong. Now each column's chunk is loaded first, at most 48 chunks or 20 seconds, then the first dry land serves.
+
+Structure search: `core/worldgen/LegacySearches`, 64 chunks or 5 seconds. A mod's pure arithmetic (biome checks over a wide radius) cannot be interrupted;
+its answer is kept for questions from within 256 blocks.
+
+`isSkyColored`: `client/LowerSky`, from NeoForge's event after the sky. Only for providers that answer false, are a surface world and have no sky renderer of
+their own.
+
+Checks owed (nothing here ran in a game):
+- `BaseFireBlockBurns1152Mixin` was never applied. 1.14.4: an Enigmatic Legacy item in fire, a Lycanites mob in fire and landing from a height.
+- 1.16.5: dyed earmuffs in a cauldron, on a server too. 1.14.4: Futurepack's dimensions in rain.
+- New worlds of a legacy world type, 1.7.10 and 1.12.2: the spawn is on the ground, and the log has no "accepted no spawn column".
+- The Aether, 1.12.2 and 1.7.10: look down from an island, with Sodium, and with Iris without a pack; with a pack nothing may change.
+
+Left: 1.14 and 1.15 `getSpawnPosInChunk` and `getValidSpawnPosition` of a mod's dimension (Futurepack, Tropicraft, The Midnight) are not asked, nor is `mayRespawn`
+for a player without a bed. The Midnight's `isSkyColored` (1.14.4). `isSkyColored` true, the default, had a darker plane in 1.12.2: not drawn, those worlds keep the modern look.

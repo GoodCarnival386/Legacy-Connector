@@ -101,12 +101,15 @@ public final class Tinkers1122On1710 {
 
     /** Before the 1.12.2 preInit: the API's molten fluid holders, registered as 1.12.2 fluids so add-ons find them. */
     public static void createFluidHolders() {
-        if (!active()) return;
+        if (!active()) {
+            nativeModules();
+            return;
+        }
         FoundryClientApi1122.modelLoaders(Thread.currentThread().getContextClassLoader());
         try {
             // the tools of add-ons are built from these parts in their item registration
             ToolStandIns1122.parts(Thread.currentThread().getContextClassLoader());
-            modulesLoaded(Thread.currentThread().getContextClassLoader());
+            modulesLoaded(Thread.currentThread().getContextClassLoader(), "In Tinkers' Construct 1.7.10");
             casts(Thread.currentThread().getContextClassLoader());
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             LOG.warn("The Tinkers' Construct 1.12.2 tool parts are missing for add-ons", e.getCause() == null ? e : e.getCause());
@@ -165,7 +168,7 @@ public final class Tinkers1122On1710 {
 
     /** The 1.7.10 stack of a casting recipe's cast. */
     private static legacyconnector.v1_7_10.net.minecraft.item.ItemStack cast1710(Object stack, ClassLoader loader) throws ReflectiveOperationException {
-        String shape = stack instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s ? CASTS.get(s.getItem()) : null;
+        String shape = castShape(stack);
         return shape == null ? item1710(stack) : shape1710(shape, loader);
     }
 
@@ -198,11 +201,38 @@ public final class Tinkers1122On1710 {
         }
     }
 
-    /** The original's modules whose content add-ons use reaches 1.7.10. */
+    /**
+     * With a native Tinkers ({@link NativeTinkers}): its export ({@link FoundryTinkers1122}) takes materials, traits, modifiers and smeltery recipes, so
+     * add-ons that ask for the original's modules register them. The original's parts, modifiers and casts are names for the native mod's here.
+     */
+    private static void nativeModules() {
+        String id = ModList.get() == null ? null : NativeTinkers.id();
+        if (id == null || !org.kylepitcock.legacyconnector.core.LegacyConfig.bridgeEnabled("tconstruct1122")) return;
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        try {
+            Class.forName(API + "library.TinkerRegistry", false, loader);
+        } catch (ClassNotFoundException | LinkageError absent) {
+            return; // no 1.12.2 API in the pack
+        }
+        try {
+            ToolStandIns1122.parts(loader);
+            casts(loader);
+            modulesLoaded(loader, "In " + NativeTinkers.displayName(id));
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            LOG.warn("Tinkers' Construct 1.12.2 add-ons are told that its modules do not run", e.getCause() == null ? e : e.getCause());
+        }
+    }
+
+    /** The shape of a cast made by {@link #casts}, or null. */
+    static String castShape(Object stack) {
+        return stack instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s ? CASTS.get(s.getItem()) : null;
+    }
+
+    /** The original's modules whose content add-ons use reaches 1.7.10 or the native Tinkers. */
     private static final List<String> MODULES = List.of("TinkerTools", "TinkerMaterials", "TinkerModifiers", "TinkerSmeltery", "TinkerFluids");
 
     /** Add-ons ask whether the original's modules run before they register tools, materials, modifiers or smeltery recipes. */
-    private static void modulesLoaded(ClassLoader loader) throws ReflectiveOperationException {
+    private static void modulesLoaded(ClassLoader loader, String where) throws ReflectiveOperationException {
         // the original's class makes its module manager for the mod that is starting: itself, not the add-on that happens to ask first
         Object manager = asOriginal(() -> Class.forName(API + "TConstruct", true, loader).getField("pulseManager").get(null));
         if (!(field(manager, "pulses") instanceof Map<?, ?> pulses)) return;
@@ -210,7 +240,7 @@ public final class Tinkers1122On1710 {
         Class<?> meta = Class.forName(manager.getClass().getPackageName().replaceFirst("control$", "pulse") + ".PulseMeta", true, manager.getClass().getClassLoader());
         for (String id : MODULES) {
             open.put(new Object(), meta.getConstructor(String.class, String.class, boolean.class, boolean.class, boolean.class)
-                    .newInstance(id, "In Tinkers' Construct 1.7.10", true, true, true));
+                    .newInstance(id, where, true, true, true));
         }
     }
 

@@ -111,7 +111,9 @@ final class ItemTagKeys {
         final Tag value(ItemStack stack, Map<String, Tag> custom, HolderLookup.Provider provider) {
             Tag rest = custom.get(name);
             if (rest == null && !present(stack)) return null;
-            return rest != null && kind() != 0 && rest.getId() != kind() ? rest.copy() : read(stack, rest, provider);
+            if (rest != null && kind() != 0 && rest.getId() != kind()) return rest.copy();
+            Tag value = read(stack, rest, provider);
+            return value == null && emptyCompound(rest) ? rest.copy() : value;
         }
 
         /** Writes the value ({@code null}: the key was removed) into the components; what they cannot take goes into {@code custom} under the key. */
@@ -123,9 +125,15 @@ final class ItemTagKeys {
                 left = now.copy();
             } else {
                 left = convert(stack, rest, now, provider);
+                // the old tag kept an empty compound a mod put in ({BlockEntityTag:{}}, filled through getTag() afterwards)
+                if (left == null && emptyCompound(now)) left = new CompoundTag();
             }
             if (left == null) custom.remove(name);
             else custom.put(name, left);
+        }
+
+        private static boolean emptyCompound(Tag tag) {
+            return tag instanceof CompoundTag c && c.isEmpty();
         }
 
         /** The value from the components and {@code rest}, what the custom data holds under the key. */

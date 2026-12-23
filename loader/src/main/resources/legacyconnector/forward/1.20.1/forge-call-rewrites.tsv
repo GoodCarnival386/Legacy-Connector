@@ -144,6 +144,7 @@ net/neoforged/neoforge/client/event/RenderGuiEvent.getWindow()Lcom/mojang/blaze3
 net/neoforged/neoforge/client/event/RenderHighlightEvent.getPartialTick()F	TailClient.highlightPartialTick
 net/neoforged/neoforge/client/event/RenderHighlightEvent$Entity.getPartialTick()F	TailClient.highlightPartialTick
 net/neoforged/neoforge/client/event/RenderLevelStageEvent.getPartialTick()F	TailClient.levelStagePartialTick
+net/neoforged/neoforge/client/event/RenderLevelStageEvent.getPoseStack()Lcom/mojang/blaze3d/vertex/PoseStack;	TailClient.levelStagePose
 net/neoforged/neoforge/client/event/ScreenEvent$MouseScrolled.getScrollDelta()D	TailClient.scrollDelta
 net/neoforged/neoforge/client/event/InputEvent$MouseScrollingEvent.getScrollDelta()D	TailClient.inputScrollDelta
 net/neoforged/neoforge/client/event/ScreenEvent$MouseButtonPressed$Post.wasHandled()Z	TailClient.pressedHandled

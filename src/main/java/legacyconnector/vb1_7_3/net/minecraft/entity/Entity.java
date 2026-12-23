@@ -136,6 +136,11 @@ public abstract class Entity {
     public void baseTick(){if(mcc$modern instanceof org.kylepitcock.legacyconnector.vb1_7_3.B173EntityHost host)host.mcc$baseTick();}
     public boolean isOnFire(){return fireTicks>0;}
     protected void damage(int amount){if(!fireImmune)damage(null,amount);}
+    /** Fire burns an entity through the helper above, which a mod overrides for an entity that does not burn. False: not overridden, or not fire. */
+    public final boolean mcc$fire(net.minecraft.world.damagesource.DamageSource source,float amount){
+        if(!source.is(net.minecraft.world.damagesource.DamageTypes.IN_FIRE)||!org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(getClass(),"damage",int.class))return false;
+        damage(Math.max(1,Math.round(amount)));return true;
+    }
     protected void setOnFire(){if(!fireImmune){damage(null,4);fireTicks=600;}}
     protected void scheduleVelocityUpdate(){velocityModified=true;if(mcc$modern!=null)mcc$modern.hurtMarked=true;}
     protected void fall(double deltaY,boolean landed){

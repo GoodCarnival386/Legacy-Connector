@@ -1162,3 +1162,9 @@ net/minecraft/world/level/storage/LevelData	setVersion	(I)V	org/kylepitcock/lega
 net/minecraft/world/level/storage/LevelData	setGenerator	(Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Leftovers1152	setGenerator	(Lnet/minecraft/world/level/storage/LevelData;Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLevelType1152;)V
 net/minecraft/world/entity/animal/Wolf	setAngry	(Z)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Leftovers1152	setAngry	(Lnet/minecraft/world/entity/animal/Wolf;Z)V
 net/minecraft/advancements/critereon/ChangeDimensionTrigger	trigger	(Lnet/minecraft/server/level/ServerPlayer;Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimensionType1152;Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimensionType1152;)V	=args	0,org/kylepitcock/legacyconnector/v1_15_2/migrate/Dims1152.key@1,org/kylepitcock/legacyconnector/v1_15_2/migrate/Dims1152.key@2	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;)V
+# the particles of a sprinting entity: one method asked and made them, 1.16 has two; the respawn flag; a component's own style
+net/minecraft/world/entity/Entity	updateSprintingState	()V@virtual	org/kylepitcock/legacyconnector/v1_15_2/migrate/EntityMembers1152	updateSprintingState	(Lnet/minecraft/world/entity/Entity;)V
+net/minecraft/world/entity/Entity	updateSprintingState	()V@special	=	spawnSprintParticle	()V
+net/minecraft/world/entity/player/Player	isRespawnForced	()Z@virtual	org/kylepitcock/legacyconnector/v1_15_2/migrate/EntityMembers1152	isRespawnForced	(Lnet/minecraft/world/entity/player/Player;)Z
+net/minecraft/world/entity/Entity	burn	(I)V@special	org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152	superBurn	(Ljava/lang/Object;I)V
+net/minecraft/world/entity/Entity	burn	(I)V@virtual	org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152	burn	-

@@ -11,20 +11,22 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A 1.7.10 or 1.12.2 dimension's provider says in which chunks lightning strikes and snow and ice form ({@code canDoLightning}, {@code canDoRainSnowIce}). */
+/** A 1.7.10 or 1.12.2 dimension's provider, or a 1.14 or 1.15 {@code Dimension}, says in which chunks lightning strikes and snow and ice form ({@code canDoLightning}, {@code canDoRainSnowIce}). */
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelChunkWeather1122Mixin {
     @ModifyExpressionValue(method = "tickChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;isThundering()Z"), require = 0)
     private boolean legacyconnector$providerLightning(boolean thundering, @Local(argsOnly = true) LevelChunk chunk) {
         ServerLevel level = (ServerLevel) (Object) this;
         return thundering && org.kylepitcock.legacyconnector.v1_7_10.dimension.DimensionTime1710.lightning(level, chunk.getPos().x, chunk.getPos().z)
-                && DimensionTime1122.lightning(level, chunk.getPos().x, chunk.getPos().z);
+                && DimensionTime1122.lightning(level, chunk.getPos().x, chunk.getPos().z)
+                && org.kylepitcock.legacyconnector.v1_15_2.world.ModDimensions1152.lightning(level, chunk.getPos().x, chunk.getPos().z);
     }
 
     @Inject(method = "tickPrecipitation", at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$providerSnowAndIce(BlockPos pos, CallbackInfo ci) {
         ServerLevel level = (ServerLevel) (Object) this;
         if (!org.kylepitcock.legacyconnector.v1_7_10.dimension.DimensionTime1710.snowAndIce(level, pos.getX() >> 4, pos.getZ() >> 4)
-                || !DimensionTime1122.snowAndIce(level, pos.getX() >> 4, pos.getZ() >> 4)) ci.cancel();
+                || !DimensionTime1122.snowAndIce(level, pos.getX() >> 4, pos.getZ() >> 4)
+                || !org.kylepitcock.legacyconnector.v1_15_2.world.ModDimensions1152.snowAndIce(level, pos.getX() >> 4, pos.getZ() >> 4)) ci.cancel();
     }
 }

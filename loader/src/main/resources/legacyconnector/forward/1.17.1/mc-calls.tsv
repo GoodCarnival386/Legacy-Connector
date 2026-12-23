@@ -560,3 +560,5 @@ net/minecraft/world/level/biome/BiomeSource	$get$supportedStructures	()Ljava/uti
 net/minecraft/world/level/biome/BiomeSource	$get$surfaceBlocks	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/world/BiomeMembers1165	surfaceBlocks	(Lnet/minecraft/world/level/biome/BiomeSource;)Ljava/util/Set;
 # collisions of any level reader
 net/minecraft/world/level/CollisionGetter	getBlockCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	blockCollisions	(Lnet/minecraft/world/level/CollisionGetter;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;
+net/minecraft/world/entity/LivingEntity	getFallDamageSound	(I)Lnet/minecraft/sounds/SoundEvent;@special	org/kylepitcock/legacyconnector/v1_17_1/migrate/FallSounds1171	superSound	(Ljava/lang/Object;I)Lnet/minecraft/sounds/SoundEvent;
+net/minecraft/world/entity/LivingEntity	getFallDamageSound	(I)Lnet/minecraft/sounds/SoundEvent;@virtual	org/kylepitcock/legacyconnector/v1_17_1/migrate/FallSounds1171	of	-

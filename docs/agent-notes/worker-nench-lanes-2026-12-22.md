@@ -20,6 +20,7 @@ or seen in a client. The commits were compiled with javac outside Gradle.
 | fce9086dbb | `Chunk.addEntity` posted a second join event; an entity added without the event missed the dimension's gravity | first: 1.7.10 family; second: 1.12.2 family | compiled only |
 | eee6ab1b2d | spawn switches (2d72ad726e) | Beta `World.allowSpawning` | compiled only |
 | 424cba8de2 | the second pass of an entity renderer (`renderMultipass`) was never run: water inside modded boats, missing see-through parts | 1.9.4 to 1.12.2, 1.14.4; 1.13.2 through 1.14.4's rows (same SRG ids) | unit, table rows only |
+| 66f2ff0c5a | the second pass with Iris installed: Iris holds all entities until just before the water, so the boat's depth box came first | the same lanes | unit, bookkeeping only |
 
 ## Not affected
 
@@ -52,7 +53,6 @@ or seen in a client. The commits were compiled with javac outside Gradle.
 - 1.7.10: `Render.shadowSize` changes (718db90247); no mod known.
 
 - 1.14.4: Custom Player Models hooks the armour layer (`AbstractArmorLayer.render`, `renderArmorPiece`) in 1.14's shape and wants 1.14's GL drawing. One mod; open.
-- 1.14.4 to 1.18.2: the outline and silent-write part of nmalis's click work.
 
 ## Second round: the rows that were "not checked"
 
@@ -73,7 +73,7 @@ or seen in a client. The commits were compiled with javac outside Gradle.
 | 39eef63a12 advancements from JSON | 1.12.2 and older | not affected: the 1.12.2 shim has `Advancement.Builder.deserialize`, older versions have no advancements. 1.14.4 and 1.15.2 stay open by its own message |
 | ef6fec740f | 1.12.2, 1.7.10 | no caller of `func_77518_a` or `func_77516_a` |
 | 2166bab944 | 1.12.2 and older | not affected: that pass is in-place only |
-| 5bd3c2a502 / 87502be0a9 version detection | 1.13.2 / 1.16.5 | not affected: 1.13.2 is refused when a jar uses names 1.14 added; a 1.16 build with a 1.15 range is found by its 1.16-only classes. 1.17.1 and newer not checked |
+| 5bd3c2a502 / 87502be0a9 version detection | 1.13.2 / 1.16.5 | not affected: 1.13.2 is refused when a jar uses names 1.14 added; a 1.16 build with a 1.15 range is found by its 1.16-only classes. 1.17.1 and newer: see the third round |
 | 47db5f4f5b | 1.20.1 family | not affected: one version's folder per run; offline check only |
 | #633 teleporter | 1.13.2, Beta | Beta has no such API; 1.13.2 goes through the 1.15.2 row, not run |
 | 64377e657f statistics; a2e5f3f570 food | Beta | not affected: the lists are filled and counted; food heals and shrinks the stack at once |
@@ -83,19 +83,40 @@ or seen in a client. The commits were compiled with javac outside Gradle.
 | 941cefb66b, 75e8e57e8e, b0c97ea4b1, f7f60d842b | 1.13.2 (inherits) | of their 122 rows, 57 name a member 1.13.2 has under the same SRG id with the same parameters (12 of these differ in a renamed class only), 14 name members it does not have, 51 are Forge or library names the tables cannot answer |
 | b1d29774f9, eef0b4cd29, d79c2402cd | 1.13.2 | no rows in the 1.14.4 and 1.15.2 folders to inherit |
 
-## Still not checked
+## Third round: the rest of the list
 
-| Defect | Lanes |
-|---|---|
-| 610ab0216d repeated methods | in-place, Beta (no generator of that kind known) |
-| 916aa71d22 `Fluid.animateTick` | 1.13.2: no row with that name; older lanes |
-| 4aa39a2aa3 | 1.14.4 with its own jars |
-| 451915447f stubs | 1.12.2 family |
-| 9db69f9112 HUD rows; fc2cc99ffa; 6a27cfbb5b | in-place lanes other than 1.16.5 |
-| 0be20f662f held item | in-place |
-| 19796dc8f8, 2708401869 | all lanes but 1.0 to 1.3.2 |
-| states before `Blocks` (nfork) | Beta |
-| armour offsets, sprite dependencies (nfork, n189) | 1.13.2 to 1.15.2 |
+| Defect | Lanes | Result |
+|---|---|---|
+| nmalis: silent writes during a click | 1.14.4 to 1.18.2 (1.13.2 inherits) | fixed already by another worker: `WorldMembers1182` calls `ClickAim.wrote`, `PredictedPacketsMixin` marks the packets |
+| nmalis: outline of a box larger than its block | 1.13.2 to 1.20.1 | not affected: the mod's own shape is the game's shape and is outlined whole; only the shims cut it |
+| 87502be0a9 version detection | 1.17.1, 1.18.2, 1.19.2 | the same slip is possible by reading: a closed range of the older version decides alone, whatever the classes use. No local jar has it (363 with a range, most of them for 1.20.1). Left alone |
+| 610ab0216d repeated methods | in-place, Beta | no evidence: no local jar builds classes from the methods of an interface the layer provides (the ones that define classes are script engines and MixinExtras); no Beta jar defines classes |
+| 916aa71d22 `Fluid.animateTick` | 1.13.2 and older | 1.13.2: the same SRG id as 1.14.4, so 1.18.2's row applies. 1.12.2 and older: no such class |
+| 4aa39a2aa3 a mod's own biomes | 1.14.4 | every member of `Biome` and its nested classes that the 420 jars name exists in 1.21.1 or has a row (compared by name, not by descriptor). Not run |
+| 451915447f stubs | 1.12.2 family | `GameSettings.difficulty` answers the world's difficulty; the other members exist in 1.0 to 1.6.4 only |
+| 9db69f9112 HUD rows | in-place | not affected: the game counts the rows. NeoForge adds the armour row only with armour on; Forge added it always (from memory), so an icon can sit one row lower, over nothing |
+| fc2cc99ffa coremod key | in-place | not affected: 1.7.10 coremod site |
+| 6a27cfbb5b wheel in mouse events | in-place | not affected: from 1.13 on the wheel has an event of its own |
+| 0be20f662f held item | in-place | nothing to carry: that commit is a test |
+| 19796dc8f8 left-over classes | 1.4.7, Beta | none in the local jars (41 and 85 archives, same rule). 1.5.2 and newer use SRG names, which cannot be taken for another class |
+| 2708401869 archive without a mod | all others | not affected: `LeftOutJars` gives a line for every other folder |
+| states before `Blocks` | Beta | not affected: `World` answers ids and `Block.BLOCKS` is read live, no kept answers |
+| armour offsets (#722) | 1.13.2 to 1.15.2 | not affected: `LegacyArmorPose` is used by the two shims only |
+| sprite dependencies (#722) | 1.13.2 to 1.15.2 | no evidence, no caller found (1.14.4: no sprite class overrides `getDependencies`) |
+| 3bb48f0cf2 item model without a file (#316) | 1.13.2, 1.14.4 | `ForgeBlockstates1144` can write such a parent, but the mod's own loader is asked before any file, so nothing is hidden. The 10 such files in the local jars name missing models of the mod itself or of Forge |
+| the same | 1.15.2 to 1.20.1; 1.7.10; Beta | not affected: no item models from blockstates; the shims name their own or the game's models |
+
+Read for the second pass (Iris 1.8.14-beta.1, Sodium 0.8.15, both from `run-perfmods`):
+
+- Sodium replaces the block entity loop and the terrain layers, not the order: AFTER_BLOCK_ENTITIES comes before the water.
+- Iris swaps the buffer source for the whole level, with or without a shader pack. Its `endBatch(type)` does nothing and `endLastBatch()` has nothing to end;
+  all entities are drawn at the "translucent" step, after AFTER_BLOCK_ENTITIES and before the water. `endBatch()` draws them early.
+- Iris draws its shadow map before the sky, so no pass is collected from it.
+
+## Still open
+
+- #721 (old font and resource paths): branch b21-n721 had no commit yet, so the other lanes could not be compared.
+- Far chunks for Beta: with nfork.
 
 ## Shared files, for the merge
 
@@ -111,7 +132,7 @@ or seen in a client. The commits were compiled with javac outside Gradle.
 - Beta: a dungeon with a pig zombie spawner, a mod's fuel in the game's furnace, a mod's armour taken off by its own callback.
 
 - A modded boat on water, 1.12.2 and 1.14.4 (Biomes O' Plenty): no water inside the hull, and the boat itself still drawn. Each with and without Sodium, and once with a
-  shader pack. This is the riskiest of the second round: the order against Sodium's and Iris's own buffers was only reasoned.
+  shader pack. The order against Sodium and Iris is read from their bytecode, not seen.
 
 ## Server checks owed
 

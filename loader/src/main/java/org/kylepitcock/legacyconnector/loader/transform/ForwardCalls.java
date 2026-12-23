@@ -38,6 +38,7 @@ public final class ForwardCalls {
         int count = 0;
         for (MethodNode method : node.methods) {
             if (method.instructions == null) continue;
+            SpillSlots spill = new SpillSlots(method);
             for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode m && !m.owner.startsWith("[")) {
                     // a bridge method (BridgeMethods) calls the mod's own method of the same name under its old descriptor: that call stays
@@ -48,6 +49,7 @@ public final class ForwardCalls {
                     if ((method.access & (Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE | Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == Opcodes.ACC_SYNTHETIC
                             && m.owner.equals(node.name) && (m.getOpcode() == Opcodes.INVOKEVIRTUAL || m.getOpcode() == Opcodes.INVOKESPECIAL)
                             && !m.name.equals(method.name) && !m.name.startsWith("mcc$")) continue;
+                    spill.next();
                     AbstractInsnNode last = m.name.equals("<init>") ? constructor(method, m, table, norm) : call(method, m, table, norm);
                     if (last != null) {
                         insn = last;
@@ -103,6 +105,7 @@ public final class ForwardCalls {
                     }
                 }
             }
+            spill.close();
         }
         return count;
     }

@@ -361,6 +361,26 @@ class ItemTagKeys1201Test {
         assertEquals(title, ItemStackNbt.getTag(loaded).getString("title"));
     }
 
+    /** {@code if (!hasTag()) setTag({BlockEntityTag:{}}); getTag().getCompound("BlockEntityTag").put(...)}, as tank items of 1.19.2 mods fill themselves. */
+    @Test
+    void anEmptyCompoundAModPutsInStaysAndTakesTheNextWrite() {
+        for (net.minecraft.world.level.ItemLike item : List.of(Items.FURNACE, Items.STICK, Items.CHEST, Items.WHITE_BANNER)) {
+            ItemStack stack = new ItemStack(item);
+            ItemStackNbt.setTag(stack, nbt("{BlockEntityTag:{}}"));
+            assertTrue(ItemStackNbt.hasTag(stack), () -> item + " has a tag");
+            assertEquals(nbt("{BlockEntityTag:{}}"), ItemStackNbt.getTag(stack).copy());
+            ItemStackNbt.getTag(stack).getCompound("BlockEntityTag").put("tank", nbt("{Amount:1000}"));
+            assertEquals(1000, ItemStackNbt.getTag(stack).getCompound("BlockEntityTag").getCompound("tank").getInt("Amount"));
+        }
+        ItemStack named = new ItemStack(Items.STICK);
+        ItemStackNbt.setTag(named, nbt("{display:{}}"));
+        assertTrue(ItemStackNbt.hasTag(named));
+        ItemStackNbt.getTag(named).getCompound("display").putString("Name", "{\"text\":\"x\"}");
+        assertEquals("x", named.get(DataComponents.CUSTOM_NAME).getString());
+        assertEquals(nbt("{display:{Name:'{\"text\":\"x\"}'}}").getCompound("display").getAllKeys(),
+                ItemStackNbt.getTag(named).getCompound("display").getAllKeys());
+    }
+
     @Test
     void aBlockEntityTagOnAnItemThatPlacesNothingIsKept() {
         ItemStack stack = new ItemStack(Items.STICK);
