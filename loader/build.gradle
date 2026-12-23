@@ -57,6 +57,7 @@ configurations {
     mcpconfig1144
     mcpconfig1132
     intermediary1201
+    intermediary1192
     intermediary1211
     betaIntermediary
     betaBiny
@@ -147,6 +148,8 @@ dependencies {
     // Versioned Fabric Intermediary maps provide stable candidate class/member IDs across Minecraft releases.
     // The bridge audit consumes only the Tiny mappings locally; it does not emit or package runtime mappings.
     intermediary1201("net.fabricmc:intermediary:1.20.1") { transitive = false }
+    // Fabric 1.19.2 mods (docs/wiki/Fabric-1.19.2-Estimate.md): their names, joined with Mojang's by genFabricNames1192
+    intermediary1192("net.fabricmc:intermediary:1.19.2") { transitive = false }
     intermediary1211("net.fabricmc:intermediary:1.21.1") { transitive = false }
     // Beta 1.7.3 mods use the obfuscated names: Babric intermediary (official client/server -> intermediary) chained with
     // biny (intermediary -> named), both CC0, into one table at build time (BetaMappings; never committed)
@@ -759,6 +762,23 @@ def genFabricNames1201 = tasks.register('genFabricNames1201', JavaExec) {
 }
 tasks.named('jar') { dependsOn genFabricNames1201; from(fabricNamesDir) }
 sourceSets.main.runtimeClasspath += files(fabricNamesDir).builtBy(genFabricNames1201)
+// The same table for Fabric 1.19.2 mods (docs/wiki/Fabric-1.19.2-Estimate.md); a folder of its own, two tasks may not share one
+def fabricNamesDir1192 = layout.buildDirectory.dir('generated/fabric-names-1192')
+def mojangClient1192 = layout.buildDirectory.file('mojang-mappings/1.19.2-client.txt')
+def genFabricNames1192 = tasks.register('genFabricNames1192', JavaExec) {
+    dependsOn 'verifySrgMojangInputs1192', tasks.named('classes')
+    inputs.files(configurations.intermediary1192)
+    inputs.file(mojangClient1192)
+    outputs.dir(fabricNamesDir1192)
+    classpath = sourceSets.main.output
+    mainClass = 'org.kylebeep.legacyconnector.loader.fabric.FabricNameTable'
+    argumentProviders.add({
+        [configurations.intermediary1192.singleFile.absolutePath, mojangClient1192.get().asFile.absolutePath,
+         fabricNamesDir1192.get().file('legacyconnector/mappings/fabric-1.19.2/intermediary-mojang.tsv').asFile.absolutePath]
+    } as CommandLineArgumentProvider)
+}
+tasks.named('jar') { dependsOn genFabricNames1192; from(fabricNamesDir1192) }
+sourceSets.main.runtimeClasspath += files(fabricNamesDir1192).builtBy(genFabricNames1192)
 
 def extractFabricIntermediary1211 = tasks.register('extractFabricIntermediary1211') {
     inputs.files(configurations.intermediary1211)

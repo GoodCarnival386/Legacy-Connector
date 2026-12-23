@@ -38,6 +38,13 @@ class ForwardStageTest {
     }
 
     @Test
+    void aFabricChainTakesTheFabricStageOfEveryVersion() {
+        assertEquals(List.of(ForwardStage.F_1201, ForwardStage.D_1201), ForwardStage.chainFrom("fabric-1.20.1"));
+        assertEquals(List.of(ForwardStage.F_1192, ForwardStage.C_1192, ForwardStage.F_1201, ForwardStage.D_1201), ForwardStage.chainFrom("fabric-1.19.2"));
+        assertEquals(List.of(ForwardStage.B_1182, ForwardStage.C_1192, ForwardStage.D_1201), ForwardStage.chainFrom("1.18.2"), "a Forge jar gets no Fabric stage");
+    }
+
+    @Test
     void renamesOfConsecutiveStagesCompose() {
         Map<String, String> c = Map.of("a/Old", "a/Mid", "a/Same", "a/Same2");
         Map<String, String> d = Map.of("a/Mid", "a/New", "a/Only", "a/OnlyNew", "a/Same2", "a/Final");

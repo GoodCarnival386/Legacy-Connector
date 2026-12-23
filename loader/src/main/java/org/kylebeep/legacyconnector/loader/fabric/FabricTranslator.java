@@ -41,8 +41,8 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.tree.ClassNode;
 
 /**
- * Translates Fabric mods of Minecraft 1.20.1 into Fabric mods of 1.21.1 that Sinytra Connector loads (docs/wiki/Fabric-1.20.1.md): the name step
- * ({@link FabricNames}), the Minecraft part of the 1.20.1 forward stage with the Fabric API rows in front ({@code ForwardStage.F_1201}), and the metadata
+ * Translates Fabric mods of Minecraft 1.20.1 or an older version ({@link FabricSource}) into Fabric mods of 1.21.1 that Sinytra Connector loads (docs/wiki/Fabric-1.20.1.md): the name step
+ * ({@link FabricNames}), the Minecraft part of the forward stages, each with its Fabric API rows in front ({@code ForwardStage.F_1201}), and the metadata
  * for the host version. The result keeps Mojang names: Connector renames intermediary names only, so everything else in it passes untouched.
  * <p>
  * The jars given to {@link #add} are one set, translated against each other. Nested jars are units of their own and go back to their place.
@@ -59,6 +59,7 @@ public final class FabricTranslator {
     /** One jar (or nested jar) of the set. */
     private static final class Unit {
         String file;
+        FabricSource source;
         Path named;
         FabricMetadata meta;
         /** Bytes of a nested jar that has nothing of Minecraft in it and stays as it is; null otherwise. */
@@ -101,12 +102,12 @@ public final class FabricTranslator {
 
     /** @param work an empty folder for intermediate jars, the caller's to delete */
     public FabricTranslator(ShimIndex shim, Path work) {
-        this(shim, work, FabricNameTable.get("1.20.1"));
+        this(shim, work, null);
     }
 
+    /** @param table the name table for every version instead of the packed ones (tests); null for those */
     FabricTranslator(ShimIndex shim, Path work, FabricNameTable table) {
         this.table = table;
-        if (!table.available()) throw new IllegalStateException("This build has no intermediary names of Minecraft 1.20.1 (" + FabricNameTable.resource("1.20.1") + ")");
         this.shim = shim;
         this.work = work;
     }
@@ -137,17 +138,21 @@ public final class FabricTranslator {
 
     /** Reads a jar into the set and runs the name step on it. A jar that cannot be read (or is larger than the limits) leaves nothing in the set. */
     public void add(Path jar) throws IOException {
-        add(jar, new ArchiveBudget(MAX_ENTRY, MAX_JAR));
+        add(jar, FabricSource.MC_1_20_1);
     }
 
-    void add(Path jar, ArchiveBudget budget) throws IOException {
+    public void add(Path jar, FabricSource source) throws IOException {
+        add(jar, source, new ArchiveBudget(MAX_ENTRY, MAX_JAR));
+    }
+
+    void add(Path jar, FabricSource source, ArchiveBudget budget) throws IOException {
         int before = units.size();
         try {
             byte[] data;
             try (InputStream in = Files.newInputStream(jar)) {
                 data = budget.read(in);
             }
-            tops.put(jar, unit(jar.getFileName().toString(), data, read(data, budget), 0, budget));
+            tops.put(jar, unit(jar.getFileName().toString(), source, data, read(data, budget), 0, budget));
         } catch (IOException | RuntimeException e) {
             units.subList(before, units.size()).clear();
             throw e;
@@ -155,12 +160,15 @@ public final class FabricTranslator {
     }
 
     /** @param file a plain file name */
-    private Unit unit(String file, byte[] data, Map<String, byte[]> entries, int depth, ArchiveBudget budget) throws IOException {
+    private Unit unit(String file, FabricSource source, byte[] data, Map<String, byte[]> entries, int depth, ArchiveBudget budget) throws IOException {
         Unit u = new Unit();
         u.file = file;
+        u.source = source;
         byte[] json = entries.remove(FabricMetadata.FILE);
         u.meta = json == null ? null : FabricMetadata.parse(json);
-        FabricNames names = new FabricNames(table);
+        FabricNameTable t = table != null ? table : FabricNameTable.get(source.mc);
+        if (!t.available()) throw new IllegalStateException("This build has no intermediary names of Minecraft " + source.mc + " (" + FabricNameTable.resource(source.mc) + ")");
+        FabricNames names = new FabricNames(t);
         List<String> access = new ArrayList<>();
         Map<String, byte[]> out = new LinkedHashMap<>();
         if (u.meta != null) {
@@ -183,10 +191,10 @@ public final class FabricTranslator {
                 String instead = innerMeta == null ? null : installed.get(innerMeta.id());
                 if (instead != null) {
                     u.meta.removeNested(path);
-                    u.report.add("the nested " + innerMeta.id().replaceAll("\\p{Cntrl}", "?") + " for 1.20.1 is left out: " + instead);
+                    u.report.add("the nested " + innerMeta.id().replaceAll("\\p{Cntrl}", "?") + " for " + source.mc + " is left out: " + instead);
                     continue;
                 }
-                u.nested.put(path, unit(name, inner, content, depth + 1, budget));
+                u.nested.put(path, unit(name, source, inner, content, depth + 1, budget));
             }
             for (String config : u.meta.mixins()) {
                 JsonObject c = json(entries.get(config));
@@ -214,7 +222,7 @@ public final class FabricTranslator {
             out.put(name, value);
         }
         if (!access.isEmpty()) out.put(AT, (String.join("\n", access) + "\n").getBytes(StandardCharsets.UTF_8));
-        // a jar of data or assets only (a compatibility pack) still has the folders and formats of 1.20.1
+        // a jar of data or assets only (a compatibility pack) still has the folders and formats of its version
         boolean resources = out.keySet().stream().anyMatch(n -> n.startsWith("data/") || n.startsWith("assets/"));
         if (!u.usesMinecraft && !resources && u.nested.isEmpty() && access.isEmpty()) u.unchanged = data;
         // a folder of its own: the file name goes into the translation's provenance, and nested jars of two mods may share one
@@ -268,11 +276,11 @@ public final class FabricTranslator {
     }
 
     private void scan() throws IOException {
-        for (Unit u : units) if (u.scan == null) u.scan = u.classes.isEmpty() ? List.of() : transformer().scan(legacyJar(u)); // a library without Minecraft code (Kotlin's) too: its classes are there
+        for (Unit u : units) if (u.scan == null) u.scan = u.classes.isEmpty() ? List.of() : transformer(u).scan(legacyJar(u)); // a library without Minecraft code (Kotlin's) too: its classes are there
     }
 
-    private Forge1201Transformer transformer() {
-        return new Forge1201Transformer(shim).source("fabric-1.20.1");
+    private Forge1201Transformer transformer(Unit u) {
+        return new Forge1201Transformer(shim).source(u.source.folder);
     }
 
     private byte[] translate(Unit u, Result result, TranslationDeps.Answers answers) throws IOException {
@@ -284,7 +292,7 @@ public final class FabricTranslator {
             for (Unit other : units) if (other != u) for (ClassInfo c : other.scan) if (!u.classes.contains(c.name)) peers.putIfAbsent(c.name, c);
             Path translated = Files.createDirectories(u.named.resolveSibling("out")).resolve("translated.jar");
             FabricFacts.Peers set = new FabricFacts.Peers(peers, answers);
-            LegacyJarTransformer.Result unit = transformer().transform(legacyJar(u), translated, set);
+            LegacyJarTransformer.Result unit = transformer(u).transform(legacyJar(u), translated, set);
             result.units.add(unit);
             out = read(Files.readAllBytes(translated));
             Files.delete(translated);
@@ -382,6 +390,7 @@ public final class FabricTranslator {
     private static LegacyJar legacyJar(Unit u) {
         LegacyJar jar = new LegacyJar(u.named);
         jar.version = LegacyVersion.V1_20_1;
+        if (u.source.version != LegacyVersion.V1_20_1) jar.sourceVersion = u.source.version;
         LegacyModDecl mod = new LegacyModDecl();
         mod.legacyId = u.meta == null ? u.file.replaceAll("[^A-Za-z0-9]+", "_").toLowerCase(java.util.Locale.ROOT) : u.meta.id().replace('-', '_');
         mod.name = u.meta == null ? u.file : u.meta.name();

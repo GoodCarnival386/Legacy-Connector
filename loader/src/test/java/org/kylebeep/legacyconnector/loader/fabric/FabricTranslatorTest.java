@@ -602,8 +602,8 @@ class FabricTranslatorTest {
 
         // 4 MB of zeros in a few KB, nested: the bytes that come out count, over all levels
         Path bomb = Files.write(temp.resolve("bomb.jar"), nesting("bomb", "jars/b.jar", FabricTranslator.zip(Map.of("a", new byte[2 << 20], "b", new byte[2 << 20]))));
-        assertThrows(java.io.IOException.class, () -> t.add(bomb, new org.kylebeep.legacyconnector.loader.ArchiveBudget(1 << 20, 64 << 20)));
-        assertThrows(java.io.IOException.class, () -> t.add(bomb, new org.kylebeep.legacyconnector.loader.ArchiveBudget(3 << 20, 3 << 20)));
+        assertThrows(java.io.IOException.class, () -> t.add(bomb, FabricSource.MC_1_20_1, new org.kylebeep.legacyconnector.loader.ArchiveBudget(1 << 20, 64 << 20)));
+        assertThrows(java.io.IOException.class, () -> t.add(bomb, FabricSource.MC_1_20_1, new org.kylebeep.legacyconnector.loader.ArchiveBudget(3 << 20, 3 << 20)));
         assertEquals(1, t.translate(temp.resolve("out2")).size(), "a refused jar leaves nothing in the set");
     }
 
@@ -778,6 +778,59 @@ class FabricTranslatorTest {
         assertTrue(open.for1201(true));   // unless the player put it into mods/fabric-1.20.1/
         assertFalse(FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\"1.21.1\"}}")).for1201(true));
         assertTrue(FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":[\"1.20\",\"1.20.1\"]}}")).for1201(false));
+    }
+
+    private static void installConnector1192(Path mods) throws Exception {
+        installConnector(mods);
+        Properties on = new Properties();
+        for (FabricSource s : FabricSource.values()) on.setProperty(s.configKey, "true");
+        FabricLane.configure(on);
+    }
+
+    @Test
+    void aModFor1192GoesThroughItsOwnFolderAndSwitch(@TempDir Path mods) throws Exception {
+        installConnector(mods);
+        Path placed = mods.resolve("my.jar");
+        Files.write(placed, jar("~1.19"));
+        assertTrue(FabricLane.hint(placed).contains("versions.fabric1192=true"), FabricLane.hint(placed));
+        FabricLane off = new FabricLane(table());
+        off.collect(mods, true);
+        assertTrue(Files.exists(placed), "only 1.20.1 is on");
+
+        installConnector1192(mods);
+        assertEquals("", FabricLane.hint(placed));
+        FabricLane lane = new FabricLane(table());
+        lane.collect(mods, true);
+        lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertTrue(Files.exists(mods.resolve("fabric-1.19.2/my.jar")));
+        assertEquals(List.of(), lane.notLoaded);
+        assertEquals(1, lane.loaded.size(), lane.loaded.toString());
+        assertTrue(lane.olderSources.contains("my-mod=1.19.2"), lane.olderSources.toString());
+    }
+
+    @Test
+    void ofOneModForTwoMinecraftVersionsTheNewerMinecraftIsTaken(@TempDir Path mods) throws Exception {
+        installConnector1192(mods);
+        // the older Minecraft's build has the higher version number: it still takes more steps
+        Files.write(Files.createDirectories(mods.resolve("fabric-1.19.2")).resolve("old.jar"), FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"lib\",\"version\":\"9\"}"))));
+        Files.write(Files.createDirectories(mods.resolve(FabricLane.FOLDER)).resolve("new.jar"), small("lib", null, "1"));
+        FabricLane lane = new FabricLane(table());
+        lane.collect(mods, true);
+        lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertEquals(1, lane.loaded.size(), lane.loaded.toString());
+        assertTrue(lane.loaded.get(0).startsWith("new.jar"), lane.loaded.get(0));
+        assertEquals(1, lane.notLoaded.size(), lane.notLoaded.toString());
+        assertTrue(lane.notLoaded.get(0).startsWith("old.jar"), lane.notLoaded.get(0));
+        assertEquals(List.of(), lane.olderSources);
+    }
+
+    @Test
+    void eachVersionTakesItsOwnMods() {
+        FabricMetadata old = FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\"1.19.x\"}}"));
+        assertTrue(old.isFor(FabricSource.MC_1_19_2, false));
+        assertFalse(old.isFor(FabricSource.MC_1_20_1, false));
+        FabricMetadata later = FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\">=1.19.3 <1.20\"}}"));
+        assertFalse(later.isFor(FabricSource.MC_1_19_2, true), "1.19.3 and 1.19.4 are other games");
     }
 
     @Test

@@ -36,7 +36,7 @@ SRC = ROOT / "src/main/java"
 BASELINE = ROOT / "tools/dev/forward-tables-baseline.txt"
 STAGE_PACKAGES = {"1.13.2": "v1_13_2", "1.14.4": "v1_14_4", "1.15.2": "v1_15_2", "1.16.5": "v1_16_5", "1.17.1": "v1_17_1", "1.18.2": "v1_18_2", "1.19.2": "v1_19_2", "1.20.1": "v1_20_1"}
 # stages whose helpers are not in <package>/migrate/ (ForwardStage.helperPackage)
-OWN_PACKAGES = {"fabric-1.20.1": "org/kylebeep/legacyconnector/fabric/v1_20_1/"}
+OWN_PACKAGES = {"fabric-1.19.2": "org/kylebeep/legacyconnector/fabric/v1_19_2/", "fabric-1.20.1": "org/kylebeep/legacyconnector/fabric/v1_20_1/"}
 D_PACKAGE = "org/kylebeep/legacyconnector/v1_20_1/migrate/"
 HIERARCHY = "loader/src/main/java/org/kylebeep/legacyconnector/loader/transform/Mc1201Hierarchy.java"
 FORGE_API = "legacyconnector/v1_20_1/"

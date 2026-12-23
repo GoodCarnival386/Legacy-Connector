@@ -1,0 +1,48 @@
+package org.kylebeep.legacyconnector.loader.fabric;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Properties;
+import java.util.Set;
+import org.kylebeep.legacyconnector.loader.LegacyVersion;
+import org.kylebeep.legacyconnector.loader.LoaderFlags;
+
+/** The Minecraft versions whose Fabric mods {@link FabricLane} translates, newest first; each has a name table, a switch and a folder of its own. */
+public enum FabricSource {
+    MC_1_20_1(LegacyVersion.V1_20_1, List.of("1.20.1", "1.20"), LoaderFlags.FABRIC1201),
+    /** First tables only (docs/wiki/Fabric-1.19.2-Estimate.md); 1.19 and 1.19.1 use the same names but for a few of the chat's. */
+    MC_1_19_2(LegacyVersion.V1_19_2, List.of("1.19.2", "1.19.1", "1.19"), LoaderFlags.FABRIC1192);
+
+    private static volatile Set<FabricSource> configured = EnumSet.noneOf(FabricSource.class);
+
+    /** The Minecraft version whose intermediary names the mods use. */
+    public final String mc;
+    /** The folder below {@code mods/}, and the {@code ForwardStage} the chain of such a jar starts with. */
+    public final String folder;
+    public final String configKey;
+    final LegacyVersion version;
+    /** The Minecraft versions a mod may ask for to belong here. */
+    final List<String> taken;
+    private final LoaderFlags flag;
+
+    FabricSource(LegacyVersion version, List<String> taken, LoaderFlags flag) {
+        this.version = version;
+        this.mc = version.id();
+        this.folder = "fabric-" + mc;
+        this.configKey = "versions.fabric" + mc.replace(".", "");
+        this.taken = taken;
+        this.flag = flag;
+    }
+
+    static void configure(Properties config) {
+        Set<FabricSource> on = EnumSet.noneOf(FabricSource.class);
+        for (FabricSource s : values()) if ("true".equalsIgnoreCase(config.getProperty(s.configKey, "").trim())) on.add(s);
+        configured = on;
+    }
+
+    /** The system property when set, else the config key; default false. */
+    public boolean enabled() {
+        String prop = flag.get();
+        return prop != null && !prop.isBlank() && !"unset".equals(prop) ? Boolean.parseBoolean(prop.trim()) : configured.contains(this);
+    }
+}

@@ -63,8 +63,13 @@ public record ForwardStage(String source, String target, String dir, String help
      */
     public static final ForwardStage F_1201 = new ForwardStage("fabric-1.20.1", "1.20.1", "fabric-1.20.1", "org/kylebeep/legacyconnector/fabric/v1_20_1/");
 
+    /** What Fabric API changed between 1.19.2 and 1.20.1, in front of stage C, as {@link #F_1201} is in front of stage D (docs/wiki/Fabric-1.19.2-Estimate.md). */
+    public static final ForwardStage F_1192 = new ForwardStage("fabric-1.19.2", "1.19.2", "fabric-1.19.2", "org/kylebeep/legacyconnector/fabric/v1_19_2/");
+
+    private static final String FABRIC = "fabric-";
+
     /** All known stages, oldest first. */
-    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, A1_1165, A2_1171, B_1182, C_1192, F_1201, D_1201);
+    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, A1_1165, A2_1171, B_1182, F_1192, C_1192, F_1201, D_1201);
 
     /** Resource path of a table file of this stage, e.g. {@code legacyconnector/forward/1.20.1/mc-classes.tsv}. */
     public String resource(String file) {
@@ -93,7 +98,10 @@ public record ForwardStage(String source, String target, String dir, String help
         return LoaderFlags.GAP_SOURCE.get("1.20.1");
     }
 
-    /** The stages a jar of {@code version} goes through, in order, ending at the host version; empty for an unknown version. */
+    /**
+     * The stages a jar of {@code version} goes through, in order, ending at the host version; empty for an unknown version. A chain that starts with a Fabric
+     * stage takes the Fabric stage of every later version as well: {@code fabric-1.19.2, 1.19.2, fabric-1.20.1, 1.20.1}.
+     */
     public static List<ForwardStage> chainFrom(String version) {
         return chainFrom(ALL, version);
     }
@@ -105,6 +113,8 @@ public record ForwardStage(String source, String target, String dir, String help
             if (s.source.equals(at)) {
                 out.add(s);
                 at = s.target;
+                String fabric = FABRIC + s.target;
+                if (version.startsWith(FABRIC) && !s.source.startsWith(FABRIC) && all.stream().anyMatch(n -> n.source.equals(fabric))) at = fabric;
             }
         }
         return out;
