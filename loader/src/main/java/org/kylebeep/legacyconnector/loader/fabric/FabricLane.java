@@ -34,14 +34,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Fabric mods of Minecraft 1.20.1 in the game (docs/wiki/Fabric-1.20.1.md; off unless {@code versions.fabric1201=true}). The jars of
- * {@code mods/fabric-1.20.1/} are translated into the cache and handed to Sinytra Connector through its {@code connector.additionalModLocations} setting,
+ * Fabric mods of Minecraft 1.20.1, and first steps for 1.19.2 ({@link FabricSource}), in the game (docs/wiki/Fabric-1.20.1.md; off unless
+ * {@code versions.fabric1201=true}, {@code versions.fabric1192=true}). The jars of {@code mods/fabric-1.20.1/} (and {@code mods/fabric-1.19.2/}) are translated into the cache and handed to Sinytra Connector through its {@code connector.additionalModLocations} setting,
  * which it reads after every mod locator has run, so in the same launch. Connector and Forgified Fabric API are the player's to install.
  */
 public final class FabricLane {
     /** {@code mods/fabric-1.20.1/}: Connector reads {@code mods/} itself only, so it never sees the untranslated jars here. */
-    public static final String FOLDER = "fabric-1.20.1";
-    public static final String CONFIG_KEY = "versions.fabric1201";
+    public static final String FOLDER = FabricSource.MC_1_20_1.folder;
+    public static final String CONFIG_KEY = FabricSource.MC_1_20_1.configKey;
     static final String LEAVE_OUT_KEY = CONFIG_KEY + ".leaveOutFailed";
     /** Connector's own setting: files or folders with more Fabric mods, separated by commas. */
     static final String CONNECTOR_LOCATIONS = "connector.additionalModLocations";
@@ -51,14 +51,17 @@ public final class FabricLane {
     static final long MAX_TEXT = 64L << 20;
     private static final long MAX_CLASS = 16L << 20, MAX_CLASSES = 512L << 20;
 
-    private static volatile boolean configured, leaveOutFailed = true;
+    private static volatile boolean leaveOutFailed = true;
     private Set<String> hostNames;
 
     /** Lines for the report: jars not loaded, and what became of the others. */
     public final List<String> notLoaded = new ArrayList<>(), loaded = new ArrayList<>();
     /** The lines of {@link #notLoaded} the player can do something about, for the game's own list of loading problems. */
     public final List<String> notices = new ArrayList<>();
+    /** {@code id=version} of the translated mods older than 1.20.1, for the runtime. */
+    public final List<String> olderSources = new ArrayList<>();
     private final List<Path> jars = new ArrayList<>();
+    private final Map<Path, FabricSource> sources = new HashMap<>();
     private final FabricNameTable table;
     /** Ids of the mods installed for 1.21.1 (as {@link #key}), those nested in Fabric mods included, to the file they come from. */
     private final Map<String, String> installed = new HashMap<>();
@@ -79,25 +82,25 @@ public final class FabricLane {
     }
 
     public static void configure(Properties config) {
-        configured = "true".equalsIgnoreCase(config.getProperty(CONFIG_KEY, "").trim());
+        FabricSource.configure(config);
         leaveOutFailed = !"false".equalsIgnoreCase(config.getProperty(LEAVE_OUT_KEY, "").trim());
     }
 
-    /** The system property when set, else the config key; default false (the lane has not run in a game yet). */
+    /** Whether the lane is on for any version. */
     public static boolean enabled() {
-        String prop = LoaderFlags.FABRIC1201.get();
-        return prop != null && !prop.isBlank() && !"unset".equals(prop) ? Boolean.parseBoolean(prop.trim()) : configured;
+        return java.util.Arrays.stream(FabricSource.values()).anyMatch(FabricSource::enabled);
     }
 
     /** What the report adds for a Fabric jar the lane would take if it were on; empty for any other. */
     public static String hint(Path jar) {
-        FabricMetadata meta = enabled() ? null : FabricMetadata.of(jar);
-        return meta != null && meta.for1201(false) ? "; " + CONFIG_KEY + "=true turns on the experimental translation of Fabric 1.20.1 mods" : "";
+        FabricMetadata meta = FabricMetadata.of(jar);
+        FabricSource off = meta == null || meta.source(true) != null ? null : meta.source(false);
+        return off != null ? "; " + off.configKey + "=true turns on the experimental translation of Fabric " + off.mc + " mods" : "";
     }
 
     /**
-     * Finds the lane's jars, before the scan of the legacy jars and before Connector looks into {@code mods/}: a Fabric 1.20.1 jar there is moved into the
-     * lane's folder ({@code sort}, {@code legacy.autoSortMods}).
+     * Finds the lane's jars, before the scan of the legacy jars and before Connector looks into {@code mods/}: a Fabric jar of an old version there is moved into the
+     * version's folder ({@code sort}, {@code legacy.autoSortMods}).
      */
     public void collect(Path modsDir, boolean sort) {
         if (!enabled()) return;
@@ -126,53 +129,60 @@ public final class FabricLane {
                 notices.add(tooNew);
                 continue;
             }
-            if (!meta.for1201(false)) {
+            FabricSource source = meta.source(true);
+            if (source == null) {
                 if (meta.openRange()) open.add(jar);
                 for (String id : FabricLibraries.ids(meta)) installed.put(key(id), jar.getFileName().toString());
                 for (String id : FabricLibraries.nestedIds(jar)) installed.putIfAbsent(key(id), jar.getFileName().toString());
                 continue;
             }
-            Path target = modsDir.resolve(FOLDER).resolve(jar.getFileName());
+            Path target = modsDir.resolve(source.folder).resolve(jar.getFileName());
             String why = !sort ? "legacy.autoSortMods=false" : Files.exists(target) ? "a file of that name is already there" : null;
             if (why == null) {
                 try {
                     Files.createDirectories(target.getParent());
                     Files.move(jar, target);
-                    LOG.info("Legacy Connector: moved {} (a Fabric mod for Minecraft 1.20.1) into mods/{}/", jar.getFileName(), FOLDER);
+                    LOG.info("Legacy Connector: moved {} (a Fabric mod for Minecraft {}) into mods/{}/", jar.getFileName(), source.mc, source.folder);
                     continue;
                 } catch (IOException | RuntimeException e) {
                     why = e.toString();
                 }
             }
-            refuse(jar, "a Fabric mod for Minecraft 1.20.1 is translated from mods/" + FOLDER + "/ only; move it there yourself (" + why + ")");
+            refuse(jar, "a Fabric mod for Minecraft " + source.mc + " is translated from mods/" + source.folder + "/ only; move it there yourself (" + why + ")");
         }
         for (Path jar : open) olderNames(jar);
         Map<String, Path> byId = new HashMap<>();
-        for (Path jar : archives(modsDir.resolve(FOLDER))) {
+        for (FabricSource source : FabricSource.values()) if (source.enabled()) collect(modsDir, source, loader, byId);
+        for (Path jar : List.copyOf(jars)) libraries(jar);
+    }
+
+    /** The jars of one version's folder. */
+    private void collect(Path modsDir, FabricSource source, String loader, Map<String, Path> byId) {
+        for (Path jar : archives(modsDir.resolve(source.folder))) {
             FabricMetadata meta = FabricMetadata.of(jar);
             if (meta == null) refuse(jar, "no fabric.mod.json that can be read");
-            else if (!meta.for1201(true)) refuse(jar, "its fabric.mod.json is for another Minecraft version than 1.20.1");
+            else if (!meta.isFor(source, true)) refuse(jar, "its fabric.mod.json is for another Minecraft version than " + source.mc);
             else if (FabricLibraryHints.tooNew(jar, meta, loader) != null) {
                 String tooNew = FabricLibraryHints.tooNew(jar, meta, loader);
                 refuse(jar, tooNew);
                 notices.add(tooNew);
             } else if (key(meta.id()).equals("fabric_api") || key(meta.id()).equals("fabric")) {
-                refuse(jar, "Fabric API for Minecraft 1.20.1; Forgified Fabric API for 1.21.1 takes its place");
+                refuse(jar, "Fabric API for Minecraft " + source.mc + "; Forgified Fabric API for 1.21.1 takes its place");
             } else if (installed.containsKey(key(meta.id()))) refuse(jar, "the mod is installed for Minecraft 1.21.1 (" + installed.get(key(meta.id())) + "), which is used");
             else {
                 Path other = byId.get(key(meta.id()));
                 if (other != null) {
-                    // two downloads of one mod: the newer one, like the duplicate rule of the other versions
-                    boolean newer = FabricVersions.compare(meta.version(), FabricMetadata.of(other).version()) > 0;
+                    // two downloads of one mod: the one for the newer Minecraft (fewer steps), else the newer one, like the duplicate rule of the other versions
+                    boolean newer = sources.get(other) == source && FabricVersions.compare(meta.version(), FabricMetadata.of(other).version()) > 0;
                     refuse(newer ? other : jar, "the same mod as " + (newer ? jar : other).getFileName() + ", which is used");
                     if (!newer) continue;
                     jars.remove(other);
                 }
                 byId.put(key(meta.id()), jar);
                 jars.add(jar);
+                sources.put(jar, source);
             }
         }
-        for (Path jar : List.copyOf(jars)) libraries(jar);
     }
 
     /**
@@ -310,7 +320,7 @@ public final class FabricLane {
             List<Entry> entries = new ArrayList<>();
             for (Path jar : jars) {
                 String digest = digest(jar);
-                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + side() + "|" + game.id() + "|" + jar.getFileName() + "|" + digest + "|" + leftOut.get(jar)));
+                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + side() + "|" + game.id() + "|" + sources.get(jar) + "|" + jar.getFileName() + "|" + digest + "|" + leftOut.get(jar)));
                 used.add(dir);
                 entries.add(new Entry(jar, digest, dir));
             }
@@ -353,6 +363,9 @@ public final class FabricLane {
                     ids.add(meta.id());
                     ids.add(key(meta.id()));
                     LoaderFlags.FABRIC1201_MODS.set(String.join(",", ids));
+                    if (sources.get(e.jar) != FabricSource.MC_1_20_1) {
+                        for (String id : new java.util.LinkedHashSet<>(List.of(meta.id(), key(meta.id())))) olderSources.add(id + "=" + sources.get(e.jar).mc);
+                    }
                 }
                 loaded.add(e.jar.getFileName() + ": translated for Minecraft 1.21.1, loaded by Sinytra Connector (experimental)");
                 for (String line : Files.readAllLines(e.report())) loaded.add("  " + line);
@@ -361,9 +374,9 @@ public final class FabricLane {
                 System.setProperty(CONNECTOR_LOCATIONS, (before == null || before.isBlank() ? "" : before + ",") + e.output().getParent().toAbsolutePath());
             }
             clear(root, used);
-            LOG.info("Legacy Connector: {} Fabric 1.20.1 mods for Sinytra Connector, {} of them translated now", entries.size(), translated);
+            LOG.info("Legacy Connector: {} Fabric mods for Sinytra Connector, {} of them translated now", entries.size(), translated);
         } catch (IOException | RuntimeException | LinkageError e) {
-            LOG.error("Legacy Connector: could not translate the Fabric mods of mods/{}/", FOLDER, e);
+            LOG.error("Legacy Connector: could not translate the Fabric mods", e);
             for (Path jar : jars) {
                 String name = jar.getFileName() + ": ";
                 if (java.util.stream.Stream.concat(loaded.stream(), notLoaded.stream()).noneMatch(l -> l.startsWith(name))) notLoaded.add(name + "could not be translated (" + e + ")");
@@ -409,7 +422,7 @@ public final class FabricLane {
             Files.createDirectories(cacheDir);
             FabricLibraryHints.missing(stamps, nativeMods, cacheDir.resolve("fabric-libraries.tsv")).forEach((jar, library) -> {
                 String why = "it needs " + library + ", which it expects another mod to bring, and no installed mod does; put " + library
-                        + " for Fabric 1.20.1 into mods/" + FOLDER + "/ to try it";
+                        + " for Fabric " + sources.get(jar).mc + " into mods/" + sources.get(jar).folder + "/ to try it";
                 jars.remove(jar);
                 refuse(jar, why);
                 notices.add(jar.getFileName() + " is not loaded: " + why);
@@ -425,11 +438,11 @@ public final class FabricLane {
 
     /** The set, read; a jar that cannot be read is taken out of it with a report line. */
     private FabricTranslator translator(ShimIndex shim, Path work, Map<String, ClassInfo> platform, GameCode game, List<Entry> entries, Map<Entry, FabricFacts> facts) {
-        FabricTranslator translator = new FabricTranslator(shim, work, table != null ? table : FabricNameTable.get("1.20.1")).platform(platform).game(game).side(side());
+        FabricTranslator translator = new FabricTranslator(shim, work, table).platform(platform).game(game).side(side());
         for (var it = entries.iterator(); it.hasNext(); ) {
             Entry e = it.next();
             try {
-                translator.installed(leftOut.getOrDefault(e.jar, Map.of())).add(e.jar);
+                translator.installed(leftOut.getOrDefault(e.jar, Map.of())).add(e.jar, sources.get(e.jar));
             } catch (IOException | RuntimeException ex) {
                 LOG.error("Legacy Connector: could not read the Fabric mod {}", e.jar.getFileName(), ex);
                 notLoaded.add(e.jar.getFileName() + ": could not be read (" + ex + ")");
@@ -476,7 +489,7 @@ public final class FabricLane {
         StringBuilder sb = new StringBuilder();
         for (LoaderFlags f : LoaderFlags.values()) {
             if (f.category() != LoaderFlags.Category.COMPAT && f.category() != LoaderFlags.Category.WORKAROUND && f.category() != LoaderFlags.Category.DEBUG) continue;
-            if (f.type() != LoaderFlags.Type.PATH && f != LoaderFlags.FABRIC1201 && f.nonDefaultValue() != null) sb.append(f.property()).append('=').append(f.nonDefaultValue()).append(' ');
+            if (f.type() != LoaderFlags.Type.PATH && f != LoaderFlags.FABRIC1201 && f != LoaderFlags.FABRIC1192 && f.nonDefaultValue() != null) sb.append(f.property()).append('=').append(f.nonDefaultValue()).append(' ');
         }
         return sb.toString();
     }

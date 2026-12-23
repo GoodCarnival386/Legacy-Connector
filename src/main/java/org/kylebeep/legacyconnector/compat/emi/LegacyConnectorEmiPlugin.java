@@ -126,7 +126,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
      * interpreter does, so a recipe for one subtype is not shown for the others.
      */
     private static void legacyComparisons(EmiRegistry registry) {
-        Comparison byMeta = Comparison.compareData(s -> s.getItemStack().get(CompatComponents.legacyMeta()));
+        Comparison byMeta = Comparison.compareData(s -> org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder.recipeSubtype(s.getItemStack()));
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             if (item instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder) registry.setDefaultComparison(item, byMeta);
         }

@@ -756,6 +756,7 @@
     "ClientGuiInactiveProfilerHookMixin",
     "ClientShaderPassHookMixin",
     "ShaderInstanceBlend1201Mixin",
+    "ShaderInstanceNoFormat1201Mixin",
     "UniformCacheMixin",
     "UniformCacheProgramMixin",
     "ClientShaderWorldHookMixin",

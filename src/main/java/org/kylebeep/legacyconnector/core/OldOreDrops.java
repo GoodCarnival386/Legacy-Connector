@@ -23,6 +23,11 @@ public final class OldOreDrops {
         return old == null ? null : new ItemStack(old, drop.getCount());
     }
 
+    /** Whether this is an iron or gold ore of the game: the blocks that dropped themselves before 1.17. */
+    public static boolean droppedItself(net.minecraft.world.level.block.Block block) {
+        return block == Blocks.IRON_ORE || block == Blocks.DEEPSLATE_IRON_ORE || block == Blocks.GOLD_ORE || block == Blocks.DEEPSLATE_GOLD_ORE;
+    }
+
     /** What goes into the world for a stack {@link #asBefore} made: the raw metal while it still is that ore, else the stack as the mod left it. */
     public static ItemStack asNow(ItemStack shown) {
         if (shown.is(Items.IRON_ORE)) return new ItemStack(Items.RAW_IRON, shown.getCount());

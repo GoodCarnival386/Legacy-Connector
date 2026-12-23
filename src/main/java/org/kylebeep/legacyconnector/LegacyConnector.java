@@ -479,6 +479,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.MixinSelfCheckHook.register(game);
         org.kylebeep.legacyconnector.core.DevConsoles.register(game);
         org.kylebeep.legacyconnector.core.TickProfile.register(game);
+        org.kylebeep.legacyconnector.core.ServerLagLog.register(game);
         org.kylebeep.legacyconnector.core.DimensionTour.register(game);
         int stopTicks = Flags.AUTOSTOP_TICKS.getInt(0);
         if (stopTicks > 0) {

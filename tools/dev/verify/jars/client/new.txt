@@ -33,7 +33,9 @@ jojo1165-timestop
 batches1122-galacticraft
 fabric1201-blocks-e
 fabric1201-blocks-f
+fabric1201-blocks-veil
 fisk1710-suits
+fisk1710-beam
 biomancy1201-bioforge
 geckolib1122-mob
 portalmod1165-place

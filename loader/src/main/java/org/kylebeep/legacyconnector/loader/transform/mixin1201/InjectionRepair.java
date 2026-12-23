@@ -410,6 +410,7 @@ public final class InjectionRepair {
         String id = node.name + "." + handler.name + simple(handler.desc);
         boolean trimmed = scopedRetarget(handler, injectors, hosts, hints, id, counts);
         trimmed |= slicesFollowMovedPoints(injectors, idx, id, counts);
+        trimmed |= sliceBounds(handler, injectors, idx, id, counts);
         trimmed |= trimUnreadCaptures(handler, injectors, hosts, idx, id, counts);
         trimmed |= retypedOverload(handler, injectors, hosts, idx, id, counts);
         trimmed |= graphicsCaptures(handler, injectors, hosts, idx, id, counts);
@@ -3037,6 +3038,44 @@ public final class InjectionRepair {
         return changed;
     }
 
+    /**
+     * The bounds of a slice name calls like an {@code @At}, and a bound that matches nothing leaves the slice empty: the injection applies nowhere and says
+     * nothing (Veil starts its frame at a call between {@code RenderSystem.clear} and {@code GameRenderer.render(float, long, boolean)}, which takes a
+     * {@code DeltaTracker} now: every frame ended without having begun). A bound only marks a place, so it follows the call to its 1.21.1 signature like the
+     * point of an {@code @Inject} does, and also when the class has one method of that name left. A bound nothing answers for stays as it is.
+     */
+    private static boolean sliceBounds(MethodNode handler, List<AnnotationNode> injectors, HostIndex idx, String id, Counts counts) {
+        boolean changed = false;
+        for (AnnotationNode a : injectors) {
+            Object v = value(a, "slice");
+            List<Object> slices = v instanceof AnnotationNode one ? List.of(one) : v instanceof List<?> l ? castList(l) : List.of();
+            for (Object o : slices) {
+                if (!(o instanceof AnnotationNode slice)) continue;
+                for (String bound : List.of("from", "to")) {
+                    if (!(value(slice, bound) instanceof AnnotationNode at) || !AT.equals(at.desc)) continue;
+                    String target = string(at, "target");
+                    Outcome found = target == null ? Outcome.KEEP : atOutcome(INJECT, handler, at, idx);
+                    String now = found.kind == Kind.REPAIR ? found.selector : found.kind == Kind.DEAD ? onlyOverload(target, idx) : null;
+                    if (now == null || now.equals(target)) continue;
+                    setString(at, "target", now);
+                    counts.atRepaired++;
+                    counts.notes.add("Mixin " + id + ": slice " + bound + " " + target + " is " + now + " in 1.21.1");
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    /** The call of an {@code @At} target as the only method of that name 1.21.1 has on the class or above it, or null. */
+    private static String onlyOverload(String target, HostIndex idx) {
+        Matcher m = AT_TARGET.matcher(target);
+        if (!m.matches() || m.group(3) == null || !m.group(3).startsWith("(") || !idx.hasClass(m.group(1))) return null;
+        HostIndex.Lookup l = idx.methods(m.group(1), m.group(2));
+        List<String> all = l == null || !l.chainComplete() ? List.of() : l.chain().stream().distinct().toList();
+        return all.size() == 1 ? "L" + m.group(1) + ";" + m.group(2) + all.get(0) : null;
+    }
+
     private static final Map<AnnotationNode, Boolean> MOVED_INTO_HOST = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** The pose stack of a {@code GuiGraphics}, made the current graphics of the 1.19.2 GUI helpers. */
     static final String POSE_OF = "org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192.pose";
@@ -3530,6 +3569,10 @@ public final class InjectionRepair {
         if (lk.gone()) return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
         if (lk.chain().contains(rest)) return Outcome.EXACT;
         if (!lk.chainComplete()) return Outcome.KEEP;
+        // the call of a method an M row re-signs: an @Inject only stands beside it (one that captures the host's locals counts on the old body)
+        TargetRemap.Entry row = INJECT.equals(injector) && injectorAnnotations(handler).stream().noneMatch(InjectionRepair::hasLocalsCapture)
+                ? TargetRemap.method(owner, name, rest, idx.allSupers(owner)) : null;
+        if (row != null && lk.chain().contains(row.newDesc())) return Outcome.repair("L" + owner + ";" + name + row.newDesc(), List.of());
         List<String> c = additions(rest, lk.chain());
         if (c.size() != 1) return Outcome.dead("call " + name + rest + " has another signature in 1.21.1 and no overload is the old one with parameters added");
         String newTarget = "L" + owner + ";" + name + c.get(0);

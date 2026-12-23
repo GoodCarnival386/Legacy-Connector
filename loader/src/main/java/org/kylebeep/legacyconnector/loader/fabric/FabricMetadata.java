@@ -22,8 +22,6 @@ import java.util.zip.ZipFile;
 /** A jar's fabric.mod.json: what the Fabric lane reads of it, and the form Connector gets. */
 public final class FabricMetadata {
     static final String FILE = "fabric.mod.json";
-    /** The Minecraft versions one lane takes, by the version whose names its mods use. */
-    private static final List<String> TAKEN_1201 = List.of("1.20.1", "1.20");
     private static final String HOST = "1.21.1";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     /** Fabric API's own modules; which modules exist differs per version, so a mod's dependency on one becomes one on the whole API. */
@@ -76,21 +74,32 @@ public final class FabricMetadata {
         return json.has("depends") && json.get("depends").isJsonObject() ? json.getAsJsonObject("depends").get("minecraft") : null;
     }
 
-    /**
-     * Whether this is a mod for Minecraft 1.20(.1) that the lane translates. A mod that admits 1.21.1 is Connector's own business. {@code placed}: the jar
-     * lies in {@code mods/fabric-1.20.1/}, so the player says what it is, and an open range ({@code >=1.20}) or none does not keep it out.
-     */
+    /** {@link #isFor} 1.20.1. */
     public boolean for1201(boolean placed) {
+        return isFor(FabricSource.MC_1_20_1, placed);
+    }
+
+    /**
+     * Whether this is a mod for that Minecraft version that the lane translates. A mod that admits 1.21.1 is Connector's own business. {@code placed}: the jar
+     * lies in the version's folder ({@code mods/fabric-1.20.1/}), so the player says what it is, and an open range ({@code >=1.20}) or none does not keep it out.
+     */
+    public boolean isFor(FabricSource source, boolean placed) {
         JsonElement mc = minecraft();
         if (mc == null) return placed;
-        boolean old = TAKEN_1201.stream().anyMatch(v -> FabricVersions.admits(mc, v));
+        boolean old = source.taken.stream().anyMatch(v -> FabricVersions.admits(mc, v));
         return old && (placed || !FabricVersions.admits(mc, HOST));
+    }
+
+    /** The newest version this is a mod for ({@link #isFor}, not placed) among those that are switched on, or off; null when there is none. */
+    FabricSource source(boolean enabled) {
+        for (FabricSource s : FabricSource.values()) if (s.enabled() == enabled && isFor(s, false)) return s;
+        return null;
     }
 
     /** Whether the mod names a range that holds both 1.20(.1) and 1.21.1 ({@code >=1.20}). */
     boolean openRange() {
         JsonElement mc = minecraft();
-        return mc != null && FabricVersions.admits(mc, HOST) && TAKEN_1201.stream().anyMatch(v -> FabricVersions.admits(mc, v));
+        return mc != null && FabricVersions.admits(mc, HOST) && FabricSource.MC_1_20_1.taken.stream().anyMatch(v -> FabricVersions.admits(mc, v));
     }
 
     /** Paths of the nested jars ({@code jars}). */

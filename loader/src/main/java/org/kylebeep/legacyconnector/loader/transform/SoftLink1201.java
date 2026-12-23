@@ -1046,6 +1046,7 @@ public final class SoftLink1201 implements Opcodes {
         changes += MixinStaticInit1201.contain(node);
         if (!brokenInjectors.isEmpty()) node.methods.removeAll(brokenInjectors);
         changes += LibraryHookGuard1201.contain(node);
+        changes += RedirectedNew1201.contain(node);
         for (String c : stats.missingClasses) stats.mixinSymbols.add("class " + c);
         for (String x : stats.missingMethods) stats.mixinSymbols.add("method " + x);
         for (String f : stats.missingFields) stats.mixinSymbols.add("field " + f);
