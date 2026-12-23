@@ -41,6 +41,15 @@ public abstract class PlayerEntity extends LivingEntity {
     public SleepAttemptResult trySleep(int x,int y,int z){return org.kylepitcock.legacyconnector.vb1_7_3.BedsB173.trySleep(this,x,y,z);}
     public void wakeUp(boolean immediately,boolean updateWorld,boolean setSpawn){org.kylepitcock.legacyconnector.vb1_7_3.BedsB173.wake(this,immediately,updateWorld,setSpawn);}
 
+    /** The player's {@code preparePlayerToSpawn}: as every entity's, with its health back. */
+    @Override public void teleportTop() {
+        standingEyeHeight = 1.62F;
+        setBoundingBoxSpacing(0.6F, 1.8F);
+        super.teleportTop();
+        health = maxHealth;
+        deathTime = 0;
+    }
+
     public PlayerEntity(World world) {
         super(world);
         this.standingEyeHeight = 1.62F;
