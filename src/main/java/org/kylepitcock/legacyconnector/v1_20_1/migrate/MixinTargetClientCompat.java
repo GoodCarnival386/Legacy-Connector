@@ -10,6 +10,14 @@ public final class MixinTargetClientCompat {
     private MixinTargetClientCompat() {}
 
     /**
+     * {@code Y} row of {@code MouseHandler.onScroll}: 1.20.1 worked with one amount, the vertical one, or on macOS the horizontal one when there is no vertical
+     * (Forge 1.20.1-47.4.0, offsets 14-32); 1.21.1 keeps both.
+     */
+    public static double scroll(double horizontal, double vertical) {
+        return net.minecraft.client.Minecraft.ON_OSX && vertical == 0.0D ? horizontal : vertical;
+    }
+
+    /**
      * The tracker carrying a partial tick a mixin replaced ({@code rewrap} rows): 1.16-1.20 passed the frame's partial tick as one {@code float} that
      * every later use got, 1.21.1 passes the tracker on. The tracker itself while the value is unchanged; otherwise one whose partial tick is the
      * replaced value (either kind, as the old parameter was the only one) and whose tick deltas are the frame's (old screens got the delta, not the

@@ -715,6 +715,46 @@ public final class MixinTargetCompat {
         return box instanceof net.minecraft.world.phys.AABB b ? b.inflate(1.0D, 0.25D, 1.0D) : box;
     }
 
+    /** {@code Y} row of {@code EnchantmentScreen.render}: 1.20.1's {@code Enchantment.byId(clue)}, null when there is none. */
+    public static LegacyEnchantment clueEnchantment(java.util.Optional<net.minecraft.core.Holder.Reference<net.minecraft.world.item.enchantment.Enchantment>> clue) {
+        return clue.isEmpty() ? null : LegacyEnchantments.legacy(clue.get());
+    }
+
+    /** {@code Y} row of {@code EnderEyeItem.use}: the same hit, held as its own type since 1.21. */
+    public static net.minecraft.world.phys.HitResult hit(net.minecraft.world.phys.BlockHitResult hit) {
+        return hit;
+    }
+
+    /** {@code Y} row of the bee's crop goal: up to 1.19.2 a flag said that the crop grows, 1.21.1 holds the grown state (null: it does not). */
+    public static boolean grows(net.minecraft.world.level.block.state.BlockState grown) {
+        return grown != null;
+    }
+
+    /** The age property the goal raises (null when the crop does not grow): the one in which the grown state differs. */
+    public static net.minecraft.world.level.block.state.properties.IntegerProperty grownProperty(net.minecraft.world.level.block.state.BlockState crop,
+            net.minecraft.world.level.block.state.BlockState grown) {
+        if (grown == null || grown.getBlock() != crop.getBlock()) return null;
+        for (var p : grown.getProperties()) {
+            if (p instanceof net.minecraft.world.level.block.state.properties.IntegerProperty i && !grown.getValue(i).equals(crop.getValue(i))) return i;
+        }
+        return null;
+    }
+
+    /** {@code Y} row of {@code WorldLoader.load}: the access 1.20.1 took from the layered one for the data packs' own registries. */
+    public static net.minecraft.core.RegistryAccess.Frozen belowReloadable(net.minecraft.core.LayeredRegistryAccess<net.minecraft.server.RegistryLayer> layers) {
+        return layers.getAccessForLoading(net.minecraft.server.RegistryLayer.RELOADABLE);
+    }
+
+    /** {@code Y} row of {@code RecipeManager.apply}: the empty map of types 1.20.1 had just made there; the recipes themselves arrive through the map by name. */
+    public static java.util.Map<Object, Object> recipesByType(com.google.common.collect.ImmutableMultimap.Builder<?, ?> byType) {
+        return new java.util.HashMap<>();
+    }
+
+    /** The slots of a smithing recipe as 1.20.1's container (template, base, addition). */
+    public static net.minecraft.world.Container smithingContainer(net.minecraft.world.item.crafting.SmithingRecipeInput input) {
+        return BridgeHelpers.container(input);
+    }
+
     public static LegacyEnchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
         return LegacyEnchantments.legacy(enchantment);
     }
