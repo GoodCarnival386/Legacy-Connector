@@ -939,6 +939,20 @@ public final class Round6Compat {
     }
 
     /**
+     * {@code ((DustAccessor) options).setColor(color)} on 1.20.1's {@code DustParticleOptionsBase.color}: the colour of plain dust, the first colour of a
+     * colour transition (1.20.1's {@code getFromColor} answers this field), or that of a mod's own dust options.
+     */
+    public static void setDustColor(Object options, org.joml.Vector3f color) {
+        switch (options) {
+            case net.minecraft.core.particles.DustParticleOptions dust ->
+                    ((org.kylepitcock.legacyconnector.mixin.DustParticleOptionsColorAccess) dust).legacyconnector$setColor(color);
+            case net.minecraft.core.particles.DustColorTransitionOptions transition ->
+                    ((org.kylepitcock.legacyconnector.mixin.DustColorTransitionOptionsColorAccess) transition).legacyconnector$setFromColor(color);
+            default -> ((LegacyDustParticleOptionsBase) options).color = color;
+        }
+    }
+
+    /**
      * {@code ((ArmorItemAccessor) armor).setDefaultModifiers(map)}, or a write to the widened field: the armour's modifiers become those of the map, for the
      * armour's own slot. 1.21.1 reads them from a supplier field of the armour item, which is replaced (by reflection: the field is private and final).
      * The component is built on first use: a mod sets the map in its item's constructor, before its own attributes are registered, and an attribute

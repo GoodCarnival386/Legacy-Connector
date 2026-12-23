@@ -1362,7 +1362,9 @@ final class Mixin1201 {
     private static final Map<String, String> REMOVED_INSTANCE_FIELD_SETTERS = Map.of(
             "net/minecraft/world/level/storage/loot/LootPool.entries", "setLootPoolEntries",
             "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "setContainerLootTableOf",
-            "net/minecraft/world/item/ArmorItem.defaultModifiers", "setArmorDefaultModifiers");
+            "net/minecraft/world/item/ArmorItem.defaultModifiers", "setArmorDefaultModifiers",
+            // the colour of 1.20.1's common base of the dust options, which 1.21.1 split over its two subclasses (the base is a layer class now)
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDustParticleOptionsBase.color", "setDustColor");
 
     /**
      * An abstract {@code @Accessor getX()} of a field in {@link #REMOVED_INSTANCE_FIELDS} cannot apply (Mixin fails with "No candidates", or the class is dropped and

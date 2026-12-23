@@ -880,6 +880,39 @@ class Mixin1201Test implements Opcodes {
                 "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat.setArmorDefaultModifiers(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V"), calls);
     }
 
+    /** The colour setter of 1.20.1's common dust base, which is a layer class now: its caller, holding vanilla's redstone dust, goes to the helper without the cast. */
+    @Test
+    void theDustColourSetterGoesToTheHelper() {
+        String base = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDustParticleOptionsBase";
+        ClassNode n = mixin("m/mixin/DustAccessor", base);
+        n.access = ACC_PUBLIC | ACC_ABSTRACT | ACC_INTERFACE;
+        MethodNode set = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "setColor", "(Lorg/joml/Vector3f;)V", null, null);
+        set.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;"), accessor("color")));
+        n.methods.add(set);
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/Colors";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC, "use", "(Lnet/minecraft/core/particles/DustParticleOptions;Lorg/joml/Vector3f;)V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/mixin/DustAccessor"));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/mixin/DustAccessor", "setColor", "(Lorg/joml/Vector3f;)V", true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        List<String> calls = new ArrayList<>();
+        for (var in : use.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+            assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "no cast to the accessor is left");
+        }
+        assertEquals(List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/Round6Compat.setDustColor(Ljava/lang/Object;Lorg/joml/Vector3f;)V"), calls);
+    }
+
     /**
      * A static {@code @Accessor} getter of a field 1.21.1 removed whose reads the field table gives to a helper without arguments ({@code PotionBrewing.POTION_MIXES}
      * to {@code LegacyBrewing.potionMixes}, Quark's AccessorPotionBrewing): the body calls that helper and the interface leaves the config.

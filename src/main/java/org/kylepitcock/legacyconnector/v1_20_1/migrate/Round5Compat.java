@@ -102,6 +102,14 @@ public final class Round5Compat {
         return new net.minecraft.world.level.block.ButtonBlock(type, 30, p);
     }
 
+    /** {@code Blocks.flowerPot(plant, requiredFeatures...)} (1.20.1's body; 1.21.1's takes the plant only and gives the pot the same properties). */
+    public static net.minecraft.world.level.block.FlowerPotBlock flowerPot(net.minecraft.world.level.block.Block plant, net.minecraft.world.flag.FeatureFlag[] features) {
+        net.minecraft.world.level.block.state.BlockBehaviour.Properties p = org.kylepitcock.legacyconnector.core.host.HostProperties.block().instabreak().noOcclusion()
+                .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+        if (features.length > 0) p = p.requiredFeatures(features);
+        return new net.minecraft.world.level.block.FlowerPotBlock(plant, p);
+    }
+
     /** {@code Blocks.log(top, side)}. */
     public static net.minecraft.world.level.block.RotatedPillarBlock log(net.minecraft.world.level.material.MapColor top, net.minecraft.world.level.material.MapColor side) {
         return (net.minecraft.world.level.block.RotatedPillarBlock) net.minecraft.world.level.block.Blocks.log(top, side);

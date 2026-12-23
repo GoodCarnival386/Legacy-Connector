@@ -455,6 +455,9 @@ net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getMaterial	
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$material	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	propertiesMaterial
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$material	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	Materials1192	setPropertiesMaterial
 net/minecraft/world/level/block/state/BlockBehaviour	$get$material	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	material
+# writes of the material of a block or a state (scripting mods change the blocks of other mods this way)
+net/minecraft/world/level/block/state/BlockBehaviour	$set$material	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	Materials1192	setMaterial
+net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	$set$material	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	Materials1192	setStateMaterial
 net/minecraft/world/item/DyeColor	getMaterialColor	()Lnet/minecraft/world/level/material/MapColor;	=	getMapColor
 net/minecraft/world/level/block/state/BlockBehaviour	defaultMaterialColor	()Lnet/minecraft/world/level/material/MapColor;	=	defaultMapColor
 # creative tabs: CreativeModeTab -> LegacyCreativeModeTab1192 (mc-classes.tsv); items keep their tab through Tabs1192 (ItemTab1192Mixin)

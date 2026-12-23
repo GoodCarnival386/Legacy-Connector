@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "DustParticleOptionsColorAccess", "DustColorTransitionOptionsColorAccess",
+    "BlockStateMaterialAccess1192", "BlockPropertiesSolidAccess1192",
     "FolderSourceLegacy1192Mixin",
     "JukeboxOtherItemStop1201Mixin",
     "PressurePlateEntityListLegacy1192Mixin",
