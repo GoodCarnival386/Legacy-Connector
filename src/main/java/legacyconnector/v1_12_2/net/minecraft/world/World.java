@@ -1576,8 +1576,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return best;
     }
 
-    /** The modern light engine keeps light; legacy writes to it are dropped. */
+    /** The modern light engine computes light itself; a written block light has it look at the block again ({@code LightRecheck.written}). */
     public void setLightFor(EnumSkyBlock type, BlockPos pos, int lightValue) {
+        if (type == EnumSkyBlock.BLOCK && pos != null && acc() instanceof Level live) org.kylepitcock.legacyconnector.core.network.LightRecheck.written(live, modern(pos), lightValue);
     }
 
     public void notifyLightSet(BlockPos pos) {

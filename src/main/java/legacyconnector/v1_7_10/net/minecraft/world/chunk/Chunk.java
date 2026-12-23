@@ -650,8 +650,10 @@ public class Chunk {
         if (worldObj != null && modern != null) worldObj.updateLightByType(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky, wx(x), y, wz(z));
     }
 
-    /** Light is stored by the modern light engine, which computes it from the blocks; a value set here is not kept. */
+    /** Light is stored by the modern light engine, which computes it from the blocks; a written block light has it look at the block again (see {@code World.setLightValue}). */
     public void setLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock type, int x, int y, int z, int value) {
+        if (type != legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Block || worldObj == null || !(mcc$modern() instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return;
+        org.kylepitcock.legacyconnector.core.network.LightRecheck.written(chunk.getLevel(), new net.minecraft.core.BlockPos(wx(x), y, wz(z)), value);
     }
 
     public TileEntity getTileEntityUnsafe(int x, int y, int z) {
@@ -730,6 +732,7 @@ public class Chunk {
         return worldObj.canBlockSeeTheSky(wx(x), y, wz(z));
     }
 
+    /** Nothing to compute: every write into the chunk already updates heights, sky light sources and light of the modern chunk ({@code RawStorageWrites} for sections). */
     public void generateSkylightMap() {
     }
 
