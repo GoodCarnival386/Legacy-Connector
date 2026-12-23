@@ -42,12 +42,17 @@ public final class OwnRandoms {
 
     /** Runs {@code terrain} with other randoms, seeded with {@code seed}, in the generator's fields. The caller holds the generator's lock. */
     public static <T> T run(Object generator, long seed, Supplier<T> terrain) {
+        return run(generator, () -> new Random(seed), terrain);
+    }
+
+    /** The same with randoms made by {@code randoms}, one per field. */
+    static <T> T run(Object generator, Supplier<Random> randoms, Supplier<T> terrain) {
         List<Field> fields = FIELDS.get(generator.getClass());
         Object[] own = new Object[fields.size()];
         try {
             for (int i = 0; i < own.length; i++) {
                 Object random = get(fields.get(i), generator);
-                if (random == null || !set(fields.get(i), generator, new Random(seed))) continue;
+                if (random == null || !set(fields.get(i), generator, randoms.get())) continue;
                 own[i] = random;
             }
             return terrain.get();
@@ -55,6 +60,25 @@ public final class OwnRandoms {
             for (int i = 0; i < own.length; i++) {
                 if (own[i] != null) set(fields.get(i), generator, own[i]);
             }
+        }
+    }
+
+    /** Whether the generator has randoms in its fields and all of them are plain ones (a subclass may give other numbers for a seed). */
+    static boolean plain(Object generator) {
+        boolean any = false;
+        for (Field f : FIELDS.get(generator.getClass())) {
+            Object random = get(f, generator);
+            if (random == null) continue;
+            if (random.getClass() != Random.class) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /** Seeds the generator's randoms where they are, but not {@code shared} (the world's, when a generator keeps that one). */
+    static void seed(Object generator, long seed, Random shared) {
+        for (Field f : FIELDS.get(generator.getClass())) {
+            if (get(f, generator) instanceof Random random && random != shared && random.getClass() == Random.class) random.setSeed(seed);
         }
     }
 
