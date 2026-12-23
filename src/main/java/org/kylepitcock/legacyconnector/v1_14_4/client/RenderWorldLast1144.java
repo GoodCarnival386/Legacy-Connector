@@ -38,7 +38,7 @@ public class RenderWorldLast1144 extends Event {
     /** Called at the end of the level ({@code AFTER_LEVEL}). */
     public static void post(RenderLevelStageEvent e, float partialTicks) {
         if (!heard()) return;
-        WorldLastDepth.draw(() -> turned(e.getModelViewMatrix(), () -> WorldLastCount.during(
+        WorldLastDepth.draw(() -> atEnd(e.getModelViewMatrix(), () -> WorldLastCount.during(
                 () -> NeoForge.EVENT_BUS.post(new RenderWorldLast1144(e.getLevelRenderer(), partialTicks)))));
     }
 
@@ -48,13 +48,18 @@ public class RenderWorldLast1144 extends Event {
     }
 
     /** Runs {@code draw} with {@code rotation} as the model-view and the depth test on, as 1.14 had it at the end of the world. */
+    public static void atEnd(Matrix4f rotation, Runnable draw) {
+        turned(rotation, () -> WorldGl1144.run(draw));
+    }
+
+    /** Runs {@code draw} with {@code rotation} as the model-view. */
     public static void turned(Matrix4f rotation, Runnable draw) {
         var view = RenderSystem.getModelViewStack();
         view.pushMatrix();
         view.set(rotation);
         RenderSystem.applyModelViewMatrix();
         try {
-            WorldGl1144.run(draw);
+            draw.run();
         } finally {
             view.popMatrix();
             RenderSystem.applyModelViewMatrix();

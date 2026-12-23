@@ -45,7 +45,7 @@ public class RenderWorldLast1132 extends Event {
         Vec3 camera = e.getCamera().getPosition();
         Vec3 feet = viewer != null ? new Vec3(Mth.lerp(partialTicks, viewer.xOld, viewer.getX()), Mth.lerp(partialTicks, viewer.yOld, viewer.getY()),
                 Mth.lerp(partialTicks, viewer.zOld, viewer.getZ())) : camera;
-        WorldLastDepth.draw(() -> RenderWorldLast1144.turned(fromFeet(e.getModelViewMatrix(), camera, feet), () -> Draw1144.seenFrom(feet,
+        WorldLastDepth.draw(() -> RenderWorldLast1144.atEnd(fromFeet(e.getModelViewMatrix(), camera, feet), () -> Draw1144.seenFrom(feet,
                 () -> WorldLastCount.during(() -> NeoForge.EVENT_BUS.post(new RenderWorldLast1132(e.getLevelRenderer(), partialTicks))))));
     }
 
