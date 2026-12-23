@@ -10,22 +10,22 @@ public class HookMob extends EntityCreature {
     }
 
     @Override
-    protected float getWaterSlowDown() {
+    public float getWaterSlowDown() {
         return 0.96F;
     }
 
     @Override
-    protected SoundEvent getSwimSound() {
+    public SoundEvent getSwimSound() {
         return null;
     }
 
     @Override
-    protected boolean makeFlySound() {
+    public boolean makeFlySound() {
         return true;
     }
 
     @Override
-    protected float playFlySound(float distance) {
+    public float playFlySound(float distance) {
         return distance + 3.0F;
     }
 }
