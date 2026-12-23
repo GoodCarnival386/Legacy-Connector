@@ -116,120 +116,92 @@ public class PlayerInteractionManager {
 
     // ------------------------------------------------------------------ the digging state (1.12 private fields, read by reflection or an access transformer)
 
-    /** The digging state of the modern game mode, field by field the same as 1.12's; null when a field is not there. */
-    private static java.lang.invoke.VarHandle mcc$handle(String name, Class<?> type) {
-        try {
-            var owner = net.minecraft.server.level.ServerPlayerGameMode.class;
-            return java.lang.invoke.MethodHandles.privateLookupIn(owner, java.lang.invoke.MethodHandles.lookup()).findVarHandle(owner, name, type);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return null;
-        }
-    }
-
-    private static Object mcc$read(PlayerInteractionManager m, java.lang.invoke.VarHandle handle, Object without) {
-        var sp = m.mcc$player();
-        return sp == null || sp.gameMode == null || handle == null ? without : handle.get(sp.gameMode);
-    }
-
-    private static void mcc$write(PlayerInteractionManager m, java.lang.invoke.VarHandle handle, Object value) {
-        var sp = m.mcc$player();
-        if (sp != null && sp.gameMode != null && handle != null) handle.set(sp.gameMode, value);
-    }
-
     @Deprecated
     public boolean isDestroyingBlock;
-    private static final java.lang.invoke.VarHandle MCC_IS_DESTROYING_BLOCK = mcc$handle("isDestroyingBlock", boolean.class);
 
     public static boolean mcc$get$isDestroyingBlock(PlayerInteractionManager m) {
-        return (Boolean) mcc$read(m, MCC_IS_DESTROYING_BLOCK, false);
+        return (Boolean) org.kylepitcock.legacyconnector.core.DiggingState.read(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.DESTROYING, false);
     }
 
     public static void mcc$set$isDestroyingBlock(PlayerInteractionManager m, boolean v) {
-        mcc$write(m, MCC_IS_DESTROYING_BLOCK, v);
+        org.kylepitcock.legacyconnector.core.DiggingState.write(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.DESTROYING, v);
     }
 
     @Deprecated
     public int initialDamage;
-    private static final java.lang.invoke.VarHandle MCC_INITIAL_DAMAGE = mcc$handle("destroyProgressStart", int.class);
 
     public static int mcc$get$initialDamage(PlayerInteractionManager m) {
-        return (Integer) mcc$read(m, MCC_INITIAL_DAMAGE, 0);
+        return (Integer) org.kylepitcock.legacyconnector.core.DiggingState.read(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.START_TICK, 0);
     }
 
     public static void mcc$set$initialDamage(PlayerInteractionManager m, int v) {
-        mcc$write(m, MCC_INITIAL_DAMAGE, v);
+        org.kylepitcock.legacyconnector.core.DiggingState.write(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.START_TICK, v);
     }
 
     @Deprecated
     public int curblockDamage;
-    private static final java.lang.invoke.VarHandle MCC_CURBLOCK_DAMAGE = mcc$handle("gameTicks", int.class);
 
     public static int mcc$get$curblockDamage(PlayerInteractionManager m) {
-        return (Integer) mcc$read(m, MCC_CURBLOCK_DAMAGE, 0);
+        return (Integer) org.kylepitcock.legacyconnector.core.DiggingState.read(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.TICKS, 0);
     }
 
     public static void mcc$set$curblockDamage(PlayerInteractionManager m, int v) {
-        mcc$write(m, MCC_CURBLOCK_DAMAGE, v);
+        org.kylepitcock.legacyconnector.core.DiggingState.write(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.TICKS, v);
     }
 
     @Deprecated
     public boolean receivedFinishDiggingPacket;
-    private static final java.lang.invoke.VarHandle MCC_RECEIVED_FINISH_DIGGING_PACKET = mcc$handle("hasDelayedDestroy", boolean.class);
 
     public static boolean mcc$get$receivedFinishDiggingPacket(PlayerInteractionManager m) {
-        return (Boolean) mcc$read(m, MCC_RECEIVED_FINISH_DIGGING_PACKET, false);
+        return (Boolean) org.kylepitcock.legacyconnector.core.DiggingState.read(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.FINISHED, false);
     }
 
     public static void mcc$set$receivedFinishDiggingPacket(PlayerInteractionManager m, boolean v) {
-        mcc$write(m, MCC_RECEIVED_FINISH_DIGGING_PACKET, v);
+        org.kylepitcock.legacyconnector.core.DiggingState.write(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.FINISHED, v);
     }
 
     @Deprecated
     public int initialBlockDamage;
-    private static final java.lang.invoke.VarHandle MCC_INITIAL_BLOCK_DAMAGE = mcc$handle("delayedTickStart", int.class);
 
     public static int mcc$get$initialBlockDamage(PlayerInteractionManager m) {
-        return (Integer) mcc$read(m, MCC_INITIAL_BLOCK_DAMAGE, 0);
+        return (Integer) org.kylepitcock.legacyconnector.core.DiggingState.read(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.FINISHED_TICK, 0);
     }
 
     public static void mcc$set$initialBlockDamage(PlayerInteractionManager m, int v) {
-        mcc$write(m, MCC_INITIAL_BLOCK_DAMAGE, v);
+        org.kylepitcock.legacyconnector.core.DiggingState.write(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.FINISHED_TICK, v);
     }
 
     @Deprecated
     public int durabilityRemainingOnBlock;
-    private static final java.lang.invoke.VarHandle MCC_DURABILITY_REMAINING_ON_BLOCK = mcc$handle("lastSentState", int.class);
 
     public static int mcc$get$durabilityRemainingOnBlock(PlayerInteractionManager m) {
-        return (Integer) mcc$read(m, MCC_DURABILITY_REMAINING_ON_BLOCK, -1);
+        return (Integer) org.kylepitcock.legacyconnector.core.DiggingState.read(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.SENT_STAGE, -1);
     }
 
     public static void mcc$set$durabilityRemainingOnBlock(PlayerInteractionManager m, int v) {
-        mcc$write(m, MCC_DURABILITY_REMAINING_ON_BLOCK, v);
+        org.kylepitcock.legacyconnector.core.DiggingState.write(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.SENT_STAGE, v);
     }
 
     @Deprecated
     public BlockPos destroyPos;
-    private static final java.lang.invoke.VarHandle MCC_DESTROY_POS = mcc$handle("destroyPos", net.minecraft.core.BlockPos.class);
 
     public static BlockPos mcc$get$destroyPos(PlayerInteractionManager m) {
-        return BlockPos.mcc$of((net.minecraft.core.BlockPos) mcc$read(m, MCC_DESTROY_POS, net.minecraft.core.BlockPos.ZERO));
+        return BlockPos.mcc$of((net.minecraft.core.BlockPos) org.kylepitcock.legacyconnector.core.DiggingState.read(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.POS, net.minecraft.core.BlockPos.ZERO));
     }
 
     public static void mcc$set$destroyPos(PlayerInteractionManager m, BlockPos v) {
-        if (v != null) mcc$write(m, MCC_DESTROY_POS, v.mcc$modern());
+        if (v != null) org.kylepitcock.legacyconnector.core.DiggingState.write(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.POS, v.mcc$modern());
     }
 
     @Deprecated
     public BlockPos delayedDestroyPos;
-    private static final java.lang.invoke.VarHandle MCC_DELAYED_DESTROY_POS = mcc$handle("delayedDestroyPos", net.minecraft.core.BlockPos.class);
 
     public static BlockPos mcc$get$delayedDestroyPos(PlayerInteractionManager m) {
-        return BlockPos.mcc$of((net.minecraft.core.BlockPos) mcc$read(m, MCC_DELAYED_DESTROY_POS, net.minecraft.core.BlockPos.ZERO));
+        return BlockPos.mcc$of((net.minecraft.core.BlockPos) org.kylepitcock.legacyconnector.core.DiggingState.read(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.FINISHED_POS, net.minecraft.core.BlockPos.ZERO));
     }
 
     public static void mcc$set$delayedDestroyPos(PlayerInteractionManager m, BlockPos v) {
-        if (v != null) mcc$write(m, MCC_DELAYED_DESTROY_POS, v.mcc$modern());
+        if (v != null) org.kylepitcock.legacyconnector.core.DiggingState.write(m.mcc$player(), org.kylepitcock.legacyconnector.core.DiggingState.FINISHED_POS, v.mcc$modern());
     }
 
     /** Uses the stack on a block as the player (right click), returning 1.12's result. */
