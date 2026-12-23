@@ -55,6 +55,11 @@ public class TagBuilder1182 extends ArrayList<TagLoader.EntryWithSource> {
         return hosting() ? (Function) key -> new TagBuilder1182() : original;
     }
 
+    /** An empty entry list of the kind {@code TagLoader.load} makes: whatever the layer puts into the loader's map must be one of these. */
+    public static List<TagLoader.EntryWithSource> newList() {
+        return hosting() ? new TagBuilder1182() : new ArrayList<>();
+    }
+
     public static boolean hosting() {
         Boolean on = enabled;
         if (on == null) {
