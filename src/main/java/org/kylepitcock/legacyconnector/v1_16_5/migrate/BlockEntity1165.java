@@ -92,15 +92,16 @@ public final class BlockEntity1165 {
 
     /**
      * Whether 1.16 left this block entity out of its ticks: {@code World.tickBlockEntities} asked the type for the block, so the block entity of a block the
-     * mod's type does not list was kept, saved and found, but never ticked.
+     * mod's type does not list was kept, saved and found, but never ticked. So did 1.14.4 and 1.15.2; 1.13.2's types had no list to ask.
      */
     public static boolean neverTicked(BlockEntityType<?> type, BlockState state) {
         return type instanceof org.kylepitcock.legacyconnector.util.BlockEntityTypeExtras extras && extras.legacyconnector$addedBlock(state.getBlock())
-                && upTo1165(Forge1201Runtime.sourceVersion(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace()));
+                && askedOnTick(Forge1201Runtime.sourceVersion(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace()));
     }
 
-    static boolean upTo1165(String version) {
-        return version != null && (version.startsWith("1.13") || version.startsWith("1.14") || version.startsWith("1.15") || version.startsWith("1.16"));
+    /** Whether the version's block entity types had a list of blocks and its tick asked it. */
+    static boolean askedOnTick(String version) {
+        return version != null && (version.startsWith("1.14") || version.startsWith("1.15") || version.startsWith("1.16"));
     }
 
     /** Per block entity class: whether it comes from a mod written for 1.13.2 to 1.16.5. */

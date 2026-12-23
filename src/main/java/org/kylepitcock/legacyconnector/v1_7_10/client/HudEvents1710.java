@@ -214,6 +214,33 @@ public final class HudEvents1710 {
     }
 
     /** Posts one overlay event; returns whether a Pre listener cancelled it. */
+    /** GuiIngameForge.renderHelmet for an item of the layer: drawn with blending on, not while the HUD is hidden. */
+    static void helmetOverlay(net.minecraft.world.item.ItemStack worn, GuiGraphics graphics, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui && mc.screen == null) return;
+        var stack = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(worn);
+        if (stack == null || stack.getItem() == null) return;
+        var legacy = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+        var window = mc.getWindow();
+        int mouseX = (int) (mc.mouseHandler.xpos() * window.getGuiScaledWidth() / Math.max(1, window.getScreenWidth()));
+        int mouseY = (int) (mc.mouseHandler.ypos() * window.getGuiScaledHeight() / Math.max(1, window.getScreenHeight()));
+        RenderContext.beginGui(graphics);
+        try {
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_BLEND);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glBlendFunc(770, 771);
+            stack.getItem().renderHelmetOverlay(stack, legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(legacy),
+                    new ScaledResolution(legacy, window.getWidth(), window.getHeight()), partial, mc.screen != null, mouseX, mouseY);
+        } catch (RuntimeException | LinkageError ex) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 helmet overlay", null, ex);
+            if (HUD_FAILURES.merge("helmet " + ex, 1, Integer::sum) == 1) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Hud").warn("The helmet overlay of {} failed (reported once per kind of failure): {}",
+                        stack.getItem().getClass().getName(), ex.toString());
+            }
+        } finally {
+            RenderContext.end();
+        }
+    }
+
     private static boolean post(GuiGraphics graphics, float partial, ElementType type, boolean after) {
         Minecraft mc = Minecraft.getInstance();
         var window = mc.getWindow();

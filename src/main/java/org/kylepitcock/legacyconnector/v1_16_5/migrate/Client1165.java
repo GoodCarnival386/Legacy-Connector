@@ -44,9 +44,11 @@ public final class Client1165 {
         java.util.Set<Item> items = new java.util.LinkedHashSet<>(isters.keySet());
         java.util.Map<Item, java.lang.reflect.Method> armorModels = armorModels();
         items.addAll(armorModels.keySet());
+        java.util.Map<Item, java.lang.reflect.Method> overlays = helmetOverlays();
+        items.addAll(overlays.keySet());
         for (Item item : items) {
             try {
-                e.registerItem(extensions(item, armorModels.get(item)), item);
+                e.registerItem(extensions(item, armorModels.get(item), overlays.get(item)), item);
             } catch (RuntimeException ex) {
                 LOG.warn("Could not register the client extensions of {}: {}", item, ex.toString());
             }
@@ -67,14 +69,29 @@ public final class Client1165 {
         if (!extensionsRegistered) return;
         java.util.Map<Item, IClientItemExtensions> map = org.kylepitcock.legacyconnector.mixin.ClientExtensionsManagerAccess.legacyconnector$itemExtensions();
         synchronized (map) {
-            if (!map.containsKey(item)) map.put(item, extensions(item, null));
+            if (!map.containsKey(item)) map.put(item, extensions(item, null, null));
         }
     }
 
-    /** The client extensions of a 1.16 item: its own renderer (asked each time, so a later one counts) and its own armor model. */
-    private static IClientItemExtensions extensions(Item item, java.lang.reflect.Method armorModel) {
+    /** The client extensions of a 1.16 item: its own renderer (asked each time, so a later one counts), its own armor model and its helmet overlay. */
+    private static IClientItemExtensions extensions(Item item, java.lang.reflect.Method armorModel, java.lang.reflect.Method overlay) {
         return new IClientItemExtensions() {
             private boolean armorFailed;
+            private boolean overlayFailed;
+
+            @Override
+            public void renderHelmetOverlay(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player,
+                    net.minecraft.client.gui.GuiGraphics graphics, net.minecraft.client.DeltaTracker partial) {
+                if (overlay == null || overlayFailed) return;
+                graphics.flush(); // the mod draws at once: what the HUD queued before belongs under it
+                try {
+                    overlay.invoke(item, stack, player, graphics.guiWidth(), graphics.guiHeight(), partial.getGameTimeDeltaPartialTick(false));
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+                    overlayFailed = true; // once per item, this is asked every frame
+                    Throwable cause = ex instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : ex;
+                    LOG.warn("The helmet overlay of {} failed and is not drawn any more: {}", item, cause.toString(), cause);
+                }
+            }
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
@@ -214,19 +231,30 @@ public final class Client1165 {
      * model, was drawn on the vanilla one.
      */
     private static java.util.Map<Item, java.lang.reflect.Method> armorModels() {
+        return ownHooks("getArmorModel", net.minecraft.world.entity.LivingEntity.class, net.minecraft.world.item.ItemStack.class,
+                net.minecraft.world.entity.EquipmentSlot.class, net.minecraft.client.model.HumanoidModel.class);
+    }
+
+    /** The items that override Forge 25 to 36's {@code Item.renderHelmetOverlay(stack, player, width, height, partialTicks)}, a client extension since. */
+    private static java.util.Map<Item, java.lang.reflect.Method> helmetOverlays() {
+        return ownHooks("renderHelmetOverlay", net.minecraft.world.item.ItemStack.class, net.minecraft.world.entity.player.Player.class,
+                int.class, int.class, float.class);
+    }
+
+    /** The items of mods up to 1.16.5 whose class declares the hook itself. */
+    private static java.util.Map<Item, java.lang.reflect.Method> ownHooks(String name, Class<?>... parameters) {
         java.util.Map<Item, java.lang.reflect.Method> out = new java.util.LinkedHashMap<>();
         for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
             if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(id.getNamespace())) continue;
             try {
-                java.lang.reflect.Method m = item.getClass().getMethod("getArmorModel", net.minecraft.world.entity.LivingEntity.class,
-                        net.minecraft.world.item.ItemStack.class, net.minecraft.world.entity.EquipmentSlot.class, net.minecraft.client.model.HumanoidModel.class);
+                java.lang.reflect.Method m = item.getClass().getMethod(name, parameters);
                 String owner = m.getDeclaringClass().getName();
                 if (owner.startsWith("net.minecraft.") || owner.startsWith("net.neoforged.") || owner.startsWith("org.kylepitcock.") || owner.startsWith("legacyconnector.")) continue;
                 m.setAccessible(true);
                 out.put(item, m);
             } catch (NoSuchMethodException | RuntimeException | LinkageError ignored) {
-                // no armor model of its own
+                // no hook of its own
             }
         }
         return out;

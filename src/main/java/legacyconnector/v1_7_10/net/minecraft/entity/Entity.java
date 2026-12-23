@@ -1971,10 +1971,26 @@ public abstract class Entity implements ICommandSender {
     }
 
     public boolean isInsideOfMaterial(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
-        if (mcc$entity == null) return false;
-        if (material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water) return mcc$entity.isEyeInFluid(net.minecraft.tags.FluidTags.WATER);
-        if (material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.lava) return mcc$entity.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA);
-        return false;
+        if (mcc$entity == null || material == null) return false;
+        if (material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water && mcc$entity.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) return true;
+        if (material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.lava && mcc$entity.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA)) return true;
+        // any other block by its material, a mod's fluid (of the water material, too) by how full it is
+        World world = mcc$get$worldObj(this);
+        if (world == null) return false;
+        double eyes = mcc$entity.getEyeY();
+        int x = (int) Math.floor(mcc$entity.getX()), y = (int) Math.floor(eyes), z = (int) Math.floor(mcc$entity.getZ());
+        var block = world.getBlock(x, y, z);
+        if (block == null || block.getMaterial() != material) return false;
+        // the game's own liquids are answered above, with their surface
+        var liquid = mcc$entity.level().getFluidState(new net.minecraft.core.BlockPos(x, y, z));
+        if (liquid.is(net.minecraft.tags.FluidTags.WATER) || liquid.is(net.minecraft.tags.FluidTags.LAVA)) return false;
+        return !(block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock fluid)
+                || mcc$eyesInFluid(eyes, y, fluid.getFilledPercentage(world, x, y, z));
+    }
+
+    /** Forge's rule for a fluid block: filled from the bottom, or from the top when the share is negative (a gas). */
+    static boolean mcc$eyesInFluid(double eyes, int y, float filled) {
+        return filled < 0 ? eyes > y + (1 + filled) : eyes < y + filled;
     }
 
     public void copyDataFrom(Entity other, boolean full) {
@@ -2158,9 +2174,9 @@ public abstract class Entity implements ICommandSender {
         return true;
     }
 
-    /** Forge: whether the rider is thrown off when its head is under water (living mounts, which vanilla asked by their class). */
+    /** Forge: whether the rider is thrown off when its head is under water (living mounts, which vanilla asked by their class; not before 1.6). */
     public boolean shouldDismountInWater(Entity rider) {
-        return this instanceof EntityLivingBase;
+        return this instanceof EntityLivingBase && org.kylepitcock.legacyconnector.core.WaterMounts.letsGo(getClass());
     }
 
     /** Forge: whether the rider may interact with the world while riding (only through this entity otherwise). */

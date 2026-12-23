@@ -222,4 +222,10 @@ public final class Loot1192 {
         items.addAll(splittable);
         net.minecraft.Util.shuffle(items, random);
     }
+
+    /** {@code ForgeHooks.loadLootTable(gson, name, data, custom, lootTables)}: Forge 47's without the manager. */
+    public static net.minecraft.world.level.storage.loot.LootTable loadLootTable(com.google.gson.Gson gson, net.minecraft.resources.ResourceLocation name,
+            com.google.gson.JsonElement data, boolean custom, org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyLootData tables) {
+        return legacyconnector.v1_20_1.ForgeApiTail1201.loadLootTable(gson, name, data, custom);
+    }
 }

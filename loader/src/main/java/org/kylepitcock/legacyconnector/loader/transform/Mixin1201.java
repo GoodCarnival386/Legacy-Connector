@@ -1476,7 +1476,9 @@ final class Mixin1201 {
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
         if (name == null) name = invokerTargetName(m.name);
         if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) return false;
-        Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
+        // a row for invokers alone comes first: plain calls of the method are renamed in place, which an invoker's caller cannot do (1.16's Screen.addButton)
+        Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc + "@invoker");
+        if (rule == null) rule = tables.calls.get(target + "." + name + m.desc);
         // an invoker's call is a virtual one: a row only for virtual calls applies too (1.18.2 LivingEntity.getExperienceReward(Player), whose
         // super calls go elsewhere: Ars Nouveau's ExpInvokerMixin, found in 1.18.2 by its descriptor alone)
         if (rule == null) rule = tables.calls.get(target + "." + name + m.desc + "@virtual");

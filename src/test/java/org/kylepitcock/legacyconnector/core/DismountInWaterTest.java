@@ -39,6 +39,12 @@ class DismountInWaterTest {
         check(false, EntityHost1122.class, testmod1122.HookEntity.class);
     }
 
+    @Test
+    void theRuleBeganWith16() {
+        for (String v : List.of("1.0", "1.1", "1.2.5", "1.3.2", "1.4.7", "1.5.2")) assertEquals(false, WaterMounts.letsGo(v), v);
+        for (String v : List.of("1.6.4", "1.7.2", "1.7.10", "")) assertEquals(true, WaterMounts.letsGo(v), v);
+    }
+
     private static void check(boolean dismounts, Class<? extends Entity> hostClass, Class<?> mount) throws ReflectiveOperationException {
         var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         unsafeField.setAccessible(true);
