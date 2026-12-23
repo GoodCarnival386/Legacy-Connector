@@ -9,6 +9,26 @@ import net.minecraft.client.DeltaTracker;
 public final class MixinTargetClientCompat {
     private MixinTargetClientCompat() {}
 
+    /** {@code Operation} of 1.20.1's {@code graphics.drawString(font, name, x, y, colour)} over {@code drawStringWithBackdrop}, which also takes the text's width. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Integer> nameDraw(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Integer> original, int width) {
+        return args -> original.call(args[0], args[1], args[2], args[3], args[4], width, args[5]);
+    }
+
+    /** {@code Operation} of 1.20.1's {@code player.getSkinTextureLocation()} over the wrapped {@code player.getSkin()}. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.resources.ResourceLocation> skinTexture(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.client.resources.PlayerSkin> original) {
+        return args -> original.call(args).texture();
+    }
+
+    /** The skin of {@code player} with the texture a hook of {@code getSkinTextureLocation()} answered. */
+    public static net.minecraft.client.resources.PlayerSkin skinWith(net.minecraft.resources.ResourceLocation texture,
+            net.minecraft.client.player.AbstractClientPlayer player) {
+        net.minecraft.client.resources.PlayerSkin s = player.getSkin();
+        return texture == null || texture.equals(s.texture()) ? s
+                : new net.minecraft.client.resources.PlayerSkin(texture, s.textureUrl(), s.capeTexture(), s.elytraTexture(), s.model(), s.secure());
+    }
+
     /**
      * {@code Y} row of {@code MouseHandler.onScroll}: 1.20.1 worked with one amount, the vertical one, or on macOS the horizontal one when there is no vertical
      * (Forge 1.20.1-47.4.0, offsets 14-32); 1.21.1 keeps both.
