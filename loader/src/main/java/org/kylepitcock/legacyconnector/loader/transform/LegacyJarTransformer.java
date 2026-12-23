@@ -222,8 +222,8 @@ public final class LegacyJarTransformer {
         c.notes.addAll(org.kylepitcock.legacyconnector.loader.transform.compat.TinkersLoaded1122.apply(jar, c.classes));
         // the mod's calls of its own accessor/invoker mixin interfaces on vanilla classes access the vanilla class directly
         if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(AccessorCalls.rewrite(c.classes, c.other));
-        // 1.12.2 mixins on vanilla classes: their @Shadow fields become accesses of the vanilla class, translated like the mod's own code
-        if (jar.version == LegacyVersion.V1_12_2) c.notes.addAll(LegacyMixinConfigs.retargetShadowFields(c.classes));
+        // mixins on vanilla classes: their @Shadow fields become accesses of the vanilla class, translated like the mod's own code
+        if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(LegacyMixinConfigs.retargetShadowFields(c.classes));
         // Beta 1.7.3 jars are obfuscated: named first, then relocated like the other families
         if (jar.version == LegacyVersion.VB1_7_3) c.notes.addAll(BetaDeobfuscator.apply(jar, c.classes,shim));
         // Minecraft 1.2.5 jars (opt-in) are renamed to 1.4.7's obfuscation first and are 1.4.7 jars from here on
@@ -714,6 +714,12 @@ public final class LegacyJarTransformer {
         remapper.localMethods(methods);
     }
 
+    private static byte[] bytes(ClassNode node) {
+        ClassWriter writer = MethodMaximums.writer(node);
+        node.accept(writer);
+        return writer.toByteArray();
+    }
+
     public Result transform(LegacyJar jar, Path output) throws IOException {
         return transform(jar, output, Map.of());
     }
@@ -1010,9 +1016,7 @@ public final class LegacyJarTransformer {
             BetaClassForName.apply(node,version);
             BetaMLPropEarly.apply(node,version);
             dropFramesOfOldClasses(node);
-            ClassWriter writer = MethodMaximums.writer(node);
-            node.accept(writer);
-            outClasses.put(node.name + ".class", writer.toByteArray());
+            outClasses.put(node.name + ".class", bytes(node));
             result.classes++;
         }
 
@@ -1072,9 +1076,10 @@ public final class LegacyJarTransformer {
         outResources.putAll(resources.finish());
         if (LegacyMixinConfigs.handles(version) && jar.hasMods()) {
             jar.mixinConfigResources.clear();
-            java.util.Set<String> droppedMixins = new java.util.HashSet<>();
+            java.util.Set<String> droppedMixins = new java.util.HashSet<>(), reducedMixins = new java.util.HashSet<>();
             result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map,
-                    id -> presentMods.contains(id.toLowerCase(java.util.Locale.ROOT))));
+                    id -> presentMods.contains(id.toLowerCase(java.util.Locale.ROOT)), reducedMixins));
+            for (String name : reducedMixins) outClasses.put(name + ".class", bytes(nodes.get(name)));
             // a mixin that is not applied is never loaded: what it references of the legacy API is not a placeholder in use
             result.links.forgetReferencesFrom(droppedMixins);
         }
