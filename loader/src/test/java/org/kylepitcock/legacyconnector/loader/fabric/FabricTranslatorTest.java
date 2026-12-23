@@ -297,10 +297,28 @@ class FabricTranslatorTest {
         ClassNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, notes));
         boolean kept = out.methods.get(0).visibleAnnotations != null && !out.methods.get(0).visibleAnnotations.isEmpty();
         boolean optional = kept && Integer.valueOf(0).equals(value(out.methods.get(0).visibleAnnotations.get(0), "require"));
-        assertEquals(kept && !optional ? 0 : 1, notes.size());
-        assertEquals(target.contains(";moved("), optional, "only an injector whose place Connector has to find may stay without one");
+        assertEquals(kept && !target.contains(";moved(") ? 0 : 1, notes.size());
+        assertEquals(kept && !target.contains(";gone("), optional, "Connector's doubts about a place that exists, or that it has to find, do not stop the start");
         assertEquals(kept ? 2 : 1, out.methods.size(), "the surrogate goes with its handler");
         return kept;
+    }
+
+    @Test
+    void anInjectorThatCapturesVariablesStaysRequired(@TempDir Path temp) throws Exception {
+        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "both"), gameJar(temp.resolve("patched.jar"), "both"))) {
+            for (boolean captures : new boolean[] {false, true}) {
+                ClassNode n = node(mixin());
+                ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
+                AnnotationNode inject = n.methods.get(0).visibleAnnotations.get(0);
+                inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V")),
+                        "at", new ArrayList<>(List.of(at("value", "INVOKE", "target", "Lnet/minecraft/A;both()V")))));
+                if (captures) inject.values.addAll(List.of("locals", new String[] {MIXIN + "injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+                ClassWriter w = new ClassWriter(0);
+                n.accept(w);
+                AnnotationNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0).visibleAnnotations.get(0);
+                assertEquals(captures ? null : 0, value(out, "require"));
+            }
+        }
     }
 
     @Test
@@ -593,6 +611,23 @@ class FabricTranslatorTest {
         assertTrue(Files.exists(mods.resolve("open.jar")), "Connector's own business");
         assertEquals(1, lane.loaded.size(), lane.loaded.toString());
         assertTrue(lane.loaded.get(0).startsWith("open.jar: left to Sinytra Connector") && lane.loaded.get(0).contains(FabricLane.FOLDER), lane.loaded.get(0));
+    }
+
+    @Test
+    void whatThePlayerHasToInstallIsSaid(@TempDir Path mods) throws Exception {
+        installConnector(mods);
+        Files.write(mods.resolve("kotlin.jar"), FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"fabric-language-kotlin\",\"version\":\"1.14.4\"}"),
+                "META-INF/MANIFEST.MF", bytes("Manifest-Version: 1.0\r\nFabric-Mapping-Namespace: official\r\n\r\n"))));
+        Files.write(Files.createDirectories(mods.resolve(FabricLane.FOLDER)).resolve("user.jar"), FabricTranslator.zip(Map.of(
+                "fabric.mod.json", bytes("{\"id\":\"user\",\"version\":\"1\"}"), "my/Mod.class", bytes("io/github/fabricators_of_create/porting_lib/A"))));
+        FabricLane lane = new FabricLane(table());
+        lane.collect(mods, true);
+        lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertEquals(2, lane.notLoaded.size(), lane.notLoaded.toString());
+        assertEquals(2, lane.notices.size(), lane.notices.toString());
+        assertTrue(lane.notices.get(0).contains("1.13.x"), lane.notices.get(0));
+        assertTrue(lane.notices.get(1).startsWith("user.jar is not loaded: it needs Porting Lib"), lane.notices.get(1));
+        assertEquals(List.of(), lane.loaded);
     }
 
     private static void installConnector(Path mods) throws Exception {

@@ -378,19 +378,20 @@ final class BundledLibraries {
         Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
         try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(jar)); OutputStream os = Files.newOutputStream(tmp)) {
             Manifest m = new Manifest();
+            ArchiveBudget budget = new ArchiveBudget();
             Map<String, byte[]> entries = new LinkedHashMap<>();
             ZipEntry e;
             while ((e = in.getNextEntry()) != null) {
                 if (e.isDirectory()) continue;
                 String n = e.getName();
                 if (n.equals("META-INF/MANIFEST.MF")) {
-                    m = new Manifest(new ByteArrayInputStream(in.readAllBytes()));
+                    m = new Manifest(new ByteArrayInputStream(budget.read(in)));
                     continue;
                 }
                 if (n.startsWith("META-INF/") && (n.endsWith(".SF") || n.endsWith(".RSA") || n.endsWith(".DSA") || n.endsWith(".EC"))) continue;
                 int slash = n.lastIndexOf('/');
                 if (slash > 0 && n.endsWith(".class") && without.contains(n.substring(0, slash))) continue;
-                entries.put(n, in.readAllBytes());
+                entries.put(n, budget.read(in));
             }
             if (m.getMainAttributes().getValue(Attributes.Name.MANIFEST_VERSION) == null) m.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
             m.getMainAttributes().putValue("FMLModType", "GAMELIBRARY");
@@ -441,6 +442,7 @@ final class BundledLibraries {
                     String name = p.getFileName().toString();
                     if (name.toLowerCase().startsWith("legacyconnector") || excluded.contains(p.toAbsolutePath().normalize())) continue;
                     try (ZipFile zip = new ZipFile(p.toFile())) {
+                        ArchiveBudget budget = ArchiveBudget.inMemory();
                         Set<String> pk = new HashSet<>();
                         Enumeration<? extends ZipEntry> en = zip.entries();
                         while (en.hasMoreElements()) {
@@ -448,7 +450,7 @@ final class BundledLibraries {
                             String n = e.getName();
                             if (isNestedLibraryJar(n)) {
                                 try (InputStream in = zip.getInputStream(e)) {
-                                    for (String s : packages(in.readAllBytes())) out.putIfAbsent(s, name + " (nested " + n.substring(n.lastIndexOf('/') + 1) + ")");
+                                    for (String s : packages(budget.read(in))) out.putIfAbsent(s, name + " (nested " + n.substring(n.lastIndexOf('/') + 1) + ")");
                                 }
                             } else {
                                 addPackage(pk, n);

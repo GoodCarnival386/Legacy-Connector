@@ -730,6 +730,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             fabric.run(cacheDir, index, nativeModArchives, loaderBuildId());
             fabricNotes = List.copyOf(fabric.loaded);
             notSupportedNotes.addAll(fabric.notLoaded);
+            for (String line : fabric.notices) pipeline.addIssue(ModLoadingIssue.warning("{0}", line));
             // a native mod that backs a legacy mod's API with another mod stays out when the pack holds the real legacy mod
             LegacyApiProviders.standDown(legacy, nativeModArchives, context::addLocated);
             // a provider that takes classes from the user's own copy of the legacy mod (mods/<version>/api/): merged below, once translated

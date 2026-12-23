@@ -31,6 +31,11 @@ public final class ArchiveBudget {
         this(MAX_ENTRY, MAX_ARCHIVE);
     }
 
+    /** For nested jars that are only looked at and stay in memory: their usual size is a few MB. */
+    public static ArchiveBudget inMemory() {
+        return new ArchiveBudget(256L << 20, 1L << 30);
+    }
+
     public ArchiveBudget(long maxEntry, long maxArchive) {
         this.maxEntry = maxEntry;
         this.maxArchive = maxArchive;
@@ -43,18 +48,24 @@ public final class ArchiveBudget {
         for (int n; (n = in.read(buffer)) >= 0; ) {
             entry += n;
             total += n;
-            if (entry > maxEntry) throw new LimitException("an entry unpacks to more than " + maxEntry + " bytes");
-            if (total > maxArchive) throw new LimitException("the archive unpacks to more than " + maxArchive + " bytes");
+            check(entry);
             for (OutputStream out : outs) out.write(buffer, 0, n);
         }
         return entry;
     }
 
+    private void check(long entry) throws LimitException {
+        if (entry > maxEntry) throw new LimitException("an entry unpacks to more than " + maxEntry + " bytes");
+        if (total > maxArchive) throw new LimitException("the archive unpacks to more than " + maxArchive + " bytes");
+    }
+
     /** One entry's bytes, within the limits. */
     public byte[] read(InputStream in) throws IOException {
-        var out = new java.io.ByteArrayOutputStream();
-        copy(in, out);
-        return out.toByteArray();
+        long left = Math.min(Math.min(maxEntry, maxArchive - total), Integer.MAX_VALUE - 16);
+        byte[] data = in.readNBytes((int) Math.max(left, 0) + 1);
+        total += data.length;
+        check(data.length);
+        return data;
     }
 
     /** Copies one entry to {@code target}: written under a temporary name in the same folder and moved, so a half-written file never has the name. */

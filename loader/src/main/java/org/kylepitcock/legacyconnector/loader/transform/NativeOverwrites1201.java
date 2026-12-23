@@ -18,6 +18,7 @@ import java.util.TreeMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
+import org.kylepitcock.legacyconnector.loader.ArchiveBudget;
 import org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -139,12 +140,13 @@ final class NativeOverwrites1201 {
     private static void nested(ZipFile zip, ZipEntry jar, Map<String, Map<String, Integer>> out) throws IOException {
         Map<String, Integer> mixins = new HashMap<>();
         Map<String, byte[]> marked = new HashMap<>();
+        ArchiveBudget budget = ArchiveBudget.inMemory();
         try (var in = new ZipInputStream(zip.getInputStream(jar))) {
             for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
                 String n = e.getName();
-                if (config(n)) read(in.readAllBytes(), mixins);
+                if (config(n)) read(budget.read(in), mixins);
                 else if (n.endsWith(".class") && n.toLowerCase(java.util.Locale.ROOT).contains("mixin")) {
-                    byte[] b = in.readAllBytes();
+                    byte[] b = budget.read(in);
                     if (marked(b)) marked.put(n.substring(0, n.length() - 6), b);
                 }
             }
