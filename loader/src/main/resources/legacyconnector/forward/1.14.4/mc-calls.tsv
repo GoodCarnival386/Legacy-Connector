@@ -442,3 +442,5 @@ net/minecraft/client/renderer/blockentity/ChestRenderer	init	(Lnet/minecraft/cli
 net/minecraft/client/renderer/LevelRenderer	$get$starList	()I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	noList	(Lnet/minecraft/client/renderer/LevelRenderer;)I
 net/minecraft/client/renderer/LevelRenderer	$get$skyList	()I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	noList	(Lnet/minecraft/client/renderer/LevelRenderer;)I
 net/minecraft/client/renderer/LevelRenderer	$get$darkList	()I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	noList	(Lnet/minecraft/client/renderer/LevelRenderer;)I
+# the book posed and drew itself (Model1144)
+net/minecraft/client/model/BookModel	render	(FFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	renderBook	(Lnet/minecraft/client/model/BookModel;FFFFFF)V
