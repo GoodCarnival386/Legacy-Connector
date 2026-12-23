@@ -188,4 +188,9 @@ public final class MemberGaps1201 {
     public static void visitEnchantments(LegacyEnchantmentVisitor visitor, Iterable<net.minecraft.world.item.ItemStack> stacks) {
         for (net.minecraft.world.item.ItemStack stack : stacks) visitEnchantments(visitor, stack);
     }
+
+    /** The number format of an objective built as in 1.20.1: none, the display slot's own. */
+    public static net.minecraft.network.chat.numbers.NumberFormat noNumberFormat() {
+        return null;
+    }
 }

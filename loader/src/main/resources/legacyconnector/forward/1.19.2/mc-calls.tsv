@@ -2062,3 +2062,9 @@ net/neoforged/neoforge/event/EventHooks	canEntityDespawn	(Lnet/minecraft/world/e
 
 # SynchedEntityData.assignValue(item, item), up to 1.19.2 (1.19.3 takes a DataValue): widened and called by mods that stand in for an entity's data
 net/minecraft/network/syncher/SynchedEntityData	assignValue	(Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192	assignValue	-
+
+# Explosion(level, source, x, y, z, radius), up to 1.19.2: no fire, blocks destroyed with decay
+net/minecraft/world/level/Explosion	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;DDDF)V	=args	0,1,2,3,4,5,org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.noFire@0,org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.decay@0	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;)V
+# the client's player list entry built from an entry of the 1.19.2 player info packet (PlayerUpdate1192)
+net/minecraft/client/multiplayer/PlayerInfo	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192;Lnet/minecraft/util/SignatureValidator;Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192	playerInfo	-
+net/minecraft/client/multiplayer/PlayerInfo	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192;Lnet/minecraft/util/SignatureValidator;Z)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192.profile@0,2;org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192.fill@0	(Lcom/mojang/authlib/GameProfile;Z)V
