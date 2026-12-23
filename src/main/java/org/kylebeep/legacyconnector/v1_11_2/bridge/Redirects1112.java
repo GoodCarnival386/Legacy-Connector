@@ -120,70 +120,117 @@ public final class Redirects1112 {
         return null;
     }
 
-    /** {@code CraftingManager.getInstance().getRecipeList()}: a snapshot of the recipes (removing from it does not remove the recipe). */
-    public static List<IRecipe> getRecipeList(Object manager) {
-        List<IRecipe> out = new ArrayList<>();
-        for (IRecipe r : CraftingManager.REGISTRY) out.add(r);
-        return new WriteThroughRecipes(out);
+    private static WriteThroughRecipes recipeList;
+
+    /** {@code CraftingManager.getInstance().getRecipeList()}: one list for all, as the old game had. */
+    public static synchronized List<IRecipe> getRecipeList(Object manager) {
+        if (recipeList == null) recipeList = new WriteThroughRecipes();
+        return recipeList;
     }
 
     /**
-     * What {@code getRecipeList()} returns: a snapshot that writes through. Mods add to it ({@code getRecipeList().add(recipe)}, Botania's recipe helpers
-     * read the new recipe back with {@code get(size - 1)}) or remove from it, and the registry follows.
+     * What {@code getRecipeList()} returns: the recipe registry as a list that writes through. Mods add to it ({@code getRecipeList().add(recipe)}, Botania's
+     * recipe helpers read the new recipe back with {@code get(size - 1)}) or remove from it, and the registry follows; a mod that keeps the list sees what
+     * is registered later. The game's own recipes stand in front, as vanilla's did: one entry for all of them ({@link ModernRecipes1122}), there from
+     * the start, so that a recipe keeps its index and the one added last is the last.
      */
     private static final class WriteThroughRecipes extends java.util.AbstractList<IRecipe> {
-        private final List<IRecipe> data;
+        private final List<IRecipe> data = new ArrayList<>();
+        /** The registry's entries {@link #data} was brought in line with; the registry makes a new list per change. */
+        private List<IRecipe> seen;
 
-        WriteThroughRecipes(List<IRecipe> data) {
-            this.data = data;
+        WriteThroughRecipes() {
+            data.add(org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122.listed());
+        }
+
+        /** Entries keep their places, one registered in place of another takes its place, new ones follow. */
+        private void fresh() {
+            var registry = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES;
+            List<IRecipe> now = registry.getValues();
+            if (now == seen) return;
+            java.util.Set<IRecipe> left = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            left.addAll(now);
+            List<IRecipe> next = new ArrayList<>(now.size() + 1);
+            for (IRecipe r : data) if (left.remove(r) || r instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122) next.add(r);
+                else next.add(null);
+            for (int i = 0; i < next.size(); i++) {
+                IRecipe gone = next.get(i) == null ? data.get(i) : null;
+                IRecipe instead = gone == null || gone.getRegistryName() == null ? null : registry.getValue(gone.getRegistryName());
+                if (instead != null && left.remove(instead)) next.set(i, instead);
+            }
+            next.removeIf(java.util.Objects::isNull);
+            for (IRecipe r : now) if (left.contains(r)) next.add(r);
+            seen = now;
+            if (same(next)) return;
+            data.clear();
+            data.addAll(next);
+            modCount++;
+        }
+
+        private boolean same(List<IRecipe> next) {
+            if (next.size() != data.size()) return false;
+            for (int i = 0; i < next.size(); i++) if (next.get(i) != data.get(i)) return false;
+            return true;
         }
 
         @Override
         public IRecipe get(int index) {
+            fresh();
             return data.get(index);
         }
 
         @Override
         public int size() {
+            fresh();
             return data.size();
         }
 
         @Override
         public boolean add(IRecipe recipe) {
             addRecipe(recipe);
-            return data.add(recipe);
+            fresh();
+            return true;
         }
 
         @Override
         public void add(int index, IRecipe recipe) {
+            int before = size();
             addRecipe(recipe);
-            data.add(Math.min(index, data.size()), recipe);
-            modCount++;
+            fresh();
+            if (data.size() > before && data.get(data.size() - 1) == recipe) data.add(Math.min(index, before), data.remove(data.size() - 1));
         }
 
         /** {@code set(i, recipe)}: the new recipe replaces the old one under its registry name. */
         @Override
         @SuppressWarnings({"unchecked", "rawtypes"})
         public IRecipe set(int index, IRecipe recipe) {
-            IRecipe old = data.get(index);
+            IRecipe old = get(index);
             // a recipe that is registered already only moves in the list (a mod that sorts or swaps)
-            if (recipe != null && recipe.getRegistryName() != null && CraftingManager.REGISTRY.getObject(recipe.getRegistryName()) == recipe) return data.set(index, recipe);
-            if (recipe != null && old != null && old.getRegistryName() != null) {
+            if (recipe == null || recipe == old) return old;
+            if (recipe instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122
+                    || recipe.getRegistryName() != null && CraftingManager.REGISTRY.getObject(recipe.getRegistryName()) == recipe) return data.set(index, recipe);
+            if (old instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122) {
+                addRecipe(recipe); // the game's recipes cannot be replaced: it joins them
+                return old;
+            }
+            if (old != null && old.getRegistryName() != null) {
                 IForgeRegistry registry = GameRegistry.findRegistry((Class) IRecipe.class);
                 ResourceLocation name = old.getRegistryName();
                 // The registry puts a mod's later recipe in the place of the first (indexes a mod kept stay right). A vanilla name it refuses: free it first
-                if (recipe != old && "minecraft".equals(name.getResourceDomain()) && registry instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) m.remove(name);
+                if ("minecraft".equals(name.getResourceDomain()) && registry instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) m.remove(name);
                 recipe.setRegistryName(name);
                 registry.register(recipe);
-            } else if (recipe != null) {
+            } else {
                 addRecipe(recipe);
             }
-            return data.set(index, recipe);
+            data.set(index, recipe);
+            return old;
         }
 
         @Override
         public IRecipe remove(int index) {
-            IRecipe r = data.remove(index);
+            IRecipe r = get(index);
+            data.remove(index);
             modCount++;
             if (r != null && r.getRegistryName() != null
                     && GameRegistry.findRegistry(IRecipe.class) instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) {
