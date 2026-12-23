@@ -46,7 +46,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     protected float mcc$eyeHeightOverride = Float.NaN;
 
     public static float mcc$get$eyeHeight(EntityPlayer p) {
-        return Float.isNaN(p.mcc$eyeHeightOverride) ? p.getEyeHeight() : p.mcc$eyeHeightOverride;
+        // the field held the default until a mod wrote it, on the server also while sneaking
+        return Float.isNaN(p.mcc$eyeHeightOverride) ? p.getDefaultEyeHeight() : p.mcc$eyeHeightOverride;
     }
 
     public static void mcc$set$eyeHeight(EntityPlayer p, float v) {
@@ -739,6 +740,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         }
     }
 
+    /** Forge's per-side default, what {@link #eyeHeight} starts from: 0.12 above the own client player's posY, 1.62 on the server, 1.82 for other players. */
     public float getDefaultEyeHeight() {
         return 0.12F;
     }

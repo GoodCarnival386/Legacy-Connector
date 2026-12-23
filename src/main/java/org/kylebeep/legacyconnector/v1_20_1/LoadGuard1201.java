@@ -615,11 +615,28 @@ public final class LoadGuard1201 {
         return mod.isEmpty() ? null : mod;
     }
 
+    private static final Map<String, String> HOSTED_OF_MODULE = new ConcurrentHashMap<>();
+
+    /**
+     * As {@link #translatedModOf}, also for a Fabric mod the layer translated: for rules of the 1.20.1 game itself, which held under either loader. Blame and
+     * containment stay with {@link #translatedModOf}, since Sinytra Connector loads the Fabric mods.
+     */
+    public static String hostedModOf(Class<?> c) {
+        String module = c.getModule().getName();
+        if (module == null) return null;
+        String mod = HOSTED_OF_MODULE.computeIfAbsent(module, m -> modOfModule(m, Forge1201Runtime.contentModIds()));
+        return mod.isEmpty() ? null : mod;
+    }
+
     private static String translatedModOfModule(String module) {
+        return modOfModule(module, Forge1201Runtime.modIds());
+    }
+
+    private static String modOfModule(String module, java.util.Set<String> ids) {
         try {
             for (var file : net.neoforged.fml.ModList.get().getModFiles()) {
                 if (!module.equals(file.moduleName())) continue;
-                for (var info : file.getMods()) if (Forge1201Runtime.modIds().contains(info.getModId())) return info.getModId();
+                for (var info : file.getMods()) if (ids.contains(info.getModId())) return info.getModId();
             }
         } catch (RuntimeException e) {
             // no mod list yet: not attributable

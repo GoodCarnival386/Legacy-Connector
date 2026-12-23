@@ -547,12 +547,12 @@ public class World implements IBlockAccess {
         if (refused.size() < 4096) refused.put(p.immutable(), new Object[] {state, null});
     }
 
-    /** Set when the current deep pass kept a write (an ore). */
+    /** Set when the current deep pass kept a write: true for a tagged ore (c:ores), false when only other blocks were kept. */
     private static final ThreadLocal<Boolean> DEEP_KEPT = new ThreadLocal<>();
 
-    /** True once if the deep pass kept a write since the last call on this thread. */
-    public static boolean mcc$takeDeepKept() {
-        boolean kept = DEEP_KEPT.get() != null;
+    /** What the deep pass kept since the last call on this thread: null = nothing, true = a tagged ore, false = only blocks without the tag. */
+    public static Boolean mcc$takeDeepKept() {
+        Boolean kept = DEEP_KEPT.get();
         DEEP_KEPT.remove();
         return kept;
     }
@@ -1219,7 +1219,7 @@ public class World implements IBlockAccess {
             mcc$deepRefused(p, state);
             return false;
         }
-        if (genDeep) DEEP_KEPT.set(Boolean.TRUE);
+        if (genDeep && DEEP_KEPT.get() != Boolean.TRUE) DEEP_KEPT.set(state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES));
         state = deepslateOre(state, p);
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(genLevel, p, state)) {
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);

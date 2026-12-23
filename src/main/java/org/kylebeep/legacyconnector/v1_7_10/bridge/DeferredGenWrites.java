@@ -973,6 +973,28 @@ public final class DeferredGenWrites {
         return out.toLongArray();
     }
 
+    /** Whether a chunk with these ticket levels can be used as a loaded chunk from now on (it is one if it was finished before). */
+    static boolean comesIntoReach(int oldTicketLevel, int newTicketLevel) {
+        var full = net.minecraft.server.level.FullChunkStatus.FULL;
+        return net.minecraft.server.level.ChunkLevel.fullStatus(newTicketLevel).isOrAfter(full) && !net.minecraft.server.level.ChunkLevel.fullStatus(oldTicketLevel).isOrAfter(full);
+    }
+
+    /** A chunk is loaded, or may be: on a later tick places what waits for it, and what waits beside it for its sake. If it is not there then, it arrives again. */
+    private static void arrived(ServerLevel level, long key) {
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        Map<Long, java.util.Set<Long>> neighbours = NEIGHBOURS.get(level);
+        if ((byChunk == null || !byChunk.containsKey(key)) && (neighbours == null || !neighbours.containsKey(key))) return;
+        later(level, () -> {
+            if (level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) == null) return;
+            apply(level, key);
+            Map<Long, java.util.Set<Long>> beside = NEIGHBOURS.get(level);
+            java.util.Set<Long> waiting = beside == null ? null : beside.remove(key);
+            if (waiting == null) return;
+            // one that is not loaded now arrives itself
+            for (long k : waiting) if (level.getChunkSource().getChunkNow(ChunkPos.getX(k), ChunkPos.getZ(k)) != null) apply(level, k);
+        });
+    }
+
     private static synchronized void listen() {
         if (listening) return;
         listening = true;
@@ -981,18 +1003,11 @@ public final class DeferredGenWrites {
                 (region, chunkX, chunkZ, seed) -> applyDuringGeneration(region, chunkX, chunkZ));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
             if (!(e.getLevel() instanceof ServerLevel level) || !(e.getChunk() instanceof LevelChunk chunk)) return;
-            long key = chunk.getPos().toLong();
-            Map<Long, Waiting> byChunk = PENDING.get(level);
-            if (byChunk != null && byChunk.containsKey(key)) later(level, () -> apply(level, key));
-            Map<Long, java.util.Set<Long>> neighbours = NEIGHBOURS.get(level);
-            if (neighbours != null && neighbours.containsKey(key)) {
-                later(level, () -> {
-                    java.util.Set<Long> waiting = neighbours.remove(key);
-                    if (waiting == null) return;
-                    // one that is not loaded now has its own load to come
-                    for (long k : waiting) if (level.getChunkSource().getChunkNow(ChunkPos.getX(k), ChunkPos.getZ(k)) != null) apply(level, k);
-                });
-            }
+            arrived(level, chunk.getPos().toLong());
+        });
+        // a chunk that went out of reach and came back before it was unloaded is loaded without a load event: the game keeps it finished
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkTicketLevelUpdatedEvent e) -> {
+            if (comesIntoReach(e.getOldTicketLevel(), e.getNewTicketLevel())) arrived(e.getLevel(), e.getChunkPos());
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
             if (e.getLevel() instanceof ServerLevel level) {

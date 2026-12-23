@@ -237,13 +237,19 @@ public final class Stacks1122 {
     /**
      * {@code perf.weakStackViews1122} (default off): views are held weakly, so a view nobody holds any more is collected with its
      * modern stack (in {@link #VIEWS} a view keeps its stack, the key, so every stack ever viewed stayed in memory). A view that
-     * made capabilities ({@link #mcc$pin}) is held strongly as before: its providers may keep state that is not in the tag.
+     * made capabilities ({@link #mcc$pin}) is held strongly as before: its providers may keep state that is not in the tag; so is one whose tag
+     * could not be written to its stack. A tag legacy code keeps without the stack holds the view too ({@code NBTBase.mcc$owner}).
      */
     private static final java.util.Map<net.minecraft.world.item.ItemStack, java.lang.ref.WeakReference<ItemStack>> WEAK_VIEWS =
             org.kylebeep.legacyconnector.core.LegacyConfig.perfWeakStackViews1122()
                     ? java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()) : null;
 
-    /** Keeps a view strongly from now on (it made capabilities). */
+    /** How many views are kept. */
+    public static int viewCount() {
+        return VIEWS.size() + (WEAK_VIEWS == null ? 0 : WEAK_VIEWS.size());
+    }
+
+    /** Keeps a view strongly from now on (it made capabilities, or holds what its modern stack cannot). */
     public static void mcc$pin(ItemStack view) {
         if (WEAK_VIEWS == null) return;
         var backing = view.mcc$backing();
@@ -345,8 +351,9 @@ public final class Stacks1122 {
         for (ItemStack v : views) {
             try {
                 v.mcc$commit();
+                if (v.mcc$pending()) mcc$pin(v);
             } catch (RuntimeException e) {
-                // a tag a modern component cannot hold stays with the legacy view
+                mcc$pin(v); // a tag a modern component cannot hold stays with the legacy view
             }
         }
     }

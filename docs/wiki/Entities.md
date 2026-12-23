@@ -116,3 +116,12 @@ menu when (and only when) a mod's mixin gives the container slots or synchronise
   (`LegacyEntitySpawns.presentWeight`); animals, the Nether and the End kept their numbers.
 - **Melee damage.** 1.0 to 1.2.5 had the field `EntityMob.attackStrength`, 1.3.2 to 1.5.2 the method `getAttackStrength(Entity)`. The shim's `EntityMob` asks both before a hit
   and puts the answer into the attack damage attribute; a mob that states neither keeps its attribute.
+
+## Pack size of natural spawning
+
+Up to 1.12.2 the smallest and largest group of a biome's spawn entry (`EntityRegistry.addSpawn(class, weight, min, max, ...)`) counted only for the animals a
+new chunk gets. The spawner that runs every tick ignored them: four tries per pack up to 1.8.9, one to four at random from 1.9 to 1.12.2 (read in the
+game's own classes of 1.6.4, 1.7.10, 1.8.9, 1.9.4 and 1.12.2). 1.13 is the first version that takes the entry's numbers, as 1.21.1 does. `core/SpawnPacks` gives hosted
+mobs of 1.12.2 and older their tries back (`NaturalSpawnerPackSizeMixin`); vanilla's and modern mods' mobs keep the game's rule, and Beta mobs
+have a spawner of their own. The rest of the order is the old one: position check event, the mob's own check, `SpecialSpawn`, `onInitialSpawn` with the
+pack's data, then the spawn.

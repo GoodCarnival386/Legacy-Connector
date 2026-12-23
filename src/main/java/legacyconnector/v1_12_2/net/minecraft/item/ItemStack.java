@@ -126,6 +126,11 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         return mcc$backing;
     }
 
+    /** Whether the tag holds enchantments its modern stack could not take yet. */
+    public boolean mcc$pending() {
+        return mcc$storedPending;
+    }
+
     public boolean mcc$bookFieldsChanged() {
         return !org.kylebeep.legacyconnector.v1_12_2.bridge.WrittenBooks1122.sameFields(mcc$seenTag,
                 stackTagCompound == null ? null : stackTagCompound.mcc$modern());
@@ -268,6 +273,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public void mcc$commit() {
         var b = mcc$backing;
         if (b == null || b.isEmpty()) return;
+        if (stackTagCompound != null) stackTagCompound.mcc$owner = this;
         // Refresh immediately before flush to merge modern changes made since the last legacy read.
         if (b.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) mcc$refreshTag(false);
         if (item != null && item.mcc$stackView != null && stackTagCompound != null) item.mcc$stackView.write(stackTagCompound.mcc$modern());
