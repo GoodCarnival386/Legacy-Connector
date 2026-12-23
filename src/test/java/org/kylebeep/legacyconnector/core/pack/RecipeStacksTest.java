@@ -62,6 +62,42 @@ class RecipeStacksTest {
         assertFalse(wanted.test(new ItemStack(Items.ENCHANTED_BOOK)));
     }
 
+    /** A book a mod's recipe asks for, as the bridge has it while the mods load: the old version's list, which no registry could turn into a component yet. */
+    @Test
+    void aListWaitingForAWorldIsAskedForByName() {
+        var names = new org.kylebeep.legacyconnector.core.EnchantmentLists.Names() {
+            @Override
+            public net.minecraft.resources.ResourceLocation modern(int id) {
+                return id == 32 ? Enchantments.EFFICIENCY.location() : null;
+            }
+
+            @Override
+            public int legacy(net.minecraft.resources.ResourceLocation id) {
+                return id.equals(Enchantments.EFFICIENCY.location()) ? 32 : -1;
+            }
+        };
+        var entry = new net.minecraft.nbt.CompoundTag();
+        entry.putShort("id", (short) 32);
+        entry.putShort("lvl", (short) 2);
+        var list = new net.minecraft.nbt.ListTag();
+        list.add(entry);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("StoredEnchantments", list);
+        ItemStack legacy = new ItemStack(Items.ENCHANTED_BOOK);
+        legacy.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        JsonObject json = RecipeStacks.named(legacy, names, plain -> {
+            JsonObject o = new JsonObject();
+            o.add("components", DataComponentPredicate.CODEC.encodeStart(RecipeStacks.ops(), DataComponentPredicate.allOf(plain.getComponents())).getOrThrow());
+            return o;
+        }).getAsJsonObject();
+        HolderLookup.Provider world = VanillaRegistries.createLookup();
+        var efficiency = world.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY);
+        var wanted = DataComponentPredicate.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, world), json.get("components")).getOrThrow();
+        assertTrue(wanted.test(net.minecraft.world.item.EnchantedBookItem.createForEnchantment(new net.minecraft.world.item.enchantment.EnchantmentInstance(efficiency, 2))));
+        assertFalse(wanted.test(net.minecraft.world.item.EnchantedBookItem.createForEnchantment(new net.minecraft.world.item.enchantment.EnchantmentInstance(efficiency, 1))));
+        assertTrue(legacy.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA), "the given stack keeps its list");
+    }
+
     @Test
     void eachListedStackKeepsItsOwnEnchantments() {
         HolderLookup.Provider world = VanillaRegistries.createLookup();

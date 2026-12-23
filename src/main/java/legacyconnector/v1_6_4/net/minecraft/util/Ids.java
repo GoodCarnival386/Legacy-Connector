@@ -101,6 +101,13 @@ public final class Ids {
         return cls.getClassLoader() == null ? null : versionOfClass(cls);
     }
 
+    /** Whether a class belongs to a mod for 1.5.2 or older (those of 1.2.5 and 1.3.2 are hosted as 1.4.7). */
+    public static boolean before16(Class<?> cls) {
+        if (LOADER_VERSION.isEmpty()) return false;
+        String version = versionOf(cls);
+        return "1.5.2".equals(version) || "1.4.7".equals(version);
+    }
+
     /** The version of the mod a class belongs to, null for any other class (JDK frames have no class loader: the map takes no null key). */
     private static String versionOfClass(Class<?> cls) {
         Object key = spaceKey(cls);

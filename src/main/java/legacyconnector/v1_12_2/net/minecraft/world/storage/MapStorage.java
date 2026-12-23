@@ -5,6 +5,7 @@ import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.storage.DimensionDataStorage;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * 1.12.2 saved-data registry over a modern {@link DimensionDataStorage}: each {@link WorldSavedData} is stored as
@@ -35,6 +36,11 @@ public class MapStorage {
     }
 
     static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            synchronized (CLIENT) {
+                CLIENT.loadedDataMap.clear();
+            }
+        });
         org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(level -> {
             if (level instanceof net.minecraft.server.level.ServerLevel s) org.kylebeep.legacyconnector.core.LevelReleases.release(STORAGES, s.getDataStorage());
         });
@@ -75,7 +81,7 @@ public class MapStorage {
 
     private static WorldSavedData create(Class<?> type, String name) {
         try {
-            var ctor = type.getDeclaredConstructor(String.class);
+            var ctor = Declared.constructor(type, String.class);
             ctor.setAccessible(true);
             return (WorldSavedData) ctor.newInstance(name);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {

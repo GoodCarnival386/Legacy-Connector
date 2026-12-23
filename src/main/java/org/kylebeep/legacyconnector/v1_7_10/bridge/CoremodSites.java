@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.kylebeep.legacyconnector.core.LegacyModRecord;
 import org.kylebeep.legacyconnector.core.LegacyMods;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -2149,7 +2150,7 @@ public final class CoremodSites {
             boolean instance = l.op.startsWith(INSTANCE);
             String[] params = parameters(l.desc);
             Method method = null;
-            for (Method m : owner.getDeclaredMethods()) {
+            for (Method m : Declared.methods(owner)) {
                 if (Modifier.isStatic(m.getModifiers()) == instance || !m.getName().equals(l.name) || m.getParameterCount() != params.length) continue;
                 boolean same = true;
                 for (int i = 0; i < params.length && same; i++) same = legacyName(m.getParameterTypes()[i]).equals(params[i]);
@@ -2161,7 +2162,7 @@ public final class CoremodSites {
             if (method == null) {
                 // older versions: a parameter class the forward layer renamed; the only static method of that name and size is the hook
                 int n = 0;
-                for (Method m : owner.getDeclaredMethods()) {
+                for (Method m : Declared.methods(owner)) {
                     if (Modifier.isStatic(m.getModifiers()) != instance && m.getName().equals(l.name) && m.getParameterCount() == params.length && n++ == 0) method = m;
                 }
                 if (n != 1) method = null;
@@ -2239,7 +2240,7 @@ public final class CoremodSites {
             return null;
         }
         String name = spec.substring(dot + 1, paren);
-        for (Method m : owner.getDeclaredMethods()) {
+        for (Method m : Declared.methods(owner)) {
             if (Modifier.isStatic(m.getModifiers()) && m.getName().equals(name) && m.getParameterCount() == 0 && receiver.isAssignableFrom(m.getReturnType())) {
                 m.setAccessible(true);
                 return MethodHandles.lookup().unreflect(m);

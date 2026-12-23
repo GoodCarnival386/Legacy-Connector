@@ -65,11 +65,12 @@ public final class EventBridge1122 {
         IEventBus bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         WrittenBookRepairCommand1122.register(bus);
         org.kylebeep.legacyconnector.core.LegacyArrowKnockback.register(bus);
+        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.dropWaitingTicks());
         bus.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> {
-            if (wants(TickEvent.ServerTickEvent.class)) post(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
+            if (wants(TickEvent.ServerTickEvent.class)) MinecraftForge.EVENT_BUS.mcc$postTick(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
         });
         bus.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
-            if (wants(TickEvent.ServerTickEvent.class)) post(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
+            if (wants(TickEvent.ServerTickEvent.class)) MinecraftForge.EVENT_BUS.mcc$postTick(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
         });
         bus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Pre e) -> worldTick(e.getLevel(), TickEvent.Phase.START));
         bus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> worldTick(e.getLevel(), TickEvent.Phase.END));
@@ -591,7 +592,7 @@ public final class EventBridge1122 {
         // both sides: 1.12.2's World.updateWeather asked the provider on the client too
         if (phase == TickEvent.Phase.START) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
-        post(new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level)));
+        MinecraftForge.EVENT_BUS.mcc$postTick(new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level)));
     }
 
     private static void playerTick(net.minecraft.world.entity.player.Player p, TickEvent.Phase phase) {
@@ -727,6 +728,7 @@ public final class EventBridge1122 {
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) -> {
             if (!wants(PlayerEvent.ItemPickupEvent.class) || player(e.getPlayer()) == null) return;
+            if (e.getItemEntity() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122) return; // its own pickup posted it
             var item = EntityBridge1122.wrap(e.getItemEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem i ? i : null;
             var picked = e.getOriginalStack().copy();
             picked.setCount(e.getOriginalStack().getCount() - e.getCurrentStack().getCount());

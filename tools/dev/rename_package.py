@@ -3,8 +3,9 @@
   python tools/dev/rename_package.py OLD NEW            the working copy (must be committed); then look at it and commit
   python tools/dev/rename_package.py OLD NEW --check    only says what is left of OLD (exit code 1 when something is)
 
-For a branch or fork from before a rename: run it there and commit, then merge master. Both sides then hold the same names, so git compares only the
-real changes. OLD and NEW are plain words; every spelling (org.OLD, org/OLD, org\\OLD, org$OLD) is covered, .gz lists too.
+For a branch or fork from before a rename (RENAME = the commit on master that did it): `git merge RENAME^`, run this there and commit,
+`git merge -s ours RENAME`, then merge master as usual. Merging master directly, or only running this first, conflicts wherever a line with the name
+has a change beside it, because git compares both sides with the old names. OLD and NEW are plain words; every spelling (org.OLD, org/OLD, org\\OLD, org$OLD) is covered, .gz lists too.
 """
 import concurrent.futures
 import gzip

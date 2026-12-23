@@ -27,6 +27,7 @@ import org.kylebeep.legacyconnector.core.LegacyLifecycle;
 import org.kylebeep.legacyconnector.core.LegacyModLocks;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyStructureRegistry;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyStructureSource;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_12_2.LegacyModContainer1122;
 
 /**
@@ -107,7 +108,7 @@ public final class MapGenStructures1122 {
     /** True when the generator class places its structures its own way (overrides the per-chunk generation). */
     private static boolean ownPlacement(Class<?> type) {
         try {
-            return type.getMethod("generateStructure", World.class, Random.class, ChunkPos.class).getDeclaringClass() != MapGenStructure.class;
+            return Declared.publicMethod(type, "generateStructure", World.class, Random.class, ChunkPos.class).getDeclaringClass() != MapGenStructure.class;
         } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
             return true;
         }
@@ -133,7 +134,7 @@ public final class MapGenStructures1122 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("generateStructure", World.class, Random.class, StructureBoundingBox.class).getDeclaringClass() != StructureStart.class;
+                return Declared.publicMethod(type, "generateStructure", World.class, Random.class, StructureBoundingBox.class).getDeclaringClass() != StructureStart.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return true;
             }

@@ -7,6 +7,7 @@ import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** 1.12.2 biome: its properties, surface blocks, decorator and spawn lists (mod biomes are data for the legacy world generators). */
 public class Biome extends IForgeRegistryEntry.Impl<Biome> {
@@ -761,7 +762,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
 
         /** A new entity of the entry's class, made with its (World) constructor as 1.12 did (Forge's factory hook). */
         public legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving newInstance(legacyconnector.v1_12_2.net.minecraft.world.World world) throws Exception {
-            return (legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving) entityClass.getConstructor(legacyconnector.v1_12_2.net.minecraft.world.World.class)
+            return (legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving) Declared.publicConstructor(entityClass, legacyconnector.v1_12_2.net.minecraft.world.World.class)
                     .newInstance(world);
         }
 

@@ -16,6 +16,7 @@ import legacyconnector.vb1_7_3.net.minecraft.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.core.synth.Synth;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -251,7 +252,7 @@ public final class VanillaB173 {
         Row row = (blocks ? BLOCK_FIELDS : ITEM_FIELDS).get(field);
         if (row == null) return null;
         Class<?> type = null;
-        for (var m : accessor.getDeclaredMethods()) if (m.getName().equals("sget$" + field)) type = m.getReturnType();
+        for (var m : Declared.methods(accessor)) if (m.getName().equals("sget$" + field)) type = m.getReturnType();
         if (type == null) return null;
         synchronized (VanillaB173.class) {
             if (blocks) {

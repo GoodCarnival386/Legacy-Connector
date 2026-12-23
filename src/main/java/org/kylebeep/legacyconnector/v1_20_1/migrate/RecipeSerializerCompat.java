@@ -21,6 +21,7 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SingleItemRecipe;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * The 1.20.1 JSON / network methods of the vanilla recipe serializers ({@code ShapedRecipe.Serializer.fromJson(id, json)} and so on), driven from the
@@ -173,7 +174,7 @@ public final class RecipeSerializerCompat {
     static <T> T gameCodec(Class<?> vanilla, Object self, Class<T> type) {
         for (Class<?> c = vanilla; c != null && c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
             for (boolean statics : new boolean[] {false, true}) {
-                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                for (java.lang.reflect.Field f : Declared.fields(c)) {
                     if (!type.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers()) != statics) continue;
                     if (!statics && !c.isInstance(self)) continue;
                     try {

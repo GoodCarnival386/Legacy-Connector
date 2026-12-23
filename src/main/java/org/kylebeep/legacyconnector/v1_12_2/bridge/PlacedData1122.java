@@ -58,8 +58,9 @@ final class PlacedData1122 {
     private PlacedData1122() {}
 
     private static CompoundTag upgrade(DSL.TypeReference kind, CompoundTag old) {
-        return (CompoundTag) DataFixers.getDataFixer().update(kind, new Dynamic<>(NbtOps.INSTANCE, old), VERSION_1_12_2,
-                SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+        return org.kylebeep.legacyconnector.core.flatten.FixerGuard.run("the data of a placed block or entity",
+                () -> (CompoundTag) DataFixers.getDataFixer().update(kind, new Dynamic<>(NbtOps.INSTANCE, old), VERSION_1_12_2,
+                        SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue(), () -> old);
     }
 
     /** Keys with a new form that is not made here: owners and other ids of players, held blocks, trades. */

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -82,7 +83,7 @@ public final class CrossFills {
                     active = apiActive(c, family, org.kylebeep.legacyconnector.core.flags.Flags.CROSS_VERSION_MODS.get(""));
                 } else if (active && c[0].equals("init")) {
                     try {
-                        Class.forName(c[1].replace('/', '.'), true, CrossFills.class.getClassLoader()).getMethod("install").invoke(null);
+                        Declared.publicMethod(Class.forName(c[1].replace('/', '.'), true, CrossFills.class.getClassLoader()), "install").invoke(null);
                     } catch (ReflectiveOperationException | LinkageError e) {
                         LOG.error("Legacy Connector: {} could not be set up", c[1], e);
                     }
@@ -104,7 +105,7 @@ public final class CrossFills {
         if (kind == CrossCalls.PUT_FIELD || kind == CrossCalls.PUT_STATIC) return null;
         Class<?> c = Class.forName(fill, true, CrossFills.class.getClassLoader());
         List<Method> fits = new ArrayList<>();
-        for (Method m : c.getDeclaredMethods()) {
+        for (Method m : Declared.methods(c)) {
             if (!m.getName().equals(name) || !Modifier.isStatic(m.getModifiers()) || !Modifier.isPublic(m.getModifiers()) || m.getParameterCount() != type.parameterCount()) continue;
             boolean ok = true;
             for (int i = 0; ok && i < type.parameterCount(); i++) {

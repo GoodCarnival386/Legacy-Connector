@@ -13,6 +13,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.BonemealEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * The long tail of small Forge 1.20.1 event and hook methods whose NeoForge 1.21.1 form changed shape (a float became a
@@ -278,7 +279,7 @@ public final class ForgeApiTail1201 {
         if (receiver instanceof net.neoforged.neoforge.network.handling.IPayloadContext context)
             return taskType == Runnable.class ? context.enqueueWork((Runnable) work) : context.enqueueWork((java.util.function.Supplier<?>) work);
         try {
-            java.lang.reflect.Method m = receiver.getClass().getMethod("enqueueWork", taskType);
+            java.lang.reflect.Method m = Declared.publicMethod(receiver.getClass(), "enqueueWork", taskType);
             return (java.util.concurrent.CompletableFuture<?>) m.invoke(receiver, work);
         } catch (java.lang.reflect.InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException r) throw r;
@@ -585,7 +586,7 @@ public final class ForgeApiTail1201 {
             for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
                 if (c.getName().startsWith("net.minecraft.") || c.getName().startsWith("net.neoforged.")) return null;
                 try {
-                    java.lang.reflect.Method m = c.getDeclaredMethod("serialize");
+                    java.lang.reflect.Method m = Declared.method(c, "serialize");
                     if (!com.google.gson.JsonObject.class.isAssignableFrom(m.getReturnType()) || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
                     org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(m, true);
                     return m;

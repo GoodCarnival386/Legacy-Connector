@@ -165,7 +165,15 @@ public final class ItemCallbacks {
             }
         }
         ItemStack view = ItemStack.mcc$wrap(stack);
-        if (view != null) legacy.onUpdate(view, World.mcc$wrap(level), EntityBridge.wrap(entity), slot, selected);
+        if (view == null) return;
+        legacy.onUpdate(view, World.mcc$wrap(level), EntityBridge.wrap(entity), slot, selected);
+        // EntityPlayerMP.onUpdateEntity: every map in the inventory sends its holder what changed
+        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemMapBase map && entity instanceof net.minecraft.server.level.ServerPlayer holder
+                && holder.connection != null && !stack.isEmpty()
+                && EntityBridge.wrap(holder) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP player) {
+            var packet = map.createMapDataPacket(view, World.mcc$wrap(level), player);
+            if (packet != null) new legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer(player).sendPacket(packet);
+        }
     }
 
     static boolean hurtEnemy(Item legacy, net.minecraft.world.item.ItemStack stack, LivingEntity target, LivingEntity attacker) {

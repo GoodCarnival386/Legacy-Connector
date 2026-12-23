@@ -24,8 +24,18 @@ public final class GuiHold {
     private static GuiGraphics gui;
     private static RenderType type;
     private static float z;
+    /** The render types legacy model boxes wait in, in a screen's buffer. */
+    private static final java.util.Set<RenderType> BOXES = new java.util.HashSet<>();
 
     private GuiHold() {}
+
+    /**
+     * Model boxes were begun in this type for a screen. They carry glColor in their vertices as other legacy geometry does, but wait in the buffer:
+     * a colour set for a later part was multiplied into all of them (ReactorCraft's solar tower, all black in its handbook for the black of its pipes).
+     */
+    static void boxes(RenderType drawn) {
+        if (RenderSystem.isOnRenderThread()) BOXES.add(drawn);
+    }
 
     /** Whether a draw is held on this thread. */
     static boolean holding() {
@@ -90,9 +100,14 @@ public final class GuiHold {
         }
     }
 
-    /** Whether the buffer source is about to draw the held batch by itself (another type begins): it is held no longer, and drawn in {@link #white}. */
+    /**
+     * Whether the buffer source is about to draw the held batch by itself (another type begins): it is held no longer, and drawn in {@link #white}.
+     * So are model boxes, whoever draws them.
+     */
     public static boolean ends(RenderType drawing) {
-        if (gui == null || drawing != type || !RenderSystem.isOnRenderThread()) return false;
+        if (!RenderSystem.isOnRenderThread()) return false;
+        boolean boxes = BOXES.remove(drawing);
+        if (gui == null || drawing != type) return boxes;
         gui = null;
         type = null;
         return true;

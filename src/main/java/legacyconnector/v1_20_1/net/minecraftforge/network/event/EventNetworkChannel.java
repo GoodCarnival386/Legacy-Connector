@@ -17,6 +17,7 @@ import net.neoforged.bus.api.BusBuilder;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * Forge 1.20.1's raw event channel ({@code NetworkRegistry.newEventChannel}): a mod listens to the bytes of a channel by hand and builds its packets with
@@ -192,7 +193,7 @@ public class EventNetworkChannel {
         for (Class<?> c = statics ? (Class<?>) target : target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
             java.lang.reflect.Method[] methods;
             try {
-                methods = c.getDeclaredMethods();
+                methods = Declared.methods(c);
             } catch (LinkageError e) {
                 continue;
             }

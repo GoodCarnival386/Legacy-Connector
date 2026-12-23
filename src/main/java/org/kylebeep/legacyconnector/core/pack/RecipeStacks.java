@@ -14,6 +14,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext;
+import org.kylebeep.legacyconnector.core.EnchantmentLists;
 
 /**
  * A modern stack as recipe JSON. Enchantments are data since 1.21: the registries a data pack is generated with may have none, or those of
@@ -27,9 +28,12 @@ public final class RecipeStacks {
         return named(stack, plain -> ItemStack.CODEC.encodeStart(ops(), plain).getOrThrow());
     }
 
-    /** The ingredient that takes this item with (at least) the stack's components. */
-    public static JsonElement ingredient(ItemStack stack) {
-        return named(stack, plain -> Ingredient.CODEC.encodeStart(ops(), DataComponentIngredient.of(false, plain)).getOrThrow());
+    /**
+     * The ingredient that takes this item with (at least) the stack's components. Recipes are written before there is a world, so a legacy enchantment
+     * list still waits in the custom data, where no stack of the game has it: {@code names}, the version it was written for, says what it asks for.
+     */
+    public static JsonElement ingredient(ItemStack stack, EnchantmentLists.Names names) {
+        return named(stack, names, plain -> Ingredient.CODEC.encodeStart(ops(), DataComponentIngredient.of(false, plain)).getOrThrow());
     }
 
     /** An ingredient that lists whole stacks under {@code field}, made by {@code kind}. */
@@ -42,6 +46,19 @@ public final class RecipeStacks {
         ItemStack plain = stack.copy();
         JsonObject named = takeEnchantments(plain);
         return withNamed(write.apply(plain), named);
+    }
+
+    static JsonElement named(ItemStack stack, EnchantmentLists.Names names, Function<ItemStack, JsonElement> write) {
+        ItemStack plain = stack.copy();
+        JsonObject waiting = new JsonObject();
+        EnchantmentLists.takeWaiting(plain, names).forEach((type, levels) -> {
+            JsonObject byName = new JsonObject();
+            levels.forEach((id, level) -> byName.addProperty(id.toString(), level));
+            JsonObject component = new JsonObject();
+            component.add("levels", byName);
+            waiting.add(String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type)), component);
+        });
+        return withNamed(named(plain, write), waiting);
     }
 
     static JsonElement named(List<ItemStack> stacks, String field, Function<List<ItemStack>, JsonElement> write) {

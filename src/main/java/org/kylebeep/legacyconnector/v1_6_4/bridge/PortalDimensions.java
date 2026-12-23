@@ -7,6 +7,7 @@ import legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer;
 import legacyconnector.v1_7_10.net.minecraft.world.Teleporter;
 import legacyconnector.v1_7_10.net.minecraft.world.WorldProvider;
 import legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 import org.slf4j.Logger;
@@ -70,7 +71,7 @@ public final class PortalDimensions {
     static Teleporter teleporter(Class<?> cls) {
         if (cls == null || cls == Teleporter.class || !Teleporter.class.isAssignableFrom(cls)) return null; // the game's own built a nether portal
         try {
-            var made = cls.getDeclaredConstructor();
+            var made = Declared.constructor(cls);
             made.setAccessible(true);
             return (Teleporter) made.newInstance();
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {

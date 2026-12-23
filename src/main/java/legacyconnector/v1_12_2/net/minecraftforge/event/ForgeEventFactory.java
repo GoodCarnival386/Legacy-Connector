@@ -176,10 +176,14 @@ public class ForgeEventFactory {
     /** The extra ticks a mod gives an expiring item entity (a negative number lets it despawn). */
     public static int onItemExpire(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem entity, ItemStack item) {
         if (entity == null) return -1;
-        if (!(entity.mcc$modern() instanceof net.minecraft.world.entity.item.ItemEntity modern)) {
+        var modern = entity.mcc$modern() instanceof net.minecraft.world.entity.item.ItemEntity i ? i : null;
+        if (modern == null || entity.mcc$hosted()) {
             int life = item == null || item.isEmpty() ? 6000 : item.getItem().getEntityLifespan(item, entity.getEntityWorld());
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemExpireEvent(entity, life);
-            return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event) ? event.getExtraLife() : -1;
+            if (legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) return event.getExtraLife();
+            // modern listeners add ticks to an item's life; none added is "despawn" there
+            int extra = modern == null ? 0 : EventHooks.onItemExpire(modern);
+            return extra > 0 ? extra : -1;
         }
         return EventHooks.onItemExpire(modern);
     }

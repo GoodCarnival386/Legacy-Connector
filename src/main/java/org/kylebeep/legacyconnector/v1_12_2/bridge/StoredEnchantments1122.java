@@ -60,7 +60,7 @@ public final class StoredEnchantments1122 {
         return stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK) ? KEY : ENCH;
     }
 
-    private static final EnchantmentLists.Names NAMES = new EnchantmentLists.Names() {
+    static final EnchantmentLists.Names NAMES = new EnchantmentLists.Names() {
         @Override
         public ResourceLocation modern(int id) {
             return modernId(Enchantment.getEnchantmentByID(id));
