@@ -708,10 +708,13 @@ nothing here applies: the 1.20.1 jar and its add-ons are translated together. Wi
   (`legacyconnector/compat/mod-data-1201.tsv`) converts recipes, loot functions and registry files in add-ons' data packs. Spell configs and Curios slot files have the
   same format in both versions. A spell filter of a loot function that names a spell school no installed mod has is left out, as the 1.20.1 mod did, so the
   rest of the chest's loot stays (`migrate/LootRegistryRefs`).
+* **Dropped items.** Arcane salvage and arcane debris are not registered by the 1.21.1 build. When an installed 1.20.1 add-on names one in its data or code, the
+  layer registers it under its old id with its 1.20.1 properties (`compat/ironsspells/DroppedItems1201`, loader `compat/DroppedLibraryItems1201`), and the log
+  names the item and the add-ons. Without such an add-on nothing is added, and an item the installed build registers itself wins. The layer adds no recipe or
+  loot for them; debris is an item only (it was a block). Server and clients need the same add-ons, as for any item.
 
 Not covered: the still older keys `ISBUpgrades`, `ISBEnhance` and `furledMapData`; loot and advancement predicates that test these keys in item NBT; a 1.20.1 world's
-own stacks with `ISB_Spells`; add-ons' mixins into code the 1.21.1 build changed (each such hook is left out and named in the log); add-on recipes with
-`irons_spellbooks:arcane_salvage` or `arcane_debris`, which the 1.21.1 build no longer has (such a recipe is left out with an error in the log).
+own stacks with `ISB_Spells`; add-ons' mixins into code the 1.21.1 build changed (each such hook is left out and named in the log).
 
 ## 1.7.10 fluids in the world
 
