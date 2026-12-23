@@ -2,6 +2,9 @@ package org.kylepitcock.legacyconnector.v1_6_4.bridge;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP;
+import legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer;
+import legacyconnector.v1_7_10.net.minecraft.world.Teleporter;
 import legacyconnector.v1_7_10.net.minecraft.world.WorldProvider;
 import legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.DimensionBridge;
@@ -45,12 +48,17 @@ public final class PortalDimensions {
 
     /** The library's portal: to the dimension, or back to the overworld from it. Client thread. */
     public static void use(int number, Class<?> provider) {
-        Client.use(idOf(provider, number));
+        use(number, provider, null);
+    }
+
+    /** The same with the class of the dimension's teleporter, which finds or builds the portal at the other end, in both directions. */
+    public static void use(int number, Class<?> provider, Class<?> teleporter) {
+        Client.use(idOf(provider, number), teleporter);
     }
 
     /** Sends the client's own player to a dimension. Client thread. */
     public static void travel(int dimension) {
-        Client.travel(dimension);
+        Client.travel(dimension, null);
     }
 
     /** A portal block asks every tick the player stands in it. */
@@ -58,14 +66,29 @@ public final class PortalDimensions {
         if (WARNED.add(text)) LOG.warn(text);
     }
 
+    /** A teleporter as the library made it, new for every trip; null when there is none or it cannot be made. */
+    static Teleporter teleporter(Class<?> cls) {
+        if (cls == null || cls == Teleporter.class || !Teleporter.class.isAssignableFrom(cls)) return null; // the game's own built a nether portal
+        try {
+            var made = cls.getDeclaredConstructor();
+            made.setAccessible(true);
+            return (Teleporter) made.newInstance();
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            warnOnce("The teleporter " + cls.getName() + " cannot be made, the player arrives without a portal: " + e);
+            return null;
+        }
+    }
+
     private static final class Client {
-        static void use(int dimension) {
+        static void use(int dimension, Class<?> teleporter) {
             var level = net.minecraft.client.Minecraft.getInstance().level;
-            if (level == null) return;
-            travel(WorldProvider.mcc$internalId(level.dimension()) == dimension ? 0 : dimension);
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            if (level == null || player == null) return;
+            int here = WorldProvider.mcc$internalId(level.dimension());
+            travel(here == dimension ? 0 : dimension, teleporter);
         }
 
-        static void travel(int dimension) {
+        static void travel(int dimension, Class<?> teleporter) {
             var game = net.minecraft.client.Minecraft.getInstance();
             if (game.player == null) return;
             var server = game.getSingleplayerServer();
@@ -82,7 +105,19 @@ public final class PortalDimensions {
                     warnOnce("A mod sent the player to dimension " + dimension + ", which is registered nowhere: the player stays");
                     return;
                 }
-                if (target != player.serverLevel()) EntityBridge.travelToDimension(EntityBridge.wrap(player), dimension);
+                if (target == player.serverLevel()) return;
+                Teleporter portal = teleporter(teleporter);
+                if (portal == null || !(EntityBridge.wrap(player) instanceof EntityPlayerMP legacy)) {
+                    EntityBridge.travelToDimension(EntityBridge.wrap(player), dimension);
+                    return;
+                }
+                MinecraftServer.mcc$wrap(server).getConfigurationManager().transferPlayerToDimension(legacy, dimension, portal);
+                if (player.serverLevel() != target) return;
+                if (!player.serverLevel().noCollision(player)) {
+                    // no portal was built (or the teleporter failed): not left in the rock
+                    var spot = EntityBridge.safeSpot(target, player.blockPosition());
+                    player.teleportTo(target, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, player.getYRot(), player.getXRot());
+                }
             });
         }
     }

@@ -343,6 +343,15 @@ public final class VanillaFlattening {
         return false;
     }
 
+    /**
+     * A liquid's key with the id of its still block (9 water, 11 lava); any other key unchanged. The old game had the flowing block (8, 10)
+     * only while a liquid moved: once settled it was the still block with the same metadata, at every level. The reverse table keeps the lowest id.
+     */
+    public static int settledKey(int key) {
+        int id = key >> 4;
+        return id == 8 || id == 10 ? key + 16 : key;
+    }
+
     /** The 1.12 registry name ("minecraft:stone") of a legacy numeric block id, or null. */
     public static String legacyName(int legacyId) {
         initBlocks();

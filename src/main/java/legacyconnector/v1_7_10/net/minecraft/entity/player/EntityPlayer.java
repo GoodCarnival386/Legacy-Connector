@@ -1046,6 +1046,43 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         else p.mcc$local_lastPortalTime = v;
     }
 
+    /** Phantom field: the bed the player sleeps in. */
+    @Deprecated
+    public ChunkCoordinates playerLocation;
+
+    public static ChunkCoordinates mcc$get$playerLocation(EntityPlayer e) {
+        var bed = e.mcc$entity instanceof Player m ? m.getSleepingPos().orElse(null) : null;
+        return bed == null ? null : new ChunkCoordinates(bed.getX(), bed.getY(), bed.getZ());
+    }
+
+    public static void mcc$set$playerLocation(EntityPlayer e, ChunkCoordinates v) {
+        // the bed is the game's to choose (sleepInBedAt)
+    }
+
+    /** Phantom field: 1.2.5's name of what {@link #getFoodStats} returns. */
+    @Deprecated
+    public FoodStats foodStats;
+
+    public static FoodStats mcc$get$foodStats(EntityPlayer e) {
+        return e.getFoodStats();
+    }
+
+    public static void mcc$set$foodStats(EntityPlayer e, FoodStats v) {
+        // the food stays the game's
+    }
+
+    /** Phantom field: in bed. */
+    @Deprecated
+    public boolean sleeping;
+
+    public static boolean mcc$get$sleeping(EntityPlayer e) {
+        return e.mcc$entity instanceof Player m && m.isSleeping();
+    }
+
+    public static void mcc$set$sleeping(EntityPlayer e, boolean v) {
+        // see playerLocation
+    }
+
     public static int mcc$get$xpCooldown(EntityPlayer p) {
         return p.mcc$player().takeXpDelay;
     }

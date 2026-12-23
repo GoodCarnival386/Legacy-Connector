@@ -545,6 +545,8 @@ public final class Notch125To147 {
         public String map(String internalName) {
             String m = table.classes.get(internalName);
             if (m != null) return m;
+            // written into a 1.3.2 mod's class by a 1.4.7 coremod: a class 1.3.2 did not have
+            if (internalName.startsWith(Notch132View.UNJOINED)) return internalName.substring(Notch132View.UNJOINED.length());
             // ModLoaderMP's and Forge 3.x's own classes (not obfuscated: default package and {@code forge/}) live in net/minecraft/src of the shim
             if (!local.containsKey(internalName)) {
                 // the player hook API's server build has the client build's class names over the server player
@@ -598,6 +600,7 @@ public final class Notch125To147 {
 
         /** Name of the 1.4.7 member for a 1.2.5 reference, or the name unchanged when it is not a game member. */
         private String resolve(String kind, String owner, String name, String desc) {
+            if (name.startsWith(Notch132View.UNJOINED)) return name.substring(Notch132View.UNJOINED.length());
             if (name.length() > 3 && !table.classes.containsKey(owner)) return name; // readable name of a mod member: nothing to rename
             String[] hit = lookup(kind, owner, name, desc);
             if (hit == null && kind.equals("M")) hit = lookup("B", owner, name, desc); // same name, other signature in 1.4.7: an override gets a bridge (OverrideBridges)

@@ -410,8 +410,18 @@ public final class Misc1152 {
         else if (level.isClientSide) ClientOnly.setDayTime(level, time);
     }
 
+    /** 1.15's {@code level.setGameTime(time)} on either side. */
+    public static void setGameTime(net.minecraft.world.level.Level level, long time) {
+        if (level.isClientSide) ClientOnly.setGameTime(level, time);
+        else if (level.getLevelData() instanceof net.minecraft.world.level.storage.ServerLevelData data) data.setGameTime(time);
+    }
+
     /** Client classes, loaded on a client only. */
     private static final class ClientOnly {
+        static void setGameTime(net.minecraft.world.level.Level level, long time) {
+            if (level instanceof net.minecraft.client.multiplayer.ClientLevel client) client.setGameTime(time);
+        }
+
         static void setDayTime(net.minecraft.world.level.Level level, long time) {
             if (level instanceof net.minecraft.client.multiplayer.ClientLevel client) client.setDayTime(time);
         }

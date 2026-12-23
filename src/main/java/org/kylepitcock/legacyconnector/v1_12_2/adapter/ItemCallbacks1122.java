@@ -185,6 +185,15 @@ public final class ItemCallbacks1122 {
         }
     }
 
+    /** Whether two damaged ones make a better one in the crafting grid: the mod's {@code isRepairable} ({@code setNoRepair}, electric tools). */
+    boolean combinable() {
+        try {
+            return legacy.isRepairable();
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     /** The anvil repairs the item with what its getIsRepairable accepts (its tool or armor material's repair item, a mod's own rule). */
     /** Forge's Item.isBookEnchantable: the anvil asks the item whether the book may be applied. */
     boolean bookEnchantable(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack book) {

@@ -27,7 +27,7 @@ the upper half of the side fits; the lower half finds ground and places nothing.
 
 ## Open
 
-- 1.2.5 and older had one world: stacks a GUI writes in survival were shared too. Not done.
+- 1.2.5 and older had one world: stacks a GUI writes in survival were shared too. Done 2026-12-22 by worker n11 (`SharedStacks125`), not run in a game.
 - Entities made without a world: held items, armour and the 1.7.10 head and body turn are not carried over. Beta not checked.
 - 1.14.4: a painting made without a world (today's `Painting` needs a level).
 - The see-through texel scan (`BlendedBlockItems1122`) reads the sprites of every cutout block item when models are baked; its time was not measured.

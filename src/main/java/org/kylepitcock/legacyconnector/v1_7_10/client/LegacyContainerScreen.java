@@ -80,6 +80,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         for (var slot : menu.slots) {
             if (slot instanceof org.kylepitcock.legacyconnector.v1_7_10.gui.LegacySlot ls) {
                 var l = ls.legacy();
+                if (l instanceof org.kylepitcock.legacyconnector.v1_6_4.bridge.SingleWorldGuis.MirrorSlot m) m.follow();
                 if (ls.x != l.xDisplayPosition) ls.x = l.xDisplayPosition;
                 if (ls.y != l.yDisplayPosition) ls.y = l.yDisplayPosition;
             }

@@ -83,4 +83,38 @@ class PlayerHooksTest {
         assertEquals(java.util.Set.of("heal"), PlayerHooks.callbacks(First.class).noPlace);
         assertEquals(java.util.Set.of(SwapSlot.TICK, SwapSlot.SNEAKING), PlayerHooks.callbacks(First.class).bySlot.keySet());
     }
+
+    public static class Saver {
+        public void beforeWriteEntityToNBT(StringBuilder tag) {
+            tag.append("saved ");
+        }
+
+        public void readEntityFromNBT(StringBuilder tag) {
+            LOG.add("read " + tag);
+        }
+
+        public float getCurrentPlayerStrVsBlock(String block) {
+            return PlayerHooks.nextSpeed(this, null, null) * 2;
+        }
+    }
+
+    public static class Faster {
+        public float getCurrentPlayerStrVsBlock(String block) {
+            return PlayerHooks.nextSpeed(this, null, null) + 1;
+        }
+    }
+
+    @Test
+    void savedDataAndMiningSpeed() {
+        LOG.clear();
+        List<Object> all = List.of(new Saver(), new First());
+        StringBuilder tag = new StringBuilder();
+        PlayerHooks.write(all, tag);
+        PlayerHooks.read(all, tag);
+        assertEquals(List.of("read saved "), LOG);
+        assertTrue(PlayerHooks.hasSpeed(all));
+        assertEquals(6F, PlayerHooks.speed(all, "stone", 3F));
+        assertEquals(7F, PlayerHooks.speed(List.of(new Saver(), new Faster()), "stone", 3F), "the last registered first, its super call reaches the one before");
+        assertEquals(java.util.Set.of(), PlayerHooks.callbacks(Saver.class).noPlace);
+    }
 }

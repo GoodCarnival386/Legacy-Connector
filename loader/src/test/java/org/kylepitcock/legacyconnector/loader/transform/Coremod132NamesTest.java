@@ -82,6 +82,64 @@ class Coremod132NamesTest {
         assertEquals("ald.a(Lyc;)V", call.owner + "." + call.name + call.desc);
     }
 
+    private static byte[] block(String superName, String method, String desc, String owner, String own) {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "mod/Cage", null, superName, null);
+        for (String name : new String[] {method, own}) {
+            var mv = w.visitMethod(Opcodes.ACC_PUBLIC, name, desc, null, null);
+            mv.visitCode();
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitVarInsn(Opcodes.ALOAD, 1);
+            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, method, desc, false);
+            mv.visitInsn(Opcodes.RETURN);
+            mv.visitMaxs(2, 2);
+            mv.visitEnd();
+        }
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    private static Notch132View view(boolean cage132, String superName) throws Exception {
+        return new Notch132View(Notch125To147.parse(new BufferedReader(new StringReader(TABLE)))[0], NotchNames.get("1.4.7"),
+                c -> c.equals("mod/Cage") ? new Notch132View.ModClass(new String[] {superName}, cage132) : null);
+    }
+
+    /** A set with mods of both versions: an override in a 1.4.7 mod's class has 1.3.2's name for a 1.3.2 coremod. */
+    @Test
+    void aModClassOf147IsShownToA132Coremod() throws Exception {
+        Notch132View view = view(false, "ald");
+        byte[] cage = block("ald", "a", "(Lyc;)V", "ald", "tick");
+        ClassNode shown = node(view.shown(cage));
+        assertEquals("agu", shown.superName);
+        assertEquals("b(Lup;)V", shown.methods.get(0).name + shown.methods.get(0).desc);
+        assertEquals("tick(Lup;)V", shown.methods.get(1).name + shown.methods.get(1).desc);
+        assertFalse(LegacyCoreModTransformers.changedStructure(cage, view.back(view.shown(cage))));
+    }
+
+    @Test
+    void aModClassOf132IsShownToA147Coremod() throws Exception {
+        Notch132View view = view(true, "agu");
+        byte[] cage = block("agu", "b", "(Lup;)V", "agu", "c"); // c: no name the table has
+        assertEquals(null, view.throughHostNames(cage, b -> b), "nothing changed");
+        ClassNode[] seen = new ClassNode[1];
+        ClassNode home = node(view.throughHostNames(cage, b -> {
+            seen[0] = node(b);
+            ClassNode n = node(b);
+            n.methods.get(0).instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, "other/Hooks", "placed", "(Lyc;)V", false));
+            n.methods.get(0).instructions.insert(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+            ClassWriter w = new ClassWriter(0);
+            n.accept(w);
+            return w.toByteArray();
+        }));
+        assertEquals("ald", seen[0].superName);
+        assertEquals("a(Lyc;)V", seen[0].methods.get(0).name + seen[0].methods.get(0).desc);
+        assertEquals("mcc132$c", seen[0].methods.get(1).name);
+        assertEquals("agu", home.superName);
+        assertEquals("b(Lup;)V", home.methods.get(0).name + home.methods.get(0).desc);
+        assertEquals("(Lup;)V", ((MethodInsnNode) home.methods.get(0).instructions.get(1)).desc);
+        assertEquals("c", home.methods.get(1).name);
+    }
+
     /** 1.4.7's own {@code agu} (IntCache) must not be taken for 1.3.2's. */
     @Test
     void aClassWithoutCounterpartHasANameNoCoremodAsksFor() throws Exception {

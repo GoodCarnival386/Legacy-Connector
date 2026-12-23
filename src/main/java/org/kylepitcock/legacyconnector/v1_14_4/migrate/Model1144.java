@@ -90,29 +90,41 @@ public final class Model1144 {
      * elsewhere (a 1.14.4 renderer drawing its model itself, under the texture it bound) it is drawn now in the model-view space the mod set up.
      */
     public static void render(ModelPart part, float scale) {
-        if (!part.visible) return;
+        if (part.visible) draw(scale, TRANSLATE.get(part), part::render);
+    }
+
+    /** {@code BookModel.render(time, right page, left page, open, unused, scale)}: 1.14 posed the book and drew it in one call. */
+    public static void renderBook(net.minecraft.client.model.BookModel model, float time, float rightPage, float leftPage, float open, float unused, float scale) {
+        model.setupAnim(time, rightPage, leftPage, open);
+        draw(scale, null, model::renderToBuffer);
+    }
+
+    /** What draws into a consumer: a part, or a whole model. */
+    private interface Drawn {
+        void render(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer out, int light, int overlay, int color);
+    }
+
+    private static void draw(float scale, float[] t, Drawn drawn) {
         Pass pass = PASS.get();
         if (pass != null) {
             PoseStack pose = new PoseStack();
             org.joml.Matrix4f delta = new org.joml.Matrix4f(pass.base()).invert().mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
             pose.last().pose().set(pass.pose().last().pose()).mul(delta);
             pose.last().normal().set(pass.pose().last().normal()).mul(new org.joml.Matrix3f(delta).invert().transpose());
-            float[] t = TRANSLATE.get(part);
             if (t != null) pose.translate(t[0], t[1], t[2]);
             float unit = scale * 16.0F;
             if (unit != 1.0F) pose.scale(unit, unit, unit);
-            part.render(pose, pass.consumer(), pass.light(), pass.overlay(), pass.color());
+            drawn.render(pose, pass.consumer(), pass.light(), pass.overlay(), pass.color());
             return;
         }
         Tesselator tesselator = Tesselator.getInstance();
         CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
         Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
         PoseStack pose = new PoseStack();
-        float[] t = TRANSLATE.get(part);
         if (t != null) pose.translate(t[0], t[1], t[2]);
         float unit = scale * 16.0F;
         if (unit != 1.0F) pose.scale(unit, unit, unit);
-        part.render(pose, builder, 0xF000F0, OverlayTexture.NO_OVERLAY);
+        drawn.render(pose, builder, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
         DisplayLists1165.tesselatorEnd(tesselator);
     }
 

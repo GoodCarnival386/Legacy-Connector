@@ -31,3 +31,5 @@ org/kylepitcock/legacyconnector/v1_14_4/migrate/Frustum1144	org/kylepitcock/lega
 org/kylepitcock/legacyconnector/v1_14_4/migrate/Specials1144	net/neoforged/neoforge/client/event/RenderLivingEvent
 org/kylepitcock/legacyconnector/v1_14_4/migrate/Specials1144$Pre	org/kylepitcock/legacyconnector/v1_14_4/migrate/Specials1144
 org/kylepitcock/legacyconnector/v1_14_4/world/VoronoiZoom1144	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_14_4/client/model/ModelDynBucket1144	java/lang/Object
+org/kylepitcock/legacyconnector/v1_14_4/client/BannerTextures1144	java/lang/Object

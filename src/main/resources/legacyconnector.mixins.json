@@ -577,7 +577,7 @@
     "SliderRenderBg1165Mixin",
     "CheckboxRenderBg1165Mixin",
     "LocalPlayerCommands1192Mixin", "LocalPlayerSprintTime1192Mixin", "LocalPlayerSneakGetterLegacy1201Mixin",
-    "BlockEntityRenderGuardMixin", "EntityRenderGuardMixin", "LivingRenderLayerGuardMixin", "LivingRenderParts1144Mixin", "ToastGuardMixin", "LevelEntityPoseGuardMixin",
+    "BlockEntityRenderGuardMixin", "EntityRenderGuardMixin", "LivingRenderLayerGuardMixin", "LivingRenderParts1144Mixin", "EntityNameParts1144Mixin", "ToastGuardMixin", "LevelEntityPoseGuardMixin",
     "BufferBuilderStaleForwardMixin",
     "BufferBuilderMiscElementMixin",
     "BufferSourceSuccessorMixin",
