@@ -7,6 +7,9 @@ public interface IModPlugin {
     default void registerIngredients(legacyconnector.v1_12_2.mezz.jei.api.ingredients.IModIngredientRegistration registry) {}
     default void registerCategories(legacyconnector.v1_12_2.mezz.jei.api.recipe.IRecipeCategoryRegistration registry) {}
     default void register(legacyconnector.v1_12_2.mezz.jei.api.IModRegistry registry) {}
+    /** Additions of a later continuation of JEI 4. */
+    default void registerAdvancedSearch(IAdvancedSearchRegistry registry) {}
+    default void registerCollapsibleGroups(ICollapsibleGroupRegistry registry) {}
     /** JEI 2 (Minecraft 1.8.9): called before {@link #register}. */
     default void onJeiHelpersAvailable(IJeiHelpers jeiHelpers) {}
     default void onItemRegistryAvailable(IItemRegistry itemRegistry) {}

@@ -14,6 +14,10 @@ public class ShapelessRecipeWrapper implements legacyconnector.v1_12_2.mezz.jei.
         this.recipe = recipe;
     }
 
+    public ShapelessRecipeWrapper(legacyconnector.v1_12_2.net.minecraftforge.oredict.ShapelessOreRecipe recipe) {
+        this.recipe = recipe;
+    }
+
     public ShapelessRecipeWrapper(legacyconnector.v1_12_2.mezz.jei.api.IGuiHelper guiHelper, legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes recipe) {
         this.recipe = recipe;
     }

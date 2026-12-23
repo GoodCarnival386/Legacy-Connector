@@ -93,6 +93,9 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                     .serverConnected(registration.isServerConnected()).showDetails(registration.isShowDetailsPressed()).build();
         });
         LegacyJade1122.registerClient(registration);
+        // Waila's "show the tooltip" setting, which mods switch off while something of theirs is on the screen
+        registration.addBeforeRenderCallback((box, rect, graphics, accessor) ->
+                !WailaBridge.INSTANCE.getConfig(legacyconnector.v1_7_10.mcp.mobius.waila.utils.Constants.CFG_WAILA_SHOW, true));
         // a body part of a multi-part legacy mob is an entity of its own: point the tooltip at the mob it belongs to
         registration.addRayTraceCallback((hit, accessor, original) -> {
             if (!(accessor instanceof EntityAccessor ea) || ea.getEntity() == null) return accessor;
@@ -391,6 +394,17 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
             return new legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition(p.getX(), p.getY(), p.getZ(), jade.getSide().get3DDataValue(),
                     legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(jade.getHitResult().getLocation().x, jade.getHitResult().getLocation().y,
                             jade.getHitResult().getLocation().z));
+        }
+
+        @Override
+        public legacyconnector.v1_7_10.net.minecraft.util.Vec3 getRenderingPosition() {
+            // Waila: the hit block minus the view entity's interpolated position (its feet; the camera of 1.7.10 stood there)
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var view = mc.getCameraEntity();
+            if (view == null) view = jade.getPlayer();
+            var at = view.getPosition(mc.getTimer().getGameTimeDeltaPartialTick(false));
+            var p = jade.getPosition();
+            return legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(p.getX() - at.x, p.getY() - at.y, p.getZ() - at.z);
         }
 
         @Override

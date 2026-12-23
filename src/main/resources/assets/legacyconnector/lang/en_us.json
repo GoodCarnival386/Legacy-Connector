@@ -3,6 +3,7 @@
   "key.mouseButton": "Button %1$s",
   "key.legacyconnector.probe": "Legacy Connector probe (what you look at and hold)",
   "legacyconnector.legacy_mods": "Legacy Mods",
+  "jei.tooltip.recipe.ore.dict": "Accepts any: %s",
   "legacyconnector.options.legacy_mod_settings": "Legacy Mod Settings",
   "legacyconnector.spawn_egg_prefix": "Spawn",
   "legacyconnector.spawn_egg": "%s Spawn Egg",

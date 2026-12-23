@@ -795,7 +795,10 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylebeep.legacyconnector.compat.Compat1122.afterFluids();
         org.kylebeep.legacyconnector.core.crossversion.VersionBridges.itemsReady("1.12.2"); // the subtypes are complete by now
         org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.registerType();
-        if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) org.kylebeep.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
+        if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
+            org.kylebeep.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
+            legacyconnector.v1_12_2.baubles.common.network.PacketHandler.init();
+        }
         org.kylebeep.legacyconnector.compat.waila.Waila1122.processPlugins();
         org.kylebeep.legacyconnector.compat.top.TopBridge1122.processRegistrations();
         java.util.Map<String, int[]> perMod = new java.util.TreeMap<>();
