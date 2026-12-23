@@ -19,6 +19,14 @@ public class Teleporter implements legacyconnector.v1_12_2.net.minecraftforge.co
     }
 
     public void placeInPortal(Entity entityIn, float rotationYaw) {
+        if (world != null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel end && end.dimension() == net.minecraft.world.level.Level.END) {
+            // no portal search in the End: its platform is built under who has just arrived at the entrance
+            var place = world.getSpawnCoordinate();
+            if (place != null && entityIn != null && entityIn.mcc$modern() != null) {
+                org.kylepitcock.legacyconnector.core.LegacyTravel.onEndPlatform(end, entityIn.mcc$modern(), place.mcc$modern());
+            }
+            return;
+        }
         if (!placeInExistingPortal(entityIn, rotationYaw)) {
             makePortal(entityIn);
             placeInExistingPortal(entityIn, rotationYaw);

@@ -27,12 +27,18 @@ public class Teleporter {
         // 1.2.5's teleporter was made without a world (`new Teleporter()`): the hooks get the one the entity has been moved to.
         World world = worldServerInstance != null || entity == null || entity.mcc$entity == null ? worldServerInstance : World.mcc$wrap(entity.mcc$entity.level());
         mcc125$onDimensionChanged(world, entity);
-        // 1.7.10's own flow (a mod teleporter that extends this class and overrides only the two hooks relies on it; the End's platform is the provider's)
+        // 1.7.10's own flow (a mod teleporter that extends this class and overrides only the two hooks relies on it)
         if (worldServerInstance != null && World.mcc$get$provider(worldServerInstance).dimensionId != 1) {
             if (!placeInExistingPortal(entity, x, y, z, yaw)) {
                 makePortal(entity);
                 placeInExistingPortal(entity, x, y, z, yaw);
             }
+        } else if (worldServerInstance != null && entity != null && entity.mcc$entity != null
+                && worldServerInstance.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel end && end.dimension() == net.minecraft.world.level.Level.END) {
+            // no portal search in the End: its platform is built under who has just arrived at the entrance
+            var place = worldServerInstance.getEntrancePortalLocation();
+            if (place != null) org.kylepitcock.legacyconnector.core.LegacyTravel.onEndPlatform(end, entity.mcc$entity,
+                    new net.minecraft.core.BlockPos(place.posX, place.posY, place.posZ));
         }
     }
 

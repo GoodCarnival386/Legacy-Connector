@@ -301,12 +301,27 @@ public final class EntityBridge {
         return true;
     }
 
+    /** Where the End's provider puts who comes from another world ({@code getEntrancePortalLocation}); null for any other journey. */
+    public static net.minecraft.core.BlockPos endEntrance(net.minecraft.world.level.Level from, net.minecraft.world.level.Level target) {
+        if (!org.kylepitcock.legacyconnector.core.LegacyTravel.entersEnd(from, target)) return null;
+        var provider = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$provider(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(target));
+        var place = provider == null ? null : provider.getEntrancePortalLocation();
+        return place == null ? null : new net.minecraft.core.BlockPos(place.posX, place.posY, place.posZ);
+    }
+
     public static void travelToDimension(Entity entity, int dimension) {
         if (entity.mcc$entity == null || !(entity.mcc$entity.level() instanceof ServerLevel current)) return;
         ServerLevel target = DimensionBridge.level(current.getServer(), dimension);
         if (target == null) return;
         var m = entity.mcc$entity;
-        if (m instanceof ServerPlayer sp) {
+        var entrance = endEntrance(current, target);
+        if (entrance != null) {
+            var at = entrance.getBottomCenter();
+            var there = m instanceof ServerPlayer sp ? org.kylepitcock.legacyconnector.core.LegacyTravel.move(sp, target, at.x, at.y, at.z)
+                    : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, at, m.getDeltaMovement(), m.getYRot(),
+                            m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+            if (there != null) org.kylepitcock.legacyconnector.core.LegacyTravel.onEndPlatform(target, there, entrance);
+        } else if (m instanceof ServerPlayer sp) {
             // 1.7.10's default teleporter found or built a portal at a safe spot; the coordinates are kept, out of the rock
             net.minecraft.core.BlockPos safe = safeSpot(target, sp.blockPosition());
             org.kylepitcock.legacyconnector.core.LegacyTravel.move(sp, target, safe.getX() + 0.5D, safe.getY(), safe.getZ() + 0.5D);
