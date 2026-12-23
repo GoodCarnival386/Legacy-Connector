@@ -25,6 +25,15 @@ public class InventoryCrafting implements IInventory {
         this.eventHandler = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesServer.crafting();
     }
 
+    /** The live grid of a modern crafting window, as the {@code craftMatrix} of the window's container. */
+    public InventoryCrafting(CraftingContainer grid, Container eventHandler) {
+        this.mcc$grid = grid;
+        this.stackList = null;
+        this.inventoryWidth = grid.getWidth();
+        this.inventoryHeight = grid.getHeight();
+        this.eventHandler = eventHandler;
+    }
+
     public InventoryCrafting(Container eventHandler, int width, int height) {
         this.mcc$grid = null;
         this.stackList = new ItemStack[width * height];

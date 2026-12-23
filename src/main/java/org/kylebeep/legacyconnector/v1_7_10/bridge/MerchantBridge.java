@@ -41,6 +41,11 @@ public final class MerchantBridge {
         return new MerchantOffer(new ItemCost(buy.getItem(), buy.getCount()), second, sell, recipe.getToolUses(), Math.max(1, recipe.getMaxTradeUses()), 0, 0.0F);
     }
 
+    /** The mod's merchant behind a modern trading window opened with {@link #open}, or null. */
+    public static IMerchant legacy(Merchant modern) {
+        return modern instanceof Adapter a ? a.legacy : null;
+    }
+
     /** The modern merchant side of a legacy one. */
     static final class Adapter implements Merchant {
         private final IMerchant legacy;

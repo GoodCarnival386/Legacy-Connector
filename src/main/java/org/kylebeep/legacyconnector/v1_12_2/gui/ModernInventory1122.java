@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.gui;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
@@ -13,7 +14,8 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
  * compare equal ({@code Slot.isSameInventory}).
  */
 public class ModernInventory1122 implements IInventory {
-    private static final Map<net.minecraft.world.Container, ModernInventory1122> VIEWS = new WeakHashMap<>();
+    /** Held weakly: a view holds its container, which the map would otherwise keep for good. */
+    private static final Map<net.minecraft.world.Container, WeakReference<ModernInventory1122>> VIEWS = new WeakHashMap<>();
     private final net.minecraft.world.Container modern;
 
     protected ModernInventory1122(net.minecraft.world.Container modern) {
@@ -22,7 +24,10 @@ public class ModernInventory1122 implements IInventory {
 
     public static ModernInventory1122 of(net.minecraft.world.Container modern) {
         synchronized (VIEWS) {
-            return VIEWS.computeIfAbsent(modern, ModernInventory1122::new);
+            var known = VIEWS.get(modern);
+            ModernInventory1122 view = known == null ? null : known.get();
+            if (view == null) VIEWS.put(modern, new WeakReference<>(view = new ModernInventory1122(modern)));
+            return view;
         }
     }
 
