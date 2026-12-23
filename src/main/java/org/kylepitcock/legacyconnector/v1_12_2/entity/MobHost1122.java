@@ -1065,6 +1065,30 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         }
     }
 
+    /**
+     * Despawning goes through the legacy {@code despawnEntity}, as in 1.12: a boss that overrides it with nothing stays however far the players are,
+     * one that calls super gets the game's rules. What Peaceful removes goes afterwards (Twilight Forest's bosses put their spawner back first).
+     */
+    @Override
+    public void checkDespawn() {
+        if (!(legacy instanceof EntityLiving l) || level().isClientSide()) {
+            super.checkDespawn();
+            return;
+        }
+        try {
+            l.mcc$despawnEntity();
+        } catch (RuntimeException | LinkageError e) {
+            super.checkDespawn();
+            return;
+        }
+        if (!isRemoved() && level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && shouldDespawnInPeaceful()) discard();
+    }
+
+    /** The game's own despawn rules: what the base {@code EntityLiving.despawnEntity} does. */
+    public void mcc$vanillaDespawn() {
+        super.checkDespawn();
+    }
+
     @Override
     public boolean removeWhenFarAway(double distanceSq) {
         return legacy instanceof EntityLiving l ? l.mcc$canDespawn() : super.removeWhenFarAway(distanceSq);
