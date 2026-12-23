@@ -1578,7 +1578,9 @@ public class World implements IBlockAccess {
     /** Client-only lookup in its own class: a dedicated server must never load the client classes. */
     private static final class ClientServers {
         static net.minecraft.server.MinecraftServer integrated() {
-            return net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+            var server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+            // the client lets go of the server before it stops, and that is when mods save
+            return server != null ? server : net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         }
     }
 

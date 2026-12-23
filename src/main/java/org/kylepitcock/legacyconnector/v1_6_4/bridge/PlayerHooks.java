@@ -64,14 +64,19 @@ public final class PlayerHooks implements SwapAdapter {
             new Spec(SwapSlot.MOVEMENT_STAT, 3, "addMovementStat"), new Spec(SwapSlot.WALKING, 0, "canTriggerWalking"), new Spec(SwapSlot.PUSH_OUT, 3, "pushOutOfBlocks"));
 
     /** Overridable methods of the API that nothing in the modern game reaches (named in the start-up line when an add-on overrides one). */
-    private static final Set<String> NO_PLACE = Set.of("heal", "isInWater", "getCurrentPlayerStrVsBlock", "getDistanceSq", "setEntityDead", "getBrightness",
-            "getEntityBrightness", "isInsideOfMaterial", "writeEntityToNBT", "readEntityFromNBT", "sleepInBedAt", "isPlayerSleeping", "getSleepTimer", "damageEntity",
+    private static final Set<String> NO_PLACE = Set.of("heal", "isInWater", "getDistanceSq", "setEntityDead", "getBrightness",
+            "getEntityBrightness", "isInsideOfMaterial", "sleepInBedAt", "isPlayerSleeping", "getSleepTimer", "damageEntity",
             "fall", "canHarvestBlock", "handleWaterMovement", "handleLavaMovement", "dropCurrentItem", "getFOVMultiplier", "getHurtSound", "canBreatheUnderwater", "onDeath",
             "respawnPlayer", "sendChatMessage", "swingItem", "moveFlying", "setPositionAndRotation", "setPosition");
+
+    /** Methods with a place outside the player's swap slots, with one argument: the saved data ({@link #save}, {@link #load}) and the mining speed ({@link #speed}). */
+    private static final String WRITE = "writeEntityToNBT", READ = "readEntityFromNBT", SPEED = "getCurrentPlayerStrVsBlock";
 
     /** The callbacks of one add-on class: per slot the before, override and after methods (null where it has none). */
     static final class Callbacks {
         final Map<SwapSlot, MethodHandle[]> bySlot = new EnumMap<>(SwapSlot.class);
+        /** The same for {@link #WRITE}, {@link #READ} and {@link #SPEED}. */
+        final Map<String, MethodHandle[]> byName = new LinkedHashMap<>();
         final Set<String> noPlace = new TreeSet<>();
     }
 
@@ -130,6 +135,8 @@ public final class PlayerHooks implements SwapAdapter {
 
     private PlayerHooks() {}
 
+    private static final java.util.concurrent.atomic.AtomicBoolean LISTENING = new java.util.concurrent.atomic.AtomicBoolean();
+
     // registration
 
     /** {@code PlayerAPI.register(id, class)} and {@code ServerPlayerAPI.register(id, class)}. */
@@ -156,11 +163,13 @@ public final class PlayerHooks implements SwapAdapter {
             for (SwapSlot slot : callbacks.bySlot.keySet()) slots[slot.ordinal()] = true;
             r.slots = slots;
             r.size = r.types.size();
-            LOG.info("Player hook API: {} ({}) runs on the {} player for {}{}", id, type.getSimpleName(), side == Side.CLIENT ? "client" : "server", callbacks.bySlot.keySet(),
+            LOG.info("Player hook API: {} ({}) runs on the {} player for {}{}{}", id, type.getSimpleName(), side == Side.CLIENT ? "client" : "server", callbacks.bySlot.keySet(),
+                    callbacks.byName.isEmpty() ? "" : " and " + callbacks.byName.keySet(),
                     callbacks.noPlace.isEmpty() ? "" : "; no place in this Minecraft version for " + callbacks.noPlace);
         }
         PlayerSwapRuntime.registerFirst(INSTANCE);
         ClassSwaps.activate();
+        if (LISTENING.compareAndSet(false, true)) PlayerHookData.listen();
     }
 
     public static boolean unregister(Side side, String id) {
@@ -208,13 +217,19 @@ public final class PlayerHooks implements SwapAdapter {
                 for (Spec spec : SPECS) {
                     if (m.getParameterCount() != spec.arity) continue;
                     for (String name : spec.names) {
-                        String cap = Character.toUpperCase(name.charAt(0)) + name.substring(1);
-                        int kind = m.getName().equals("before" + cap) ? BEFORE : m.getName().equals(name) ? OVERRIDE : m.getName().equals("after" + cap) ? AFTER : -1;
+                        int kind = kind(m, name);
                         if (kind < 0) continue;
                         placed.add(m.getName());
                         MethodHandle[] at = out.bySlot.computeIfAbsent(spec.slot, k -> new MethodHandle[3]);
                         if (at[kind] == null) at[kind] = handle(m); // the most derived class first
                     }
+                }
+                for (String name : new String[] {WRITE, READ, SPEED}) {
+                    int kind = m.getParameterCount() == 1 ? kind(m, name) : -1;
+                    if (kind < 0) continue;
+                    placed.add(m.getName());
+                    MethodHandle[] at = out.byName.computeIfAbsent(name, k -> new MethodHandle[3]);
+                    if (at[kind] == null) at[kind] = handle(m);
                 }
                 String n = m.getName();
                 boolean hook = n.length() > 6 && (n.startsWith("before") && Character.isUpperCase(n.charAt(6)) || n.startsWith("after") && Character.isUpperCase(n.charAt(5)));
@@ -223,6 +238,11 @@ public final class PlayerHooks implements SwapAdapter {
         }
         out.noPlace.removeAll(placed);
         return out;
+    }
+
+    private static int kind(Method m, String name) {
+        String cap = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        return m.getName().equals("before" + cap) ? BEFORE : m.getName().equals(name) ? OVERRIDE : m.getName().equals("after" + cap) ? AFTER : -1;
     }
 
     /** The method as {@code (receiver, arguments) -> boxed result}. */
@@ -240,7 +260,9 @@ public final class PlayerHooks implements SwapAdapter {
     /** The bases of a player's legacy view, created on first use (the API created them in the player's constructor). */
     private static Bases bases(Side side, EntityPlayer player) {
         Bases bases = player.mcc$hookBases instanceof Bases b ? b : null;
-        if (bases == null) player.mcc$hookBases = bases = new Bases(side, player);
+        boolean fresh = bases == null;
+        if (fresh) player.mcc$hookBases = bases = new Bases(side, player);
+        Map<String, Object> carried = fresh && side == Side.CLIENT ? PlayerHookData.Client.carried((legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP) player) : Map.of();
         Registry r = REGISTRIES.get(side);
         if (bases.creating || bases.tried.size() >= r.size) return bases;
         List<Map.Entry<String, Class<?>>> types;
@@ -251,6 +273,12 @@ public final class PlayerHooks implements SwapAdapter {
         try {
             for (var e : types) {
                 if (!bases.tried.add(e.getKey())) continue;
+                Object old = carried.get(e.getKey());
+                if (old != null && old.getClass() == e.getValue()) {
+                    ((PlayerBase) old).mcc$setPlayer((legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP) player);
+                    bases.byId.put(e.getKey(), old);
+                    continue;
+                }
                 try {
                     Constructor<?> c = constructor(e.getValue(), bases.api.getClass());
                     bases.byId.put(e.getKey(), c.getParameterCount() == 2 ? c.newInstance(bases.api, e.getKey()) : c.newInstance(bases.api));
@@ -263,12 +291,76 @@ public final class PlayerHooks implements SwapAdapter {
         } finally {
             bases.creating = false;
         }
+        if (fresh) PlayerHookData.created(side, player);
         return bases;
     }
 
     /** {@code getPlayerBase(id)} on a player: the add-on's object for this player, or null when none is registered under the id. */
     public static Object base(Side side, EntityPlayer player, String id) {
         return player == null || player.mcc$entity == null || REGISTRIES.get(side).size == 0 ? null : bases(side, player).byId.get(id);
+    }
+
+    /** The add-ons' objects made for this player so far, by id (none is made). */
+    static Map<String, Object> made(EntityPlayer player) {
+        return player != null && player.mcc$hookBases instanceof Bases b ? new LinkedHashMap<>(b.byId) : Map.of();
+    }
+
+    static boolean any(Side side) {
+        return REGISTRIES.get(side).size > 0;
+    }
+
+    static void ensure(Side side, EntityPlayer player) {
+        bases(side, player);
+    }
+
+    /** One of the methods outside the slots, in the API's order; {@code game} answers when no add-on replaces it. */
+    static Object named(List<Object> all, String name, Object arg, Game game) {
+        Object[] args = {arg};
+        for (int i = all.size() - 1; i >= 0; i--) callback(all.get(i), callbacks(all.get(i).getClass()).byName.get(name), name, BEFORE, args, null);
+        Object[] answer = null;
+        for (int i = all.size() - 1; i >= 0 && answer == null; i--) answer = callback(all.get(i), callbacks(all.get(i).getClass()).byName.get(name), name, OVERRIDE, args, null);
+        Object result = answer != null ? answer[0] : game.run();
+        for (Object base : all) callback(base, callbacks(base.getClass()).byName.get(name), name, AFTER, args, null);
+        return result;
+    }
+
+    static void write(List<Object> all, Object tag) {
+        named(all, WRITE, tag, () -> null);
+    }
+
+    static void read(List<Object> all, Object tag) {
+        named(all, READ, tag, () -> null);
+    }
+
+    /** The game's mining speed while add-ons are asked for theirs, and the add-ons asked. */
+    private record Speed(List<Object> all, float game) {}
+
+    private static final ThreadLocal<Speed> SPEEDS = new ThreadLocal<>();
+
+    static boolean hasSpeed(List<Object> all) {
+        for (Object base : all) if (callbacks(base.getClass()).byName.containsKey(SPEED)) return true;
+        return false;
+    }
+
+    static float speed(List<Object> all, Object block, float game) {
+        Speed outer = SPEEDS.get();
+        SPEEDS.set(new Speed(all, game));
+        try {
+            return named(all, SPEED, block, () -> game) instanceof Number n ? n.floatValue() : game;
+        } finally {
+            if (outer == null) SPEEDS.remove(); else SPEEDS.set(outer);
+        }
+    }
+
+    /** An add-on's {@code super.getCurrentPlayerStrVsBlock(block)}: the override registered before it, else the game's speed. */
+    public static float nextSpeed(Object base, EntityPlayer player, legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        Speed asked = SPEEDS.get();
+        if (asked == null) return player.getCurrentPlayerStrVsBlock(block, false);
+        for (int i = asked.all.lastIndexOf(base) - 1; i >= 0; i--) {
+            Object[] answer = callback(asked.all.get(i), callbacks(asked.all.get(i).getClass()).byName.get(SPEED), SPEED, OVERRIDE, new Object[] {block}, null);
+            if (answer != null) return ((Number) answer[0]).floatValue();
+        }
+        return asked.game;
     }
 
     private static void report(Class<?> type, String hook, Throwable error) {
@@ -355,14 +447,17 @@ public final class PlayerHooks implements SwapAdapter {
 
     /** Runs one callback; its result in an array, or null when the base has none or it failed. */
     private static Object[] callback(Object base, SwapSlot slot, int kind, Object[] args, Frame frame) {
-        MethodHandle[] at = callbacks(base.getClass()).bySlot.get(slot);
+        return callback(base, callbacks(base.getClass()).bySlot.get(slot), slot.legacy, kind, args, frame);
+    }
+
+    private static Object[] callback(Object base, MethodHandle[] at, String name, int kind, Object[] args, Frame frame) {
         if (at == null || at[kind] == null) return null;
         try {
             return new Object[] {(Object) at[kind].invokeExact(base, args)};
         } catch (Throwable t) {
             // a failure of the game's own code inside the callback's super call is the game's, not the add-on's
             if (frame != null && t == frame.gameFailure || t instanceof VirtualMachineError) throw PlayerHooks.<RuntimeException>sneaky(t);
-            report(base.getClass(), (kind == BEFORE ? "before " : kind == AFTER ? "after " : "") + slot.legacy, t);
+            report(base.getClass(), (kind == BEFORE ? "before " : kind == AFTER ? "after " : "") + name, t);
             return null;
         }
     }

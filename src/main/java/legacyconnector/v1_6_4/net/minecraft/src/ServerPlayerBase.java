@@ -73,4 +73,14 @@ public abstract class ServerPlayerBase {
     public void addMovementStat(double x, double y, double z) {
         PlayerHooks.next(this, player, SwapSlot.MOVEMENT_STAT, x, y, z);
     }
+
+    public float getCurrentPlayerStrVsBlock(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        return PlayerHooks.nextSpeed(this, player, block);
+    }
+
+    // the game saves its own part by itself
+
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
+
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
 }

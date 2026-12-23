@@ -79,36 +79,12 @@ public final class PortalDimensions {
         }
     }
 
-    /**
-     * Where a portal put the player. The mods' add-on of the player counted down before a portal worked again, but it is a new one in the new world: the player who
-     * stays in the portal of arrival would be sent back. The first request from that place is not taken; the mod starts its own countdown with it.
-     */
-    private record Arrival(int dimension, double x, double y, double z) {
-        boolean covers(int dimension, double x, double y, double z) {
-            return dimension == this.dimension && Math.abs(x - this.x) < 1.5 && Math.abs(y - this.y) < 1.5 && Math.abs(z - this.z) < 1.5;
-        }
-    }
-
-    private static volatile Arrival arrival;
-
-    /** Whether a request from this place is the portal of arrival's. Any request ends the wait. */
-    static boolean justArrived(int dimension, double x, double y, double z) {
-        Arrival a = arrival;
-        arrival = null;
-        return a != null && a.covers(dimension, x, y, z);
-    }
-
-    static void arrived(int dimension, double x, double y, double z) {
-        arrival = new Arrival(dimension, x, y, z);
-    }
-
     private static final class Client {
         static void use(int dimension, Class<?> teleporter) {
             var level = net.minecraft.client.Minecraft.getInstance().level;
             var player = net.minecraft.client.Minecraft.getInstance().player;
             if (level == null || player == null) return;
             int here = WorldProvider.mcc$internalId(level.dimension());
-            if (justArrived(here, player.getX(), player.getY(), player.getZ())) return;
             travel(here == dimension ? 0 : dimension, teleporter);
         }
 
@@ -142,7 +118,6 @@ public final class PortalDimensions {
                     var spot = EntityBridge.safeSpot(target, player.blockPosition());
                     player.teleportTo(target, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, player.getYRot(), player.getXRot());
                 }
-                arrived(dimension, player.getX(), player.getY(), player.getZ());
             });
         }
     }
