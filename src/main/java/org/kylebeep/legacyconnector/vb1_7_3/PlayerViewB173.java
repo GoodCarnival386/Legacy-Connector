@@ -63,8 +63,18 @@ public final class PlayerViewB173 extends legacyconnector.vb1_7_3.net.minecraft.
             view.playerScreenHandler=new legacyconnector.vb1_7_3.net.minecraft.screen.PlayerScreenHandler(view.inventory,!view.world.isRemote);
             if(view.currentScreenHandler==null)view.currentScreenHandler=view.playerScreenHandler;
         }
+        view.showOpenContainer();
         if(PlayerApiB173.hasRegistered())PlayerApiLifecycleB173.initializeView(view);
         return view;
+    }
+
+    /** The container last given as the open one: another in the field is the mod's own choice, which stands until the open window changes. */
+    private legacyconnector.vb1_7_3.net.minecraft.screen.ScreenHandler shownContainer;
+    private void showOpenContainer(){
+        var open=OpenContainerB173.of(this,player);
+        if(open==null)open=playerScreenHandler;
+        if(open==shownContainer)return;
+        shownContainer=currentScreenHandler=open;
     }
 
     public static void release(Player player){synchronized(VIEWS){VIEWS.remove(player);}}
@@ -164,6 +174,7 @@ public final class PlayerViewB173 extends legacyconnector.vb1_7_3.net.minecraft.
 
     /** Applies the mod's changes of the main inventory slots to the modern player; true when original code teleported a server player. */
     public boolean writeBack() {
+        OpenContainerB173.flush(currentScreenHandler);
         boolean teleported=beforePlacement!=null&&beforePlacement.apply(this,player);
         beforePlacement=EntityViewsB173.Placement.of(this);
         writeSleepBack();

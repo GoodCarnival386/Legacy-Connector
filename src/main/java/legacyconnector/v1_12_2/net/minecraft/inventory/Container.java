@@ -108,6 +108,11 @@ public abstract class Container {
         }
     }
 
+    /** Public form of {@code addSlotToContainer}, for the views of the game's menus. */
+    public final Slot mcc$addSlot(Slot slot) {
+        return addSlotToContainer(slot);
+    }
+
     public boolean enchantItem(EntityPlayer player, int id) {
         return false;
     }
