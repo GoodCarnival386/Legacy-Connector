@@ -48,6 +48,16 @@ public final class EntitySelfTest {
                 || source.getDirectEntity() != null && source.getDirectEntity() != victim
                 || source.is(net.minecraft.world.damagesource.DamageTypes.FALLING_BLOCK) || source.is(net.minecraft.world.damagesource.DamageTypes.FALLING_ANVIL);
     }
+    /**
+     * An effect of a mod the entity is not from came from another spawn: an entity gives itself its own mod's effects or the game's. An infection
+     * that spreads to everything within 800 blocks takes the entities it reaches out of the world, without any damage, and puts its own in their place.
+     */
+    static boolean ofAnotherMod(net.minecraft.resources.ResourceLocation entity, @org.jetbrains.annotations.Nullable net.minecraft.resources.ResourceKey<net.minecraft.world.effect.MobEffect> effect) {
+        if (effect == null) return false;
+        String mod = effect.location().getNamespace();
+        return !mod.equals("minecraft") && !mod.equals(entity.getNamespace());
+    }
+
     /** Where each test entity started: after 100 ticks the distance walked shows mobs that move far too fast. */
     private static final Map<Entity, net.minecraft.world.phys.Vec3> START = new java.util.IdentityHashMap<>();
     private static final Map<String, String> RESULT = new TreeMap<>();
@@ -74,6 +84,13 @@ public final class EntitySelfTest {
                 e.setCanceled(true);
                 BLOCKED.incrementAndGet();
             }
+        });
+        // last, so mods' own listeners have seen the effect
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable e) -> {
+            if (ticks < 0 || ticks >= 100 || e.getEffectInstance() == null || !SHIELDED.contains(e.getEntity())) return;
+            if (!ofAnotherMod(EntityType.getKey(e.getEntity().getType()), e.getEffectInstance().getEffect().unwrapKey().orElse(null))) return;
+            e.setResult(net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+            BLOCKED.incrementAndGet();
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             if (ticks >= 0 && SPAWNED.contains(e.getEntity())) DEATH.put(e.getEntity(), e.getSource().getMsgId());

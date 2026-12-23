@@ -5,10 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderOwner;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffect;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -35,5 +38,18 @@ class EntitySelfTestTest {
         for (var type : java.util.List.of(DamageTypes.GENERIC, DamageTypes.FALL, DamageTypes.IN_WALL, DamageTypes.IN_FIRE, DamageTypes.FELL_OUT_OF_WORLD, DamageTypes.MAGIC)) {
             assertFalse(EntitySelfTest.dealtByAnother(null, bare(type)), type.toString());
         }
+    }
+
+    @Test
+    void anEffectOfAnotherModCameFromAnotherSpawn() {
+        var cow = ResourceLocation.fromNamespaceAndPath("moda", "cow");
+        assertTrue(EntitySelfTest.ofAnotherMod(cow, effect("modb", "infection")));
+        assertFalse(EntitySelfTest.ofAnotherMod(cow, effect("moda", "rage")));
+        assertFalse(EntitySelfTest.ofAnotherMod(cow, effect("minecraft", "poison")));
+        assertFalse(EntitySelfTest.ofAnotherMod(cow, null));
+    }
+
+    private static ResourceKey<MobEffect> effect(String mod, String name) {
+        return ResourceKey.create(Registries.MOB_EFFECT, ResourceLocation.fromNamespaceAndPath(mod, name));
     }
 }
