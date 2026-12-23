@@ -2554,7 +2554,8 @@ public class World implements IBlockAccess {
      * item entity always held a stack, and mods read {@code getEntityItem().getItem()} without a check.
      */
     private static boolean visibleToLegacy(net.minecraft.world.entity.Entity e) {
-        return !(e instanceof net.minecraft.world.entity.item.ItemEntity item) || !item.getItem().isEmpty();
+        return !(e instanceof net.minecraft.world.entity.item.ItemEntity item) || !item.getItem().isEmpty()
+                || item instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost; // a mod's own answers a stone for no stack, as 1.7.10's
     }
 
     public List getEntitiesWithinAABBExcludingEntity(Entity except, AxisAlignedBB box, legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {

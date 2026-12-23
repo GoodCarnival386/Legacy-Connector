@@ -640,7 +640,7 @@ def checkRuntimeResources = tasks.register('checkRuntimeResources', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_runtime_resources.py'] : ['python3', 'tools/dev/check_runtime_resources.py']
 }
 tasks.named('check') { dependsOn checkRuntimeResources }
-// LegacyProjectileHost is generated from LegacyEntityHost (tools/dev/gen_projectile_host.py): the copy must be current
+// LegacyProjectileHost and LegacyItemHost are generated from LegacyEntityHost (tools/dev/gen_projectile_host.py): the copies must be current
 def checkProjectileHost = tasks.register('checkProjectileHost', Exec) {
     outputs.upToDateWhen { false }
     def isWin = System.getProperty('os.name').toLowerCase().contains('win')

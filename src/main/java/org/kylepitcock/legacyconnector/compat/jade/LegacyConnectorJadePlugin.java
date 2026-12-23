@@ -89,6 +89,7 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
     /** A legacy-hosted entity (any version) that the crosshair of its own game could not pick. */
     private static boolean unpickableLegacy(net.minecraft.world.entity.Entity entity) {
         boolean legacy = entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyEntityHost
+                || entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyItemHost
                 || entity instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Host1122;
         return legacy && !entity.isPickable();
     }
