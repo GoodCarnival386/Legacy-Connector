@@ -18,6 +18,43 @@ public final class LibraryCompat {
         GL20.glShaderSource(shader, new String(bytes, StandardCharsets.UTF_8));
     }
 
+    /** LWJGL 2's check of a GL function pointer. */
+    public static void checkFunctionAddress(long pointer) {
+        if (pointer == 0L) throw new IllegalStateException("Function is not supported");
+    }
+
+    public static void checkDirect(java.nio.ByteBuffer buffer) {
+        requireDirect(buffer.isDirect());
+    }
+
+    public static void checkDirect(java.nio.ShortBuffer buffer) {
+        requireDirect(buffer.isDirect());
+    }
+
+    public static void checkDirect(java.nio.CharBuffer buffer) {
+        requireDirect(buffer.isDirect());
+    }
+
+    public static void checkDirect(java.nio.IntBuffer buffer) {
+        requireDirect(buffer.isDirect());
+    }
+
+    public static void checkDirect(java.nio.LongBuffer buffer) {
+        requireDirect(buffer.isDirect());
+    }
+
+    public static void checkDirect(java.nio.FloatBuffer buffer) {
+        requireDirect(buffer.isDirect());
+    }
+
+    public static void checkDirect(java.nio.DoubleBuffer buffer) {
+        requireDirect(buffer.isDirect());
+    }
+
+    private static void requireDirect(boolean direct) {
+        if (!direct) throw new IllegalArgumentException("Buffer is not direct");
+    }
+
     /** A JOML older than the game's could take the first three components of a {@code Vector4d}. */
     public static org.joml.Vector3d set(org.joml.Vector3d vector, org.joml.Vector4dc from) {
         return vector.set(from.x(), from.y(), from.z());

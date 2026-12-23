@@ -351,6 +351,32 @@ public final class JavaCompatRedirects {
         staticToStatic("org/lwjgl/opengl/EXTFramebufferObject", "glCheckFramebufferStatusEXT", "(I)I", gl, "glCheckFramebufferStatusEXT");
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glGenVertexArrays", "()I", gl, "glGenVertexArraysARB");
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glBindVertexArray", "(I)V", gl, "glBindVertexArrayARB");
+        // the names above are the emulation's: deleting or asking for one in real GL would hit another program's vertex array
+        staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glGenVertexArrays", "(Ljava/nio/IntBuffer;)V", gl, "glGenVertexArraysARB");
+        staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glDeleteVertexArrays", "(I)V", gl, "glDeleteVertexArraysARB");
+        staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glDeleteVertexArrays", "(Ljava/nio/IntBuffer;)V", gl, "glDeleteVertexArraysARB");
+        staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glIsVertexArray", "(I)Z", gl, "glIsVertexArrayARB");
+        // Apple's extension of the same functions: LWJGL 3 has no class for it
+        String apple = "org/lwjgl/opengl/APPLEVertexArrayObject";
+        staticToStatic(apple, "glBindVertexArrayAPPLE", "(I)V", gl, "glBindVertexArrayARB");
+        staticToStatic(apple, "glGenVertexArraysAPPLE", "()I", gl, "glGenVertexArraysARB");
+        staticToStatic(apple, "glGenVertexArraysAPPLE", "(Ljava/nio/IntBuffer;)V", gl, "glGenVertexArraysARB");
+        staticToStatic(apple, "glDeleteVertexArraysAPPLE", "(I)V", gl, "glDeleteVertexArraysARB");
+        staticToStatic(apple, "glDeleteVertexArraysAPPLE", "(Ljava/nio/IntBuffer;)V", gl, "glDeleteVertexArraysARB");
+        staticToStatic(apple, "glIsVertexArrayAPPLE", "(I)Z", gl, "glIsVertexArrayARB");
+        // LWJGL 2's org.lwjgl.MemoryUtil and BufferChecks (LWJGL 3: org.lwjgl.system.MemoryUtil and Checks, under other names)
+        String mem = "org/lwjgl/system/MemoryUtil";
+        for (String b : new String[] {"Ljava/nio/ByteBuffer;", "Ljava/nio/ShortBuffer;", "Ljava/nio/CharBuffer;", "Ljava/nio/IntBuffer;", "Ljava/nio/LongBuffer;",
+                "Ljava/nio/FloatBuffer;", "Ljava/nio/DoubleBuffer;"}) {
+            staticToStatic("org/lwjgl/MemoryUtil", "getAddress", "(" + b + ")J", mem, "memAddress");
+            staticToStatic("org/lwjgl/MemoryUtil", "getAddress", "(" + b + "I)J", mem, "memAddress");
+            staticToStatic("org/lwjgl/MemoryUtil", "getAddressSafe", "(" + b + ")J", mem, "memAddressSafe");
+            staticToStatic("org/lwjgl/BufferChecks", "checkDirect", "(" + b + ")V", COMPAT + "LibraryCompat", "checkDirect");
+        }
+        INVOKES.put("org/lwjgl/MemoryUtil.getAddress(Lorg/lwjgl/PointerBuffer;)J",
+                new MethodInsnNode(Opcodes.INVOKESTATIC, mem, "memAddress", "(Lorg/lwjgl/system/CustomBuffer;)J", false));
+        staticToStatic("org/lwjgl/MemoryUtil", "getAddress0", "(Ljava/nio/Buffer;)J", mem, "memAddress0");
+        staticToStatic("org/lwjgl/BufferChecks", "checkFunctionAddress", "(J)V", COMPAT + "LibraryCompat", "checkFunctionAddress");
         staticToStatic("org/lwjgl/opengl/ARBOcclusionQuery", "glGenQueriesARB", "(Ljava/nio/IntBuffer;)V", gl, "glGenQueriesARB");
         staticToStatic("org/lwjgl/opengl/ARBOcclusionQuery", "glDeleteQueriesARB", "(Ljava/nio/IntBuffer;)V", gl, "glDeleteQueriesARB");
         // LWJGL 2 reads of shader state and the float-buffer attribute pointer (virtual shaders: see GlCompat); glClearBuffer is the real glClearBufferfv

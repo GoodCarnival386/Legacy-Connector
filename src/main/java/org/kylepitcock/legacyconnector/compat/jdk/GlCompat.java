@@ -286,6 +286,22 @@ public final class GlCompat {
         return org.kylepitcock.legacyconnector.core.glsl.UserAttributes.genVertexArray();
     }
 
+    public static void glGenVertexArraysARB(java.nio.IntBuffer out) {
+        for (int i = out.position(); i < out.limit(); i++) out.put(i, glGenVertexArraysARB());
+    }
+
+    public static void glDeleteVertexArraysARB(int array) {
+        org.kylepitcock.legacyconnector.core.glsl.UserAttributes.deleteVertexArray(array);
+    }
+
+    public static void glDeleteVertexArraysARB(java.nio.IntBuffer arrays) {
+        for (int i = arrays.position(); i < arrays.limit(); i++) glDeleteVertexArraysARB(arrays.get(i));
+    }
+
+    public static boolean glIsVertexArrayARB(int array) {
+        return org.kylepitcock.legacyconnector.core.glsl.UserAttributes.isVertexArray(array);
+    }
+
     public static void glBindVertexArrayARB(int array) {
         org.kylepitcock.legacyconnector.core.glsl.UserAttributes.bindVertexArray(array);
     }
