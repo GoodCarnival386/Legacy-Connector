@@ -475,7 +475,7 @@ public final class ApiCompat {
             @Override
             public <T> com.mojang.serialization.RecordBuilder<T> encode(net.minecraft.core.particles.ParticleOptions options, com.mojang.serialization.DynamicOps<T> ops,
                     com.mojang.serialization.RecordBuilder<T> prefix) {
-                java.lang.reflect.Method write = PARTICLE_WRITE.get(options.getClass());
+                java.lang.invoke.MethodHandle write = PARTICLE_WRITE.get(options.getClass());
                 if (write == null) return prefix.withErrorsFrom(com.mojang.serialization.DataResult.error(
                         () -> "particle options " + options.getClass().getName() + " cannot be written"));
                 net.minecraft.network.RegistryFriendlyByteBuf buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), registries.get());
@@ -484,9 +484,10 @@ public final class ApiCompat {
                     byte[] bytes = new byte[buf.readableBytes()];
                     buf.readBytes(bytes);
                     return prefix.add("data", ops.createByteList(java.nio.ByteBuffer.wrap(bytes)));
-                } catch (ReflectiveOperationException | RuntimeException e) {
-                    Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
-                    return prefix.withErrorsFrom(com.mojang.serialization.DataResult.error(() -> "particle options " + options.getClass().getName() + ": " + cause));
+                } catch (VirtualMachineError e) {
+                    throw e;
+                } catch (Throwable e) {
+                    return prefix.withErrorsFrom(com.mojang.serialization.DataResult.error(() -> "particle options " + options.getClass().getName() + ": " + e));
                 } finally {
                     buf.release();
                 }
@@ -500,20 +501,11 @@ public final class ApiCompat {
     }
 
     /** The options class's own 1.20.1 {@code writeToNetwork(FriendlyByteBuf)}, or null. */
-    private static final ClassValue<java.lang.reflect.Method> PARTICLE_WRITE = new ClassValue<>() {
+    private static final ClassValue<java.lang.invoke.MethodHandle> PARTICLE_WRITE = new ClassValue<>() {
         @Override
-        protected java.lang.reflect.Method computeValue(Class<?> type) {
-            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-                try {
-                    java.lang.reflect.Method m = c.getDeclaredMethod("writeToNetwork", net.minecraft.network.FriendlyByteBuf.class);
-                    if (java.lang.reflect.Modifier.isAbstract(m.getModifiers())) return null;
-                    org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(m, true);
-                    return m;
-                } catch (NoSuchMethodException ignored) {
-                    // look in the superclass
-                }
-            }
-            return null;
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            OwnMethods1201.Own own = OwnMethods1201.nearest(type, c -> true, "writeToNetwork", void.class, net.minecraft.network.FriendlyByteBuf.class);
+            return own == null ? null : own.handle();
         }
     };
 
@@ -544,7 +536,7 @@ public final class ApiCompat {
 
             @Override
             public void encode(net.minecraft.network.RegistryFriendlyByteBuf buf, net.minecraft.core.particles.ParticleOptions options) {
-                java.lang.reflect.Method write = PARTICLE_WRITE.get(options.getClass());
+                java.lang.invoke.MethodHandle write = PARTICLE_WRITE.get(options.getClass());
                 if (write == null) {
                     if (fallback == null) throw new IllegalStateException("particle options " + options.getClass().getName() + " cannot be written");
                     fallback.encode(buf, options);
@@ -552,11 +544,10 @@ public final class ApiCompat {
                 }
                 try {
                     write.invoke(options, buf);
-                } catch (ReflectiveOperationException e) {
-                    Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
-                    if (cause instanceof RuntimeException re) throw re;
-                    if (cause instanceof Error er) throw er;
-                    throw new IllegalStateException(cause);
+                } catch (RuntimeException | Error e) {
+                    throw e;
+                } catch (Throwable e) {
+                    throw new IllegalStateException(e);
                 }
             }
         };

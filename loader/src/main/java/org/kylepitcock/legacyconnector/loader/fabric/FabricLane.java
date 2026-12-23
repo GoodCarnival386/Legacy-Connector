@@ -310,7 +310,7 @@ public final class FabricLane {
             List<Entry> entries = new ArrayList<>();
             for (Path jar : jars) {
                 String digest = digest(jar);
-                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + game.id() + "|" + jar.getFileName() + "|" + digest + "|" + leftOut.get(jar)));
+                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + side() + "|" + game.id() + "|" + jar.getFileName() + "|" + digest + "|" + leftOut.get(jar)));
                 used.add(dir);
                 entries.add(new Entry(jar, digest, dir));
             }
@@ -421,7 +421,7 @@ public final class FabricLane {
 
     /** The set, read; a jar that cannot be read is taken out of it with a report line. */
     private FabricTranslator translator(ShimIndex shim, Path work, Map<String, ClassInfo> platform, GameCode game, List<Entry> entries, Map<Entry, FabricFacts> facts) {
-        FabricTranslator translator = new FabricTranslator(shim, work, table != null ? table : FabricNameTable.get("1.20.1")).platform(platform).game(game);
+        FabricTranslator translator = new FabricTranslator(shim, work, table != null ? table : FabricNameTable.get("1.20.1")).platform(platform).game(game).side(side());
         for (var it = entries.iterator(); it.hasNext(); ) {
             Entry e = it.next();
             try {
@@ -455,6 +455,16 @@ public final class FabricLane {
     private static String answer(List<FabricFacts> set, String kind, String q) {
         String own = FabricFacts.answer(set, kind, q);
         return own != null ? own : SetAnswers1201.launch(kind, q);
+    }
+
+    /** {@code CLIENT} or {@code SERVER}; null outside a game. */
+    private static String side() {
+        try {
+            Object dist = Class.forName("net.neoforged.fml.loading.FMLLoader").getMethod("getDist").invoke(null);
+            return dist == null ? null : "CLIENT".equals(dist.toString()) ? "CLIENT" : "SERVER";
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return null;
+        }
     }
 
     /** The developer switches that change a translation. */

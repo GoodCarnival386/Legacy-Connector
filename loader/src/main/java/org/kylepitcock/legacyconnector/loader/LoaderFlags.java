@@ -199,8 +199,8 @@ public enum LoaderFlags {
     public Category category() { return category; }
     public String description() { return description; }
 
-    /** {@code Boolean.getBoolean}: true only when the property is the text "true". */
-    public boolean on() { return Boolean.getBoolean(property); }
+    /** Whether the feature is on, as {@link Type} says: a FLAG only for the text "true", a TOGGLE unless the text is "false". */
+    public boolean on() { return type == Type.TOGGLE ? !"false".equals(get()) : Boolean.getBoolean(property); }
 
     /** {@code System.getProperty}: the value, or null when unset. */
     public String get() { return System.getProperty(property); }

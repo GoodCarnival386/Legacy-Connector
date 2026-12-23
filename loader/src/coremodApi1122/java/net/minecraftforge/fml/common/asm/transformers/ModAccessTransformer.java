@@ -5,6 +5,8 @@ import java.util.jar.JarFile;
 
 /** Applies the access transformer rules mods ship in their jars ({@code FMLAT} manifest entry); see {@link AccessTransformer}. */
 public class ModAccessTransformer extends AccessTransformer {
+    /** The manifest attribute that names a jar's rules files. */
+    public static final java.util.jar.Attributes.Name FMLAT = new java.util.jar.Attributes.Name("FMLAT");
     private static final java.util.Map<String, String> embedded = new java.util.LinkedHashMap<>();
 
     public ModAccessTransformer() throws Exception {

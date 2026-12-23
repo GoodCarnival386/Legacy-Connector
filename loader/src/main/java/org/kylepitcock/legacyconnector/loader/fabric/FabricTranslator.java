@@ -31,8 +31,12 @@ import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
 import org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer;
 import org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer;
+import org.kylepitcock.legacyconnector.loader.transform.SideOnlyStripper;
 import org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201;
 import org.kylepitcock.legacyconnector.loader.transform.TranslationDeps;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.tree.ClassNode;
 
 /**
  * Translates Fabric mods of Minecraft 1.20.1 into Fabric mods of 1.21.1 that Sinytra Connector loads (docs/wiki/Fabric-1.20.1.md): the name step
@@ -81,6 +85,7 @@ public final class FabricTranslator {
         }
     }
 
+    private static final String ENVIRONMENT = "Lnet/fabricmc/api/Environment;";
     private final ShimIndex shim;
     private final Path work;
     private final FabricNameTable table;
@@ -88,6 +93,7 @@ public final class FabricTranslator {
     private final Map<Path, Unit> tops = new LinkedHashMap<>();
     private Map<String, ClassInfo> platform = Map.of();
     private GameCode game = GameCode.NONE;
+    private String side;
     private Map<String, String> installed = Map.of();
     private int counter;
 
@@ -112,6 +118,12 @@ public final class FabricTranslator {
     /** The installed game's code, to find injections that have no place in it. */
     public FabricTranslator game(GameCode code) {
         this.game = code;
+        return this;
+    }
+
+    /** The side the mods run on, {@code CLIENT} or {@code SERVER}: members of the other one ({@code @Environment}) are taken out. Null keeps them all. */
+    public FabricTranslator side(String side) {
+        this.side = side;
         return this;
     }
 
@@ -277,7 +289,7 @@ public final class FabricTranslator {
             out.remove("META-INF/neoforge.mods.toml"); // Connector writes it from fabric.mod.json, and skips a jar that has one
             out.remove("META-INF/mods.toml");
             List<String> dropped = new ArrayList<>();
-            for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorMixins.fit(e.getValue(), u.classes, game, dropped));
+            for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorMixins.fit(withoutOtherSide(e.getValue(), side), u.classes, game, dropped));
             withoutSuper(out, u.classes, set, dropped);
             unit.notes.addAll(dropped);
             result.report.addAll(dropped);
@@ -306,6 +318,21 @@ public final class FabricTranslator {
                 break;
             }
         }
+    }
+
+    /**
+     * Fabric Loader takes the {@code @Environment} members of the other side out of a class before anything reads it. Connector does so in its own
+     * transformer, but the member must be gone earlier here: Mixin loads the class of every call in a mixin, and one that names a client class stops a
+     * dedicated server when the target loads.
+     */
+    static byte[] withoutOtherSide(byte[] data, String side) {
+        if (side == null || !new String(data, StandardCharsets.ISO_8859_1).contains(ENVIRONMENT)) return data;
+        ClassNode node = new ClassNode();
+        new ClassReader(data).accept(node, 0);
+        if (SideOnlyStripper.removeOtherSide(node, Set.of(ENVIRONMENT), side) == 0) return data;
+        ClassWriter out = new ClassWriter(0);
+        node.accept(out);
+        return out.toByteArray();
     }
 
     private static void mixinConfigs(FabricMetadata meta, Map<String, byte[]> out) {
