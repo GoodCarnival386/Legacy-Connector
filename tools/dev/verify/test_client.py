@@ -97,6 +97,28 @@ class ParseTest(unittest.TestCase):
         finally:
             client.time.sleep = saved
 
+    def test_fatal_fall(self):
+        def line(text):
+            return client.fatal_fall(client.parse_scenario("x", text))
+        self.assertEqual(line("cmd /gamemode survival\nwait 60\ncmd /clear\nwait 40"), 1)
+        self.assertEqual(line("cmd /gamemode survival\n" + "cmd /fill 0 148 0 1 148 1 stone\n" * 4 + "cmd /tp @s 0 149 0"), 1)  # sonicraft1201-portal's first run
+        self.assertIsNone(line("cmd /gamerule fallDamage false\ncmd /gamemode survival\nwait 200"))
+        self.assertIsNone(line("cmd /tp @s 0 149 0\ncmd /gamemode survival\nwait 200"))
+        self.assertIsNone(line("cmd /gamemode survival\ncmd /tp @s 0 149 0\nwait 200"))
+        self.assertIsNone(line("cmd /fill -6 148 -6 6 148 6 minecraft:stone\ncmd /gamemode survival\nwait 200"))
+        self.assertIsNone(line("wait 200\ncmd /clear"))
+
+    def test_player_state(self):
+        class Cl:
+            def send(self, line, timeout):
+                return "DEAD SURVIVAL"
+
+        class Gone:
+            def send(self, line, timeout):
+                raise RuntimeError("the game exited")
+        self.assertEqual(client.player_state(Cl()), " [player: DEAD SURVIVAL]")
+        self.assertEqual(client.player_state(Gone()), "")
+
     def test_scripts(self):
         sc = client.parse_scenario("x", "mods: . kubejs-neoforge\nscript: 1.12.2 a.zs\nwait 1")
         self.assertEqual(sc.mods, [(".", "kubejs-neoforge")])
