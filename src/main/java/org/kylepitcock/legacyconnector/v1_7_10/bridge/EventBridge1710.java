@@ -681,6 +681,7 @@ public final class EventBridge1710 {
         });
 
         // ---- Forge bus: entities
+        EnteringChunk1710.register(gameBus);
         gameBus.addListener((EntityJoinLevelEvent e) -> {
             if (!wants(forge(), EntityJoinWorldEvent.class)) return;
             if (forge().post(new EntityJoinWorldEvent(EntityBridge.wrap(e.getEntity()), World.mcc$wrap(e.getLevel())))) e.setCanceled(true);

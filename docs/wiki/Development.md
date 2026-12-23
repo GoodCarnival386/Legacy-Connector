@@ -1291,6 +1291,28 @@ abstract methods left unimplemented (A), members that resolve to nothing (B), la
   the most fields and methods wins (`SplitPackageResolver`), not the first jar read. The run prints how many classes were taken from a richer copy;
   an old API copy inside a library no longer shadows the API's own jar (about 1,600 false B rows in one 280-jar 1.7.10 pack).
 
+## Applying mixins without the game
+
+`tools/dev/mixin_apply.py` applies the mixins of a whole mod set to the classes they target, with the game's own Mixin and MixinExtras and the layer's own step
+before the mixins of a class (`LegacyMixinPlugin`), but without the game. A set of 400 jars takes about a minute. `mixinCheck` above only compares names; this
+one finds what stops the game when a class loads.
+
+```sh
+./gradlew linkAuditPlatform                          # once: the class path, build/link-audit-platform.txt
+python tools/dev/mixin_apply.py --native <folder of native 1.21.1 mods> --translated <folder of translated jars>
+```
+
+The translated jars are those of a gap survey (`-Pgap.translated.dir`) or a game folder's `.legacyconnector/cache`. The native mods run alone without the layer, the
+translated ones alone with it, then all together; with `--native` alone the second run is left out, which shows what the layer changes for native mods.
+
+- `FAIL`: a class fails only in the last run, or fails over one of the layer's own mixins in any run. When Mixin says "cannot inject into ... merged by", record the
+  overwrite with `check_layer_priority.py --snapshot <translated jars>` and raise the priority of the layer's mixin.
+- `LOST`: a handler that a mod's mixin adds is called less often than before. Often that is the native mod's design (Sodium replaces the section drawing).
+- Failures the mods have alone are only in the reports (`build/mixin-apply/*.txt`). Config plugins do not run, so mixins for a mod that is not in the set fail there.
+- What a handler does is not tested, and neither are the classes of mixins that a plugin adds by itself.
+
+Test: `python tools/dev/test_mixin_apply.py`.
+
 ## Resource check (rendering smoke test without the game)
 
 `./gradlew checkLegacyMod` (and so `tools/compat/probe.py`) also runs `loader/.../tools/ResourceCheck` on the converted assets of every jar, against the
