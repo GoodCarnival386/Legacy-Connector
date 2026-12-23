@@ -212,6 +212,8 @@ public enum Flags implements Switch {
     CLASS_PRELOAD("legacyconnector.perf.classPreload", Type.TOGGLE, "true", Category.PERF, "false turns off loading (without initializing) the classes of the translated legacy jars and the legacy API shim on spare cores while the game starts, ahead of the mods' own code."),
     /** false turns off baking legacy display lists into GPU meshes (every call replays the recorded draws again). */
     DISPLAY_LIST_BAKE("legacyconnector.displayListBake", Type.TOGGLE, "true", Category.PERF, "false turns off baking legacy display lists into GPU meshes (every call replays the recorded draws again)."),
+    /** true: the fixed-function programs of legacy drawing send only the uniforms whose value changed (experimental, off: for measuring; see UniformCache for when a value counts as known). */
+    UNIFORM_CACHE("legacyconnector.render.uniformCache", Type.FLAG, "false", Category.PERF, "true: the fixed-function programs of legacy drawing send only the uniforms whose value changed (experimental, off: for measuring; see UniformCache for when a value counts as known)."),
     /** Megabytes of GPU geometry the baked display lists may hold in all (more lists are replayed). */
     DISPLAY_LIST_BAKE_MB("legacyconnector.displayListBakeMb", Type.INT, "256", Category.PERF, "Megabytes of GPU geometry the baked display lists may hold in all (more lists are replayed)."),
     /** Keeps the legacy ore textures as they are instead of replacing their host rock pixels with the modern stone. */
