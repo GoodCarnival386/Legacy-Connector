@@ -58,15 +58,17 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     }
 
     protected void drawHoveringText(List lines, int x, int y) {
+        drawHoveringText(lines, x, y, fontRendererObj);
+    }
+
+    /** Forge: a tooltip in a font of the caller's; null is the game's. */
+    protected void drawHoveringText(List lines, int x, int y, FontRenderer font) {
         var gui = RenderContext.gui();
         if (gui == null || lines.isEmpty()) return;
         List<net.minecraft.network.chat.Component> components = new ArrayList<>();
         for (Object o : lines) components.add(org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyText.literal(String.valueOf(o)));
-        gui.renderComponentTooltip(net.minecraft.client.Minecraft.getInstance().font, components, x, y);
-    }
-
-    protected void drawHoveringText(List lines, int x, int y, FontRenderer font) {
-        drawHoveringText(lines, x, y);
+        var own = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyFont1710.of(font);
+        gui.renderComponentTooltip(own != null ? own : net.minecraft.client.Minecraft.getInstance().font, components, x, y);
     }
 
     protected void mouseClicked(int mouseX, int mouseY, int button) {

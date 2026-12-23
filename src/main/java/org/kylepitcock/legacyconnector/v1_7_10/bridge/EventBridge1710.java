@@ -1521,16 +1521,13 @@ public final class EventBridge1710 {
             if (tipPlayer == null) return;
             List<String> lines = new ArrayList<>();
             for (Component c : e.getToolTip()) lines.add(c.getString());
-            int before = lines.size();
+            List<Component> shown = List.copyOf(e.getToolTip());
             List<String> original = List.copyOf(lines);
             forge().post(new ItemTooltipEvent(ItemStack.mcc$wrap(e.getItemStack()), player(tipPlayer), lines,
                     e.getFlags().isAdvanced()));
-            if (lines.size() >= before && lines.subList(0, before).equals(original)) {
-                for (String s : lines.subList(before, lines.size())) e.getToolTip().add(Component.literal(s));
-            } else {
-                e.getToolTip().clear();
-                for (String s : lines) e.getToolTip().add(Component.literal(s));
-            }
+            if (lines.equals(original)) return;
+            e.getToolTip().clear();
+            e.getToolTip().addAll(org.kylepitcock.legacyconnector.core.TooltipLines.merge(shown, original, lines, LegacyText::literal));
         });
     }
 

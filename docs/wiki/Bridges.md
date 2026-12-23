@@ -1380,7 +1380,12 @@ Mod models and blockstates name vanilla textures the 1.12 way (`blocks/planks_oa
 `loader/src/main/resources/legacyconnector/resource/vanilla-texture-renames.tsv` (about 420 rows, block and item names kept apart); the runtime
 `VanillaTextures1122` reads a copy that `build.gradle` puts into the mod jar. The table comes from the MIT-licensed Retromod project (see
 `THIRD_PARTY_NOTICES.md`) and every row is checked against the 1.21.1 client jar: the new texture exists and the old one is gone. Vanilla model
-parents that were renamed live in `LegacyResourceConverter.MODEL_RENAMES`. Ore dictionary names map to common tags in `OreDictBridge` (`SPECIAL`
+parents that were renamed live in `LegacyResourceConverter.MODEL_RENAMES` (also the names both versions have for different things: `item/melon` was
+the slice). Every other vanilla model of 1.8.9 to 1.20.1 that 1.21.1 lacks under its name (1024) gets a file under the old name:
+`vanilla-model-names.tsv` in the same folder, made by `tools/compat/vanilla_model_names.py` from the game's own model lists, says which parent and textures.
+`VanillaModelShims` writes the ones a jar's blockstates and models name (in-place versions too: `DataConverter1201`) and builds the shapes 1.21.1 has no model
+for (1.8's one model per set of connections: fences, panes, bars, fire, redstone, tripwire); `Assets1122` writes the table's rows into the generated pack for names
+made in code (1.8.9 to 1.12.2), except the connection shapes. Ore dictionary names map to common tags in `OreDictBridge` (`SPECIAL`
 for exact names, prefixes such as `ingot` for the rest).
 
 ## Energy per version

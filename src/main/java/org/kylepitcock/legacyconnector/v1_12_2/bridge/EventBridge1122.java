@@ -704,17 +704,7 @@ public final class EventBridge1122 {
                 e.getFlags().isAdvanced()));
         if (lines.equals(before)) return;
         e.getToolTip().clear();
-        int from = 0;
-        for (String line : lines) {
-            int at = from;
-            while (at < before.size() && !before.get(at).equals(line)) at++;
-            if (at < before.size()) {
-                e.getToolTip().add(original.get(at));
-                from = at + 1;
-            } else {
-                e.getToolTip().add(net.minecraft.network.chat.Component.literal(String.valueOf(line)));
-            }
-        }
+        e.getToolTip().addAll(org.kylepitcock.legacyconnector.core.TooltipLines.merge(original, before, lines, Stacks1122::legacyText));
     }
 
     // ------------------------------------------------------------------ area F: FML item pickup

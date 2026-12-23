@@ -55,7 +55,7 @@ class ConnectedModelsTest {
     @Test
     void namesThatWereNeverVanillasStayUnknown() {
         assertNull(VanillaModelShims.json("block/fence_inventory"));
-        assertNull(VanillaModelShims.json("block/wall_post"));
+        assertNull(VanillaModelShims.json("block/wall_inventory"));
         assertNull(VanillaModelShims.json("block/pane_ns_above"));
         assertNull(VanillaModelShims.json("block/wall_"));
         assertTrue(new String(VanillaModelShims.json("block/hardened_clay_silver"), StandardCharsets.UTF_8).contains("light_gray_terracotta"));
