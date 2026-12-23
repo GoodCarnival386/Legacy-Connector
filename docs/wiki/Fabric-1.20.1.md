@@ -62,7 +62,8 @@ Checked offline (2026-12-23), with Connector 2.0.0-beta.17 and Forgified Fabric 
   (networking channels by id, `FabricItemSettings`, resource conditions in code, `ExtendedScreenHandlerType`): the rows of `forward/fabric-1.20.1/`.
 - Connector's own transformer (its MIT command line runner, not part of this project) took the output of four of them (MC
   Dungeons Weapons, Friends&Foes, Beautify, Farmer's Delight): no intermediary name and no `null` left,
-  no class lost; it changed only the mixin classes it adapts.
+  no entry lost or added; it changed five mixin classes it adapts, three ordinary classes (why was not looked into) and the empty
+  refmap. It reported the run as not successful, presumably because of the four injectors named under the limits.
 - `FabricTranslatorTest`: a small mod made in the test, through every step; the version ranges; the hand-over to a stand-in Connector jar (setting, cache); the report lines.
 
 Not checked: anything in a running game, the Gradle tasks `genFabricNames1201` and `translateFabric`.
