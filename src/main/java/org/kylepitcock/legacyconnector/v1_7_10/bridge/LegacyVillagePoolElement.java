@@ -182,12 +182,29 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
         }
     }
 
+    /** Depth of 1.7.10's deepest village building (House3, 9x7x12): code taking the village's extent from its paths allows for this much beside them. */
+    private static final int LEGACY_DEPTH = 12;
+
+    /** A building of the modern village in the component list: seen by whoever looks for free ground there, never built. */
+    private static final class Occupied extends StructureVillagePieces.Village {
+        Occupied(StructureVillagePieces.Start start, StructureBoundingBox box) {
+            super(start, 0);
+            this.boundingBox = box;
+        }
+
+        @Override
+        public boolean addComponentParts(World world, Random rand, StructureBoundingBox box) {
+            return true;
+        }
+    }
+
     /**
-     * The modern village as 1.7.10's component list showed it to a village component (at the planning height): every street as a
-     * {@code Path}, and every other piece of the village too, as one-block strips along its street, so that code taking the
-     * village's extent from its paths (Witchery's town wall: each path widened by 20 blocks along it and 7 across) also covers the
-     * modern buildings, which reach deeper than 1.7.10's. The buildings come first and each one's strip at the street last, and the
-     * streets after them, so the gates such code leaves at the far ends of a path stay at the ends of the streets.
+     * The modern village as 1.7.10's component list showed it to a village component (at the planning height): every building as a component
+     * that is no {@code Path}, and every street as a {@code Path}. Code taking the village's extent from its paths (Witchery's town wall: each
+     * path widened by 20 blocks across it and 7 along it) reached past 1.7.10's buildings, at most {@link #LEGACY_DEPTH} deep; the rows of a
+     * modern building beyond that depth, and always its row at the street, are {@code Path} strips along the street too, so that it covers
+     * them as well and stands no further out than that. The buildings come first and each one's strip at the street last, and the streets
+     * after them, so the gates such code leaves at the far ends of a path stay at the ends of the streets.
      */
     private List<StructureComponent> standIns(StructureVillagePieces.Start start, int dy) {
         List<StructureComponent> out = new ArrayList<>();
@@ -200,7 +217,8 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
             if ((alongX ? b.getXSpan() : b.getZSpan()) < 2) continue;
             boolean streetLow = alongX ? street.minZ() + street.maxZ() < b.minZ() + b.maxZ() : street.minX() + street.maxX() < b.minX() + b.maxX();
             int from = alongX ? b.minZ() : b.minX(), to = alongX ? b.maxZ() : b.maxX();
-            for (int n = 0; n <= to - from; n++) {
+            out.add(new Occupied(start, new StructureBoundingBox(b.minX(), b.minY() + dy, b.minZ(), b.maxX(), b.maxY() + dy, b.maxZ())));
+            for (int n = Math.min(LEGACY_DEPTH, to - from); n <= to - from; n++) {
                 int at = streetLow ? to - n : from + n; // the strip at the street last
                 StructureBoundingBox strip = alongX
                         ? new StructureBoundingBox(b.minX(), b.minY() + dy, at, b.maxX(), b.maxY() + dy, at)
