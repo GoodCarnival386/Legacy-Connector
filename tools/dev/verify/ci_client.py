@@ -6,8 +6,9 @@ usage: xvfb-run ... python3 tools/dev/verify/ci_client.py <scenario> ...    exit
                                                                        answer. Several scenarios need the same jars and world type: they share a
                                                                        client, each in a new world (client.py, "One client per group")
        python3 tools/dev/verify/ci_client.py --check [<scenario> ...]        offline: are they pinned, and can they be judged here (default: all)
-       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `new` = jars/client/<group>.txt, `all`),
-                                                                       prints matrix=<json>, one entry per client; exit 2 for any other word
+       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `more`, `new` = jars/client/<group>.txt, a
+                                                                       Minecraft version = every pinned scenario with a jar of it, `all`), prints
+                                                                       matrix=<json>, one entry per client; exit 2 for any other word or too many
 
 SKIP, a timeout, no result, a crash report, a missing game log or an expect line without an answer is a failure. No performance mods (NOPERF=1),
 no sound (quick-shots.sh sets OpenAL's null driver). Published in build/ci-client/: result.json, report.md, a trimmed log, and in shots/ the
@@ -30,10 +31,11 @@ import suite_jars  # noqa: E402
 ROOT = ci_suite.ROOT
 SCENARIOS = os.path.join(HERE, "scenarios")
 OUT = os.path.join(ROOT, "build", "ci-client")
-GROUPS = ("default", "new")
-PER_CLIENT, MAX_JOBS = 6, 60
+GROUPS = ("default", "more", "new")
+PER_CLIENT, MAX_JOBS = 6, 80
 RUN_TIMEOUT = 3600  # seconds for all scenarios of the call, the client's start included; the workflow's own limit lies above it
-SEEN = re.compile(r"^  expect line (\d+) -> (.*)$", re.M)
+SEEN = re.compile(r"^  (?:server)?expect line (\d+) -> (.*)$", re.M)
+EXPECTS = ("expect", "serverexpect")
 SECTION = re.compile(r"^--- steps of (\S+)$", re.M)
 
 
@@ -47,16 +49,33 @@ def manifest(name):
         return json.load(f)
 
 
+CAUGHT = re.compile(r"""r\+=\s*(["'])(\s*err(?:or)?\b[^"']*)\1\s*\+""")
+START = re.compile(r"""\br\s*=\s*(["'])([^"']*)\1""")
+
+
+def takes_an_error(step):
+    """True when the expect also matches the answer its own JavaScript gives after an exception (r="WORD"; catch(x){r+=" err "+x;}): it cannot fail."""
+    if step.kind not in EXPECTS or not step.js:
+        return False
+    start, caught = START.search(step.js), CAUGHT.search(step.js)
+    if not start or not caught:
+        return False
+    pattern = step.pattern.pattern if hasattr(step.pattern, "pattern") else step.pattern
+    return re.search(pattern, start.group(2) + caught.group(2) + "java.lang.IllegalStateException: x") is not None
+
+
 def problems(name, sc):
     """Why this scenario cannot run here."""
     doc = manifest(name)
     out = suite_jars.bad_entries(name, doc)
     if doc["missing"] or sorted(e["line"] for e in doc["jars"]) != sorted(map(list, sc.mods)):
         out.append("%s: the scenario's mods changed since its jars were pinned (suite_jars.py pin-client)" % name)
-    if sc.server is not None or sc.scripts or sc.data:
-        out.append("%s: scenarios with a server, scripts or data are not part of the pilot" % name)
-    if not any(st.kind == "expect" for st in sc.steps):
+    if sc.data:
+        out.append("%s: its data archive has no pinned source" % name)
+    if not any(st.kind in EXPECTS for st in sc.steps):
         out.append("%s: no expect line, nothing here could judge it" % name)
+    out += ["%s:%d: this expect also takes the answer of a failed probe (WORD err ...): name the value that proves the fix" % (name, st.no)
+            for st in sc.steps if takes_an_error(st)]
     return out
 
 
@@ -73,8 +92,9 @@ def load(name):
 def chosen(text):
     """The scenarios an input names (spaces or commas), none twice; ValueError for any other word."""
     out, names = [], known()
+    versions = {v: [n for n in names if v in {e["line"][0] for e in manifest(n)["jars"]}] for v in client.MC_VERSIONS}
     for w in [w for w in re.split(r"[\s,]+", text.strip()) if w] or ["default"]:
-        for name in names if w == "all" else group(w) if w in GROUPS else [w]:
+        for name in names if w == "all" else group(w) if w in GROUPS else versions.get(w) or [w]:
             if not suite_jars.NAME.match(name) or name not in names:
                 raise ValueError("unknown scenario %r; known: %s" % (name[:80], " ".join(names)))
             if name not in out:
@@ -95,8 +115,6 @@ def jobs(names):
         else:
             place[key] = [name]
             out.append(place[key])
-    if len(out) > MAX_JOBS:
-        raise ValueError("%d clients, at most %d in one run" % (len(out), MAX_JOBS))
     return out
 
 
@@ -117,7 +135,7 @@ def judge(name, sc, code, output, results, log):
     if not log.strip():
         out.append("no game log")
     seen = {int(n): answer for n, answer in SEEN.findall(sections(output).get(name, ""))}
-    rows = [(st.no, st.pattern, seen.get(st.no)) for st in sc.steps if st.kind == "expect"]
+    rows = [(st.no, st.pattern, seen.get(st.no)) for st in sc.steps if st.kind in EXPECTS]
     out += ["expect line %d got no matching answer" % no for no, _, answer in rows if answer is None]
     if not rows:
         out.append("no expect line")
@@ -158,6 +176,8 @@ def main(argv):
     if argv[1:] == ["--matrix"]:
         try:
             plan = jobs(chosen(os.environ.get("SCENARIOS", "")))
+            if len(plan) > MAX_JOBS:
+                raise ValueError("%d clients, at most %d in one run: choose a group or a Minecraft version" % (len(plan), MAX_JOBS))
         except ValueError as e:
             print(e, file=sys.stderr)
             return 2
@@ -180,6 +200,9 @@ def main(argv):
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         print("no DISPLAY: start this under xvfb-run", file=sys.stderr)
         return 2
+    if any(sc.server is not None for sc in scs.values()) and os.environ.get("MINECRAFT_EULA") != "true":  # client.py writes its server's eula.txt
+        print("Read https://aka.ms/MinecraftEULA and set MINECRAFT_EULA=true if you accept it.", file=sys.stderr)
+        return 2
     return run(names, scs)
 
 
@@ -201,7 +224,8 @@ def run(names, scs):
     work = os.path.join(ROOT, "build", "devtools", "verify-client")
     results, printed = os.path.join(work, "report.txt"), os.path.join(work, "ci-output.txt")
     games = [os.path.join(ROOT, "run-verify-client", n) for n in names]
-    for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, "crash-reports") for g in games]:
+    servers = [os.path.join(ROOT, "run-verify-client", n + "-server") for n in names if scs[n].server is not None]
+    for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, "crash-reports") for g in games + servers]:
         shutil.rmtree(old, ignore_errors=True) if os.path.isdir(old) else os.path.exists(old) and os.remove(old)
     os.makedirs(work, exist_ok=True)
     with open(printed, "w", encoding="utf-8") as f:
@@ -214,11 +238,16 @@ def run(names, scs):
                 client.kill_client(g)
     read = ci_suite.read
     output, answers = read(printed), read(results)
-    crashes = [c for g in games for c in sorted(glob.glob(os.path.join(g, "crash-reports", "*.txt")))]
+    crashes = [c for g in games + servers for c in sorted(glob.glob(os.path.join(g, "crash-reports", "*.txt")))]
     summary, rows_out, logs = "", [], {}
     for n, g in zip(names, games):
         log = read(os.path.join(work, n, "latest.log")) or read(os.path.join(g, "logs", "latest.log"))
         logs.setdefault(log, []).append(n)
+        if scs[n].server is not None:
+            server_log = read(os.path.join(work, n, "server-latest.log"))
+            logs.setdefault(server_log, []).append(n + ", its server")
+            if not server_log.strip():
+                answers = "\n".join(l for l in answers.splitlines() if l.split()[:1] != [n])  # no log of its server: no result
         bad, rows = judge(n, scs[n], code, output, answers, log)
         notes = ["%d screenshot(s), uploaded only on request (input screenshots)" % publish_shots(n, os.path.join(work, n), os.path.join(OUT, "shots"))]
         notes += [m.group(0) for m in re.finditer(r"=== \d+ legacy mod\(s\) failed to load[^\n]*", log)][:1]

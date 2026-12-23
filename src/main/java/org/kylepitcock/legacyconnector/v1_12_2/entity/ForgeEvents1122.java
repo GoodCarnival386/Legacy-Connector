@@ -38,7 +38,7 @@ public final class ForgeEvents1122 {
     private ForgeEvents1122() {}
 
     /** Posts the event (a failing handler is logged once a minute per type); true when it was canceled. */
-    private static boolean post(Event event) {
+    static boolean post(Event event) {
         try {
             return MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError e) {
@@ -63,6 +63,12 @@ public final class ForgeEvents1122 {
     }
 
     public static void register(net.neoforged.bus.api.IEventBus game) {
+        PotionEvents1122.register(game);
+        EnteringChunk1122.register(game);
+        org.kylepitcock.legacyconnector.v1_11_2.bridge.Achievements1112.register(game);
+        org.kylepitcock.legacyconnector.core.GameRuleChanges.add((server, rule) -> legacyconnector.v1_12_2.net.minecraft.command.CommandGameRule.mcc$changed(
+                legacyconnector.v1_12_2.net.minecraft.world.GameRules.mcc$of(server.getGameRules(), server), rule,
+                legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance()));
         game.addListener((net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent e) -> {
             EntityPlayer p = player(e.getEntity());
             if (p == null) return;
@@ -70,7 +76,9 @@ public final class ForgeEvents1122 {
             post(event);
             var r = event.getResultStatus();
             if (r == null) return;
-            e.setProblem(switch (r) {
+            // a status a mod added (EnumHelper.addStatus): some other problem
+            e.setProblem(r.ordinal() > legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.SleepResult.NOT_SAFE.ordinal()
+                    ? net.minecraft.world.entity.player.Player.BedSleepingProblem.OTHER_PROBLEM : switch (r) {
                 case OK -> null;
                 case NOT_POSSIBLE_HERE -> net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_HERE;
                 case NOT_POSSIBLE_NOW -> net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_NOW;
@@ -235,7 +243,7 @@ public final class ForgeEvents1122 {
         }
     }
 
-    private static boolean wants(Class<? extends Event> type) {
+    static boolean wants(Class<? extends Event> type) {
         return MinecraftForge.EVENT_BUS.mcc$hasListeners(type);
     }
 

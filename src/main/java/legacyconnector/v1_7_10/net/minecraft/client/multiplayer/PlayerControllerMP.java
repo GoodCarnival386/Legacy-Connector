@@ -65,7 +65,11 @@ public class PlayerControllerMP {
     /** A left click on a block in creative mode: breaks it at once (as the game's creative click does). */
     public static void clickBlockCreative(legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc, PlayerControllerMP controller, int x, int y, int z,
             int side) {
-        controller.clickBlock(x, y, z, side);
+        // 1.7.10: puts out a fire on that side, else breaks the block at once; clickBlock calls this, not the other way round
+        var world = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$theWorld(mc);
+        var player = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(mc);
+        if (world != null && world.extinguishFire(player, x, y, z, side)) return;
+        controller.onPlayerDestroyBlock(x, y, z, side);
     }
 
     public float getBlockReachDistance() {

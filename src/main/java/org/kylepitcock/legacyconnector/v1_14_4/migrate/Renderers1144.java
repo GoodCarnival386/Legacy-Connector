@@ -56,8 +56,6 @@ import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.NeoForgeConfig;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.kylepitcock.legacyconnector.v1_16_5.client.DisplayLists1165;
@@ -110,11 +108,6 @@ public final class Renderers1144 {
     /** {@code ForgeHooksClient.setRenderLayer(layer)}, which mods that mesh blocks themselves set around their calls. */
     public static void setRenderLayer(BlockLayer1144 layer) {
         Render1182.setLayer(layer == null ? null : LayersClient1144.type(layer));
-    }
-
-    /** {@code ForgeConfig.CLIENT.forgeLightPipelineEnabled}. */
-    public static ModConfigSpec.BooleanValue lightPipeline(NeoForgeConfig.Client config) {
-        return config.experimentalForgeLightPipelineEnabled;
     }
 
     // RenderPlayerEvent / RenderLivingEvent getX, getY, getZ: where the entity is drawn, seen from the camera (since 1.15 the pose stands there)
@@ -331,7 +324,7 @@ public final class Renderers1144 {
 
     // ------------------------------------------------------------------ model parts
 
-    private static void immediate(float scale, java.util.function.BiConsumer<PoseStack, VertexConsumer> draw) {
+    static void immediate(float scale, java.util.function.BiConsumer<PoseStack, VertexConsumer> draw) {
         Tesselator tesselator = Tesselator.getInstance();
         CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
         Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
@@ -449,5 +442,11 @@ public final class Renderers1144 {
         Render1165.matrixMode(5888);
         Render1165.loadIdentity();
         Render1165.translatef(0.0F, 0.0F, 10000.0F - far);
+    }
+
+    /** {@code campfireRenderer.render(campfire, x, y, z, partialTicks, destroyStage)}. */
+    public static void renderCampfire(net.minecraft.client.renderer.blockentity.CampfireRenderer renderer,
+                                      net.minecraft.world.level.block.entity.CampfireBlockEntity campfire, double x, double y, double z, float partialTicks, int destroyStage) {
+        render(renderer, campfire, x, y, z, partialTicks, destroyStage);
     }
 }

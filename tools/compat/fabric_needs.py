@@ -306,7 +306,8 @@ def main():
     typed = any(d for s in target.fields.values() for _, d in s)
 
     api_classes = {q[0]: q[1] for q in rows("mc-classes.tsv", STAGE)}
-    api_rows = {(q[0], q[1], q[2].split("@")[0]) for f in ("mc-calls.tsv", "mc-bridges.tsv", "lib-lambdas.tsv", "mc-members.tsv") for q in rows(f, STAGE)}
+    api_rows = {(q[0], q[1], q[2].split("@")[0]) for f in ("mc-calls.tsv", "mc-fields.tsv", "mc-bridges.tsv", "lib-lambdas.tsv", "mc-members.tsv") for q in rows(f, STAGE)}
+    api_owners = {owner for owner, _, _ in api_rows}   # a class that is gone, but whose members have rows: they are counted one by one
 
     def api_covered(owner, name, desc):
         """A row of the Fabric stage for a gone member of the API (or the stand-in of its whole class)."""
@@ -400,7 +401,7 @@ def main():
                     elif o.startswith("net/fabricmc/fabric/"):
                         T["api-class"][o].add(jar)
                         if o not in fnew.classes:
-                            T["api-class-covered" if o in api_classes else "api-class-gone"][o].add(jar)
+                            T["api-class-covered" if o in api_classes or o in api_owners else "api-class-gone"][o].add(jar)
                     elif o.startswith(MC):
                         if o not in target.classes and not o.startswith("org/kylepitcock/"):
                             T["mc-class-gone"][o].add(jar)

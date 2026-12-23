@@ -1,5 +1,8 @@
 package legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -10,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.multipart.Multipart;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.multipart.Selector;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 
 /**
@@ -17,6 +21,15 @@ import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
  * {@link #parseFromReader} (CTM-style and connected-texture loaders). Forge's {@code forge_marker} format is not read here.
  */
 public class ModelBlockDefinition {
+    /** 1.12's reader of block states; mods use it for files of their own that hold variants. */
+    public static final Gson GSON = new GsonBuilder()
+            .registerTypeAdapter(ModelBlockDefinition.class, (JsonDeserializer<ModelBlockDefinition>) (json, type, context) -> mcc$fromJson(json.getAsJsonObject()))
+            .registerTypeAdapter(Variant.class, (JsonDeserializer<Variant>) (json, type, context) -> VariantList.mcc$variant(json.getAsJsonObject()))
+            .registerTypeAdapter(VariantList.class, (JsonDeserializer<VariantList>) (json, type, context) -> VariantList.mcc$fromJson(json))
+            .registerTypeAdapter(Multipart.class, (JsonDeserializer<Multipart>) (json, type, context) -> Multipart.mcc$fromJson(json.getAsJsonArray()))
+            .registerTypeAdapter(Selector.class, (JsonDeserializer<Selector>) (json, type, context) -> Selector.mcc$fromJson(json.getAsJsonObject()))
+            .create();
+
     private final Map<String, VariantList> mapVariants = new LinkedHashMap<>();
     private Multipart multipartData;
 

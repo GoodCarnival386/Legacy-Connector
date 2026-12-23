@@ -30,7 +30,8 @@ CLIENT = os.path.join(JARS, "client")
 API = "https://api.modrinth.com/v2"
 CDN = "https://cdn.modrinth.com/data/"
 AGENT = {"User-Agent": "mod-suite-fetch/1.0"}
-VERSION = re.compile(r"^(?:lib|b1\.7\.3|1\.\d{1,2}(?:\.\d{1,2})?)$")
+# the folder under mods/: "." is mods/ itself (native 1.21.1 jars), "1.12.2/api" the libraries of a version, "fabric-1.20.1" the Fabric lane
+VERSION = re.compile(r"^(?:lib|\.|b1\.7\.3|fabric-1\.20\.1|1\.\d{1,2}(?:\.\d{1,2})?(?:/api)?)$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 FILE = re.compile(r"^[^/\\:*?\"<>|\x00-\x1f]{1,200}\.(?:jar|zip|litemod)$", re.I)
 MAX_BYTES = 300 << 20
@@ -140,9 +141,17 @@ def problems(suite):
     return out + bad_entries(suite, doc)
 
 
+def other_mod(fragment, file):
+    """Whether `fragment` stands in the file name only inside a longer word: "Botania" in aiotbotania-1.14.4.jar is an add-on, not the mod."""
+    frag, name = fragment.lower(), file.lower()
+    return frag in name and frag[:1].isalpha() and not re.search(r"(?<![a-z])" + re.escape(frag), name)
+
+
 def bad_entries(suite, doc):
     out, names = [], {}
     for e in doc["jars"]:
+        if other_mod(e["line"][1], e["file"]):
+            out.append("%s: '%s' took another mod's file, %s (name the file more exactly)" % (suite, e["line"][1], e["file"]))
         if not FILE.match(e["file"]) or not VERSION.match(e["line"][0]):
             out.append("%s: bad file or version: %s" % (suite, e["file"]))
         if not (e["url"].startswith(CDN + e["project"] + "/versions/") and re.match(r"^[0-9a-f]{128}$", e["sha512"]) and 0 < e["size"] <= MAX_BYTES):

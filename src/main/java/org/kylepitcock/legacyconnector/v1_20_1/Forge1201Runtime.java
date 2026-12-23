@@ -224,6 +224,7 @@ public final class Forge1201Runtime {
                     + "incomplete): {}", kept);
         }
         LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds().size() - contained, contained);
+        logFabricMods();
         // a block item registered before its block resolved (a supplier read too early) answers getBlock() null: other mods iterating the items throw
         java.util.List<String> blockless = new java.util.ArrayList<>();
         for (var item : BuiltInRegistries.ITEM) {
@@ -238,6 +239,27 @@ public final class Forge1201Runtime {
             }
         }
         LOG.info("1.20.1 content registered: {} blocks, {} items, {} entity types, {} block entity types in {} mod(s){}", blocks, items, entities, blockEntities, modIds().size(), sb);
+    }
+
+    /** Which of the translated Fabric mods Sinytra Connector loaded, and what each registered; tools/dev/verify/verify.py reads the first line. */
+    private static void logFabricMods() {
+        if (FABRIC.isEmpty()) return;
+        // a mod is listed by its own id and, when that has a '-', also by the id its container has
+        Map<String, Set<String>> mods = new java.util.TreeMap<>();
+        for (String id : FABRIC) mods.computeIfAbsent(id.replace('-', '_'), k -> new java.util.TreeSet<>()).add(id);
+        java.util.List<String> loaded = new java.util.ArrayList<>(), missing = new java.util.ArrayList<>();
+        mods.forEach((key, ids) -> (ids.stream().anyMatch(ModList.get()::isLoaded) ? loaded : missing).add(key));
+        LOG.info("Fabric 1.20.1 mods: {} loaded, {} failed; loaded {}; not loaded {}", loaded.size(), missing.size(), loaded, missing);
+        for (String key : loaded) {
+            int[] n = new int[4];
+            for (String ns : mods.get(key)) {
+                n[0] += count(BuiltInRegistries.BLOCK, ns);
+                n[1] += count(BuiltInRegistries.ITEM, ns);
+                n[2] += count(BuiltInRegistries.ENTITY_TYPE, ns);
+                n[3] += count(BuiltInRegistries.BLOCK_ENTITY_TYPE, ns);
+            }
+            LOG.info("Fabric 1.20.1 mod {}: {} blocks, {} items, {} entity types, {} block entity types", key, n[0], n[1], n[2], n[3]);
+        }
     }
 
     private static int count(net.minecraft.core.Registry<?> registry, String namespace) {

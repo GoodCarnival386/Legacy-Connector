@@ -1381,6 +1381,42 @@ public class World implements IBlockAccess {
                 || b instanceof net.minecraft.world.level.block.StairBlock;
     }
 
+    /**
+     * This class's own {@code setBlock}, whatever a mod's world overrides. A chunk writes through these: 1.7.10's World called the chunk and the
+     * chunk never the world, so a mod's stand-in world whose {@code setBlock} hands the block to its chunk must not be asked again by that chunk.
+     */
+    public static boolean mcc$ownSetBlock(World world, int x, int y, int z, Block block, int meta, int flags) {
+        try {
+            return (boolean) MCC$OWN_SET_BLOCK.invokeExact(world, x, y, z, block, meta, flags);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** This class's own {@code setBlockMetadataWithNotify}; see {@link #mcc$ownSetBlock}. */
+    public static boolean mcc$ownSetMetadata(World world, int x, int y, int z, int meta, int flags) {
+        try {
+            return (boolean) MCC$OWN_SET_META.invokeExact(world, x, y, z, meta, flags);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    private static final java.lang.invoke.MethodHandle MCC$OWN_SET_BLOCK = mcc$own("setBlock", int.class, int.class, int.class, Block.class, int.class, int.class);
+    private static final java.lang.invoke.MethodHandle MCC$OWN_SET_META = mcc$own("setBlockMetadataWithNotify", int.class, int.class, int.class, int.class, int.class);
+
+    private static java.lang.invoke.MethodHandle mcc$own(String name, Class<?>... params) {
+        try {
+            return java.lang.invoke.MethodHandles.lookup().findSpecial(World.class, name, java.lang.invoke.MethodType.methodType(boolean.class, params), World.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
     public boolean setBlock(int x, int y, int z, Block block) {
         return setBlock(x, y, z, block, 0, 3);
     }

@@ -28,6 +28,21 @@ class Worldgen1182Test {
         assertEquals(0, Worldgen1182.convert(f), "once");
     }
 
+    /** Twilight Forest's soil patches are a feature of its own with the game's disk configuration; a mod's own configuration of that shape keeps its keys. */
+    @Test
+    void aModsFeatureWithADisksConfigurationGetsTheNewKeysToo() {
+        JsonObject f = JsonParser.parseString("""
+                {"type": "mod:blob", "config": {"state": {"Name": "minecraft:mycelium"}, "radius": 4, "half_height": 3, "targets": [{"Name": "minecraft:grass_block"}]}}
+                """).getAsJsonObject();
+        assertEquals(1, Worldgen1182.convert(f));
+        JsonObject c = f.getAsJsonObject("config");
+        assertTrue(c.has("state_provider") && c.has("target") && c.has("state") && c.has("targets"), c.toString());
+        assertEquals(3, c.get("half_height").getAsInt());
+        assertEquals(0, Worldgen1182.convert(f), "once");
+        JsonObject other = JsonParser.parseString("{\"type\": \"mod:blob\", \"config\": {\"state\": {}, \"targets\": []}}").getAsJsonObject();
+        assertEquals(0, Worldgen1182.convert(other), "not a disk's configuration");
+    }
+
     @Test
     void aSandDiskKeepsItsSandstoneOverAir() {
         JsonObject f = JsonParser.parseString("""

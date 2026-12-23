@@ -69,7 +69,7 @@ public class StatFileWriter {
         }
         if (stat instanceof Achievement a && value > 0) {
             EntityPlayer owner = player != null ? player : mcc$serverPlayer();
-            if (owner != null && !owner.hasAchievementUnlocked(a)) owner.addStat(a, 1);
+            if (owner != null && !owner.hasAchievementUnlocked(a)) owner.mcc$count(a, 1);
         }
     }
 

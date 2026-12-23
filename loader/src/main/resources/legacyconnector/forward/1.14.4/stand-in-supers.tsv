@@ -36,3 +36,9 @@ org/kylepitcock/legacyconnector/v1_14_4/client/RenderWorldLast1144	net/neoforged
 org/kylepitcock/legacyconnector/v1_14_4/client/BannerTextures1144	java/lang/Object
 org/kylepitcock/legacyconnector/v1_14_4/migrate/HugeMushroomConfiguration1144	java/lang/Object
 org/kylepitcock/legacyconnector/v1_14_4/migrate/ChestSearch1144	java/lang/Object
+# client classes 1.15 dropped
+org/kylepitcock/legacyconnector/v1_14_4/client/OldColorResolver1144	java/lang/Object
+org/kylepitcock/legacyconnector/v1_14_4/client/EndCrystalModel1144	net/minecraft/client/model/EntityModel
+org/kylepitcock/legacyconnector/v1_14_4/client/DefaultRenderer1144	net/minecraft/client/renderer/entity/EntityRenderer
+# a quad with another sprite
+org/kylepitcock/legacyconnector/v1_14_4/client/BreakingQuad1144	net/minecraft/client/renderer/block/model/BakedQuad

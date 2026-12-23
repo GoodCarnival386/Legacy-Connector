@@ -59,6 +59,17 @@ class FabricTranslatorTest {
         return t;
     }
 
+    /** FabricMC's jar without a classifier, which the build reads, holds tiny v1; read as v2 it gave an empty table and the lane had no names. */
+    @org.junit.jupiter.api.Test
+    void tinyV1GivesTheSameRowsAsV2() {
+        List<String> v1 = List.of("v1\tofficial\tintermediary", "CLASS\ta\tnet/minecraft/class_2248", "CLASS\tb\tnet/minecraft/class_4970$class_2251",
+                "CLASS\td\tnet/minecraft/class_1297", "FIELD\ta\tI\tc\tfield_10640", "FIELD\td\tI\tb\tfield_6012",
+                "METHOD\ta\t(Lb;)La;\tc\tmethod_9564", "METHOD\tb\t()Lb;\ta\tmethod_9637", "METHOD\td\t()V\ta\tmethod_5773");
+        var rows = FabricNameTable.join(v1, MOJANG, new ArrayList<>());
+        org.junit.jupiter.api.Assertions.assertEquals(FabricNameTable.join(TINY, MOJANG, new ArrayList<>()), rows);
+        org.junit.jupiter.api.Assertions.assertEquals("tickCount", rows.get("m\tfield_6012"));
+    }
+
     @AfterEach
     void off() {
         FabricLane.configure(new Properties());
@@ -252,6 +263,19 @@ class FabricTranslatorTest {
         m.visitEnd();
         w.visitEnd();
         return Files.write(file, FabricTranslator.zip(Map.of("net/minecraft/world/entity/Entity.class", w.toByteArray())));
+    }
+
+    @Test
+    void aDevelopmentLaunchNamesTheGamesClassesItself(@TempDir Path dir) throws Exception {
+        Path clean = gameJar(Files.createDirectories(dir.resolve("a b")).resolve("clean.jar"), "both"), host = gameJar(dir.resolve("a b/host.jar"), "both");
+        java.net.URL at = java.net.URI.create("jar:" + host.toUri() + "!/net/minecraft/world/entity/Entity.class").toURL();
+        try (GameCode game = GameCode.development(clean.toString(), at)) {
+            assertTrue(game.known());
+            assertEquals("clean.jar|host.jar", game.id());
+        }
+        assertEquals(GameCode.NONE, GameCode.development(null, at));
+        assertEquals(GameCode.NONE, GameCode.development(dir.resolve("none.jar").toString(), at));
+        assertEquals(GameCode.NONE, GameCode.development(clean.toString(), null));
     }
 
     /** The handler of {@link #mixin} with an {@code INVOKE} point in {@code method}; whether its injection is kept. */

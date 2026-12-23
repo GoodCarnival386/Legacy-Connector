@@ -67,6 +67,12 @@ public abstract class EntityLiving extends EntityLivingBase {
         super(modern);
         this.tasks = new EntityAITasks();
         this.targetTasks = new EntityAITasks();
+        // a mob of the game had them too: mods' AI tasks for vanilla mobs read the navigator in their constructor
+        this.lookHelper = new EntityLookHelper(this);
+        this.moveHelper = new EntityMoveHelper(this);
+        this.jumpHelper = new EntityJumpHelper(this);
+        this.senses = new EntitySenses(this);
+        this.navigator = new PathNavigate(this, mcc$get$worldObj(this));
         // tasks mods add to a modern mob (vanilla's, or another mod's) run as its goals
         // a vanilla mob on 1.7.10's old AI (zombie pigmen, spiders, endermen...: isAIEnabled false) never ran the task lists, so tasks a mod adds to it are no-ops there
         // (Witchery adds a "target Elle" goal to every EntityZombie, which includes the pigman, and 1.7.10 pigmen ignored it); only vanilla types are skipped, other mods' mobs keep their goals

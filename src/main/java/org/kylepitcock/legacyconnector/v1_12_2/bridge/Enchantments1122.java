@@ -111,7 +111,7 @@ public final class Enchantments1122 {
         o.addProperty("max_level", max);
         o.add("min_cost", cost(enchantment, true));
         o.add("max_cost", cost(enchantment, false));
-        o.addProperty("anvil_cost", rarity == null ? 4 : switch (rarity) {
+        o.addProperty("anvil_cost", rarity == null || rarity.ordinal() > legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.Rarity.VERY_RARE.ordinal() ? 4 : switch (rarity) {
             case COMMON -> 1;
             case UNCOMMON -> 2;
             case RARE -> 4;

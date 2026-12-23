@@ -290,6 +290,10 @@ public final class Render1165 {
 
     public static void none(int a) {}
 
+    public static void none(int a, int b) {}
+
+    public static void none(int a, int b, int c) {}
+
     public static void none(int a, float b) {}
 
     public static void none(float a, float b, float c) {}

@@ -200,6 +200,20 @@ def suite_text(run):
     return "\n".join(lines) + "\n"
 
 
+# the compatibility report's remarks that name an error nobody threw (the loader's texts, whole lines only: another note still counts)
+REMARK = re.compile(r"(?m)^\s*note: (?:"
+                    r"\d+ method\(s\) use mods that are not installed; they throw NoClassDefFoundError if called"
+                    r"|\d+ client class probe\(s\) \(catch NoClassDefFoundError\) now see the class as absent on this dedicated server"
+                    r"|Mixin \S+ calls a mixin class of another mod that is not installed \([^\n]*\): \d+ call\(s\) throw NoClassDefFoundError when run"
+                    r"|Mixin \S+: accessor/invoker [^\n]* has no target in 1\.21\.1 and was removed \(a caller gets NoSuchMethodError, the rest of the mixin applies\)"
+                    r")[ \t\r]*$")
+
+
+def without_remarks(log):
+    """The log with the error names taken out of those remarks; the rest of each line stays."""
+    return REMARK.sub(lambda m: re.sub(r"\bNo\w+Error\b", "an error", m.group(0)), log)
+
+
 def evaluate(check, metrics, log, problems):
     """(status, detail) of one check against a run: metrics, its log text and the run's own failures (verify's regressions)."""
     def holds(value):
@@ -218,7 +232,7 @@ def evaluate(check, metrics, log, problems):
     failed += ["expected " + d for ok, d in map(holds, check.get("expect", [])) if not ok]
     failed += ["no log line matches " + rx for rx in check.get("expect-log", []) if not re.search(rx, log, re.M)]
     for rx in check.get("reject-log", []):
-        hit = re.search(rx, log, re.M)
+        hit = re.search(rx, without_remarks(log), re.M)
         if hit:
             failed.append("log has %s: %s" % (rx, hit.group(0)[:120]))
     return ("FAIL", "; ".join(failed)) if failed else ("PASS", "")

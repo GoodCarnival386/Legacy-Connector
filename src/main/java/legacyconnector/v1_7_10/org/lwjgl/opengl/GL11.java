@@ -601,7 +601,7 @@ public class GL11 extends GL11Guard {
                 return;
             }
             GlStateManager._bindTexture(tex);
-            if (tex != 0) RenderContext.bindTexture(org.kylepitcock.legacyconnector.v1_7_10.client.RawGlTextures.location(tex));
+            if (tex != 0) RenderContext.bindRawTexture(tex);
         } else {
             GL11Guard.glBindTexture(target, texture);
         }

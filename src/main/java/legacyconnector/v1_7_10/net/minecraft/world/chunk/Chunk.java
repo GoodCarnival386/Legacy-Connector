@@ -111,7 +111,8 @@ public class Chunk {
 
     public Chunk(World world, int x, int z) {
         this(world, x, z, null);
-        if (DETACHED.get() != null) {
+        // also the chunk of a mod's own stand-in world that stands for no level (it has nowhere else to keep its blocks)
+        if (DETACHED.get() != null || (world != null && getClass() == Chunk.class && world.mcc$levelObject() == null)) {
             // 1.7.10's fresh chunk: empty storage the generator fills (directly or through ExtendedBlockStorage).
             this.mcc$blocks = new Block[65536];
             this.mcc$meta = new byte[65536];
@@ -350,7 +351,7 @@ public class Chunk {
             mcc$meta[index(x, y, z)] = (byte) meta;
             return true;
         }
-        return worldObj.setBlockMetadataWithNotify(wx(x), y, wz(z), meta, 2);
+        return World.mcc$ownSetMetadata(worldObj, wx(x), y, wz(z), meta, 2);
     }
 
     /**
@@ -381,7 +382,7 @@ public class Chunk {
         if (block == null && !(worldObj.mcc$level() instanceof net.minecraft.world.level.Level)) {
             // a metadata-only write during generation changes the metadata of whatever stands there then, also a block a write before it
             // left queued past the region (as 1.7.10's storage kept the block id): never a write of the block read back now
-            worldObj.setBlockMetadataWithNotify(wx(x), y, wz(z), meta, 2);
+            World.mcc$ownSetMetadata(worldObj, wx(x), y, wz(z), meta, 2);
             return;
         }
         Block b = block != null ? block : getBlock(x, y, z);
@@ -391,7 +392,7 @@ public class Chunk {
             if (org.kylepitcock.legacyconnector.v1_7_10.bridge.RawStorageWrites.write(live,
                     p, org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(b, m))) return;
         }
-        worldObj.setBlock(wx(x), y, wz(z), b, m, 2);
+        World.mcc$ownSetBlock(worldObj, wx(x), y, wz(z), b, m, 2);
     }
 
     public boolean func_150807_a(int x, int y, int z, Block block, int meta) {
@@ -402,7 +403,7 @@ public class Chunk {
             mcc$meta[i] = (byte) meta;
             return true;
         }
-        return worldObj.setBlock(wx(x), y, wz(z), block, meta, 2);
+        return World.mcc$ownSetBlock(worldObj, wx(x), y, wz(z), block, meta, 2);
     }
 
     public int getHeightValue(int x, int z) {
@@ -783,7 +784,7 @@ public class Chunk {
     }
 
     public boolean setBlockIDWithMetadata(int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.block.Block block, int meta) {
-        return worldObj.setBlock(wx(x), y, wz(z), block, meta, 2);
+        return func_150807_a(x, y, z, block, meta);
     }
 
     public void setBlockTileEntityInChunk(int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {

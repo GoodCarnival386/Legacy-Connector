@@ -88,6 +88,19 @@ class Published(unittest.TestCase):
         self.assertEqual(ci_suite.FRAMES, text.count("\tat "))
         self.assertLessEqual(max(map(len, text.splitlines())), ci_suite.LINE_CHARS)
 
+    def test_the_log_shows_what_a_check_complains_about(self):
+        log = ("[22Dec2026 20:00:00.000] [main/INFO] [somemod/]: " + "x" * 900 + " java.lang.NoClassDefFoundError: a/B\n" + "\tat mod.A.b(A.java:1)\n" * 9 + "{\"secret\": 1}\n"
+               "[22Dec2026 20:00:00.000] [main/INFO] [somemod/]: BAD\n{\"secret\": 1}\n")
+        self.assertNotIn("NoClassDefFoundError", ci_suite.trim(log))
+        text = ci_suite.complaints(log, [{"reject-log": ["(VerifyError|NoClassDefFoundError)", "BAD$"]}, {"reject-log": ["never"]}, {}])
+        self.assertIn("NoClassDefFoundError", text)
+        self.assertIn("BAD", text)
+        self.assertEqual(ci_suite.AFTER, text.count("\tat "))
+        self.assertNotIn("secret", text)
+        self.assertNotIn("never", text)
+        self.assertLessEqual(max(map(len, text.splitlines())), ci_suite.LINE_CHARS)
+        self.assertEqual("", ci_suite.complaints(log, [{"reject-log": ["never"]}]))
+
     def test_the_workflow_uploads_three_text_files_and_pastes_no_input(self):
         with open(os.path.join(ci_suite.ROOT, ".github", "workflows", "suites.yml"), encoding="utf-8") as f:
             text = f.read()
@@ -119,6 +132,14 @@ class Manifests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 suite_jars.fetch("mc189", d)
             self.assertEqual([], [f for _, _, files in os.walk(d) for f in files])
+
+    def test_a_name_inside_a_longer_word_is_another_mod(self):
+        self.assertTrue(suite_jars.other_mod("Botania", "aiotbotania-1.14.4-1.1.1.jar"))
+        for fragment, file in (("Botania", "Botania+r1.9-341.jar"), ("SecurityCraft", "[1.12.2] SecurityCraft v1.10.jar"), ("[1.12.2] SecurityCraft", "[1.12.2] SecurityCraft v1.jar"),
+                               ("Swords_Mod_2.4.4", "More_Swords_Mod_2.4.4_For_1.5.2.jar"), ("botania", "AIOT-Botania-botania-1.jar"), ("Foo", "bar.jar")):
+            self.assertFalse(suite_jars.other_mod(fragment, file), file)
+        entry = {"line": ["1.14.4", "Botania"], "file": "aiotbotania.jar", "project": "p", "url": suite_jars.CDN + "p/versions/v/f.jar", "sha512": "0" * 128, "size": 1}
+        self.assertEqual(1, len(suite_jars.bad_entries("s", {"jars": [entry]})))
 
     def test_the_suite_copy_names_the_exact_files(self):
         doc = {"jars": [{"line": ["1.7.10", "Foo"], "file": "Foo-1.7.10-2.jar"}], "missing": [{"line": ["1.7.10", "Bar"]}]}
