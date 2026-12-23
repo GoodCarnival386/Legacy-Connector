@@ -9,7 +9,7 @@ import legacyconnector.v1_7_10.net.minecraft.util.Vec3;
 import legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition;
 
 /**
- * An explosion for the client: its sound and particles, the blocks it removed ({@link ChunkPosition}s) and the
+ * An explosion for the client: its particles, the blocks it removed ({@link ChunkPosition}s) and the
  * knockback it gave the player. Sent as the modern explosion packet.
  */
 public class S27PacketExplosion extends Packet {
@@ -118,6 +118,7 @@ public class S27PacketExplosion extends Packet {
                 blocks.isEmpty() ? net.minecraft.world.level.Explosion.BlockInteraction.KEEP : net.minecraft.world.level.Explosion.BlockInteraction.DESTROY,
                 net.minecraft.core.particles.ParticleTypes.EXPLOSION, large ? net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER
                         : net.minecraft.core.particles.ParticleTypes.EXPLOSION,
-                net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE));
+                // silent, as it was: the server's doExplosionB plays the sound
+                net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.EMPTY)));
     }
 }

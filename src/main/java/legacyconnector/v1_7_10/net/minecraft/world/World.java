@@ -2574,9 +2574,9 @@ public class World implements IBlockAccess {
     public Explosion newExplosion(Entity entity, double x, double y, double z, float strength, boolean fire, boolean smoke) {
         Level level = mcc$liveLevel();
         if (level == null) return new Explosion(this, entity, x, y, z, strength);
-        level.explode(entity == null ? null : entity.mcc$entity(), x, y, z, strength, fire,
+        var modern = level.explode(entity == null ? null : entity.mcc$entity(), x, y, z, strength, fire,
                 smoke ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
-        return new Explosion(this, entity, x, y, z, strength);
+        return new Explosion(this, entity, x, y, z, strength).mcc$happened(modern, fire, smoke);
     }
 
     // ------------------------------------------------------------------ time and weather
