@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.GuiBridge;
 
 public abstract class EntityPlayer extends EntityLivingBase implements legacyconnector.v1_7_10.cpw.mods.fml.common.network.Player {
     /** Phantom: the cloak position of the last tick, x, the modern xCloakO (redirected to {@code mcc$get$field_71091_bM}; 1.7.10 named it only field_71091_bM). */
@@ -539,7 +538,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public void openGui(Object mod, int id, World world, int x, int y, int z) {
-        GuiBridge.openGui(this, mod, id, world, x, y, z);
+        legacyconnector.v1_7_10.cpw.mods.fml.common.network.internal.FMLNetworkHandler.openGui(this, mod, id, world, x, y, z);
     }
 
     /**
