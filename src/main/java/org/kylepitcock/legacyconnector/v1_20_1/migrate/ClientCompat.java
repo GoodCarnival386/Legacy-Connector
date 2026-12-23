@@ -222,7 +222,7 @@ public final class ClientCompat {
 
     /** {@code MultiBufferSource.immediate(BufferBuilder)}: the fixed builder is a byte buffer now (the old builder object only supplied memory). */
     public static net.minecraft.client.renderer.MultiBufferSource.BufferSource immediate(CompatBufferBuilder ignored) {
-        return net.minecraft.client.renderer.MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(256));
+        return net.minecraft.client.renderer.MultiBufferSource.immediate(new CollectedBuffer(256));
     }
 
     /**
@@ -240,7 +240,7 @@ public final class ClientCompat {
     /** The builder's own memory; new memory for one that has none (the tesselator's). */
     private static com.mojang.blaze3d.vertex.ByteBufferBuilder memory(CompatBufferBuilder builder, int size) {
         com.mojang.blaze3d.vertex.ByteBufferBuilder own = builder == null ? null : builder.memory();
-        return own != null ? own : new com.mojang.blaze3d.vertex.ByteBufferBuilder(size);
+        return own != null ? own : new CollectedBuffer(size);
     }
 
     /** {@code DefaultPlayerSkin.getDefaultSkin(UUID)}: the skin texture of the default skin for that id. */

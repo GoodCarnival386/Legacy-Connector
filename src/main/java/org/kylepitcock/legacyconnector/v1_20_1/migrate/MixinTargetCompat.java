@@ -531,7 +531,15 @@ public final class MixinTargetCompat {
      */
     public static java.nio.ByteBuffer meshIndexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
         java.nio.ByteBuffer b = mesh.indexBuffer();
-        return b != null ? b : NO_INDICES.duplicate();
+        if (b == null) return NO_INDICES.duplicate();
+        CollectedBuffer.lend(mesh);
+        return b;
+    }
+
+    /** {@code RenderedBuffer.vertexBuffer()} called by a mod: the slice may outlive the mesh and its builder, so their memory stays (see {@link CollectedBuffer}). */
+    public static java.nio.ByteBuffer meshVertexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
+        CollectedBuffer.lend(mesh);
+        return mesh.vertexBuffer();
     }
 
     /**
