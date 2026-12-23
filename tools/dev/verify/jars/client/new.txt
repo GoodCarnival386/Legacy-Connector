@@ -41,3 +41,5 @@ fisk1710-beam
 biomancy1201-bioforge
 geckolib1122-mob
 portalmod1165-place
+tes1201-hud
+goetic1201-bloom
