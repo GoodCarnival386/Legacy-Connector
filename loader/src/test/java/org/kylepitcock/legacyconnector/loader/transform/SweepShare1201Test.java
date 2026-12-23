@@ -61,4 +61,23 @@ class SweepShare1201Test {
     void modifyExpressionValue() {
         assertEquals(List.of("sweepShare", "sweep", "sweepAnswer"), repaired("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", "(F)F", "(D)D"));
     }
+
+    /** 1.16 to 1.19.2's static {@code DamageSource.playerAttack(player)} is a call on the level's {@code DamageSources}. */
+    @Test
+    void theAttacksDamageSource() {
+        String desc = "(Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/damagesource/DamageSource;";
+        ClassNode node = new ClassNode();
+        node.name = "mod/PlayerMixin";
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "source", desc, null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/world/damagesource/DamageSource;playerAttack" + desc));
+        AnnotationNode hook = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Redirect;");
+        hook.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("attack(Lnet/minecraft/world/entity/Entity;)V")), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(hook));
+        node.methods.add(h);
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        InjectionRepair.run(node, List.of("net/minecraft/world/entity/player/Player"), new McHostIndex1201(new Mc1201Hierarchy()), java.util.Map.of(), counts);
+        assertEquals("Lnet/minecraft/world/damagesource/DamageSources;playerAttack" + desc, at.values.get(3), counts.notes.toString());
+        assertEquals("(Lnet/minecraft/world/damagesource/DamageSources;" + desc.substring(1), node.methods.get(1).desc);
+    }
 }

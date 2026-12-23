@@ -279,6 +279,12 @@ public final class MixinTargetCompat {
         return args -> sweepShare(original.call(player, attribute));
     }
 
+    /** {@code Operation} of 1.19.2's static {@code DamageSource.playerAttack(player)} (one operand) over the wrapped call on the level's sources. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.world.damagesource.DamageSource> onSources(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.world.damagesource.DamageSource> original, net.minecraft.world.damagesource.DamageSources sources) {
+        return args -> original.call(sources, args[0]);
+    }
+
     /** A redirected sweep share as the attribute's value. */
     public static double sweepValue(float share) {
         return share;
