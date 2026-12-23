@@ -206,8 +206,9 @@ public final class Registries1122 {
                 V v = reg.find(name);
                 if (v != null) return v;
                 V fallback = super.getObject(name);
-                if (fallback != null || defaultKey == null) return fallback;
-                return reg.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey));
+                if (fallback != null) return fallback;
+                v = reg.getValue(name); // Forge's wrappers ask the registry itself: a renamed entry is found by its old name
+                return v != null || defaultKey == null ? v : reg.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey));
             }
 
             @Override
