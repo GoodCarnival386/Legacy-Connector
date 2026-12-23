@@ -284,6 +284,10 @@ class MovedInjectorSplitTest implements Opcodes {
         String pre = "Lnet/neoforged/neoforge/client/event/RenderTooltipEvent$Pre;";
         ClassNode n = mixin("m/ScreenMixin", "net/minecraft/client/gui/screens/Screen", "java/lang/Object");
         MethodNode h = method(n, ACC_PRIVATE, "centerTitle", "(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/List;II" + CI + pre + ")V");
+        h.instructions.clear(); // it reads the event: a captured value nobody reads is left out
+        h.instructions.add(new VarInsnNode(ALOAD, 6));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
         AnnotationNode a = inject(h, "renderTooltipInternal", "INVOKE", "Ljava/util/List;size()I");
         a.values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILEXCEPTION"}));
         MethodNode width = method(n, ACC_PRIVATE, "setMinimumWidth", "(I)I");
