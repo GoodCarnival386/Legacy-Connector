@@ -818,9 +818,19 @@ public final class MixinTargetCompat {
     /** Forge 47's entry point of {@code entity} leaving {@code from} for {@code to}, as a 1.21.1 transition (see {@link #withDestinationLevel}). */
     static net.minecraft.world.level.portal.DimensionTransition entryPoint(net.minecraft.world.entity.Entity entity, net.minecraft.server.level.ServerLevel from,
             net.minecraft.server.level.ServerLevel to) {
+        return entryPoint(entity, from, to, true);
+    }
+
+    /**
+     * The same for a journey through the game's own teleporter ({@code vanilla}) or a mod's: only the game's shows a player who leaves the End the credits,
+     * a mod's brings the player to the world spawn. A transition whose level is {@code from} means that there is no entry point and the entity stays.
+     */
+    static net.minecraft.world.level.portal.DimensionTransition entryPoint(net.minecraft.world.entity.Entity entity, net.minecraft.server.level.ServerLevel from,
+            net.minecraft.server.level.ServerLevel to, boolean vanilla) {
         var sound = net.minecraft.world.level.portal.DimensionTransition.PLAY_PORTAL_SOUND;
         boolean player = entity instanceof net.minecraft.server.level.ServerPlayer;
-        switch (entryKind(from.dimension(), to.dimension(), player)) {
+        EntryKind kind = entryKind(from.dimension(), to.dimension(), player);
+        switch (kind == EntryKind.CREDITS && !vanilla ? EntryKind.WORLD_SPAWN : kind) {
             case CREDITS -> {
                 // Forge's ServerPlayer leaves the End through the win screen (1.21.1's showEndCredits does the same steps): the player is taken out of the
                 // level and comes back by respawning, so changeDimension stops at once
@@ -884,7 +894,8 @@ public final class MixinTargetCompat {
         double scale = net.minecraft.world.level.dimension.DimensionType.getTeleportationScale(from.dimensionType(), to.dimensionType());
         net.minecraft.core.BlockPos target = border.clampToBounds(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
         // the portal block the entity came through (Forge's portalEntrancePos); an entity sent by code stands where it is
-        net.minecraft.core.BlockPos entrance = entity.portalProcess != null ? entity.portalProcess.getEntryPosition() : entity.blockPosition();
+        net.minecraft.core.BlockPos written = Round6Compat.portalEntrancePos(entity);
+        net.minecraft.core.BlockPos entrance = written != null ? written : entity.blockPosition();
         net.minecraft.world.level.block.state.BlockState entranceState = from.getBlockState(entrance);
         net.minecraft.BlockUtil.FoundRectangle exit;
         net.minecraft.world.level.portal.DimensionTransition.PostDimensionTransition post;
