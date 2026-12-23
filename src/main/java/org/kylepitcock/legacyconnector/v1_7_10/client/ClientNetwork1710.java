@@ -30,16 +30,17 @@ public final class ClientNetwork1710 {
         }
     }
 
-    static String command(String message) {
-        return !typed && org.kylepitcock.legacyconnector.core.commands.OldCommandLine.isGames(message)
-                ? org.kylepitcock.legacyconnector.v1_7_10.bridge.OldCommands1710.translate(message) : message.substring(1);
+    private static String command(net.minecraft.client.multiplayer.ClientPacketListener connection, String message) {
+        return typed ? message.substring(1) : org.kylepitcock.legacyconnector.core.commands.OldCommandLine.sent(message,
+                command -> org.kylepitcock.legacyconnector.core.commands.NativeCommands.understands(connection.getCommands(), connection.getSuggestionsProvider(), command),
+                org.kylepitcock.legacyconnector.v1_7_10.bridge.OldCommands1710::translate);
     }
 
     /** A line of a mod: a command or a (signed) chat line. */
     public static void chat(String message) {
         var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
         if (connection == null || message == null) return;
-        if (message.startsWith("/")) connection.sendCommand(command(message));
+        if (message.startsWith("/")) connection.sendCommand(command(connection, message));
         else connection.sendChat(message);
     }
 }

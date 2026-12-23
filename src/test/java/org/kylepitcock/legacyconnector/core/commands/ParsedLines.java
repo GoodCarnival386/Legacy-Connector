@@ -60,6 +60,11 @@ public final class ParsedLines {
         ItemCommands.register(dispatcher, context);
     }
 
+    /** What a client asks its copy of the server's commands before it sends a mod's line. */
+    public boolean understands(String command) {
+        return NativeCommands.understands(dispatcher, source, command);
+    }
+
     /** What the game says against the line, or null when it would run it. */
     public String error(String line) {
         ParseResults<CommandSourceStack> parsed = dispatcher.parse(line, source);
