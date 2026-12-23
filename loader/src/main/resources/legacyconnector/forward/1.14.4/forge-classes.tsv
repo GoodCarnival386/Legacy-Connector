@@ -14,6 +14,8 @@ net/minecraftforge/fml/client/config/GuiUnicodeGlyphButton	net/minecraftforge/fm
 net/minecraftforge/client/event/DrawBlockHighlightEvent	net/minecraftforge/client/event/DrawHighlightEvent	hand
 net/minecraftforge/client/event/DrawBlockHighlightEvent$HighlightBlock	net/minecraftforge/client/event/DrawHighlightEvent$HighlightBlock	hand
 net/minecraftforge/client/event/DrawBlockHighlightEvent$HighlightEntity	net/minecraftforge/client/event/DrawHighlightEvent$HighlightEntity	hand
+# no pose: handlers drew in the GL model-view
+net/minecraftforge/client/event/RenderWorldLastEvent	org/kylepitcock/legacyconnector/v1_14_4/client/RenderWorldLast1144	hand
 net/minecraftforge/client/event/RenderSpecificHandEvent	net/minecraftforge/client/event/RenderHandEvent	hand
 net/minecraftforge/event/entity/player/PlayerPickupXpEvent	net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp	hand
 # removed in Forge 29

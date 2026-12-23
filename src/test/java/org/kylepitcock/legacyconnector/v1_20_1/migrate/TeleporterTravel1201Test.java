@@ -17,6 +17,7 @@ class TeleporterTravel1201Test {
         final boolean player;
         World level;
         boolean removed;
+        int x;
 
         Being(boolean player, World level) {
             this.player = player;
@@ -58,6 +59,12 @@ class TeleporterTravel1201Test {
         @Override
         public Being move(Being e, World to) {
             return gameMove(e, to);
+        }
+
+        @Override
+        public Runnable putBack(Being e) {
+            int x = e.x;
+            return () -> e.x = x;
         }
 
         @Override
@@ -284,6 +291,24 @@ class TeleporterTravel1201Test {
             in(home);
         }
         assertEquals(0, moves + plainAdds);
+    }
+
+    @Test
+    void aGeneratedTeleporterAfterARefusedMove() {
+        TeleporterTravel1201.Placement<Being> generated = reposition -> {
+            player.level = nether;
+            travel.add(nether, player);
+            player.x = 7; // connection.teleport
+            return player;
+        };
+        refuse = true;
+        assertNull(go(nether, generated));
+        in(home);
+        assertEquals(0, player.x);
+        refuse = false;
+        go(nether, generated);
+        in(nether);
+        assertEquals(7, player.x);
     }
 
     @Test

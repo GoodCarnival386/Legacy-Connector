@@ -270,6 +270,22 @@ public final class Renderers1144 {
         Render1165.multMatrix(pose.last().pose());
     }
 
+    /** A 1.14.4 living renderer with its own {@code getOverlayColor(entity, brightness, partialTicks)} (MCP {@code getColorMultiplier}). */
+    public interface OldOverlay {
+        int getOverlayColor(LivingEntity entity, float brightness, float partialTicks);
+    }
+
+    /** The 1.21.1 {@code getWhiteOverlayProgress}: the white part of the old colour. A colour that is not white or grey has no counterpart here. */
+    public static float whiteOverlay(Object renderer, LivingEntity entity, float partialTicks) {
+        if (!(renderer instanceof OldOverlay old)) return 0.0F;
+        return whiteOverlay(old.getOverlayColor(entity, entity.getLightLevelDependentMagicValue(), partialTicks));
+    }
+
+    static float whiteOverlay(int argb) {
+        var tint = org.kylepitcock.legacyconnector.core.client.LivingTint.of(argb);
+        return tint == null ? 0.0F : tint.white() / 15.0F;
+    }
+
     /**
      * {@code dispatcher.getRenderer(entityClass)}: 1.14 kept renderers by class and asked the superclasses for a class without one. While the renderers are
      * being built (a renderer asks for the one it extends) the game's own is made from its provider.
