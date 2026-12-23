@@ -15,7 +15,7 @@ The new suites have no baseline: they are only checked for failures.
 
 ## Server checks owed
 
-```owed
+```checks
 check: npins-mc1182-modrinth
 suite: mc1182-modrinth
 expect: mods_failed == 0
