@@ -1099,15 +1099,12 @@ public final class EventBridge1710 {
         double renderPosX = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX;
         double renderPosY = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY;
         double renderPosZ = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ;
-        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX = renderPosX + shift[0];
-        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ = renderPosZ + shift[2];
-        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY = renderPosY + shift[1] - viewerShiftY;
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.renderPosition(
+                new net.minecraft.world.phys.Vec3(renderPosX + shift[0], renderPosY + shift[1] - viewerShiftY, renderPosZ + shift[2]));
         try {
             return forge().post(event);
         } finally {
-            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX = renderPosX;
-            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY = renderPosY;
-            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ = renderPosZ;
+            org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.renderPosition(new net.minecraft.world.phys.Vec3(renderPosX, renderPosY, renderPosZ));
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.end();
             pose.popPose();
         }
