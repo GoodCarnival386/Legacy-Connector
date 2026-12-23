@@ -26,3 +26,10 @@ Written from code (host, Sodium 0.8.15, Iris 1.8.14 decompiled); nothing here ha
 - `portalmod1165-view`, `portalmod1165-view-sodium` (Sodium, Iris without a pack, ImmediatelyFast), and `portalmod1165-portals` again.
 - `securitycraft1122-frame` again (`SecondWorldView.adopt` no longer queues sections at the edge of the loaded chunks).
 - SecurityCraft 1.16.5 or 1.20.1 frame with Sodium; Goetic Legacy's mirror; no scenario for either.
+
+## Run next92
+
+- `portalmod1165-view`, `-sodium`, "base ... 2736 12": the scenario's colour rule was wrong (red glass over the pale wall is about (145,116,117), the rule asked
+  for red over 150 and 60 above green). Whether the glass is drawn is measured now, without and with it; not known before the next run.
+- `portalmod1165-portals`, "orange false ... now 6 3": a defect of the nested view. Its near plane at the opening spreads the depth anew, the view counted as
+  nearer than the opening, and the rim failed its depth test. `NestedLevelRender.farDepth` empties the depth of the view afterwards. Owed: that scenario again.
