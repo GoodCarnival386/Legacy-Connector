@@ -236,7 +236,7 @@ public final class EntityBridge {
                 }
                 return false;
             }
-            entity.mcc$entity = host.mcc$self();
+            entity.mcc$hosted(host.mcc$self());
         }
         VIEWS.put(entity.mcc$entity, entity);
         remember(entity.mcc$entity, entity);

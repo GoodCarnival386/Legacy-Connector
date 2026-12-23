@@ -248,7 +248,26 @@ public abstract class Entity implements ICommandSender {
     /** How much less this entity is pushed by collisions (0: fully, 1: not at all). */
     public float entityCollisionReduction;
     public boolean forceSpawn;
+    /** Phantom: blocks are not placed into this entity's box (boats, carts, living entities); the modern entity's {@code blocksBuilding}. */
+    @Deprecated
     public boolean preventEntitySpawning;
+    private boolean mcc$preventSpawning;
+
+    public static boolean mcc$get$preventEntitySpawning(Entity e) {
+        return e.mcc$entity != null ? e.mcc$entity.blocksBuilding : e.mcc$preventSpawning;
+    }
+
+    public static void mcc$set$preventEntitySpawning(Entity e, boolean value) {
+        e.mcc$preventSpawning = value;
+        if (e.mcc$entity != null) e.mcc$entity.blocksBuilding = value;
+    }
+
+    /** A host given to the entity after its constructor ran. */
+    public final void mcc$hosted(net.minecraft.world.entity.Entity host) {
+        this.mcc$entity = host;
+        if (mcc$preventSpawning) host.blocksBuilding = true;
+    }
+
     public boolean isImmuneToFire;
 
     /** Modern entity this view represents (null for a legacy entity that is not in a world yet). */
