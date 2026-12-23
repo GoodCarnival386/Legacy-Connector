@@ -414,6 +414,8 @@ net/neoforged/neoforge/client/gui/ScreenUtils	drawTexturedModalRect	(IIIIIIF)V	o
 net/neoforged/neoforge/client/gui/ScreenUtils	drawTexturedModalRect	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawTexturedModalRect	-
 net/neoforged/neoforge/client/gui/ScreenUtils	drawContinuousTexturedBox	(Lnet/minecraft/resources/ResourceLocation;IIIIIIIIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawContinuousTexturedBox	-
 net/neoforged/neoforge/client/gui/ScreenUtils	drawContinuousTexturedBox	(IIIIIIIIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawContinuousTexturedBox	-
+net/neoforged/neoforge/client/gui/ScreenUtils	drawContinuousTexturedBox	(Lnet/minecraft/resources/ResourceLocation;IIIIIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawContinuousTexturedBox	-
+net/neoforged/neoforge/client/gui/ScreenUtils	drawContinuousTexturedBox	(IIIIIIIIIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165	drawContinuousTexturedBox	-
 net/neoforged/neoforge/client/event/RenderTooltipEvent$Color	getOriginalBorderStart	()I	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	originalBorderStart	-
 net/neoforged/neoforge/client/event/RenderTooltipEvent$Color	getOriginalBorderEnd	()I	org/kylepitcock/legacyconnector/v1_16_5/client/ClientEvents1165	originalBorderEnd	-
 # ScreenEvent.BackgroundRendered (Forge 36 BackgroundDrawnEvent(screen, pose)) and MouseButtonPressed.Post (Forge 36 MouseClickedEvent.Post had no
