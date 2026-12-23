@@ -133,6 +133,10 @@ public final class Forge1201Runtime {
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.migrate.DungeonMobs1201::contribute);
         // the map icon sheet legacy models and code name (1.20.5 split it into single icons)
         org.kylepitcock.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylepitcock.legacyconnector.v1_20_1.client.MapIcons1201::contribute);
+        // 1.13.2 was the last version whose blocks posted the harvest drops event
+        if (modIds.stream().anyMatch(id -> sourceVersion(id).equals("1.13.2"))) {
+            NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.v1_13_2.migrate.LegacyHarvestDrops1132::onDrops);
+        }
         // custom stats legacy mods make in common setup: their constant ids into the stat registry while it is open
         modBus.addListener(org.kylepitcock.legacyconnector.v1_20_1.migrate.CustomStats1201::onRegister);
         // what legacy mods put in vanilla maps NeoForge reads from data maps (hero gifts, compost chances, stripped logs)

@@ -74,6 +74,14 @@ public final class MemberGaps1201 {
         else scoreboard.resetSinglePlayerScore(holder, objective);
     }
 
+    /** {@code Scoreboard.forAllObjectives(criterion, name, action)}: the name's score in every objective of the criterion, made where it has none. */
+    public static void forAllObjectives(Scoreboard scoreboard, net.minecraft.world.scores.criteria.ObjectiveCriteria criterion, String name,
+            java.util.function.Consumer<LegacyScore> action) {
+        for (Objective objective : java.util.List.copyOf(scoreboard.getObjectives())) {
+            if (objective.getCriteria() == criterion) action.accept(MiddleCompat.playerScore(scoreboard, name, objective));
+        }
+    }
+
     /** {@code ThrownTrident.isChanneling()}: the enchantment of the thrown stack. */
     public static boolean isChanneling(ThrownTrident trident) {
         return MiddleCompat.hasChanneling(trident.getWeaponItem());

@@ -610,6 +610,8 @@ net/minecraft/client/gui/Gui	blit	(Lcom/mojang/blaze3d/vertex/PoseStack;IIFFIIII
 net/minecraft/client/gui/Gui	innerBlit	(Lorg/joml/Matrix4f;IIIIIFFFF)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	innerBlit	(Lorg/joml/Matrix4f;IIIIIFFFF)V
 net/minecraft/client/gui/Gui	innerBlit	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIIIIFFII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	innerBlit	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIIIIFFII)V
 net/minecraft/client/gui/Gui	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
+net/minecraft/client/gui/Gui	renderSpyglassOverlay	(F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	spyglassOverlay	-
+net/minecraft/client/gui/Gui	renderTextureOverlay	(Lnet/minecraft/resources/ResourceLocation;F)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	textureOverlay	-
 net/minecraft/client/gui/Gui	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/Gui	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/Gui	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
@@ -2116,6 +2118,15 @@ net/minecraft/world/level/BlockCollisions	<init>	(Lnet/minecraft/world/level/Col
 net/minecraft/world/entity/ai/behavior/LongJumpToPreferredBlock	<init>	(Lnet/minecraft/util/valueproviders/UniformInt;IIFLjava/util/function/Function;Lnet/minecraft/tags/TagKey;FLjava/util/function/Predicate;)V	=args	0,1,2,3,4,5,6,org/kylepitcock/legacyconnector/v1_19_2/migrate/RemovedCalls1192.landing@7	(Lnet/minecraft/util/valueproviders/UniformInt;IIFLjava/util/function/Function;Lnet/minecraft/tags/TagKey;FLjava/util/function/BiPredicate;)V
 net/minecraft/world/entity/ai/behavior/LongJumpToRandomPos	<init>	(Lnet/minecraft/util/valueproviders/UniformInt;IIFLjava/util/function/Function;Ljava/util/function/Predicate;)V	=args	0,1,2,3,4,org/kylepitcock/legacyconnector/v1_19_2/migrate/RemovedCalls1192.landing@5	(Lnet/minecraft/util/valueproviders/UniformInt;IIFLjava/util/function/Function;Ljava/util/function/BiPredicate;)V
 net/minecraft/world/level/levelgen/WorldGenSettings	levels	()Lcom/google/common/collect/ImmutableSet;	org/kylepitcock/legacyconnector/v1_19_2/migrate/RemovedCalls1192	levels	-
+# a data pack registry added through Forge 43's hook instead of its event
+net/minecraft/resources/RegistryDataLoader$RegistryData	<init>	(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DataRegistries1192	registryData	-
+net/minecraft/resources/RegistryDataLoader$RegistryData	<init>	(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Codec;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DataRegistries1192	registryData	-
+net/neoforged/neoforge/registries/DataPackRegistriesHooks	addRegistryCodec	(Lnet/minecraft/resources/RegistryDataLoader$RegistryData;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DataRegistries1192	addRegistryCodec	-
+# behaviours that became factory methods in 1.19.3
+net/minecraft/world/entity/ai/behavior/FlyingRandomStroll	<init>	(F)V	net/minecraft/world/entity/ai/behavior/RandomStroll	fly	(F)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
+net/minecraft/world/entity/ai/behavior/TryFindLand	<init>	(IF)V	net/minecraft/world/entity/ai/behavior/TryFindLand	create	(IF)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
+# the block entity tag of a processor rule: a modifier since 1.20
+net/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule	$get$outputTag	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165	outputTag	-
 # LocalPlayer.sprintTime, dropped unused in 1.19.3
 net/minecraft/client/player/LocalPlayer	$get$sprintTime	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	sprintTime	(Lnet/minecraft/client/player/LocalPlayer;)I
 net/minecraft/client/player/LocalPlayer	$set$sprintTime	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	setSprintTime	(Lnet/minecraft/client/player/LocalPlayer;I)V

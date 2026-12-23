@@ -324,4 +324,16 @@ class Mixin1201InvokerTypeMapTest {
         assertNull(Mixin1201.graphicsInvoker("net/minecraft/client/gui/components/EditBox", "renderWidget", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",
                 new Mc1201Hierarchy()));
     }
+
+    /** Werewolves' (1.16.5) invoker of the protected {@code Screen.addButton}: its plain row renames calls in place, the invoker has its own. */
+    @Test
+    void addButtonInvokerTakesTheRowForInvokers() {
+        String widget = "Lnet/minecraft/client/gui/components/AbstractWidget;", desc = "(" + widget + ")" + widget;
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "invokeAddButton_mod", desc, "addButton");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedInstanceInvoker(m, "net/minecraft/client/gui/screens/Screen", "m/ScreenAccessor", st,
+                Mc1201Tables.forSource("1.16.5"), new Mc1201Hierarchy()));
+        assertEquals("org/kylepitcock/legacyconnector/v1_16_5/client/gui/Gui1165|addButton|(Lnet/minecraft/client/gui/screens/Screen;" + widget + ")" + widget,
+                st.instanceStandIns.get("m/ScreenAccessor.invokeAddButton_mod" + desc));
+    }
 }
