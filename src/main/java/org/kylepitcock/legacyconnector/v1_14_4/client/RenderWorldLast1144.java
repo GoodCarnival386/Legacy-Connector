@@ -34,7 +34,8 @@ public class RenderWorldLast1144 extends Event {
         turned(e.getModelViewMatrix(), () -> NeoForge.EVENT_BUS.post(new RenderWorldLast1144(e.getLevelRenderer(), partialTicks)));
     }
 
-    static void turned(Matrix4f rotation, Runnable draw) {
+    /** Runs {@code draw} with {@code rotation} as the model-view. */
+    public static void turned(Matrix4f rotation, Runnable draw) {
         var view = RenderSystem.getModelViewStack();
         view.pushMatrix();
         view.set(rotation);
