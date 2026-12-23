@@ -597,7 +597,7 @@ class RunTest(unittest.TestCase):
         client.ROOT = self.tmp
         client.time.sleep = lambda s: None
         self.servers = []
-        client.prepare_launch = lambda out, servers=False: (self.servers.append(servers), {"LAUNCH_FILE": "launch.txt"})[1]
+        client.prepare_launch = lambda out, servers=False, fabric=False: (self.servers.append(servers), {"LAUNCH_FILE": "launch.txt"})[1]
         client.free_gb = lambda: None
 
     def tearDown(self):
@@ -681,6 +681,16 @@ class LaunchTest(unittest.TestCase):
         self.assertIn("writeScreenshotTestLaunch writeServerSubTestLaunch", " ".join(self.calls[-1]))
         self.assertEqual(os.path.join(out, "launch", "serverSubTestLaunch.txt"), env["SERVER_LAUNCH_FILE"])
         self.assertTrue(os.path.isfile(env["SERVER_LAUNCH_FILE"]))
+
+    def test_a_fabric_scenario_asks_for_minecraft_without_neoforges_patches(self):
+        os.environ.pop("VERIFY_CLIENT_GRADLE", None)
+        client.prepare_launch(os.path.join(self.tmp, "out"))
+        self.assertNotIn("-PvanillaClean", " ".join(self.calls[-1]))
+        client.prepare_launch(os.path.join(self.tmp, "out"), False, True)
+        self.assertIn("-PvanillaClean", " ".join(self.calls[-1]))
+        self.assertTrue(client.has_fabric("fabric1201-start"))
+        self.assertTrue(client.has_fabric("fabric1201-start-alone"))
+        self.assertFalse(client.has_fabric("no-such-scenario"))
 
     def test_the_server_starts_from_the_written_launch_without_gradle(self):
         launch = os.path.join(self.tmp, "serverSubTestLaunch.txt")
