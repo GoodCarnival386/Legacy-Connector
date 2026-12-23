@@ -9,6 +9,7 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
+import org.kylepitcock.legacyconnector.client.WorldLastCount;
 import org.kylepitcock.legacyconnector.client.WorldLastDepth;
 import org.kylepitcock.legacyconnector.v1_14_4.client.RenderWorldLast1144;
 import org.kylepitcock.legacyconnector.v1_14_4.migrate.Draw1144;
@@ -45,7 +46,7 @@ public class RenderWorldLast1132 extends Event {
         Vec3 feet = viewer != null ? new Vec3(Mth.lerp(partialTicks, viewer.xOld, viewer.getX()), Mth.lerp(partialTicks, viewer.yOld, viewer.getY()),
                 Mth.lerp(partialTicks, viewer.zOld, viewer.getZ())) : camera;
         WorldLastDepth.draw(() -> RenderWorldLast1144.turned(fromFeet(e.getModelViewMatrix(), camera, feet), () -> Draw1144.seenFrom(feet,
-                () -> NeoForge.EVENT_BUS.post(new RenderWorldLast1132(e.getLevelRenderer(), partialTicks)))));
+                () -> WorldLastCount.during(() -> NeoForge.EVENT_BUS.post(new RenderWorldLast1132(e.getLevelRenderer(), partialTicks))))));
     }
 
     /** Whether a mod listens to the event (without one nothing is posted and no depth is copied). */
