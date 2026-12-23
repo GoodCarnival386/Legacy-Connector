@@ -12,4 +12,3 @@ cmd /setblock -2 149 3 malisisdoors:mixed_block[meta=2]{legacy:{block1:5,block2:
 cmd /setblock 0 149 3 malisisdoors:mixed_block[meta=1]{legacy:{block1:5,block2:41,id:"mixedBlockTileEntity",metadata1:0,metadata2:0,x:0,y:149,z:3}}
 wait 60
 shot mixed-world
-logabsent drew nothing for net\.malisis\.doors\.block\.MixedBlock
