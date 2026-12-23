@@ -168,7 +168,7 @@ public final class LegacyResourceConverter {
                 }
                 addVineModels(data);
             }
-            collectModelRefs(data);
+            VanillaModelShims.collect(data, modelRefs);
         }
         if (modern.matches("assets/minecraft/textures/(blocks|items)/.+\\.png(\\.mcmeta)?")) {
             // a mod's own texture in the minecraft namespace (ConquestReforged's blocks/rebellion/..., Epic Knights' items/...): models name it by
@@ -241,27 +241,10 @@ public final class LegacyResourceConverter {
 
     /** Names of the models a blockstate variant or a model's parent/override use, for {@link VanillaModelShims}. */
     private final java.util.Set<String> modelRefs = new java.util.HashSet<>();
-    private static final java.util.regex.Pattern MODEL_REF = java.util.regex.Pattern.compile("\"(?:model|parent)\"\\s*:\\s*\"([^\"]+)\"");
 
-    private void collectModelRefs(byte[] data) {
-        java.util.regex.Matcher m = MODEL_REF.matcher(new String(data, StandardCharsets.UTF_8));
-        while (m.find()) modelRefs.add(m.group(1));
-    }
-
-    /**
-     * Writes the 1.12 vanilla models this jar names that 1.21.1 no longer has (see {@link VanillaModelShims}): a blockstate names them
-     * relative to {@code models/block/}, a parent by path; the minecraft namespace is vanilla's, anything else is the mod's.
-     */
+    /** Writes the vanilla models of old versions this jar names that 1.21.1 no longer has (see {@link VanillaModelShims}). */
     private void addVanillaModelShims() {
-        for (String ref : modelRefs) {
-            int colon = ref.indexOf(':');
-            if (colon >= 0 && !ref.startsWith("minecraft:")) continue;
-            String path = colon < 0 ? ref : ref.substring(colon + 1);
-            for (String candidate : new String[] {path, "block/" + path}) {
-                byte[] json = VanillaModelShims.json(candidate);
-                if (json != null) output.putIfAbsent("assets/minecraft/models/" + candidate + ".json", json);
-            }
-        }
+        VanillaModelShims.add(modelRefs, false, output);
     }
 
     /**
@@ -945,6 +928,12 @@ public final class LegacyResourceConverter {
             Map.entry("block/door_top_rh", "block/door_top_right"),
             Map.entry("block/slime", "block/slime_block"),
             Map.entry("block/grass", "block/grass_block"),
+            // names both versions have for different things
+            Map.entry("block/pumpkin", "block/carved_pumpkin"), Map.entry("item/pumpkin", "item/carved_pumpkin"),
+            Map.entry("block/stone_stairs", "block/cobblestone_stairs"), Map.entry("item/stone_stairs", "item/cobblestone_stairs"),
+            Map.entry("item/stone_slab", "item/smooth_stone_slab"), Map.entry("item/nether_brick", "item/nether_bricks"),
+            Map.entry("item/smooth_sandstone", "item/cut_sandstone"), Map.entry("item/smooth_red_sandstone", "item/cut_red_sandstone"),
+            Map.entry("item/tall_grass", "item/short_grass"), Map.entry("item/melon", "item/melon_slice"), Map.entry("item/grass", "item/grass_block"),
             Map.entry("block/wall_post", "block/template_wall_post"),
             Map.entry("block/wall_side", "block/template_wall_side"),
             Map.entry("block/fence_gate_closed", "block/template_fence_gate"),
