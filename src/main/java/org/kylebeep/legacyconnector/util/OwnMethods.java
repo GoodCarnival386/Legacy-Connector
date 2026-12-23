@@ -35,10 +35,34 @@ public final class OwnMethods {
             OwnMethods.class.getModule().addReads(type.getModule());
             MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
             MethodHandle h = lookup.findVirtual(type, name, desc);
-            return new Found(h, lookup.revealDirect(h).getDeclaringClass());
+            Class<?> by = lookup.revealDirect(h).getDeclaringClass();
+            return new Found(h, by == type ? declarer(type, name, desc) : by);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError | MixinError e) {
             return null;
         }
+    }
+
+    /**
+     * Who declares a method the JVM attributes to {@code type}: that class, or the interface whose default it inherits (the JVM names the class asked for
+     * such a default too, also when a super class brings the interface in). A method only a mixin added, on a class that cannot be reflected, is not in the
+     * class file: it counts as the class's own unless an interface has a method of that shape.
+     */
+    private static Class<?> declarer(Class<?> type, String name, MethodType desc) {
+        if (declares(type, name, desc.parameterArray())) return type;
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            Class<?> in = interfaceOf(c, name, desc);
+            if (in != null) return in;
+        }
+        return type;
+    }
+
+    private static Class<?> interfaceOf(Class<?> c, String name, MethodType desc) {
+        for (Class<?> i : c.getInterfaces()) {
+            if (declares(i, name, desc.parameterArray())) return i;
+            Class<?> above = interfaceOf(i, name, desc);
+            if (above != null) return above;
+        }
+        return null;
     }
 
     /** A declared method, by name and descriptor. */
