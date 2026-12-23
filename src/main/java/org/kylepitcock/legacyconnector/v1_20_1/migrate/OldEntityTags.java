@@ -13,8 +13,9 @@ import org.kylepitcock.legacyconnector.v1_15_2.migrate.AttributeNames1152;
  * held items and armour with a {@code tag}. 1.21.1 reads other keys, so such a mob had none of it.
  */
 public final class OldEntityTags {
+    private static final String FORGE_STEP_HEIGHT = "forge:step_height_addition";
     /** Forge's attribute was added to the step height, the game's is the height itself (NeoForge's data fixer drops it too). The game's is newer than this shape. */
-    private static final Set<String> STEP_HEIGHT = Set.of("forge:step_height_addition", "neoforge:step_height", "minecraft:generic.step_height");
+    private static final Set<String> STEP_HEIGHT = Set.of(FORGE_STEP_HEIGHT, "neoforge:step_height", "minecraft:generic.step_height");
     private static final String[] ITEMS = {"HandItems", "ArmorItems"};
 
     private OldEntityTags() {}
@@ -27,6 +28,7 @@ public final class OldEntityTags {
         if (tag == null) return null;
         ListTag attributes = attributes(tag), effects = effects(tag);
         CompoundTag out = tag;
+        if (attributes == null) attributes = upgradedAttributes(tag);
         if (attributes != null) (out = shallow(out, tag)).put("attributes", attributes);
         if (effects != null) (out = shallow(out, tag)).put("active_effects", effects);
         for (String key : ITEMS) {
@@ -69,6 +71,21 @@ public final class OldEntityTags {
             }
             if (!modifiers.isEmpty()) made.put("modifiers", modifiers);
             out.add(made);
+        }
+        return out;
+    }
+
+    /**
+     * The attributes of a mob saved in 1.20.1, as the game's data fixer leaves them: NeoForge's part of it drops its own step height only, Forge's stays, and
+     * its name is an alias of the game's here. The saved base is an addition (0), so the mob could climb nothing. Null when there is none.
+     */
+    private static ListTag upgradedAttributes(CompoundTag tag) {
+        if (!(tag.get("attributes") instanceof ListTag now)) return null;
+        ListTag out = null;
+        for (int i = now.size() - 1; i >= 0; i--) {
+            if (!(now.get(i) instanceof CompoundTag c) || !FORGE_STEP_HEIGHT.equals(c.getString("id"))) continue;
+            if (out == null) out = shallowList(now);
+            out.remove(i);
         }
         return out;
     }
