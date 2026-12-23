@@ -67,7 +67,15 @@ public final class ClientWorld1132 {
     }
 
     /** {@code GuiFurnace.playerInventory} and the brewing stand's: a container screen is always the local player's. */
-    public static net.minecraft.world.entity.player.Inventory screenPlayerInventory(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+    public static net.minecraft.world.entity.player.Inventory screenPlayerInventory(net.minecraft.client.gui.screens.inventory.FurnaceScreen screen) {
+        return screenPlayerInventoryOf(screen);
+    }
+
+    public static net.minecraft.world.entity.player.Inventory screenPlayerInventory(net.minecraft.client.gui.screens.inventory.BrewingStandScreen screen) {
+        return screenPlayerInventoryOf(screen);
+    }
+
+    private static net.minecraft.world.entity.player.Inventory screenPlayerInventoryOf(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
         for (var slot : screen.getMenu().slots) {
             if (slot.container instanceof net.minecraft.world.entity.player.Inventory inventory) return inventory;
         }
@@ -76,7 +84,15 @@ public final class ClientWorld1132 {
     }
 
     /** {@code GuiFurnace.tileFurnace}, {@code GuiBrewingStand.tileBrewingStand}: the inventory the menu's first slot shows. */
-    public static net.minecraft.world.Container screenContainer(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+    public static net.minecraft.world.Container screenContainer(net.minecraft.client.gui.screens.inventory.FurnaceScreen screen) {
+        return screenContainerOf(screen);
+    }
+
+    public static net.minecraft.world.Container screenContainer(net.minecraft.client.gui.screens.inventory.BrewingStandScreen screen) {
+        return screenContainerOf(screen);
+    }
+
+    private static net.minecraft.world.Container screenContainerOf(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
         return screen.getMenu().getSlot(0).container;
     }
 
