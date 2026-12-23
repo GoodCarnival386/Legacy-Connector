@@ -1136,4 +1136,14 @@ public final class Misc1165 {
         net.minecraft.world.entity.Entity hooked = hook.getHookedIn();
         if (hooked != null) hook.pullEntity(hooked);
     }
+
+    /** {@code new CommandFunction(id, entries)} up to 1.16.5: each entry of the mod is one action; the queue of further steps is the game's own now. */
+    public static net.minecraft.commands.functions.CommandFunction<net.minecraft.commands.CommandSourceStack> commandFunction(
+            net.minecraft.resources.ResourceLocation id, FunctionEntry1165[] entries) {
+        java.util.List<net.minecraft.commands.execution.UnboundEntryAction<net.minecraft.commands.CommandSourceStack>> actions = new java.util.ArrayList<>();
+        for (FunctionEntry1165 entry : entries) {
+            actions.add((source, context, frame) -> entry.execute(source.getServer().getFunctions(), source, new java.util.ArrayDeque<>(), context.forkLimit()));
+        }
+        return new net.minecraft.commands.functions.PlainTextFunction<>(id, actions);
+    }
 }

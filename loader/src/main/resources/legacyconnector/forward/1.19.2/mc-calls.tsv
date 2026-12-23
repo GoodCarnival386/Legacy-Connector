@@ -2102,3 +2102,6 @@ net/minecraft/world/level/Explosion	<init>	(Lnet/minecraft/world/level/Level;Lne
 # the client's player list entry built from an entry of the 1.19.2 player info packet (PlayerUpdate1192)
 net/minecraft/client/multiplayer/PlayerInfo	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192;Lnet/minecraft/util/SignatureValidator;Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192	playerInfo	-
 net/minecraft/client/multiplayer/PlayerInfo	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192;Lnet/minecraft/util/SignatureValidator;Z)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192.profile@0,2;org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192.fill@0	(Lcom/mojang/authlib/GameProfile;Z)V
+# LocalPlayer.sprintTime, dropped unused in 1.19.3
+net/minecraft/client/player/LocalPlayer	$get$sprintTime	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	sprintTime	(Lnet/minecraft/client/player/LocalPlayer;)I
+net/minecraft/client/player/LocalPlayer	$set$sprintTime	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	setSprintTime	(Lnet/minecraft/client/player/LocalPlayer;I)V

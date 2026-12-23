@@ -217,4 +217,45 @@ class EntityMembers1152Test {
                     "(L" + ENTITY + "projectile/AbstractHurtingProjectile;L" + ENTITY + "Entity;)" + damage, false)), s);
         }
     }
+
+    private static List<String> fieldCalls(String source, String superName, int opcode, String name, String desc) {
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+        m.instructions.add(new FieldInsnNode(opcode, "mod/Own", name, desc));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        migrate(source, superName, m);
+        return calls(m);
+    }
+
+    @Test
+    void functionsNestsAndSprinting() {
+        String manager = MC + "server/ServerFunctionManager", player = MC + "client/player/LocalPlayer", map = "Ljava/util/Map;";
+        for (String s : OLD) {
+            assertEquals(List.of("Functions1152.functions"), call(s, manager, "getFunctions", "()" + map), s);
+            assertEquals(List.of("Functions1152.functions"), fieldCalls(s, manager, Opcodes.GETFIELD, "functions", map), s);
+            assertEquals(List.of("Functions1152.setFunctions"), fieldCalls(s, manager, Opcodes.PUTFIELD, "functions", map), s);
+        }
+        for (String s : List.of("1.15.2", "1.16.5", "1.17.1")) {
+            assertEquals(List.of("Misc1171.beehiveDirections"), insn(s, new FieldInsnNode(Opcodes.GETSTATIC, MC + "world/level/block/BeehiveBlock", "SPAWN_DIRECTIONS",
+                    "[L" + MC + "core/Direction;")), s);
+        }
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2")) {
+            assertEquals(List.of("ClientGaps1192.sprintTime"), fieldCalls(s, player, Opcodes.GETFIELD, "sprintTime", "I"), s);
+            assertEquals(List.of("ClientGaps1192.setSprintTime"), fieldCalls(s, player, Opcodes.PUTFIELD, "sprintTime", "I"), s);
+        }
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5")) {
+            // new CommandFunction(id, entries): the class is an interface now
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+            String function = MC + "commands/functions/CommandFunction";
+            m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, function));
+            m.instructions.add(new InsnNode(Opcodes.DUP));
+            m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, function, "<init>",
+                    "(L" + MC + "resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FunctionEntry1165;)V", false));
+            m.instructions.add(new InsnNode(Opcodes.POP));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            migrate(s, "java/lang/Object", m);
+            assertEquals(List.of("Misc1165.commandFunction"), calls(m), s);
+        }
+    }
 }
