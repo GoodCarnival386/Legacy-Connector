@@ -18,6 +18,18 @@ class VanillaSheetTilesTest {
         assertFalse(Textures152.isVanillaSheet(null));
     }
 
+    /** The achievement window's sheet (a mod's own toast drew the missing texture, #721) and the mob skins are found under their names of 1.7.10. */
+    @Test
+    void oldVanillaPathsLeadToImagesTheGameOrTheLayerHas() {
+        assertEquals("textures/gui/achievement/achievement_background.png", Textures152.VANILLA.get("achievement/bg.png"));
+        for (var e : Textures152.VANILLA.entrySet()) {
+            if (!e.getKey().startsWith("mob/") || java.util.Set.of("mob/char.png", "mob/pigzombie.png", "mob/bat.png").contains(e.getKey())) continue; // composed at run time
+            var now = org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern("minecraft", e.getValue());
+            if (!now.getNamespace().equals("minecraft")) continue;
+            assertTrue(net.minecraft.client.Minecraft.class.getResource("/assets/minecraft/" + now.getPath()) != null, e.getKey() + " -> " + now);
+        }
+    }
+
     @Test
     void iconPositionsOf152AreLeftAlone() {
         for (String old : new String[] {"1.4.7", "1.3.2", "1.2.5", "1.1", "1.0", ""}) assertTrue(Textures152.drawsSheetTiles(old), old);
