@@ -4,6 +4,7 @@ package org.kylepitcock.legacyconnector.core;
 public final class LegacyModException extends RuntimeException {
     private final String phase;
     private final transient ModApiMismatch.Clash clash;
+    private final String library;
 
     /** The lifecycle phase the mod failed in (construction, preInit, init, imc, postInit, loadComplete). */
     public String phase() {
@@ -19,11 +20,21 @@ public final class LegacyModException extends RuntimeException {
         return clash;
     }
 
+    /** "needs GeckoLib 3 for Minecraft 1.12.2; ..." when a library the mod lacks is what failed, else null. */
+    public String library() {
+        return library;
+    }
+
     LegacyModException(LegacyModRecord mod, String phase, Throwable cause, ModApiMismatch.Clash clash) {
+        this(mod, phase, cause, clash, clash != null || downloadedLibrary(cause) != null ? null : LibraryNeeds.sentence(mod, cause));
+    }
+
+    LegacyModException(LegacyModRecord mod, String phase, Throwable cause, ModApiMismatch.Clash clash, String library) {
         super(missing(mod) + "Legacy mod " + mod.legacyId + " (" + mod.displayVersion() + ", from " + safeFile(mod) + ") failed during " + phase
-                + ": " + rootMessage(cause, clash), cause);
+                + ": " + (library != null ? library + " (missing class " + ModApiMismatch.missingClassOf(cause) + ")" : rootMessage(cause, clash)), cause);
         this.phase = phase;
         this.clash = clash;
+        this.library = library;
     }
 
     /** "X requires Y (range), which is not installed. " for each required dependency the loader found missing: the likely cause of the failure. */

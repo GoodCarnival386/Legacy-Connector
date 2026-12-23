@@ -101,6 +101,7 @@ public final class LegacyLifecycle {
         failures().forEach((m, t) -> {
             if (LegacyModException.versionRefused(t)) refused.add(m.legacyId);
             if (t instanceof LegacyModException e && e.clash() != null) sb.append(e.clash().sentence()).append(". ");
+            if (t instanceof LegacyModException e && e.library() != null) sb.append(m.legacyId).append(' ').append(e.library()).append(". ");
         });
         if (!refused.isEmpty()) sb.append(String.join(", ", refused)).append(": ").append(LegacyModException.VERSION_REFUSED).append(". ");
         return sb.toString().trim();
