@@ -85,6 +85,17 @@ public class FMLClientHandler {
         return (legacyconnector.v1_7_10.net.minecraft.client.resources.IResourcePack) pack;
     }
 
+    /** Lists the pack of every loaded mod, as FML did: mods read {@link #resourcePackList} by reflection to search the other mods' files. */
+    public static void mcc$addModPacks() {
+        for (Object modId : legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.instance().getIndexedModList().keySet().toArray()) {
+            try {
+                INSTANCE.getResourcePackFor((String) modId);
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/ModPacks").warn("No resource pack for {}: {}", modId, e.toString());
+            }
+        }
+    }
+
     /**
      * Adds a mod container's pack to the game's resources (Carpenter's Blocks registers a container over the textures it
      * generates). Packs of loaded legacy mods are already served (translated); others are served as they are by LegacyModPacks.
