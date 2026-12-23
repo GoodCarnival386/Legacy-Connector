@@ -20,7 +20,7 @@ public final class Mounts1122 {
         }
 
         @Override
-        protected void removePassenger(Entity passenger) {
+        public void removePassenger(Entity passenger) {
             super.removePassenger(passenger);
             removed++;
         }
@@ -33,7 +33,7 @@ public final class Mounts1122 {
         }
 
         @Override
-        protected void removePassenger(Entity passenger) {
+        public void removePassenger(Entity passenger) {
         }
     }
 }

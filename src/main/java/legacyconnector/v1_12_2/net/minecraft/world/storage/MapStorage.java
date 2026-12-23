@@ -35,6 +35,11 @@ public class MapStorage {
     }
 
     static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            synchronized (CLIENT) {
+                CLIENT.loadedDataMap.clear();
+            }
+        });
         org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(level -> {
             if (level instanceof net.minecraft.server.level.ServerLevel s) org.kylebeep.legacyconnector.core.LevelReleases.release(STORAGES, s.getDataStorage());
         });
