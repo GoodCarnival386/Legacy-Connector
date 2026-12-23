@@ -1,0 +1,7 @@
+# The group `new` of client-scenario.yml: scenarios for fixes nobody has seen in a game yet. Move a line to default.txt once it passed.
+he633-blind
+he633-flight
+he633-portal
+he633-portal-nether
+he633-sprint
+lucraft634-size

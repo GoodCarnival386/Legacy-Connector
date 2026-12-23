@@ -529,13 +529,18 @@ owed checks of the notes, partly with other builds or mods than the note names: 
   hash), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
 - The baselines were recorded on Windows: a difference seen only on the runners may be the platform's, so compare with a local run before calling it a defect.
 
-### A client scenario on GitHub's runners (pilot)
+### Client scenarios on GitHub's runners
 
-`.github/workflows/client-scenario.yml` (Actions > **Client scenario (pilot)**, input `scenario`, default `thermal1201`) runs one scenario of `tools/dev/verify/scenarios`
-under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`. Pinned jars as for the suites, in `tools/dev/verify/jars/client/<scenario>.json`
-(`suite_jars.py pin-client <list>`; `ci_client.py --check <scenario>` tells offline whether a scenario can run there). `ci_client.py` passes a run only when
-`client.py` says `PASS` with exit code 0 and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing result or game log fail.
-Not part of it: scenarios with `server:`, `script:` or `data:`, or without an `expect`. Screenshots are counted and stay on the runner (they show the mods' textures).
+`.github/workflows/client-scenario.yml` (Actions > **Client scenarios**, started by hand, input `scenarios`: names, or the groups `default`, `new`, `all`) runs scenarios
+of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
+`tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `default` once it passed.
+
+- Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
+  whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
+- `ci_client.py` passes a scenario only when `client.py` says `PASS` and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing
+  result or game log fail.
+- Artifacts per job: `client-<first scenario>` (`result.json`, `report.md`, trimmed `log.txt`, 30 days) and `client-shots-<first scenario>` (the screenshots, PNG only, 3 days; only when the run is started with `-f screenshots=true`, because they show mod textures). A PASS says
+  nothing about looks: open the pictures of a scenario that takes them. Jars, translated classes and full logs never leave the runner.
 
 ### Release pre-flight and startup smoke suites
 

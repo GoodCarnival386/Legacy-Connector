@@ -1,0 +1,21 @@
+# The group `default` of client-scenario.yml: scenarios that are to keep passing. (thermal1201-soak, a long measurement, only by name.)
+cofhcore1201-chilledcap
+farmersdelight1201-soupstack
+forestry147-jei
+lootr1165-lid
+quark1165-normal-rate
+quark1165-realistic
+quark1201-chestitems
+quark1201-containerhandler
+quark1201-furnacesides
+quark1201-goattrough
+quark1201-registryset
+quark1201-runetooltip
+supplementaries1201-quivercaps
+supplementaries1201-quiverreload
+tconstruct1201-enderslimehit
+thermal1201
+thermal1201-fishing-loot
+undergarden1201-guardianpath
+villager-professions
+zeta1201-ingredient
