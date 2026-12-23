@@ -20,16 +20,17 @@ public final class ForgeLanguageProviders {
     public static boolean isProvider(Path archive) {
         try (ZipFile zip = new ZipFile(archive.toFile())) {
             if (zip.getEntry("META-INF/neoforge.mods.toml") != null) return false;
+            ArchiveBudget budget = ArchiveBudget.inMemory();
             for (var en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 String n = e.getName();
                 if (n.equals("META-INF/MANIFEST.MF")) {
                     try (InputStream in = zip.getInputStream(e)) {
-                        if (langProviderManifest(in.readAllBytes())) return true;
+                        if (langProviderManifest(budget.read(in))) return true;
                     }
                 } else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
                     try (InputStream in = zip.getInputStream(e)) {
-                        if (nestedLanguageProvider(in.readAllBytes(), 1)) return true;
+                        if (nestedLanguageProvider(budget.read(in), 1, budget)) return true;
                     }
                 }
             }
@@ -39,13 +40,13 @@ public final class ForgeLanguageProviders {
         return false;
     }
 
-    private static boolean nestedLanguageProvider(byte[] data, int depth) {
+    static boolean nestedLanguageProvider(byte[] data, int depth, ArchiveBudget budget) {
         if (depth > 3) return false;
         try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(data))) {
             for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
                 String n = e.getName();
-                if (n.equals("META-INF/MANIFEST.MF") && langProviderManifest(zin.readAllBytes())) return true;
-                if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar") && nestedLanguageProvider(zin.readAllBytes(), depth + 1)) return true;
+                if (n.equals("META-INF/MANIFEST.MF") && langProviderManifest(budget.read(zin))) return true;
+                if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar") && nestedLanguageProvider(budget.read(zin), depth + 1, budget)) return true;
             }
         } catch (IOException | RuntimeException e) {
             return false;
