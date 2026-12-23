@@ -436,6 +436,17 @@ public final class Mc1201Tables {
         return out;
     }
 
+    /** The layer's interfaces that {@code mark:} and {@code self:} bridge rows of any stage add to mod classes. */
+    static Set<String> markerInterfaces() {
+        Set<String> out = new HashSet<>();
+        for (ForwardStage stage : ForwardStage.ALL) for (String file : List.of("mc-bridges.tsv", "lib-bridges.tsv")) {
+            for (String[] f : rows1(stage, file, 8)) {
+                if (f[6].startsWith("mark:") || f[6].startsWith("self:")) out.add(Mc1201Migration.helperClass(f[6].substring(f[6].lastIndexOf(':') + 1)));
+            }
+        }
+        return Set.copyOf(out);
+    }
+
     private static List<String[]> rows1(ForwardStage stage, String file, int min) {
         List<String[]> out = new ArrayList<>();
         try (InputStream in = stage.open(file)) {

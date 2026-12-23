@@ -2636,7 +2636,6 @@ public final class Mc1201Migration {
     private static MethodNode viaInterface(ClassNode node, MethodNode old, Bridge b) {
         String[] parts = b.ret().split(":");
         String itf = helperClass(parts[parts.length - 1]);
-        Mc1201Hierarchy.layerMarker(itf);
         if (!node.interfaces.contains(itf)) node.interfaces.add(itf);
         old.access = old.access & ~(Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
         if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return null;   // the helper asks for every interface of the class
@@ -2662,7 +2661,7 @@ public final class Mc1201Migration {
     }
 
     /** A helper or interface name of a table: a bare name is in the 1.20.1 helper package, a name with '/' is a full internal name (a later stage's own package). */
-    private static String helperClass(String name) {
+    static String helperClass(String name) {
         return name.contains("/") ? name : Mc1201Tables.HELPER_PACKAGE + name;
     }
 

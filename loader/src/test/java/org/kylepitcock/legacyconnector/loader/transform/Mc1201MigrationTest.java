@@ -3571,7 +3571,6 @@ class Mc1201MigrationTest implements Opcodes {
     @Test
     void onlyInStaysOnARendererFactoryOfAnItem() {
         String marker = MIGRATE + "LegacyAttributeSource";
-        Mc1201Hierarchy.layerMarker(marker);
         ClassNode renderer = cls("lib/ArmorRenderer", "net/minecraft/client/model/HumanoidModel");
         ClassNode own = cls("mod/OwnRenderer", "lib/ArmorRenderer");
         ClassNode base = cls("mod/BaseArmor", "net/minecraft/world/item/ArmorItem");

@@ -166,7 +166,7 @@ final class ModIngredientTypes {
             try {
                 var lines = legacy.getTooltip(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(), ingredient,
                         legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag.mcc$of(flag.isAdvanced()));
-                if (lines != null) for (String l : lines) out.add(Component.literal(l));
+                if (lines != null) out.addAll(org.kylepitcock.legacyconnector.core.PrivateUseColors.components(lines));
             } catch (RuntimeException | LinkageError e) {
                 if (FAILED.add(legacy.getClass())) LOG.debug("1.12.2 JEI tooltip of {} failed: {}", legacy.getClass().getName(), e.toString());
             }
