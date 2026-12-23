@@ -61,6 +61,11 @@ public final class LegacyHookTargets {
             // 1.20.1's own search for the map, and 1.19.2's choice of a sign's material with the block entity
             "net/minecraft/world/item/crafting/MapExtendingRecipe",
             "net/minecraft/client/renderer/blockentity/SignRenderer",
+            // 1.18.2-1.19.2's ModelBakery.bake is run only when hooked, there or at 1.20.1's place, the baker (LegacyBake1192)
+            "net/minecraft/client/resources/model/ModelBakery",
+            "net/minecraft/client/resources/model/ModelBakery$ModelBakerImpl",
+            // NeoForge's seam step on flat item models is left out when a mod changes their side faces (ItemModelGeneratorSeamsLegacy1201Mixin)
+            "net/minecraft/client/renderer/block/model/ItemModelGenerator",
             // Forge 40's Fluid.getAttributes(): the fluids' client extensions ask it only when hooked (HookedFluids1182)
             "net/minecraft/world/level/material/Fluid");
 

@@ -2984,3 +2984,6 @@ net/minecraft/world/level/pathfinder/FlyNodeEvaluator	getCachedBlockPathType	(II
 net/minecraft/world/level/pathfinder/WalkNodeEvaluator	getCachedBlockPathType	(III)Lnet/minecraft/world/level/pathfinder/PathType;	PathHooks1201	cachedPathType	(Lnet/minecraft/world/level/pathfinder/WalkNodeEvaluator;III)Lnet/minecraft/world/level/pathfinder/PathType;
 # the effect packet kept the amplifier as a byte
 net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	getEffectAmplifier	()B	PacketCompat1201	effectAmplifier	(Lnet/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket;)B
+# the bakery's top-level maps were keyed by location (a model location was one); read by a mod's ordinary classes (a mixin's @Shadow has its own view)
+net/minecraft/client/resources/model/ModelBakery	getBakedTopLevelModels	()Ljava/util/Map;	ModelLocationCompat	bakedTopLevelModels	(Lnet/minecraft/client/resources/model/ModelBakery;)Ljava/util/Map;
+net/minecraft/client/resources/model/ModelBakery	$get$topLevelModels	()Ljava/util/Map;	ModelLocationCompat	topLevelModels	(Lnet/minecraft/client/resources/model/ModelBakery;)Ljava/util/Map;

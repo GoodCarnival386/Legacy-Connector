@@ -32,6 +32,15 @@ public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
             NativeImage image) {
         super(atlas == null ? NO_ATLAS : atlas.location(), new SpriteContents(info.name(), new FrameSize(info.width(), info.height()), image,
                 ResourceMetadata.EMPTY), atlasWidth, atlasHeight, x, y);
+        // 1.19.2's constructor made the mip levels; a subclass's own reads mainImage for them (the size of its blended frame)
+        if (mipLevel > 0 && image != null) contents().increaseMipLevel(mipLevel);
+    }
+
+    /** Closes the mip levels the constructor made when the class shows other images; the texture's own image (level 0) belongs to who gave it. */
+    private static void closeMips(NativeImage[] made, NativeImage[] shown) {
+        for (int i = 1; i < made.length; i++) {
+            if (made[i] != null && !java.util.Arrays.asList(shown).contains(made[i])) made[i].close();
+        }
     }
 
     /**
@@ -43,6 +52,7 @@ public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
         // a sprite that animates itself from its own images (its class's animation writes them at each tick) keeps its own contents
         if (animatedTexture instanceof LegacyAnimatedTexture1192) return;
         if (mainImage == null || mainImage == contents().byMipLevel) return;
+        closeMips(contents().byMipLevel, mainImage);
         if (original != null && mainImage == original.contents().byMipLevel) contents = original.contents();
         else contents().byMipLevel = mainImage;
     }
@@ -76,6 +86,7 @@ public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
         if (atlasUploading || images == null) return;
         int levels = Math.min(images.length, contents().byMipLevel.length);
         for (int i = 0; i < levels; i++) {
+            if (contents().width() >> i <= 0 || contents().height() >> i <= 0) break;
             if (images[i] == null) continue;
             images[i].upload(i, getX() >> i, getY() >> i, x >> i, y >> i, contents().width() >> i, contents().height() >> i, levels > 1, false);
         }

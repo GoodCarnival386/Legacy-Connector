@@ -1441,6 +1441,8 @@ public final class Forge1201Transformer {
         mixinStats.forgeMembers = this::forgeSelectorMember;
         mixinStats.refmaps = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parse(other);
         mixinStats.refmapNames = org.kylepitcock.legacyconnector.loader.transform.mixin1201.Refmaps.parseNames(other);
+        // 1.18.2 / 1.19.2: a jar's own frame blending of an animated sprite (the class is final since 1.19.3)
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) rewrites += OldSprite1192Pass.ownInterpolation(nodes);
         Set<String> jarClasses = new HashSet<>();
         Set<String> compoundSubclasses = new HashSet<>();
         // casts to the jar's accessor-only mixins, for objects of layer stand-ins that are not the mixin's target (AccessorCasts1201)

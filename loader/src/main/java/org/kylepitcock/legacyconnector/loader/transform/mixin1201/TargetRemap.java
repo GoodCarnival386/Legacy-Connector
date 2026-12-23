@@ -1432,8 +1432,9 @@ public final class TargetRemap {
         // MixinExtras sugar after the callback (@Share, @Cancellable, a @Local chosen among the body's locals) does not depend on the target's parameters:
         // the wrapper takes it with the same annotations
         boolean sugar = locals.length > 0 && cap == null && sugarOnly(handler, cb, ha.length, fromOld);
-        // captured locals ride after the callback, where the converted callback's slot would be
-        if (locals.length > 0 && (fromParams == null && !e.keepsLocals() && !sugar || convert || adapt || toValue)) return false;
+        // captured locals ride after the callback; the callback made for an old return value is stored behind them (only for locals the row keeps as they are)
+        boolean keptPlain = e.keepsLocals() && cap == null && fromOld == null && !sugar;
+        if (locals.length > 0 && (fromParams == null && !e.keepsLocals() && !sugar || convert && !keptPlain || adapt || toValue)) return false;
         // the old boolean result moved into the new target: a handler at its end runs where the new target acts on it
         boolean atBreak = convert && e.breakAt() != null && atEnd(annotation);
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
@@ -1481,6 +1482,7 @@ public final class TargetRemap {
         }
         // the new target returns void (CallbackInfo), the old one returned a value (CallbackInfoReturnable): the handler gets a returnable made from the info
         int cirSlot = slot + 1;
+        for (Type t : captures) cirSlot += t.getSize();
         if (convert) {
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", atBreak ? "returnableBreaking" : "returnableOf", "(L" + CALLBACK_INFO + ";)L" + CALLBACK_INFO_RETURNABLE + ";", false));
@@ -1566,7 +1568,7 @@ public final class TargetRemap {
         il.add(new InsnNode(Opcodes.RETURN));
         MethodNode w = new MethodNode(wrapperStatic ? handler.access : handler.access & ~Opcodes.ACC_STATIC, name, desc, null, null);
         w.instructions = il;
-        w.maxLocals = Math.max(slot + 2, localSlot);
+        w.maxLocals = Math.max(cirSlot + 1, localSlot);
         // helper results (a long takes two slots) and the receiver: generous
         w.maxStack = 8 + ha.length * 2;
         if (!moveAnnotation(handler, w, annotation)) return false;

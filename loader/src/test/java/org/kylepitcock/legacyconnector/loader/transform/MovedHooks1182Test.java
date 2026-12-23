@@ -756,4 +756,101 @@ class MovedHooks1182Test implements Opcodes {
         assertEquals("INVOKE", value(where(w), "value"));
         assertEquals(find, value(where(w), "target"));
     }
+
+
+    @Test
+    void theBakeOfEveryModelIsTheBakerysPutBackMethod() {
+        String args = "Lnet/minecraft/resources/ResourceLocation;" + MODELS + "ModelState;Ljava/util/function/Function;";
+        String bake = "bake(" + args + ")" + MODELS + "BakedModel;";
+        ClassNode n = mixin("net/minecraft/client/resources/model/ModelBakery");
+        String getModel = MODELS + "ModelBakery;getModel(Lnet/minecraft/resources/ResourceLocation;)" + MODELS + "UnbakedModel;";
+        AnnotationNode at = at("INVOKE_ASSIGN", getModel);
+        at.values.addAll(List.of("shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", "AFTER"}));
+        handler(n, "(" + args + CIR + ")V", INJECT, bake, at, "cancellable", true);
+        MethodNode w = moved(n);
+        assertEquals(bake, selector(w));
+        assertEquals("INVOKE_ASSIGN", value(where(w), "value"));
+        assertEquals(getModel, value(where(w), "target"));
+    }
+
+    @Test
+    void theModelManagersOldReloadStepsAreKept() {
+        String rm = "Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;", bakery = MODELS + "ModelBakery;";
+        for (String point : new String[] {"HEAD", "RETURN"}) {
+            ClassNode n = mixin("net/minecraft/client/resources/model/ModelManager");
+            handler(n, "(" + rm + CIR + ")V", INJECT, "prepare(" + rm + ")" + bakery, at(point, null));
+            assertEquals("prepare(" + rm + ")" + bakery, selector(moved(n)));
+        }
+        ClassNode n = mixin("net/minecraft/client/resources/model/ModelManager");
+        String read = bakery + "getBakedTopLevelModels()Ljava/util/Map;";
+        handler(n, "(" + bakery + rm + CI + ")V", INJECT, "apply(" + bakery + rm + ")V", at("INVOKE", read));
+        MethodNode w = moved(n);
+        assertEquals("lc$legacyApply(" + bakery + rm + ")V", selector(w));
+        assertEquals(read, value(where(w), "target"));
+    }
+
+    /** Forge 1.18.2's shape of a block model's draw: no render type, and an answer 1.21.1 no longer gives. */
+    @Test
+    void theDrawOfABlockModelTakesTheRenderTypeAndKeepsItsLocals() {
+        String args = "Lnet/minecraft/world/level/BlockAndTintGetter;" + MODELS + "BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;"
+                + POSE + "Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;JILnet/neoforged/neoforge/client/model/data/ModelData;";
+        String type = "Lnet/minecraft/client/renderer/RenderType;", vec = "Lnet/minecraft/world/phys/Vec3;";
+        ClassNode head = mixin("net/minecraft/client/renderer/block/ModelBlockRenderer");
+        handler(head, "(" + args + CIR + ")V", INJECT, "tesselateBlock(" + args + ")Z", at("HEAD", null), "cancellable", true);
+        MethodNode h = moved(head);
+        assertEquals("tesselateBlock(" + args + type + ")V", selector(h));
+        assertEquals("(" + args + type + CI + ")V", h.desc);
+        ClassNode locals = mixin("net/minecraft/client/renderer/block/ModelBlockRenderer");
+        handler(locals, "(" + args + CIR + "Z" + vec + ")V", INJECT, "tesselateBlock(" + args + ")Z",
+                at("INVOKE_ASSIGN", "Lnet/minecraft/world/level/block/state/BlockState;getOffset(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)" + vec),
+                "locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"});
+        MethodNode l = moved(locals);
+        assertEquals("(" + args + type + CI + "Z" + vec + ")V", l.desc);
+        assertNotNull(value(injector(l), "locals"));
+    }
+
+    @Test
+    void theRedirectOfAQuadsDrawWithoutAlphaFollows() {
+        String vc = "Lcom/mojang/blaze3d/vertex/VertexConsumer;", quad = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;";
+        ClassNode n = mixin("net/minecraft/client/renderer/entity/ItemRenderer");
+        handler(n, "(" + vc + quad + "FFFIIZ)V", "Lorg/spongepowered/asm/mixin/injection/Redirect;", "renderQuadList(" + POSE + vc + "Ljava/util/List;" + STACK + "II)V",
+                at("INVOKE", vc + "putBulkData(" + quad + "FFFIIZ)V"));
+        MethodNode w = moved(n);
+        assertEquals(vc + "putBulkData(" + quad + "FFFFIIZ)V", value(where(w), "target"));
+        assertEquals("(" + vc + quad + "FFFFIIZ)V", w.desc);
+        List<Integer> read = new ArrayList<>();
+        for (AbstractInsnNode i : w.instructions) if (i instanceof VarInsnNode v && v.getOpcode() != ALOAD) read.add(v.var);
+        assertEquals(List.of(4, 5, 6, 8, 9, 10), read, "the colour without the alpha, the light, the overlay and the flag");
+    }
+
+    @Test
+    void aPackEntrysIconAndClickHooksFollow() {
+        String entry = "net/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry", id = "Lnet/minecraft/resources/ResourceLocation;";
+        for (String shift : new String[] {"BEFORE", "AFTER"}) {
+            ClassNode n = mixin(entry);
+            AnnotationNode at = at("INVOKE", "Lnet/minecraft/client/gui/GuiComponent;blit(" + POSE + "IIFFIIII)V");
+            at.values.addAll(List.of("ordinal", 0, "shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", shift}));
+            handler(n, "(" + POSE + "IIIIIIIZF" + CI + ")V", INJECT, "render(" + POSE + "IIIIIIIZF)V", at);
+            MethodNode w = moved(n);
+            assertEquals(GRAPHICS + "blit(" + id + "IIFFIIII)V", value(where(w), "target"));
+            assertEquals(0, value(where(w), "ordinal"));
+            assertEquals(shift, ((String[]) value(where(w), "shift"))[1]);
+        }
+        ClassNode n = mixin(entry);
+        handler(n, "(DDI" + CIR + ")V", INJECT, "mouseClicked(DDI)Z",
+                at("INVOKE", "Lnet/minecraft/client/gui/screens/packs/PackSelectionModel$Entry;getCompatibility()Lnet/minecraft/server/packs/repository/PackCompatibility;"), "cancellable", true);
+        MethodNode w = moved(n);
+        assertEquals("mouseClicked(DDI)Z", selector(w));
+        assertEquals("L" + entry + ";handlePackSelection()Z", value(where(w), "target"));
+    }
+
+    @Test
+    void theSideFacesOfAFlatItemModelGetTheSprite() {
+        String sprite = "Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;", rest = "Ljava/lang/String;I";
+        ClassNode n = mixin("net/minecraft/client/renderer/block/model/ItemModelGenerator");
+        handler(n, "(" + sprite + rest + CIR + ")V", INJECT, "createSideElements(" + sprite + rest + ")Ljava/util/List;", at("RETURN", null));
+        MethodNode w = moved(n);
+        assertEquals("createSideElements(Lnet/minecraft/client/renderer/texture/SpriteContents;" + rest + ")Ljava/util/List;", selector(w));
+        assertEquals(List.of("sprite", "hook"), calls(w));
+    }
 }

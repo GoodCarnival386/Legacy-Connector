@@ -2141,3 +2141,8 @@ net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	isSuperLong
 # the create world screen's data pack choice (CreateWorldPacks1192)
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	getDataPackSelectionSettings	()Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_19_2/client/CreateWorldPacks1192	packSettings	(Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;)Lcom/mojang/datafixers/util/Pair;
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	tryApplyNewDataPacks	(Lnet/minecraft/server/packs/repository/PackRepository;)V	org/kylepitcock/legacyconnector/v1_19_2/client/CreateWorldPacks1192	tryApply	(Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;Lnet/minecraft/server/packs/repository/PackRepository;)V
+# the frame an animation of a mod's own shows (1.19.3 moved both counters into the ticker)
+net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	$get$frame	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAnimatedTexture1192	frame	(Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;)I
+net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	$get$subFrame	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAnimatedTexture1192	subFrame	(Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;)I
+# PackEntry kept the screen its list is on until 1.19.2
+net/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry	$get$screen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	packEntryScreen	(Lnet/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry;)Lnet/minecraft/client/gui/screens/Screen;

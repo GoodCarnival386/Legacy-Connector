@@ -1,8 +1,9 @@
 # Wild Backport (1.18.2) hooks the sculk sensor's listener (who made a vibration, and where) and the sensor when the signal arrives, where it sends its own
 # game event with both: the only event its shrieker listens to. 1.21.1's sensor has other methods for the two (SensorListener1182).
-# Run: SEARCH_EXTRA=<1.18.2 test jars> tools/dev/verify-client.sh hooks1182-sensor
+# Run: SEARCH_EXTRA="<1.18.2 test jars>;<TerraBlender for NeoForge 1.21.1>" tools/dev/verify-client.sh hooks1182-sensor
 mods: 1.18.2 wildbackport-1.2.4
 mods: 1.18.2 architectury-4.12.94-forge
+mods: . TerraBlender-neoforge-1.21.1
 world: minecraft:flat
 cmd /gamemode creative @s
 cmd /fill -8 148 -8 8 148 8 minecraft:stone

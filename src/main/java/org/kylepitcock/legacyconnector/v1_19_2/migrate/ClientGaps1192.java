@@ -85,9 +85,9 @@ public final class ClientGaps1192 {
         }
     }
 
-    /** {@code atlasSet.getSprite(material)}: the sprite of the material's atlas (what 1.19.2's set looked up; {@code Material.sprite()} does the same). */
+    /** {@code atlasSet.getSprite(material)}: the sprite of the material's atlas (what 1.19.2's set looked up; {@code Material.sprite()} does the same), the bake's own while models bake. */
     public static TextureAtlasSprite getSprite(AtlasSet ignored, Material material) {
-        return material.sprite();
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.sprite(material);
     }
 
     // ------------------------------------------------------------------ models
@@ -428,6 +428,10 @@ public final class ClientGaps1192 {
      */
     public static net.minecraft.client.renderer.texture.TextureAtlasSprite getSprite(net.minecraft.client.renderer.texture.TextureAtlas atlas,
             net.minecraft.resources.ResourceLocation name) {
+        // while models bake, the bake's own sprite: the atlas's is installed after the bake (null on the first load, the last pack's on a reload)
+        if (org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.current() != null) {
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.BakeTextures.atlasSprite(atlas, name);
+        }
         try {
             return atlas.getSprite(name);
         } catch (IllegalStateException notStitched) {
@@ -437,9 +441,10 @@ public final class ClientGaps1192 {
 
     /**
      * {@code animatedTexture.close()} (1.17-1.19.2 freed the frame interpolation image there): 1.21.1's animation owns no image of its own (its
-     * ticker's buffers go with the ticker, the frames with {@code SpriteContents.close()}), so there is nothing to free.
+     * ticker's buffers go with the ticker, the frames with {@code SpriteContents.close()}), so there is nothing to free. An animation of a mod's own does.
      */
     public static void closeAnimation(Object animation) {
+        if (animation instanceof LegacyAnimatedTexture1192 legacy) legacy.close();
     }
 
     /** {@code LocalPlayer.sprintTime} up to 1.19.2: the ticks since the player last started or stopped sprinting. */

@@ -28,6 +28,18 @@ public final class BakeTextures {
         }
     }
 
+    /** Runs {@code body} with {@code sprites} as the bake's texture getter ({@link #sprite}). */
+    public static <T> T with(Function<Material, TextureAtlasSprite> sprites, java.util.function.Supplier<T> body) {
+        Function<Material, TextureAtlasSprite> previous = CURRENT.get();
+        CURRENT.set(sprites);
+        try {
+            return body.get();
+        } finally {
+            if (previous == null) CURRENT.remove();
+            else CURRENT.set(previous);
+        }
+    }
+
     /** The texture getter of the bake whose legacy handler runs on this thread, or null. */
     public static Function<Material, TextureAtlasSprite> current() {
         return CURRENT.get();
