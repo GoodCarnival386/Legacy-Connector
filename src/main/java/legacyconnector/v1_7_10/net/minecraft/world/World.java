@@ -3034,7 +3034,8 @@ public class World implements IBlockAccess {
     /** A world event every player hears wherever they are (the wither's spawn, the dragon's death). */
     public void playBroadcastSound(int type, int x, int y, int z, int data) {
         Level level = mcc$liveLevel();
-        if (level != null) level.globalLevelEvent(type, pos(x, y, z), data);
+        int modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.broadcast(type);
+        if (level != null && modern >= 0) level.globalLevelEvent(modern, pos(x, y, z), data);
     }
 
     /** The block changes legacy code recorded for an item use (Forge's snapshot list; the modern snapshots are separate). */
