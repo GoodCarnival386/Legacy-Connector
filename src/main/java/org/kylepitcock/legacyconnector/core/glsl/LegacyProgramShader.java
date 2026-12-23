@@ -38,6 +38,12 @@ public final class LegacyProgramShader extends ShaderInstance {
     private final int colorAttribute, normalAttribute;
     private float alphaRef = -1.0F;
     private final TreeSet<Integer> boundUnits = new TreeSet<>();
+    /** What this GL program holds already (uniforms stay in a program between draws): the mod's values by location, their version, the last lights. */
+    private final Map<Integer, LegacyPrograms.Val> sent = new HashMap<>();
+    private int sentVersion = -1;
+    private int sentLights = -1;
+    /** The texture units of the mod's sampler uniforms, as of {@link #sentVersion}. */
+    private final Map<String, Integer> samplerUnits = new HashMap<>();
 
     private LegacyProgramShader(ResourceProvider provider, ResourceLocation name, VertexFormat format, LegacyPrograms.Program program,
             GlslTranslator.Linked linked) throws IOException {
@@ -135,8 +141,19 @@ public final class LegacyProgramShader extends ShaderInstance {
         set("lc_AlphaRef", alphaRef);
         if (usesFog) uploadFog();
         if (usesLights) uploadLights();
-        Map<String, Integer> sampler = usesSamplerUnits ? new HashMap<>() : null;
-        for (LegacyPrograms.Val v : program.values.values()) {
+        int version = program.valuesVersion.get(); // read before the values: a change meanwhile is sent with the next draw
+        if (version != sentVersion) {
+            sendValues();
+            sentVersion = version;
+        }
+        if (usesSamplerUnits && !linked.usesSampler0()) bindSamplers(samplerUnits);
+    }
+
+    /** The mod's uniform values that changed since the last draw with this shader. */
+    private void sendValues() {
+        for (Map.Entry<Integer, LegacyPrograms.Val> e : program.values.entrySet()) {
+            LegacyPrograms.Val v = e.getValue();
+            if (sent.put(e.getKey(), v) == v) continue;
             int loc = real(v.name);
             if (loc < 0) continue;
             switch (v.kind) {
@@ -155,7 +172,7 @@ public final class LegacyProgramShader extends ShaderInstance {
                         case 3 -> GL20.glUniform3i(loc, v.i[0], v.i[1], v.i[2]);
                         default -> GL20.glUniform4i(loc, v.i[0], v.i[1], v.i[2], v.i[3]);
                     }
-                    if (sampler != null && v.n == 1) sampler.put(baseName(v.name), v.i[0]);
+                    if (usesSamplerUnits && v.n == 1) samplerUnits.put(baseName(v.name), v.i[0]);
                 }
                 default -> {
                     try (var stack = org.lwjgl.system.MemoryStack.stackPush()) {
@@ -170,7 +187,6 @@ public final class LegacyProgramShader extends ShaderInstance {
                 }
             }
         }
-        if (usesSamplerUnits && !linked.usesSampler0()) bindSamplers(sampler);
     }
 
     private static String baseName(String n) {
@@ -247,7 +263,10 @@ public final class LegacyProgramShader extends ShaderInstance {
      */
     private void uploadLights() {
         if (!program.drawsThroughUploader) {
+            int revision = LegacyFixedState.current().revision(); // read before the state: a change meanwhile is sent with the next draw
+            if (revision == sentLights) return;
             LegacyFixedState.current().forEachUniform(this::set);
+            sentLights = revision;
             return;
         }
         org.joml.Vector3f[] dirs = shaderLights();
