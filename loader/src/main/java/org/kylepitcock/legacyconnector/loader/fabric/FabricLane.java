@@ -56,6 +56,8 @@ public final class FabricLane {
 
     /** Lines for the report: jars not loaded, and what became of the others. */
     public final List<String> notLoaded = new ArrayList<>(), loaded = new ArrayList<>();
+    /** The lines of {@link #notLoaded} the player can do something about, for the game's own list of loading problems. */
+    public final List<String> notices = new ArrayList<>();
     private final List<Path> jars = new ArrayList<>();
     private final FabricNameTable table;
     private boolean connector;
@@ -95,6 +97,7 @@ public final class FabricLane {
      */
     public void collect(Path modsDir, boolean sort) {
         if (!enabled()) return;
+        String loader = FabricLibraryHints.connectorLoader(archives(modsDir));
         List<Path> open = new ArrayList<>(); // jars for 1.20.1 that admit 1.21.1 too
         Map<String, String> installed = new HashMap<>(); // mod id to the file in mods/ the game or Connector loads it from
         for (Path jar : archives(modsDir)) {
@@ -113,6 +116,13 @@ public final class FabricLane {
             }
             FabricMetadata meta = FabricMetadata.of(jar);
             if (meta == null) continue;
+            String tooNew = FabricLibraryHints.tooNew(jar, meta, loader);
+            if (tooNew != null) {
+                // Connector leaves it out with a line that names neither the jar nor the reason; it counts as not installed
+                refuse(jar, tooNew);
+                notices.add(tooNew);
+                continue;
+            }
             if (!meta.for1201(false)) {
                 if (meta.openRange()) open.add(jar);
                 installed.put(key(meta.id()), jar.getFileName().toString());
@@ -138,7 +148,11 @@ public final class FabricLane {
             FabricMetadata meta = FabricMetadata.of(jar);
             if (meta == null) refuse(jar, "no fabric.mod.json that can be read");
             else if (!meta.for1201(true)) refuse(jar, "its fabric.mod.json is for another Minecraft version than 1.20.1");
-            else if (key(meta.id()).equals("fabric_api") || key(meta.id()).equals("fabric")) {
+            else if (FabricLibraryHints.tooNew(jar, meta, loader) != null) {
+                String tooNew = FabricLibraryHints.tooNew(jar, meta, loader);
+                refuse(jar, tooNew);
+                notices.add(tooNew);
+            } else if (key(meta.id()).equals("fabric_api") || key(meta.id()).equals("fabric")) {
                 refuse(jar, "Fabric API for Minecraft 1.20.1; Forgified Fabric API for 1.21.1 takes its place");
             } else if (installed.containsKey(key(meta.id()))) refuse(jar, "the mod is installed for Minecraft 1.21.1 (" + installed.get(key(meta.id())) + "), which is used");
             else {
@@ -224,6 +238,7 @@ public final class FabricLane {
             return;
         }
         if (leaveOutFailed) failedStarts(cacheDir.toAbsolutePath().getParent(), nativeMods, buildId);
+        broughtLibraries(cacheDir, nativeMods, buildId);
         if (jars.isEmpty()) return;
         Path work = null;
         try (GameCode game = GameCode.installed()) {
@@ -329,9 +344,28 @@ public final class FabricLane {
             else {
                 jars.remove(jar);
                 refuse(jar, why);
+                notices.add(jar.getFileName() + " is left out: " + why);
             }
         }
         failed.watch(ids);
+    }
+
+    /** Takes the jars out that use a library which only another mod brought (they would stop the start at the first missing class). */
+    private void broughtLibraries(Path cacheDir, List<Path> nativeMods, String buildId) {
+        try {
+            Map<Path, String> stamps = new LinkedHashMap<>();
+            for (Path jar : jars) stamps.put(jar, hash(buildId + "|" + stamp(List.of(jar))));
+            Files.createDirectories(cacheDir);
+            FabricLibraryHints.missing(stamps, nativeMods, cacheDir.resolve("fabric-libraries.tsv")).forEach((jar, library) -> {
+                String why = "it needs " + library + ", which it expects another mod to bring, and no installed mod does; put " + library
+                        + " for Fabric 1.20.1 into mods/" + FOLDER + "/ to try it";
+                jars.remove(jar);
+                refuse(jar, why);
+                notices.add(jar.getFileName() + " is not loaded: " + why);
+            });
+        } catch (IOException e) {
+            LOG.debug("Legacy Connector: could not look for the libraries the Fabric mods use", e);
+        }
     }
 
     private static Path work(Path cacheDir) throws IOException {
