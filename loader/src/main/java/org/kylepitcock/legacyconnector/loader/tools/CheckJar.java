@@ -130,8 +130,16 @@ public final class CheckJar {
         // an archive that only wraps mod archives (Smart Moving, MineFactory Reloaded) or holds several install roots (an SMP and an SSP folder) is several mods, as the game would load it / a user would install it
         Path expanded = ToolTemp.createDirectory("legacyconnector-check-expanded");
         List<String> flat = new ArrayList<>();
+        // -PcheckRate=<file>: only these jars are translated and reported, the rest of the set answers for its classes and mod ids (a fork rated in a further pass of the probe)
+        String rateList = LoaderFlags.CHECK_RATE.get();
+        java.util.Set<String> rate = rateList == null || rateList.isBlank() || "unset".equals(rateList) ? null
+                : new java.util.HashSet<>(Files.readAllLines(Path.of(rateList)).stream().filter(l -> !l.isBlank()).toList());
+        java.util.Set<String> ratedNames = new java.util.HashSet<>();
         for (String jarArg : jarArgs) {
-            for (Path p : expand(Path.of(jarArg), expanded)) flat.add(p.toString());
+            for (Path p : expand(Path.of(jarArg), expanded)) {
+                flat.add(p.toString());
+                if (rate == null || rate.contains(jarArg)) ratedNames.add(p.getFileName().toString());
+            }
         }
         for (String jarArg : flat) {
             Path jarPath = Path.of(jarArg);
@@ -196,6 +204,10 @@ public final class CheckJar {
                 if (replaced != null) {
                     System.out.println(jar.fileName() + ": replaced by the " + replaced.configKey() + " bridge");
                     jars.remove(jar);
+                    // the site says what stands for it (JEI 4: the modern JEI); an API built into the layer (Redstone Flux) has no mod to name
+                    JsonObject r = record(jar, "obsolete", "replaced by " + (replaced.modernModId() == null ? "the layer" : replaced.modernModId()), null, 0);
+                    if (replaced.modernModId() != null) r.addProperty("bridge", replaced.modernModId());
+                    records.add(r);
                 }
             }
         }
@@ -312,6 +324,7 @@ public final class CheckJar {
         // here); the checks below and the report keep the jars' order. -Dlegacyconnector.translationThreads=N sets the threads (1 = one at a time).
         Map<LegacyJar, Path> outJars = new java.util.IdentityHashMap<>();
         int n = 0;
+        if (rate != null) jars.removeIf(j -> !ratedNames.contains(j.fileName())); // everything above has read the whole set
         for (LegacyJar jar : jars) {
             if (LibraryBridges.obsoleteReason(jar) == null) outJars.put(jar, out.resolve("out-" + (n++) + ".jar"));
         }
@@ -398,6 +411,11 @@ public final class CheckJar {
             });
         }
         if (jsonPath != null) {
+            if (rate != null) {
+                JsonArray rated = new JsonArray();
+                for (var r : records) if (ratedNames.contains(r.getAsJsonObject().get("jar").getAsString())) rated.add(r);
+                records = rated;
+            }
             Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
             Files.writeString(Path.of(jsonPath), gson.toJson(records) + "\n");
         }
