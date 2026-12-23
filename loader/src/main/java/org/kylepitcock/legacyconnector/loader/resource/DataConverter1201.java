@@ -79,11 +79,25 @@ public final class DataConverter1201 {
     private static final Map<String, String> PLURAL_TAGS = Map.of(
             "blocks", "block", "items", "item", "fluids", "fluid", "entity_types", "entity_type", "game_events", "game_event",
             "functions", "function", "tile_entity_types", "block_entity_type", "potions", "potion", "enchantments", "enchantment");
-    /** Ids that were renamed between 1.20.1 and 1.21.1 and appear in data (JSON data is not run through the data fixers). */
-    private static final Map<String, String> RENAMED_IDS = Map.of(
-            "minecraft:grass", "minecraft:short_grass", "minecraft:sweeping", "minecraft:sweeping_edge", "minecraft:scute", "minecraft:turtle_scute",
+    /**
+     * Ids that were renamed between 1.13.2 and 1.21.1 and appear in data (JSON data is not run through the data fixers). The runtime's {@code ForgeIds1201}
+     * keeps the same names for code, and {@code minecraft:sign} (oak_sign since 1.14), which is not here because it is still a block entity type's id.
+     */
+    static final Map<String, String> RENAMED_IDS = Map.ofEntries(
+            Map.entry("minecraft:grass", "minecraft:short_grass"), Map.entry("minecraft:sweeping", "minecraft:sweeping_edge"),
+            Map.entry("minecraft:scute", "minecraft:turtle_scute"),
             // 1.17 renamed the grass path (block and item); 1.16 data names the old id
-            "minecraft:grass_path", "minecraft:dirt_path");
+            Map.entry("minecraft:grass_path", "minecraft:dirt_path"),
+            // 1.14 gave the dyes made of plants names of their own, and the oak sign and the village loot theirs
+            Map.entry("minecraft:rose_red", "minecraft:red_dye"), Map.entry("minecraft:dandelion_yellow", "minecraft:yellow_dye"),
+            Map.entry("minecraft:cactus_green", "minecraft:green_dye"), Map.entry("minecraft:wall_sign", "minecraft:oak_wall_sign"),
+            Map.entry("minecraft:chests/village_blacksmith", "minecraft:chests/village/village_weaponsmith"),
+            Map.entry("minecraft:entities/mushroom_cow", "minecraft:entities/mooshroom"),
+            // 1.16: the zombie pigman became the zombified piglin
+            Map.entry("minecraft:zombie_pigman", "minecraft:zombified_piglin"), Map.entry("minecraft:zombie_pigman_spawn_egg", "minecraft:zombified_piglin_spawn_egg"),
+            Map.entry("minecraft:entities/zombie_pigman", "minecraft:entities/zombified_piglin"),
+            Map.entry("minecraft:blocks/grass", "minecraft:blocks/short_grass"), Map.entry("minecraft:blocks/grass_path", "minecraft:blocks/dirt_path"),
+            Map.entry("minecraft:blocks/sign", "minecraft:blocks/oak_sign"), Map.entry("minecraft:play_one_minute", "minecraft:play_time"));
     /** Attribute ids whose identifiers changed after Forge 1.20.1 / Minecraft 1.20.1. */
     private static final Map<String, String> ATTRIBUTE_IDS = Map.ofEntries(
             Map.entry("forge:step_height_addition", "minecraft:generic.step_height"),
@@ -202,7 +216,14 @@ public final class DataConverter1201 {
         }
         if (dir.equals("forge")) return "data/" + ns + "/neoforge/" + rest;
         String plural = PLURAL_DIRS.get(dir);
-        if (plural != null) return "data/" + ns + "/" + plural + "/" + rest;
+        if (plural != null) {
+            if (ns.equals("minecraft") && plural.equals("loot_table") && rest.endsWith(".json")) {
+                // a mod's replacement of a vanilla table whose id changed
+                String now = RENAMED_IDS.get("minecraft:" + rest.substring(0, rest.length() - 5));
+                if (now != null) rest = now.substring("minecraft:".length()) + ".json";
+            }
+            return "data/" + ns + "/" + plural + "/" + rest;
+        }
         if (dir.equals("tags")) {
             int slash = rest.indexOf('/');
             if (slash > 0) {
@@ -925,9 +946,31 @@ public final class DataConverter1201 {
      * Vanilla tags 1.21 removed whose contents NeoForge's convention tag holds ({@code minecraft:music_discs}: 1.21 has jukebox songs, NeoForge keeps
      * the discs in {@code c:music_discs}). A legacy mod's read of the old tag goes to the convention tag (the field and tag key rows), so the entries a
      * hosted jar's data adds to the old tag are added to the convention tag too. Keys: the 1.21.1 paths after {@link #mapPath}. Public: the runtime's
-     * {@code ConventionTags1201} maps a key a mod builds by name with the same table.
+     * {@code ConventionTags1201} maps a key a mod builds by name with the same table. Also the vanilla tags that later versions only renamed.
      */
-    public static final Map<String, String> REMOVED_VANILLA_TAGS = Map.of("data/minecraft/tags/item/music_discs.json", "data/c/tags/item/music_discs.json");
+    public static final Map<String, String> REMOVED_VANILLA_TAGS = Map.of(
+            "data/minecraft/tags/item/music_discs.json", "data/c/tags/item/music_discs.json",
+            "data/minecraft/tags/item/tools.json", "data/c/tags/item/tools.json",
+            "data/minecraft/tags/item/axolotl_tempt_items.json", "data/minecraft/tags/item/axolotl_food.json",
+            "data/minecraft/tags/item/carpets.json", "data/minecraft/tags/item/wool_carpets.json",
+            "data/minecraft/tags/block/carpets.json", "data/minecraft/tags/block/wool_carpets.json",
+            "data/minecraft/tags/item/occludes_vibration_signals.json", "data/minecraft/tags/item/dampens_vibrations.json",
+            "data/minecraft/tags/block/polar_bears_spawnable_on_in_frozen_ocean.json", "data/minecraft/tags/block/polar_bears_spawnable_on_alternate.json",
+            "data/minecraft/tags/block/dirt_like.json", "data/minecraft/tags/block/dirt.json");
+
+    /** {@link #REMOVED_VANILLA_TAGS} as references in data: {@code #minecraft:music_discs} to {@code #c:music_discs}. */
+    private static final Map<String, String> RENAMED_TAGS = tagReferences();
+
+    private static Map<String, String> tagReferences() {
+        Map<String, String> out = new java.util.HashMap<>();
+        for (var e : REMOVED_VANILLA_TAGS.entrySet()) out.put(tagReference(e.getKey()), tagReference(e.getValue()));
+        return Map.copyOf(out);
+    }
+
+    private static String tagReference(String path) {
+        String[] p = path.split("/", 5); // data, ns, tags, type, path.json
+        return "#" + p[1] + ":" + p[4].substring(0, p[4].length() - ".json".length());
+    }
 
     /**
      * Each converted file of a {@link #REMOVED_VANILLA_TAGS} tag also adds its entries to the convention tag: {@code replace} is false there (the old
@@ -1478,6 +1521,7 @@ public final class DataConverter1201 {
             return mapTag(s);
         }
         String renamed = RENAMED_IDS.get(s);
+        if (renamed == null) renamed = s.startsWith("#") ? RENAMED_TAGS.get(s) : RENAMED_TAGS.containsKey("#" + s) ? RENAMED_TAGS.get("#" + s).substring(1) : null;
         if (renamed != null) {
             c.hit("renamed_ids");
             return renamed;

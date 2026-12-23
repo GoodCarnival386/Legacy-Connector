@@ -18,11 +18,28 @@ public final class ClientNetwork1710 {
         if (listener != null) listener.send(packet);
     }
 
-    /** What the player typed in the chat: a command or a (signed) chat line. */
+    private static boolean typed;
+
+    /** Runs the sending of a line the player typed: its words are the game's, a mod's own are of its version. */
+    public static void typed(Runnable send) {
+        typed = true;
+        try {
+            send.run();
+        } finally {
+            typed = false;
+        }
+    }
+
+    static String command(String message) {
+        return !typed && org.kylepitcock.legacyconnector.core.commands.OldCommandLine.isGames(message)
+                ? org.kylepitcock.legacyconnector.v1_7_10.bridge.OldCommands1710.translate(message) : message.substring(1);
+    }
+
+    /** A line of a mod: a command or a (signed) chat line. */
     public static void chat(String message) {
         var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
         if (connection == null || message == null) return;
-        if (message.startsWith("/")) connection.sendCommand(message.substring(1));
+        if (message.startsWith("/")) connection.sendCommand(command(message));
         else connection.sendChat(message);
     }
 }

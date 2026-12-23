@@ -931,6 +931,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 allJars.addAll(nativeJars(modsDir));
                 problems.addAll(MissingLegacyApi.check(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet()), LibraryBridges.seenModernIds(), allJars,
                         c -> index.contains("legacyconnector/v1_12_2/" + c) || index.contains("legacyconnector/v1_7_10/" + c), donors));
+                problems.addAll(MissingLegacyApi.undeclared(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet())));
                 for (LegacyDependencies.Problem p : problems) {
                     LegacyJar owner = checked.stream().filter(j -> j.mods.contains(p.mod())).findFirst().orElse(null);
                     if (p.fatal()) {

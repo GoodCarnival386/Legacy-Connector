@@ -11,6 +11,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 |---|---|---|
 | Baubles 1.0 (`baubles.api`) | [Curios](https://www.curseforge.com/minecraft/mc-mods/curios) | Baubles is skipped; `IBauble` items become curios in the ring/necklace/belt slots; `BaublesApi.getBaubles` reads the Curios slots. |
 | NotEnoughItems (`codechicken.nei`) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | NEI is skipped; mods' `NEI*Config` plugins run; each legacy recipe handler becomes a JEI category drawn by the handler itself ([details](#nei--jei-recipe-categories)); NEI-hidden items are hidden in JEI. NEI always came with CodeChickenLib, so without a 1.7.10 CodeChickenLib jar its API (`codechicken.lib`: `GuiDraw`, `Rectangle4i`, ...) is bridged too (a modern CodeChickenLib in the pack does not count); NEI's GUI hooks (`INEIGuiHandler`, `INEIGuiAdapter`, `API.registerNEIGuiHandler`) are accepted and ignored, as JEI lays out its own panel; so are NEI's options screen entries (`codechicken.nei.config.Option`, `DataDumper`, `API.addOption`: real shim classes, so a plugin's own dumper subclasses verify). Subtypes an item listed when it registered but no longer lists once the world loaded (its variants were rebuilt from config or another mod's state) are hidden from the recipe viewers too, unless the item still names that subtype. |
+| CodeChickenLib (`codechicken.lib`, 1.7.10) | none (built in) | Without a legacy CodeChickenLib jar the 1.7.10 shim's own implementation answers: `lib.asm`, the render pipeline with its models and light matrix, `lib.vec`, world and chunk extensions, packets and handshakes (ForgeMultipart and the mods on it use all of them). A real jar in the pack is loaded instead. CodeChickenCore is not covered: mods that need it declare it and are reported. For 1.12.2 there is no such implementation: a mod built on the library is told to add its jar. |
 | JEI 4 (`mezz.jei.api`, 1.12.2 only) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | A JEI 1.12.2 jar is skipped; `@JEIPlugin` plugins run on the modern JEI and each legacy category becomes a modern one drawn by the category itself ([details](#jei-112--jei-recipe-categories)). |
 | Waila / HWYLA (`mcp.mobius.waila`) | [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) | Waila is skipped; legacy head/body/tail/stack providers show their lines in Jade and NBT providers sync server data to the client ([per version](#waila-and-nei-per-legacy-version)). |
 | Forestry 4.x (`forestry.api`, 1.7.10) | [Forestry Community Edition](https://modrinth.com/mod/forestry-community-edition) 3.0.0-alpha9 | Forestry 4 is skipped; addons such as Gendustry and Magic Bees run as Forestry CE addons ([details](#forestry-4--forestry-ce)). |
@@ -1283,7 +1284,17 @@ the sender's world, position, permission and messages; until 2026-12-23 such a l
 seconds of `weather`, the old `execute ... detect` and selector arguments. A line in the present form passes unchanged. Lines of 1.12.2 function files take the
 same way.
 
-Not translated: what a player types, a line a client mod sends as chat (JEI's `/give`), text in a command block, the data tag `setblock` gives a mod's own block.
+A command line a client mod sends for the player (an item list's `/give` in cheat mode) goes to the server as a command. 1.7.10 and 1.12.2 lines for the game's
+commands are translated the same way first (`ClientNetwork1710.chat`, `ChatLines1122.send`; what the player typed into a legacy chat screen is not). For 1.13.2 to
+1.20.1 the item tag of `give` becomes components (`GiveLines1201`), also where the mod calls `ClientPacketListener.sendCommand` itself.
+
+The game's own commands are found in the old managers' maps (`getCommands().get("give")`), as objects of their old classes (`CommandGive`, `CommandTime`, ...).
+These are views (`mcc$addView`): the modern dispatcher keeps its commands, nothing is registered a second time. Calling a view's `execute`/`processCommand` runs
+the translated line as the sender, without asking for a permission (the old command manager asked, not the command). 1.21.1 no longer has `testfor`,
+`testforblock(s)`, `blockdata`, `entitydata`, `stats`, `achievement` and `netstat`; the sender gets the modern parser's message.
+
+Not translated: what a player types, text in a command block, the data tag `setblock` gives a mod's own block. Look-ups by name of 1.13.2 to 1.20.1 mods
+(`getDispatcher().getRoot().getChild("give")`) reach the game's own dispatcher and need nothing, but `replaceitem`, `locatebiome` and `placefeature` are gone there.
 
 For 1.14.4 to 1.20.1 the lines are in the class files: `CommandLines1201Pass` runs the constants of a method that runs a command through the converter of function files
 (`FunctionConverter1201`): item tags, particle options, stacks and effects in entity data. Lines put together at run time keep what the converter does not see whole.

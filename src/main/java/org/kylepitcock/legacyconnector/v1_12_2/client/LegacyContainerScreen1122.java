@@ -17,7 +17,7 @@ import org.kylepitcock.legacyconnector.v1_7_10.client.ScreenGuard;
  * rendering ({@link #mcc$renderContainer}), which draws the legacy background (and buttons), the slots and items, the legacy foreground and
  * the carried stack. Clicking and dragging slots is modern; screens that handle keys themselves get every key through their keyTyped.
  */
-public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMenu1122> implements GuiContainer.Host {
+public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMenu1122> implements GuiContainer.Host, org.kylepitcock.legacyconnector.v1_7_10.client.ScreenGuard.Host {
     private final GuiContainer legacy;
     private final boolean customKeys;
     private final KeyRouter1122 keys = new KeyRouter1122();
@@ -36,6 +36,11 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
                 || LegacyMenu1122.overrides(legacy, "handleKeyboardInput"));
         this.customSlotDraw = legacy != null && LegacyMenu1122.overrides(legacy, "drawSlot", legacyconnector.v1_12_2.net.minecraft.inventory.Slot.class);
         if (legacy != null) legacy.mcc$attach(this);
+    }
+
+    @Override
+    public Object mcc$hosted() {
+        return legacy;
     }
 
     public GuiContainer legacy() {

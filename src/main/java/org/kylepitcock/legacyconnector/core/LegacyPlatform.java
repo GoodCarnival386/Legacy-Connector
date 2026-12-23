@@ -15,7 +15,7 @@ public interface LegacyPlatform {
 
     /**
      * Coremod containers get the lifecycle events as well, once per phase and not per mod: "preInit" before the mods' preInit,
-     * "init" after their init, "postInit" before their postInit.
+     * "init" before their init, "initDone" after it, "postInit" before their postInit.
      */
     default void coreModPhase(String phase) {}
 

@@ -500,6 +500,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
 - **Watchdog:** `verify.sh`, `run-subset.sh` and `run-corpus.sh` write `max-tick-time=-1` into the `server.properties` of the run directory:
   the dimension self test of big packs blocks the main thread for more than the 60 s watchdog, which killed the run. (A hand-made run directory
   needs the same line.)
+- **A server that seems to hang in the self tests** says what it does (`SelfTestStalls`, lines `SELF TEST STALL`): when a tick runs for more than 10 s, the server
+  thread's stack, and at its end the mods' methods the time went to (four stack samples a second); the same when 10 s pass with fewer than 5 ticks a second.
+  The CI report names how many such lines there are.
+- **`DIMENSION SELF TEST`** counts a dimension of only air apart: `void by the mod's own generator` when the generator ran without an error (a void world on
+  purpose), `EMPTY` with the reason when it did not (metric `dimensions_empty`, shown in the report, not compared with the baseline).
 - **Entity self test determinism:** the test pins the world to night with the daylight/weather cycles and mob griefing off (undead no longer burn
   in sunlight, whose timing made `entOk` vary between identical runs); the AI still runs, so an entity that dies from its own code counts as removed.
   Test spawns cannot hurt each other: damage with another entity behind it (a neighbouring mob, what it threw) and explosions are refused for them

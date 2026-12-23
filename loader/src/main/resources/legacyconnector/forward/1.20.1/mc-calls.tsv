@@ -2238,6 +2238,8 @@ net/minecraft/server/ReloadableServerResources	updateRegistryTags	(Lnet/minecraf
 net/minecraft/server/ReloadableServerResources	loadResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess$Frozen;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	MissingMembers1201	loadResources	-
 net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)Ljava/util/Optional;	MissingMembersClient1201	screenFactory	-
 net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	MissingMembersClient1201	renderClouds	-
+net/minecraft/client/multiplayer/ClientPacketListener	sendCommand	(Ljava/lang/String;)V	SentCommands1201	sendCommand	-
+net/minecraft/client/multiplayer/ClientPacketListener	sendUnsignedCommand	(Ljava/lang/String;)Z	SentCommands1201	sendUnsignedCommand	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
 net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	MissingMembersClient1201	renderLevel	-
 # 1.16-1.20.1 code that runs its own frame timer (Timer is the game's DeltaTracker.Timer, see mc-classes): the old constructor and advanceTime

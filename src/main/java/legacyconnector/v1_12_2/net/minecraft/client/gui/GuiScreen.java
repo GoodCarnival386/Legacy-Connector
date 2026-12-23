@@ -124,9 +124,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     public void sendChatMessage(String msg, boolean addToChat) {
         var mcm = net.minecraft.client.Minecraft.getInstance();
         if (addToChat) mcm.gui.getChat().addRecentChat(msg);
-        if (mcm.player == null) return;
-        if (msg.startsWith("/")) mcm.player.connection.sendCommand(msg.substring(1));
-        else mcm.player.connection.sendChat(msg);
+        org.kylepitcock.legacyconnector.v1_12_2.client.ChatLines1122.send(msg, this instanceof GuiChat);
     }
 
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
@@ -255,6 +253,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     public void drawDefaultBackground() {
         drawWorldBackground(0);
         mcc$post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.GuiScreenEvent.BackgroundDrawnEvent(this));
+        org.kylepitcock.legacyconnector.v1_7_10.client.LegacyBackgrounds.drawn(this); // mods of the other versions
     }
 
     public void drawWorldBackground(int tint) {

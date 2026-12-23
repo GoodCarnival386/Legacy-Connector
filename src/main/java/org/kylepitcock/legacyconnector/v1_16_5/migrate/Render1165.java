@@ -485,7 +485,7 @@ public final class Render1165 {
 
     /** {@code LocalPlayer.chat(message)}: a command when it starts with '/', else a chat message. */
     public static void chat(net.minecraft.client.player.LocalPlayer player, String message) {
-        if (message.startsWith("/")) player.connection.sendCommand(message.substring(1));
+        if (message.startsWith("/")) player.connection.sendCommand(org.kylepitcock.legacyconnector.v1_20_1.migrate.GiveLines1201.now(message.substring(1)));
         else player.connection.sendChat(message);
     }
 

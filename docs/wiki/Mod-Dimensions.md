@@ -86,6 +86,19 @@ Hardcore Ender Expansion and Mariculture have no dimension of their own (HEE rep
 only for a dimension that has no configured or inferred name; a named dimension is not registered under its number at all. A world saved
 under an older key keeps its chunks: when the folder of the dimension's key does not exist and the folder of another of its keys does
 (`dimensions/legacyconnector/dim_100`), the level uses that folder (`DimensionStorageFolderMixin`; also when names are turned off again).
+
+**Dimensions made while a world runs** (Mystcraft ages, RFTools dimensions, space stations: registered after loading, under another id than their
+provider type's) always have the id in their name: `mystcraft:myst_7`, `rftoolsdim:generic_7`. One type serves any number of them, so the plain name
+would go to whichever is asked for first, another one after a restart, and the folder with it (`LegacyDimensions.registered`,
+`Dimensions1122.registered`). Older versions did that for 1.12.2 mods: a dimension the mod registers from its saved data when the world starts and that
+has no folder yet takes the folder with the plain name over. The folder is moved, by ascending id, and `legacyconnector-former-key.txt` in it keeps the
+old key as an alias for the players saved there (`FormerKeys1122`).
+
+**A provider type without a dimension.** 1.7.10 mods register provider types while loading, and some register the dimension of the same id only when the
+server starts (Galacticraft), after the dimension data is written. Such a type gets a level under its own id. When no dimension ever comes (Mystcraft:
+`mystcraft:myst` is the type, the ages have their own ids) that level is a placeholder: its provider cannot be built, it stays empty without an
+error, no mod's world generators or world events run for it, and the dimension self test does not count it (`LegacyDimensions.emptyPlaceholder`).
+
 Players who logged out inside a named dimension under an old key, and commands naming the old key, no longer find it. The level.dat entry
 of an old key names a dimension type that no longer exists, so the game drops it as it loads.
 `LegacyDimensions.idOf` reads every key in force, and the layer's code asks it instead of parsing keys.

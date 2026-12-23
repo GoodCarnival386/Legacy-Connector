@@ -104,6 +104,14 @@ class ReflectiveAdapters1201Test {
     }
 
     @Test
+    void aTriggerRegisteredThroughReflectionHasAStandIn() throws Exception {
+        // CriteriaTriggers.register(trigger) was private up to 1.13; 1.21.1's takes the name first
+        Method register = Round7Compat.findMethod(net.minecraft.advancements.CriteriaTriggers.class, "register", net.minecraft.advancements.CriterionTrigger.class);
+        assertTrue(ReflectiveAdapters1201.isAdapter(register));
+        assertEquals(2, register.getParameterCount(), "takes the null receiver of the static call first");
+    }
+
+    @Test
     void otherMethodsAreInvokedUnchanged() throws Exception {
         Method length = String.class.getMethod("length");
         assertEquals(3, ForgeApi1201.methodInvoke(length, "abc"));

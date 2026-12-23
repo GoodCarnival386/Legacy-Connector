@@ -103,3 +103,5 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChanceHeigh
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountChanceHeightmapDouble	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorator1152
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$NoiseHeightmapDouble	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorator1152
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChancePassthrough	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorator1152
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectile1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectileDispense1152	net/minecraft/core/dispenser/DefaultDispenseItemBehavior

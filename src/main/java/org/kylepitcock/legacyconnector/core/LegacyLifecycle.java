@@ -228,8 +228,9 @@ public final class LegacyLifecycle {
                 LOG.error("Legacy {} registry events failed", p.version(), t);
             }
         }
-        phase(mods, "init", m -> LegacyMods.platform(m.version).init(m));
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("init");
+        phase(mods, "init", m -> LegacyMods.platform(m.version).init(m));
+        for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("initDone");
         org.kylepitcock.legacyconnector.api.internal.AddonHost.enter(org.kylepitcock.legacyconnector.api.LegacyPhase.INTER_MOD); // addons send their messages before delivery
         phase(mods, "imc", m -> LegacyMods.platform(m.version).interMod(m));
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("postInit");
@@ -317,7 +318,15 @@ public final class LegacyLifecycle {
         LOG.info("Ran the postInit and loadComplete of {} after the native mods' common setup", mods);
     }
 
+    private static volatile boolean loadingDone;
+
+    /** Whether the game has finished loading: what a mod registers from now on, it registers while a world runs. */
+    public static boolean loadingDone() {
+        return loadingDone;
+    }
+
     public static void onLoadComplete(FMLLoadCompleteEvent event) {
+        loadingDone = true;
         int real = FAILED.size() - CLIENT_ONLY.size();
         if (real > 0) {
             LOG.error("=== {} ===", failureSummary());

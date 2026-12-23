@@ -268,7 +268,22 @@ public final class Ids {
      */
     private static void noteConstructor(Object obj) {
         var active = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
-        if (active != null && active.record() != null) CONSTRUCTED_BY.put(obj, active.record());
+        if (active != null && active.record() != null) {
+            CONSTRUCTED_BY.put(obj, active.record());
+        } else if (obj.getClass().getName().startsWith("legacyconnector.")) {
+            // static fields of the mod's main class (public static Item claw = new Item(1244)): its class is initialised before the mod is active,
+            // and an object of the shim's own class names no mod
+            var running = org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.runningMod();
+            if (running != null) CONSTRUCTED_IN.put(obj, running);
+        }
+    }
+
+    /** The mod whose static initialiser made an object of a shim class, see {@link #noteConstructor}. */
+    private static final java.util.Map<Object, org.kylepitcock.legacyconnector.core.LegacyModRecord> CONSTRUCTED_IN = new java.util.IdentityHashMap<>();
+
+    /** The mod whose code made a shim-class block or item while no mod's phase ran, or null. */
+    public static synchronized org.kylepitcock.legacyconnector.core.LegacyModRecord constructedIn(Object obj) {
+        return CONSTRUCTED_IN.get(obj);
     }
 
     /** The mod whose phase constructed a block/item (see {@link #noteConstructor}); null for objects made outside any mod's phase and vanilla content. */
