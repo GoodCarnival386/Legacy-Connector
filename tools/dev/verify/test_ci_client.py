@@ -6,6 +6,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -40,18 +41,21 @@ class Judge(unittest.TestCase):
 
 class Plan(unittest.TestCase):
     def test_names_and_groups(self):
-        self.assertEqual(ci_client.group("default"), ci_client.chosen(""))
-        self.assertEqual(["thermal1201", "lootr1165-lid"], ci_client.chosen("thermal1201, lootr1165-lid\nthermal1201"))
-        self.assertEqual(ci_client.known(), ci_client.chosen("all"))
-        self.assertIn("thermal1201", ci_client.chosen("1.20.1"))
-        self.assertNotIn("lootr1165-lid", ci_client.chosen("1.20.1"))
+        self.assertEqual((ci_client.group("default"), []), ci_client.chosen(""))
+        self.assertEqual((["thermal1201", "lootr1165-lid"], []), ci_client.chosen("thermal1201, lootr1165-lid\nthermal1201"))
+        self.assertEqual((ci_client.known(), []), ci_client.chosen("all"))
+        self.assertIn("thermal1201", ci_client.chosen("1.20.1")[0])
+        self.assertNotIn("lootr1165-lid", ci_client.chosen("1.20.1")[0])
         for word in ("nosuch", "../thermal1201", "thermal1201;id", "$(id)", "default.txt", "-x", "1.99.1"):
-            with self.assertRaises(ValueError):
-                ci_client.chosen(word)
+            names, left = ci_client.chosen(word + " thermal1201")
+            self.assertEqual((["thermal1201"], 1), (names, len(left)), word)
+            self.assertIn("unknown scenario", left[0])
+        with mock.patch.object(ci_client, "problems", lambda name, sc: [name + ": no expect line"] if name == "thermal1201" else []):
+            self.assertEqual((["lootr1165-lid"], ["thermal1201: no expect line"]), ci_client.chosen("thermal1201 lootr1165-lid"))
 
     def test_one_client_holds_one_set_of_jars_and_one_world_type(self):
         for word in ci_client.GROUPS + ("1.20.1", "1.19.2", "1.18.2", "1.16.5", "1.12.2", "1.7.10"):
-            self.assertLessEqual(len(ci_client.jobs(ci_client.chosen(word))), ci_client.MAX_JOBS, word)
+            self.assertLessEqual(len(ci_client.jobs(ci_client.chosen(word)[0])), ci_client.MAX_JOBS, word)
         plan = ci_client.jobs(ci_client.known())
         self.assertEqual(ci_client.known(), sorted(n for names in plan for n in names))
         for names in plan:

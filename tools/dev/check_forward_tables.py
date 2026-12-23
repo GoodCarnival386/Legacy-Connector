@@ -14,6 +14,9 @@ Reports two kinds of problems:
            mc-calls helpers (column 4 + 5; a bare class name is in the stage's helper package), the Class.method tokens of "=args"/"=post:"
            rows, mc-fields post helpers, mc-bridges argument helpers, mc-defaults helpers and forge-call-rewrites helpers (bare names are in
            the 1.20.1 helper package, as the loader resolves them).
+  standin  a class of this repository that mc-classes, lib-classes or forge-classes names, without its row (class, super class) in a stand-in-supers.tsv
+           or with another super class than its source declares: what Mc1201TablesAuditTest.standInSupersMatchTheSources fails on, and any other such
+           class (a later stage's file, compat/) whose super class is not Object.
   unproven a covered row of mixin-targets.tsv (a dropped hook whose work 1.21.1 does itself) without its proof: columns owner, name,
            descriptor (or *), the 1.21.1 member, and one line why (at least 20 characters). Such a row is never baselined.
   unproven also a name-only 'virtual' or 'special' row of call-redirects.tsv (no "=owner") without its line in tools/dev/forward-rule-owners.tsv: such a row
@@ -35,6 +38,7 @@ STAGE_PACKAGES = {"1.13.2": "v1_13_2", "1.14.4": "v1_14_4", "1.15.2": "v1_15_2",
 # stages whose helpers are not in <package>/migrate/ (ForwardStage.helperPackage)
 OWN_PACKAGES = {"fabric-1.20.1": "org/kylepitcock/legacyconnector/fabric/v1_20_1/"}
 D_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/"
+HIERARCHY = "loader/src/main/java/org/kylepitcock/legacyconnector/loader/transform/Mc1201Hierarchy.java"
 FORGE_API = "legacyconnector/v1_20_1/"
 FORGE_PREFIXES = {"Tail.": "ForgeApiTail1201", "TailClient.": "ForgeApiTailClient1201", "Early.": "Early1201"}
 
@@ -59,6 +63,60 @@ def source(cls):
         p = SRC / (top + ".java")
         _sources[top] = p.read_text(encoding="utf-8") if p.exists() else None
     return _sources[top]
+
+
+DECLARATION = re.compile(r"^public\s+(?:abstract\s+|final\s+|sealed\s+)*(class|enum|interface|record)\s+(\w+)(?:<[^>{]*>)?(?:\([^)]*\))?\s*(?:extends\s+([\w.$]+)(?:<[^{]*?>)?)?", re.M)
+CLASS_TABLES = ("mc-classes.tsv", "lib-classes.tsv", "forge-classes.tsv")
+
+
+def super_class(cls):
+    """The super class a class of the layer declares, read as Mc1201TablesAuditTest.standInRowsWrong reads it; None without a declaration."""
+    text = source(cls)
+    m = DECLARATION.search(text)
+    if not m:
+        return None
+    if m.group(1) != "class":
+        return {"enum": "java/lang/Enum", "record": "java/lang/Record", "interface": "java/lang/Object"}[m.group(1)]
+    name, package = m.group(3), cls.rsplit("/", 1)[0] + "/"
+    if name is None:
+        return "java/lang/Object"
+    first, _, nested = name.partition(".")
+    if not nested or first[0].isupper():
+        imported = re.search(r"^import\s+([\w.]+\." + re.escape(first) + r");", text, re.M)
+        if imported:
+            return imported.group(1).replace(".", "/") + ("$" + nested.replace(".", "$") if nested else "")
+    if nested:
+        return name.replace(".", "/")
+    return package + name if (SRC / (package + name + ".java")).exists() else "java/lang/" + name
+
+
+def stand_in_rows(report):
+    """Every class of the layer a class table names has its row in stand-in-supers.tsv (the loader reads the files of all stages as one table)."""
+    known, stages = {}, sorted(d for d in list(STAGE_PACKAGES) + list(OWN_PACKAGES) if (FWD / d).is_dir())
+    for d in stages:
+        for line, f in rows(FWD / d / "stand-in-supers.tsv"):
+            if len(f) >= 2:
+                known[f[0]] = f[1]
+    hierarchy = ROOT / HIERARCHY
+    text = hierarchy.read_text(encoding="utf-8") if hierarchy.exists() else ""
+    in_code = {D_PACKAGE + n for n in re.findall(r'Map\.entry\(\s*MIG \+ "([^"]+)"', text)} | set(re.findall(r'Map\.entry\(\s*"([^"]+)"', text))
+    for d in stages:
+        for name in CLASS_TABLES:
+            for line, f in rows(FWD / d / name):
+                cls = f[1] if len(f) >= 2 else ""
+                if not cls.startswith("org/kylepitcock/") or "$" in cls or source(cls) is None:
+                    continue
+                expected = super_class(cls)
+                if known.get(cls) == expected:
+                    continue
+                # the Java test wants the row of every class of the stage's own package, java/lang/Object too; of the others only one with a super class
+                # to know matters (stack map frames, call rules)
+                tested = (cls.startswith(D_PACKAGE) and name == "mc-classes.tsv" if d == "1.20.1"
+                          else d in STAGE_PACKAGES and d != "1.17.1" and cls.startswith(f"org/kylepitcock/legacyconnector/{STAGE_PACKAGES[d]}/")
+                          and name != ("forge-classes.tsv" if d == "1.19.2" else "lib-classes.tsv"))
+                if tested or cls in known or cls not in in_code and expected not in ("java/lang/Object", "java/lang/Enum"):
+                    report(f"standin\t{cls}", f"{d}/{name}:{line}, add to {d if d in STAGE_PACKAGES else '1.20.1'}/stand-in-supers.tsv: "
+                                              f"{cls}<tab>{expected or 'its super class (no public declaration found)'}")
 
 
 def scan():
@@ -194,6 +252,7 @@ def scan():
         for (name, desc), why in unproven([f for _, f in lines], proof).items():
             where = next(f"{table.parent.name}/call-redirects.tsv:{line}" for line, f in lines if f[2] == name and f[0] != "static")
             report(f"unproven\t{table.parent.name}/call-redirects.tsv\t{name}{desc}", f"{where}; {why}")
+    stand_in_rows(report)
     # covered rows of mixin-targets.tsv: a dropped hook counts as no loss only with its proof (the 1.21.1 member and why), so a row without one fails
     for table in sorted(FWD.glob("*/mixin-targets.tsv")):
         for line, f in rows(table):
@@ -228,7 +287,7 @@ def main(argv):
             print(f"  fixed {p.replace(chr(9), ' ')}")
     if new:
         print(f"{len(new)} new forward-table problem(s). A duplicate key: keep one row (the loader uses the last). A name-only call rule: name its class or run forward_rule_owners.py. A missing helper: point the row at "
-              "an existing helper or add it. See the docstring of tools/dev/check_forward_tables.py.")
+              "an existing helper or add it. standin: add the row named. See the docstring of tools/dev/check_forward_tables.py.")
         return 1
     print(f"ok: {len(problems)} known forward-table problem(s) in the baseline, none new")
     return 0
