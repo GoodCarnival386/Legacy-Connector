@@ -68,6 +68,7 @@ public final class TranslateFabric {
         for (FabricTranslator.Result r : translator.translate(Path.of(args[1]))) {
             System.out.println("== " + r.file + " -> " + (r.failure == null ? r.output : "FAILED"));
             if (r.failure != null) r.failure.printStackTrace(System.out);
+            for (String line : r.report) if (r.units.stream().noneMatch(u -> u.notes.contains(line))) System.out.println("  " + line);
             for (var unit : r.units) {
                 for (String note : unit.notes) System.out.println("  " + note);
                 for (String s : unit.softSymbols) {
