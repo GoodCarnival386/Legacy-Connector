@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 /**
- * The depth that RenderWorldLastEvent handlers draw against. 1.7.10 and 1.12.2 drew the translucent block layer with depth writes off
+ * The depth that RenderWorldLastEvent handlers draw against. 1.7.10 to 1.14.4 drew the translucent block layer with depth writes off
  * ({@code glDepthMask(false)} around the pass), so what a mod drew at the end of the world (particles, beams) showed through translucent blocks. The
  * modern layer writes depth, and a beam inside or behind a mod's translucent barrier was gone. The depth buffer is copied right before that
  * layer and stands in for the real one while legacy handlers draw. The layer itself and everything modern keep their depth.

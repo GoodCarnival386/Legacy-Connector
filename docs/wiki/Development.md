@@ -353,6 +353,8 @@ It is also the first step of the `check` job on GitHub (a pull request fails on 
 | `phantom` | layer code uses a shim field that exists only as `mcc$get$`/`mcc$set$` | `generateShimIndex` |
 | `clinit` | a helper of the forward tables touches a Minecraft class in its static initialiser | `HelperStaticInitTest` |
 | `standin` | a stand-in without an entry in `Mc1201Hierarchy.STAND_IN_SUPERS` | `StandInSupers1201Test` |
+| `targets` | the rows of `forward/1.20.1/stand-in-mixin-targets.tsv` are not the members its stand-ins declare (it prints the rows to add) | `StandInMixinTargets1201Test` |
+| `helper` | a forward table row gives a helper that does not exist as a public static method with that descriptor, or a stage 3 row of `forward/1.19.2` gives no descriptor (it prints the one declared) | `Client1192HelpersTest` |
 | `switches` | the switch page differs from the registries (it prints the line expected) | `SwitchRegistryTest` |
 | `members` | a test names a field or method its class no longer declares | that test |
 | `lambda` | a lambda or method reference for one of our interfaces that had one abstract method and now has none or several, in any file | the compile step |
@@ -363,7 +365,9 @@ It is also the first step of the `check` job on GitHub (a pull request fails on 
 It lists the unchanged tests that use a class whose declarations changed (`compile too`): compile those with the changed files.
 
 It also runs the scripts of `check` that need no build (forward tables, mod names, block and projectile hosts, mixin targets and wrap types, layer
-priority, name lists, runtime resources); a script it had to leave out is printed as `skipped`. It reads the sources with `tools/dev/javasource.py`, which
+priority, name lists, runtime resources); a script it had to leave out is printed as `skipped`. The runtime resources
+check counts a file as present when `processResources` will bring it with a folder it copies whole (read from `build.gradle`), because `build/resources/main`
+of a worktree can be older than the sources; the gate's own run still wants the copied file. It reads the sources with `tools/dev/javasource.py`, which
 is not a compiler: an expression it cannot type (an untyped lambda parameter, a generic result) is left out. So `ok` does not replace the gate.
 `--all` reads every file (about a minute; `removed` still compares changed files only).
 
