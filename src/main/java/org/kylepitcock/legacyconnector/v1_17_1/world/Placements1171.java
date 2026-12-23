@@ -153,7 +153,7 @@ public final class Placements1171 {
         private final FeatureDecorator1171<?> decorator;
         private final DecoratorConfiguration1171 config;
 
-        ModDecorator(FeatureDecorator1171<?> decorator, DecoratorConfiguration1171 config) {
+        public ModDecorator(FeatureDecorator1171<?> decorator, DecoratorConfiguration1171 config) {
             this.decorator = decorator;
             this.config = config;
         }

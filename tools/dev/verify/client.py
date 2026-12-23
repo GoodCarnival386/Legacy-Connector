@@ -918,6 +918,7 @@ def run_group(scs, out_root):
                 except (TimeoutError, RuntimeError) as e:
                     bad = str(e)
                 if bad:
+                    bad += player_state(cl)
                     try:
                         cl.send("shot failure", 20)
                     except Exception:
@@ -952,6 +953,45 @@ def run_group(scs, out_root):
             server.stop()
     # the scenarios after a failure (or a new world that could not be made) run alone
     return results + [run_group([s], out_root)[0] for s in scs[len(results):]]
+
+
+# What the player is when a step fails: a dead player or an open screen explains most walks, clicks and /give answers that did nothing
+STATE_JS = ("(function(){var p=mc.player,s=mc.screen==null?'none':mc.screen.getClass().getSimpleName();if(p==null)return 'no player, screen '+s;"
+            "return (p.isAlive()?'alive':'DEAD')+' '+mc.gameMode.getPlayerMode()+' at '+p.position()+' in '+mc.level.dimension().location()+', screen '+s;})()")
+
+
+def player_state(cl):
+    try:
+        return " [player: %s]" % cl.send("js " + STATE_JS, 20)[:200]
+    except Exception:  # the game is gone: the failure itself says so
+        return ""
+
+
+FALL_TICKS = 90  # from y 150 to the flat world's ground: about 96 ticks
+
+
+def fatal_fall(sc):
+    """The line of a '/gamemode survival' that drops the player to its death: the client starts in creative, flying at y 150 (WORLD_SETUP), and nothing puts
+    the player elsewhere before it lands. None when there is none."""
+    line, ticks = None, 0
+    for st in sc.steps:
+        text = st.line
+        if re.match(r"cmd /gamerule fallDamage false|cmd /(?:tp|teleport|effect) |cmd /gamemode (?:creative|spectator)|(?:connect|reload|newworld)\b", text):
+            if line is None and not text.startswith("cmd /gamemode"):
+                return None  # stands somewhere of its own choice, or falls unhurt
+            if line is not None and ticks < FALL_TICKS:
+                return None
+        floor = re.match(r"cmd /fill -?\d+ (\d+) -?\d+ -?\d+ (\d+) ", text)
+        if line is None and floor and int(floor.group(1)) <= 148 <= int(floor.group(2)):
+            return None  # a floor below the player before the flight ends
+        if line is None and re.match(r"cmd /gamemode survival\b", text):
+            line = st.no
+        if line is not None:
+            m = re.match(r"(?:wait|walk \w+) (\d+)", text)
+            ticks += int(m.group(1)) if m else 20 if text.startswith("cmd ") else 1
+            if ticks >= FALL_TICKS:
+                return line
+    return None
 
 
 def run_step(cl, st, server=None):
@@ -1349,7 +1389,10 @@ def check_main(argv):
     for n in names:
         try:
             with open(os.path.join(d, n + ".txt"), encoding="utf-8") as f:
-                parse_scenario(n, f.read())
+                fall = fatal_fall(parse_scenario(n, f.read()))
+            if fall:  # a note, not an error: some scenarios need no living player
+                print("%s: note: line %d sets survival while the player hovers at y 150: it falls to its death; first "
+                      "'cmd /gamerule fallDamage false', or ground and /tp" % (n, fall))
         except (OSError, ScenarioError) as e:
             bad += 1
             print("%s: %s" % (n, e))
