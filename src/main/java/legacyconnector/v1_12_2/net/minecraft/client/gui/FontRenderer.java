@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import net.minecraft.client.gui.Font;
-import org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext;
+import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
  * 1.12.2 font renderer drawn with the modern font, which understands the same {@code §} formatting codes. In a GUI it draws through the
@@ -107,7 +107,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
                 .open(net.minecraft.resources.ResourceLocation.withDefaultNamespace("font/glyph_sizes.bin"))) {
             in.readNBytes(glyphWidth, 0, glyphWidth.length);
         } catch (java.io.IOException | RuntimeException e) {
-            byte[] sizes = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyFontPages.glyphSizes();
+            byte[] sizes = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFontPages.glyphSizes();
             if (sizes != null) System.arraycopy(sizes, 0, glyphWidth, 0, Math.min(sizes.length, glyphWidth.length));
         }
     }
@@ -140,7 +140,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         var gui = RenderContext.gui();
         // a screen that disabled the depth test draws over what it drew before (Botania's tooltip box is at z=300, its text at z=0)
         // text with colours a mod's own renderer decodes (three private-use characters): decoded here, not drawn as boxes
-        var styled = org.kylepitcock.legacyconnector.core.PrivateUseColors.styled(text, unicodeFlag ? mcc$uniformStyle() : net.minecraft.network.chat.Style.EMPTY);
+        var styled = org.kylebeep.legacyconnector.core.PrivateUseColors.styled(text, unicodeFlag ? mcc$uniformStyle() : net.minecraft.network.chat.Style.EMPTY);
         if (gui != null) return styled != null ? RenderContext.mcc$drawString(gui, font(), styled.getVisualOrderText(), x, y, argb, dropShadow)
                 : RenderContext.mcc$drawString(gui, font(), text, x, y, argb, dropShadow);
         var pose = RenderContext.pose();
@@ -288,7 +288,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
                 for (int y = 0; y < h; y++) {
                     for (int x = 0; x < w; x++) pixels[x + y * w] = image.getPixelRGBA(x, y);
                 }
-                org.kylepitcock.legacyconnector.core.client.LegacyFontWidths.measure(pixels, w, h, charWidth);
+                org.kylebeep.legacyconnector.core.client.LegacyFontWidths.measure(pixels, w, h, charWidth);
             }
         }
 
@@ -421,7 +421,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     public int getStringWidth(String text) {
         if (text == null) return 0;
         // colours a mod's own renderer decodes take no room, also when the mod measures their characters one by one to wrap a line
-        text = org.kylepitcock.legacyconnector.core.PrivateUseColors.strip(text);
+        text = org.kylebeep.legacyconnector.core.PrivateUseColors.strip(text);
         if (font() == null) {
             int width = 0;
             for (int i = 0; i < text.length(); i++) {
@@ -457,7 +457,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     public int getCharWidth(char character) {
         if (character == 167) return -1;
         if (character == ' ') return 4;
-        if (org.kylepitcock.legacyconnector.core.PrivateUseColors.channel(character)) return 0;
+        if (org.kylebeep.legacyconnector.core.PrivateUseColors.channel(character)) return 0;
         int sheetIndex = mcc$ownSheet() && !unicodeFlag ? ASCII.indexOf(character) : -1;
         if (sheetIndex >= 0) {
             mcc$readSheet();
@@ -489,7 +489,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
 
     public String trimStringToWidth(String text, int width, boolean reverse) {
         if (text == null) return "";
-        if (org.kylepitcock.legacyconnector.core.PrivateUseColors.any(text)) return mcc$trimByCharacter(text, width, reverse);
+        if (org.kylebeep.legacyconnector.core.PrivateUseColors.any(text)) return mcc$trimByCharacter(text, width, reverse);
         if (unicodeFlag) {
             var splitter = font().getSplitter();
             return reverse ? splitter.plainTailByWidth(text, width, mcc$uniformStyle()) : splitter.plainHeadByWidth(text, width, mcc$uniformStyle());

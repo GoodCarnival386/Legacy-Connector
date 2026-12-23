@@ -8,8 +8,8 @@ if (!RD.done && tick >= 20) {
   var lanes = {
     "1.7.10": function (say) {
       var DM = Java.type("legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager");
-      var LD = Java.type("org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions");
-      var RT = Java.type("org.kylepitcock.legacyconnector.v1_7_10.dimension.RuntimeDimensions");
+      var LD = Java.type("org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions");
+      var RT = Java.type("org.kylebeep.legacyconnector.v1_7_10.dimension.RuntimeDimensions");
       var all = Java.from(DM.mcc$modDimensions().keySet()), known = all.filter(function (id) { return DM.mcc$registered(id); });
       var types = all.filter(function (id) { return !DM.mcc$registered(id); });
       types.forEach(function (id) { say("type " + LD.label(id) + " placeholder=" + LD.emptyPlaceholder(server.getLevel(LD.levelKey(id)))); });

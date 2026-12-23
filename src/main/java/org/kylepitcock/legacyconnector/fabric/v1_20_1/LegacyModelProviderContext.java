@@ -1,9 +1,0 @@
-package org.kylepitcock.legacyconnector.fabric.v1_20_1;
-
-import net.minecraft.client.resources.model.UnbakedModel;
-import net.minecraft.resources.ResourceLocation;
-
-/** Fabric API's {@code ModelProviderContext} of 1.20.1. */
-public interface LegacyModelProviderContext {
-    UnbakedModel loadModel(ResourceLocation id);
-}

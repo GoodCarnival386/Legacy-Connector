@@ -14,7 +14,7 @@ import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /**
  * The 1.6.4 id tables over a registry of their own ({@link Ids#useForTest}): claims by constructor id, the mirrored

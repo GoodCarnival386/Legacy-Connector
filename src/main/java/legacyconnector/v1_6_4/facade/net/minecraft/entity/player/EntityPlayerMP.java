@@ -1,7 +1,7 @@
 package legacyconnector.v1_6_4.facade.net.minecraft.entity.player;
 
 import legacyconnector.v1_6_4.net.minecraft.src.ServerPlayerBase;
-import org.kylepitcock.legacyconnector.v1_6_4.bridge.PlayerHooks;
+import org.kylebeep.legacyconnector.v1_6_4.bridge.PlayerHooks;
 
 /** Facade of the 1.7.10 shim's {@code EntityPlayerMP} for 1.0 to 1.6.4 mods: what the player hook API added to the class. See {@code Hierarchy.facadeOf}. Never instantiated. */
 public final class EntityPlayerMP {

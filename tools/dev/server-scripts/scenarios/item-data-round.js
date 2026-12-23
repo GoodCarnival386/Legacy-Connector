@@ -4,7 +4,7 @@
 //   rm -rf run-subtest/world; LIBS=lib tools/dev/run-server-script.sh item-data-round 200 100   (first run: the round, stacks go in chests)
 //   LIBS=lib tools/dev/run-server-script.sh item-data-round 200 100                             (second run, same world: read back, then removed)
 // Every line is "OK ..." or "BAD ...".
-var S7 = "legacyconnector.v1_7_10.net.minecraft.", S12 = "legacyconnector.v1_12_2.net.minecraft.", X12 = "org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122";
+var S7 = "legacyconnector.v1_7_10.net.minecraft.", S12 = "legacyconnector.v1_12_2.net.minecraft.", X12 = "org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122";
 var DC = T("net.minecraft.core.component.DataComponents"), TP = T("net.minecraft.nbt.TagParser");
 var AT = {"1.7.10": bp(4, 200, 6), "1.12.2": bp(8, 200, 6)};
 var MOD = "{UUIDMost:1L,UUIDLeast:2L,Name:\"Weapon modifier\",Amount:5.0d,Operation:0,AttributeName:\"generic.attackDamage\"}";
@@ -145,7 +145,7 @@ function used() {
   v.setTag(wolfView, "{EntityTag:{id:\"minecraft:wolf\",OwnerUUID:\"00000001-0002-0003-0004-000000000005\"}}"); v.flush(wolfView);
   out += "1. the game's own upgrade took " + (Date.now() - start) + " ms\n";
   check("1.12.2 an owner", inv.getItem(21).get(DC.ENTITY_DATA).copyTag().getIntArray("Owner").length, 4);
-  var early = T("org.kylepitcock.legacyconnector.core.EnchantmentLists").class.getDeclaredField("waiting"), sword = modernSword();
+  var early = T("org.kylebeep.legacyconnector.core.EnchantmentLists").class.getDeclaredField("waiting"), sword = modernSword();
   early.setAccessible(true); early.setBoolean(null, true);
   check("a copy of a stack enchanted while mods loaded", sword.copy().has(DC.CUSTOM_DATA) + " " + sword.copy().isEnchanted(), "false true");
 }

@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRawPayload;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyRawPayload;
 
 /** Channels named without a namespace, with a blank version or with a name that is taken: NeoForge's own registration takes or refuses them. */
 class ChannelIds1201Test {

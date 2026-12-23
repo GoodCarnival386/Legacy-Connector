@@ -7,8 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.FmlChannelBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.FmlChannelBridge;
 
 /**
  * The chunk watchers of a world, over the modern chunk map: mods send a packet to everyone who sees a chunk, mark
@@ -32,7 +32,7 @@ public class PlayerManager {
 
     /** The watchers of a chunk; null when nobody has it loaded and {@code create} is false. */
     public PlayerInstance getOrCreateChunkWatcher(int chunkX, int chunkZ, boolean create) {
-        if (!create && org.kylepitcock.legacyconnector.core.ReadyChunks.holder(level, chunkX, chunkZ) == null) return null;
+        if (!create && org.kylebeep.legacyconnector.core.ReadyChunks.holder(level, chunkX, chunkZ) == null) return null;
         return new PlayerInstance(chunkX, chunkZ);
     }
 
@@ -96,7 +96,7 @@ public class PlayerManager {
         }
 
         private ChunkHolder mcc$holder() {
-            return org.kylepitcock.legacyconnector.core.ReadyChunks.holder(level, chunkX, chunkZ);
+            return org.kylebeep.legacyconnector.core.ReadyChunks.holder(level, chunkX, chunkZ);
         }
 
         public void sendToAllPlayersWatchingChunk(legacyconnector.v1_7_10.net.minecraft.network.Packet packet) {
@@ -126,13 +126,13 @@ public class PlayerManager {
         /** Sends the chunk to a player whose own view does not hold it and keeps it up to date there (a camera far away); the view's own chunks are the game's. */
         public void addPlayer(EntityPlayerMP player) {
             var here = mcc$here(player);
-            if (here != null) org.kylepitcock.legacyconnector.core.ExtraChunkTracking.watch(level.getChunkSource().chunkMap, here, new ChunkPos(chunkX, chunkZ));
+            if (here != null) org.kylebeep.legacyconnector.core.ExtraChunkTracking.watch(level.getChunkSource().chunkMap, here, new ChunkPos(chunkX, chunkZ));
         }
 
         /** Takes a chunk of {@link #addPlayer} back; a chunk of the player's own view stays. */
         public void removePlayer(EntityPlayerMP player) {
             var here = mcc$here(player);
-            if (here != null) org.kylepitcock.legacyconnector.core.ExtraChunkTracking.unwatch(level.getChunkSource().chunkMap, here, new ChunkPos(chunkX, chunkZ));
+            if (here != null) org.kylebeep.legacyconnector.core.ExtraChunkTracking.unwatch(level.getChunkSource().chunkMap, here, new ChunkPos(chunkX, chunkZ));
         }
 
         private net.minecraft.server.level.ServerPlayer mcc$here(EntityPlayerMP player) {

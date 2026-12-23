@@ -7,7 +7,7 @@ import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
-import org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
 
 /**
  * 1.12.2 arrow (plain or tipped with potion effects). {@code new EntityTippedArrow(world, shooter)} is a modern arrow; its effects are the

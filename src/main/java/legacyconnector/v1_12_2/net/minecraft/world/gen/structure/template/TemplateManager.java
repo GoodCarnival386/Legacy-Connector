@@ -46,7 +46,7 @@ public class TemplateManager {
 
     public boolean readTemplate(ResourceLocation server) {
         String path = server.getPath();
-        File file = org.kylepitcock.legacyconnector.core.SafePaths.inside(new File(baseFolder), path + ".nbt");
+        File file = org.kylebeep.legacyconnector.core.SafePaths.inside(new File(baseFolder), path + ".nbt");
         if (file == null) return false; // the name may come from saved data or a client
         if (file.isFile()) {
             try (InputStream in = new java.io.FileInputStream(file)) {
@@ -94,7 +94,7 @@ public class TemplateManager {
 
     public boolean writeTemplate(MinecraftServer server, ResourceLocation id) {
         Template template = templates.get(id.getPath());
-        File file = org.kylepitcock.legacyconnector.core.SafePaths.inside(new File(baseFolder), id.getPath() + ".nbt");
+        File file = org.kylebeep.legacyconnector.core.SafePaths.inside(new File(baseFolder), id.getPath() + ".nbt");
         if (template == null || file == null) return false;
         file.getParentFile().mkdirs();
         try (var out = new java.io.FileOutputStream(file)) {

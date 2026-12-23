@@ -10,7 +10,7 @@ public class BlockRenderManager {
     public int textureOverride=-1;
     public boolean flipTextureHorizontally,renderAllSides;
     public boolean inventoryColorEnabled=true;
-    public static boolean isSideLit(int type){return type==0||type==13||type==10||type==11||type==16||org.kylepitcock.legacyconnector.vb1_7_3.BlockRenderB173.fullItem(type);}
+    public static boolean isSideLit(int type){return type==0||type==13||type==10||type==11||type==16||org.kylebeep.legacyconnector.vb1_7_3.BlockRenderB173.fullItem(type);}
     public BlockRenderManager(){}
     public BlockRenderManager(BlockView view){blockView=view;}
     /**
@@ -31,7 +31,7 @@ public class BlockRenderManager {
             case 6->renderPlant(()->renderCrop(block,metadata,-.5,-.5,-.5));
             default->{
                 // ModLoader's own types: its patched renderer handed them to the mod that registered the type
-                var mod=org.kylepitcock.legacyconnector.vb1_7_3.BlockRenderB173.renderer(type);
+                var mod=org.kylebeep.legacyconnector.vb1_7_3.BlockRenderB173.renderer(type);
                 if(mod!=null)mod.RenderInvBlock(this,block,metadata,type);
             }
         }
@@ -63,8 +63,8 @@ public class BlockRenderManager {
     private static void renderPlant(Runnable shape){start(0,-1,0);shape.run();Tessellator.INSTANCE.draw();}
     private static void start(float nx,float ny,float nz){
         Tessellator.INSTANCE.startQuads();Tessellator.INSTANCE.normal(nx,ny,nz);
-        if(org.kylepitcock.legacyconnector.vb1_7_3.RendererContextB173.active()){
-            int color=org.kylepitcock.legacyconnector.vb1_7_3.RendererContextB173.argb();
+        if(org.kylebeep.legacyconnector.vb1_7_3.RendererContextB173.active()){
+            int color=org.kylebeep.legacyconnector.vb1_7_3.RendererContextB173.argb();
             Tessellator.INSTANCE.color(color&0xFFFFFF,(color>>>24)&255);
         }
     }

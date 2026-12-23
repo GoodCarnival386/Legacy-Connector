@@ -74,7 +74,7 @@ public class WorldSpecificSaveHandler implements ISaveHandler {
             dataDir = new File(world.getChunkSaveLocation(), "data");
             dataDir.mkdirs();
         }
-        File file = org.kylepitcock.legacyconnector.core.SafePaths.insideOrFlat(dataDir, name + ".dat");
+        File file = org.kylebeep.legacyconnector.core.SafePaths.insideOrFlat(dataDir, name + ".dat");
         if (!file.exists()) {
             switch (world.getProvider().getDimension()) {
                 case -1 -> {

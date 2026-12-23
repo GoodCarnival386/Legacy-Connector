@@ -86,7 +86,7 @@ public class PotionEffect implements Comparable<PotionEffect> {
     }
 
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound writeCustomPotionEffectToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
-        tag.setByte("Id", (byte) org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.getID(potion));
+        tag.setByte("Id", (byte) org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.getID(potion));
         tag.setByte("Amplifier", (byte) amplifier);
         tag.setInteger("Duration", duration);
         tag.setBoolean("Ambient", isAmbient);
@@ -109,7 +109,7 @@ public class PotionEffect implements Comparable<PotionEffect> {
         Potion potion = Potion.getPotionFromResourceLocation(id.toString());
         if (potion == null) return null;
         var effect = new PotionEffect(potion, e.getDuration(), e.getAmplifier(), e.isAmbient(), e.isVisible());
-        effect.mcc$curativeItems = org.kylepitcock.legacyconnector.v1_12_2.entity.Cures1122.own(e.getCures());
+        effect.mcc$curativeItems = org.kylebeep.legacyconnector.v1_12_2.entity.Cures1122.own(e.getCures());
         return effect;
     }
 
@@ -120,7 +120,7 @@ public class PotionEffect implements Comparable<PotionEffect> {
         var instance = new net.minecraft.world.effect.MobEffectInstance(modern, duration, amplifier, isAmbient, showParticles);
         // the items this effect names (changed through it, or a mod's own class of effect); the potion's are in the new instance already
         if (mcc$curativeItems != null || getClass() != PotionEffect.class) {
-            org.kylepitcock.legacyconnector.v1_12_2.entity.Cures1122.name(instance.getCures(), getCurativeItems());
+            org.kylebeep.legacyconnector.v1_12_2.entity.Cures1122.name(instance.getCures(), getCurativeItems());
         }
         return instance;
     }

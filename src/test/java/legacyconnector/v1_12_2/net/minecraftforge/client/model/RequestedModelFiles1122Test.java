@@ -9,7 +9,7 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** Only models with a file are handed to the game to bake; a name without one answers the missing model, as in Forge. */
 class RequestedModelFiles1122Test {

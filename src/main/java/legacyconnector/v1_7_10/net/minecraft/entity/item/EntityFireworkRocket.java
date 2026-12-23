@@ -6,7 +6,7 @@ import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import org.kylepitcock.legacyconnector.core.itemdata.PlainItemData;
+import org.kylebeep.legacyconnector.core.itemdata.PlainItemData;
 
 /**
  * A firework rocket in flight. Constructing this exact class makes a modern rocket, which flies and explodes; a mod's subclass is hosted: it carries its item in

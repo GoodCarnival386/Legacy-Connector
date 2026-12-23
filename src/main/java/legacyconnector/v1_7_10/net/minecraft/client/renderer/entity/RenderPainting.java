@@ -4,7 +4,7 @@ import legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityPainting;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
-import org.kylepitcock.legacyconnector.v1_7_10.client.PaintingQuads;
+import org.kylebeep.legacyconnector.v1_7_10.client.PaintingQuads;
 import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /**
@@ -41,7 +41,7 @@ public class RenderPainting extends Render {
 
     /** Whether no modern painting stands behind the entity. */
     static boolean mcc$drawsItself(Entity entity) {
-        return entity.mcc$entity == null || entity.mcc$entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost;
+        return entity.mcc$entity == null || entity.mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost;
     }
 
     @Override

@@ -23,8 +23,8 @@ import legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.registry.GameRegistry;
 import legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.FuelBridge;
+import org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.FuelBridge;
 
 /** Private FML fields mods fetch by name: each has to exist and be the state the layer works with, not a spare copy. */
 class ReflectedFmlFieldsTest {

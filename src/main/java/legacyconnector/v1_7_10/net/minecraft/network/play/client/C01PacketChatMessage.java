@@ -42,6 +42,6 @@ public class C01PacketChatMessage extends Packet {
 
     @Override
     public void mcc$sendToServer() {
-        org.kylepitcock.legacyconnector.v1_7_10.client.ClientNetwork1710.chat(message);
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientNetwork1710.chat(message);
     }
 }

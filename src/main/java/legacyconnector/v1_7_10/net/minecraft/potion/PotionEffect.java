@@ -6,7 +6,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.EffectCure;
 import net.neoforged.neoforge.common.EffectCures;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.PotionBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.PotionBridge;
 
 /**
  * An active (or to be applied) effect. Effects read from an entity remember it: changing them ({@link #combine}, curative items)

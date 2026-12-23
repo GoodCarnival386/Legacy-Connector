@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import org.kylepitcock.legacyconnector.v1_16_5.migrate.BlockEntity1165;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.BlockEntity1165;
 
 /**
  * Forge's {@code FluidHandlerBlockEntity} (1.16.5 to 1.18.2: {@code TileFluidHandler}; NeoForge removed it): a block entity with one tank of a bucket, saved

@@ -22,7 +22,7 @@ class UsedUpStack1710Test {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
-        org.kylepitcock.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     private static NBTTagCompound tag(String value) {

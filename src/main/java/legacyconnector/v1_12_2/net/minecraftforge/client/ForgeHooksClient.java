@@ -229,7 +229,7 @@ public class ForgeHooksClient {
         try {
             return hook.get().invoke(item, entityLiving, itemStack, slot, _default) instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped m ? m : _default;
         } catch (java.lang.reflect.InvocationTargetException e) {
-            org.kylepitcock.legacyconnector.v1_12_2.client.RenderErrors1122.report("asking " + item.getClass().getName() + " for its armour model",
+            org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("asking " + item.getClass().getName() + " for its armour model",
                     e.getCause() == null ? e : e.getCause());
             return _default;
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -250,7 +250,7 @@ public class ForgeHooksClient {
     }
 
     private static legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot mcc$slot(int slot) {
-        return (legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot) org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.slotOfIndex(slot);
+        return (legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot) org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.slotOfIndex(slot);
     }
 
     /** 1.8 to 1.10's form, without the off hand's mirroring. */

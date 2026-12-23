@@ -25,7 +25,7 @@ public class EntityClientPlayerMP extends EntityPlayerSP {
     }
 
     public void sendChatMessage(String message) {
-        org.kylepitcock.legacyconnector.v1_7_10.client.ClientNetwork1710.chat(message);
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientNetwork1710.chat(message);
     }
 
     private legacyconnector.v1_7_10.net.minecraft.stats.StatFileWriter mcc$stats;

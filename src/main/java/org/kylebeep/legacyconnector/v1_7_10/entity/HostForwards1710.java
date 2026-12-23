@@ -1,0 +1,93 @@
+package org.kylebeep.legacyconnector.v1_7_10.entity;
+
+import java.util.ArrayList;
+import java.util.function.Supplier;
+import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
+import legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving;
+import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge;
+
+/**
+ * Methods of a 1.7.10 entity that the game asked it and that the hosts forward when the mod's class declares them (the 1.12.2 twin is
+ * {@code HostForwards1122}). A null (or false) answer means "not overridden": the host keeps the modern behaviour. Some legacy defaults
+ * answer through the modern method; a mod's override that calls {@code super} then comes back here and is sent on to the modern method.
+ */
+public final class HostForwards1710 {
+    private static final Class<?>[] LIVING = {EntityLivingBase.class};
+    private static final ThreadLocal<ArrayList<Object>> ACTIVE = ThreadLocal.withInitial(ArrayList::new);
+
+    private HostForwards1710() {}
+
+    private static boolean declares(Entity legacy, String name, Class<?>... params) {
+        return legacy != null && LegacyHosts.overrides(legacy.getClass(), name, params);
+    }
+
+    private static <T> T guarded(Entity legacy, String what, Supplier<T> call) {
+        var active = ACTIVE.get();
+        for (int i = 0; i < active.size(); i += 2) if (active.get(i) == legacy && active.get(i + 1) == what) return null;
+        active.add(legacy);
+        active.add(what);
+        try {
+            return call.get();
+        } catch (RuntimeException | LinkageError e) {
+            LegacyHosts.failed(legacy.getClass(), what, e);
+            return null;
+        } finally {
+            active.remove(active.size() - 1);
+            active.remove(active.size() - 1);
+        }
+    }
+
+    /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
+    public static Boolean rendersOnFire(Entity legacy) {
+        return declares(legacy, "canRenderOnFire") ? guarded(legacy, "canRenderOnFire", legacy::canRenderOnFire) : null;
+    }
+
+    /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
+    public static Boolean riderInteract(Entity legacy) {
+        return declares(legacy, "canRiderInteract") ? guarded(legacy, "canRiderInteract", legacy::canRiderInteract) : null;
+    }
+
+    /** {@code getSplashSound}: the sound of falling into water. */
+    public static net.minecraft.sounds.SoundEvent splashSound(Entity legacy) {
+        if (!declares(legacy, "getSplashSound")) return null;
+        String name = guarded(legacy, "getSplashSound", legacy::mcc$splashSound);
+        return name == null ? null : SoundBridge.sound(name);
+    }
+
+    /** {@code handleWaterMovement}: whether the entity is in water. */
+    public static Boolean inWater(Entity legacy) {
+        return declares(legacy, "handleWaterMovement") ? guarded(legacy, "handleWaterMovement", legacy::handleWaterMovement) : null;
+    }
+
+    /** {@code getMaxSafePointTries}: how deep a drop the mob's paths take. */
+    public static Integer maxFall(Entity legacy) {
+        return declares(legacy, "getMaxSafePointTries") ? guarded(legacy, "getMaxSafePointTries", legacy::getMaxSafePointTries) : null;
+    }
+
+    /** {@code allowLeashing}: whether a lead can be put on the mob. */
+    public static Boolean leashable(Entity legacy) {
+        return legacy instanceof EntityLiving living && declares(legacy, "allowLeashing") ? guarded(legacy, "allowLeashing", living::allowLeashing) : null;
+    }
+
+    /** {@code collideWithNearbyEntities}: true when the mod's method ran in place of the modern pushing. */
+    public static boolean pushesEntities(Entity legacy) {
+        if (!(legacy instanceof EntityLivingBase living) || !declares(legacy, "collideWithNearbyEntities")) return false;
+        return guarded(legacy, "collideWithNearbyEntities", () -> {
+            living.mcc$collideWithNearbyEntities();
+            return Boolean.TRUE;
+        }) != null;
+    }
+
+    /** {@code setRevengeTarget}: true when the mod's method took the attacker (null: forgotten). */
+    public static boolean revenge(Entity legacy, net.minecraft.world.entity.LivingEntity attacker) {
+        if (!(legacy instanceof EntityLivingBase living) || !declares(legacy, "setRevengeTarget", LIVING)) return false;
+        var view = attacker == null ? null : EntityBridge.wrap(attacker) instanceof EntityLivingBase l ? l : null;
+        if (attacker != null && view == null) return false;
+        return guarded(legacy, "setRevengeTarget", () -> {
+            living.setRevengeTarget(view);
+            return Boolean.TRUE;
+        }) != null;
+    }
+}

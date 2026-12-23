@@ -30,9 +30,9 @@ public class EnchantWithLevels extends LootFunction {
             var tag = isTreasure ? net.minecraft.tags.EnchantmentTags.ON_RANDOM_LOOT : net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE;
             var options = access.registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getTag(tag);
             var random = net.minecraft.util.RandomSource.create(rand == null ? 0L : rand.nextLong());
-            var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+            var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
             var enchanted = net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(random, modern, randomLevel.generateInt(rand), access, options);
-            return org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(enchanted);
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(enchanted);
         } catch (RuntimeException e) {
             return stack;
         }

@@ -63,8 +63,8 @@ public final class Minecraft {
         var provider = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$provider(world);
         if (provider == null) return;
         // a mod's provider may name another number than the one it is registered under
-        org.kylepitcock.legacyconnector.v1_6_4.bridge.PortalDimensions.travel(
-                org.kylepitcock.legacyconnector.v1_6_4.bridge.PortalDimensions.idOf(provider.getClass(), provider.dimensionId));
+        org.kylebeep.legacyconnector.v1_6_4.bridge.PortalDimensions.travel(
+                org.kylebeep.legacyconnector.v1_6_4.bridge.PortalDimensions.idOf(provider.getClass(), provider.dimensionId));
     }
 
     /**

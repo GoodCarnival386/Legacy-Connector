@@ -20,7 +20,7 @@ public class MapStorage {
 
     public MapStorage(DimensionDataStorage storage) {
         this.storage = storage;
-        org.kylepitcock.legacyconnector.core.SavedDataFiles.migrate(storage);
+        org.kylebeep.legacyconnector.core.SavedDataFiles.migrate(storage);
     }
 
     /**
@@ -48,14 +48,14 @@ public class MapStorage {
     }
 
     private static String file(String name) {
-        return org.kylepitcock.legacyconnector.core.SavedDataFiles.file(name);
+        return org.kylebeep.legacyconnector.core.SavedDataFiles.file(name);
     }
 
     /** The saved data, or null if none was saved yet (mods then create it and call {@link #setData}). */
     public WorldSavedData loadData(Class<?> type, String name) {
         WorldSavedData cached = loadedDataMap.get(name);
         if (cached != null || storage == null) return cached;
-        Adapter adapter = (Adapter) org.kylepitcock.legacyconnector.core.LayerSavedData.load(storage, file(name), VERSION, tag -> Adapter.load(create(type, name), tag));
+        Adapter adapter = (Adapter) org.kylebeep.legacyconnector.core.LayerSavedData.load(storage, file(name), VERSION, tag -> Adapter.load(create(type, name), tag));
         if (adapter == null || adapter.legacy == null) return null;
         loadedDataMap.put(name, adapter.legacy);
         loadedDataList.add(adapter.legacy);
@@ -67,7 +67,7 @@ public class MapStorage {
         WorldSavedData previous = loadedDataMap.put(name, data);
         if (previous != null) loadedDataList.remove(previous);
         loadedDataList.add(data);
-        if (storage != null) org.kylepitcock.legacyconnector.core.LayerSavedData.set(storage, file(name), VERSION, new Adapter(data));
+        if (storage != null) org.kylebeep.legacyconnector.core.LayerSavedData.set(storage, file(name), VERSION, new Adapter(data));
     }
 
     public void saveAllData() {
@@ -80,7 +80,7 @@ public class MapStorage {
         try {
             NBTTagCompound tag = new NBTTagCompound();
             data.writeToNBT(tag);
-            org.kylepitcock.legacyconnector.core.LayerSavedData.write(storage, file(data.mapName), VERSION, tag.mcc$modern());
+            org.kylebeep.legacyconnector.core.LayerSavedData.write(storage, file(data.mapName), VERSION, tag.mcc$modern());
         } catch (Exception e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/SavedData").warn("Cannot save legacy saved data {}", data == null ? null : data.mapName, e);
         }
@@ -107,7 +107,7 @@ public class MapStorage {
     }
 
     /** This layer's part of the saved file, holding a legacy instance. */
-    private record Adapter(WorldSavedData legacy) implements org.kylepitcock.legacyconnector.core.LayerSavedData.Part {
+    private record Adapter(WorldSavedData legacy) implements org.kylebeep.legacyconnector.core.LayerSavedData.Part {
         static Adapter load(WorldSavedData legacy, CompoundTag tag) {
             if (legacy == null) return null;
             legacy.readFromNBT(new NBTTagCompound(tag));

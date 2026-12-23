@@ -57,7 +57,7 @@ public class EntityZombie extends EntityMob {
 
     public boolean isVillager() {
         if (mcc$entity instanceof net.minecraft.world.entity.monster.Zombie z && !mcc$hosted())
-            return org.kylepitcock.legacyconnector.core.EntityKinds.typeOf(z) == net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER;
+            return org.kylebeep.legacyconnector.core.EntityKinds.typeOf(z) == net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER;
         return dataWatcher.getWatchableObjectByte(13) == 1;
     }
 
@@ -80,8 +80,8 @@ public class EntityZombie extends EntityMob {
     /** A vanilla zombie becomes a modern zombie villager (or back); a mod's own keeps the value. */
     public void setVillager(boolean villager) {
         if (mcc$entity instanceof net.minecraft.world.entity.monster.Zombie z && !mcc$hosted()) {
-            if (villager != isVillager()) org.kylepitcock.legacyconnector.core.EntityKinds.become(z, villager ? net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER
-                    : net.minecraft.world.entity.EntityType.ZOMBIE, e -> org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.bind(this, e));
+            if (villager != isVillager()) org.kylebeep.legacyconnector.core.EntityKinds.become(z, villager ? net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER
+                    : net.minecraft.world.entity.EntityType.ZOMBIE, e -> org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.bind(this, e));
             return;
         }
         dataWatcher.updateObject(13, (byte) (villager ? 1 : 0));
@@ -173,7 +173,7 @@ public class EntityZombie extends EntityMob {
     protected void startConversion(int ticks) {
         var z = mcc$zombie();
         if (z != null) {
-            if (z instanceof net.minecraft.world.entity.monster.ZombieVillager zv) org.kylepitcock.legacyconnector.v1_7_10.entity.ModernAccess.startZombieConversion(zv, ticks);
+            if (z instanceof net.minecraft.world.entity.monster.ZombieVillager zv) org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.startZombieConversion(zv, ticks);
             return;
         }
         conversionTime = ticks;
