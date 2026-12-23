@@ -66,6 +66,17 @@ class Mixin1201ConstructorInvokerTest implements Opcodes {
         new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, clinit);
     }
 
+    /** 1.21.1's poses have a network id that must be the next free one: zero, as before, was the id of another pose, and the enum did not load. */
+    @Test
+    void aNewNetworkIdIsTheOrdinal() {
+        String pose = "net/minecraft/world/entity/Pose";
+        MethodNode m = mixinWithCtorInvoker("(Ljava/lang/String;I)L" + pose + ";").methods.get(0);
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.enumConstructorInvokerRewritten(m, m.visibleAnnotations.get(0), pose));
+        List<Integer> read = new ArrayList<>();
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.VarInsnNode v) read.add(v.var);
+        assertEquals(List.of(0, 1, 1), read);
+    }
+
     @Test
     void existingConstructorIsKept() {
         String present = McMembers1201.get(ICON).methods().stream().filter(k -> k.startsWith("<init>(")).findFirst().orElseThrow();

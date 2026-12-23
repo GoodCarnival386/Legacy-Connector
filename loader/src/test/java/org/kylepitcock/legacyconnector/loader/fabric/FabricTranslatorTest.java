@@ -309,8 +309,8 @@ class FabricTranslatorTest {
         ClassNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, notes));
         boolean kept = out.methods.get(0).visibleAnnotations != null && !out.methods.get(0).visibleAnnotations.isEmpty();
         boolean optional = kept && Integer.valueOf(0).equals(value(out.methods.get(0).visibleAnnotations.get(0), "require"));
-        assertEquals(kept && !target.contains(";moved(") ? 0 : 1, notes.size());
-        assertEquals(kept && !target.contains(";gone("), optional, "Connector's doubts about a place that exists, or that it has to find, do not stop the start");
+        assertEquals(kept && !target.contains(";moved(") && !method.startsWith("gone(") ? 0 : 1, notes.size());
+        assertEquals(kept && (!target.contains(";gone(") || method.startsWith("gone(") && game.known()), optional, "Connector's doubts about a place that exists, or that it has to find, do not stop the start");
         assertEquals(kept ? 2 : 1, out.methods.size(), "the surrogate goes with its handler");
         return kept;
     }
@@ -368,7 +368,7 @@ class FabricTranslatorTest {
             assertTrue(kept(game, tick, "Lnet/minecraft/A;added()V", 0));
             assertFalse(kept(game, tick, "Lnet/minecraft/A;gone()V", 0));
             assertFalse(kept(game, tick, "Lnet/minecraft/A;both()V", 1), "the second call of one");
-            assertTrue(kept(game, "gone()V", "Lnet/minecraft/A;gone()V", 0), "no such method: not this rule's");
+            assertTrue(kept(game, "gone()V", "Lnet/minecraft/A;gone()V", 0), "no such method: nothing to take out, and not required");
             assertTrue(kept(GameCode.NONE, tick, "Lnet/minecraft/A;gone()V", 0));
         }
     }

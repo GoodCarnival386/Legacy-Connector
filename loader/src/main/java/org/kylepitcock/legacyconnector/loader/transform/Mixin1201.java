@@ -2833,7 +2833,8 @@ final class Mixin1201 {
      * A static constructor {@code @Invoker} of a Minecraft enum (the idiom that adds an enum constant, {@code create(name, ordinal, ...)}) whose 1.20.1
      * constructor 1.21.1 changed: the invoker becomes a private static method that calls the 1.21.1 constructor (merged into the enum, so the private
      * constructor is reachable). Name and ordinal pass through; the other parameters of the new constructor are matched from the end by type with the
-     * old ones (the trailing ones, such as width and height, kept their place), and a new parameter with no match gets null or zero. Only when the
+     * old ones (the trailing ones, such as width and height, kept their place). A first new number is the ordinal (the network id 1.21.1 gave
+     * {@code Pose} and others, whose tables refuse an id used twice), a first new text the name in lower case, the rest null or zero. Only when the
      * enum has exactly one such constructor. Other code finds the constant by name ({@code valueOf}), so removing the invoker failed the whole enum.
      */
     static boolean enumConstructorInvokerRewritten(MethodNode m, AnnotationNode invoker, String target) {
@@ -2864,9 +2865,18 @@ final class Mixin1201 {
         org.objectweb.asm.tree.InsnList body = new org.objectweb.asm.tree.InsnList();
         body.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.NEW, target));
         body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DUP));
+        boolean id = false, text = false;
         for (int n = 0; n < now.length; n++) {
             if (from[n] >= 0) body.add(new org.objectweb.asm.tree.VarInsnNode(old[from[n]].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot[from[n]]));
-            else switch (now[n].getSort()) {
+            else if (now[n].getSort() == Type.INT && !id) {
+                body.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ILOAD, slot[1]));
+                id = true;
+            } else if (now[n].getDescriptor().equals("Ljava/lang/String;") && !text) {
+                body.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, slot[0]));
+                body.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETSTATIC, "java/util/Locale", "ROOT", "Ljava/util/Locale;"));
+                body.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEVIRTUAL, "java/lang/String", "toLowerCase", "(Ljava/util/Locale;)Ljava/lang/String;", false));
+                text = true;
+            } else switch (now[n].getSort()) {
                 case Type.OBJECT, Type.ARRAY -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
                 case Type.LONG -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.LCONST_0));
                 case Type.FLOAT -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.FCONST_0));

@@ -42,6 +42,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * marked as not required, because where the adapter finds nothing the mod goes without that one injection instead of the game without its start; the report names
  * it. A redirect among them loses the parameters it never reads.</li>
  * <li>Among those, the kinds the adapter ends in an error on ({@link #adapterStops}) are taken off: the error leaves the whole mod out.</li>
+ * <li>An injector into a method the class itself does not have in 1.21.1 (it inherits it, or it is gone): the adapter counts it as failed. Nothing would be
+ * injected either way, so it is not required.</li>
  * <li>A place that NeoForge's code has: the adapter gives up on a few of them all the same. They are marked as not required too; Mixin still applies them.</li>
  * <li>Handlers whose local variable table lacks parameters (compiled without it, or parameters the translation added): the adapter counts by that table.</li>
  * </ul>
@@ -54,6 +56,10 @@ final class ConnectorMixins {
     private static final String ARGUMENTS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
     private static final String VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
     private static final String SURROGATE = "Lorg/spongepowered/asm/mixin/injection/Surrogate;";
+    private static final String WRAP = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
+    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
+    /** Packages a dedicated server does not have. */
+    private static final List<String> CLIENT = List.of("net/minecraft/client/", "com/mojang/blaze3d/", "net/neoforged/neoforge/client/");
     private static final Pattern METHOD = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\(.*)?$");
     private static final Pattern MEMBER = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\([^*]*|:[^*]+)?$");
     private static final Pattern CONSTRUCTION = Pattern.compile("^(\\([^)]*\\))L([A-Za-z0-9_$/]+);$");
@@ -84,6 +90,11 @@ final class ConnectorMixins {
                 if (!FabricNames.mixinAnnotation(a.desc)) continue;
                 boolean ownPoint = ownPoint(a, own);
                 Fit fit = ownPoint || !game.known() ? Fit.UNKNOWN : fitOf(a, a.desc.equals(VARIABLE) ? Type.getArgumentTypes(m.desc) : null, targets, game);
+                if (fit == Fit.UNKNOWN && !ownPoint && methodGone(a, targets, game) && !Integer.valueOf(0).equals(value(a, "require"))) {
+                    set(a, "require", 0);
+                    removed[0]++;
+                    notes.add("Mixin " + node.name + "." + m.name + ": not required, 1.21.1's class has no method " + list(value(a, "method")) + " of its own");
+                }
                 // Mixin applies it whatever Connector's adapter thinks of it, whose doubts must not stop the start (not with captured variables: they can differ)
                 if (fit == Fit.HERE && value(a, "locals") == null && !Integer.valueOf(0).equals(value(a, "require"))) {
                     set(a, "require", 0);
@@ -131,8 +142,9 @@ final class ConnectorMixins {
      * Whether Connector's adapter ends in an error on a place only Mojang's code has, which leaves the whole mod out: a changed argument of a yes-or-no call
      * (NeoForge asks such questions through another call or a type check, and the adapter makes a redirect of the injector without the parameters one has),
      * an injection that captures local variables, when another method of the class has the place now (the adapter moves the injection there and counts past the
-     * handler's variables), and
-     * the breathing part of an entity's tick, which it looks for in a NeoForge method under a name that is not there.
+     * handler's variables), the breathing part of an entity's tick, which it looks for in a NeoForge method under a name that is not there, and
+     * two places it sends to a class of the old Forge: whether the item in use is a shield, and the entry a key mapping makes in the table of keys. Mixin
+     * stops the game when it does not find a class that a mixin names.
      */
     private static boolean adapterStops(AnnotationNode injector, List<String> targets, GameCode game) {
         boolean argument = injector.desc.equals(ARGUMENT) || injector.desc.equals(ARGUMENTS);
@@ -145,9 +157,87 @@ final class ConnectorMixins {
                     if (host != null) for (MethodNode code : host.methods) if (Boolean.TRUE.equals(place(a, null, code))) return true;
                 }
             }
-            if (target.contains("isEyeInFluid(") && list(value(injector, "method")).stream().anyMatch(m -> String.valueOf(m).contains("baseTick"))) return true;
+            String methods = String.valueOf(value(injector, "method"));
+            if (target.contains("isEyeInFluid(") && methods.contains("baseTick")) return true;
+            if (injector.desc.equals(WRAP) && target.contains("ItemStack;is(Lnet/minecraft/world/item/Item;)Z") && methods.contains("hurtCurrentlyUsedShield")) return true;
+            if (injector.desc.equals(REDIRECT) && target.contains("java/util/Map;put(") && methods.contains("resetMapping")
+                    && targets.contains("net/minecraft/client/KeyMapping")) return true;
         }
         return false;
+    }
+
+    /** Whether 1.21.1's class has none of the methods the injector names. */
+    private static boolean methodGone(AnnotationNode injector, List<String> targets, GameCode game) {
+        List<?> methods = list(value(injector, "method"));
+        if (!game.known() || methods.isEmpty() || list(value(injector, "at")).isEmpty()) return false;
+        for (Object selector : methods) {
+            Matcher m = METHOD.matcher(String.valueOf(selector));
+            if (!m.matches()) return false;
+            for (String owner : m.group(1) != null ? List.of(m.group(1)) : targets) {
+                ClassNode host = game.host(owner);
+                if (host == null || host.methods.stream().anyMatch(c -> c.name.equals(m.group(2)) && (m.group(3) == null || c.desc.equals(m.group(3))))) return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * On a dedicated server, the code of a mixin that names classes only the client has. Mixin looks up the class of every call and field in a mixin when it applies
+     * it, wherever in the method the call stands, and one that is not there ends the start. Such an injector is taken off, another method only fails when it is called.
+     * A mixin whose targets are the client's is never applied and stays as it is.
+     */
+    static byte[] withoutClientCode(byte[] data, List<String> notes) {
+        String raw = new String(data, StandardCharsets.ISO_8859_1);
+        if (!raw.contains(MIXIN) || CLIENT.stream().noneMatch(raw::contains)) return data;
+        ClassNode node = new ClassNode();
+        new ClassReader(data).accept(node, 0);
+        List<String> targets = targets(node);
+        if (targets.isEmpty() || targets.stream().allMatch(ConnectorMixins::client)) return data;
+        boolean changed = false;
+        for (MethodNode m : new ArrayList<>(node.methods)) {
+            String missing = m.name.equals("<init>") || m.name.equals("<clinit>") ? null : clientClass(m);
+            if (missing == null) continue;
+            changed = true;
+            boolean mixes = m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> FabricNames.mixinAnnotation(a.desc));
+            if (mixes) notes.add("Mixin " + node.name + "." + m.name + ": taken out on a dedicated server, which does not have " + missing.replace('/', '.'));
+            if (has(m, OVERWRITE)) {
+                node.methods.remove(m);
+                continue;
+            }
+            m.instructions.clear();
+            m.instructions.add(new TypeInsnNode(Opcodes.NEW, "java/lang/NoClassDefFoundError"));
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.DUP));
+            m.instructions.add(new LdcInsnNode(missing));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/NoClassDefFoundError", "<init>", "(Ljava/lang/String;)V", false));
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.ATHROW));
+            m.maxStack = 3;
+            m.tryCatchBlocks.clear();
+            m.localVariables = null;
+            m.visibleLocalVariableAnnotations = null;
+            m.invisibleLocalVariableAnnotations = null;
+            if (!mixes) continue;
+            m.visibleAnnotations.removeIf(a -> FabricNames.mixinAnnotation(a.desc));
+            m.access = m.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED) | Opcodes.ACC_PRIVATE;
+            m.visibleParameterAnnotations = null;
+            m.invisibleParameterAnnotations = null;
+        }
+        if (!changed) return data;
+        ClassWriter w = new ClassWriter(0);
+        node.accept(w);
+        return w.toByteArray();
+    }
+
+    private static boolean client(String owner) {
+        return CLIENT.stream().anyMatch(owner::startsWith);
+    }
+
+    private static String clientClass(MethodNode m) {
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof MethodInsnNode c && client(c.owner)) return c.owner;
+            if (in instanceof FieldInsnNode f && client(f.owner)) return f.owner;
+            if (in instanceof InvokeDynamicInsnNode d) for (Object o : d.bsmArgs) if (o instanceof Handle h && client(h.getOwner())) return h.getOwner();
+        }
+        return null;
     }
 
     private static boolean has(MethodNode m, String desc) {
