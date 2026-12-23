@@ -130,12 +130,17 @@ public final class Features1171 {
 
     /** {@code configuredFeature.decorated(decorator)}: the decorator's positions, then the feature's own decoration at each (one flat list). */
     public static ConfiguredFeature<?, ?> decorated(ConfiguredFeature<?, ?> feature, ConfiguredDecorator1171 decorator) {
-        if (feature.feature() == DecoratedFeature1171.INSTANCE && feature.config() instanceof DecoratedFeature1171.Config inner) {
+        if (!ownClass(feature) && feature.feature() == DecoratedFeature1171.INSTANCE && feature.config() instanceof DecoratedFeature1171.Config inner) {
             List<PlacementModifier> all = new ArrayList<>(decorator.modifiers());
             all.addAll(inner.placement());
             return new ConfiguredFeature<>(DecoratedFeature1171.INSTANCE, new DecoratedFeature1171.Config(inner.feature(), List.copyOf(all)));
         }
         return new ConfiguredFeature<>(DecoratedFeature1171.INSTANCE, new DecoratedFeature1171.Config(Holder.direct(feature), decorator.modifiers()));
+    }
+
+    /** A mod's subclass of the configured feature (its {@code place} decides): kept as the object it is, never taken apart. */
+    static boolean ownClass(ConfiguredFeature<?, ?> feature) {
+        return feature.getClass() != ConfiguredFeature.class;
     }
 
     public static ConfiguredFeature<?, ?> squared(ConfiguredFeature<?, ?> feature) {
@@ -191,10 +196,11 @@ public final class Features1171 {
         // a feature whose mod class failed to load (null): refused here, where the mod adds it, not when a chunk places it
         if (feature == null || feature.feature() == null) throw new IllegalStateException("a configured feature without a feature (its class did not load)");
         // made directly on the layer's 1.17 flower stand-in (new ConfiguredFeature(Feature.FLOWER, config)): the game's feature, which has a data form
-        if (feature.feature() instanceof SelfConfigured || AbstractFlowerFeature1171.gameFeature(feature.feature()) != feature.feature()) feature = configured(feature.feature(), feature.config());
+        boolean own = ownClass(feature);
+        if (!own && (feature.feature() instanceof SelfConfigured || AbstractFlowerFeature1171.gameFeature(feature.feature()) != feature.feature())) feature = configured(feature.feature(), feature.config());
         List<PlacementModifier> modifiers = new ArrayList<>();
         Holder<ConfiguredFeature<?, ?>> inner;
-        if (feature.feature() == DecoratedFeature1171.INSTANCE && feature.config() instanceof DecoratedFeature1171.Config decorated) {
+        if (!own && feature.feature() == DecoratedFeature1171.INSTANCE && feature.config() instanceof DecoratedFeature1171.Config decorated) {
             inner = decorated.feature();
             modifiers.addAll(decorated.placement());
         } else {

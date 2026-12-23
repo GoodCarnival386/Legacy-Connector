@@ -186,7 +186,7 @@ def judge(suite, doc, entry, exits, baseline, checks, log, suites_dir=None):
     regressions = verify.compare(base, metrics, verify.unstable_metrics(suite, suites_dir), suite)[1]
     if complete and base is None:
         notes.append("no baseline: only checked for failures")
-        regressions += ["%s: %s" % (k, verify.failures_note(metrics)) for k in ("mods_failed", "mods_failed_1201") if metrics.get(k)]
+        regressions += ["%s: %s" % (k, verify.failures_note(metrics)) for k in ("mods_failed", "mods_failed_1201", "mods_failed_fabric") if metrics.get(k)]
     if not complete:
         notes.append("NOT COMPARED with the baseline, jars without a public source: " + ", ".join(e["file"] or e["line"][1] for e in doc["missing"]))
         if verify.failures_note(metrics):

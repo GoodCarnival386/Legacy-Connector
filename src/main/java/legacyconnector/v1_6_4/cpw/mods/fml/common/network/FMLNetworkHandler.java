@@ -15,7 +15,7 @@ public final class FMLNetworkHandler {
     /** {@code FMLNetworkHandler.openGui(player, mod, modGuiId, world, x, y, z)}: asks the mod's {@code IGuiHandler} for the GUI and opens it for the player. */
     public static void openGui(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, Object mod, int modGuiId,
             legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
-        if (player != null) player.openGui(mod, modGuiId, world, x, y, z);
+        if (player != null) legacyconnector.v1_7_10.cpw.mods.fml.common.network.internal.FMLNetworkHandler.openGui(player, mod, modGuiId, world, x, y, z);
     }
 
     /** The packet that spawns a mod entity on a client, or null for an entity no mod registered. */

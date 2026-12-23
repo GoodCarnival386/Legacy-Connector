@@ -19,3 +19,7 @@ securitycraft1122-feed-server
 securitycraft1122-watched-chunks
 konkrete1165-chatline
 lucraft635-probe
+fabric1201-blocks-a
+fabric1201-blocks-b
+fabric1201-blocks-c
+fabric1201-blocks-d
