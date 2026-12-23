@@ -401,7 +401,7 @@ translated in place) meet through that modern object. One copy of a mod serves t
   signature takes the only shim method of that name whose parameters accept the requested types; anything still missing is logged once per
   member ("A legacy mod looks up ... by reflection", logger `LegacyConnector/Reflection`), so every FML or Forge internal that mods reach
   by reflection shows up in the log, and the shim can then get it under its original name.
-- **Fields by position.** Some mods take a game class's field by its index, through FML's `ReflectionHelper` index methods or straight from
+- **Fields by position** (1.20.1 and the other in-place versions: see [Legacy 1.14.4](Legacy-1.14.4.md), slice 14). Some mods take a game class's field by its index, through FML's `ReflectionHelper` index methods or straight from
   `getDeclaredFields()[n]` (Speedster Heroes reads `EntityLivingBase` field 49, `isJumping`). The shim declares its fields in another order, so
   both answer from `legacyconnector/v<version>/field-order.txt` (`LegacyFieldOrder`, written by `tools/gen_field_order.py`). For 1.12.2 and
   1.7.10 the table holds the order of Forge's patched classes, rebuilt from the vanilla jar and Forge's binary class patches; only names and type
