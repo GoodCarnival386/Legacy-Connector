@@ -30,6 +30,9 @@ public final class ConstructionOrder1201 {
     /** The name ending of the generated entry classes ({@code ModConstructors1201}). */
     private static final String ENTRY = "_LcModEntry";
     private static final Map<String, CompletableFuture<Void>> DONE = new ConcurrentHashMap<>();
+    /** Answers per mod id, asked again for every edge of the graph by every waiting mod: the mod list and FML's order are fixed before the first mod is constructed. */
+    private static final Map<String, Collection<String>> CANDIDATES = new ConcurrentHashMap<>();
+    private static final Map<String, Collection<String>> STARTED_BEFORE = new ConcurrentHashMap<>();
 
     private ConstructionOrder1201() {
     }
@@ -95,7 +98,8 @@ public final class ConstructionOrder1201 {
 
     /** The translated mods {@code modId} waits for: those it requires, unless FML or another wait lets them start only after it. */
     private static List<String> requiredTranslatedDependencies(String modId) {
-        return withoutCycles(modId, ConstructionOrder1201::candidates, ConstructionOrder1201::startedBefore);
+        return withoutCycles(modId, id -> CANDIDATES.computeIfAbsent(id, ConstructionOrder1201::candidates),
+                id -> STARTED_BEFORE.computeIfAbsent(id, ConstructionOrder1201::startedBefore));
     }
 
     /**
@@ -152,8 +156,18 @@ public final class ConstructionOrder1201 {
     }
 
     private static IModInfo info(String modId) {
-        for (IModInfo m : LoadingModList.get().getMods()) if (m.getModId().equals(modId)) return m;
-        return null;
+        return Infos.BY_ID.get(modId);
+    }
+
+    /** The loaded mods by id, made at the first question. */
+    private static final class Infos {
+        static final Map<String, IModInfo> BY_ID = byId();
+
+        private static Map<String, IModInfo> byId() {
+            Map<String, IModInfo> out = new java.util.HashMap<>();
+            for (IModInfo m : LoadingModList.get().getMods()) out.putIfAbsent(m.getModId(), m);
+            return out;
+        }
     }
 
     /** Tests: forgets every mod's state. */
