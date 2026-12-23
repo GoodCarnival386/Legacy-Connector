@@ -37,8 +37,5 @@ plustic1122-on-tinkers1710
 plustic1122-arrows-on-1710
 plustic1122-tools-on-1710
 cpm1710-model-parts
-he633-blind
 he633-flight
-he633-portal
 he633-portal-nether
-he633-sprint

@@ -49,6 +49,21 @@ def manifest(name):
         return json.load(f)
 
 
+CAUGHT = re.compile(r"""r\+=\s*(["'])(\s*err(?:or)?\b[^"']*)\1\s*\+""")
+START = re.compile(r"""\br\s*=\s*(["'])([^"']*)\1""")
+
+
+def takes_an_error(step):
+    """True when the expect also matches the answer its own JavaScript gives after an exception (r="WORD"; catch(x){r+=" err "+x;}): it cannot fail."""
+    if step.kind not in EXPECTS or not step.js:
+        return False
+    start, caught = START.search(step.js), CAUGHT.search(step.js)
+    if not start or not caught:
+        return False
+    pattern = step.pattern.pattern if hasattr(step.pattern, "pattern") else step.pattern
+    return re.search(pattern, start.group(2) + caught.group(2) + "java.lang.IllegalStateException: x") is not None
+
+
 def problems(name, sc):
     """Why this scenario cannot run here."""
     doc = manifest(name)
@@ -59,6 +74,8 @@ def problems(name, sc):
         out.append("%s: its data archive has no pinned source" % name)
     if not any(st.kind in EXPECTS for st in sc.steps):
         out.append("%s: no expect line, nothing here could judge it" % name)
+    out += ["%s:%d: this expect also takes the answer of a failed probe (WORD err ...): name the value that proves the fix" % (name, st.no)
+            for st in sc.steps if takes_an_error(st)]
     return out
 
 

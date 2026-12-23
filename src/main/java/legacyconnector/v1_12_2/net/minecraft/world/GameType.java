@@ -53,6 +53,7 @@ public enum GameType {
     }
 
     public net.minecraft.world.level.GameType mcc$modern() {
+        if (ordinal() > SPECTATOR.ordinal()) return net.minecraft.world.level.GameType.SURVIVAL; // an added constant: a switch map made before it was added is too short for it
         return switch (this) {
             case CREATIVE -> net.minecraft.world.level.GameType.CREATIVE;
             case ADVENTURE -> net.minecraft.world.level.GameType.ADVENTURE;

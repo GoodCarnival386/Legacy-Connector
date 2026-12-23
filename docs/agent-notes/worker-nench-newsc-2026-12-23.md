@@ -13,4 +13,4 @@ game after the changes.
 | adastra1201-clouds | none | passes on master |
 
 Groups: `default` got the passed scenarios that cover what it lacked (28 clients, about 130 runner minutes, 28 on the clock); the other passed ones are the new
-group `more` (20 clients, 90 and 19).
+group `more` (18 clients, 80 and 17). Five passed ones whose text batch 21 changed since (he633-blind, -portal, -sprint, -injections, lucraft635-probe) stay in `new`.

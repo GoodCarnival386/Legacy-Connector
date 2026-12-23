@@ -2318,7 +2318,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int countEntities(legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
         if (!(mcc$liveLevel() instanceof ServerLevel sl) || !sl.getServer().isSameThread()) return 0;
-        var category = switch (type.name()) {
+        // (by name only for the game's own four: a mod's type may be called like one of them)
+        var category = type.ordinal() > legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType.WATER_CREATURE.ordinal() ? null : switch (type.name()) {
             case "MONSTER" -> net.minecraft.world.entity.MobCategory.MONSTER;
             case "CREATURE" -> net.minecraft.world.entity.MobCategory.CREATURE;
             case "AMBIENT" -> net.minecraft.world.entity.MobCategory.AMBIENT;

@@ -442,7 +442,8 @@ class MovedHooks1182Test implements Opcodes {
         handler(n, "(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/Iterable;" + profiler
                 + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;Ljava/util/Set;)V", INJECT, "prepareToStitch",
                 at("INVOKE", profiler + "popPush(Ljava/lang/String;)V"));
-        assertEquals("prepareToStitch1144", selector(moved(n)).replaceAll("\\(.*", ""));
+        assertEquals("prepareToStitch1144(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/Iterable;" + profiler
+                + ")Ljava/util/Set;", selector(moved(n)), "the layer's method answers the set, not the preparations of 1.14.4's");
     }
 
     /** Hooks without a pose stack: the clouds of 1.13.2 and 1.14.4, the crosshair up to 1.15.2. */

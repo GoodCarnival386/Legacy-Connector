@@ -160,8 +160,7 @@ public class ItemArmor extends Item {
         }
 
         public static ArmorMaterial valueOf(String name) {
-            for (ArmorMaterial v : values()) if (v.name().equals(name)) return v;
-            throw new IllegalArgumentException("No enum constant " + name);
+            return org.kylepitcock.legacyconnector.core.LegacyEnums.valueOf(ArmorMaterial.class, values(), ArmorMaterial::name, name);
         }
     }
 
