@@ -5,16 +5,20 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.IntBinaryOperator;
-import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,14 +38,15 @@ import org.kylepitcock.legacyconnector.v1_7_10.client.IsbrhBlockModel;
 /**
  * Faint texels of cut out blocks. From 1.7 to 1.16 the game discarded a cut out block's texels up to half opacity; since 1.17 only the mipped cutout
  * layer does, and the plain one keeps everything above a tenth. A window of white stained glass (opacity 0.4) in a cut out block was a hole with a few
- * specks and became a white plate. The faces of those versions' blocks that show such a texel get a vertex alpha of 0.2: the game compares texel times
- * vertex, so a tenth falls on the old limit, and the layer does not blend, so nothing else shows it. The mipped layer is no way out: with Sodium it
- * discards up to a tenth as well.
+ * specks and became a white plate. The faces of those versions' blocks that show such a texel get a copy of the sprite in which it is empty
+ * ({@link HoledSprites}). A face without a copy (a sprite made in code, or one that shows several sprites) gets a vertex alpha of 0.2: the game compares
+ * texel times vertex, so a tenth falls on the old limit, but shader packs do not look at it. The mipped layer is no way out: with Sodium it discards up
+ * to a tenth as well.
  */
 public final class FaintCutout {
     /** The plain cutout layer discards up to this alpha, the old game up to {@link #HALF}. */
     private static final int KEPT = 25;
-    private static final int HALF = 127;
+    static final int HALF = 127;
     /** 0.1 / 0.5, as a vertex colour's alpha. */
     private static final int VERTEX = 51;
 
@@ -49,7 +54,7 @@ public final class FaintCutout {
 
     public static void register(IEventBus modBus) {
         // last: the models as the mods left them
-        modBus.addListener(EventPriority.LOWEST, (ModelEvent.ModifyBakingResult event) -> wrap(event.getModels()));
+        modBus.addListener(EventPriority.LOWEST, (ModelEvent.ModifyBakingResult event) -> wrap(event.getModels(), event.getTextureGetter()));
     }
 
     /** Whether the version of a translated jar discarded cut out texels up to half opacity (1.6.4 and older: up to a tenth, as the game does now). */
@@ -66,9 +71,11 @@ public final class FaintCutout {
         return halfAlpha(LegacyCallers.sourceVersion(block.getClass()));
     }
 
-    private static void wrap(Map<ModelResourceLocation, BakedModel> models) {
+    private static void wrap(Map<ModelResourceLocation, BakedModel> models, Function<Material, TextureAtlasSprite> atlas) {
         if (LegacyMods.isEmpty()) return;
         Map<TextureAtlasSprite, Boolean> sprites = new ConcurrentHashMap<>(); // the meshing threads ask it too
+        Map<ResourceLocation, HoledSprites.Pair> copies = HoledSprites.pairs(atlas);
+        UnaryOperator<BakedQuad> holes = quad -> withHoles(quad, copies, sprites);
         Map<BakedModel, BakedModel> done = new IdentityHashMap<>();
         for (Block block : BuiltInRegistries.BLOCK) {
             if (!halfAlpha(block)) continue;
@@ -81,7 +88,7 @@ public final class FaintCutout {
                 if (model == null || model instanceof HalfAlpha || model instanceof Models1122.ModernView) continue;
                 BakedModel now = done.get(model);
                 if (now == null) {
-                    now = shows(model, state, layerKnown, sprites) ? new HalfAlpha(model, quad -> faint(quad, sprites)) : model;
+                    now = shows(model, state, layerKnown, holes) ? new HalfAlpha(model, holes) : model;
                     done.put(model, now);
                 }
                 if (now != model) models.put(key, now);
@@ -89,7 +96,7 @@ public final class FaintCutout {
         }
     }
 
-    static boolean shows(BakedModel model, BlockState state, boolean layerKnown, Map<TextureAtlasSprite, Boolean> sprites) {
+    static boolean shows(BakedModel model, BlockState state, boolean layerKnown, UnaryOperator<BakedQuad> holes) {
         try {
             RandomSource random = RandomSource.create(42);
             if (layerKnown && !model.getRenderTypes(state, random, ModelData.EMPTY).contains(RenderType.cutout())) return false;
@@ -97,13 +104,23 @@ public final class FaintCutout {
             for (int i = -1; i < 6; i++) {
                 random.setSeed(42);
                 for (BakedQuad quad : model.getQuads(state, i < 0 ? null : Direction.from3DDataValue(i), random, ModelData.EMPTY, null)) {
-                    if (faint(quad, sprites)) return true;
+                    if (holes.apply(quad) != quad) return true;
                 }
             }
         } catch (RuntimeException | LinkageError e) {
             // a model that needs a world to answer: drawn as it is
         }
         return false;
+    }
+
+    /** The face as the old limit left it: itself, when it shows no faint texel. */
+    private static BakedQuad withHoles(BakedQuad quad, Map<ResourceLocation, HoledSprites.Pair> copies, Map<TextureAtlasSprite, Boolean> sprites) {
+        TextureAtlasSprite sprite = quad.getSprite();
+        if (sprite == null) return quad;
+        HoledSprites.Pair pair = TextureAtlas.LOCATION_BLOCKS.equals(sprite.atlasLocation()) ? copies.get(sprite.contents().name()) : null;
+        BakedQuad swapped = pair == null ? null : pair.swap(quad);
+        if (swapped != null) return swapped;
+        return faint(quad, sprites) ? raised(quad) : quad;
     }
 
     private static boolean faint(BakedQuad quad, Map<TextureAtlasSprite, Boolean> sprites) {
@@ -142,11 +159,11 @@ public final class FaintCutout {
 
     /** The model with the old limit on the faces of its plain cutout layer. */
     static final class HalfAlpha extends BakedModelWrapper<BakedModel> {
-        private final Predicate<BakedQuad> faint;
+        private final UnaryOperator<BakedQuad> holes;
 
-        HalfAlpha(BakedModel model, Predicate<BakedQuad> faint) {
+        HalfAlpha(BakedModel model, UnaryOperator<BakedQuad> holes) {
             super(model);
-            this.faint = faint;
+            this.holes = holes;
         }
 
         @Override
@@ -155,10 +172,10 @@ public final class FaintCutout {
             if (type != RenderType.cutout() || quads.isEmpty()) return quads;
             List<BakedQuad> out = null;
             for (int i = 0; i < quads.size(); i++) {
-                BakedQuad quad = quads.get(i);
-                if (!faint.test(quad)) continue;
+                BakedQuad quad = quads.get(i), now = holes.apply(quad);
+                if (now == quad) continue;
                 if (out == null) out = new ArrayList<>(quads);
-                out.set(i, raised(quad));
+                out.set(i, now);
             }
             return out == null ? quads : out;
         }

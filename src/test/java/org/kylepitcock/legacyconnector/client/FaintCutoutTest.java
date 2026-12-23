@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.SharedConstants;
@@ -59,7 +58,7 @@ class FaintCutoutTest {
     private static List<BakedQuad> quads(RenderType type) {
         BakedModel base = (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class},
                 (self, method, args) -> method.getName().equals("getQuads") ? List.of(FRAME, GLASS) : null);
-        return new FaintCutout.HalfAlpha(base, quad -> quad == GLASS).getQuads(null, null, RandomSource.create(1), ModelData.EMPTY, type);
+        return new FaintCutout.HalfAlpha(base, quad -> quad == GLASS ? FaintCutout.raised(quad) : quad).getQuads(null, null, RandomSource.create(1), ModelData.EMPTY, type);
     }
 
     @Test
@@ -86,7 +85,7 @@ class FaintCutoutTest {
     void aBlockRenderersFacesAreAskedForLater() {
         BakedModel empty = (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class},
                 (self, method, args) -> method.getName().equals("getQuads") ? List.of() : null);
-        assertFalse(FaintCutout.shows(empty, null, false, new HashMap<>()), "no face, nothing faint");
-        assertTrue(FaintCutout.shows(new IsbrhBlockModel(empty, null, 0), null, false, new HashMap<>()), "it has faces only while a chunk is meshed");
+        assertFalse(FaintCutout.shows(empty, null, false, quad -> quad), "no face, nothing faint");
+        assertTrue(FaintCutout.shows(new IsbrhBlockModel(empty, null, 0), null, false, quad -> quad), "it has faces only while a chunk is meshed");
     }
 }

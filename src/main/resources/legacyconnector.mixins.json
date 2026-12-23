@@ -599,6 +599,7 @@
     "ButtonToolTip1192Mixin",
     "AbstractWidgetLegacyTooltipMixin",
     "SpriteLoaderForgeLoader1201Mixin",
+    "SpriteLoaderHoledSpritesMixin",
     "SpriteContentsUpload1192Mixin",
     "TextureAtlasSpriteOwner1192Mixin",
     "ModelBakeryModelsAccess",
