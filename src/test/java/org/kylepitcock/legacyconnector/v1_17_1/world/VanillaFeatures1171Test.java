@@ -37,7 +37,7 @@ class VanillaFeatures1171Test {
             ConfiguredFeature<?, ?> feature = VanillaFeatures1171.field(f[1]);
             if (feature.feature() == Feature.NO_OP) nothing.add(f[1]);
         }
-        assertTrue(rows > 150, "rows " + rows);
+        assertTrue(rows > 230, "rows " + rows);
         assertEquals(List.of(), nothing);
     }
 
