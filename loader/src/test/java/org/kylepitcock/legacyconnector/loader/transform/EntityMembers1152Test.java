@@ -240,6 +240,29 @@ class EntityMembers1152Test {
         return calls(m);
     }
 
+    /** A chunk's structures by name, the count of a sea pickle feature, a pool's weighted list, a dimension's tag, the pigman's sounds. */
+    @Test
+    void structuresByNameAndWorldData() {
+        String chunk = MC + "world/level/chunk/ChunkAccess", text = "Ljava/lang/String;", set = "Lit/unimi/dsi/fastutil/longs/LongSet;", map = "Ljava/util/Map;";
+        String start = "Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStart1171;", list = "Lcom/google/common/collect/ImmutableList;";
+        String pool = MC + "world/level/levelgen/structure/pools/StructureTemplatePool", tag = "L" + MC + "nbt/CompoundTag;";
+        String type = "Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimensionType1152;", sound = "L" + MC + "sounds/SoundEvent;";
+        for (String s : OLD) {
+            assertEquals(List.of("Structures1152.getStartForFeature"), call(s, chunk, "getStartForFeature", "(" + text + ")" + start), s);
+            assertEquals(List.of("Structures1152.getReferencesForFeature"), call(s, chunk, "getReferencesForFeature", "(" + text + ")" + set), s);
+            assertEquals(List.of("Structures1152.getAllStarts"), call(s, chunk, "getAllStarts", "()" + map), s);
+            assertEquals(List.of("Structures1152.getAllReferences"), call(s, chunk, "getAllReferences", "()" + map), s);
+            assertEquals(List.of("Structures1152.rawTemplates"), insn(s, new FieldInsnNode(Opcodes.GETFIELD, pool, "rawTemplates", list)), s);
+            assertEquals(List.of("Structures1152.setRawTemplates"), insn(s, new FieldInsnNode(Opcodes.PUTFIELD, pool, "rawTemplates", list)), s);
+            assertEquals(List.of("DimensionData1152.dimensionData"), call(s, MC + "world/level/storage/LevelData", "getDimensionData", "(" + type + ")" + tag), s);
+            assertEquals(List.of("SoundEvents.ZOMBIFIED_PIGLIN_HURT"), insn(s, new FieldInsnNode(Opcodes.GETSTATIC, MC + "sounds/SoundEvents", "ZOMBIE_PIGMAN_HURT", sound)), s);
+            assertEquals(List.of("Misc1152.count"), insn(s, new FieldInsnNode(Opcodes.GETFIELD, MC + "world/level/levelgen/feature/configurations/CountConfiguration", "count", "I")), s);
+        }
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5")) { // 1.16 has it as a List
+            assertEquals(List.of("WorldgenData1165.setPoolRawTemplates"), insn(s, new FieldInsnNode(Opcodes.PUTFIELD, pool, "rawTemplates", "Ljava/util/List;")), s);
+        }
+    }
+
     /** The portal members 1.16 dropped (rectangles instead of a pattern match). */
     @Test
     void portalsAsPatterns() {
