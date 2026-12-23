@@ -547,6 +547,22 @@ class ItemData1122Test {
     }
 
     @Test
+    void theMobsOfASpawnerChangeTheirFormBothWays() {
+        CompoundTag old = tag("{SpawnData:{id:\"minecraft:zombie_pigman\",CustomName:\"Guard\",HandItems:[{id:\"minecraft:bow\",Count:1b,Damage:0s},{}]},"
+                + "SpawnPotentials:[{Weight:3,Entity:{id:\"minecraft:zombie_pigman\",CustomName:\"Guard\"}}]}");
+        CompoundTag now = SpawnerNbt1122.toModern(old);
+        CompoundTag mob = now.getCompound("SpawnData").getCompound("entity");
+        assertEquals("minecraft:zombified_piglin", mob.getString("id"));
+        assertEquals("\"Guard\"", mob.getString("CustomName"));
+        assertEquals("{count:1,id:\"minecraft:bow\"}", mob.getList("HandItems", 10).getCompound(0).toString());
+        assertEquals(now, SpawnerNbt1122.toModern(now));
+        CompoundTag back = SpawnerNbt1122.toLegacy(now);
+        assertEquals(old.get("SpawnPotentials"), back.get("SpawnPotentials"));
+        assertEquals("Guard", back.getCompound("SpawnData").getString("CustomName"));
+        assertEquals("minecraft:bow", back.getCompound("SpawnData").getList("HandItems", 10).getCompound(0).getString("id"));
+    }
+
+    @Test
     void aSpawnersMobIsPlacedAndReadBack() {
         for (String mob : List.of("minecraft:zombie_pigman", "somemod:ghost")) {
             String own = "{BlockEntityTag:{Delay:20s,SpawnData:{id:\"" + mob + "\"},SpawnPotentials:[{Weight:2,Entity:{id:\"" + mob + "\"}}]}}";

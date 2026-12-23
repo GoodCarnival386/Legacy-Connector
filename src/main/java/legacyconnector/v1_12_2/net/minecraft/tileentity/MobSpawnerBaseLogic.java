@@ -246,7 +246,7 @@ public abstract class MobSpawnerBaseLogic {
         if (next == null) return;
         var target = next.getEntityToSpawn();
         for (String key : java.util.List.copyOf(target.getAllKeys())) if (!"id".equals(key)) target.remove(key);
-        var data = p_184993_1_.getNbt().mcc$modern();
+        var data = org.kylepitcock.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.entity(p_184993_1_.getNbt().mcc$modern());
         for (String key : data.getAllKeys()) if (!"id".equals(key)) target.put(key, data.get(key).copy());
     }
 
