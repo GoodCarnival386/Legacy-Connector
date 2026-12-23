@@ -2384,6 +2384,9 @@ public final class InjectionRepair {
             if (re == null) re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
+            // captured locals the handler never reads need not exist in the new body: it captures none, and the row applies as to any other handler
+            if (localsCapture && re != null && !re.keepsLocals() && !LOCALS_CHECKED.containsKey(a) && at.declared().contains(re.newDesc())
+                    && dropUnreadCaptures(handler, a, cb + 1)) localsCapture = false;
             // the handler's parameters take a stand-in where the selector keeps the old class name (HostIndex.classOf)
             if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && (isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld))) || isPrefix(captured, standIns(Type.getArgumentTypes(remapOld), idx)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
@@ -2692,6 +2695,24 @@ public final class InjectionRepair {
             slot += args[i].getSize();
         }
         return new int[] {first < 0 ? slot : first, slot};
+    }
+
+    /** Ends the locals capture of an {@code @Inject} whose handler never reads what it captured (parameters from {@code from} on); false: it reads some. */
+    private static boolean dropUnreadCaptures(MethodNode handler, AnnotationNode a, int from) {
+        if (annotated(handler.visibleParameterAnnotations) || annotated(handler.invisibleParameterAnnotations) || !unreadTrailingParameters(handler, from)) return false;
+        dropTrailingParameters(handler, from);
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if (!"locals".equals(a.values.get(i))) continue;
+            a.values.remove(i + 1);
+            a.values.remove(i);
+            break;
+        }
+        return true;
+    }
+
+    private static boolean annotated(List<AnnotationNode>[] parameters) {
+        if (parameters != null) for (List<AnnotationNode> l : parameters) if (l != null && !l.isEmpty()) return true;
+        return false;
     }
 
     /** Cuts the handler's parameters from index {@code from} on (unread, see {@link #unreadTrailingParameters}); its later locals move down. */

@@ -434,6 +434,55 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(calls(m).contains("atlas"), "the atlas is the stand-in's");
     }
 
+    /** Dynamic Crosshair's wrapper of the crosshair's drawing, in its 1.20.1 and its 1.19.2 shape. */
+    @Test
+    void theCrosshairsDrawingIsWrappedInItsOldShapes() {
+        String sheet = "Lnet/minecraft/resources/ResourceLocation;", gui = "Lnet/minecraft/client/gui/Gui;";
+        for (String[] c : new String[][] {{GRAPHICS, sheet, GRAPHICS, "blit"}, {gui, POSE, POSE, "blitBound"}}) {
+            ClassNode n = mixin("net/minecraft/client/gui/Gui");
+            handler(n, "(" + c[0] + c[1] + "IIIIII" + OPERATION + ")V", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;",
+                    "renderCrosshair(" + c[2] + ")V", at("INVOKE", c[0] + "blit(" + c[1] + "IIIIII)V"));
+            MethodNode w = moved(n);
+            assertEquals(GRAPHICS + "blitSprite(" + sheet + "IIII)V", value((AnnotationNode) value(injector(w), "at"), "target"));
+            assertTrue(calls(w).containsAll(List.of("u", "v", c[3], "hook")), calls(w).toString());
+        }
+    }
+
+    /** Highlighter's mark on a hotbar item, after the item is drawn. */
+    @Test
+    void theHotbarItemsDrawingCallIsFound() {
+        String living = "Lnet/minecraft/world/entity/LivingEntity;", tail = "Lnet/minecraft/world/entity/player/Player;" + STACK + "I";
+        ClassNode n = mixin("net/minecraft/client/gui/Gui");
+        MethodNode h = handler(n, "(IIF" + tail + CI + POSE + ")V", INJECT, "renderSlot(IIF" + tail + ")V", at("INVOKE",
+                "Lnet/minecraft/client/renderer/entity/ItemRenderer;renderAndDecorateItem(" + living + STACK + "III)V"),
+                "locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILEXCEPTION"});
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(ALOAD, 5));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
+        MethodNode w = moved(n);
+        AnnotationNode at = (AnnotationNode) ((List<?>) value(injector(w), "at")).get(0);
+        assertEquals(GRAPHICS + "renderItem(" + living + STACK + "III)V", value(at, "target"));
+        assertTrue(!w.desc.contains("PoseStack"), "the pose stack the old body held at that point is gone: " + w.desc);
+    }
+
+    /** Polytone's colour of an experience orb. */
+    @Test
+    void theOrbsVertexHookGetsTheTwoMatrices() {
+        String consumer = "Lcom/mojang/blaze3d/vertex/VertexConsumer;", tail = "FFIIIFFI";
+        ClassNode n = mixin("net/minecraft/client/renderer/entity/ExperienceOrbRenderer");
+        String old = "(" + consumer + "Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;" + tail;
+        MethodNode h = handler(n, old + CI + ")V", INJECT, "vertex" + old + ")V", at("HEAD", null));
+        h.access |= ACC_STATIC;
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(ALOAD, 2));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
+        MethodNode w = moved(n);
+        assertEquals("vertex(" + consumer + "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;" + tail + ")V", selector(w));
+        assertEquals(List.of("poseMatrix", "poseNormal", "hook"), calls(w));
+    }
+
     private static void returnsTrue(MethodNode m) {
         AbstractInsnNode load = m.instructions.getLast().getPrevious();
         m.instructions.set(load, new InsnNode(ICONST_1));
