@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "ForgeSerializable1201Mixin",
     "ServerPlayerGameModeStartBreak1201Mixin",
     "ExplosionSourceAccess1152",
     "GameEventIdentityMixin",

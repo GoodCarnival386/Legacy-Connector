@@ -79,11 +79,12 @@ public final class Loot1192 {
     }
 
     /**
-     * {@code block.getDrops(state, builder)} and {@code super.getDrops(state, builder)} (the method is protected on 1.21.1: the state calls it; a super call
-     * is marked by the layer, so the mod's override is not entered again).
+     * {@code block.getDrops(state, builder)} and {@code super.getDrops(state, builder)} (the method is protected on 1.21.1; a super call is marked by the
+     * layer, so the mod's override is not entered again). The block that is called answers, from its own loot table, whatever block the state is of: a
+     * mod's ore asks its base ore with its own state, and the state's block would be that ore again.
      */
     public static List<ItemStack> blockDrops(BlockBehaviour block, BlockState state, LegacyLootContextBuilder1192 builder) {
-        return state.getDrops(builder.params());
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.BlockCalls1201.getDrops(block, state, builder.params());
     }
 
     /** {@code lootTables.getIds()}. */

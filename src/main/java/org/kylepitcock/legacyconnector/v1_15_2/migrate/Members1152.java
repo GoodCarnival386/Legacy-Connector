@@ -85,9 +85,9 @@ public final class Members1152 {
 
     // ------------------------------------------------------------------ blocks and levels
 
-    /** {@code block.getMapColor(state, level, pos)}. */
+    /** {@code block.getMapColor(state, level, pos)}: the called block's colour, also for the state of another block. */
     public static MapColor mapColor(net.minecraft.world.level.block.Block block, BlockState state, BlockGetter level, BlockPos pos) {
-        return state.getMapColor(level, pos);
+        return state.getBlock() == block ? state.getMapColor(level, pos) : block.getMapColor(state, level, pos, block.defaultMapColor());
     }
 
     /** {@code super.getMapColor(state, level, pos)}: the colour of the block's properties. */
