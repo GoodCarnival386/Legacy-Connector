@@ -2906,3 +2906,17 @@ net/minecraft/world/food/FoodProperties	$set$isMeat	(Z)V	org/kylepitcock/legacyc
 # Forge's food of a stack, with the meat flag of its item (cooked mutton and salmon, cooked rabbit and bread share one food object); not super calls
 net/minecraft/world/item/ItemStack	getFoodProperties	(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;
 net/minecraft/world/item/Item	getFoodProperties	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;@virtual	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;
+# the client settings packet of 1.20.1 held the settings itself; 1.21.1 holds one ClientInformation
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	language	()Ljava/lang/String;	ClientInformation1201	language
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	viewDistance	()I	ClientInformation1201	viewDistance
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	chatVisibility	()Lnet/minecraft/world/entity/player/ChatVisiblity;	ClientInformation1201	chatVisibility
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	chatColors	()Z	ClientInformation1201	chatColors
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	modelCustomisation	()I	ClientInformation1201	modelCustomisation
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	mainHand	()Lnet/minecraft/world/entity/HumanoidArm;	ClientInformation1201	mainHand
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	textFilteringEnabled	()Z	ClientInformation1201	textFilteringEnabled
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	allowsListing	()Z	ClientInformation1201	allowsListing
+# FishingHookPredicate held a boolean (false in ANY); 1.21.1 holds an Optional
+net/minecraft/advancements/critereon/FishingHookPredicate	$get$inOpenWater	()Z	RemovedCalls1201	inOpenWater
+# 1.20.1's jukebox kept its disc in a list of one and whether it plays in a field; 1.21.1 holds the stack and a song player
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	$get$items	()Lnet/minecraft/core/NonNullList;	Jukebox1201	items
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	$get$isPlaying	()Z	Jukebox1201	isPlaying

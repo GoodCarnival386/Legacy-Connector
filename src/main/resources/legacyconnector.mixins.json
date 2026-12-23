@@ -104,6 +104,7 @@
     "EntityTickSoftLinkGuardMixin",
     "ItemStackComponentsReentryMixin",
     "ItemLegacyRarityMixin",
+    "JukeboxLegacyTick1201Mixin",
     "MapItemSavedDataLegacyPointsMixin",
     "ItemStackLegacyRarityMixin",
     "RarityLegacyNameMixin",

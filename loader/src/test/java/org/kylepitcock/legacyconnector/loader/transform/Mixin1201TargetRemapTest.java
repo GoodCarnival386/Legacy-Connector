@@ -1559,6 +1559,23 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, run(n).repair.dropped);
         assertEquals(22, mv.values.get(mv.values.indexOf("index") + 1));
 
+        // 1.18.2 had the state in slot 22 already; a handler that also takes the level gets it from the wrapper
+        n = mixin("m/TemplateMixin", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate");
+        var = handler(n, "state", "(" + state + NM + "world/level/ServerLevelAccessor;)" + state, place);
+        var.instructions.clear();
+        var.instructions.add(new VarInsnNode(ALOAD, 1));
+        var.instructions.add(new InsnNode(ARETURN));
+        atCall(var, "ModifyVariable", NM + "world/level/levelgen/structure/templatesystem/StructureTemplate$StructureBlockInfo;nbt:" + tag);
+        var.invisibleAnnotations.get(0).values = new ArrayList<>(var.invisibleAnnotations.get(0).values);
+        var.invisibleAnnotations.get(0).values.addAll(List.of("index", 22));
+        st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+        MethodNode wrapped = n.methods.stream().filter(m -> m.name.startsWith("state$")).findFirst().orElseThrow();
+        assertTrue(wrapped.desc.startsWith("(" + state + NM + "world/level/ServerLevelAccessor;"), wrapped.desc);
+        mv = wrapped.invisibleAnnotations.get(0);
+        assertEquals(22, mv.values.get(mv.values.indexOf("index") + 1));
+        assertTrue(flat(mv).contains("util/RandomSource;I)Z"), flat(mv));
+
         n = mixin("m/SaplingMixin", "net/minecraft/world/level/block/SaplingBlock");
         String grow = level + pos + state + NM + "util/RandomSource;"; // Random1182Pass ran before
         MethodNode sapling = handler(n, "grow", "(" + grow + CI + ")V", "advanceTree(" + grow + ")V");
