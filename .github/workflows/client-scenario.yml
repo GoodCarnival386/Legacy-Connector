@@ -52,7 +52,7 @@ jobs:
     name: ${{ matrix.first }}
     needs: plan
     if: needs.plan.outputs.count != '0'
-    runs-on: ${{ inputs.macos && 'macos-15' || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.macos && 'macos-15-intel' || 'ubuntu-latest' }}
     timeout-minutes: 80
     strategy:
       fail-fast: false
