@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.kylebeep.legacyconnector.loader.LoaderFlags;
 import org.kylebeep.legacyconnector.loader.fabric.FabricLane;
+import org.kylebeep.legacyconnector.loader.fabric.FabricSource;
 import org.kylebeep.legacyconnector.loader.fabric.FabricTranslator;
 import org.kylebeep.legacyconnector.loader.fabric.GameCode;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
@@ -18,9 +19,9 @@ import org.kylebeep.legacyconnector.loader.transform.NativeClasses1201;
 import org.kylebeep.legacyconnector.loader.transform.SoftLink1201;
 
 /**
- * Developer tool: {@code TranslateFabric <shim-index.txt> <output folder> <Fabric 1.20.1 jar>...} translates jars as one mod set without the game, writes
+ * Developer tool: {@code TranslateFabric <shim-index.txt> <output folder> <Fabric jar>...} translates jars as one mod set without the game, writes
  * the jars Connector would get and prints, per jar, the notes and the Minecraft symbols without a counterpart (stand-ins). {@code @list.txt} names a file
- * with one jar path per line. {@code api=<forgified-fabric-api jar>} before the jars makes the translation read the installed Fabric API, as in the game (a
+ * with one jar path per line. {@code mc=1.19.2} says of which Minecraft version the jars after it are (default 1.20.1). {@code api=<forgified-fabric-api jar>} before the jars makes the translation read the installed Fabric API, as in the game (a
  * class or injected method it does not have is then reported). {@code game=<Mojang's 1.21.1 jar>;<NeoForge's patched one>} (deobfuscated) finds injections
  * without a place in 1.21.1, as in the game. {@code side=CLIENT|SERVER} takes out what only the other side has, as in the game. {@code -Dlegacyconnector.check.layerClasses=<classes folder>} lets the link check see the layer's own helpers.
  */
@@ -34,7 +35,8 @@ public final class TranslateFabric {
         }
         String layer = LoaderFlags.CHECK_LAYER_CLASSES.get();
         if (layer != null && !layer.isBlank()) SoftLink1201.layerIndex(ShimIndexGenerator.index(Path.of(layer), "org/kylebeep/legacyconnector/"));
-        List<Path> jars = new ArrayList<>();
+        Map<Path, FabricSource> jars = new java.util.LinkedHashMap<>();
+        FabricSource source = FabricSource.MC_1_20_1;
         Path work = ToolTemp.createDirectory("legacyconnector-fabric");
         Map<String, ClassInfo> platform = Map.of();
         GameCode game = GameCode.NONE;
@@ -60,12 +62,16 @@ public final class TranslateFabric {
             } else if (args[i].startsWith("game=")) {
                 String[] two = args[i].substring(5).split(";");
                 game = new GameCode(Path.of(two[0]), Path.of(two[1]));
+            } else if (args[i].startsWith("mc=")) {
+                String mc = args[i].substring(3);
+                source = java.util.Arrays.stream(FabricSource.values()).filter(s -> s.mc.equals(mc)).findAny().orElseThrow(() -> new IllegalArgumentException("no Fabric lane for " + mc));
             } else if (args[i].startsWith("side=")) side = args[i].substring(5);
-            else if (args[i].startsWith("@")) Files.readAllLines(Path.of(args[i].substring(1))).stream().filter(l -> !l.isBlank()).map(Path::of).forEach(jars::add);
-            else jars.add(Path.of(args[i]));
+            else if (args[i].startsWith("@")) {
+                for (String l : Files.readAllLines(Path.of(args[i].substring(1)))) if (!l.isBlank()) jars.put(Path.of(l), source);
+            } else jars.put(Path.of(args[i]), source);
         }
         FabricTranslator translator = new FabricTranslator(index, work).platform(platform).game(game).side(side).installed(installed);
-        for (Path jar : jars) translator.add(jar);
+        for (var jar : jars.entrySet()) translator.add(jar.getKey(), jar.getValue());
         Map<String, Integer> missing = new TreeMap<>();
         for (FabricTranslator.Result r : translator.translate(Path.of(args[1]))) {
             System.out.println("== " + r.file + " -> " + (r.failure == null ? r.output : "FAILED"));

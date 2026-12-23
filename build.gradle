@@ -1007,7 +1007,8 @@ tasks.register('checkLegacyMod', JavaExec) {
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath] + (project.findProperty('legacyJar') ?: '').toString().split(',').findAll { it } } as CommandLineArgumentProvider)
 }
 
-// Offline translation of Fabric 1.20.1 mods for Sinytra Connector: ./gradlew translateFabric -PfabricJars=a.jar,b.jar -PfabricOut=<folder> (docs/wiki/Fabric-1.20.1.md)
+// Offline translation of Fabric 1.20.1 mods for Sinytra Connector: ./gradlew translateFabric -PfabricJars=a.jar,b.jar -PfabricOut=<folder> (docs/wiki/Fabric-1.20.1.md);
+// jars after mc=1.19.2 in the list are 1.19.2 ones: -PfabricJars=mc=1.19.2,c.jar
 tasks.register('translateFabric', JavaExec) {
     dependsOn generateShimIndex
     classpath = configurations.loaderTools + sourceSets.main.runtimeClasspath

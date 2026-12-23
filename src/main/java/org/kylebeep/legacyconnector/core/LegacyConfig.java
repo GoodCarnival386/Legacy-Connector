@@ -247,6 +247,9 @@ public final class LegacyConfig {
             # Fabric mods of Minecraft 1.20.1 (mods/fabric-1.20.1/; Fabric 1.20.1 jars in mods/ are moved there): translated for 1.21.1 and handed to Sinytra
             # Connector. Needs Sinytra Connector and Forgified Fabric API in mods/. Experimental, few mods tried in a game (read by the loader at startup).
             versions.fabric1201 = false
+            # Fabric mods of Minecraft 1.19.2, 1.19.1 and 1.19 (mods/fabric-1.19.2/), the same way. First tables only, not tried in a game yet (read by
+            # the loader at startup).
+            versions.fabric1192 = false
             # A Fabric mod that ended a start of the game (Connector stops the whole game for one mod) is left out of the next one, unless it has worked
             # in this game folder before (.legacyconnector/fabric-failed.tsv; read by the loader at startup).
             versions.fabric1201.leaveOutFailed = true
