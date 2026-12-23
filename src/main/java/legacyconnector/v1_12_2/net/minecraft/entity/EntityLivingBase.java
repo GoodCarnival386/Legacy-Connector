@@ -546,7 +546,8 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     /** Per-entity values of 1.12's maxHurtResistantTime that differ from 20 (the modern hurt always starts a 20-tick window). */
-    private static final java.util.Map<LivingEntity, Integer> MAX_HURT_RESISTANT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    // by identity: Entity.equals compares the id, which the server's and the client's object of an entity share
+    private static final java.util.Map<LivingEntity, Integer> MAX_HURT_RESISTANT = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     public static int mcc$get$maxHurtResistantTime(EntityLivingBase e) {
         LivingEntity l = e.mcc$living();
