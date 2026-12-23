@@ -806,7 +806,14 @@ public final class ForgeApi1201 {
         }
         java.net.URL where = base.getProtectionDomain().getCodeSource() == null ? null : base.getProtectionDomain().getCodeSource().getLocation();
         if (where != null) {
-            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(java.nio.file.Path.of(where.toURI()).toFile())) {
+            java.nio.file.Path path = java.nio.file.Path.of(where.toURI());
+            if (java.nio.file.Files.isDirectory(path)) {
+                try (var walk = java.nio.file.Files.walk(path)) {
+                    walk.filter(p -> p.toString().endsWith(".class")).forEach(p -> names.add(path.relativize(p).toString().replace(java.io.File.separatorChar, '/')));
+                }
+                return names;
+            }
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(path.toFile())) {
                 var entries = zip.entries();
                 while (entries.hasMoreElements()) names.add(entries.nextElement().getName());
             }
@@ -818,7 +825,8 @@ public final class ForgeApi1201 {
 
     /**
      * Forge let a handler listen to an abstract event class (every subclass is delivered: {@code ExplosionEvent}, {@code PlayerEvent}, {@code AdvancementEvent});
-     * NeoForge refuses it. The concrete subclasses in the jar the class comes from are found once and the handler is registered for each.
+     * NeoForge refuses it. The concrete subclasses of all loaded mods are found once and the handler is registered for each
+     * ({@link org.kylebeep.legacyconnector.v1_20_1.ParentEvents1201}).
      */
     /**
      * Whether a class file of the base's jar may hold a concrete subclass worth loading: NeoForge's event packages and the base's own. On a dedicated server
@@ -831,21 +839,26 @@ public final class ForgeApi1201 {
         return !dedicatedServer || !(entry.startsWith("net/neoforged/neoforge/client/") || entry.contains("/client/"));
     }
 
-    @SuppressWarnings("unchecked")
     public static java.util.List<Class<? extends net.neoforged.bus.api.Event>> concreteEvents(Class<? extends net.neoforged.bus.api.Event> abstractType) {
         return CONCRETE.computeIfAbsent(abstractType, base -> {
-            java.util.List<Class<? extends net.neoforged.bus.api.Event>> out = new java.util.ArrayList<>();
-            // the base's own package too: the layer's abstract facade events (TickEvent, RenderGuiOverlayEvent) keep their subclasses beside them
-            String own = base.getPackageName().replace('.', '/') + "/";
+            java.util.List<Class<?>> found = new java.util.ArrayList<>();
             net.neoforged.api.distmarker.Dist dist = net.neoforged.fml.loading.FMLEnvironment.dist;
             boolean server = dist != null && !dist.isClient();
             try {
-                for (String n : classNames(base)) {
-                    if (!subclassCandidate(n, own, server)) continue;
-                    String cn = n.substring(0, n.length() - 6).replace('/', '.');
+                java.util.Collection<String> below = org.kylebeep.legacyconnector.v1_20_1.ParentEvents1201.below(base);
+                java.util.Collection<String> names = below;
+                if (below == null) {
+                    // not in a scanned mod: the entries of the class's own jar and the layer's Forge events
+                    names = new java.util.ArrayList<>();
+                    // the base's own package too: the layer's abstract facade events (TickEvent, RenderGuiOverlayEvent) keep their subclasses beside them
+                    String own = base.getPackageName().replace('.', '/') + "/";
+                    for (String n : classNames(base)) if (subclassCandidate(n, own, server)) names.add(n.substring(0, n.length() - 6));
+                    for (String n : classNames(ForgeApi1201.class)) if (subclassCandidate(n, LAYER_EVENTS, server)) names.add(n.substring(0, n.length() - 6));
+                }
+                for (String n : names) {
+                    if (below != null && server && !subclassCandidate(n + ".class", "", true)) continue;
                     try {
-                        Class<?> c = Class.forName(cn, false, base.getClassLoader());
-                        if (base.isAssignableFrom(c) && c != base && !java.lang.reflect.Modifier.isAbstract(c.getModifiers()) && !c.isInterface()) out.add((Class<? extends net.neoforged.bus.api.Event>) c);
+                        found.add(Class.forName(n.replace('/', '.'), false, base.getClassLoader()));
                     } catch (Throwable ignored) {
                         // a client class on a server and the like: not an event this side can get
                     }
@@ -853,9 +866,11 @@ public final class ForgeApi1201 {
             } catch (Exception e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").warn("Could not list the subclasses of {}: {}", base.getName(), e.toString());
             }
-            return out;
+            return org.kylebeep.legacyconnector.v1_20_1.ParentEvents1201.registered(abstractType, found);
         });
     }
+
+    private static final String LAYER_EVENTS = "legacyconnector/v1_20_1/net/minecraftforge/";
 
     /**
      * Forge 1.20.1 let an object on the Forge bus hold handlers of mod bus events (Twigs' {@code BuildCreativeModeTabContentsEvent} listener); NeoForge
