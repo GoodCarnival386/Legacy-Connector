@@ -1270,9 +1270,31 @@ public final class RenderContext {
         else gui.fill(x1, y1, x2, y2, color);
     }
 
+    /**
+     * 1.7.10's and 1.12.2's font renderers set glColor to the text's own colour before each string, so a colour left over from earlier drawing never
+     * reached the text. The modern text is multiplied by the shader colour, which glColor sets in a screen: a text box's grey made the titles after it
+     * dark (Fisk's suit database, #151). Text is drawn with a white shader colour, and the colour set before comes back after it. Null: nothing to undo.
+     */
+    private static float[] mcc$beginText(GuiGraphics gui) {
+        float[] c = com.mojang.blaze3d.systems.RenderSystem.getShaderColor();
+        if (c[0] == 1.0F && c[1] == 1.0F && c[2] == 1.0F && c[3] == 1.0F) return null;
+        float[] before = c.clone();
+        gui.flush();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        return before;
+    }
+
+    private static void mcc$endText(GuiGraphics gui, float[] before) {
+        if (before == null) return;
+        gui.flush();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(before[0], before[1], before[2], before[3]);
+    }
+
     /** gui.drawString (same return value), see-through when the legacy code runs without depth testing. */
     /** {@link #mcc$drawString(GuiGraphics, net.minecraft.client.gui.Font, String, int, int, int, boolean)} for styled text (a legacy font renderer's unicode flag). */
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int argb, boolean shadow) {
+        float[] tint = mcc$beginText(gui);
+        try {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         if (org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring) {
             org.kylepitcock.legacyconnector.client.hud.HudLayout.mark(gui.pose().last().pose(), x, y, x + font.width(text), y + 9);
@@ -1281,9 +1303,14 @@ public final class RenderContext {
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
         return end;
+        } finally {
+            mcc$endText(gui, tint);
+        }
     }
 
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, String text, int x, int y, int argb, boolean shadow) {
+        float[] tint = mcc$beginText(gui);
+        try {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         if (org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring) {
             org.kylepitcock.legacyconnector.client.hud.HudLayout.mark(gui.pose().last().pose(), x, y, x + font.width(text), y + 9);
@@ -1292,25 +1319,38 @@ public final class RenderContext {
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
         return end;
+        } finally {
+            mcc$endText(gui, tint);
+        }
     }
 
     /** gui.drawString of a visual-order text (same return value), see-through when the legacy code runs without depth testing. */
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, float x, float y,
             int argb, boolean shadow) {
+        float[] tint = mcc$beginText(gui);
+        try {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
         return end;
+        } finally {
+            mcc$endText(gui, tint);
+        }
     }
 
     /** gui.drawString of a plain text at float coordinates, see-through when the legacy code runs without depth testing. */
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, String text, float x, float y, int argb, boolean shadow) {
+        float[] tint = mcc$beginText(gui);
+        try {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
         return end;
+        } finally {
+            mcc$endText(gui, tint);
+        }
     }
 
     /**
