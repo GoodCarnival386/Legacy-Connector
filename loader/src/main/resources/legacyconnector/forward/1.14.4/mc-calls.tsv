@@ -599,3 +599,6 @@ net/minecraft/world/entity/Entity	getLightColor	()I@special	org/kylebeep/legacyc
 net/minecraft/client/model/geom/ModelPart	render	(F)V@special	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	superPartRender	(Lnet/minecraft/client/model/geom/ModelPart;F)V
 # 1.14's listing of a pack, every namespace at once
 net/minecraft/server/packs/PackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	org/kylebeep/legacyconnector/v1_14_4/migrate/Packs1144	getResources	-
+# ModelPart.compiled: false asked for a new display list after a change of the boxes; parts are drawn from their boxes every time now
+net/minecraft/client/model/geom/ModelPart	$get$compiled	()Z	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	compiled	-
+net/minecraft/client/model/geom/ModelPart	$set$compiled	(Z)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	setCompiled	-
