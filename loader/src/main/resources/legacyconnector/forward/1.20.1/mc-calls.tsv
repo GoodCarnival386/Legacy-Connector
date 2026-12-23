@@ -2601,6 +2601,8 @@ com/mojang/blaze3d/vertex/MeshData	isEmpty	()Z	MixinTargetCompat	meshIsEmpty	-
 # the same empty mesh read, as 1.20.1's end() handed it out: no bytes, no vertices, nothing to release (Flywheel copies every buffer it ends)
 com/mojang/blaze3d/vertex/MeshData	drawState	()Lcom/mojang/blaze3d/vertex/MeshData$DrawState;	MixinTargetCompat	meshDrawState	-
 com/mojang/blaze3d/vertex/MeshData	close	()V	MixinTargetCompat	meshClose	-
+# and uploaded: the vertex buffer holds nothing to draw afterwards
+com/mojang/blaze3d/vertex/VertexBuffer	upload	(Lcom/mojang/blaze3d/vertex/MeshData;)V	MixinTargetCompat	uploadMesh	-
 # a shader's blend mode (1.21.1 shaders hold none; the 1.20.1 entry is kept per shader by Blend1201) and the write that marks it as applied
 net/minecraft/client/renderer/ShaderInstance	$get$blend	()Lcom/mojang/blaze3d/shaders/BlendMode;	Blend1201	shaderBlend	-
 com/mojang/blaze3d/shaders/BlendMode	$put$lastApplied	(Lcom/mojang/blaze3d/shaders/BlendMode;)V	Blend1201	setLastApplied	-

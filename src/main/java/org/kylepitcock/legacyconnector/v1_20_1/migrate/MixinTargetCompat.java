@@ -642,6 +642,19 @@ public final class MixinTargetCompat {
         if (mesh != null) mesh.close();
     }
 
+    /** {@code VertexBuffer.upload(RenderedBuffer)}: the empty mesh leaves the buffer with nothing to draw. 1.21.1's {@code upload} reads the null mesh. */
+    public static void uploadMesh(com.mojang.blaze3d.vertex.VertexBuffer buffer, @javax.annotation.Nullable com.mojang.blaze3d.vertex.MeshData mesh) {
+        if (mesh != null) buffer.upload(mesh);
+        else emptyBuffer(buffer);
+    }
+
+    /** What uploading an empty mesh did up to 1.20.1: what the buffer held before is not drawn any more, and drawing a buffer that never held anything works. */
+    public static void emptyBuffer(com.mojang.blaze3d.vertex.VertexBuffer buffer) {
+        buffer.indexCount = 0;
+        if (buffer.mode == null) buffer.mode = com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS;
+        if (buffer.indexType == null) buffer.indexType = com.mojang.blaze3d.vertex.VertexFormat.IndexType.SHORT;
+    }
+
     /** Draw states of meshes that got their own index buffer ({@code MeshData.sortQuads}, see {@link #sequentialIndex}); by identity, held weakly. */
     private static final java.util.Set<com.mojang.blaze3d.vertex.MeshData.DrawState> SORTED_DRAW_STATES =
             java.util.Collections.newSetFromMap(new com.google.common.collect.MapMaker().weakKeys().concurrencyLevel(2).makeMap());
