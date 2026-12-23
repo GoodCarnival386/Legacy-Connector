@@ -25,6 +25,11 @@ public final class ExtraChunkTracking {
     public interface Holder {
         FarChunkSets<ServerPlayer> legacyconnector$farChunks();
 
+        /** The chunks of {@link #watch} per player; the client scenarios count them. */
+        default java.util.Map<ServerPlayer, it.unimi.dsi.fastutil.longs.LongSet> legacyconnector$watched() {
+            return legacyconnector$farChunks().watched();
+        }
+
         /** 1.21.1's send with the chunk watch event ({@code ChunkMap.markChunkPendingToSend(player, chunk)}). */
         void legacyconnector$send(ServerPlayer player, LevelChunk chunk);
 

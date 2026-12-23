@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.core;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -75,6 +76,11 @@ public final class FarChunkSets<P> {
         set = tracked.remove(player);
         if (set != null) all.addAll(set);
         for (long pos : all.toLongArray()) forgetUnlessKept(player, pos);
+    }
+
+    /** The watched chunks per player, to look at. */
+    Map<P, LongSet> watched() {
+        return Collections.unmodifiableMap(watched);
     }
 
     /** A chunk became ready to send: it goes to the players watching it from outside their view (the game sends it to the others). */

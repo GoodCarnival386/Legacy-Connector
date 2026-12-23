@@ -317,7 +317,7 @@ Round 11, client scenarios: `securitycraft1122-feed-far`, `securitycraft1122-fee
 `moved-calls1192`, `moved-calls1201`, `furniture705` with and without the performance mods. By hand: a 1.7.10 mod that shows a far place; with Sodium a block of the mipped layer with half see-through
 texels, also while a piston pushes it; a plant hook on a mod's soil block.
 
-Round 12, client scenario: `securitycraft1122-watched-chunks` again (its bookkeeping moved to `FarChunkSets`).
+Round 12, client scenarios: `securitycraft1122-watched-chunks` and `securitycraft1122-feed-server` again (their bookkeeping moved to `FarChunkSets`).
 
 ```checks
 check: item-data-round

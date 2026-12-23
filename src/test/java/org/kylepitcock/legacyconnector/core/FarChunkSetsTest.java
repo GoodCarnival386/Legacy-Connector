@@ -94,8 +94,11 @@ class FarChunkSetsTest {
         level.sets.watch("a", FAR);
         level.sets.watch("a", FAR);
         assertEquals(List.of("send a@1000"), level.log);
+        assertEquals(Set.of("a"), level.sets.watched().keySet());
+        assertEquals(1, level.sets.watched().get("a").size());
         level.sets.unwatch("a", FAR);
         level.nothingLeft();
+        assertTrue(level.sets.watched().isEmpty());
         level.sets.watch("a", FAR); // and it can begin again
         assertEquals(1, level.tickets.size());
     }
