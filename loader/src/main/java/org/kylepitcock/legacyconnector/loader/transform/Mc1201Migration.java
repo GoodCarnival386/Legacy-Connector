@@ -1538,6 +1538,8 @@ public final class Mc1201Migration {
         }
         a.visitMethodInsn(op, impl.getOwner(), impl.getName(), impl.getDesc(), impl.isInterface());
         String rc = sources != null ? (conv.length > 0 ? conv[0] : "-") : conv.length > newParams.length ? conv[newParams.length] : "-";
+        Type implReturn = impl.getTag() == Opcodes.H_NEWINVOKESPECIAL ? Type.getObjectType(impl.getOwner()) : Type.getReturnType(impl.getDesc());
+        adaptResult(a, implReturn, rc.equals("-") ? newSam.getReturnType() : sam.getReturnType());
         if (!rc.equals("-")) {   // one more converter than parameters: the result (old return type to the new one)
             int dot = rc.lastIndexOf('.');
             a.visitMethodInsn(Opcodes.INVOKESTATIC, helperClass(rc.substring(0, dot)), rc.substring(dot + 1),
@@ -1550,6 +1552,25 @@ public final class Mc1201Migration {
         d.bsmArgs[1] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, c.current.name, name, adapterDesc, (c.current.access & Opcodes.ACC_INTERFACE) != 0);
         d.bsmArgs[2] = newSam;
         return true;
+    }
+
+    /**
+     * The conversions of a method reference's result that the metafactory did itself (an {@code int} method for a {@code float} interface, boxing,
+     * unboxing, a dropped result): the generated adapter returns the value itself, and without them the verifier rejects the whole class.
+     */
+    static void adaptResult(MethodNode m, Type from, Type to) {
+        if (from.equals(to) || from.getSort() == Type.VOID) return;
+        if (to.getSort() == Type.VOID) {
+            m.visitInsn(from.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP);
+            return;
+        }
+        boolean fromObject = from.getSort() >= Type.ARRAY;
+        boolean toObject = to.getSort() >= Type.ARRAY;
+        if (fromObject && toObject) return;
+        var g = new org.objectweb.asm.commons.GeneratorAdapter(Opcodes.ASM9, m, m.access, m.name, m.desc) { };
+        if (fromObject) g.unbox(to);
+        else if (toObject) g.valueOf(from);
+        else g.cast(from, to);
     }
 
     /** Functional interfaces whose buffer parameter became a {@code RegistryFriendlyByteBuf}: a lambda written for the 1.20.1 {@code FriendlyByteBuf} would not link. */
