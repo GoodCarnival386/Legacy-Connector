@@ -100,6 +100,11 @@ public final class MixinTargets1165 {
         return viewPose(view);
     }
 
+    /** 1.16 {@code LevelRenderer.levelEvent(player, type, pos, data)}: the player a client event leaves out; none for what the server sends. */
+    public static net.minecraft.world.entity.player.Player noPlayer() {
+        return null;
+    }
+
     private static int frameId;
 
     /**

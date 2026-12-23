@@ -211,7 +211,8 @@ public final class TargetRemap {
          * {@code onlyIf=Class.method@N}: the handler runs only when the static {@code (new argument N)Z} test answers true. For a new target that also runs
          * where the old one never ran (1.21.1 {@code ArrowItem.isInfinite} takes any LivingEntity; 1.20.1 asked it for players only): elsewhere the target
          * keeps vanilla's result, as before. Several tests joined by {@code &} must all answer true. {@code Class.method@} (no argument) is a static
-         * {@code ()Z} test: what the old argument carried is known only around some callers (the player using a lead on {@code Mob.canBeLeashed}).
+         * {@code ()Z} test: what the old argument carried is known only around some callers (the player using a lead on {@code Mob.canBeLeashed});
+         * {@code Class.method@N+M} takes several new arguments.
          */
         public String onlyIf() {
             return flag("onlyIf=");
@@ -782,16 +783,23 @@ public final class TargetRemap {
                     String val = null;
                     String back = null;
                     Map<Integer, String> argBack = new HashMap<>();
+                    String combine = null;
+                    Map<Integer, Integer> ordinals = new HashMap<>();
+                    List<String> params = List.of();
                     if (f.length > 9) for (String flag : f[9].split(",")) {
                         if (flag.trim().startsWith("in=")) scope = flag.trim().substring(3);
                         else if (flag.trim().startsWith("ret=")) ret = flag.trim().substring(4);
                         else if (flag.trim().startsWith("val=")) val = flag.trim().substring(4);
                         else if (flag.trim().startsWith("back=")) back = flag.trim().substring(5);
                         else if (flag.trim().equals("static")) newStatic = true;
+                        else if (flag.trim().startsWith("combine=")) combine = flag.trim().substring(8);
+                        else if (flag.trim().startsWith("params=")) params = List.of(flag.trim().substring(7).split("\\+"));
+                        else if (flag.trim().startsWith("ord=")) for (String pair : flag.trim().substring(4).split("\\+"))
+                            ordinals.put(Integer.valueOf(pair.substring(0, pair.indexOf(':'))), Integer.valueOf(pair.substring(pair.indexOf(':') + 1)));
                         else if (flag.trim().matches("arg\\d+=.+")) argBack.put(Integer.valueOf(flag.trim().substring(3, flag.trim().indexOf('='))), flag.trim().substring(flag.trim().indexOf('=') + 1));
                     }
                     CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
-                            scope, newStatic, ret, val, back, argBack));
+                            scope, newStatic, ret, val, back, argBack, combine, ordinals, params));
                     continue;
                 }
                 if (f[0].equals("X") && f.length >= 10) {
@@ -1404,10 +1412,14 @@ public final class TargetRemap {
                 if (at == test.length() - 1) {
                     il.add(helper(test.substring(0, at), "()Z"));
                 } else {
-                    int i = Integer.parseInt(test.substring(at + 1));
-                    if (i < 0 || i >= newArgs.length) return false;
-                    il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                    il.add(helper(test.substring(0, at), "(" + newArgs[i].getDescriptor() + ")Z"));
+                    StringBuilder testDesc = new StringBuilder("(");
+                    for (String n : test.substring(at + 1).split("\\+")) {
+                        int i = Integer.parseInt(n);
+                        if (i < 0 || i >= newArgs.length) return false;
+                        il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+                        testDesc.append(newArgs[i].getDescriptor());
+                    }
+                    il.add(helper(test.substring(0, at), testDesc.append(")Z").toString()));
                 }
                 run = new org.objectweb.asm.tree.LabelNode();
                 il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, run));

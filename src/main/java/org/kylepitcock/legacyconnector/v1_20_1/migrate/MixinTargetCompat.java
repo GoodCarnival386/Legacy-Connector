@@ -1048,6 +1048,28 @@ public final class MixinTargetCompat {
         return java.util.Optional.ofNullable(packet.chatType());
     }
 
+    /** 1.16's reach attribute, as a redirect of its value in {@code ServerPlayerGameMode.handleBlockBreakAction} sees it. */
+    public static net.minecraft.world.entity.ai.attributes.AttributeInstance blockReach(net.minecraft.server.level.ServerPlayer player) {
+        return player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE);
+    }
+
+    /** {@code Player.canInteractWithBlock(pos, slack)} with the reach a handler answered. */
+    public static boolean withinReach(double reach, net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos, double slack) {
+        double d = reach + slack;
+        return new net.minecraft.world.phys.AABB(pos).distanceToSqr(player.getEyePosition()) < d * d;
+    }
+
+    /** The copy a handler made in place of {@code copyWithCount(count)}. */
+    public static net.minecraft.world.item.ItemStack withCount(net.minecraft.world.item.ItemStack copy, net.minecraft.world.item.ItemStack of, int count) {
+        if (copy != null && !copy.isEmpty() && copy != of) copy.setCount(count);
+        return copy;
+    }
+
+    /** Whether two stacks hold one item: {@code tagMatches} said nothing about the items. */
+    public static boolean sameItem(net.minecraft.world.item.ItemStack a, net.minecraft.world.item.ItemStack b) {
+        return a.is(b.getItem());
+    }
+
     /** Local of {@code Entity.updateInWaterStateAndDoFluidPushing} up to 1.18.2: how strongly lava pushes in the entity's dimension. */
     public static double lavaPush(Object entity) {
         return ((net.minecraft.world.entity.Entity) entity).level().dimensionType().ultraWarm() ? 0.007 : 0.0023333333333333335;

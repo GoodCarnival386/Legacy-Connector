@@ -3049,7 +3049,7 @@ public final class InjectionRepair {
             }
         }
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
-        if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return false;
+        if (m == null || !m.matches() || m.group(3) == null) return false;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
         if (row == null || row.scope() != null && !inScope(injector, row.scope())) return false;
         if (!CallShape1201.wrap(node, handler, injector, m.group(1), m.group(3), row)) return false;
@@ -3077,10 +3077,10 @@ public final class InjectionRepair {
     private static int callShapeNatural(String injector, AnnotationNode at, String scopeMethod) {
         String target = at == null ? null : string(at, "target");
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
-        if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return -1;
+        if (m == null || !m.matches() || m.group(3) == null) return -1;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
         if (row == null || row.scope() != null && !row.scope().equals(scopeMethod)) return -1;
-        int n = 1 + Type.getArgumentTypes(m.group(3)).length;
+        int n = m.group(3).startsWith(":") ? 1 : 1 + Type.getArgumentTypes(m.group(3)).length;
         return WRAP_OPERATION.equals(injector) ? n + 1 : n;
     }
 
