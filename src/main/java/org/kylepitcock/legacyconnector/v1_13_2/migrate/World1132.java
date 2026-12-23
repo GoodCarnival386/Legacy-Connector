@@ -212,6 +212,11 @@ public final class World1132 {
     /** 1.13's {@code MinableConfig.IS_ROCK} (stone, granite, diorite, andesite; 1.14 has a filler enum): today's base stone, the deep half of the world included. */
     public static final Predicate<BlockState> IS_ROCK = state -> state != null && state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
 
+    /** The read of that field (a row of {@code forward/1.13.2/mc-fields.tsv} names a method). */
+    public static Predicate<BlockState> IS_ROCK() {
+        return IS_ROCK;
+    }
+
     /** The predicate of 1.13's {@code MinableConfig} (what an ore replaces). */
     public static RuleTest oreTarget(Predicate<BlockState> target) {
         return new RuleTest() {
