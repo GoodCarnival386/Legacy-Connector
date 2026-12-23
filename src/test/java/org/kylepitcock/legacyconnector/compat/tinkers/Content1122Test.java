@@ -41,7 +41,7 @@ class Content1122Test {
         }
 
         @Override
-        protected BlockStateContainer createBlockState() {
+        public BlockStateContainer createBlockState() {
             return new BlockStateContainer(this, new IProperty[] {KIND, FACING});
         }
 
