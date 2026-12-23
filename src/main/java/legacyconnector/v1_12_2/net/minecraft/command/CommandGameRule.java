@@ -1,37 +1,15 @@
 package legacyconnector.v1_12_2.net.minecraft.command;
 
-import java.util.Collections;
-import java.util.List;
-import legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer;
-import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
-import legacyconnector.v1_12_2.net.minecraft.world.GameRules;
+import legacyconnector.v1_12_2.net.minecraft.command.server.ServerCommandDelegate;
 
 /** {@code /gamerule}: run as the modern command; {@link #notifyGameRuleChange} tells clients about rules they display. */
-public class CommandGameRule extends CommandBase {
-    @Override
-    public String getName() {
-        return "gamerule";
-    }
-
-    @Override
-    public int getRequiredPermissionLevel() {
-        return 2;
-    }
-
-    @Override
-    public String getUsage(ICommandSender sender) {
-        return "commands.gamerule.usage";
-    }
-
-    @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-        var m = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (m == null) return;
-        m.getCommands().performPrefixedCommand(m.createCommandSourceStack(), "gamerule " + String.join(" ", args));
+public class CommandGameRule extends ServerCommandDelegate {
+    public CommandGameRule() {
+        super("gamerule", 2);
     }
 
     /** After a rule changed: {@code reducedDebugInfo} is sent to every player (their debug screen shows less or more). */
-    public static void notifyGameRuleChange(GameRules rules, String rule, MinecraftServer server) {
+    public static void notifyGameRuleChange(legacyconnector.v1_12_2.net.minecraft.world.GameRules rules, String rule, legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer server) {
         if (!"reducedDebugInfo".equals(rule) || rules == null) return;
         var m = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (m == null) return;
@@ -42,13 +20,12 @@ public class CommandGameRule extends CommandBase {
     }
 
     @Override
-    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos targetPos) {
-        if (args.length == 1) {
-            var m = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-            if (m == null) return Collections.emptyList();
-            return getListOfStringsMatchingLastWord(args, GameRules.mcc$of(m.getGameRules(), m).getRules());
-        }
+    public java.util.List<String> getTabCompletions(legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer server, ICommandSender sender, String[] args,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos targetPos) {
+        var m = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (args.length == 1) return m == null ? java.util.Collections.emptyList()
+                : getListOfStringsMatchingLastWord(args, legacyconnector.v1_12_2.net.minecraft.world.GameRules.mcc$of(m.getGameRules(), m).getRules());
         if (args.length == 2) return getListOfStringsMatchingLastWord(args, "true", "false");
-        return Collections.emptyList();
+        return super.getTabCompletions(server, sender, args, targetPos);
     }
 }
