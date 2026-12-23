@@ -280,6 +280,16 @@ class MovedHooks1182Test implements Opcodes {
     }
 
     @Test
+    void theHookOfTheFirstModelFollowsWithItsLocation() {
+        String location = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;";
+        ClassNode n = mixin("net/minecraft/client/resources/model/ModelBakery");
+        handler(n, "(" + location + CI + ")V", INJECT, "loadTopLevel", at("HEAD", null));
+        MethodNode m = moved(n);
+        assertEquals("(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;" + CI + ")V", m.desc);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("registerModel"));
+    }
+
+    @Test
     void aPointAtAMobsExplosionFollowsTheKindOfExplosion() {
         ClassNode n = mixin("net/minecraft/world/entity/projectile/LargeFireball");
         handler(n, "(" + WORLD + "phys/HitResult;" + CI + ")V", INJECT, "onHit", at("INVOKE",

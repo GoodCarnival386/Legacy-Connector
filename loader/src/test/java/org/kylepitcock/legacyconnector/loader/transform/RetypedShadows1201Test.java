@@ -59,8 +59,29 @@ class RetypedShadows1201Test {
         assertEquals("MixinTargetClientCompat.tooltipFont", read(graphics, "tooltipFont", font, "1.18.2", false));
         for (String source : List.of("1.18.2", "1.20.1")) assertEquals("LegacyShadowFields1201.defaultDecoration",
                 read(NM + "world/level/storage/loot/functions/ExplorationMapFunction", "DEFAULT_DECORATION", MARKER, source, true));
+        assertEquals("ModelBakeryCompat.blockStateResources", read(NM + "client/resources/model/ModelBakery", "blockStateResources", "Ljava/util/Map;", "1.20.1", false));
         // an mc-fields row: a static field whose value a helper without arguments answers
         assertEquals("ClientGaps1192.selectedTabIndex", read(NM + "client/gui/screens/inventory/CreativeModeInventoryScreen", "selectedTab", "I", "1.19.2", true));
+    }
+
+    /** A static field 1.21.1 renamed and retyped is read under its new name and handed over in the old type (Athena's and Fusion's bakery hooks). */
+    @Test
+    void aRenamedStaticFieldIsReadAndConverted() {
+        String bakery = NM + "client/resources/model/ModelBakery", location = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;";
+        ClassNode n = new ClassNode();
+        n.name = "mod/BakeryMixin";
+        FieldNode f = new FieldNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "MISSING_MODEL_LOCATION", location, null, null);
+        n.fields.add(f);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "()V", null, null);
+        m.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC, n.name, f.name, f.desc));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.POP));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        assertTrue(Mixin1201.rerouteShadowedField(n, f, bakery, Mc1201Tables.forSource("1.20.1")));
+        FieldInsnNode read = (FieldInsnNode) m.instructions.get(0);
+        assertEquals(bakery + ".MISSING_MODEL_VARIANT:Lnet/minecraft/client/resources/model/ModelResourceLocation;", read.owner + "." + read.name + ":" + read.desc);
+        MethodInsnNode convert = (MethodInsnNode) m.instructions.get(1);
+        assertEquals("constant(Lnet/minecraft/client/resources/model/ModelResourceLocation;)" + location, convert.name + convert.desc);
     }
 
     /** AbstractSkeleton.meleeGoal is the game's own goal, not the stand-in mods extend: a hook that only hands it to the goal selector keeps working. */

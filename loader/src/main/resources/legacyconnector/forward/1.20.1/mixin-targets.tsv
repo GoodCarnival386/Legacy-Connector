@@ -1204,3 +1204,6 @@ A	net/minecraft/world/level/Level	explode	(Lnet/minecraft/world/entity/Entity;DD
 M	net/minecraft/client/gui/components/ChatComponent	render	(Lnet/minecraft/client/gui/GuiGraphics;III)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIZ)V	0,1,2,3
 # 1.20.1 PotionBrewing.mix filled a new stack with PotionUtils.setPotion(stack, potion); PotionContents.createItemStack(item, potion) makes both
 W	net/minecraft/world/item/alchemy/PotionUtils	setPotion	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/alchemy/Potion;)Lnet/minecraft/world/item/ItemStack;	net/minecraft/world/item/alchemy/PotionContents	createItemStack	(Lnet/minecraft/world/item/Item;Lnet/minecraft/core/Holder;)Lnet/minecraft/world/item/ItemStack;	MixinTargetCompat.stackOf@0,MixinTargetCompat.potionOf@1	MixinTargetCompat.setPotion@	in=mix,oldStatic,static
+# 1.20.1 ModelBakery.loadTopLevel(location) ran for the missing model first, then for every block state and item; registerModel(location, model) does
+R	net/minecraft/client/resources/model/ModelBakery	loadTopLevel	registerModel
+M	net/minecraft/client/resources/model/ModelBakery	loadTopLevel	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;)V	(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelLocationCompat.topLevel@0

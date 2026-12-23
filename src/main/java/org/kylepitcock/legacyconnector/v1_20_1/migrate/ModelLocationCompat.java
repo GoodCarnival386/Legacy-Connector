@@ -143,7 +143,15 @@ public final class ModelLocationCompat {
 
     /** Reads of the public static model-location constants of ItemRenderer ({@code TRIDENT_IN_HAND_MODEL}...): post step of the field rows. */
     public static LegacyModelResourceLocation constant(ModelResourceLocation m) {
-        return legacyLocation(m);
+        return m == null ? null : CONSTANTS.computeIfAbsent(m, ModelLocationCompat::legacyLocation);
+    }
+
+    /** A constant is one object: mods compare a location with {@code ModelBakery.MISSING_MODEL_LOCATION} by identity. */
+    private static final Map<ModelResourceLocation, LegacyModelResourceLocation> CONSTANTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The location a 1.20.1 {@code ModelBakery.loadTopLevel(location)} hook got, at 1.21.1's {@code registerModel}: the missing model's comes first in both. */
+    public static LegacyModelResourceLocation topLevel(ModelResourceLocation m) {
+        return net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_VARIANT.equals(m) ? constant(m) : legacyLocation(m);
     }
 
     /**
