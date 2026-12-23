@@ -282,7 +282,7 @@ public final class Mc1201Tables {
         for (String[] f : rows(stage, "mc-calls.tsv", 5)) {
             String helper = f[3].contains("/") || f[3].startsWith("=") ? f[3] : stage.helperPackage() + f[3];
             String hdesc = f.length > 5 && !f[5].equals("-") ? f[5] : null;
-            t.calls.put(f[0] + "." + f[1] + f[2], new Call(f[0], f[1], f[2], helper, f[4], hdesc));
+            t.calls.put(f[0] + "." + f[1] + f[2].replace("@outside", "@virtual"), new Call(f[0], f[1], f[2], helper, f[4], hdesc));
         }
         for (String[] f : rows(stage, "mc-fields.tsv", 6)) t.fields.put(f[0] + "." + f[1] + ":" + f[2], new Field(f[0], f[1], f[2], f[3], f[4], f[5]));
         t.overrides.addAll(rows(stage, "mc-overrides.tsv", 4));
@@ -320,7 +320,7 @@ public final class Mc1201Tables {
             for (var e : calls.entrySet()) {
                 Call r = e.getValue();
                 if (e.getKey().endsWith("@special") || r.helper().startsWith("=")) continue;
-                String key = r.name() + r.desc().replace("@virtual", "").replace("@native", "");
+                String key = r.name() + r.desc().replace("@virtual", "").replace("@outside", "").replace("@native", "");
                 if (bridged.contains(key) && !inPlaceSuper.contains(r.owner() + "." + key)) out.computeIfAbsent(key, k -> new java.util.HashSet<>()).add(r.owner());
             }
             superRisk = out;

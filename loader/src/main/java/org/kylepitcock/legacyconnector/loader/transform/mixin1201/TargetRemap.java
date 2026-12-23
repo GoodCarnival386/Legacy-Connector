@@ -507,6 +507,8 @@ public final class TargetRemap {
     public static synchronized boolean holds(Scoped s, String source, boolean capturesLocals) {
         String all = CONDITIONS.get(s);
         if (all == null) return true;
+        // a Fabric jar of a version calls the same vanilla methods in the same order as a Forge jar of it
+        if (source != null && source.startsWith("fabric-")) source = source.substring("fabric-".length());
         for (String c : all.split(";")) {
             if (c.equals("nolocals") && capturesLocals) return false;
             if (!c.startsWith("source=")) continue;

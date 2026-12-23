@@ -230,6 +230,15 @@ class ScopedRetarget1201Test {
         older.source = "1.19.2";
         // 1.19.2's 5th call asks for UNBREAKABLE, after the attributes; 1.20.1's 4th for DYE, before them
         assertFalse(InjectionRepair.scopedInject(before, List.of(STACK), null, "test", older));
+        // a Fabric jar of 1.20.1 counts as 1.20.1
+        InjectionRepair.Counts fabric = new InjectionRepair.Counts();
+        fabric.source = "fabric-1.20.1";
+        AnnotationNode dye = inject(TOOLTIP, STACK + ".shouldShowInTooltip(ILnet/minecraft/world/item/ItemStack$TooltipPart;)Z");
+        ((AnnotationNode) value(dye, "at")).values.addAll(List.of("ordinal", 3));
+        assertFalse(InjectionRepair.scopedInject(dye, List.of(STACK), null, "test", fabric));
+        AnnotationNode modifiers = inject(TOOLTIP, STACK + ".shouldShowInTooltip(ILnet/minecraft/world/item/ItemStack$TooltipPart;)Z");
+        ((AnnotationNode) value(modifiers, "at")).values.addAll(List.of("ordinal", 4));
+        assertTrue(InjectionRepair.scopedInject(modifiers, List.of(STACK), null, "test", fabric));
         AnnotationNode fourth = inject(TOOLTIP, STACK + ".shouldShowInTooltip(ILnet/minecraft/world/item/ItemStack$TooltipPart;)Z");
         ((AnnotationNode) value(fourth, "at")).values.addAll(List.of("ordinal", 3));
         assertFalse(InjectionRepair.scopedInject(fourth, List.of(STACK), null, "test", new InjectionRepair.Counts()));
