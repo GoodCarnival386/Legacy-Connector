@@ -5,6 +5,7 @@ Estimates, corpus measurements and planning pages per legacy version and host ve
 | Page | What |
 |---|---|
 | [Legacy 1.20.1 estimate](Legacy-1.20.1-Estimate.md) | Effort, approach options and risks for supporting 1.20.1 Forge (and Sinytra) mods |
+| [Fabric 1.20.1 estimate](Fabric-1.20.1-Estimate.md) | Which Fabric mods of 1.20.1 to 1.16.5 no other build covers, and what they need of Fabric API, libraries and Minecraft |
 | [Legacy 1.20.1 ATM 9 run](Legacy-1.20.1-ATM9-Run.md) | Offline link probe of the 506-jar All the Mods 9 pack (2026-11-07): counts, top blockers, abandoned versus native |
 | [Legacy 1.20.1 failure classes](Legacy-1.20.1-Failure-Classes.md) | Why the 231 failing ATM 9 jars fail: native builds, soft links, dependency APIs, a fairer rating, next tasks |
 | [Legacy 1.20.1 preflight analyzer](Legacy-1.20.1-Preflight-Analyzer.md) | Offline preflight analyzer for Forge 1.20.1 jars: report schema, slices, validation checkpoints |
