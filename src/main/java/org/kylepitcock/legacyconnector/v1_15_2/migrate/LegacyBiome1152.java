@@ -62,13 +62,17 @@ public class LegacyBiome1152 extends Biome {
     }
 
     /**
-     * The colours of the biome when the mod's class overrides {@code getSkyColor()}, {@code getGrassColor(x, z)} or {@code getFoliageColor()} (1.15 asked
+     * The colours of the biome when the mod's class overrides {@code getSkyColor()}, {@code getGrassColor(x, z)} or {@code getFoliageColor()}, or their 1.14 forms (1.15 asked
      * the biome; 1.16 made them data): the game's biome gets the constant. A grass colour that changes with the place is read once, at the origin.
      */
     BiomeSpecialEffects ownColors(BiomeSpecialEffects current) {
-        java.util.OptionalInt sky = overridden("getSkyColor") ? read(this::getSkyColor) : java.util.OptionalInt.empty();
-        java.util.OptionalInt foliage = overridden("getFoliageColor") ? read(this::getFoliageColor) : java.util.OptionalInt.empty();
-        java.util.OptionalInt grass = overridden("getGrassColor", double.class, double.class) ? read(() -> getGrassColor(0.0D, 0.0D)) : java.util.OptionalInt.empty();
+        net.minecraft.core.BlockPos origin = net.minecraft.core.BlockPos.ZERO;
+        java.util.OptionalInt sky = overridden("getSkyColor") ? read(this::getSkyColor)
+                : overridden("getSkyColor", float.class) ? read(() -> getSkyColor(getBaseTemperature())) : java.util.OptionalInt.empty();
+        java.util.OptionalInt foliage = overridden("getFoliageColor") ? read(this::getFoliageColor)
+                : overridden("getFoliageColor", net.minecraft.core.BlockPos.class) ? read(() -> getFoliageColor(origin)) : java.util.OptionalInt.empty();
+        java.util.OptionalInt grass = overridden("getGrassColor", double.class, double.class) ? read(() -> getGrassColor(0.0D, 0.0D))
+                : overridden("getGrassColor", net.minecraft.core.BlockPos.class) ? read(() -> getGrassColor(origin)) : java.util.OptionalInt.empty();
         if (sky.isEmpty() && foliage.isEmpty() && grass.isEmpty()) return null;
         BiomeSpecialEffects.Builder out = new BiomeSpecialEffects.Builder().fogColor(current.getFogColor()).waterColor(current.getWaterColor())
                 .waterFogColor(current.getWaterFogColor()).skyColor(sky.orElse(current.getSkyColor()));
@@ -76,6 +80,35 @@ public class LegacyBiome1152 extends Biome {
         if (foliage.isPresent()) out.foliageColorOverride(foliage.getAsInt());
         if (grass.isPresent()) out.grassColorOverride(grass.getAsInt());
         return out.build();
+    }
+
+    // ------------------------------------------------------------------ 1.14's forms of the three questions, which a mod's biome overrides
+
+    public int getGrassColor(net.minecraft.core.BlockPos pos) {
+        return getGrassColor((double) pos.getX(), (double) pos.getZ());
+    }
+
+    public int getFoliageColor(net.minecraft.core.BlockPos pos) {
+        return getFoliageColor();
+    }
+
+    public int getSkyColor(float temperature) {
+        return skyColor(temperature);
+    }
+
+    /** 1.14's {@code biome.getGrassColor(pos)} of any biome. */
+    public static int grassColor(Biome biome, net.minecraft.core.BlockPos pos) {
+        return biome instanceof LegacyBiome1152 own ? own.getGrassColor(pos) : biome.getGrassColor(pos.getX(), pos.getZ());
+    }
+
+    /** 1.14's {@code biome.getFoliageColor(pos)} of any biome. */
+    public static int foliageColor(Biome biome, net.minecraft.core.BlockPos pos) {
+        return biome instanceof LegacyBiome1152 own ? own.getFoliageColor(pos) : biome.getFoliageColor();
+    }
+
+    /** 1.14's {@code biome.getSkyColor(temperature)} of any biome. */
+    public static int skyColor(Biome biome, float temperature) {
+        return biome instanceof LegacyBiome1152 own ? own.getSkyColor(temperature) : biome.getSkyColor();
     }
 
     private boolean overridden(String name, Class<?>... parameters) {

@@ -141,6 +141,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     /** {mixin simple name, versions...}: mixins that serve only mods of these source versions, on methods the game runs for every entity it draws. */
     static final String[][] ONLY_WITH_SOURCE = {
         {"LivingRenderParts1144Mixin", "1.14.4", "1.13.2"},
+        {"EntityNameParts1144Mixin", "1.14.4", "1.13.2"},
     };
 
     static boolean sourceMissing(String simpleMixinName) {

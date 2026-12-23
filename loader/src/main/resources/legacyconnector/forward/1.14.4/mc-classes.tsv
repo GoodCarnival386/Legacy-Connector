@@ -70,7 +70,8 @@ net/minecraft/world/level/levelgen/placement/DecoratorFrequencyChance	net/minecr
 net/minecraft/world/level/levelgen/placement/DecoratorFrequencyWithExtraChance	net/minecraft/world/level/levelgen/placement/FrequencyWithExtraChanceDecoratorConfiguration	gen
 net/minecraft/world/level/levelgen/placement/DecoratorNoiseCountFactor	net/minecraft/world/level/levelgen/placement/NoiseCountFactorDecoratorConfiguration	gen
 net/minecraft/world/level/levelgen/placement/DecoratorRange	net/minecraft/world/level/levelgen/placement/RangeDecoratorConfiguration	gen
-net/minecraft/world/level/levelgen/placement/MonsterRoomPlacementConfiguration	net/minecraft/world/level/levelgen/placement/RangeDecoratorConfiguration	gen
+net/minecraft/world/level/levelgen/placement/MonsterRoomPlacementConfiguration	net/minecraft/world/level/levelgen/placement/ChanceDecoratorConfiguration	hand
+net/minecraft/world/level/levelgen/placement/LakeChanceDecoratorConfig	net/minecraft/world/level/levelgen/placement/ChanceDecoratorConfiguration	hand
 # 1.14's culling camera (interface Culler, class FrustumCuller) is 1.15's Frustum: shouldRender overrides and isVisible calls keep their shape
 net/minecraft/client/renderer/culling/Culler	net/minecraft/client/renderer/culling/Frustum	hand
 net/minecraft/client/renderer/culling/FrustumCuller	net/minecraft/client/renderer/culling/Frustum	hand
@@ -96,3 +97,6 @@ net/minecraft/client/renderer/entity/HeadedModel	net/minecraft/client/model/Head
 net/minecraft/client/model/dragon/DragonModel	net/minecraft/client/renderer/entity/EnderDragonRenderer$DragonModel	hand
 net/minecraft/world/level/newbiome/layer/VoronoiZoom	org/kylepitcock/legacyconnector/v1_14_4/world/VoronoiZoom1144	hand
 net/minecraft/world/level/levelgen/feature/FeatureRadius	org/kylepitcock/legacyconnector/v1_15_2/migrate/FeatureRadiusConfiguration1152	hand
+# the composed banner textures (1.15 draws the layers one by one)
+net/minecraft/client/renderer/banner/BannerTextures	org/kylepitcock/legacyconnector/v1_14_4/client/BannerTextures1144	hand
+net/minecraft/client/renderer/banner/BannerTextures$TextureCache	org/kylepitcock/legacyconnector/v1_14_4/client/BannerTextures1144$TextureCache	hand

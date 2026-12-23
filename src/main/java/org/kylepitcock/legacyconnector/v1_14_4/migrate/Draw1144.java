@@ -436,4 +436,17 @@ public final class Draw1144 {
         (arm == net.minecraft.world.entity.HumanoidArm.LEFT ? humanoid.leftArm : humanoid.rightArm).translateAndRotate(pose);
         org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.multMatrix(pose.last().pose());
     }
+
+    /** {@code LevelRenderer.skyList}, {@code starList}, {@code darkList}: 1.14 compiled them only without vertex buffers, else they stayed at -1. */
+    public static int noList(net.minecraft.client.renderer.LevelRenderer renderer) {
+        return -1;
+    }
+
+    /** {@code input.tick(slow, spectator)}: reads the keys, and slows the walk while sneaking or told to, but never a spectator's. */
+    public static void inputTick(net.minecraft.client.player.Input input, boolean slow, boolean spectator) {
+        input.tick(false, 1.0F);
+        if (spectator || !slow && !input.shiftKeyDown) return;
+        input.leftImpulse *= 0.3F;
+        input.forwardImpulse *= 0.3F;
+    }
 }
