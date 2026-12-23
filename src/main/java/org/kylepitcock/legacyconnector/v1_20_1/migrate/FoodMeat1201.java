@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import com.google.common.collect.MapMaker;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,6 +16,7 @@ import net.minecraft.world.food.Foods;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182;
 
 /**
  * The meat flag of a food (1.14 to 1.20.4: {@code Builder.meat()}, {@code isMeat()}), which wolves and the carnivores of many mods ask; 1.20.5 replaced it by
@@ -126,13 +126,14 @@ public final class FoodMeat1201 {
 
     /** Adds the items whose food carries the flag to {@code minecraft:meat}, before the item tags are built. */
     public static void addToTag(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags) {
-        List<TagLoader.EntryWithSource> found = new ArrayList<>();
+        List<TagLoader.EntryWithSource> found = TagBuilder1182.newList();
         for (Item item : BuiltInRegistries.ITEM) {
             FoodProperties food = item.components().get(DataComponents.FOOD);
             if (food != null && marked(food)) found.add(new TagLoader.EntryWithSource(TagEntry.element(BuiltInRegistries.ITEM.getKey(item)), "legacyconnector"));
         }
         if (!found.isEmpty()) tags.merge(ItemTags.MEAT.location(), found, (there, more) -> {
-            List<TagLoader.EntryWithSource> all = new ArrayList<>(there);
+            List<TagLoader.EntryWithSource> all = TagBuilder1182.newList(); // 1.18.2 mods cast the map's lists to their tag builder
+            all.addAll(there);
             all.addAll(more);
             return all;
         });

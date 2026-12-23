@@ -19,7 +19,8 @@ import net.minecraft.world.item.Item;
  */
 public final class ArmorCompat {
     private static final Map<LegacyArmorMaterial, Holder<ArmorMaterial>> CACHE = new ConcurrentHashMap<>();
-    private static final Map<ArmorMaterial, LegacyArmorMaterial> BACK = new ConcurrentHashMap<>();
+    /** By identity: the record's hash asks its sound, which may not be registered yet, and two equal materials stay two. */
+    private static final Map<ArmorMaterial, LegacyArmorMaterial> BACK = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
 
     private ArmorCompat() {}
 
@@ -34,8 +35,9 @@ public final class ArmorCompat {
             defense.put(t, m.getDefenseForType(t));
         }
         defense.put(ArmorItem.Type.BODY, m.getDefenseForType(ArmorItem.Type.CHESTPLATE));
-        SoundEvent sound = m.getEquipSound();
-        ArmorMaterial built = new ArmorMaterial(defense, m.getEnchantmentValue(), BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), m::getRepairIngredient,
+        // up to 1.20.1 the item's constructor never asked for the sound (only ArmorItem.getEquipSound, when the piece is worn): up to 1.18.2 a mod's own
+        // sounds are registered after its items
+        ArmorMaterial built = new ArmorMaterial(defense, m.getEnchantmentValue(), new LateHolder<>(BuiltInRegistries.SOUND_EVENT, m::getEquipSound), m::getRepairIngredient,
                 List.of(new ArmorMaterial.Layer(layerId(name(m)))), m.getToughness(), m.getKnockbackResistance());
         BACK.put(built, m);
         return Holder.direct(built);
