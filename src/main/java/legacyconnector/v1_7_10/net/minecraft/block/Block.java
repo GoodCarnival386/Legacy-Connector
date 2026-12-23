@@ -1590,27 +1590,9 @@ public class Block {
     }
 
     public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int metadata, int fortune) {
-        ArrayList<ItemStack> ret = new ArrayList<>();
-        // the live level only: while a chunk generates (a legacy generator's flowing liquid breaking a block) the real level must not be
-        // touched from the generation thread (it deadlocked: The Lion King's liquid generator), and the shell's own answer serves there
-        if (mcc$vanilla != null && world != null && world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            // The shim's vanilla blocks are shells without 1.7.10's drop logic (stone gave cobblestone for every variant, an ore its own block
-            // like silk touch): what a mod asks of a vanilla block (a quarry's mined blocks) is the modern block's loot table.
-            try {
-                var pos = new net.minecraft.core.BlockPos(x, y, z);
-                var state = org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(this, metadata);
-                var current = serverLevel.getBlockState(pos);
-                if (current.getBlock() == state.getBlock()) state = current;
-                for (var drop : net.minecraft.world.level.block.Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos))) {
-                    ItemStack legacy = ItemStack.mcc$wrap(drop);
-                    // an empty loot roll wraps to null; legacy callers iterate the list without checks (IC2's explosions)
-                    if (legacy != null && legacy.getItem() != null) ret.add(legacy);
-                }
-                return ret;
-            } catch (RuntimeException | LinkageError e) {
-                ret.clear(); // fall back to the shell's own answer
-            }
-        }
+        ArrayList<ItemStack> ret = mcc$modernDrops(world, x, y, z, metadata, fortune, true);
+        if (ret != null) return ret;
+        ret = new ArrayList<>();
         int count = quantityDropped(metadata, fortune, world.rand);
         for (int i = 0; i < count; i++) {
             Item item = getItemDropped(metadata, world.rand, fortune);
@@ -1619,13 +1601,51 @@ public class Block {
         return ret;
     }
 
+    /**
+     * What a vanilla block drops today, or null for a mod's block and where the live level may not be asked. {@code asBefore}: iron and gold ore as the
+     * ore block a legacy mod compares its drops with, not the raw metal ({@code OldOreDrops}).
+     */
+    private ArrayList<ItemStack> mcc$modernDrops(World world, int x, int y, int z, int metadata, int fortune, boolean asBefore) {
+        // the live level only: while a chunk generates (a legacy generator's flowing liquid breaking a block) the real level must not be
+        // touched from the generation thread (it deadlocked: The Lion King's liquid generator), and the shell's own answer serves there
+        if (mcc$vanilla != null && world != null && world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            // The shim's vanilla blocks are shells without 1.7.10's drop logic (stone gave cobblestone for every variant, an ore its own block
+            // like silk touch): what a mod asks of a vanilla block (a quarry's mined blocks) is the modern block's loot table.
+            try {
+                ArrayList<ItemStack> ret = new ArrayList<>();
+                var pos = new net.minecraft.core.BlockPos(x, y, z);
+                var state = org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(this, metadata);
+                var current = serverLevel.getBlockState(pos);
+                if (current.getBlock() == state.getBlock()) state = current;
+                var tool = net.minecraft.world.item.ItemStack.EMPTY;
+                if (fortune > 0) {
+                    // the loot table reads Fortune from the tool; the legacy caller passes the level alone
+                    tool = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE);
+                    tool.enchant(serverLevel.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                            .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE), fortune);
+                }
+                for (var drop : net.minecraft.world.level.block.Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos), null, tool)) {
+                    var before = asBefore ? org.kylepitcock.legacyconnector.core.OldOreDrops.asBefore(state, drop) : null;
+                    ItemStack legacy = ItemStack.mcc$wrap(before != null ? before : drop);
+                    // an empty loot roll wraps to null; legacy callers iterate the list without checks (IC2's explosions)
+                    if (legacy != null && legacy.getItem() != null) ret.add(legacy);
+                }
+                return ret;
+            } catch (RuntimeException | LinkageError e) {
+                return null; // fall back to the shell's own answer
+            }
+        }
+        return null;
+    }
+
     public final void dropBlockAsItem(World world, int x, int y, int z, int meta, int fortune) {
         dropBlockAsItemWithChance(world, x, y, z, meta, 1.0F, fortune);
     }
 
     public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
         if (world.isRemote) return;
-        for (ItemStack stack : getDrops(world, x, y, z, meta, fortune)) {
+        ArrayList<ItemStack> drops = mcc$modernDrops(world, x, y, z, meta, fortune, false); // these go into the world: raw metal stays raw metal
+        for (ItemStack stack : drops != null ? drops : getDrops(world, x, y, z, meta, fortune)) {
             if (world.rand.nextFloat() <= chance) dropBlockAsItem(world, x, y, z, stack);
         }
     }
