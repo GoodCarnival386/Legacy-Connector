@@ -71,6 +71,11 @@ class Pins(unittest.TestCase):
             with open(os.path.join(ci_client.SCENARIOS, name + ".txt"), encoding="utf-8") as f:
                 self.assertEqual([], ci_client.problems(name, client.parse_scenario(name, f.read())))
 
+    def test_an_expect_that_takes_a_failed_probe_is_refused(self):
+        js = """(function(){var r="BOX";try{r+=" ok="+go();}catch(x){r+=" err "+x;}return r;})()"""
+        steps = client.parse_scenario("s", "mods: 1.7.10 Foo\nexpect BOX .* :: %s\nexpect ^BOX ok=true :: %s\nexpect ^A :: 'A'\n" % (js, js)).steps
+        self.assertEqual([True, False, False], [ci_client.takes_an_error(s) for s in steps])
+
     def test_client_py_takes_the_pinned_file_of_every_line(self):
         search = client.SEARCH
         try:
