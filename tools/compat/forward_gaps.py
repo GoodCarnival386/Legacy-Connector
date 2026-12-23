@@ -101,7 +101,7 @@ def main():
     # what a table row answers for: names per owner (or any owner), the descriptor is not compared (a row for one shape means the member was looked at)
     call_rows, bridges, renamed = collections.defaultdict(set), set(), {}
     for p in rows(a.version, "call-redirects.tsv", a.tables):
-        call_rows[p[2]].add(p[1])
+        call_rows[p[2]].add(p[1].lstrip("="))
     for t in ("member-manual.tsv", "member-renames.tsv"):
         for p in rows(a.version, t, a.tables):
             if len(p) > 2:

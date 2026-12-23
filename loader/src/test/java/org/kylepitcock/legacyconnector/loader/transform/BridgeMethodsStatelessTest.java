@@ -36,7 +36,7 @@ class BridgeMethodsStatelessTest implements Opcodes {
 
     private static Hierarchy hierarchy() {
         Map<String, ClassInfo> shim = new HashMap<>();
-        for (String c : List.of(BLOCK, ITEM, STACK, STATE, WORLD, ACCESS, POS, PLAYER, LIVING, SLOT, CONTAINER, CLICK, ENTITY, SOUND)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
+        for (String c : List.of(BLOCK, ITEM, STACK, STATE, WORLD, ACCESS, POS, PLAYER, LIVING, SLOT, CONTAINER, CLICK, ENTITY, SOUND, P + "util/EnumFacing")) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
         shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
         return new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_8_9);
     }

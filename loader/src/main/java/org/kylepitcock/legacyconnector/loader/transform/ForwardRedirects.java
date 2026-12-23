@@ -71,7 +71,9 @@ public final class ForwardRedirects {
                 } else if (op == Opcodes.INVOKEVIRTUAL || op == Opcodes.INVOKEINTERFACE || op == Opcodes.INVOKESPECIAL && !m.name.startsWith("<")) {
                     if (!m.owner.startsWith("legacyconnector/")) continue; // a mod's own method of that name is not ours to redirect
                     // kind "special": only a super call (invokespecial), whose target is the shim's own default; other calls dispatch to the mod's override
-                    Rule rule = rules.get((op == Opcodes.INVOKESPECIAL ? "special " : "virtual ") + m.name + m.desc);
+                    String kind = op == Opcodes.INVOKESPECIAL ? "special " : "virtual ";
+                    Rule rule = rules.get(kind + m.owner + "." + m.name + m.desc);
+                    if (rule == null) rule = rules.get(kind + m.name + m.desc);
                     if (rule == null) continue;
                     m.setOpcode(Opcodes.INVOKESTATIC);
                     m.owner = rule.targetClass();
@@ -102,7 +104,8 @@ public final class ForwardRedirects {
                         String desc = expand(f[3], v);
                         String key = isStatic
                                 ? "static " + v.linkPrefix() + org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.map(v, f[1]) + "." + f[2] + desc
-                                : f[0] + " " + f[2] + desc;
+                                // "=owner": only calls on that class; any other text there is a note, the rule holds for every class of the game with such a method
+                                : f[0] + " " + (f[1].startsWith("=") ? v.linkPrefix() + org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.map(v, f[1].substring(1)) + "." : "") + f[2] + desc;
                         out.put(key, new Rule(expand(f[4], v), f[5].strip(), isStatic));
                     }
                 } catch (IOException e) {
