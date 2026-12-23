@@ -61,8 +61,12 @@ none duplicates FerriteCore or ModernFix (they work on modern block states, mode
   removed or unloaded; the 1.12.2 view of a game block entity likewise.
 - `perf.weakStackViews1122` (off): 1.12.2 keeps one live view per modern item stack, and every stack it ever viewed stayed in
   memory. With the switch on a view is held weakly unless it made capabilities (their providers may hold state that is not in the
-  tag); tag changes still pending are held by the flush list. Off by default: a mod that keeps a tag compound without its stack
-  and changes it later would see the change lost.
+  tag) or its tag could not be written to the stack; tag changes still pending are held by the flush list, and a tag (or a part of
+  it) that a mod keeps without the stack holds the view, so a later change is still read. That last case was the reason the switch
+  is off by default; it stays off until the 1.12.2 suites have run with it on. What the kept views cost, computed from the fields and
+  not measured: about 250 bytes for a stack without a tag, about 1 KB with a small one, never freed before the game ends; one new
+  stack per tick is 72,000 an hour, 20 to 70 MB. It costs memory and garbage collection, not lookups. "item stack views" in the
+  reports below is their number.
 - `perf.releaseLoaderData` (on): the loader is an FML service whose classes live as long as the game. On a translation run it
   read the legacy hierarchy, method and field tables (about 3 MB of text per version, several times that as maps), MCP name tables
   and the class infos of every library class it linked against; they stayed for the whole session. They are dropped when
@@ -211,6 +215,12 @@ three seconds behind, at most once a minute and eight times a game:
   what to look at. Handlers of mods for 1.14.4 and newer sit on NeoForge's own bus and are not counted.
 
 The levels are counted once per session and once per report; while the server keeps up nothing is sampled.
+
+Whether a server gets slower with time: `-Dlegacyconnector.serverLoadLog=1200` (`core/ServerLoadLog`) logs every 1200 ticks what a tick cost and
+the same counts, each with its number in the first period. The client scenarios `slow659-*` play ten such periods (three at one place, two in new land,
+five back at the first place) and compare the last two with the second and third; compare the scenarios with each other: `slow659-fisk-rotp`,
+each mod alone (`slow659-fisk`, `slow659-rotp`), and `slow659-nospawn` without natural spawning. `slow659-all` and `slow659-tf2` need a jar that
+is not on Modrinth and run only on a machine that has it.
 
 ## World load
 

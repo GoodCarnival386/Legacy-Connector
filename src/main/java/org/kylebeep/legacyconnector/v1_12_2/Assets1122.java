@@ -1396,6 +1396,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return model;
     }
 
+    /**
+     * The display views the Forge {@code "transform"} of a legacy blockstate variant gives its model, for a variant baked outside the generated pack
+     * ({@code OrphanVariants1122}); {@code model} names its {@code parent} already. The same views as the variant's model in the pack gets.
+     */
+    public static void addVariantDisplay(JsonObject model, JsonObject variant) {
+        applyItemTransform(model, variant, Map.of());
+    }
+
     /** Applies a Forge blockstate item transform to the generated modern model. */
     private static void applyItemTransform(JsonObject model, JsonObject alt, Map<String, Supplier<byte[]>> out) {
         // a variant's transform replaces the defaults' one (kept in the copied defaults as "transform"; a variant's is stored under ITEM_TRANSFORM)

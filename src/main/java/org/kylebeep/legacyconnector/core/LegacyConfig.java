@@ -292,7 +292,7 @@ public final class LegacyConfig {
             perf.sweepRemovedPlayers = true
             # Release cached legacy views of closed connections and of inventories whose block was removed or unloaded.
             perf.sweepDeadViews = true
-            # 1.12.2 item stack views without capabilities are held weakly (off: a tag kept without its stack could lose changes).
+            # 1.12.2 item stack views without capabilities are held weakly: less memory in long sessions (off: not yet tried with many mods).
             perf.weakStackViews1122 = false
             # 1.12.2 mods can read and change blocks below y=0 (down to the modern world bottom): a quarry mines the deepslate layers. Off: 1.12's world floor at y=0
             # (a mod that indexes chunk sections with y>>4 then never sees a negative y).

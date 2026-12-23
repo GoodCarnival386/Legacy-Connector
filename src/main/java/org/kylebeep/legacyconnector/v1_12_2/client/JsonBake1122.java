@@ -34,11 +34,18 @@ public final class JsonBake1122 {
      */
     public static IBakedModel bake(ResourceLocation location, Map<String, String> textures, int x, int y, boolean uvlock,
             Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
+        return bake(location, textures, x, y, uvlock, null, getter);
+    }
+
+    /** The same with display views of its own ({@code "display"} as in a model file; null: the json's). */
+    static IBakedModel bake(ResourceLocation location, Map<String, String> textures, int x, int y, boolean uvlock, com.google.gson.JsonObject display,
+            Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
         try {
             Map<ResourceLocation, BlockModel> cache = new HashMap<>();
             if (load(location, cache) == null) return null;
             com.google.gson.JsonObject json = new com.google.gson.JsonObject();
             json.addProperty("parent", location.toString());
+            if (display != null) json.add("display", display);
             if (textures != null && !textures.isEmpty()) {
                 com.google.gson.JsonObject t = new com.google.gson.JsonObject();
                 textures.forEach((key, value) -> {

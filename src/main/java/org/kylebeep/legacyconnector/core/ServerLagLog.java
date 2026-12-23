@@ -39,6 +39,7 @@ public final class ServerLagLog {
     private static final Pace PACE = new Pace();
     private static volatile ServerLoad.Counts atStart, now;
     private static volatile boolean count;
+    private static volatile String asked = "";
     /** The reports of this game, for the layer's report file. */
     private static final List<String> TOLD = new java.util.concurrent.CopyOnWriteArrayList<>();
 
@@ -105,24 +106,8 @@ public final class ServerLagLog {
                 Thread server = serverThread;
                 long late = behind;
                 if (server == null || late < limitNanos) continue;
-                Tree tree = new Tree();
-                ServerLoad.Shares shares = new ServerLoad.Shares(ServerLoad.modModules());
-                now = null;
-                count = true;
-                for (int i = 0; i < SAMPLES && server == serverThread; i++) {
-                    StackTraceElement[] stack = server.getStackTrace();
-                    tree.add(stack);
-                    shares.add(stack);
-                    Thread.sleep(SAMPLE_MS);
-                }
-                if (server != serverThread) continue;
+                if (report(server, "The server is " + late / 1_000_000 + " ms behind.") == null) continue;
                 reports++;
-                ServerLoad.Counts counts = now, start = atStart;
-                String text = "The server is " + late / 1_000_000 + " ms behind. What it was busy with, in " + tree.total() + " samples over "
-                        + SAMPLES * SAMPLE_MS / 1000 + " s:" + tree.text() + shares.text() + (counts == null ? "" : counts.text(start));
-                LOG.warn(text);
-                TOLD.add(java.time.LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS) + " " + text);
-                org.kylebeep.legacyconnector.core.problems.LegacyProblems.writeReport();
                 Thread.sleep(60_000);
             } catch (InterruptedException e) {
                 return;
@@ -130,6 +115,49 @@ public final class ServerLagLog {
                 LOG.debug("Server lag watch failed", t); // never let the diagnostic take anything down
             }
         }
+    }
+
+    /** Samples the server thread for five seconds, then tells; null when the server stopped meanwhile. */
+    private static synchronized String report(Thread server, String why) throws InterruptedException {
+        Tree tree = new Tree();
+        ServerLoad.Shares shares = new ServerLoad.Shares(ServerLoad.modModules());
+        now = null;
+        count = true;
+        for (int i = 0; i < SAMPLES && server == serverThread; i++) {
+            StackTraceElement[] stack = server.getStackTrace();
+            tree.add(stack);
+            shares.add(stack);
+            Thread.sleep(SAMPLE_MS);
+        }
+        if (server != serverThread) return null;
+        ServerLoad.Counts counts = now, start = atStart;
+        String text = why + " What it was busy with, in " + tree.total() + " samples over "
+                + SAMPLES * SAMPLE_MS / 1000 + " s:" + tree.text() + shares.text() + (counts == null ? "" : counts.text(start));
+        LOG.warn(text);
+        TOLD.add(java.time.LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS) + " " + text);
+        org.kylebeep.legacyconnector.core.problems.LegacyProblems.writeReport();
+        return text;
+    }
+
+    /** The same report of a server that keeps up, for a test: made on a thread of its own, then in {@link #asked}. */
+    public static void ask() {
+        asked = "";
+        Thread server = serverThread;
+        Thread t = new Thread(() -> {
+            try {
+                String text = server == null ? null : report(server, "A report was asked for.");
+                asked = text == null ? "no server to look at" : text;
+            } catch (InterruptedException | RuntimeException | LinkageError e) {
+                asked = "no report: " + e;
+            }
+        }, "LegacyConnector server report");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** What {@link #ask} found, empty until it is done. */
+    public static String asked() {
+        return asked;
     }
 
     /** Notices 100 ticks that ran in less than half their time. */
