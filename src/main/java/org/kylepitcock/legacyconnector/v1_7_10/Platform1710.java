@@ -482,6 +482,7 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylepitcock.legacyconnector.core.RecipeSyncGuard.register();
         org.kylepitcock.legacyconnector.core.JoinPayloadSizeTest.register();
         org.kylepitcock.legacyconnector.core.ArrivalUnstick.register();
+        org.kylepitcock.legacyconnector.core.FarChunks.install();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.SneakUse1710.register();
         org.kylepitcock.legacyconnector.v1_7_10.bridge.ImcHooks.runAfterLoad();
         LOG.info("1.7.10: {} block(s), {} item(s), {} recipe(s) translated", adapters.size(),

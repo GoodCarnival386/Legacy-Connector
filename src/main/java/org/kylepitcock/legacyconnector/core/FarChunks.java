@@ -9,9 +9,9 @@ import org.kylepitcock.legacyconnector.core.network.LegacyNetwork;
 import org.kylepitcock.legacyconnector.core.network.LegacyPayload;
 
 /**
- * Chunks a client keeps although they lie outside its range. 1.12's client kept every chunk the server sent until the server took it back;
- * 1.21.1's {@code ClientChunkCache} holds a square around the player and ignores the rest. A chunk a 1.12 mod shows a player from afar
- * ({@code PlayerChunkMapEntry.addPlayer}, {@link ExtraChunkTracking#watch}) is named to the client before it is sent; the client's chunk cache
+ * Chunks a client keeps although they lie outside its range. 1.7.10's and 1.12's client kept every chunk the server sent until the server took it back;
+ * 1.21.1's {@code ClientChunkCache} holds a square around the player and ignores the rest. A chunk such a mod shows a player from afar
+ * ({@code PlayerChunkMapEntry.addPlayer}, 1.7.10's {@code PlayerInstance.addPlayer}, {@link ExtraChunkTracking#watch}) is named to the client before it is sent; the client's chunk cache
  * ({@code ClientChunkCacheFarChunksMixin}) keeps the named ones beside its square and treats every other chunk as before.
  */
 public final class FarChunks {
@@ -24,7 +24,12 @@ public final class FarChunks {
         void legacyconnector$keepFar(ChunkPos pos, boolean keep);
     }
 
-    public static void install() {
+    private static boolean installed;
+
+    /** Each platform whose mods show far chunks calls it (1.7.10 and older, 1.8.9 to 1.12.2); the first call counts. */
+    public static synchronized void install() {
+        if (installed) return;
+        installed = true;
         LegacyNetwork.registerReceiver(FAMILY, (payload, context) -> {
             if (!context.flow().isClientbound() || payload.data().length != Long.BYTES || !FMLEnvironment.dist.isClient()) return;
             ChunkPos pos = new ChunkPos(ByteBuffer.wrap(payload.data()).getLong());
