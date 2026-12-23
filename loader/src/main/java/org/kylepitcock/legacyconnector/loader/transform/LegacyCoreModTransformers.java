@@ -467,6 +467,7 @@ public final class LegacyCoreModTransformers {
             result.mixinRequests = List.copyOf(requests);
             result.frames = frames;
             result.handedOut = handedOut;
+            result.mixed132 = mixed132(legacy);
             result.captureEvidence = captureMixinRequests;
             return result;
         } catch (Throwable e) {
@@ -707,7 +708,9 @@ public final class LegacyCoreModTransformers {
                 byte[] next;
                 CoremodLogQuiet.enter();
                 try {
-                    next = (byte[]) transform.invoke(t.instance, name, name, current);
+                    Boolean of132 = "1.4.7".equals(t.mc) ? is132(name) : null;
+                    next = of132 == null || of132 == t.from132 || view132() == null ? (byte[]) transform.invoke(t.instance, name, name, current)
+                            : otherNames(t, name, current);
                 } finally {
                     CoremodLogQuiet.exit();
                 }
@@ -867,9 +870,74 @@ public final class LegacyCoreModTransformers {
     private Notch132View view132() {
         if (view132 == null) {
             Notch125To147.Table table = Notch125To147.table132();
-            if (table != null) view132 = new Notch132View(table, org.kylepitcock.legacyconnector.loader.mapping.NotchNames.get("1.4.7"));
+            if (table != null) view132 = new Notch132View(table, org.kylepitcock.legacyconnector.loader.mapping.NotchNames.get("1.4.7"), name -> modClasses().get(name));
         }
         return view132;
+    }
+
+    /** The jars hosted as 1.4.7, when there are 1.3.2 ones and others among them; else empty: every coremod knows every class. */
+    private List<LegacyJar> mixed132 = List.of();
+    private Map<String, Notch132View.ModClass> modClasses;
+
+    private static List<LegacyJar> mixed132(List<LegacyJar> jars) {
+        List<LegacyJar> hosted = jars.stream().filter(j -> j.version == LegacyVersion.V1_4_7 && (j.sourceVersion == null || j.sourceVersion == LegacyVersion.V1_3_2)).toList();
+        long old = hosted.stream().filter(j -> j.sourceVersion != null).count();
+        return old == 0 || old == hosted.size() ? List.of() : hosted;
+    }
+
+    /** The classes of those jars; of two with one name the first jar's, as on a class path. */
+    private Map<String, Notch132View.ModClass> modClasses() {
+        if (modClasses != null) return modClasses;
+        Map<String, Notch132View.ModClass> out = new HashMap<>();
+        for (LegacyJar jar : mixed132) {
+            try (var zip = new java.util.zip.ZipFile(jar.path.toFile())) {
+                for (var e : java.util.Collections.list(zip.entries())) {
+                    if (e.isDirectory() || !e.getName().endsWith(".class")) continue;
+                    try (InputStream in = zip.getInputStream(e)) {
+                        var reader = new org.objectweb.asm.ClassReader(in.readAllBytes());
+                        List<String> supers = new ArrayList<>(List.of(reader.getInterfaces()));
+                        if (reader.getSuperName() != null) supers.add(0, reader.getSuperName());
+                        out.putIfAbsent(reader.getClassName(), new Notch132View.ModClass(supers.toArray(String[]::new), jar.sourceVersion != null));
+                    } catch (RuntimeException broken) {
+                        // the translation reports it
+                    }
+                }
+            } catch (java.io.IOException e) {
+                LOG.debug("Legacy Connector: {} is not read for the names of its classes: {}", jar.fileName(), e.toString());
+            }
+        }
+        return modClasses = out;
+    }
+
+    /** Whether a mod class is in 1.3.2's names; null when that does not matter (one version only) or no jar hosted as 1.4.7 has it. */
+    private Boolean is132(String name) {
+        if (mixed132.isEmpty()) return null;
+        var mod = modClasses().get(name.replace('.', '/'));
+        return mod == null ? null : mod.from132();
+    }
+
+    /** A 1.3.2 coremod on a 1.4.7 mod's class, or the other way round: it sees the class in the names it knows. The same array when it changed nothing. */
+    private byte[] otherNames(Transformer t, String name, byte[] bytes) throws ReflectiveOperationException {
+        Notch132View view = view132();
+        ReflectiveOperationException[] failed = new ReflectiveOperationException[1];
+        java.util.function.UnaryOperator<byte[]> run = shown -> {
+            try {
+                return (byte[]) transform.invoke(t.instance, name, name, shown);
+            } catch (ReflectiveOperationException e) {
+                failed[0] = e;
+                return null;
+            }
+        };
+        byte[] next;
+        if (t.from132) {
+            byte[] shown = view.shown(bytes);
+            next = run.apply(shown.clone());
+            next = next == null || java.util.Arrays.equals(next, shown) || !changedStructure(shown, next) ? null : view.back(next);
+        } else {
+            next = view.throughHostNames(bytes, run);
+        }
+        if (failed[0] != null) throw failed[0];
+        return next == null ? bytes : next;
     }
 
     private void applyTo132(Transformer t, String name, byte[] bytes, VanillaResult out) throws ReflectiveOperationException {
