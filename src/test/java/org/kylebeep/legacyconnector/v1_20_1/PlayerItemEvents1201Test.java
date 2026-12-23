@@ -46,6 +46,16 @@ class PlayerItemEvents1201Test {
     }
 
     @Test
+    void anItemMeantForAnotherPlayerFollowsTheModsVersion() {
+        for (String old : List.of("1.16.5", "1.18.2", "1.19.2")) {
+            assertTrue(PlayerItemEvents1201.mayTake(old, 200), old);
+            assertTrue(!PlayerItemEvents1201.mayTake(old, 201), old);
+        }
+        assertTrue(!PlayerItemEvents1201.mayTake("1.20.1", 1));
+        assertTrue(!PlayerItemEvents1201.mayTake("", 1));
+    }
+
+    @Test
     void aResultATranslatedModSetIsRead() {
         Object event = new Object();
         assertSame(Event$Result.DEFAULT, PlayerItemEvents1201.result(event, Event$Result.DEFAULT));

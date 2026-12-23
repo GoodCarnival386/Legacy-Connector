@@ -10,6 +10,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 public class EntityItemPickupEvent extends PlayerEvent implements ICancellableEvent {
     private final ItemEntity item;
     private Event$Result result = Event$Result.DEFAULT;
+    /** The Minecraft version the mod that set the result was written for; empty when no translated mod did. Not part of Forge's event. */
+    public String lc$resultFrom = "";
 
     public EntityItemPickupEvent(Player player, ItemEntity item) {
         super(player);
