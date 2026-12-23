@@ -481,7 +481,8 @@ successor). Not tested in a game client.
   modern limit on the old one, so they are holes again (`client/FaintCutout`; the faces of a 1.7.10
   block renderer are looked at as they are drawn). `cutout_mipped` cuts at 0.5 in the game but at 0.1 with Sodium, so
   drawing them there is not enough. Not covered: models a 1.8 to 1.12.2 mod wrote in code and blocks of the mipped layer
-  with Sodium. Not tested with a shader pack.
+  with Sodium. A face with that vertex alpha must never be drawn in the mipped layer: its limit of 0.5 drops every texel. Up to 1.6.4 the limit was
+  0.1, as it is now. Not tested with a shader pack; one that ignores the vertex alpha shows the texels.
 - **Metadata an item never lists.** A model registered for a damage value outside the item's `getSubItems` (the paint on a brush) has no
   modern item of its own; the listed item carries all of them and picks one by the stack's metadata (`ModelLoader.mcc$unlistedModels`).
 - **UVs past the texture.** `ModelUv1122` ends a face's uv at the edge of its texture. Past it lies whatever the atlas put there.

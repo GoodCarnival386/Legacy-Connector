@@ -199,13 +199,12 @@ Only changed files were compiled and their tests run (small heap, no Gradle): no
 The fork's merge of batch 17 had undone some of our files; ours were kept. Other callers of the 1.12.2 `Entity.getPosition()` (`WorldServer.adjustPosToNearbyEntity`,
 `CommandBase.parseBlockPos`, command senders and completions) want the half block, as in 1.12.2: none changed.
 
-Not merged and not reviewed, seven commits below the fork's head 0cc495a14d that were not named: 496f1f9f93, 56dc6f9672, 087127b3f6, 365effedee (1.19.2: a system chat line ends the connection),
-9880ddef61, 4e483f3346, 8458df9946 (#667).
+The seven commits below the fork's head 0cc495a14d that were not named then came in with round 10.
 
 `HalfCutOutBlocks1122`, by reading it, the game, and Iris 1.8.14: only quads asked for with the `cutout` type change, so items and overlays (no type) and the translucent layer do not; a block also drawn
 in the solid or translucent layer is left out. A face with an alpha of its own keeps it, times 0.2, which is the old limit on the product. Iris tests cut-out terrain and its shadow at 0.1: a pack that
 multiplies by the vertex alpha gets the holes; one that ignores it, or asks for `separateAo` (Iris puts the shade into that alpha), shows the pane as before. 1.7.10: `Assets1710` and `IsbrhBlockModel`
-use the `cutout` type (0.1) outside the translucent pass. If 1.7.10 cut its terrain at 0.5, as the fork says and could not be checked here, it needs the rule in both places: worth a small fix of its own.
+use the `cutout` type (0.1) outside the translucent pass; its limit was 0.5 (round 10, where this class was merged into `FaintCutout`).
 
 PortalMod 1.3.2 (1.16.5), all in the in-place pipeline (1.13.2 to 1.20.1, by the versions that have the member):
 
@@ -221,6 +220,30 @@ A mod that calls `getFov` itself between vanilla's two calls changes what the pr
 `ChunkManagerAccessor2.pmCheckerboardDistance`, `ChunkRenderDispatcherAccessor.pmGetFreeBuffers`, `CompiledChunkAccessor.pmGetTransparencyState`, `GameRendererAccessor.pmGetTick`.
 
 A mixin of two classes needs `remap = false` on its shadows, or Mixin refuses it; `GameMixinRun` shows that offline (it knows MixinExtras now).
+
+## Round 10: the fork's heads 0cc495a14d and 9cd723b84e, buffers, PortalMod's rest, faint texels
+
+Merged with the author kept: `8fa6459dbe` (0cc495a14d; conflicts in the 1.12.2 `Entity` and in `SecondWorldView`, ours kept) and `9885cb3747` (9cd723b84e, no conflicts). No mod code outside
+`compat/`, no weakened test, no workflow change.
+
+| fork commit | other versions |
+|---|---|
+| 365effedee (a system chat line ends the connection) | only 1.19.2; 1.18.2 and 1.16.5 ask the event for its sender, 1.19.4 and 1.20.1 have the nil sender; 1.7.10 and 1.12.2 have no such object |
+| 496f1f9f93, 56dc6f9672, 087127b3f6, 9880ddef61, 4e483f3346, 8458df9946 | nothing to add; the thrown weapons were not tested by the fork either |
+| 3c9f7067d9 with f49fac05d4 | belong together: the first alone does not start without Iron's Spells |
+| 7584af3743 (a source's own buffer) | nothing relied on the shared buffer |
+
+- **Buffer memory** (`a772f65176` with `8cc6e0bcb2`, never one alone): the vertex memory of mods' own buffer sources and builders is freed with them (`CollectedBuffer`), unless a slice of it was handed
+  to the mod. 1.13.2 to 1.20.1; the 1.7.10 and 1.12.2 lanes were not checked for a similar leak. Not marked: a slice that a mod's mixin inside the draw itself stores.
+- **PortalMod's rest**: `Block.canSustainPlant` (`116bae7f68`), `ChunkMap.checkerboardDistance` (`9e10eea3aa`), free chunk buffers, `transparencyState` and `GameRenderer.tick` (`6caaf2e265`). All
+  in-place versions. 1.7.10 and 1.12.2 blocks have a `canSustainPlant` of their own. Limits: a mod block's `super.canSustainPlant` gets the default rules without the hooks; `transparencyState` reads
+  the section's vertices back from the graphics card (never run), and with Sodium the game's sections are empty. Of its references only those of the datagen class `RecipeGen` are left.
+- **Faint texels**: Mojang's clients say 0.5 for 1.7.10 (`EntityRenderer.renderWorld` sets it first and goes back to 0.1 after the terrain) and 0.1 for 1.6.4 and 1.5.2. `ee1df986db` (mipped layer, 1.7.2
+  to 1.16.5) and the fork's `HalfCutOutBlocks1122` (vertex alpha) were both on master and undid each other: on 1.8.9 to 1.12.2 without Sodium such a face lost all its texels (alpha 0.2 at a limit of
+  0.5), and with Sodium 1.7.10 and 1.13.2 to 1.16.5 were not helped (Sodium 0.8.15 cuts its mipped layer at 0.1). Now one class, `client/FaintCutout`, with the vertex alpha; it also covers icons that a 1.7.10
+  block renderer picks while drawing. 1.6.4 and older, 1.17 and newer, Beta: not affected (0.1; Beta not read, its blocks are left alone).
+
+Checked: small javac runs and the unit tests of the changed classes. Not run by this worker: Gradle, a server, a client.
 
 ## Server checks owed
 
@@ -255,6 +278,11 @@ Round 9, client scenarios: `portalmod1165-light` (the lead adds it), `moved-hook
 `tcomplement1122-tools-on-1710`, `furniture705` (also with a shader pack), `securitycraft1122-feed`, `securitycraft1122-feed-pack`, `mixed667`. By hand with PortalMod 1.3.2: the main menu opens;
 breaking and placing a block through a portal; an entity standing in a portal at a chunk border; the view through a portal and the hand; middle click in creative; walking through a portal
 costs no hunger.
+
+Round 10, client scenarios: `furniture705` without the performance mods, with them, and with a shader pack (the oven's door has its frame and shows the trays), `moved-hooks1192`,
+`plustic1122-arrows-on-1710`, `tinkers1122-overlays-on-1710`, `tinkers1122-modifiers-on-1710`, `tinkers1710-after-addon`, `gcmap666`, `mixed667`, `irons1201-dropped-items`,
+`irons1201-dropped-items-server`, `irons1201-circlet`, `xaerominimap1192-compass`, `xaerominimap1201-compass`. By hand: a 1.7.10 block with half see-through texels outside the translucent pass, also one
+drawn by a block renderer; PortalMod 1.3.2: a view through a portal onto water and stained glass, plants on its blocks, memory over ten minutes of play.
 
 ```checks
 check: item-data-round
