@@ -118,7 +118,7 @@ Checked offline (2026-12-23), with Connector 2.0.0-beta.17 and Forgified Fabric 
 In a running game (GitHub's runners, 2026-12-23): `fabric1201-start` and `fabric1201-start-alone` pass. Windchimes registers its content, its recipes and models load, its block
 entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 
-**More mods**: 53 mods without an official NeoForge or Fabric 1.21.1 build, the most downloaded ones of [the ranking](Fabric-1.20.1-Estimate.md), in six sets.
+**More mods**: 75 mods without an official NeoForge or Fabric 1.21.1 build, the most downloaded ones of [the ranking](Fabric-1.20.1-Estimate.md), in eight sets.
 
 | Set | Server suite | Client scenario | Mods |
 |---|---|---|---|
@@ -128,6 +128,8 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 | d | `fabric1201-d` | `fabric1201-blocks-d` | 5 found risky while reading their code, apart so that they do not stop the others |
 | e | `fabric1201-e` | `fabric1201-blocks-e` | the next 9 by downloads that need few libraries |
 | f | `fabric1201-f` | `fabric1201-blocks-f` | 9 big ones or ones that need Trinkets, Cardinal Components, Patchouli, Pehkui, Necronomicon, Fzzy Config or Simple Voice Chat, and Fzzy Core for three of them; in a client without Minecraft Backrooms Found Footage (`spb-revamped`), which is alone in `fabric1201-blocks-veil` |
+| g | `fabric1201-g` | `fabric1201-blocks-g` | the next 10 content mods by downloads; some need GeckoLib, Architectury, Patchouli, Pehkui or Fzzy Config. Not run in a game yet |
+| h | `fabric1201-h` | `fabric1201-blocks-h` | 12 small and middle-sized ones: a shop, weapons, a health system, animals; some need GeckoLib, MavAPI or Satin. Not run in a game yet |
 
 - Suites: a line `fabric-1.20.1 <jar>` goes to `mods/fabric-1.20.1/`, Connector, Forgified Fabric API and libraries are `lib` lines. `verify.sh` then builds with
   `-PvanillaClean` and turns the lane on. `mods_loaded_fabric` counts the mods the runtime names at the end of loading, `mods_failed_fabric` every other jar of the
@@ -175,6 +177,10 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
     de-synced" in every frame.
   - "Failed to add import: #include veil:material" is not an error of the layer: the file is in Veil's resource pack `veil:deferred`, which is off at the start. The mod turns it on by itself
     after the first loading, and the shaders compile in the next one.
+- Set f in a client, the run after that (2026-12-23): all 9 mods load. 28 of 416 blocks could not be placed; the first is a Bewitchment coffin, a `BedBlock` that makes `minecraft:bed`,
+  which 1.21.1 refuses for a block the type does not list. A mod's block is now valid for the type it makes, as the Forge versions had it (`BlockEntityNullStateMixin`). Minecraft
+  Backrooms Found Footage stopped in its client entrypoint: it adds chunk layers from a class that extends `RenderType`, and NeoForge numbers the layers while `RenderType` is still
+  initialising (`RenderTypeChunkLayers1201Mixin`). Neither cure has run in a game yet.
 - What the hang of set f was: Trinkets adds a field to the data fixers' entity types, which makes every upgrade of an item from before the flattening throw. DataFixerUpper keeps the
   abandoned rewrite as pending, and the next upgrade waited for it for ever. The layer has a table for old item names now (`VanillaFlattening.upgradedItem`), its other calls into the
   fixers have a time limit (`FixerGuard`). Upgrading a world from before 1.13 with Trinkets installed still meets the defect in the game's own calls.
