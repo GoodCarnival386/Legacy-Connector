@@ -2,41 +2,32 @@ package org.kylepitcock.legacyconnector.v1_12_2.entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.common.collect.ImmutableList;
-import java.util.List;
 import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLLoader;
-import net.neoforged.fml.loading.LoadingModList;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import testmod1122.SuperCaller;
 
-/** Hooks the host asks of a mod's entity, each with an override that calls {@code super}: asked once, answered by the game, never the host again. */
+/** Hooks the host asks of a mod's entity, each with an override that calls {@code super}: asked once, answered by the game, never the host again. Velocity, middle click and controlling rider: examplemod.HostSuperCalls1122Test. */
 class HookSuperCalls1122Test {
     @BeforeAll
-    static void bootstrap() throws ReflectiveOperationException {
-        var dist = FMLLoader.class.getDeclaredField("dist");
-        dist.setAccessible(true);
-        dist.set(null, Dist.CLIENT);
-        LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+    static void boot() {
+        org.kylepitcock.legacyconnector.GameForTests.boot();
     }
 
     @Test
-    void theMiddleClick() throws ReflectiveOperationException {
-        var legacy = at(0);
-        assertNull(legacy.mcc$entity.getPickResult());
-        assertEquals(Map.of("getPickedResult", 1), legacy.asked);
+    void theCollision() throws ReflectiveOperationException {
+        var left = at(0);
+        var right = at(0.5);
+        left.mcc$entity.push(right.mcc$entity);
+        assertEquals(Map.of("applyEntityCollision", 1), left.asked);
+        assertTrue(left.mcc$entity.getDeltaMovement().x < 0, "pushed away: " + left.mcc$entity.getDeltaMovement());
+        assertTrue(right.mcc$entity.getDeltaMovement().x > 0, "pushed away: " + right.mcc$entity.getDeltaMovement());
     }
 
     @Test

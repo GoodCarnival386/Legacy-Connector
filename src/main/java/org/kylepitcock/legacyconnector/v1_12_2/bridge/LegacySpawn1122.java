@@ -13,11 +13,14 @@ import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_12_2.net.minecraftforge.event.world.WorldEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import org.kylepitcock.legacyconnector.core.worldgen.LegacySearches;
 import org.kylepitcock.legacyconnector.v1_12_2.dimension.SwitchGenerator1122;
 import org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacySpawn1710;
+import org.kylepitcock.legacyconnector.v1_15_2.world.ModDimensions1152;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,6 +33,30 @@ public final class LegacySpawn1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Spawn");
 
     private LegacySpawn1122() {}
+
+    /**
+     * Where a player without a bed appears in a level whose legacy provider or dimension places players itself, else null (the game's own search).
+     * The old player constructor asked it, on joining and on respawning: {@code WorldProvider.getRandomizedSpawnPoint} up to 1.12.2,
+     * {@code Dimension.findSpawn(x, z, checkValid)} for each column around the spawn in 1.13 to 1.15.
+     */
+    public static BlockPos playerSpot(ServerLevel level, Entity player) {
+        if (!level.getServer().isSameThread() || player instanceof net.neoforged.neoforge.common.util.FakePlayer) return null;
+        try {
+            BlockPos spot = playerSpot1122(level, player);
+            if (spot == null) spot = LegacySpawn1710.playerSpot(level, player);
+            return spot != null ? spot : ModDimensions1152.playerSpot(level, player);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("The spawn place a mod gives players in {} failed; the game's own is used: {}", level.dimension().location(), e.toString());
+            return null;
+        }
+    }
+
+    private static BlockPos playerSpot1122(ServerLevel level, Entity player) {
+        WorldProvider provider = World.mcc$get$provider(WorldBridge1122.wrap(level));
+        if (provider == null || !Hosts1122.overrides(provider.getClass(), "getRandomizedSpawnPoint") && !Hosts1122.overrides(provider.getClass(), "getSpawnPoint")) return null;
+        var spot = LegacySearches.action(LegacySearches.Action.REQUEST, provider::getRandomizedSpawnPoint);
+        return spot == null ? null : LegacySpawn1710.clear(level, player, spot.mcc$modern());
+    }
 
     static void onCreateSpawn(LevelEvent.CreateSpawnPosition e) {
         if (!(e.getLevel() instanceof ServerLevel level)) return;

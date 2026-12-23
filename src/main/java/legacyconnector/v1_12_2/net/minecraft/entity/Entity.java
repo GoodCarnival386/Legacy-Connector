@@ -1169,7 +1169,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public void readFromNBT(NBTTagCompound tag) {
         if (mcc$entity != null) {
-            var modernTag = tag.mcc$modern().copy();
+            // converted here, so that load passes this very tag on (the host's callback is known by it)
+            var modernTag = org.kylepitcock.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag.mcc$modern().copy());
+            if (modernTag.contains("attributes")) modernTag.remove("Attributes");
             boolean emptyName = tag.hasKey("CustomName", 8) && tag.getString("CustomName").isEmpty();
             if (emptyName) {
                 modernTag.remove("CustomName");
@@ -1699,14 +1701,13 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
-    /**
-     * Client: the velocity from the server. A hosted entity's modern lerpMotion calls the mod's override of this method, so an override that calls
-     * {@code super} must not get back there (The Betweenlands' Draeton, #316): the motion is set directly, which is all 1.12's method did.
-     */
+    /** Client: the velocity from the server. */
     public void setVelocity(double x, double y, double z) {
         var m = mcc$entity;
         if (m != null) {
-            if (mcc$hosted()) m.setDeltaMovement(x, y, z);
+            // the host's lerpMotion calls a mod's override of this method, whose super call ends here: the vanilla part, not the host again
+            var host = mcc$host();
+            if (host != null) host.mcc$superLerpMotion(x, y, z);
             else m.lerpMotion(x, y, z);
         } else {
             mcc$local_motionX = x;
@@ -2523,9 +2524,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public Entity getControllingPassenger() {
         var m = mcc$entity;
-        // the host of a class with its own version asks that one: its super call is 1.12's Entity, which names nobody
-        if (m == null || mcc$hosted() && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "getControllingPassenger")) return null;
-        return EntityBridge1122.wrap(m.getControllingPassenger());
+        if (m == null) return null;
+        var host = mcc$host(); // a mod's override asking super: the host would ask the override again
+        return EntityBridge1122.wrap(host != null ? host.mcc$superControllingPassenger() : m.getControllingPassenger());
     }
 
     public boolean canPassengerSteer() {
@@ -2662,7 +2663,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Forge: the stack picking this entity gives (middle click), or empty. */
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getPickedResult(legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult target) {
         if (mcc$entity == null) return legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
-        var picked = mcc$entity.getPickResult();
+        var host = mcc$host(); // a mod's override asking super: the host would ask the override again
+        var picked = host != null ? host.mcc$superPickResult() : mcc$entity.getPickResult();
         return picked == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(picked);
     }
 
@@ -2791,7 +2793,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
                 }, mm -> {
                     try {
                         legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(mm.level(), mm.getX(), mm.getZ());
-                        teleporter.placeEntity(mcc$get$world(moved[0]), moved[0], yaw);
+                        legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, mcc$get$world(moved[0]), moved[0], yaw);
                     } catch (RuntimeException | LinkageError e) {
                         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Teleporter {} failed to place {}: {}", teleporter.getClass().getName(),
                                 moved[0], e.toString());

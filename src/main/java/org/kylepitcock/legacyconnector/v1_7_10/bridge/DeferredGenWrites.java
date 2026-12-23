@@ -981,7 +981,7 @@ public final class DeferredGenWrites {
         if (waiting == null) return;
         APPLIED_GEN.addAndGet(waiting.blocks.size() + waiting.others.size());
         VERSION.incrementAndGet();
-        waiting.blocks.forEach((x, y, z, value, source) -> {
+        eachBlock(waiting, (x, y, z, value, source) -> {
             BlockPos pos = new BlockPos((chunkX << 4) + x, y, (chunkZ << 4) + z);
             try {
                 if (value >= 0) {
@@ -1023,26 +1023,58 @@ public final class DeferredGenWrites {
     }
 
     /**
-     * One waiting block into the chunk being generated. The old games ran {@code onBlockAdded} for every block a generator wrote, and a region runs
-     * nothing: a door that builds its other parts there stayed a single block and broke (The Betweenlands' rune doors, #316).
+     * The waiting blocks in the order of their positions, those with an {@code onBlockAdded} of their own last: it may write the blocks around
+     * (a 3x3 door places its other eight parts), and what the generator had put there before would be placed over them.
      */
+    private static void eachBlock(Waiting waiting, org.kylepitcock.legacyconnector.core.worldgen.PackedChunkWrites.Visitor place) {
+        var last = new java.util.ArrayList<Runnable>(0);
+        waiting.blocks.forEach((x, y, z, value, source) -> {
+            if (value >= 0 && addsItself(stateOf(value))) last.add(() -> place.write(x, y, z, value, source));
+            else place.write(x, y, z, value, source);
+        });
+        last.forEach(Runnable::run);
+    }
+
+    /** Whether placing the block runs a mod's own {@code onBlockAdded}. */
+    private static boolean addsItself(BlockState state) {
+        if (state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block b) {
+            var block = b.legacy();
+            return block != null && legacyconnector.v1_12_2.net.minecraft.world.World.mcc$addedInGeneration(block,
+                    org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state));
+        }
+        return state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a
+                && a.legacy() instanceof legacyconnector.v1_7_10.net.minecraft.block.Block block
+                && legacyconnector.v1_7_10.net.minecraft.world.World.mcc$ownBlockAdded(block);
+    }
+
+    /**
+     * 1.7.10 and 1.12.2 ran {@code onBlockAdded} inside the write, during generation too, whenever the block changed; a region calls nothing. The
+     * worlds run it for a write inside their region, this does for one that waited: a door of 3x3 blocks places its other parts there and
+     * takes itself away when some are missing. What it writes past this region waits in turn, no chunk is loaded.
+     */
+    private static void added(net.minecraft.world.level.WorldGenLevel level, BlockPos pos, BlockState placed) {
+        if (!(level instanceof net.minecraft.server.level.WorldGenRegion region) || !addsItself(placed)) return;
+        if (placed.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
+            legacyconnector.v1_12_2.net.minecraft.world.World.mcc$deferredAdded(region, pos, placed);
+        } else if (placed.getBlock() instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a) {
+            legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredAdded(region, pos, (legacyconnector.v1_7_10.net.minecraft.block.Block) a.legacy());
+        }
+    }
+
     private static void placeInRegion(net.minecraft.world.level.WorldGenLevel region, BlockPos pos, BlockState state, boolean fromWalls, boolean setAgain) {
-        BlockState before = region.getBlockState(pos);
         BlockState placed = settle(region, pos, state, fromWalls);
+        boolean changed = !region.getBlockState(pos).is(placed.getBlock());
         if (!region.setBlock(pos, placed, 2)) return;
         refreshShapes(region, pos);
         if (region instanceof net.minecraft.server.level.WorldGenRegion r) {
             org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, pos, placed);
-            if (before == placed) return;
-            legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(r, pos, placed);
-            BlockState written = region.getBlockState(pos);
-            if (placed.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
-                if (!before.is(placed.getBlock())) legacyconnector.v1_12_2.net.minecraft.world.World.mcc$deferredBlockAdded(r, pos, placed);
-            } else {
-                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredBlockAdded(r, pos, placed, fromWalls);
-            }
-            if (setAgain) keepSetAgain(region, pos, written, 2);
+            // the game's liquids start to flow, as those written inside the region do
+            if (changed) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(r, pos, placed);
         }
+        BlockState written = region.getBlockState(pos);
+        boolean turned = fromWalls && legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredFrontAdded(region, pos, placed);
+        if (changed && !turned) added(region, pos, placed);
+        if (setAgain) keepSetAgain(region, pos, written, 2);
     }
 
     /** What a block's {@code onBlockAdded} made of itself gives way to the state its generator set afterwards; another block it put there stays. */
@@ -1080,7 +1112,7 @@ public final class DeferredGenWrites {
         APPLIED_LOADED.addAndGet(waiting.blocks.size() + waiting.others.size());
         VERSION.incrementAndGet();
         int baseX = ChunkPos.getX(key) << 4, baseZ = ChunkPos.getZ(key) << 4;
-        waiting.blocks.forEach((x, y, z, value, source) -> {
+        eachBlock(waiting, (x, y, z, value, source) -> {
             BlockPos pos = new BlockPos(baseX + x, y, baseZ + z);
             try {
                 // a block on a chunk border whose neighbouring chunk is not loaded (onPlace of hoppers, rails, redstone reads the
@@ -1181,6 +1213,7 @@ public final class DeferredGenWrites {
         try{
             var data=org.kylepitcock.legacyconnector.vb1_7_3.BetaDeferredGenData.of(level);
             if(!data.canApply(write.durable)){retain(level,write,key);return;}
+            BlockState addedNow=null;
             BlockState state=data.state(write.durable); // the last one its population put there
             if(write.attach!=null){
                 var entity=access.getBlockEntity(write.pos);
@@ -1189,16 +1222,20 @@ public final class DeferredGenWrites {
                 var tiles=TILES.get(level);if(tiles!=null)tiles.remove(write.pos);
             }else{
                 BlockState placed=settleIntercepted(access,write.pos,state,data.fromWalls(write.durable));
+                boolean changed=!access.getBlockState(write.pos).is(placed.getBlock());
                 boolean accepted=access instanceof ServerLevel
                         ?org.kylepitcock.legacyconnector.vb1_7_3.BlockInterceptionB173.writeReplacement(level,write.pos,placed,WRITE_FLAGS,512)
                         :access.setBlock(write.pos,placed,2);
                 if(!accepted&&access.getBlockState(write.pos)!=placed){retain(level,write,key);return;}
                 refreshShapes(access,write.pos);
+                if(changed&&access instanceof net.minecraft.server.level.WorldGenRegion)addedNow=placed;
                 var states=STATES.get(level);if(states!=null)states.remove(write.pos,state);
             }
             data.accepted(write.durable);
             COUNT.decrementAndGet();
             if(!data.contains(write.pos)){var states=STATES.get(level);if(states!=null)states.remove(write.pos);}
+            // a loaded chunk runs the block's onPlace; a generation region calls nothing
+            if(addedNow!=null)legacyconnector.vb1_7_3.net.minecraft.world.World.mcc$deferredAdded((net.minecraft.server.level.WorldGenRegion)access,write.pos,addedNow);
         }catch(RuntimeException error){retain(level,write,key);LOG.warn("Pending Beta generation write retained at {} after failed replay",write.pos,error);}
     }
 }

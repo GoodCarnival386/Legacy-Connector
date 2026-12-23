@@ -284,6 +284,21 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
     }
 
     @Override
+    public void mcc$superLerpMotion(double x, double y, double z) {
+        super.lerpMotion(x, y, z);
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack mcc$superPickResult() {
+        return super.getPickResult();
+    }
+
+    @Override
+    public net.minecraft.world.entity.LivingEntity mcc$superControllingPassenger() {
+        return super.getControllingPassenger();
+    }
+
+    @Override
     public void mcc$superLerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
         super.lerpTo(x, y, z, yaw, pitch, steps);
     }
@@ -545,9 +560,11 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
     /** 1.12 / Forge {@code getPickedResult}: the stack the middle click gives. */
     @Override
     public net.minecraft.world.item.ItemStack getPickResult() {
-        var stack = HostForwards1122.picked(legacy);
-        if (stack == null) return super.getPickResult();
-        return stack.isEmpty() ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+        if (legacy != null && HookState1122.customPick(legacy)) {
+            var stack = legacy.getPickedResult(null);
+            return stack == null || stack.isEmpty() ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+        }
+        return super.getPickResult();
     }
 
     /** 1.12 {@code onKillCommand} (the /kill command). */

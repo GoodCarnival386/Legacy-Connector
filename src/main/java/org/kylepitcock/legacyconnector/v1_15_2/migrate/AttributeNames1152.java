@@ -23,6 +23,7 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyAttributeModifier12
 public final class AttributeNames1152 {
     /** Names whose attribute is not just the snake case form of them in the game's own namespace. */
     private static final Map<String, String> MOVED = Map.of("horse.jumpStrength", "minecraft:generic.jump_strength",
+            "horse.jump_strength", "minecraft:generic.jump_strength", "minecraft:horse.jump_strength", "minecraft:generic.jump_strength",
             "generic.reachDistance", "minecraft:player.block_interaction_range", "forge.swimSpeed", "neoforge:swim_speed",
             "forge.entity_gravity", "minecraft:generic.gravity", "forge.nameTagDistance", "neoforge:nametag_distance");
 

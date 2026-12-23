@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import java.util.List;
-import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
@@ -15,11 +13,6 @@ import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.SoundEvent;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.GameData;
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLLoader;
-import net.neoforged.fml.loading.LoadingModList;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -28,13 +21,8 @@ class RegistryDefaults1122Test {
     private static final ResourceLocation UNKNOWN = new ResourceLocation("defaultstest", "nothing");
 
     @BeforeAll
-    static void boot() throws ReflectiveOperationException {
-        var dist = FMLLoader.class.getDeclaredField("dist");
-        dist.setAccessible(true);
-        dist.set(null, Dist.CLIENT);
-        LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+    static void boot() {
+        org.kylepitcock.legacyconnector.GameForTests.boot();
     }
 
     @Test

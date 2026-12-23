@@ -141,8 +141,8 @@ class FieldAccessRows1201Test {
             assertTrue(accessor.instance(), name);
             assertEquals(PredicateCompat.class, accessor.getter().getDeclaringClass(), name);
         }
-        assertEquals(3, FieldAccessRows1201.stageOf("1.16.5")); // after the 1.13.2, 1.14.4 and 1.15.2 stages
-        assertEquals(7, FieldAccessRows1201.stageOf("1.20.1"));
+        assertEquals("1.16.5", FieldAccessRows1201.STAGES.get(FieldAccessRows1201.stageOf("1.16.5"))[0]);
+        assertEquals("1.20.1", FieldAccessRows1201.STAGES.get(FieldAccessRows1201.stageOf("1.20.1"))[0]); // not the Fabric stage in front of it
         assertEquals(0, FieldAccessRows1201.stageOf(""));
     }
 

@@ -1,0 +1,316 @@
+package org.kylepitcock.legacyconnector.loader.fabric;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import java.io.BufferedReader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AnnotationNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/** A small Fabric 1.20.1 mod (entrypoint, block, mixin with refmap, accessor, access widener, nested library), made here, through the whole lane. */
+class FabricTranslatorTest {
+    private static final String MIXIN = "Lorg/spongepowered/asm/mixin/";
+
+    /** Obfuscated names are made up; the join only has to agree with itself. */
+    private static final List<String> TINY = List.of("tiny\t2\t0\tofficial\tintermediary",
+            "c\ta\tnet/minecraft/class_2248", "\tm\t(Lb;)La;\tc\tmethod_9564", "\tf\tI\tc\tfield_10640",
+            "c\tb\tnet/minecraft/class_4970$class_2251", "\tm\t()Lb;\ta\tmethod_9637",
+            "c\td\tnet/minecraft/class_1297", "\tm\t()V\ta\tmethod_5773", "\tf\tI\tb\tfield_6012");
+    private static final List<String> MOJANG = List.of("# made for the test",
+            "net.minecraft.world.level.block.Block -> a:", "    12:14:net.minecraft.world.level.block.Block make(net.minecraft.world.level.block.state.BlockBehaviour$Properties) -> c",
+            "    int size -> c",
+            "net.minecraft.world.level.block.state.BlockBehaviour$Properties -> b:", "    1:1:net.minecraft.world.level.block.state.BlockBehaviour$Properties of():20:20 -> a",
+            "net.minecraft.world.entity.Entity -> d:", "    5:6:void tick() -> a", "    int tickCount -> b");
+
+    private static FabricNameTable table() throws Exception {
+        List<String> report = new ArrayList<>();
+        StringBuilder rows = new StringBuilder();
+        FabricNameTable.join(TINY, MOJANG, report).forEach((k, v) -> rows.append(k).append('\t').append(v).append('\n'));
+        FabricNameTable t = new FabricNameTable();
+        t.read(new BufferedReader(new StringReader(rows.toString())));
+        return t;
+    }
+
+    @AfterEach
+    void off() {
+        FabricLane.configure(new Properties());
+        System.clearProperty(FabricLane.CONNECTOR_LOCATIONS);
+    }
+
+    private static byte[] main() {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "my/mod/Main", null, "java/lang/Object", new String[] {"net/fabricmc/api/ModInitializer"});
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "onInitialize", "()V", null, null);
+        m.visitCode();
+        m.visitTypeInsn(Opcodes.NEW, "my/mod/MyBlock");
+        m.visitInsn(Opcodes.DUP);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/class_4970$class_2251", "method_9637", "()Lnet/minecraft/class_4970$class_2251;", false);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, "my/mod/MyBlock", "<init>", "(Lnet/minecraft/class_4970$class_2251;)V", false);
+        m.visitInsn(Opcodes.POP);
+        m.visitLdcInsn("net.minecraft.class_1297");
+        m.visitInsn(Opcodes.POP);
+        m.visitLdcInsn("method_5773");
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    private static byte[] block() {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "my/mod/MyBlock", null, "net/minecraft/class_2248", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Lnet/minecraft/class_4970$class_2251;)V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, "net/minecraft/class_2248", "<init>", "(Lnet/minecraft/class_4970$class_2251;)V", false);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    private static byte[] mixin() {
+        ClassNode n = new ClassNode();
+        n.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "my/mod/mixin/EntityMixin", null, "java/lang/Object", null);
+        AnnotationNode mixin = new AnnotationNode(MIXIN + "Mixin;");
+        mixin.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(Type.getObjectType("net/minecraft/class_1297")))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "onTick", "(L" + "org/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", null, null);
+        AnnotationNode at = new AnnotationNode(MIXIN + "injection/At;");
+        at.values = new ArrayList<>(List.of("value", "HEAD", "remap", false));
+        AnnotationNode inject = new AnnotationNode(MIXIN + "injection/Inject;");
+        inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("baseTick")), "at", new ArrayList<>(List.of(at))));
+        m.visibleAnnotations = new ArrayList<>(List.of(inject));
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 2);
+        n.methods.add(m);
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        return w.toByteArray();
+    }
+
+    private static byte[] accessor() {
+        ClassNode n = new ClassNode();
+        n.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE, "my/mod/mixin/EntityAccessor", null, "java/lang/Object", null);
+        AnnotationNode mixin = new AnnotationNode(MIXIN + "Mixin;");
+        mixin.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(Type.getObjectType("net/minecraft/class_1297")))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "getAge", "()I", null, null);
+        m.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(FabricNames.ACCESSOR)));
+        n.methods.add(m);
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        return w.toByteArray();
+    }
+
+    private static byte[] bytes(String s) {
+        return s.getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static byte[] jar(String minecraft) throws Exception {
+        Map<String, byte[]> nested = new LinkedHashMap<>();
+        nested.put("fabric.mod.json", bytes("{\"schemaVersion\":1,\"id\":\"mylib\",\"version\":\"1\"}"));
+        nested.put("lib/data.txt", bytes("kept"));
+        Map<String, byte[]> e = new LinkedHashMap<>();
+        e.put("fabric.mod.json", bytes("{\"schemaVersion\":1,\"id\":\"my-mod\",\"version\":\"1.0\",\"entrypoints\":{\"main\":[\"my.mod.Main\"]},\"mixins\":[\"my.mixins.json\"],"
+                + "\"accessWidener\":\"my.accesswidener\",\"jars\":[{\"file\":\"META-INF/jars/mylib.jar\"}],"
+                + "\"depends\":{\"minecraft\":\"" + minecraft + "\",\"fabric-rendering-v0\":\"*\",\"fabricloader\":\">=0.14\",\"java\":\">=17\"}}"));
+        e.put("my.mixins.json", bytes("{\"package\":\"my.mod.mixin\",\"refmap\":\"my-refmap.json\",\"mixins\":[\"EntityMixin\",\"EntityAccessor\"]}"));
+        e.put("my-refmap.json", bytes("{\"mappings\":{\"my/mod/mixin/EntityMixin\":{\"baseTick\":\"Lnet/minecraft/class_1297;method_5773()V\"},"
+                + "\"my/mod/mixin/EntityAccessor\":{\"age\":\"field_6012:I\"}}}"));
+        e.put("my.accesswidener", bytes("accessWidener v2 intermediary\naccessible field net/minecraft/class_1297 field_6012 I\n"));
+        e.put("my/mod/Main.class", main());
+        e.put("my/mod/MyBlock.class", block());
+        e.put("my/mod/mixin/EntityMixin.class", mixin());
+        e.put("my/mod/mixin/EntityAccessor.class", accessor());
+        e.put("META-INF/jars/mylib.jar", FabricTranslator.zip(nested));
+        return FabricTranslator.zip(e);
+    }
+
+    private static ClassNode node(byte[] data) {
+        assertNotNull(data);
+        ClassNode n = new ClassNode();
+        new ClassReader(data).accept(n, 0);
+        return n;
+    }
+
+    private static Object value(AnnotationNode a, String key) {
+        for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) return a.values.get(i + 1);
+        return null;
+    }
+
+    private static MethodNode method(ClassNode n, String name) {
+        return n.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void translatesAModForConnector(@TempDir Path temp) throws Exception {
+        Path jar = temp.resolve("mymod.jar");
+        Files.write(jar, jar("~1.20"));
+        FabricTranslator t = new FabricTranslator(ShimIndex.empty(), Files.createDirectory(temp.resolve("work")), table());
+        t.add(jar);
+        var results = t.translate(temp.resolve("out"));
+        assertEquals(1, results.size());
+        assertNull(results.get(0).failure);
+        Map<String, byte[]> out = FabricTranslator.read(Files.readAllBytes(results.get(0).output));
+
+        ClassNode main = node(out.get("my/mod/Main.class"));
+        MethodNode init = method(main, "onInitialize");
+        List<String> calls = new ArrayList<>();
+        List<Object> texts = new ArrayList<>();
+        for (var in : init.instructions) {
+            if (in instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name);
+            if (in instanceof LdcInsnNode l) texts.add(l.cst);
+        }
+        assertTrue(calls.contains("net/minecraft/world/level/block/state/BlockBehaviour$Properties.of"), calls.toString());
+        assertTrue(texts.contains("net.minecraft.world.entity.Entity"), texts.toString());
+        assertTrue(texts.contains("tick"), texts.toString());
+        assertEquals("net/minecraft/world/level/block/Block", node(out.get("my/mod/MyBlock.class")).superName);
+
+        // the selector is what the refmap said, in Mojang names, and no string is left for Connector to resolve
+        AnnotationNode inject = method(node(out.get("my/mod/mixin/EntityMixin.class")), "onTick").visibleAnnotations.get(0);
+        String selector = String.valueOf(((List<?>) value(inject, "method")).get(0));
+        assertTrue(selector.contains("tick") && !selector.contains("method_") && !selector.contains("baseTick"), selector);
+        Object at = value(inject, "at");
+        assertNull(value((AnnotationNode) (at instanceof List<?> l ? l.get(0) : at), "remap"));
+        AnnotationNode accessor = method(node(out.get("my/mod/mixin/EntityAccessor.class")), "getAge").visibleAnnotations.get(0);
+        assertEquals("tickCount", value(accessor, "value"));
+        JsonObject config = JsonParser.parseString(new String(out.get("my.mixins.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals(FabricTranslator.REFMAP, config.get("refmap").getAsString());
+        assertNotNull(out.get(FabricTranslator.REFMAP));
+
+        String access = new String(out.get("META-INF/accesstransformer.cfg"), StandardCharsets.UTF_8);
+        assertTrue(access.contains("public net.minecraft.world.entity.Entity tickCount"), access);
+        JsonObject meta = JsonParser.parseString(new String(out.get("fabric.mod.json"), StandardCharsets.UTF_8)).getAsJsonObject();
+        assertFalse(meta.has("accessWidener"));
+        assertEquals("1.21.1", meta.getAsJsonObject("depends").get("minecraft").getAsString());
+        assertEquals("*", meta.getAsJsonObject("depends").get("fabric-api").getAsString());
+        assertFalse(meta.getAsJsonObject("depends").has("fabric-rendering-v0"));
+        assertEquals("my.mod.Main", meta.getAsJsonObject("entrypoints").getAsJsonArray("main").get(0).getAsString());
+        assertNull(out.get("META-INF/neoforge.mods.toml")); // Connector skips a jar that has one
+
+        Map<String, byte[]> nested = FabricTranslator.read(out.get("META-INF/jars/mylib.jar"));
+        assertEquals("kept", new String(nested.get("lib/data.txt"), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void anInjectionPointClassOfTheModIsTakenOut() {
+        ClassNode n = node(mixin());
+        AnnotationNode at = (AnnotationNode) ((List<?>) value(n.methods.get(0).visibleAnnotations.get(0), "at")).get(0);
+        at.values.set(1, "my.mod.BeforeFoo");
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        List<String> notes = new ArrayList<>();
+        ClassNode out = node(FabricTranslator.forConnector(w.toByteArray(), java.util.Set.of("my/mod/BeforeFoo"), notes));
+        assertTrue(out.methods.get(0).visibleAnnotations == null || out.methods.get(0).visibleAnnotations.isEmpty());
+        assertEquals(1, notes.size());
+        // the points Mixin knows stay
+        assertEquals(1, node(FabricTranslator.forConnector(mixin(), java.util.Set.of("my/mod/BeforeFoo"), notes)).methods.get(0).visibleAnnotations.size());
+    }
+
+    @Test
+    void onlyModsOfThe1201NamesAreTaken() {
+        assertTrue(FabricVersions.admits("~1.20", "1.20.1"));
+        assertFalse(FabricVersions.admits("~1.20", "1.21.1"));
+        assertTrue(FabricVersions.admits(">=1.20.1 <1.20.2", "1.20.1"));
+        assertTrue(FabricVersions.admits("1.20.x", "1.20.1"));
+        assertFalse(FabricVersions.admits("1.20.x", "1.21.1"));
+        assertTrue(FabricVersions.admits(">=1.20-", "1.20"));
+        assertFalse(FabricVersions.admits(">=1.20 <1.21-", "1.21.1"));
+        assertTrue(FabricVersions.admits(new JsonPrimitive(">=1.20"), "1.21.1"));
+        FabricMetadata open = FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\">=1.20\"}}"));
+        assertFalse(open.for1201(false)); // admits 1.21.1: Connector's own business
+        assertTrue(open.for1201(true));   // unless the player put it into mods/fabric-1.20.1/
+        assertFalse(FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\"1.21.1\"}}")).for1201(true));
+        assertTrue(FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":[\"1.20\",\"1.20.1\"]}}")).for1201(false));
+    }
+
+    @Test
+    void handsTheTranslationToConnectorInTheSameLaunch(@TempDir Path mods) throws Exception {
+        Files.write(mods.resolve("my, mod.jar"), jar("1.20.1"));
+        Files.write(mods.resolve("connector.jar"), FabricTranslator.zip(Map.of("META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator",
+                bytes("org.sinytra.connector.locator.ConnectorLocator"))));
+        Files.write(mods.resolve("api.jar"), FabricTranslator.zip(Map.of("META-INF/neoforge.mods.toml",
+                bytes("[[mods]]\nmodId = \"fabric_api\"\ndisplayName = \"Forgified Fabric API\"\n"))));
+        Properties on = new Properties();
+        on.setProperty(FabricLane.CONFIG_KEY, "true");
+        FabricLane.configure(on);
+        System.setProperty(FabricLane.CONNECTOR_LOCATIONS, "elsewhere");
+        String first = null;
+        for (int launch = 0; launch < 2; launch++) { // the second one takes the cache
+            System.setProperty(FabricLane.CONNECTOR_LOCATIONS, "elsewhere");
+            FabricLane lane = new FabricLane(table());
+            lane.collect(mods, true);
+            lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+            assertEquals(List.of(), lane.notLoaded);
+            assertEquals(1, lane.loaded.size());
+            String[] locations = System.getProperty(FabricLane.CONNECTOR_LOCATIONS).split(",");
+            assertEquals(2, locations.length);
+            assertEquals("elsewhere", locations[0]);
+            assertTrue(Files.exists(Path.of(locations[1]).resolve("my, mod.jar")));
+            if (first == null) first = locations[1];
+            assertEquals(first, locations[1]);
+        }
+    }
+
+    @Test
+    void withoutConnectorTheReportSaysWhatToInstall(@TempDir Path mods) throws Exception {
+        Files.write(mods.resolve("mymod.jar"), jar("1.20.1"));
+        FabricLane off = new FabricLane();
+        off.collect(mods, true);
+        assertTrue(Files.exists(mods.resolve("mymod.jar")), "off by default: nothing is touched");
+        assertTrue(FabricLane.hint(mods.resolve("mymod.jar")).contains(FabricLane.CONFIG_KEY));
+
+        Properties on = new Properties();
+        on.setProperty(FabricLane.CONFIG_KEY, "true");
+        FabricLane.configure(on);
+        FabricLane lane = new FabricLane();
+        lane.collect(mods, true);
+        assertTrue(Files.exists(mods.resolve(FabricLane.FOLDER).resolve("mymod.jar")));
+        lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertEquals(1, lane.notLoaded.size());
+        assertTrue(lane.notLoaded.get(0).contains("install Sinytra Connector and Forgified Fabric API"), lane.notLoaded.get(0));
+        assertNull(System.getProperty(FabricLane.CONNECTOR_LOCATIONS));
+
+        // the same mod installed for 1.21.1, and the old Fabric API: said, not handed over a second time
+        Files.write(mods.resolve("native.jar"), FabricTranslator.zip(Map.of("META-INF/neoforge.mods.toml",
+                bytes("modLoader=\"javafml\"\n[[mods]]\nversion=\"2\"\nmodId=\"my_mod\"\n[[dependencies.my_mod]]\nmodId=\"other\"\n"))));
+        Files.write(mods.resolve(FabricLane.FOLDER).resolve("api.jar"), FabricTranslator.zip(Map.of("fabric.mod.json",
+                bytes("{\"id\":\"fabric-api\",\"version\":\"0.92\",\"depends\":{\"minecraft\":\"~1.20.1\"}}"))));
+        FabricLane again = new FabricLane();
+        again.collect(mods, true);
+        assertEquals(2, again.notLoaded.size(), again.notLoaded.toString());
+        assertTrue(again.notLoaded.get(0).contains("Forgified Fabric API"), again.notLoaded.get(0));
+        assertTrue(again.notLoaded.get(1).contains("native.jar"), again.notLoaded.get(1));
+    }
+}

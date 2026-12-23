@@ -4,8 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
-import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
-import legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult;
 
 /** A mod's entity: every hook here is counted and then left to {@code super}. */
 public class SuperCaller extends Entity {
@@ -20,9 +18,9 @@ public class SuperCaller extends Entity {
     }
 
     @Override
-    public ItemStack getPickedResult(RayTraceResult target) {
-        count("getPickedResult");
-        return super.getPickedResult(target);
+    public void applyEntityCollision(Entity other) {
+        count("applyEntityCollision");
+        super.applyEntityCollision(other);
     }
 
     @Override

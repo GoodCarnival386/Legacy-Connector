@@ -859,52 +859,52 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /**
-     * Vanilla models of 1.12.2 that 1.21.1 has under another name, all of them ({@code legacyconnector/resource/vanilla-model-renames.tsv}, generated from
-     * both client jars by tools/gen_vanilla_models_1122.py): mods' models, blockstates and code still name the old ones. Paths below {@code models/}.
+     * Writes a model file for every old name of a vanilla model (a table shared with the loader, vanilla-model-names.tsv), so that a name made in code
+     * ({@code ModelLoader}, a state mapper, a mod's own model class) finds one too. The loader writes the ones a jar's files name.
      */
-    static final Map<String, String> VANILLA_MODEL_ALIASES = vanillaModelTable();
-
-    private static Map<String, String> vanillaModelTable() {
-        Map<String, String> table = new java.util.LinkedHashMap<>();
-        try (var in = Assets1122.class.getResourceAsStream("/legacyconnector/resource/vanilla-model-renames.tsv")) {
-            if (in == null) return table;
-            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
-                int tab = line.indexOf('\t');
-                if (tab > 0 && line.charAt(0) != '#') table.put(line.substring(0, tab), line.substring(tab + 1).trim());
-            }
-        } catch (IOException ignored) {
-            // without the table the old names stay as they are
-        }
-        return table;
-    }
-
-    /** Writes a model file of the old name that only names the renamed vanilla model as its parent. */
     private static void vanillaModelAliases(Map<String, Supplier<byte[]>> out) {
-        VANILLA_MODEL_ALIASES.forEach((old, now) -> vanillaModel(out, old, "{\"parent\":\"minecraft:" + now + "\"}"));
-        for (int ticks = 1; ticks <= 4; ticks++) {
-            vanillaModel(out, "block/repeater_on_" + ticks + "tick_locked", "{\"parent\":\"minecraft:block/repeater_" + ticks + "tick_on_locked\"}");
-        }
-        vanillaModel(out, "block/quartz_top", "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"minecraft:block/quartz_block_top\"}}");
-        // 1.12 had a cube for each position on a huge mushroom, with the skin on its outer sides; 1.21.1 puts it together from single faces
-        String inside = "minecraft:block/mushroom_block_inside";
-        for (String colour : new String[] {"red", "brown"}) {
-            String name = "block/" + colour + "_mushroom_block";
-            for (String at : new String[] {"c", "n", "s", "e", "w", "ne", "nw", "se", "sw"}) {
-                StringBuilder textures = new StringBuilder("\"particle\":\"" + inside + "\",\"down\":\"" + inside + "\",\"up\":\"minecraft:" + name + "\"");
-                for (String side : new String[] {"north", "south", "east", "west"}) {
-                    boolean outer = !at.equals("c") && at.indexOf(side.charAt(0)) >= 0;
-                    textures.append(",\"").append(side).append("\":\"").append(outer ? "minecraft:" + name : inside).append('"');
-                }
-                vanillaModel(out, name + "_" + at, "{\"parent\":\"minecraft:block/cube\",\"textures\":{" + textures + "}}");
-            }
-            vanillaModel(out, name + "_inside_all", "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"" + inside + "\"}}");
-            vanillaModel(out, name + "_stem", "{\"parent\":\"minecraft:block/cube_column\",\"textures\":{\"side\":\"minecraft:block/mushroom_stem\",\"end\":\"" + inside + "\"}}");
-        }
+        for (var e : VANILLA_MODEL_NAMES.entrySet()) out.putIfAbsent("assets/minecraft/models/" + e.getKey() + ".json", () -> vanillaModelJson(e.getValue()));
     }
 
-    private static void vanillaModel(Map<String, Supplier<byte[]>> out, String path, String json) {
-        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
-        out.putIfAbsent("assets/minecraft/models/" + path + ".json", () -> bytes);
+    /** Old name to {@code PARENT[<TAB>SLOT=TEXTURE,...]}; a name of 1.13 and later that meant something else before is left to the table below. */
+    private static final Map<String, String> VANILLA_MODEL_NAMES = vanillaModelNames();
+
+    private static Map<String, String> vanillaModelNames() {
+        Map<String, String> out = new java.util.HashMap<>();
+        Map<String, String> before113 = new java.util.HashMap<>();
+        try (var in = Assets1122.class.getResourceAsStream("/legacyconnector/resource/vanilla-model-names.tsv")) {
+            if (in != null) {
+                for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    int tab = line.indexOf('\t');
+                    if (tab <= 0 || line.charAt(0) == '#') continue;
+                    String name = line.substring(0, tab), row = line.substring(tab + 1);
+                    if (row.startsWith("shape:")) continue; // 1.8's one model per set of connections, which only the loader builds, for files that name it
+                    if (name.startsWith("1.12:")) before113.put(name.substring(5), row);
+                    else out.put(name, row);
+                }
+            }
+        } catch (IOException e) {
+            LOG.warn("The names of old vanilla models could not be read: {}", e.toString());
+        }
+        // a file for block/grass would be the older mods' grass block for the newer mods' plant: the older ones' references are renamed instead
+        out.keySet().removeAll(before113.keySet());
+        return out;
+    }
+
+    private static byte[] vanillaModelJson(String row) {
+        String[] parts = row.split("\t");
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "minecraft:" + parts[0]);
+        if (parts.length > 1) {
+            JsonObject textures = new JsonObject();
+            for (String slot : parts[1].split(",")) {
+                int eq = slot.indexOf('=');
+                String texture = slot.substring(eq + 1);
+                textures.addProperty(slot.substring(0, eq), texture.startsWith("#") ? texture : "minecraft:" + texture);
+            }
+            model.add("textures", textures);
+        }
+        return GSON.toJson(model).getBytes(StandardCharsets.UTF_8);
     }
 
     /**
@@ -3282,6 +3282,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             Map.entry("block/heavy_pressure_plate_down", "block/heavy_weighted_pressure_plate_down"),
             Map.entry("block/half_slab", "block/slab"), Map.entry("block/upper_slab", "block/slab_top"),
             Map.entry("block/grass_path", "block/dirt_path"), Map.entry("block/slime", "block/slime_block"), Map.entry("block/grass", "block/grass_block"),
+            // names both versions have for different things
+            Map.entry("block/pumpkin", "block/carved_pumpkin"), Map.entry("block/stone_stairs", "block/cobblestone_stairs"),
+            Map.entry("item/grass", "item/grass_block"),
             Map.entry("block/door_bottom", "block/door_bottom_left"), Map.entry("block/door_top", "block/door_top_left"),
             Map.entry("block/door_bottom_rh", "block/door_bottom_right"), Map.entry("block/door_top_rh", "block/door_top_right"),
             Map.entry("block/wall_post", "block/template_wall_post"), Map.entry("block/wall_side", "block/template_wall_side"),

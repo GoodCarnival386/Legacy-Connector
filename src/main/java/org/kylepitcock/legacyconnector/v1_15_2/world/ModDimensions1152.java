@@ -5,6 +5,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -14,14 +15,22 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.kylepitcock.legacyconnector.core.worldgen.CodeDimensionGenerator;
 import org.kylepitcock.legacyconnector.core.worldgen.CodeDimensions;
@@ -53,9 +62,72 @@ public final class ModDimensions1152 implements CodeDimensions.LevelSource {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getLevel() instanceof ServerLevel level) run(level, "onPlayerAdded", d -> d.onPlayerAdded(p));
         });
+        NeoForge.EVENT_BUS.addListener(ModDimensions1152::onRespawnPosition);
         NeoForge.EVENT_BUS.addListener((EntityLeaveLevelEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getLevel() instanceof ServerLevel level) run(level, "onPlayerRemoved", d -> d.onPlayerRemoved(p));
         });
+    }
+
+    /**
+     * Forge 25 to 31: a player who died without a bed came back in the dimension it died in, or where that dimension's {@code getRespawnDimension}
+     * sends it when it does not let players respawn ({@code canRespawnHere}).
+     */
+    private static void onRespawnPosition(PlayerRespawnPositionEvent e) {
+        if (!LegacyDimensionType1152.anyOfMods() || e.isFromEndFight() || !(e.getEntity() instanceof ServerPlayer player)) return;
+        DimensionTransition original = e.getDimensionTransition();
+        if (player.getRespawnPosition() != null && !original.missingRespawnBlock()) return;
+        run(player.serverLevel(), "getRespawnDimension", dimension -> {
+            ServerLevel target = player.serverLevel();
+            if (!dimension.mayRespawn()) {
+                LegacyDimensionType1152 type = dimension.getRespawnDimension(player);
+                target = type == null ? null : player.server.getLevel(type.key());
+            }
+            if (target == null || target == original.newLevel()) return;
+            // the constructor asks adjustSpawnLocation, which asks playerSpot
+            var spawn = new DimensionTransition(target, player, original.postDimensionTransition());
+            e.setDimensionTransition(new DimensionTransition(target, spawn.pos(), spawn.speed(), target.getSharedSpawnAngle(), 0.0F, original.missingRespawnBlock(),
+                    original.postDimensionTransition()));
+        });
+    }
+
+    static final int MAX_COLUMNS = 1024;
+    static final long MAX_NANOS = 5_000_000_000L;
+
+    /**
+     * 1.15's {@code ServerPlayerEntity.moveToSpawn} in a mod's dimension: the columns within the spawn radius in random order, each asked from the dimension
+     * ({@code findSpawn(x, z, false)}, which reads the level), until the player fits. Null: none, or no dimension of such a mod.
+     */
+    public static BlockPos playerSpot(ServerLevel level, Entity player) {
+        BlockPos[] found = new BlockPos[1];
+        run(level, "getValidSpawnPosition", dimension -> {
+            if (!level.dimensionType().hasSkyLight() || level.getServer().getWorldData().getGameType() == GameType.ADVENTURE) return;
+            BlockPos spawn = level.getSharedSpawnPos();
+            int border = Mth.floor(level.getWorldBorder().getDistanceToBorder(spawn.getX(), spawn.getZ()));
+            int radius = border <= 1 ? 1 : Math.min(border, Math.max(0, level.getServer().getSpawnRadius(level)));
+            AABB box = player.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.ZERO);
+            found[0] = search(spawn, radius, new java.util.Random(), (x, z) -> dimension.getValidSpawnPosition(x, z, false),
+                    spot -> level.noCollision(player, box.move(spot.getBottomCenter())));
+        });
+        return found[0];
+    }
+
+    interface Column {
+        BlockPos find(int x, int z);
+    }
+
+    /** Each column of the square around {@code spawn} at most once, in random order, bounded in number and time. */
+    static BlockPos search(BlockPos spawn, int radius, java.util.Random random, Column columns, java.util.function.Predicate<BlockPos> fits) {
+        long side = radius * 2L + 1;
+        long all = side * side;
+        long step = 1_000_003L; // a prime: walks through every column unless the side is a multiple of it
+        long at = (long) (random.nextDouble() * all);
+        long end = System.nanoTime() + MAX_NANOS;
+        for (long i = 0; i < Math.min(all, MAX_COLUMNS) && System.nanoTime() - end < 0; i++) {
+            BlockPos spot = columns.find((int) (spawn.getX() - radius + at % side), (int) (spawn.getZ() - radius + at / side));
+            if (spot != null && fits.test(spot)) return spot.immutable();
+            at = (at + step) % all;
+        }
+        return null;
     }
 
     private static void run(ServerLevel level, String what, java.util.function.Consumer<LegacyDimension1152> call) {

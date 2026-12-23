@@ -64,6 +64,8 @@ public final class DimensionHooks1710 {
             if (died.dimension() == Level.OVERWORLD || !(World.mcc$wrap(died) instanceof WorldServer ws)) return;
             WorldProvider provider = World.mcc$get$provider(ws);
             if (provider == null) return;
+            // another version's or a modern mod's dimension: the plain provider standing in for it has no say
+            if (org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.idOf(died.dimension().location()) == null && provider.getClass().getName().startsWith("legacyconnector.")) return;
             ServerLevel target = died;
             if (!provider.canRespawnHere()) {
                 var player = EntityBridge.wrap(sp);
@@ -73,7 +75,8 @@ public final class DimensionHooks1710 {
             }
             // the layer already lands a death without a bed in the dimension it happened in; only a different answer needs a transition
             if (target == original.newLevel()) return;
-            net.minecraft.core.BlockPos spot = EntityBridge.safeSpot(target, target.getSharedSpawnPos());
+            net.minecraft.core.BlockPos spot = LegacySpawn1710.playerSpot(target, sp);
+            if (spot == null) spot = EntityBridge.safeSpot(target, target.getSharedSpawnPos());
             e.setDimensionTransition(new DimensionTransition(target, Vec3.atBottomCenterOf(spot), Vec3.ZERO, target.getSharedSpawnAngle(), 0.0F,
                     original.missingRespawnBlock(), original.postDimensionTransition()));
         } catch (Throwable t) {

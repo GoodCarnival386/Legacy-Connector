@@ -112,10 +112,11 @@ public class ChunkProviderServer implements IChunkProvider {
     /**
      * The chunk if it is loaded, else an empty chunk view. 1.12 loaded and generated any chunk here; a synchronous load from a legacy
      * tick handler never completed on the modern server (even for chunks it was already generating) and froze it for good
-     * (SRParasites' spawner picks random chunks around players every tick).
+     * (SRParasites' spawner picks random chunks around players every tick). Inside one explicit action it is loaded ({@link World#mcc$loadForAction}).
      */
     @Override
     public Chunk provideChunk(int x, int z) {
+        if (access() instanceof net.minecraft.server.level.ServerLevel sl) World.mcc$loadForAction(sl, x, z);
         Chunk loaded = mcc$chunkInView(x, z);
         if (loaded != null) return loaded;
         // A stand-in owns a 1.5 MB block buffer: a mod that probes the same unloaded chunks again and again (an explosion that walks a whole
@@ -135,6 +136,7 @@ public class ChunkProviderServer implements IChunkProvider {
     private final it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<Chunk> mcc$standIns = new it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<>();
 
     public Chunk loadChunk(int x, int z) {
+        if (access() instanceof net.minecraft.server.level.ServerLevel sl) World.mcc$loadForAction(sl, x, z);
         return mcc$chunkInView(x, z);
     }
 

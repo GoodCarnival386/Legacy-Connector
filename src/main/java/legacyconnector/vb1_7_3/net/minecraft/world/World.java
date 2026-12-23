@@ -425,6 +425,11 @@ public class World implements BlockView {
     }
 
     private static final java.util.Set<Class<?>> GENERATION_ADDED_FAILED=java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** The onBlockAdded of a hosted block whose write waited for its chunk and was placed through that chunk's generation region. */
+    public static void mcc$deferredAdded(net.minecraft.server.level.WorldGenRegion region,BlockPos p,BlockState placed){
+        if(!(placed.getBlock() instanceof org.kylepitcock.legacyconnector.vb1_7_3.LegacyB173Block hosted)||region.getBlockState(p)!=placed)return;
+        try(var scope=mcc$generation(region)){mcc$wrap(region.getLevel()).mcc$generationAdded(hosted.legacy(),p.getX(),p.getY(),p.getZ());}
+    }
     private void mcc$generationAdded(legacyconnector.vb1_7_3.net.minecraft.block.Block block,int x,int y,int z){
         if(block==null||GENERATION_ADDED_FAILED.contains(block.getClass()))return;
         try{block.onPlaced(this,x,y,z);}
@@ -767,7 +772,26 @@ public class World implements BlockView {
     public void mcc$dropStack(int x, int y, int z, ItemStack stack) {
         if (mcc$level == null || mcc$level.isClientSide || stack == null) return;
         var modern = StacksB173.toModern(stack);
-        if (!modern.isEmpty()) net.minecraft.world.level.block.Block.popResource(mcc$level, pos(x, y, z), modern);
+        if (modern.isEmpty()) return;
+        var wanted = MCC_DROPS.get();
+        if (wanted != null) wanted.add(modern);
+        else net.minecraft.world.level.block.Block.popResource(mcc$level, pos(x, y, z), modern);
+    }
+
+    private static final ThreadLocal<java.util.List<net.minecraft.world.item.ItemStack>> MCC_DROPS = new ThreadLocal<>();
+
+    /** The stacks a block's own {@code dropBlockAsItemWithChance} drops while {@code action} runs, collected instead of put into the world. */
+    public static java.util.List<net.minecraft.world.item.ItemStack> mcc$collectDrops(Runnable action) {
+        var outer = MCC_DROPS.get();
+        java.util.List<net.minecraft.world.item.ItemStack> drops = new java.util.ArrayList<>();
+        MCC_DROPS.set(drops);
+        try {
+            action.run();
+        } finally {
+            if (outer == null) MCC_DROPS.remove();
+            else MCC_DROPS.set(outer);
+        }
+        return drops;
     }
 
     public void playSound(double x, double y, double z, String sound, float volume, float pitch) {

@@ -46,7 +46,8 @@ Measured offline over the 110 real jars (`gap1132`, 2026-12-22; no mod has run i
 
 ## Limits
 
-- **A 1.13.2 block without any drop method drops nothing.** 1.13 dropped the block itself; 1.21.1 reads a loot table, and 1.13 mods ship none. Needs generated loot tables for such blocks.
+- A 1.13.2 block without a loot table (1.13 mods ship none) drops what its class dropped in 1.13: itself, two from a double slab, a sapling from leaves, nothing from glass (`Blocks1132.withoutTable`).
+  A data pack's table for the block wins. Leaves of a mod that names no sapling drop an oak's. Not run in a game.
 - Skipped among the 100 most used: Forge's old `Fluid`, `FluidStack.getFluid`, the boolean `doFill` (4 to 6 jars): Forge 25 had no working fluid registry, so no game fluid stands behind them;
   `GameSettings.Options` (4 jars), a fixed enum the later option objects do not answer to.
 - An ore feature's target predicate cannot be written to data; `field` values of vanilla inventories answer 0.

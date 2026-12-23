@@ -355,9 +355,12 @@ It is also the first step of the `check` job on GitHub (a pull request fails on 
 | `standin` | a stand-in without an entry in `Mc1201Hierarchy.STAND_IN_SUPERS` | `StandInSupers1201Test` |
 | `switches` | the switch page differs from the registries (it prints the line expected) | `SwitchRegistryTest` |
 | `members` | a test names a field or method its class no longer declares | that test |
+| `lambda` | a lambda or method reference for one of our interfaces that had one abstract method and now has none or several, in any file | the compile step |
 | `access` | a test class overrides a shim method that the build widens to public | `compileTestJava` |
 | `removed` | a shim member listed in `shim-members.txt.gz` is gone or has other types | `check_shim_members.py` |
 | `duplicate` | the same method twice in a class, after a merge | `compileJava` |
+
+It lists the unchanged tests that use a class whose declarations changed (`compile too`): compile those with the changed files.
 
 It also runs the scripts of `check` that need no build (forward tables, mod names, block and projectile hosts, mixin targets and wrap types, layer
 priority, name lists, runtime resources); a script it had to leave out is printed as `skipped`. It reads the sources with `tools/dev/javasource.py`, which
