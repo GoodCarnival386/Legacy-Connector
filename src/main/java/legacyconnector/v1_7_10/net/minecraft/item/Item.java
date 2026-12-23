@@ -431,7 +431,8 @@ public class Item {
 
     /** Forge 1.5/1.6 shape of {@link #getArmorTexture(ItemStack, legacyconnector.v1_7_10.net.minecraft.entity.Entity, int, String)}. */
     public String getArmorTexture(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, int slot, int layer) {
-        return null;
+        // up to 1.5.2 the item named its texture through an interface instead of overriding a method
+        return legacyconnector.v1_6_4.net.minecraftforge.common.IArmorTextureProvider.mcc$textureOf(this, stack);
     }
 
     public legacyconnector.v1_7_10.net.minecraft.client.model.ModelBiped getArmorModel(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity,
