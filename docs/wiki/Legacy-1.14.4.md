@@ -224,11 +224,11 @@ Rows stand in the table of the last version that had the member, so 1.13.2 gets 
   instances (1.15; the latter also 1.16.5 to 1.20.1), `StatType(registry)` (to 1.20.1; its display name is looked up from the registered id), `FlyingMoveControl(mob)`, `QuadrupedModel(height, grow)`, `Variant` with a `BlockModelRotation`.
 - Members: `ServerLevel.closeToVillage`, `Feature.getSpecialEnemies/getSpecialAnimals` (only a mod's own feature class answers), `StructurePlaceSettings.getPalette`, `StructureTemplate.processBlockInfos` with four arguments,
   `ChunkAccess.getCarvingMask` (1.15), `ProtoChunk.getCarvingMask` (to 1.17.1), `stonecutting` with a count (to 1.19.2), `Feature.DECORATED` (to 1.17.1) and `DECORATED_FLOWER` (1.15; a marker that no decorated feature equals),
-  `Tag.getTagTypeName`, `PoiType.getUseSound` (the sound of the profession that has the workplace), `JumpGoal.rotlerp`, `ShieldModel.render`, `BlockModel.makeBakedQuad`, `EntityRenderDispatcher.setSolidRendering`.
+  `Tag.getTagTypeName`, `PoiType.getUseSound` (the sound of the profession that has the workplace), `JumpGoal.rotlerp`, `ShieldModel.render`, `BlockModel.makeBakedQuad`, `EntityRenderDispatcher.setSolidRendering`, `Item.getTileEntityItemStackRenderer`, the default of `Block.getRayTraceResult`.
 - Loader, all versions of the in-place pipeline: a method reference to a renamed method of the game (`FluidTags::getCollection`) follows the member rows after the class names changed, as a direct call did.
 
-Left: `HashCache.oldCache` and `LootTableProblemCollector` (data generation only), `ShareToLanScreen`'s two buttons (they are no `Button` any more), `HumanoidArmorLayer.render`/`renderFoil` called by a mod, `Block.getRayTraceResult`,
-`Item.getTileEntityItemStackRenderer`, `IAnimationStateMachine`, `Language.storage`, `StructureFeatureIO`, `EndDragonFight`'s constructor.
+Left: `HashCache.oldCache` and `LootTableProblemCollector` (data generation only), `ShareToLanScreen`'s two buttons (they are no `Button` any more), `HumanoidArmorLayer.render`/`renderFoil` called by a mod, a mod's own `Block.getRayTraceResult` (nothing asks it),
+`IAnimationStateMachine`, `Language.storage`, `StructureFeatureIO`, `EndDragonFight`'s constructor.
 
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 

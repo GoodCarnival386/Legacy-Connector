@@ -128,4 +128,11 @@ public final class Leftovers1144 {
         }
         return org.kylepitcock.legacyconnector.v1_20_1.migrate.Round8Compat.newEnterBlock(null, block, state);
     }
+
+    /** Forge 28's {@code block.getRayTraceResult(state, level, pos, start, end, original)}: the block's own say in a hit; the default kept the hit. */
+    public static net.minecraft.world.phys.HitResult rayTraceResult(net.minecraft.world.level.block.Block block, BlockState state,
+            net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.phys.Vec3 start, net.minecraft.world.phys.Vec3 end,
+            net.minecraft.world.phys.HitResult original) {
+        return original;
+    }
 }
