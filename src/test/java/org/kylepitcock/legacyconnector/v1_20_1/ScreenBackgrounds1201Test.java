@@ -7,12 +7,16 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.GameForTests;
@@ -46,6 +50,7 @@ class ScreenBackgrounds1201Test {
     @BeforeEach
     void screenAndBus() throws Exception {
         GameForTests.boot();
+        environment(Dist.CLIENT); // read once by the class: an earlier test of the same process may have made it a server
         NeoForge.EVENT_BUS.start();
         screen = blank(net.minecraft.client.gui.screens.inventory.BookViewScreen.class);
         graphics = blank(GuiGraphics.class);
@@ -53,6 +58,28 @@ class ScreenBackgrounds1201Test {
         pose.setAccessible(true);
         pose.set(graphics, new com.mojang.blaze3d.vertex.PoseStack());
         TOLD.clear();
+    }
+
+    private static Dist before;
+
+    @BeforeAll
+    static void rememberSide() {
+        GameForTests.boot();
+        before = FMLEnvironment.dist;
+    }
+
+    @AfterAll
+    static void restoreSide() throws Exception {
+        environment(before);
+    }
+
+    @SuppressWarnings("removal")
+    private static void environment(Dist dist) throws Exception {
+        Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        sun.misc.Unsafe u = (sun.misc.Unsafe) f.get(null);
+        Field side = FMLEnvironment.class.getDeclaredField("dist");
+        u.putObjectVolatile(u.staticFieldBase(side), u.staticFieldOffset(side), dist);
     }
 
     private final List<Object> owners = new ArrayList<>();
