@@ -209,6 +209,15 @@ public final class World1132 {
         return BlockEntity1165.builder(supplier, new Block[0]);
     }
 
+    /** {@code chunk.x} and {@code chunk.z}. */
+    public static int chunkX(net.minecraft.world.level.chunk.LevelChunk chunk) {
+        return chunk.getPos().x;
+    }
+
+    public static int chunkZ(net.minecraft.world.level.chunk.LevelChunk chunk) {
+        return chunk.getPos().z;
+    }
+
     /** 1.13's {@code MinableConfig.IS_ROCK} (stone, granite, diorite, andesite; 1.14 has a filler enum): today's base stone, the deep half of the world included. */
     public static final Predicate<BlockState> IS_ROCK = state -> state != null && state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
 
