@@ -690,3 +690,5 @@ net/minecraft/sounds/SoundEvents	ZOMBIE_PIGMAN_AMBIENT	Lnet/minecraft/sounds/Sou
 net/minecraft/sounds/SoundEvents	ZOMBIE_PIGMAN_ANGRY	Lnet/minecraft/sounds/SoundEvent;	ZOMBIFIED_PIGLIN_ANGRY	Lnet/minecraft/sounds/SoundEvent;	-
 net/minecraft/sounds/SoundEvents	ZOMBIE_PIGMAN_DEATH	Lnet/minecraft/sounds/SoundEvent;	ZOMBIFIED_PIGLIN_DEATH	Lnet/minecraft/sounds/SoundEvent;	-
 net/minecraft/sounds/SoundEvents	ZOMBIE_PIGMAN_HURT	Lnet/minecraft/sounds/SoundEvent;	ZOMBIFIED_PIGLIN_HURT	Lnet/minecraft/sounds/SoundEvent;	-
+# where a player arrives in the end: the same place, a constant of the server level since 1.16 (a helper may not make a BlockPos when it is loaded)
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimension1152$End	END_SPAWN_POINT	Lnet/minecraft/core/BlockPos;	net/minecraft/server/level/ServerLevel.END_SPAWN_POINT	-	-
