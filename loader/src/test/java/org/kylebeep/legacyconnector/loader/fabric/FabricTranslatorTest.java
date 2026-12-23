@@ -831,6 +831,9 @@ class FabricTranslatorTest {
         assertFalse(old.isFor(FabricSource.MC_1_20_1, false));
         FabricMetadata later = FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\">=1.19.3 <1.20\"}}"));
         assertFalse(later.isFor(FabricSource.MC_1_19_2, true), "1.19.3 and 1.19.4 are other games");
+        FabricMetadata oldest = FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\"1.18.x\"}}"));
+        assertTrue(oldest.isFor(FabricSource.MC_1_18_2, false));
+        assertFalse(oldest.isFor(FabricSource.MC_1_19_2, true));
     }
 
     @Test

@@ -1015,7 +1015,7 @@ tasks.register('checkLegacyMod', JavaExec) {
 }
 
 // Offline translation of Fabric 1.20.1 mods for Sinytra Connector: ./gradlew translateFabric -PfabricJars=a.jar,b.jar -PfabricOut=<folder> (docs/wiki/Fabric-1.20.1.md);
-// jars after mc=1.19.2 in the list are 1.19.2 ones: -PfabricJars=mc=1.19.2,c.jar
+// jars after mc=1.19.2 (or mc=1.18.2) in the list are of that version: -PfabricJars=mc=1.19.2,c.jar
 tasks.register('translateFabric', JavaExec) {
     dependsOn generateShimIndex
     classpath = configurations.loaderTools + sourceSets.main.runtimeClasspath

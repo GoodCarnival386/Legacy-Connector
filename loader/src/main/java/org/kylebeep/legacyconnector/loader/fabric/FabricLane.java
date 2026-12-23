@@ -34,8 +34,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Fabric mods of Minecraft 1.20.1, and first steps for 1.19.2 ({@link FabricSource}), in the game (docs/wiki/Fabric-1.20.1.md; off unless
- * {@code versions.fabric1201=true}, {@code versions.fabric1192=true}). The jars of {@code mods/fabric-1.20.1/} (and {@code mods/fabric-1.19.2/}) are translated into the cache and handed to Sinytra Connector through its {@code connector.additionalModLocations} setting,
+ * Fabric mods of Minecraft 1.20.1, and first steps for 1.19.2 and 1.18.2 ({@link FabricSource}), in the game (docs/wiki/Fabric-1.20.1.md; off unless
+ * {@code versions.fabric1201=true}, {@code versions.fabric1192=true}, {@code versions.fabric1182=true}). The jars of {@code mods/fabric-1.20.1/} (and {@code mods/fabric-1.19.2/}, {@code mods/fabric-1.18.2/}) are translated into the cache and handed to Sinytra Connector through its {@code connector.additionalModLocations} setting,
  * which it reads after every mod locator has run, so in the same launch. Connector and Forgified Fabric API are the player's to install.
  */
 public final class FabricLane {
@@ -489,7 +489,7 @@ public final class FabricLane {
         StringBuilder sb = new StringBuilder();
         for (LoaderFlags f : LoaderFlags.values()) {
             if (f.category() != LoaderFlags.Category.COMPAT && f.category() != LoaderFlags.Category.WORKAROUND && f.category() != LoaderFlags.Category.DEBUG) continue;
-            if (f.type() != LoaderFlags.Type.PATH && f != LoaderFlags.FABRIC1201 && f != LoaderFlags.FABRIC1192 && f.nonDefaultValue() != null) sb.append(f.property()).append('=').append(f.nonDefaultValue()).append(' ');
+            if (f.type() != LoaderFlags.Type.PATH && f != LoaderFlags.FABRIC1201 && f != LoaderFlags.FABRIC1192 && f != LoaderFlags.FABRIC1182 && f.nonDefaultValue() != null) sb.append(f.property()).append('=').append(f.nonDefaultValue()).append(' ');
         }
         return sb.toString();
     }
