@@ -657,12 +657,8 @@ public final class ItemBridge {
             return false;
         }
         for (Class<?> c = item.getClass(); c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            try {
-                for (java.lang.reflect.Method m : c.getDeclaredMethods()) if (m.getName().equals("addCreativeItems")) return true;
-            } catch (LinkageError e) {
-                // a method signature names a class of an optional API that is not installed (Applied Energistics 1.5.2: Universal Electricity)
-                return false;
-            }
+            // also when a signature names a class of an optional API that is not installed (Applied Energistics 1.5.2: Universal Electricity)
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.name().equals("addCreativeItems"))) return true;
         }
         return false;
     }
@@ -1169,13 +1165,7 @@ public final class ItemBridge {
         }
         for (int meta : metas) if (meta != 0 && meta != max) return false;
         for (Class<?> c = item.getClass(); c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            try {
-                for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
-                    if (m.getParameterCount() == 1 && (m.getName().equals("showDurabilityBar") || m.getName().equals("getDurabilityForDisplay"))) return true;
-                }
-            } catch (LinkageError e) {
-                return false;
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.count() == 1 && (m.name().equals("showDurabilityBar") || m.name().equals("getDurabilityForDisplay")))) return true;
         }
         return false;
     }

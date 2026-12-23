@@ -65,4 +65,28 @@ public final class ClientWorld1132 {
         org.kylepitcock.legacyconnector.v1_14_4.migrate.ClientLeftovers1144.renderHitOutline(renderer, net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera(),
                 hit, pass);
     }
+
+    /** {@code GuiFurnace.playerInventory} and the brewing stand's: a container screen is always the local player's. */
+    public static net.minecraft.world.entity.player.Inventory screenPlayerInventory(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+        for (var slot : screen.getMenu().slots) {
+            if (slot.container instanceof net.minecraft.world.entity.player.Inventory inventory) return inventory;
+        }
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        return player == null ? null : player.getInventory();
+    }
+
+    /** {@code GuiFurnace.tileFurnace}, {@code GuiBrewingStand.tileBrewingStand}: the inventory the menu's first slot shows. */
+    public static net.minecraft.world.Container screenContainer(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+        return screen.getMenu().getSlot(0).container;
+    }
+
+    /** {@code Particle.cameraViewDir}: where the viewer looks in this frame. */
+    public static Vec3 viewDirection() {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        Entity viewer = game.getCameraEntity();
+        return viewer == null ? new Vec3(0, 0, 1) : viewer.getViewVector(game.getTimer().getGameTimeDeltaPartialTick(false));
+    }
+
+    /** A mod that draws its own particles writes the same direction before it draws; {@link #viewDirection()} answers it already. */
+    public static void setViewDirection(Vec3 direction) {}
 }

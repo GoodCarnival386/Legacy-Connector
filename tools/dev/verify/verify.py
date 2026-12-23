@@ -153,6 +153,9 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
     contained = sorted(set(CONTAINED_1201.findall(text)) - set(m.get("failed_mods_1201", {})))
     if contained:
         m["contained_mods_1201"] = contained
+    causes = handler_failures_1201(text)
+    if causes:
+        m["handler_failures_1201"] = causes
     for key, names in legacy_failed_mods(text).items():
         if names:
             m[key] = names
@@ -373,7 +376,8 @@ def failures_note(metrics):
                                   ("mods_failed_fabric", "failed_mods_fabric", "Fabric mod(s) failed")):
         names = list(metrics.get(names_key) or [])
         if key == "mods_failed_1201":
-            names += [n for n in metrics.get("contained_mods_1201") or [] if n not in names]
+            for more in ("contained_mods_1201", "handler_failures_1201"):
+                names += [n for n in metrics.get(more) or [] if n not in names]
         count = metrics.get(key, 0)
         if count or names:
             parts.append("%s %s%s" % (count or len(names), label, ": " + ", ".join(names) if names else ""))
@@ -434,6 +438,58 @@ def failed_mods_1201(text):
                 cause = lines[j + 1].strip()
             out.setdefault(key, cause[:300])
         break
+    return out
+
+
+HANDLER_FAILURES = re.compile(r"Legacy 1\.20\.1 mods (?:that cannot run here|whose load-phase handlers threw) \([^\r\n]*?\): \{([^\r\n]*)")
+
+
+def handler_failures_1201(text):
+    """{mod id: "phase: cause"} of the in-place mods whose load-phase handlers failed, from the two lists the runtime logs at load complete."""
+    out = {}
+    for hit in HANDLER_FAILURES.finditer(text):
+        starts = list(re.finditer(r"(?:^|, )([a-z][a-z0-9_.\-]*)=(?=[A-Za-z])", hit.group(1)))
+        for n, s in enumerate(starts):
+            end = starts[n + 1].start() if n + 1 < len(starts) else len(hit.group(1))
+            out[s.group(1)] = hit.group(1)[s.end():end].rstrip("}")[:300]
+    return out
+
+
+def suite_text(suite, suites_dir=None):
+    d = suites_dir or os.environ.get("VERIFY_SUITES_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "suites")
+    try:
+        with open(os.path.join(d, suite + ".txt"), encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+EXPECTED_FAILURE = re.compile(r"^#\s*expected-failure:\s*(\S+)\s+/(.+)/\s+-\s*(\S.*)$", re.M)
+
+
+def without_expected_failures(metrics, suite, suites_dir=None):
+    """The metrics without the in-place mods that a suite file says cannot load there: lines '# expected-failure: <mod id> /<regex of the cause>/ - <reason>'.
+    Only that mod with that cause is taken out of mods_failed_1201 (and named in expected_failures); every other failing mod, and that one with another
+    cause, counts as before. A line whose mod did not fail that way is named in expected_failures_absent, so it can be removed."""
+    wanted = EXPECTED_FAILURE.findall(suite_text(suite, suites_dir))
+    if not wanted or not metrics or "expected_failures" in metrics:
+        return metrics
+    out = dict(metrics)
+    causes = dict(metrics.get("handler_failures_1201") or {})
+    met, absent = {}, []
+    for mod, cause, reason in wanted:
+        if metrics.get("mods_failed_1201", 0) > len(met) and re.search(cause, causes.get(mod, "")):
+            met[mod] = reason
+            del causes[mod]
+        else:
+            absent.append(mod)
+    out["expected_failures"] = met
+    if absent:
+        out["expected_failures_absent"] = absent
+    if met:
+        out["mods_failed_1201"] = metrics["mods_failed_1201"] - len(met)
+        out["handler_failures_1201"] = causes
+        out["contained_mods_1201"] = [n for n in metrics.get("contained_mods_1201") or [] if n not in met]
     return out
 
 
@@ -512,6 +568,10 @@ def format_table(rows):
         for name, why in sorted(((r.get("metrics") or {}).get("left_out_mods_fabric") or {}).items()):
             lines.append("  %s note: Fabric mod left out, %s: %s" % (r["suite"], name, why))
         # without a baseline nothing is compared: say what failed to load, or a run that lost mods reads like a good one
+        for name, why in sorted(((r.get("metrics") or {}).get("expected_failures") or {}).items()):
+            lines.append("  %s note: expected failure of %s: %s" % (r["suite"], name, why))
+        for name in (r.get("metrics") or {}).get("expected_failures_absent") or []:
+            lines.append("  %s note: %s did not fail as the suite file expects; if it loads now, remove its line" % (r["suite"], name))
         failures = failures_note(r.get("metrics") or {}) if r["status"] in ("NEW", "FAIL") else ""
         if failures:
             lines.append("  %s %s: %s" % (r["suite"], r["status"], failures))
@@ -598,7 +658,7 @@ def main(argv):
         return 0
     if len(argv) >= 5 and argv[1] == "compare":
         base = load(argv[2], {}).get(argv[3])
-        status, regs = compare(base, load(argv[4], {}), unstable_metrics(argv[3]), argv[3])
+        status, regs = compare(base, without_expected_failures(load(argv[4], {}), argv[3]), unstable_metrics(argv[3]), argv[3])
         print(json.dumps({"status": status, "regressions": regs}))
         return 0
     if len(argv) >= 6 and argv[1] == "result-write":
@@ -649,6 +709,7 @@ def main(argv):
             if r.get("skipped"):
                 rows.append({"suite": r["suite"], "status": "SKIP", "note": "missing jar: " + r["skipped"]})
                 continue
+            r = dict(r, metrics=without_expected_failures(r["metrics"], r["suite"]))
             # never record a server that ran out of memory or lost a jar: it falls through to the comparison and fails
             if update and r["metrics"].get("reached_selftest") and not r["metrics"].get("out_of_memory") and not r["metrics"].get("jars_not_located") \
                     and not r["metrics"].get("launch_problems") and not r["metrics"].get("discovery_failed"):

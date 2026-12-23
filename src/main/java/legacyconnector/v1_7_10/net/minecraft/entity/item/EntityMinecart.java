@@ -375,12 +375,9 @@ public abstract class EntityMinecart extends Entity {
                     own = true;
                     break;
                 }
-                try {
-                    c.getDeclaredMethod("getMinecartType");
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "getMinecartType")) {
                     own = true;
                     break;
-                } catch (NoSuchMethodException e) {
-                    // the superclass
                 }
             }
             mcc$ownType = own || getClass() == EntityMinecart.class;

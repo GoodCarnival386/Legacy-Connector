@@ -244,14 +244,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylepitcock.le
     private static boolean overridesUpdate(Class<?> type) {
         return UPDATES.computeIfAbsent(type, c -> {
             for (Class<?> k = c; k != null && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
-                try {
-                    k.getDeclaredMethod("updateEntity");
-                    return true;
-                } catch (NoSuchMethodException ignored) {
-                    // keep looking up the hierarchy
-                } catch (LinkageError e) {
-                    return false;
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(k, "updateEntity")) return true;
             }
             return false;
         });

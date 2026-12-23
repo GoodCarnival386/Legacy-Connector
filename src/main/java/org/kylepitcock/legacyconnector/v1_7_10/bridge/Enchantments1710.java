@@ -112,12 +112,7 @@ public final class Enchantments1710 {
 
     private static boolean overridesTranslatedName(Class<?> c) {
         for (; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            try {
-                c.getDeclaredMethod("getTranslatedName", int.class);
-                return true;
-            } catch (NoSuchMethodException ex) {
-                // keep walking up to the shim class
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "getTranslatedName", int.class)) return true;
         }
         return false;
     }

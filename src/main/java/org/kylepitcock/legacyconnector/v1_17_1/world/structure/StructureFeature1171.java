@@ -192,19 +192,8 @@ public abstract class StructureFeature1171<C extends FeatureConfiguration> exten
 
     private static boolean declaresOldCheck(Class<?> type) {
         for (Class<?> c = type; c != null && c != StructureFeature1171.class; c = c.getSuperclass()) {
-            try {
-                c.getDeclaredMethod("isFeatureChunk", ChunkGenerator.class, java.util.Random.class, int.class, int.class);
-                return true;
-            } catch (NoSuchMethodException | LinkageError e) {
-                // 1.15's form next
-            }
-            try {
-                c.getDeclaredMethod("isFeatureChunk", net.minecraft.world.level.biome.BiomeManager.class, ChunkGenerator.class, java.util.Random.class,
-                        int.class, int.class, Biome.class);
-                return true;
-            } catch (NoSuchMethodException | LinkageError e) {
-                // not declared here
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "isFeatureChunk", ChunkGenerator.class, java.util.Random.class, int.class, int.class)) return true;
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "isFeatureChunk", net.minecraft.world.level.biome.BiomeManager.class, ChunkGenerator.class, java.util.Random.class, int.class, int.class, Biome.class)) return true;
         }
         return false;
     }
@@ -304,12 +293,7 @@ public abstract class StructureFeature1171<C extends FeatureConfiguration> exten
         of117[of116.length] = LevelHeightAccessor.class;
         for (Class<?> c = getClass(); c != null && c != StructureFeature1171.class && c != VanillaStructureFeature1171.class; c = c.getSuperclass()) {
             for (Class<?>[] form : new Class<?>[][] {of116, of117}) {
-                try {
-                    c.getDeclaredMethod("generate", form);
-                    return startForm = form;
-                } catch (NoSuchMethodException | LinkageError e) {
-                    // not declared here
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "generate", form)) return startForm = form;
             }
         }
         return startForm = new Class<?>[0];

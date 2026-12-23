@@ -58,13 +58,7 @@ public final class OwnMethods1201 {
     /** The virtual method of exactly that type {@code owner} itself declares, or null; no other method of the class is looked at. */
     @Nullable
     public static MethodHandle resolved(Class<?> owner, String name, MethodType type) {
-        try {
-            MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(owner, MethodHandles.lookup());
-            MethodHandle handle = lookup.findVirtual(owner, name, type);
-            return lookup.revealDirect(handle).getDeclaringClass() == owner ? handle : null;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            return null;
-        }
+        return org.kylepitcock.legacyconnector.util.OwnMethods.resolved(owner, name, type);
     }
 
     /** Calls the method on the receiver; what it throws comes through unchanged (a checked exception as the cause of an IllegalStateException). */

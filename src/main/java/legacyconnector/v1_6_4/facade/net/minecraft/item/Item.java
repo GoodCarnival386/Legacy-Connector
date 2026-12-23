@@ -38,19 +38,12 @@ public final class Item {
         self.iconIndex = 0;
     }
 
-    private static final ClassValue<java.lang.reflect.Method> ICON_FROM_DAMAGE = new ClassValue<>() {
+    private static final ClassValue<java.lang.invoke.MethodHandle> ICON_FROM_DAMAGE = new ClassValue<>() {
         @Override
-        protected java.lang.reflect.Method computeValue(Class<?> type) {
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c != legacyconnector.v1_7_10.net.minecraft.item.Item.class; c = c.getSuperclass()) {
-                try {
-                    java.lang.reflect.Method m = c.getDeclaredMethod("getIconFromDamage", int.class);
-                    if (m.getReturnType() == int.class) {
-                        m.setAccessible(true);
-                        return m;
-                    }
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
-                    // not declared here: look further up
-                }
+                java.lang.invoke.MethodHandle m = org.kylepitcock.legacyconnector.util.OwnMethods.own(c, "getIconFromDamage", int.class);
+                if (m != null && m.type().returnType() == int.class) return m;
             }
             return null;
         }
@@ -66,11 +59,11 @@ public final class Item {
      * item has the one tile it was given ({@code iconIndex}).
      */
     public static int getIconFromDamage(legacyconnector.v1_7_10.net.minecraft.item.Item self, int damage) {
-        java.lang.reflect.Method override = ICON_FROM_DAMAGE.get(self.getClass());
+        java.lang.invoke.MethodHandle override = ICON_FROM_DAMAGE.get(self.getClass());
         if (override != null) {
             try {
-                return (Integer) override.invoke(self, damage);
-            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                return (Integer) org.kylepitcock.legacyconnector.util.OwnMethods.invoke(override, self, damage);
+            } catch (RuntimeException | LinkageError ignored) {
                 // fall back to the plain tile
             }
         }
