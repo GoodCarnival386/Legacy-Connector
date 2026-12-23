@@ -74,7 +74,7 @@ Traps handled in `ConnectorMixins`:
   launch. Such an injector is taken off its method, with a report line.
 - An injector whose place is gone in 1.21.1 makes Connector stop the first start with a list (its mixin safeguard). It is taken off with a report line
   when the target method exists and neither Mojang's nor NeoForge's code of it holds the call, field access or construction the `@At` names. A place that is in
-  Mojang's code only is left to Connector's adapter. Read from the game jars in `libraries/`; where they are not found (a development launch) nothing is taken
+  Mojang's code only is left to Connector's adapter. Read from the game jars in `libraries/` (a development run: next section); where they are not found nothing is taken
   off. The feature behind such an injector is missing in the game: the lines are the worklist for real replacements.
 
 ## Status
@@ -104,6 +104,18 @@ Limits known so far:
 - The set is translated on one thread.
 - Libraries (Cloth Config, Architectury, GeckoLib, Trinkets...) need their Fabric or NeoForge 1.21.1 build; calls to API they changed are not adapted beyond the
   `lib-*` rows of the 1.20.1 stage.
+
+## Development runs
+
+Connector compares every mixin with Minecraft as Mojang ships it (in Mojang's names, without NeoForge's patches). In an installation that is
+`libraries/net/minecraft/client/<version>/client-<version>-srg.jar` (`server` on a dedicated server), which NeoForge's installer writes and FML itself loads: without it
+NeoForge reports a corrupted installation. A development run has no such file, and Connector stops with "Could not determine clean minecraft artifact path" unless
+the system property `connector.clean.path` names one. `-PvanillaClean` on any Gradle call that starts or writes a run makes it
+(`build/moddev/artifacts/minecraft-1.21.1-clean.jar`, from NeoForm's own steps) and sets the property; the lane reads the same file. `client.py` adds the switch when a
+scenario has a `mods: fabric-...` line, `quick-shots.sh` when the game folder has `mods/fabric-*/`. The jar is Mojang's: never commit or upload it.
+
+What else differs from an installation: Connector also looks for Fabric mods on the class path (there are none on ours), the clean jar and the running game hold
+the classes of both sides, and mods are told that they run in a development environment (`FabricLoader.isDevelopmentEnvironment`).
 
 ## Offline
 

@@ -2,6 +2,9 @@ package org.kylepitcock.legacyconnector.loader.fabric;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.JarURLConnection;
+import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -13,10 +16,12 @@ import org.objectweb.asm.tree.ClassNode;
 
 /**
  * The code of the installed Minecraft 1.21.1 (as data, no class is loaded): Mojang's own classes and those NeoForge patched. Sinytra Connector compares the
- * same two when it adapts a mixin. Without the files (a development launch) nothing is known, and nothing is concluded.
+ * same two when it adapts a mixin. Without the files nothing is known, and nothing is concluded.
  */
 public final class GameCode implements AutoCloseable {
     public static final GameCode NONE = new GameCode(null, null);
+    /** Connector's own setting: it reads the installed libraries only in a production launch. */
+    private static final String CONNECTOR_CLEAN = "connector.clean.path";
     private final Path clean, patched;
     private ZipFile cleanZip, patchedZip;
     private final Map<String, ClassNode> cleanClasses = new HashMap<>(), hostClasses = new HashMap<>();
@@ -27,11 +32,13 @@ public final class GameCode implements AutoCloseable {
         this.patched = patched;
     }
 
-    /** The jars of a production launch, where NeoForge's installer put them; {@link #NONE} when they are not there. */
+    /** The jars of a production launch, where NeoForge's installer put them, or of a development launch; {@link #NONE} when they are not there. */
     static GameCode installed() {
         try {
             String libraries = System.getProperty("libraryDirectory");
-            if (libraries == null) return NONE;
+            if (libraries == null) {
+                return development(System.getProperty(CONNECTOR_CLEAN), ClassLoader.getSystemResource("net/minecraft/server/MinecraftServer.class"));
+            }
             Class<?> fml = Class.forName("net.neoforged.fml.loading.FMLLoader");
             String side = "CLIENT".equals(String.valueOf(fml.getMethod("getDist").invoke(null))) ? "client" : "server";
             Object info = fml.getMethod("versionInfo").invoke(null);
@@ -41,6 +48,20 @@ public final class GameCode implements AutoCloseable {
             Path patched = Path.of(libraries, "net", "neoforged", "neoforge", neo, "neoforge-" + neo + "-" + side + ".jar");
             return Files.isRegularFile(clean) && Files.isRegularFile(patched) ? new GameCode(clean, patched) : NONE;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            return NONE;
+        }
+    }
+
+    /**
+     * @param clean  Mojang's classes, the file Sinytra Connector is told to use in a development launch
+     * @param patched where the class path has a class of Minecraft
+     */
+    static GameCode development(String clean, URL patched) {
+        if (clean == null || clean.isBlank() || patched == null || !"jar".equals(patched.getProtocol())) return NONE;
+        try {
+            Path mojang = Path.of(clean), host = Path.of(((JarURLConnection) patched.openConnection()).getJarFileURL().toURI());
+            return Files.isRegularFile(mojang) && Files.isRegularFile(host) ? new GameCode(mojang, host) : NONE;
+        } catch (IOException | URISyntaxException | RuntimeException e) {
             return NONE;
         }
     }
