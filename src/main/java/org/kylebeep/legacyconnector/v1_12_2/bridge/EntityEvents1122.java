@@ -294,18 +294,7 @@ public final class EntityEvents1122 {
     // ------------------------------------------------------------------ players
 
     private static void registerPlayer(IEventBus bus) {
-        bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Pre e) -> {
-            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.EntityItemPickupEvent.class)) return;
-            // an item entity that was merged away has an empty stack; 1.12 never reported those
-            if (e.getItemEntity().getItem().isEmpty()) return;
-            EntityPlayer p = player(e.getPlayer());
-            if (p == null || !(entity(e.getItemEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item)) return;
-            var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.EntityItemPickupEvent(p, item);
-            // 1.12.2 knew cancelled and ALLOW only
-            boolean denied = legacy.getResult() == Event.Result.DENY && !(e.getItemEntity() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122);
-            if (post(legacy) || denied) e.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
-            else if (legacy.getResult() == Event.Result.ALLOW) e.setCanPickup(net.neoforged.neoforge.common.util.TriState.TRUE);
-        });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Pre e) -> Pickups1122.ask(e, EntityEvents1122::post));
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerXpEvent.PickupXp e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerPickupXpEvent.class)) return;
             EntityPlayer p = player(e.getEntity());

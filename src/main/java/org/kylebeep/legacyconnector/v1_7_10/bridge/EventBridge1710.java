@@ -560,15 +560,7 @@ public final class EventBridge1710 {
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.item.ItemTossEvent((EntityItem) EntityBridge.wrap(e.getEntity()), player(e.getPlayer()));
             if (forge().post(legacy)) e.setCanceled(true);
         });
-        gameBus.addListener((ItemEntityPickupEvent.Pre e) -> {
-            if (e.getItemEntity() instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost) return; // EntityItem.onCollideWithPlayer posts its own
-            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.EntityItemPickupEvent.class)) return;
-            // an item entity that was merged away has an empty stack; 1.7.10 never reported those, and handlers read the stack unchecked
-            if (e.getItemEntity().getItem().isEmpty()) return;
-            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.EntityItemPickupEvent(player(e.getPlayer()), (EntityItem) EntityBridge.wrap(e.getItemEntity()));
-            if (forge().post(legacy) || legacy.getResult() == Event.Result.DENY) e.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
-            else if (legacy.getResult() == Event.Result.ALLOW) e.setCanPickup(net.neoforged.neoforge.common.util.TriState.TRUE);
-        });
+        gameBus.addListener(EventBridge1710::askPickup);
         gameBus.addListener((net.neoforged.neoforge.event.AnvilUpdateEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.AnvilUpdateEvent.class)) return;
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.AnvilUpdateEvent(ItemStack.mcc$wrap(e.getLeft()), ItemStack.mcc$wrap(e.getRight()),
@@ -1639,6 +1631,28 @@ public final class EventBridge1710 {
         WorldEvent event = factory.apply(World.mcc$wrap(level));
         if (!wants(forge(), event.getClass())) return;
         forge().post(event);
+    }
+
+    /** {@code EntityItemPickupEvent}, by the rules of Forge's {@code EntityItem.onCollideWithPlayer} ({@code ItemPickups}). */
+    private static void askPickup(ItemEntityPickupEvent.Pre e) {
+        var entity = e.getItemEntity();
+        if (entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost) return; // EntityItem.onCollideWithPlayer posts its own
+        if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.EntityItemPickupEvent.class)
+                || !org.kylebeep.legacyconnector.core.ItemPickups.asks(e)) return;
+        var games = entity.getItem();
+        var before = games.copy();
+        EntityItem item = (EntityItem) EntityBridge.wrap(entity);
+        EntityPlayer player = player(e.getPlayer());
+        var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.EntityItemPickupEvent(player, item);
+        boolean cancelled = forge().post(legacy), allow = legacy.getResult() == Event.Result.ALLOW;
+        // the game goes on with the stack it read before the event; the old one read it afterwards
+        if (!cancelled && !allow && entity.getItem() == games && !games.isEmpty()) return;
+        e.setCanPickup(TriState.FALSE);
+        if (cancelled) return;
+        org.kylebeep.legacyconnector.core.ItemPickups.rest1710(org.kylebeep.legacyconnector.core.ItemPickups.ground(entity, e.getPlayer(), () -> {
+            item.mcc$pickedUp(before);
+            item.mcc$achievements(player, ItemStack.mcc$wrap(before).getItem());
+        }), allow, before);
     }
 
     private static EntityPlayer player(net.minecraft.world.entity.player.Player p) {

@@ -550,6 +550,7 @@
     "MobDeathLooting1201Mixin",
     "ContainerClickResult1165Mixin",
     "BowItemLegacyLooseMixin",
+    "ItemEntityPartPickup1122Mixin",
     "ProjectileWeaponLegacyArrow1122Mixin",
     "ItemStackShareTag1122Mixin",
     "BeaconBaseLegacy1122Mixin",
