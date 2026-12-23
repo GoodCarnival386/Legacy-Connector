@@ -601,7 +601,8 @@ final class Worldgen1165 {
                 }
                 case "minecraft:disk", "minecraft:ice_patch" -> {
                     c = disk(c);
-                    t = "minecraft:disk";
+                    // up to 1.18.2 the features asked for water, and for a snow block, themselves; the game's disk of today asks for nothing
+                    t = type.equals("minecraft:disk") ? Worldgen1182.DISK : Worldgen1182.ICE_PATCH;
                 }
                 case "minecraft:huge_fungus" -> {
                     if (!c.has("replaceable_blocks")) c.add("replaceable_blocks", type("minecraft:replaceable"));

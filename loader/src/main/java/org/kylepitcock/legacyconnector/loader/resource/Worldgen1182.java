@@ -22,6 +22,9 @@ import java.util.Set;
  * </ul>
  */
 final class Worldgen1182 {
+    /** The layer's disk and ice patch of 1.18.2: with the check for water, and for a snow block, that 1.19 took out of the features. */
+    static final String DISK = "legacyconnector:disk_1182", ICE_PATCH = "legacyconnector:ice_patch_1171";
+
     private Worldgen1182() {}
 
     /** Rewrites in place; answers how many shapes were converted. */
@@ -34,7 +37,9 @@ final class Worldgen1182 {
         if (!(e instanceof JsonObject o)) return 0;
         for (Map.Entry<String, JsonElement> entry : o.entrySet()) n += convert(entry.getValue());
         String type = o.get("type") instanceof JsonPrimitive p && p.isString() ? p.getAsString() : "";
-        if ((type.equals("minecraft:disk") || type.equals("disk")) && o.get("config") instanceof JsonObject config && isOldDisk(config)) {
+        boolean ice = type.equals("minecraft:ice_patch") || type.equals("ice_patch");
+        if ((ice || type.equals("minecraft:disk") || type.equals("disk")) && o.get("config") instanceof JsonObject config && isOldDisk(config)) {
+            o.addProperty("type", ice ? ICE_PATCH : DISK);
             o.add("config", disk(config));
             n++;
         } else if (!type.isEmpty() && !type.startsWith("minecraft:") && type.contains(":") && o.get("config") instanceof JsonObject config && isOldDisk(config)

@@ -225,6 +225,7 @@ class EntityMembers1152Test {
         }
         for (String s : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2")) {
             assertEquals("IcePatchFeature1171.field", insn(s, new FieldInsnNode(Opcodes.GETSTATIC, feature + "Feature", "ICE_PATCH", "L" + feature + "Feature;")).get(0), s);
+            assertEquals("DiskReplaceFeature1182.field", insn(s, new FieldInsnNode(Opcodes.GETSTATIC, feature + "Feature", "DISK", "L" + feature + "Feature;")).get(0), s);
         }
     }
 
