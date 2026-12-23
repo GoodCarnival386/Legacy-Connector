@@ -38,4 +38,34 @@ class VanillaSoundStage1122Test {
         }
         assertEquals(549, expectedId);
     }
+
+    @Test void everyOldSoundNamePlaysAGameSound() {
+        var silent = new java.util.ArrayList<String>();
+        for (String name : VanillaSoundIds1122.IDS.values()) {
+            // a mod's own event over the name, as new SoundEvent(new ResourceLocation("minecraft:entity.endermen.teleport"))
+            var event = new legacyconnector.v1_12_2.net.minecraft.util.SoundEvent(new ResourceLocation("minecraft", name)).mcc$event();
+            if (event == null || !net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.containsKey(event.getLocation())) silent.add(name);
+        }
+        // imitations a parrot no longer does
+        assertEquals(List.of("entity.parrot.imitate.enderman", "entity.parrot.imitate.polar_bear", "entity.parrot.imitate.wolf",
+                "entity.parrot.imitate.zombie_pigman"), silent);
+    }
+
+    @Test void renamedSoundsGoBothWays() {
+        var old = net.minecraft.resources.ResourceLocation.withDefaultNamespace("entity.endermen.teleport");
+        var now = net.minecraft.resources.ResourceLocation.withDefaultNamespace("entity.enderman.teleport");
+        assertEquals(now, Vanilla1122.soundId(old));
+        assertEquals(old, Vanilla1122.legacySoundId(now));
+        assertEquals("entity.slime.death_small", Vanilla1122.soundId(net.minecraft.resources.ResourceLocation.withDefaultNamespace("entity.small_slime.death")).getPath());
+        assertEquals("entity.illusioner.cast_spell",
+                Vanilla1122.soundId(net.minecraft.resources.ResourceLocation.withDefaultNamespace("entity.illusion_illager.cast_spell")).getPath());
+        var same = net.minecraft.resources.ResourceLocation.withDefaultNamespace("entity.cow.ambient");
+        assertEquals(same, Vanilla1122.soundId(same));
+        assertEquals(same, Vanilla1122.legacySoundId(same));
+        var mods = net.minecraft.resources.ResourceLocation.parse("somemod:entity.endermen.teleport");
+        assertEquals(mods, Vanilla1122.soundId(mods));
+        var event = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(now);
+        assertEquals(new ResourceLocation("minecraft:entity.endermen.teleport"),
+                org.kylepitcock.legacyconnector.v1_12_2.entity.Sounds1122.legacy(event).getSoundName());
+    }
 }

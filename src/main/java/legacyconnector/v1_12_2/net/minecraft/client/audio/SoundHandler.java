@@ -24,14 +24,15 @@ public class SoundHandler implements legacyconnector.v1_12_2.net.minecraft.clien
     /** The sound event of sounds.json with this name, or null when there is none. */
     public SoundEventAccessor getAccessor(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation location) {
         if (location == null) return null;
-        return SoundEventAccessor.mcc$of(location, net.minecraft.client.Minecraft.getInstance().getSoundManager().getSoundEvent(location.mcc$modern()));
+        return SoundEventAccessor.mcc$of(location, net.minecraft.client.Minecraft.getInstance().getSoundManager().getSoundEvent(
+                org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.soundId(location.mcc$modern())));
     }
 
     /** Told about every sound that starts (with the legacy view of the sound and its event). */
     public void addListener(ISoundEventListener listener) {
         if (listener == null) return;
         net.minecraft.client.sounds.SoundEventListener modern = (sound, accessor, range) -> {
-            var id = sound.getLocation();
+            var id = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.legacySoundId(sound.getLocation());
             var location = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id.getNamespace(), id.getPath());
             listener.soundPlay(org.kylepitcock.legacyconnector.v1_12_2.client.LegacySounds1122.legacy(sound), SoundEventAccessor.mcc$of(location, accessor));
         };
@@ -46,6 +47,7 @@ public class SoundHandler implements legacyconnector.v1_12_2.net.minecraft.clien
     /** Stops the sounds with this event name (all when empty) in the category (all when null). */
     public void stop(String sound, legacyconnector.v1_12_2.net.minecraft.util.SoundCategory category) {
         var id = sound == null || sound.isEmpty() ? null : net.minecraft.resources.ResourceLocation.tryParse(sound);
+        if (id != null) id = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.soundId(id);
         net.minecraft.sounds.SoundSource source = null;
         if (category != null) {
             try {

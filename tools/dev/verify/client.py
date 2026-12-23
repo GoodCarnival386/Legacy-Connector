@@ -877,6 +877,7 @@ def run_group(scs, out_root):
                     break
                 cl.log_skip = (launch_end, skip_from)
             status, detail = "PASS", ""
+            print("--- steps of " + sc.name, file=sys.stderr, flush=True)   # whose the step lines below are (ci_client.py)
             for st in sc.steps:
                 try:
                     bad = run_step(cl, st, server)

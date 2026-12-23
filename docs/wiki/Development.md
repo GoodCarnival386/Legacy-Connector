@@ -513,6 +513,39 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   named or a server that did not reach its self tests; a later launch also when its mods differ from launch 1's, and a root-placed jar when it is
   not in its `mods/<version>/` afterwards. Jars translated again are listed with the logged reason. The baseline compares launch 1.
 
+### Suites on GitHub's runners
+
+`.github/workflows/suites.yml` (Actions > **Regression suites** > Run workflow; started by hand only) runs suites as one job each. Input `suites`: names
+separated by spaces or commas; `default` is `tools/dev/verify/jars/default.txt`, `owed` is every `owed-*` suite (small sets without a baseline that answer
+owed checks of the notes, partly with other builds or mods than the note names: each file's header says what differs and what it does not cover).
+
+- **Jars** come from Modrinth at run time, each as the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, SHA-512). They are
+  never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and
+  neither the baseline nor an owed check is applied (`NOT COMPARED`). A suite with less than half of its jars on Modrinth has no manifest and cannot be named.
+- **Verdict** (`tools/dev/verify/ci_suite.py`): besides the baseline comparison, a missing result, a timeout, an exit code other than 0, a crash report, or
+  a server that did not finish its self tests and save is a failure, also when a baseline holds that value. The `owed` checks of `docs/agent-notes/worker-*.md`
+  that name the suite, or whose jars are all in it, are judged on the same run and listed in the job's summary.
+- **Header lines** only this runner reads: `# script: [lib+]<name> <autostop ticks> <first tick>` (a file of `tools/dev/server-scripts`, run without the sprint),
+  `# answers: <note> / <check>` (that check is judged on this run although it names other jars), `# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:` (a
+  check of the suite itself).
+- **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
+- **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
+  hash), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
+- The baselines were recorded on Windows: a difference seen only on the runners may be the platform's, so compare with a local run before calling it a defect.
+
+### Client scenarios on GitHub's runners
+
+`.github/workflows/client-scenario.yml` (Actions > **Client scenarios**, started by hand, input `scenarios`: names, or the groups `default`, `new`, `all`) runs scenarios
+of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
+`tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `default` once it passed.
+
+- Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
+  whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
+- `ci_client.py` passes a scenario only when `client.py` says `PASS` and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing
+  result or game log fail.
+- Artifacts per job: `client-<first scenario>` (`result.json`, `report.md`, trimmed `log.txt`, 30 days) and `client-shots-<first scenario>` (the screenshots, PNG only, 3 days; only when the run is started with `-f screenshots=true`, because they show mod textures). A PASS says
+  nothing about looks: open the pictures of a scenario that takes them. Jars, translated classes and full logs never leave the runner.
+
 ### Release pre-flight and startup smoke suites
 
 `tools/dev/release-preflight.sh [--quick] [--no-gate] [--suites "a b"]` runs the gate, then the `smoke-*` suites, then every regression suite

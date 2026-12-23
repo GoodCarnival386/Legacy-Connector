@@ -93,3 +93,5 @@ One file per worker of a parallel run: what it did, what it verified, where it s
 - [worker-shaders-2026-12-12](worker-shaders-2026-12-12.md)
 - [worker-tc-pf-ac-2026-12-12](worker-tc-pf-ac-2026-12-12.md)
 - [worker-nfails-2026-12-21n](worker-nfails-2026-12-21n.md)
+- [worker-nench-ghsuites-2026-12-23](worker-nench-ghsuites-2026-12-23.md)
+- [worker-nench-ghsuites2-2026-12-23](worker-nench-ghsuites2-2026-12-23.md)
