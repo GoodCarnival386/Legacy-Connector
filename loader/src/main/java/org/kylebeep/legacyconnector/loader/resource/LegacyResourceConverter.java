@@ -57,6 +57,17 @@ public final class LegacyResourceConverter {
         return this;
     }
 
+    /** Set for 1.5.2 jars ({@link #animationMeta}). */
+    private boolean textAnimations;
+    /** Textures (path without extension) to the text of their 1.5.2 animation file. */
+    private final Map<String, byte[]> animationTexts = new LinkedHashMap<>();
+
+    /** Jars of 1.5.2: a texture is animated by a {@code .txt} file beside it ({@link #animationMeta}); 1.6 replaced it with the .mcmeta. */
+    public LegacyResourceConverter textAnimations(boolean text) {
+        this.textAnimations = text;
+        return this;
+    }
+
     /** Set for jars written for 1.9 and later ({@link #convertSounds}). */
     public LegacyResourceConverter bareSoundsAreVanilla(boolean vanilla) {
         this.bareSoundsAreVanilla = vanilla;
@@ -95,6 +106,9 @@ public final class LegacyResourceConverter {
 
         String modern = normalizePath(path);
         if (modern.contains("/textures/")) sawTextures = true;
+        if (textAnimations && modern.endsWith(".txt") && (modern.contains("/textures/blocks/") || modern.contains("/textures/items/"))) {
+            animationTexts.putIfAbsent(modern.substring(0, modern.length() - ".txt".length()), data);
+        }
         if (isImagePath(modern)) {
             // legacy texture loading went through ImageIO, which reads JPEG, GIF and BMP too (AVP binds models/m577apc/apc02.jpg); the modern
             // NativeImage only reads PNG ("Bad PNG Signature"). Re-encoded as PNG under the same name, so code binding the old path still finds it.
@@ -289,6 +303,36 @@ public final class LegacyResourceConverter {
         }
     }
 
+    /**
+     * 1.5.2's animation file as an .mcmeta: {@code frame*ticks} or {@code frame} (one tick) entries, separated by commas and lines. An empty or
+     * unreadable file, and one of 600 entries or more, plays every square frame of the strip for one tick, as {@code TextureStitched} did.
+     */
+    static byte[] animationMeta(String text) {
+        JsonArray frames = new JsonArray();
+        try {
+            for (String line : text.split("\\R")) {
+                if (line.isBlank()) continue;
+                for (String entry : line.trim().split(",")) {
+                    int star = entry.indexOf('*');
+                    int index = Integer.parseInt(star > 0 ? entry.substring(0, star) : entry);
+                    if (index < 0) continue; // drew nothing new; the modern reader refuses the whole file
+                    JsonObject frame = new JsonObject();
+                    frame.addProperty("index", index);
+                    // the modern reader refuses a time below one tick
+                    frame.addProperty("time", star > 0 ? Math.max(1, Integer.parseInt(entry.substring(star + 1))) : 1);
+                    frames.add(frame);
+                }
+            }
+        } catch (NumberFormatException e) {
+            // the entries before the unreadable one count
+        }
+        JsonObject animation = new JsonObject();
+        if (!frames.isEmpty() && frames.size() < 600) animation.add("frames", frames);
+        JsonObject root = new JsonObject();
+        root.add("animation", animation);
+        return GSON.toJson(root).getBytes(StandardCharsets.UTF_8);
+    }
+
     static boolean isImagePath(String path) {
         String p = path.toLowerCase(Locale.ROOT);
         return p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".jpeg") || p.endsWith(".gif") || p.endsWith(".bmp");
@@ -406,6 +450,9 @@ public final class LegacyResourceConverter {
         emitSoundsJson(oldSounds, output, true);
         emitSoundsJson(fallbackSounds, output, false);
         breakOverrideCycles(output);
+        for (var text : animationTexts.entrySet()) {
+            if (output.containsKey(text.getKey() + ".png")) output.putIfAbsent(text.getKey() + ".png.mcmeta", animationMeta(new String(text.getValue(), StandardCharsets.UTF_8)));
+        }
         cropAnimationStrips(output);
         ctm.apply(output);
         // the legacy texture folders join the block atlas once, through the runtime's generated pack (GeneratedPack.addLegacyAtlasFolders):
