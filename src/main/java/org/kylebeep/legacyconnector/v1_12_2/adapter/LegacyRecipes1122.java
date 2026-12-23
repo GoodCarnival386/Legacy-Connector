@@ -442,17 +442,21 @@ public final class LegacyRecipes1122 {
     }
 
     /** Asks the ingredient in a slot of the legacy recipe {@code legacy}, whose class is a mod's own; shows {@code stacks}. */
-    public record OwnIngredient(String legacy, int slot, List<ItemStack> stacks) implements ICustomIngredient {
+    public record OwnIngredient(String legacy, int slot, int part, List<ItemStack> stacks) implements ICustomIngredient {
         public static final MapCodec<OwnIngredient> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.STRING.fieldOf("legacy").forGetter(OwnIngredient::legacy),
                 Codec.INT.fieldOf("slot").forGetter(OwnIngredient::slot),
+                Codec.INT.optionalFieldOf("part", -1).forGetter(OwnIngredient::part),
                 Codec.list(ItemStack.STRICT_CODEC).fieldOf("stacks").forGetter(OwnIngredient::stacks)).apply(i, OwnIngredient::new));
 
         private legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient own() {
             IRecipe r = LegacyRecipes1122.legacy(legacy);
             var slots = r instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes s ? s.recipeItems
                     : r instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes s ? s.recipeItems : null;
-            return slots == null || slot < 0 || slot >= slots.size() ? null : slots.get(slot);
+            var all = slots == null || slot < 0 || slot >= slots.size() ? null : slots.get(slot);
+            if (part < 0) return all;
+            return all instanceof legacyconnector.v1_12_2.net.minecraftforge.common.crafting.CompoundIngredient c
+                    ? c.getChildren().stream().skip(part).findFirst().orElse(null) : null;
         }
 
         @Override
