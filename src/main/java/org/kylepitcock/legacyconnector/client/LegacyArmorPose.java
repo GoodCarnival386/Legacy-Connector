@@ -22,6 +22,8 @@ import org.joml.Quaternionf;
 public final class LegacyArmorPose {
     private static final Object[] LEGACY = new Object[6];
     private static final ModelPart[] MODERN = new ModelPart[6];
+    /** Parts the armor model has posed away from the origin since {@link #begin} (see {@link #posed}). */
+    private static final boolean[] POSED = new boolean[6];
     /** Where 1.7.10 to 1.12.2 pivoted the six parts sideways, in the order of {@link #begin}. */
     private static final float[] CLASSIC_X = {0.0F, 0.0F, -5.0F, 5.0F, -1.9F, 1.9F};
     private static boolean slim;
@@ -66,6 +68,7 @@ public final class LegacyArmorPose {
         if (!active) return;
         java.util.Arrays.fill(LEGACY, null);
         java.util.Arrays.fill(MODERN, null);
+        java.util.Arrays.fill(POSED, false);
         active = false;
     }
 
@@ -78,13 +81,15 @@ public final class LegacyArmorPose {
 
     /**
      * Called by a legacy model part in place of its own transform: when the part is one of the named armor parts, applies the matching modern
-     * part's pose (and the slim narrowing) and answers true. {@code ownX} is the legacy part's own rotationPointX.
+     * part's pose (and the slim narrowing) and answers true. {@code ownX} is the legacy part's own rotationPointX. {@code atOrigin}: the part's own
+     * fields are all zero. A part posed before and now at the origin was put there by a model that applied the pose itself ({@code postRender}, then
+     * its own movement, then the part at zero: a suit's opening faceplate); the wearer's pose on top turned it a second time.
      */
-    public static boolean transform(Object part, PoseStack pose, float scale, float ownX) {
+    public static boolean transform(Object part, PoseStack pose, float scale, float ownX, boolean atOrigin) {
         if (!active || part == null) return false;
         int i = 0;
         while (i < 6 && LEGACY[i] != part) i++;
-        if (i == 6) return false;
+        if (i == 6 || atOrigin && POSED[i]) return false;
         ModelPart m = MODERN[i];
         pose.translate(sideways(i, m.x, ownX) * scale, m.y * scale, m.z * scale);
         if (m.xRot != 0 || m.yRot != 0 || m.zRot != 0) pose.mulPose(new Quaternionf().rotationZYX(m.zRot, m.yRot, m.xRot));
