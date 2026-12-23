@@ -1,6 +1,7 @@
 package legacyconnector.v1_7_10.net.minecraft.entity.passive;
 
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityAgeable;
+import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /** 1.7.10 chicken: lays an egg every five to ten minutes. */
@@ -62,5 +63,23 @@ public class EntityChicken extends EntityAnimal {
     @Override
     public boolean isAIEnabled() {
         return true;
+    }
+
+    /** 1.7.10: only the mount of a chicken jockey, once it has lost its rider. */
+    @Override
+    protected boolean canDespawn() {
+        return func_152116_bZ() && mcc$get$riddenByEntity(this) == null;
+    }
+
+    @Override
+    protected void readEntityFromNBT(NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        mcc$jockey = tag.getBoolean("IsChickenJockey");
+    }
+
+    @Override
+    protected void writeEntityToNBT(NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        tag.setBoolean("IsChickenJockey", mcc$jockey);
     }
 }

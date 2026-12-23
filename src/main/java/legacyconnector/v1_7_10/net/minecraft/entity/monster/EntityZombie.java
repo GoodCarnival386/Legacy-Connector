@@ -258,4 +258,10 @@ public class EntityZombie extends EntityMob {
             this.field_142046_b = villager;
         }
     }
+
+    /** 1.7.10: not while it is being cured. */
+    @Override
+    protected boolean canDespawn() {
+        return !isConverting();
+    }
 }

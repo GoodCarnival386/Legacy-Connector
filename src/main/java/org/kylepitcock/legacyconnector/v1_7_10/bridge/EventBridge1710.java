@@ -272,6 +272,7 @@ public final class EventBridge1710 {
             }
         });
         gameBus.addListener((ItemEntityPickupEvent.Post e) -> {
+            if (e.getItemEntity() instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost) return; // EntityItem.onCollideWithPlayer posts its own
             if (wants(fml(), PlayerEvent.ItemPickupEvent.class)) {
                 EntityItem item = (EntityItem) EntityBridge.wrap(e.getItemEntity());
                 item.mcc$pickedUp(e.getOriginalStack());
@@ -542,6 +543,7 @@ public final class EventBridge1710 {
             if (forge().post(legacy)) e.setCanceled(true);
         });
         gameBus.addListener((ItemEntityPickupEvent.Pre e) -> {
+            if (e.getItemEntity() instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost) return; // EntityItem.onCollideWithPlayer posts its own
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.EntityItemPickupEvent.class)) return;
             // an item entity that was merged away has an empty stack; 1.7.10 never reported those, and handlers read the stack unchecked
             if (e.getItemEntity().getItem().isEmpty()) return;

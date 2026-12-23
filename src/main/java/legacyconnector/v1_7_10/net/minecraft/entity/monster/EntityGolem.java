@@ -19,4 +19,10 @@ public abstract class EntityGolem extends EntityCreature implements IAnimals {
     public int getTalkInterval() {
         return 120;
     }
+
+    /** 1.7.10: a golem never despawns. */
+    @Override
+    protected boolean canDespawn() {
+        return false;
+    }
 }

@@ -134,4 +134,10 @@ public class EntityChicken extends EntityAnimal {
         var m = mcc$self();
         return m == null ? chickenJockey : m.isChickenJockey();
     }
+
+    /** 1.12.2: only the mount of a chicken jockey, once it has lost its rider. */
+    @Override
+    protected boolean canDespawn() {
+        return isChickenJockey() && !isBeingRidden();
+    }
 }
