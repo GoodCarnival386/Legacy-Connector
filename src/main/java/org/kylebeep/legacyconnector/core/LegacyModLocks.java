@@ -21,16 +21,79 @@ public final class LegacyModLocks {
     private LegacyModLocks() {}
 
     private static final class OwnedLock extends ReentrantLock {
+        /** A generator found the server thread waiting with the lock in hand: until that thread lets go, the others need not find it out again. */
+        volatile boolean keptByServer;
+
+        /** Fair: one generator after the other would keep the server thread waiting for a tick or chunk event. */
+        OwnedLock() {
+            super(true);
+        }
+
         Thread holder() {
             return getOwner();
+        }
+
+        @Override
+        public void unlock() {
+            if (keptByServer && getHoldCount() == 1) keptByServer = false;
+            super.unlock();
         }
     }
 
     /** The lock of the mod that {@code type} belongs to: its module (each legacy mod jar is a module of its own). */
     public static ReentrantLock of(Class<?> type) {
+        return LOCKS.computeIfAbsent(key(type), k -> new OwnedLock());
+    }
+
+    private static Object key(Class<?> type) {
         Module module = type.getModule();
-        Object key = module.isNamed() ? module : type.getClassLoader() != null ? type.getClassLoader() : LegacyModLocks.class;
-        return LOCKS.computeIfAbsent(key, k -> new OwnedLock());
+        return module.isNamed() ? module : type.getClassLoader() != null ? type.getClassLoader() : LegacyModLocks.class;
+    }
+
+    private static final Map<Object, TickLock> TICKS = new ConcurrentHashMap<>();
+
+    /**
+     * What a mod's server and world tick handlers hold: its world generators' lock and one that the {@code populate} of its own dimensions holds. That one is
+     * apart because chunk events take the first on the server thread, which would stand still for a whole populated chunk each time.
+     */
+    public static final class TickLock {
+        private final ReentrantLock population = new OwnedLock();
+        private final ReentrantLock generators;
+
+        private TickLock(ReentrantLock generators) {
+            this.generators = generators;
+        }
+
+        public boolean tryLock() {
+            if (!population.tryLock()) return false;
+            if (generators.tryLock()) return true;
+            population.unlock();
+            return false;
+        }
+
+        /** Stands in line for both, a few seconds at most (a generator that waits for the server thread must not stop the game). */
+        public boolean lockPatiently() {
+            try {
+                if (!population.tryLock(5, TimeUnit.SECONDS)) return false;
+                if (generators.tryLock(5, TimeUnit.SECONDS)) return true;
+                population.unlock();
+            } catch (InterruptedException e) {
+                if (population.isHeldByCurrentThread()) population.unlock();
+                Thread.currentThread().interrupt();
+            }
+            return false;
+        }
+
+        public void unlock() {
+            generators.unlock();
+            population.unlock();
+        }
+    }
+
+    /** The tick lock of the mod that {@code type} belongs to. */
+    public static TickLock ticks(Class<?> type) {
+        TickLock known = TICKS.get(key(type));
+        return known != null ? known : TICKS.computeIfAbsent(key(type), k -> new TickLock(of(type)));
     }
 
     /** The lock of the mod whose code {@code object} is. */
@@ -69,10 +132,38 @@ public final class LegacyModLocks {
 
     /** Runs a mod's world generator (on a generation worker) under its lock, unless the server thread keeps it. */
     public static void generation(ReentrantLock lock, Runnable body) {
+        generating(lock, () -> {
+            // what the generator places past its region is queued when it has returned, with what it filled in by then
+            org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.beginRun();
+            try {
+                body.run();
+            } finally {
+                org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.endRun();
+            }
+        });
+    }
+
+    /**
+     * The {@code populate} of a mod dimension's own chunk provider, apart from the tick handlers of the mod that wrote it ({@link TickLock}): they do not
+     * run in the middle of a building it registers somewhere before the first block stands. Take it before any lock of the generator.
+     */
+    public static void population(Object provider, net.minecraft.server.level.ServerLevel level, int cx, int cz, Runnable body) {
+        if (provider.getClass().getName().startsWith("legacyconnector.")) { // the old game's own class: no mod's state
+            body.run();
+            return;
+        }
+        ReentrantLock lock = ticks(provider.getClass()).population;
+        try (var turn = org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.turn(lock, level, cx, cz)) {
+            generating(lock, body);
+        }
+    }
+
+    private static void generating(ReentrantLock lock, Runnable body) {
         boolean locked = false;
         try {
             int parked = 0;
             while (true) {
+                if (((OwnedLock) lock).keptByServer && !lock.isHeldByCurrentThread()) break;
                 if (lock.tryLock(50, TimeUnit.MILLISECONDS)) {
                     locked = true;
                     break;
@@ -82,17 +173,18 @@ public final class LegacyModLocks {
                 Thread holder = ((OwnedLock) lock).holder();
                 boolean waiting = holder != null && isServerThread(holder) && holder.getState() != Thread.State.RUNNABLE;
                 parked = waiting ? parked + 1 : 0;
-                if (parked >= 4) break;
+                if (parked >= 4) {
+                    ((OwnedLock) lock).keptByServer = true;
+                    if (((OwnedLock) lock).holder() != holder) ((OwnedLock) lock).keptByServer = false; // let go just now
+                    break;
+                }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        // what the generator places past its region is queued when it has returned, with what it filled in by then
-        org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.beginRun();
         try {
             body.run();
         } finally {
-            org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.endRun();
             if (locked) lock.unlock();
         }
     }
