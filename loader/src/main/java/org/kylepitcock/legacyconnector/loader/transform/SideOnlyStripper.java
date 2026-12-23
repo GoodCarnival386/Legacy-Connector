@@ -189,6 +189,22 @@ public final class SideOnlyStripper {
     }
 
     /**
+     * Takes out every field and method that one of the annotations ({@code value} = an enum named after the side) gives to the other side, with the lambda
+     * bodies only they used: Fabric Loader's rule for {@code @Environment}, which keeps nothing for the layer's sake.
+     *
+     * @return how many members went, without the lambda bodies
+     */
+    public static int removeOtherSide(ClassNode node, Set<String> descriptors, String side) {
+        int fields = node.fields.size();
+        node.fields.removeIf(f -> otherSide(f.visibleAnnotations, descriptors, side) || otherSide(f.invisibleAnnotations, descriptors, side));
+        List<MethodNode> removed = new ArrayList<>();
+        for (MethodNode m : node.methods) if (otherSide(m.visibleAnnotations, descriptors, side) || otherSide(m.invisibleAnnotations, descriptors, side)) removed.add(m);
+        node.methods.removeAll(removed);
+        if (!removed.isEmpty()) LAMBDAS_REMOVED.addAndGet(removeOrphanLambdas(node, removed));
+        return fields - node.fields.size() + removed.size();
+    }
+
+    /**
      * Other-side methods that code staying in the same class calls (to a fixed point), when neither their signature nor their body names a
      * client type: Shadow World's Blazure scratch builds itself with its {@code @SideOnly(CLIENT)} (World, x, y, z, ax, ay, az) constructor
      * from {@code onUpdate}, which threw NoSuchMethodError on a dedicated server (1.7.10 did the same there; singleplayer worked). Kept,

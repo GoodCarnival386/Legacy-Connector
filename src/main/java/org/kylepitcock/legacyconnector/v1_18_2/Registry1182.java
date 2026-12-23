@@ -156,7 +156,7 @@ public final class Registry1182 {
      * Only the legacy event moves: deferred registers and native mods keep NeoForge's order, and the registries stay open until every event has been posted.
      */
     static final List<ResourceKey<? extends Registry<?>>> AFTER_BLOCKS_IN_FORGE_40 =
-            List.of(Registries.ATTRIBUTE, Registries.FLUID, Registries.MOB_EFFECT, Registries.SOUND_EVENT);
+            List.of(Registries.ATTRIBUTE, Registries.FLUID, Registries.MOB_EFFECT);
 
     private static final List<ResourceKey<? extends Registry<?>>> HELD = new ArrayList<>();
     private static boolean blocksPosted;
@@ -165,9 +165,10 @@ public final class Registry1182 {
      * Registries NeoForge fires between blocks and items whose 1.16.5/1.18.2 event came after the item event (Forge 36 and 40: blocks, items, then
      * the rest). A mod's entity type handler that reads one of its items ({@code RegistryObject.get()} of a deferred register: an entity's drop or
      * a projectile's item) found it registered on Forge and an unbound value here. The legacy event goes out with the first register event after
-     * the item event, when every mod bus has had its items; deferred registers and native mods keep NeoForge's order.
+     * the item event, when every mod bus has had its items; deferred registers and native mods keep NeoForge's order. Sound events, which NeoForge fires
+     * before blocks, were among the rest too (Forge 25 to 40): an instrument mod's sound handler names its sounds after its items.
      */
-    static final List<ResourceKey<? extends Registry<?>>> AFTER_ITEMS_IN_FORGE_40 = List.of(Registries.ENTITY_TYPE);
+    static final List<ResourceKey<? extends Registry<?>>> AFTER_ITEMS_IN_FORGE_40 = List.of(Registries.ENTITY_TYPE, Registries.SOUND_EVENT);
 
     private static final List<ResourceKey<? extends Registry<?>>> HELD_FOR_ITEMS = new ArrayList<>();
     private static boolean itemsPosted;

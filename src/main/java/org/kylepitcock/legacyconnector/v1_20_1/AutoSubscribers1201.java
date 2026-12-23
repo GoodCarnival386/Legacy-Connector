@@ -257,7 +257,7 @@ public final class AutoSubscribers1201 {
         Class<? extends Event> type = (Class<? extends Event>) m.getParameterTypes()[0];
         // addListener refuses an abstract event; Forge delivered every subclass's event to it (as busRegister does for a mod's own register)
         List<Class<? extends Event>> types = Modifier.isAbstract(type.getModifiers()) ? legacyconnector.v1_20_1.ForgeApi1201.concreteEvents(type) : List.of(type);
-        for (Class<? extends Event> t : types) bus.addListener(sub.priority(), sub.receiveCanceled(), (Class<Event>) t, listener);
+        for (Class<? extends Event> t : types) ScreenBackgrounds1201.addListener(bus, sub.priority(), sub.receiveCanceled(), t, listener, null);
     }
 
     @SuppressWarnings("unchecked")

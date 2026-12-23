@@ -11,3 +11,7 @@ G	net/minecraft/init/Blocks	IRON_DOOR	Lnet/minecraft/block/Block;	sfield	org/kyl
 G	net/minecraft/init/Blocks	JUNGLE_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	JUNGLE_DOOR
 G	net/minecraft/init/Blocks	OAK_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	OAK_DOOR
 G	net/minecraft/init/Blocks	SPRUCE_DOOR	Lnet/minecraft/block/Block;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Blocks189	SPRUCE_DOOR
+# 1.11 renamed the camera offset and closed the pop animation's counter
+M	net/minecraft/client/renderer/ActiveRenderInfo	getPosition	()Lnet/minecraft/util/math/Vec3d;	getCameraPosition
+G	net/minecraft/item/ItemStack	animationsToGo	I	=	getAnimationsToGo	()I
+S	net/minecraft/item/ItemStack	animationsToGo	I	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	setAnimationsToGo	(Lnet/minecraft/item/ItemStack;I)V

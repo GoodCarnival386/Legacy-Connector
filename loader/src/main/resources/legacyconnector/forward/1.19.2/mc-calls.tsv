@@ -2135,3 +2135,4 @@ net/minecraft/world/entity/player/Player	openTextEdit	(Lnet/minecraft/world/leve
 # riding under water: the question was turned round in 1.19.4
 # members 1.19.2 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/server/level/ServerPlayer	doCheckFallDamage	(DZ)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	doCheckFallDamage	(Lnet/minecraft/server/level/ServerPlayer;DZ)V
+net/minecraft/data/recipes/SingleItemRecipeBuilder	stonecutting	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/SingleItemRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	stonecutting	-

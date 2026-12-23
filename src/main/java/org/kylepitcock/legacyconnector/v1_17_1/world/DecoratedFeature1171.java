@@ -69,4 +69,35 @@ public final class DecoratedFeature1171 extends Feature<DecoratedFeature1171.Con
         Config c = context.config();
         return new PlacedFeature(c.feature(), c.placement()).place(context.level(), context.chunkGenerator(), context.random(), context.origin());
     }
+
+    /** {@code Feature.DECORATED}. */
+    public static Feature<?> decoratedFeature() {
+        return INSTANCE;
+    }
+
+    /**
+     * 1.15's {@code Feature.DECORATED_FLOWER}: configured, it is a decorated feature like the others. It is an object of its own, never equal to a decorated
+     * feature's {@code feature}: a mod that collects the flowers of a biome by that comparison casts their inner feature to a flower feature.
+     */
+    public static Feature<?> decoratedFlower() {
+        return Flower.INSTANCE;
+    }
+
+    private static final class Flower extends Feature<Config> implements Features1171.SelfConfigured {
+        static final Flower INSTANCE = new Flower();
+
+        private Flower() {
+            super(Config.CODEC);
+        }
+
+        @Override
+        public ConfiguredFeature<?, ?> configure(FeatureConfiguration config) {
+            return new ConfiguredFeature<>(DecoratedFeature1171.INSTANCE, (Config) config);
+        }
+
+        @Override
+        public boolean place(FeaturePlaceContext<Config> context) {
+            return DecoratedFeature1171.INSTANCE.place(context);
+        }
+    }
 }

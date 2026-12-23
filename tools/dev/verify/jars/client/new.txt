@@ -13,12 +13,15 @@ ie1165-wire-unload
 botania1165-terra-pick
 lootjs1182
 lootjs1192
+kubejs1182-reload
 ie1165-reinforced-crate
 portalmod1165-light
+portalmod1165-portals
 securitycraft1122-feed-server
 securitycraft1122-watched-chunks
 konkrete1165-chatline
 lucraft635-probe
+forge-events-posted
 fabric1201-blocks-a
 fabric1201-blocks-b
 fabric1201-blocks-c

@@ -158,7 +158,7 @@ public final class Vanilla1122 {
         Item stand = STAND_INS.get(modern);
         Item i = stand != null ? stand : wrapForeign(modern);
         // Wrapping a seed can initialize Items, which may have installed its canonical object reentrantly.
-        if (isVanillaSeed(modern) && (existing = ITEM_REVERSE.get(modern)) != null) return existing;
+        if ((isVanillaSeed(modern) || isBlockPlacer(modern)) && (existing = ITEM_REVERSE.get(modern)) != null) return existing;
         if (i.getRegistryName() == null) i.setRegistryName(id.getNamespace(), id.getPath()); // a stand-in is named already
         i.mcc$modern = modern;
         i.mcc$vanillaModern = modern;
@@ -183,7 +183,7 @@ public final class Vanilla1122 {
         // a stand-in made earlier for this modern item (a stack converted before the name was looked up) is the wrapper: one object per item
         Item stand = modern == null ? null : STAND_INS.get(modern);
         Item i = stand != null ? stand : wrap(modern);
-        Item existing = isVanillaSeed(modern) || modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK
+        Item existing = isVanillaSeed(modern) || isBlockPlacer(modern) || modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK
                 ? ITEM_REVERSE.get(modern) : null;
         if (existing != null) return existing;
         if (i.getRegistryName() == null) i.setRegistryName("minecraft", legacy);
@@ -223,6 +223,29 @@ public final class Vanilla1122 {
         return new legacyconnector.v1_12_2.net.minecraft.item.ItemSeeds(crop, soil);
     }
 
+    /** The items 1.12 had as {@code ItemBlockSpecial}: no block item, but one that places a block of another name or state. */
+    private static boolean isBlockPlacer(net.minecraft.world.item.Item modern) {
+        return modern != null && (modern == net.minecraft.world.item.Items.SUGAR_CANE || modern == net.minecraft.world.item.Items.CAKE
+                || modern == net.minecraft.world.item.Items.REPEATER || modern == net.minecraft.world.item.Items.COMPARATOR
+                || modern == net.minecraft.world.item.Items.BREWING_STAND || modern == net.minecraft.world.item.Items.CAULDRON
+                || modern == net.minecraft.world.item.Items.FLOWER_POT || modern == net.minecraft.world.item.Items.STRING);
+    }
+
+    /** Mods find the block of such an item through its class (a nutrition mod asks {@code ItemBlockSpecial.getBlock()} for a cake to know it is eaten). */
+    private static Item blockPlacer(net.minecraft.world.item.Item modern) {
+        if (!isBlockPlacer(modern)) return null;
+        ensureLoaded();
+        Block block = modern == net.minecraft.world.item.Items.SUGAR_CANE ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.REEDS
+                : modern == net.minecraft.world.item.Items.CAKE ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.CAKE
+                : modern == net.minecraft.world.item.Items.REPEATER ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.UNPOWERED_REPEATER
+                : modern == net.minecraft.world.item.Items.COMPARATOR ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.UNPOWERED_COMPARATOR
+                : modern == net.minecraft.world.item.Items.BREWING_STAND ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.BREWING_STAND
+                : modern == net.minecraft.world.item.Items.CAULDRON ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.CAULDRON
+                : modern == net.minecraft.world.item.Items.FLOWER_POT ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.FLOWER_POT
+                : legacyconnector.v1_12_2.net.minecraft.init.Blocks.TRIPWIRE;
+        return block == null ? null : new VanillaBlockPlacer(block); // null while Blocks is being made
+    }
+
     /**
      * {@link #wrap}, for an item found through its modern one: another version's mod item with subtypes says so here too. Without it 1.12.2 code that
      * compares the metadata only of items with subtypes took every subtype for the first one (a machine's recipe for one ingot refused all other metals').
@@ -240,6 +263,8 @@ public final class Vanilla1122 {
             return new legacyconnector.v1_12_2.net.minecraft.item.ItemEnchantedBook();
         Item seed = vanillaSeed(modern);
         if (seed != null) return seed;
+        Item placer = blockPlacer(modern);
+        if (placer != null) return placer;
         if (modern instanceof net.minecraft.world.item.BlockItem blockItem) {
             ensureLoaded(); // the Blocks constants first, so the item shares their legacy block
             Block block = blockForModern(blockItem.getBlock());
@@ -773,8 +798,18 @@ public final class Vanilla1122 {
         return flat == net.minecraft.world.item.Items.AIR ? base : flat;
     }
 
-    /** {legacy item, meta} of a modern item that is a metadata variant of a 1.12 vanilla item, or null. */
+    /** {legacy item, meta} of the modern items that {@link ItemBridge1122#bindVariants} bound. */
+    private static final Map<net.minecraft.world.item.Item, Object[]> BOUND_VARIANTS = new IdentityHashMap<>();
+
+    /** The modern item reads as this legacy item with the metadata (the first one bound counts). */
+    static synchronized void aliasVariant(Item legacy, int meta, net.minecraft.world.item.Item modern) {
+        BOUND_VARIANTS.putIfAbsent(modern, new Object[] {legacy, meta});
+    }
+
+    /** {legacy item, meta} of a modern item that is a metadata variant of a 1.12 vanilla item or of a bound one, or null. */
     public static synchronized Object[] legacyVariant(net.minecraft.world.item.Item modern) {
+        Object[] bound = BOUND_VARIANTS.get(modern);
+        if (bound != null) return bound;
         if (variantReverse == null) {
             variantReverse = org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening.reverseItems(java.util.List.of(VARIANT_ITEMS));
         }
@@ -1425,6 +1460,22 @@ public final class Vanilla1122 {
         public legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType getPlantType(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
                 legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
             return legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Plains;
+        }
+    }
+
+    /** A vanilla item of 1.12's {@code ItemBlockSpecial} (cake, sugar cane, repeater); it places the way the modern item does. */
+    public static final class VanillaBlockPlacer extends legacyconnector.v1_12_2.net.minecraft.item.ItemBlockSpecial {
+        VanillaBlockPlacer(Block block) {
+            super(block);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+                legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+                legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
+                float hitZ) {
+            var r = VanillaItemBlock.placeModern(player, world, pos, hand, facing, hitX, hitY, hitZ);
+            return r != null ? r : super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
         }
     }
 

@@ -884,3 +884,4 @@ net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorTy
 net/minecraft/data/worldgen/BastionPieces	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.bastionStart
 net/minecraft/data/worldgen/PillagerOutpostPools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.outpostStart
 net/minecraft/world/level/block/BeehiveBlock	SPAWN_DIRECTIONS	[Lnet/minecraft/core/Direction;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/Misc1171.beehiveDirections
+net/minecraft/world/level/levelgen/feature/Feature	DECORATED	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none	org/kylepitcock/legacyconnector/v1_17_1/world/DecoratedFeature1171.decoratedFeature

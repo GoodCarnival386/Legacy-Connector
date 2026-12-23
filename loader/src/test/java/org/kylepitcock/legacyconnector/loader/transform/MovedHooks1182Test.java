@@ -416,6 +416,22 @@ class MovedHooks1182Test implements Opcodes {
         assertEquals(List.of("net/minecraft/client/gui/screens/inventory/SignEditScreen"), Mixin1201.targetsOf(n));
     }
 
+    /** A script mod's loot modifier event, posted where 1.18.2 went through the listed modifiers (LootJS); other hooks of apply stay (its 1.19.2 one). */
+    @Test
+    void theHookAtTheListedLootModifiersFollowsItsCall() {
+        String manager = "net/neoforged/neoforge/common/loot/LootModifierManager";
+        ClassNode n = mixin(manager);
+        handler(n, "(Ljava/util/ArrayList;Ljava/util/function/Consumer;)V", "Lorg/spongepowered/asm/mixin/injection/Redirect;", "apply",
+                at("INVOKE", "Ljava/util/ArrayList;forEach(Ljava/util/function/Consumer;)V"), "remap", false);
+        assertTrue(selector(moved(n)).startsWith("lc$locations"), selector(moved(n)));
+        assertEquals(List.of(manager), Mixin1201.targetsOf(n));
+
+        ClassNode later = mixin(manager);
+        handler(later, "(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;" + CI + ")V", INJECT,
+                "apply", at("RETURN", null));
+        assertTrue(selector(moved(later)).startsWith("apply"), selector(moved(later)));
+    }
+
     /** Sprites a mod adds to an atlas while its names are collected (Watut's icons, 1.18.2 and 1.19.2). */
     @Test
     void theSpritesAddedWhileAnAtlasIsStitchedMoveToTheLayersMethod() {

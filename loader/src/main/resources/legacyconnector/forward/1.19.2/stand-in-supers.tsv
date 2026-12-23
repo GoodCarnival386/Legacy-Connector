@@ -60,3 +60,4 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192	net/minecra
 org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192$Action	java/lang/Enum
 # a packet type only named
 org/kylepitcock/legacyconnector/v1_19_2/migrate/CustomSoundPacket1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDynamicDrop1192	java/lang/Object

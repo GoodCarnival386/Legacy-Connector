@@ -22,12 +22,16 @@ import java.util.TreeMap;
  * property in alphabetical order wins; a full {@code "a=b,c=d"} variant wins over them). The {@code inventory} variant becomes the item's model when the mod
  * has no model file for the item, as Forge's item models fell back to it. A vanilla blockstate file that names an {@code .obj} file gets a model for it too.
  *
- * <p>Not carried: a model of a mod's own {@code ICustomModelLoader} (the {@code custom} data has no reader) and {@code gui3d}.
+ * <p>The {@code custom} data of a model of a mod's own {@code ICustomModelLoader} (one without a file) goes into the made model file under {@link #CUSTOM};
+ * the runtime's {@code ModelLoaderRegistry1144} hands it to the loader's model, as Forge did. Not carried: {@code gui3d}.
  */
 public final class ForgeBlockstates1144 {
     private ForgeBlockstates1144() {}
 
     private static final Gson GSON = new Gson();
+    /** Key of a made model file: the variant's {@code custom} data, each value as JSON text (what Forge's {@code process} got). Such a file's name starts with {@link #CUSTOM_FILE}. */
+    static final String CUSTOM = "legacyconnector_custom";
+    static final String CUSTOM_FILE = "custom_";
     /** States of one file beyond which it is left alone (a mistake in the file, or a block that never had a model per state). */
     private static final int MAX_STATES = 8192;
     private static final Set<String> CONTEXTS = Set.of("thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand", "firstperson_lefthand", "head",
@@ -227,6 +231,11 @@ public final class ForgeBlockstates1144 {
             String location = v.get("model").getAsString();
             if (location.endsWith(".obj")) obj(model, location, v);
             else model.addProperty("parent", location);
+            if (v.get("custom") instanceof JsonObject custom && !custom.isEmpty() && loaderModel(location)) {
+                JsonObject data = new JsonObject();
+                for (Map.Entry<String, JsonElement> e : custom.entrySet()) data.addProperty(e.getKey(), e.getValue().toString());
+                model.add(CUSTOM, data);
+            }
             if (v.get("textures") instanceof JsonObject t && !t.isEmpty()) model.add("textures", textures(t));
             if (v.get("smooth_lighting") instanceof JsonPrimitive p && !p.getAsBoolean()) model.addProperty("ambientocclusion", false);
             JsonObject transform = transform(v.get("transform"));
@@ -241,6 +250,14 @@ public final class ForgeBlockstates1144 {
             }
             if (transform != null) model.add("transform", transform);
             return model;
+        }
+
+        /** A model neither the jar nor Forge has a file or loader for: one of the mod's own model loader. */
+        private boolean loaderModel(String location) {
+            int colon = location.indexOf(':');
+            String ns = colon < 0 ? "minecraft" : location.substring(0, colon);
+            return !location.endsWith(".obj") && !ns.equals("minecraft") && !ns.equals("forge")
+                    && !out.containsKey("assets/" + ns + "/models/" + location.substring(colon + 1) + ".json");
         }
 
         private void obj(JsonObject model, String location, JsonObject v) {
@@ -258,7 +275,7 @@ public final class ForgeBlockstates1144 {
 
         private String write(JsonObject model) {
             return models.computeIfAbsent(GSON.toJson(model), json -> {
-                String path = "block/legacyconnector_states/" + name + "_" + models.size();
+                String path = "block/legacyconnector_states/" + (model.has(CUSTOM) ? CUSTOM_FILE : "") + name + "_" + models.size();
                 out.put("assets/" + namespace + "/models/" + path + ".json", json.getBytes(StandardCharsets.UTF_8));
                 return namespace + ":" + path;
             });

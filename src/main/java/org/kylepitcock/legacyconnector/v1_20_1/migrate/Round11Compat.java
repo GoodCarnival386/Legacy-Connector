@@ -267,6 +267,16 @@ public final class Round11Compat {
         return net.minecraft.core.registries.Registries.tagsDirPath(key);
     }
 
+    /** The tag folders of vanilla registries that 1.21 renamed ({@code TagManager.CUSTOM_REGISTRY_DIRECTORIES} of 1.18.2 to 1.20.1). */
+    private static final java.util.Map<String, String> PLURAL_TAG_FOLDERS = java.util.Map.of("tags/block", "tags/blocks", "tags/entity_type", "tags/entity_types",
+            "tags/fluid", "tags/fluids", "tags/game_event", "tags/game_events", "tags/item", "tags/items");
+
+    /** {@code TagLoader.directory} as 1.17 to 1.20.6 named it ({@code tags/items}). */
+    public static String tagLoaderDirectory(net.minecraft.tags.TagLoader<?> loader) {
+        String now = org.kylepitcock.legacyconnector.v1_16_5.migrate.TagFolders1165.directory(loader);
+        return PLURAL_TAG_FOLDERS.getOrDefault(now, now);
+    }
+
     // ---- blocks and portals ------------------------------------------------------------------------------------------------------------------
 
     /** {@code BlockItem.updateState(state, property, value)}: a private helper of 1.20.1 ({@code BlockItem} state tags); 1.21.1 reads components instead. */

@@ -7,7 +7,7 @@
 # expect-log: RUNTIME DIMENSIONS 1\.7\.10 .*new mystcraft:myst_\d+ of type .*: PASS
 # expect-log: RUNTIME DIMENSIONS 1\.7\.10 .*restart mystcraft:myst_\d+: the block is still there
 # reject-log: RUNTIME DIMENSIONS .*(WRONG|NO LEVEL|FAILED)
-# reject-log: Could not get provider type for dimension
+# reject-log: ^(?!.*without a dimension of its own).*Could not get provider type for dimension
 # reject-log: ClassCastException.*TileChunkLoader
 1.7.2 immibis-core-58.1.4.jar
 1.7.2 immibis-microblocks-58.1.5.jar

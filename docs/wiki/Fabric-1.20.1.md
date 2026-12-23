@@ -77,6 +77,8 @@ Traps handled in `ConnectorMixins`:
   Mojang's code only is left to Connector's adapter, but made optional (`require = 0`), so that a failed adaptation loses the feature and not the start. A `@ModifyVariable` at
   a `STORE` or `LOAD` is taken off when the method has no variable of that kind at all. Read from the game jars in `libraries/` (a development run: next section); where they are not found nothing is taken
   off. The feature behind such an injector is missing in the game: the lines are the worklist for real replacements.
+- The adapter gives up on a few injectors whose place NeoForge's code does have (a grindstone handler of Origins' library; the cause was not found). Injectors like that are marked
+  `require = 0` as well: Mixin still applies them, and Connector's list no longer stops the start. Not those that capture local variables, which can differ.
 - The adapter expects a name and a local variable entry for every parameter of a handler and fails on jars whose build left them out. Missing ones are added.
 - A redirect whose call moved into a NeoForge method with fewer values loses the trailing parameters it never reads.
 
@@ -110,11 +112,18 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 
 - Suites: a line `fabric-1.20.1 <jar>` goes to `mods/fabric-1.20.1/`, Connector, Forgified Fabric API and libraries are `lib` lines. `verify.sh` then builds with
   `-PvanillaClean` and turns the lane on. `mods_loaded_fabric` counts the mods the runtime names at the end of loading, `mods_failed_fabric` every other jar of the
-  folder, with FML's reason where it gives one.
+  folder, with FML's reason where it gives one. A jar the lane leaves out because something it needs is not installed is counted as `mods_left_out_fabric` instead, with the
+  lane's sentence, and does not fail the set.
 - One mod that fails ends the start for all. `tools/dev/verify/fabric_drop.py` therefore takes the jars the failure names out of the test's folder and the harness starts again, up to
   eight starts in all, no new one after 35 minutes. Each such mod counts as failed with its reason. A client scenario that lost a mod fails, and its result says how the others did.
 - First runs (2026-12-23, before that): no set started. Causes: two mixins that broke Connector's adapter (Spelunker, Pick Me Up; the traps above), Crop Growth Modifier needs Cloth
   Config without declaring it (now in set b), Nether's Delight needs Porting Lib, one mixin of set d has no place, and the newest Fabric Language Kotlin (next section).
+- Second runs (2026-12-23), mods loaded on a server: a 0 of 10, b 10 of 10, c 8 of 10, d 4 of 5. In a client all four sets failed (c only for the mod it had to take out). Causes: a
+  client method in a common mixin stopped set a on a server (Pick Up Me, next point); Dawn API calls Fabric API's own accessor mixins, which Forgified Fabric API names
+  differently (`legacyconnector/fabric/api-accessors.tsv`); the library in AutoSlabs builds block states itself. Two mods fail the same way on Fabric, judged by their code, and
+  left a set: lilac on a dedicated server (its common entry point uses client events) and Gun Scaling in a client without Soulslike Weaponry (every tooltip). The cures have not
+  run in a game yet.
+- Members with `@Environment` of the other side are taken out in the translation (`FabricTranslator.withoutOtherSide`), as Fabric Loader does it before anything reads the class.
 - The client scenarios share their steps, which name no mod: all loaded, block and item models and particle textures, tooltips, one of every block placed, block entities, one of
   every entity type. Each step lists the ids that are wrong. How things look only the two pictures show.
 
@@ -126,12 +135,20 @@ written to `.legacyconnector/fabric-failed.tsv` and the next start leaves them o
 missing class or dependency also when the installed files change. A mod that has finished loading once in this game folder (`fabric-worked.txt`) is never left out, because a world may hold
 its content; the log then says which jar to take out by hand. Checked by unit tests only.
 
+A start can also end outside FML's errors: a mixin that cannot be applied to a class of the start ends a server with an uncaught exception and a client with a crash report. Those two
+are read as well, but they blame a mod only when a mixin error names it, or when the root cause is an error of code that does not fit the game (a missing method, field or class) and was
+thrown in the mod's own code or in a mixin handler of it. Any other crash blames nobody.
+
+To turn it off, set `versions.fabric1201.leaveOutFailed = false` in Legacy Connector's config file: every start then tries all jars. To try the left out ones once more, delete
+`.legacyconnector/fabric-failed.tsv`.
+
 ## Libraries
 
-- **Fabric Language Kotlin**: 1.13.x (tested offline: 1.13.14). The 1.14 builds are made for a Fabric Loader newer than Connector's 0.19.3 and are not in intermediary names; Connector refuses them
-  ("unsupported mapping official").
+- **Fabric Language Kotlin**: 1.13.x (1.13.14 is the one in the test sets). The 1.14 builds are made for a Fabric Loader newer than Connector's 0.19.3 and are not in intermediary names; Connector refuses them
+  ("unsupported mapping official", without naming the jar). The lane says it first, in the log, the report and the game's list of loading problems: any Fabric jar that asks for a newer
+  Fabric Loader than Connector's or is in other names is named with what to install instead. Such a jar has to be replaced by hand.
 - **Porting Lib** of 1.20.1: a mod that nests it brings its own copy, which is translated with the mod. A mod that relies on another mod to bring it (Nether's Delight, from the old Fabric
-  Farmer's Delight) does not load. It is not bridged to NeoForge's classes: its events, transfer and model API are too wide for that.
+  Farmer's Delight) is left out with a line that says so. It is found by the package its code uses (`legacyconnector/fabric/library-hints.tsv`), because such mods do not declare it. It is not bridged to NeoForge's classes: its events, transfer and model API are too wide for that.
 
 Limits known so far:
 

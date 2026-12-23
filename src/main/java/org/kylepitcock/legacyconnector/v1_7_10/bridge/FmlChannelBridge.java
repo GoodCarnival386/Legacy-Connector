@@ -66,6 +66,23 @@ public final class FmlChannelBridge {
                 LOG.error("The handshake handler of channel {} failed", e.getKey(), ex);
             }
         }
+        for (HandshakeListener l : HANDSHAKES) {
+            try {
+                l.action().accept(side, handler);
+            } catch (RuntimeException | LinkageError ex) {
+                LOG.error("The handshake handler of channel {} failed", l.channel(), ex);
+            }
+        }
+    }
+
+    private record HandshakeListener(String channel, java.util.function.BiConsumer<Side, legacyconnector.v1_7_10.net.minecraft.network.INetHandler> action) {
+    }
+
+    private static final java.util.List<HandshakeListener> HANDSHAKES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Runs the action with every {@link #fireHandshake}, for a channel that has no FML pipeline to hear of it. */
+    public static void onHandshake(String channel, java.util.function.BiConsumer<Side, legacyconnector.v1_7_10.net.minecraft.network.INetHandler> action) {
+        HANDSHAKES.add(new HandshakeListener(channel, action));
     }
 
     public static boolean has(String name) {

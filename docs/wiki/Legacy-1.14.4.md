@@ -204,6 +204,32 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - **UUID strings with parts that are too long** (all in-place versions) are cut as Java 8 did; the older lanes had this already.
 - **`biome.getFeaturesForStep(step).set(i, feature)`** (1.13.2 to 1.15.2) takes the game's feature out of the biome and adds the mod's.
 
+## Slice 15 (2026-12-23, n1144): what the first client start with Botania showed. Not run again; shared with 1.13.2 and 1.15.2 unless said
+
+- `Projectile` was an interface up to 1.15.2 and is a base class since. Stand-in `LegacyProjectile1152`; the game's arrows, throwables, llama spit and firework rockets
+  have it too (`OldProjectile1152Mixin`), so `instanceof` and casts hold. Dispenser behaviours: `LegacyProjectileDispense1152`, whose `getProjectile` gives that interface.
+- `ForgeEventFactory.onProjectileImpact(entity, hit)` (up to Forge 36, so 1.16.5 too) takes any entity; the translated call cast it to the game's `Projectile`.
+- Wall sides were booleans up to 1.15.2. `WallStates1152` reads `true` as low or tall and `false` as none, in multipart conditions, in blockstate variants and in structure
+  files (for a mod's code: `Walls1152`). Only values a wall does not know are translated. Not covered: chunks saved by such a version.
+- `ModelLoader.instance()` answers the bakery that is loading, from its first model on (every version that has it), and null instead of an exception before the first load.
+- 1.13.2 and 1.14.4: a Forge blockstate's `custom` data reaches the model of a mod's own model loader (its `process` and `retexture`).
+
+## Slice 16 (2026-12-23, n1144): gaps of the second survey. Written and read through; see the notes for what was compiled
+
+Rows stand in the table of the last version that had the member, so 1.13.2 gets all of them, 1.15.2 those marked (1.15), and later versions those marked with their number.
+
+- List widgets: a mod's own `render(x, y, partial)` that draws header, rows and decorations one by one, and overrides of the three (1.15).
+- Path finding: `NodeEvaluator.prepare(LevelReader, Mob)` (override and super call) and the `level` field; `PathLevel1144` is the game's region and a `LevelReader`. `PathNavigation.timeoutCachedNode` as an exact position (1.15).
+- Constructors: `SimpleSoundInstance` in a super call (1.15), `Pack` with title and description, Forge's hidden flag and the client's icon (1.15; the icon is ignored), `InventoryChangeTrigger` and `EnterBlockTrigger`
+  instances (1.15; the latter also 1.16.5 to 1.20.1), `StatType(registry)` (to 1.20.1; its display name is looked up from the registered id), `FlyingMoveControl(mob)`, `QuadrupedModel(height, grow)`, `Variant` with a `BlockModelRotation`.
+- Members: `ServerLevel.closeToVillage`, `Feature.getSpecialEnemies/getSpecialAnimals` (only a mod's own feature class answers), `StructurePlaceSettings.getPalette`, `StructureTemplate.processBlockInfos` with four arguments,
+  `ChunkAccess.getCarvingMask` (1.15), `ProtoChunk.getCarvingMask` (to 1.17.1), `stonecutting` with a count (to 1.19.2), `Feature.DECORATED` (to 1.17.1) and `DECORATED_FLOWER` (1.15; a marker that no decorated feature equals),
+  `Tag.getTagTypeName`, `PoiType.getUseSound` (the sound of the profession that has the workplace), `JumpGoal.rotlerp`, `ShieldModel.render`, `BlockModel.makeBakedQuad`, `EntityRenderDispatcher.setSolidRendering`, `Item.getTileEntityItemStackRenderer`, the default of `Block.getRayTraceResult`.
+- Loader, all versions of the in-place pipeline: a method reference to a renamed method of the game (`FluidTags::getCollection`) follows the member rows after the class names changed, as a direct call did.
+
+Left: `HashCache.oldCache` and `LootTableProblemCollector` (data generation only), `ShareToLanScreen`'s two buttons (they are no `Button` any more), `HumanoidArmorLayer.render`/`renderFoil` called by a mod, a mod's own `Block.getRayTraceResult` (nothing asks it),
+`IAnimationStateMachine`, `Language.storage`, `StructureFeatureIO`, `EndDragonFight`'s constructor.
+
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
 - The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,

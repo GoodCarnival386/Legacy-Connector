@@ -290,6 +290,14 @@ public final class EntitySelfTest {
         LOG.info("Mob walking distance in 100 ticks (blocks), fastest first: {}", fast.subList(0, Math.min(12, fast.size())));
         StringBuilder sb = new StringBuilder();
         RESULT.forEach((k, v) -> sb.append("\n  ").append(k).append(": ").append(v));
+        // what is no entity now was never spawned: on a line of its own, since a shortened log keeps only the first line of the list below
+        List<String> notSpawned = new ArrayList<>();
+        java.util.Set<String> spawned = new java.util.HashSet<>();
+        for (Entity e : SPAWNED) spawned.add(EntityType.getKey(e.getType()).toString());
+        RESULT.forEach((k, v) -> {
+            if (!spawned.contains(k)) notSpawned.add(k + " (" + v.lines().findFirst().orElse("") + ")");
+        });
+        if (!notSpawned.isEmpty()) LOG.info("ENTITY SELF TEST NOT SPAWNED: {}", String.join("; ", notSpawned));
         if (!SPAWNED.isEmpty()) {
             var level = SPAWNED.get(0).level();
             if (level instanceof ServerLevel server) {

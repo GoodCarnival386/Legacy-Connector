@@ -8,7 +8,7 @@ game after the changes.
 | securitycraft1122-watched-chunks, securitycraft1122-feed-server | layer | A far chunk that the watch itself has to load was never sent. `ChunkMap.onChunkReadyToSend` runs inside the chunk's ticking future; `FarChunkSets.ready` asked `getChunkToSend`, which answers null until that future is complete. Came with 4fed851dd0, which stopped passing the chunk on. "holds 30" was no limit: `/forceload` covers 4x3 chunks, with their loaded border 6x5 = 30, and only chunks loaded before the watch arrived. The ready chunk is passed on again, also to 1.16's tracked chunks |
 | botania1165-terra-pick | test client | The game mines only while the mouse is grabbed, which a hidden test client never does: `attack` pressed the key and nothing was hit. `MinecraftTestWindowAttackMixin` counts the hidden client as focused |
 | botania1144-world-last | pin | The fragment `Botania` matched aiotbotania, an add-on. Now `Botania+r1.11`; `suite_jars.py check` and `ci_client.py --check` refuse a pin whose fragment stands only inside a longer word |
-| lootjs1182, lootjs1192 | scenario, rest open | Sand set in the air had fallen before `/loot` asked for it. Why the dirt gave nothing is not known: the translated classes (1.19.2 jar, read after an offline translation) look right, and a command hides its exception. The scenarios now roll the drops directly before and after the script and answer with the exception |
+| lootjs1182, lootjs1192 | scenario, 1.18.2 also ours | The player was dead (fall from y 150), so `/loot` gave nothing; b21-n724b cured the scenarios. After that 1.18.2 showed a real defect, see round 6. Both pass now |
 | ie1165-wire-unload | race, not changed | No commit between the crash and the passing run touches it. The wire packet asks for model data of a connector whose own `onLoad` has not run: 1.21.1 delays `onLoad` to the next block entity tick, Forge 1.8.9 to 1.16.5 ran it when the chunk packet made the block entity. A frame drawn in between crashes. Cure to try: after `ClientChunkCache.replaceWithPacketData` run `onLoad` of the waiting block entities (`Level.freshBlockEntities`) whose mod was written for 1.16.5 or older |
 | adastra1201-clouds | none | passes on master |
 
@@ -34,3 +34,13 @@ When Forge called `onLoad`, read in the patches of its userdev jars (1.8.9, 1.9.
 - 1.7.10 has no `onLoad`; `validate` runs when the host takes the tile entity (`LegacyBlockEntity.attach`), not delayed; so does the Beta 1.7.3 one (`LegacyB173BlockEntity.attach`, `cancelRemoval`).
 - `ie1165-wire-unload` provokes the race: both chunk packets are handled again and the connectors' model data asked for with no tick in between.
 - botania1165-terra-pick was the scenario's mistake: a Terra Shatterer that is switched on uses mana every tick, so 10,000,000 is below rank B when it is swung.
+
+KubeJS 1802 and LootJS 2.7.7 (1.18.2), read in the jars, NeoForge's sources and the tables. `lootjs1182`, `kubejs1182-reload` and the control `lootjs1192` passed
+in a client on GitHub (b21-next80, fd28327f23):
+
+- `lootjs1182` "rules 0" (cured): LootJS posts its event from a `@Redirect` of `ArrayList.forEach` in `LootModifierManager.apply`, which NeoForge does not call. LootJS 1.19.2
+  injects at `RETURN` instead, so it passes. No other jar of the workers' test folders (2436 different file names) hooks that class.
+- Tag scripts: KubeJS 1802 builds the event name from `TagLoader.directory` (`tags/items`), which is `tags/item` in 1.21.1. KubeJS 1902 uses the registry key. Cured too.
+- Hooks that look whole: script load on `/reload` (`MinecraftServer`, the same hook as 1902's, which works), at world start (`WorldStem.load`, `C` row), recipes
+  (`RecipeManager.apply`), tag registries (`TagManager.createLoader`), loot tables (`LootTables.apply`, `LegacyLootData`).
+- `kubejs1182-reload` (new) checks tags and a recipe of a script after `/reload`. The client and suite artifacts now hold KubeJS's own log lines, cut before any JSON.

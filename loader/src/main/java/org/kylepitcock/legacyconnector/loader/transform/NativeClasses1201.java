@@ -51,8 +51,17 @@ public final class NativeClasses1201 {
 
     /** The native mod jars of the mods folder (set once per launch by the locator, before any jar is translated). */
     public static void setJars(List<Path> nativeJars) {
+        setJars(nativeJars, null);
+    }
+
+    /**
+     * @param names renames a class file from the names published Fabric mods have (intermediary) to Mojang's, or null. A Fabric mod for 1.21.1 is a native mod too
+     *              when Sinytra Connector loads it, but its jar in the mods folder still has those names.
+     */
+    public static void setJars(List<Path> nativeJars, java.util.function.UnaryOperator<byte[]> names) {
         synchronized (NativeClasses1201.class) {
             jars = List.copyOf(nativeJars);
+            renamer = names;
             index = null;
             deepClasses = null;
             deepPackages = null;
@@ -67,6 +76,22 @@ public final class NativeClasses1201 {
 
     static List<Path> jars() {
         return jars;
+    }
+
+    private static volatile java.util.function.UnaryOperator<byte[]> renamer;
+
+    /** A class file of a native jar in Mojang's names (see {@link #setJars(List, java.util.function.UnaryOperator)}). */
+    public static byte[] named(byte[] data) {
+        var names = renamer;
+        if (names == null) return data;
+        String text = new String(data, java.nio.charset.StandardCharsets.ISO_8859_1);
+        return text.contains("class_") || text.contains("method_") || text.contains("field_") ? names.apply(data) : data;
+    }
+
+    /** Whether the entry is a jar the loader takes out of this jar: Fabric's folder counts in a jar that is a Fabric mod only. */
+    public static boolean nestedJar(ZipFile zip, String entry) {
+        return entry.endsWith(".jar") && (entry.startsWith("META-INF/jarjar/") || entry.startsWith("META-INF/jars/") && zip.getEntry("fabric.mod.json") != null
+                && zip.getEntry("META-INF/neoforge.mods.toml") == null);
     }
 
     /** Names and sizes of the jars: part of the translation cache key, because a rewrite can depend on a library class. */
@@ -242,7 +267,7 @@ public final class NativeClasses1201 {
                 b = in.readAllBytes();
             }
             if (b == null) return true;
-            new ClassReader(b).accept(new ClassVisitor(Opcodes.ASM9) {
+            new ClassReader(named(b)).accept(new ClassVisitor(Opcodes.ASM9) {
                 @Override
                 public MethodVisitor visitMethod(int access, String n, String d, String signature, String[] exceptions) {
                     if (!q[1].equals(n + d)) return null;
@@ -274,7 +299,7 @@ public final class NativeClasses1201 {
         List<String> supers = new ArrayList<>(3);
         Set<String> methods = new java.util.LinkedHashSet<>(), fields = new HashSet<>(), statics = new HashSet<>(), hidden = new HashSet<>();
         boolean[] iface = {false};
-        new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+        new ClassReader(named(in.readAllBytes())).accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
                 iface[0] = (access & Opcodes.ACC_INTERFACE) != 0;
@@ -332,7 +357,7 @@ public final class NativeClasses1201 {
                         ZipEntry e = en.nextElement();
                         String n = e.getName();
                         if (n.endsWith(".class") && !n.startsWith("META-INF/")) addDeep(n, classes, packages, packages4, roots);
-                        else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
+                        else if (nestedJar(zip, n)) {
                             try (var zin = new java.util.zip.ZipInputStream(zip.getInputStream(e))) {
                                 Nested at = new Nested(jar, n);
                                 for (ZipEntry ne; (ne = zin.getNextEntry()) != null; ) {

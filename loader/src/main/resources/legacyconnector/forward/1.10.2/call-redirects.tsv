@@ -15,7 +15,6 @@ virtual	*	sendStatusMessage	(L{S}net/minecraft/util/text/ITextComponent;)V	org/k
 virtual	*	getInput	()Ljava/util/ArrayList;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	shapelessInput
 virtual	*	displayAllRelevantItems	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	displayAllRelevantItems
 virtual	*	getSubCompound	(Ljava/lang/String;Z)L{S}net/minecraft/nbt/NBTTagCompound;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	getSubCompound
-virtual	*	isShowAdvancedItemTooltips	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isShowAdvancedItemTooltips
 static	net/minecraftforge/common/ForgeHooks	defaultRecipeGetRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;)[L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	defaultRecipeGetRemainingItems
 static	net/minecraftforge/common/BiomeDictionary	registerBiomeType	(L{S}net/minecraft/world/biome/Biome;[L{S}net/minecraftforge/common/BiomeDictionary$Type;)Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	registerBiomeType
 static	net/minecraftforge/common/BiomeDictionary	getBiomesForType	(L{S}net/minecraftforge/common/BiomeDictionary$Type;)[L{S}net/minecraft/world/biome/Biome;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	getBiomesForType

@@ -37,6 +37,17 @@ java.lang.NullPointerException: tick
 \tat TRANSFORMER/minecraft@1.21.1/net.minecraft.server.MinecraftServer.tick(MinecraftServer.java:1) ~[?:?] {}
 \tat TRANSFORMER/third_mod@1.0/x.Main.tick(Main.java:9) ~[?:?] {}
 """
+ATTACH = """Exception in thread "main" java.lang.RuntimeException: java.lang.reflect.InvocationTargetException
+\tat MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/a.B.c(B.java:1)
+Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected critical error was encountered
+Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinPreProcessorException: Attach error for second.mixins.json:EntityMixin from mod second during activity: [Transform]
+Caused by: java.lang.ClassNotFoundException: net.minecraft.client.Minecraft
+"""
+MERGED = """java.lang.RuntimeException: java.lang.NoSuchMethodError: 'int x.Y.z()'
+\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:114) ~[x.jar%23206!/:?] {re:classloading}
+Caused by: java.lang.NoSuchMethodError: 'int x.Y.z()'
+\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.core.Registry.handler$dkp000$third_mod$register(Registry.java:1027) ~[x.jar%23206!/:?] {re:mixin}
+"""
 
 
 def jar(folder, name, ident, nested=None):
@@ -76,6 +87,10 @@ class Drop(unittest.TestCase):
         self.assertEqual(["third-3.0.jar"], list(self.blamed(TICK)))
         self.assertEqual(["third-3.0.jar"], list(self.blamed(ENTRY + TICK)))
         self.assertEqual({}, self.blamed("[11:09:00] [main/ERROR] [x/]: out of memory\n"))
+
+    def test_a_mixin_that_ends_the_game(self):
+        self.assertEqual({"second-2.0.jar": "java.lang.ClassNotFoundException: net.minecraft.client.Minecraft"}, self.blamed(ATTACH))
+        self.assertEqual(["third-3.0.jar"], list(self.blamed(MERGED)))
 
     def test_the_jar_leaves_the_folder_and_is_noted(self):
         aside, record = os.path.join(self.temp.name, "aside"), os.path.join(self.temp.name, "record.json")

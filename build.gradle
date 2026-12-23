@@ -594,6 +594,13 @@ def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_mixin_wrap_types.py'] : ['python3', 'tools/dev/check_mixin_wrap_types.py']
 }
 tasks.named('check') { dependsOn checkMixinWrapTypes }
+// no new @Redirect/@ModifyConstant/@Overwrite without a reason in tools/dev/exclusive-injectors.tsv: they push out other mods' hooks (#720)
+def checkExclusiveInjectors = tasks.register('checkExclusiveInjectors', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_exclusive_injectors.py'] : ['python3', 'tools/dev/check_exclusive_injectors.py']
+}
+tasks.named('check') { dependsOn checkExclusiveInjectors }
 // the layer's injectors into game methods that translated legacy mods overwrite (tools/dev/legacy-overwrites.tsv) run above the mod's priority:
 // Mixin refuses an injection into a method merged at the same or a higher priority, which stops the game
 def checkLayerPriority = tasks.register('checkLayerPriority', Exec) {

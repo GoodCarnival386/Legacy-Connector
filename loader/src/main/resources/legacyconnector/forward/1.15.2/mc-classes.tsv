@@ -170,3 +170,6 @@ net/minecraft/world/level/levelgen/placement/CountChanceHeightmapDoubleDecorator
 net/minecraft/world/level/levelgen/placement/NoiseHeightmapDoubleDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$NoiseHeightmapDouble	hand
 net/minecraft/world/level/levelgen/placement/ChancePassthroughDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChancePassthrough	hand
 net/minecraft/world/level/levelgen/placement/DepthAverageConfigation	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDepthAverage1152	hand
+# an interface of arrows and throwables, since 1.16 their base class; what a dispenser shot was one of them
+net/minecraft/world/entity/projectile/Projectile	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectile1152	hand
+net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectileDispense1152	hand

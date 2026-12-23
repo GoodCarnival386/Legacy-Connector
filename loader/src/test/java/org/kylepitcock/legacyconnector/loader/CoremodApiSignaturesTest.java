@@ -46,6 +46,7 @@ class CoremodApiSignaturesTest {
     @Test
     void forge1122sLogAndAccessTransformerEntry(@TempDir Path dir) throws Exception {
         has(members(dir, "1.12.2", "net/minecraftforge/fml/common/FMLLog"), "log:Lorg/apache/logging/log4j/Logger;");
-        has(members(dir, "1.12.2", "net/minecraftforge/fml/common/asm/transformers/ModAccessTransformer"), "addJar(Ljava/util/jar/JarFile;Ljava/lang/String;)V");
+        has(members(dir, "1.12.2", "net/minecraftforge/fml/common/asm/transformers/ModAccessTransformer"), "addJar(Ljava/util/jar/JarFile;Ljava/lang/String;)V",
+                "FMLAT:Ljava/util/jar/Attributes$Name;");
     }
 }

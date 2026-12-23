@@ -2,6 +2,9 @@ package org.kylepitcock.legacyconnector.loader.fabric;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,6 +33,22 @@ final class FabricNames extends Remapper {
     private static final Pattern SELECTOR = Pattern.compile("^(?:L[^;]+;)?([^(:;\\s]+)(?:[(:].*)?$");
     private static final String MIXIN = "Lorg/spongepowered/asm/mixin/", EXTRAS = "Lcom/llamalad7/mixinextras/";
     static final String ACCESSOR = MIXIN + "gen/Accessor;", INVOKER = MIXIN + "gen/Invoker;";
+
+    /** {@code owner.name} of a method of Fabric API's own accessor mixins to its name in Forgified Fabric API (api-accessors.tsv). */
+    private static final Map<String, String> API_ACCESSORS = new HashMap<>();
+
+    static {
+        try (InputStream in = FabricNames.class.getClassLoader().getResourceAsStream("legacyconnector/fabric/api-accessors.tsv")) {
+            if (in == null) throw new IllegalStateException("api-accessors.tsv is missing");
+            for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                if (l.isBlank() || l.startsWith("#")) continue;
+                String[] p = l.split("\t");
+                API_ACCESSORS.put(p[0] + "." + p[1], p[2]);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     private final FabricNameTable table;
     /** Mixin class (internal name) to its refmap entries. */
@@ -160,7 +179,8 @@ final class FabricNames extends Remapper {
 
     @Override
     public String mapMethodName(String owner, String name, String descriptor) {
-        return member(name, descriptor);
+        String api = API_ACCESSORS.get(owner + "." + name);
+        return api != null ? api : member(name, descriptor);
     }
 
     @Override

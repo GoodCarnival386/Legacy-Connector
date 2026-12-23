@@ -54,12 +54,16 @@ class ContainerBackgroundsTest {
     }
 
     @Test
-    void nobodyListeningIsFineAndEveryListenerIsTold() {
+    void booksAndSignsDrawTheGradientWithoutTheEvent() throws IOException {
+        // the screens the mixin on renderTransparentBackground is for
+        for (var s : List.of("AbstractSignEditScreen", "BookEditScreen", "BookViewScreen", "AbstractCommandBlockEditScreen", "StructureBlockEditScreen", "JigsawBlockEditScreen")) {
+            var calls = renderBackground("net/minecraft/client/gui/screens/inventory/" + s);
+            assertTrue(calls.contains("renderTransparentBackground") && !calls.contains(EVENT), s + calls);
+        }
+    }
+
+    @Test
+    void nobodyListeningIsFine() {
         ContainerBackgrounds.drawn(null, null);
-        List<String> told = new ArrayList<>();
-        ContainerBackgrounds.listen((s, g) -> told.add("a"));
-        ContainerBackgrounds.listen((s, g) -> told.add("b"));
-        ContainerBackgrounds.drawn(null, null);
-        assertEquals(List.of("a", "b"), told);
     }
 }
