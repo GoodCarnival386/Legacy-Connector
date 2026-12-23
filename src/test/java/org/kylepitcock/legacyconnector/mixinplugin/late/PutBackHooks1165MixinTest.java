@@ -54,6 +54,16 @@ class PutBackHooks1165MixinTest {
     }
 
     @Test
+    void theFrustumSearchAndTheLevelAskTheCameraWatch(@TempDir Path frustum, @TempDir Path level) throws Exception {
+        ClassNode n = applied(frustum, "FrustumCameraWatchMixin", "net.minecraft.client.renderer.culling.Frustum");
+        List<String> calls = method(n, "offsetToFullyIncludeCameraCube");
+        assertTrue(calls.stream().anyMatch(c -> c.contains("legacyconnector$searchStarts")), calls.toString());
+        assertTrue(calls.stream().anyMatch(c -> c.contains("legacyconnector$searchEnds")), calls.toString());
+        ClassNode l = applied(level, "LevelRendererCameraWatchMixin", "net.minecraft.client.renderer.LevelRenderer");
+        assertTrue(method(l, "renderLevel").stream().anyMatch(c -> c.contains("legacyconnector$cameraUsable")));
+    }
+
+    @Test
     void theAngleCallIsRememberedAndComesBeforeEveryMatrix(@TempDir Path dir) throws Exception {
         ClassNode n = applied(dir, "GameRendererFovCall1165Mixin", "net.minecraft.client.renderer.GameRenderer");
         assertTrue(method(n, "getFov").stream().anyMatch(c -> c.contains("legacyconnector$fovArguments")));
