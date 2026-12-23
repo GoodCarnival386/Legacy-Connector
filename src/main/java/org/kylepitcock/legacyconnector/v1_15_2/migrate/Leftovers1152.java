@@ -212,4 +212,9 @@ public final class Leftovers1152 {
     public static void setTimeoutCachedNode(net.minecraft.world.entity.ai.navigation.PathNavigation navigation, net.minecraft.world.phys.Vec3 node) {
         navigation.timeoutCachedNode = net.minecraft.core.BlockPos.containing(node);
     }
+
+    /** The seed the dragon fight shuffles its gateways with. */
+    public static long levelSeed(net.minecraft.server.level.ServerLevel level) {
+        return level.getSeed();
+    }
 }

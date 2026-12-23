@@ -143,4 +143,25 @@ public class RenderUtils {
         CCRenderState.draw();
         postFluidRender();
     }
+
+    /** The item entity {@link #renderItemUniform} draws with; it is in no world. */
+    private static legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem entityItem;
+
+    public static void renderItemUniform(legacyconnector.v1_7_10.net.minecraft.item.ItemStack item) {
+        renderItemUniform(item, 0);
+    }
+
+    /** Draws the item as it lies in the world but without bobbing, blocks as large as flat items; {@code spin} turns it. */
+    public static void renderItemUniform(legacyconnector.v1_7_10.net.minecraft.item.ItemStack item, double spin) {
+        boolean block = item.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock && legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.renderItemIn3d(legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(item.getItem()).getRenderType());
+        if (entityItem == null) entityItem = new legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem(null, 0, 0, 0, item);
+        entityItem.setEntityItemStack(item);
+        GL11.glPushMatrix();
+        if (block) GL11.glScaled(2, 2, 2);
+        GL11.glColor4f(1, 1, 1, 1);
+        // 1.7.10's item renderer turned by a twentieth radian per tick; the library passed the angle as ticks
+        GL11.glRotated(Math.toDegrees(spin * 9 / Math.PI / 20), 0, 1, 0);
+        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderItem.getInstance().doRender(entityItem, 0, block ? 0.09 : 0.06, 0, 0, 0);
+        GL11.glPopMatrix();
+    }
 }

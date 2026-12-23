@@ -231,3 +231,5 @@ net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$field_78730_l	(
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$field_78731_m	()D	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	viewerY	-
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$field_78728_n	()D	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	viewerZ	-
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$field_78734_h	()Lnet/minecraft/world/entity/Entity;	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	viewer	-
+# the glint over an armor model (renderEnchantedGlint, 1.14.4 renderFoil)
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	func_188364_a	(Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/model/EntityModel;FFFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ArmorGlint1144	renderFoil	-

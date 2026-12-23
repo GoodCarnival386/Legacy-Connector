@@ -736,7 +736,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                             synchronized (biomeLock(provider)) {
                                 Chunk.mcc$beginDetached();
                                 try {
-                                    generated = provider.provideChunk(cx, cz);
+                                    // in the middle of this provider's populate: its random goes on where it was
+                                    generated = org.kylepitcock.legacyconnector.core.worldgen.OwnRandoms.run(provider, key, () -> provider.provideChunk(cx, cz));
                                 } finally {
                                     Chunk.mcc$endDetached();
                                 }

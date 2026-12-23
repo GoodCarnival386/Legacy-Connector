@@ -43,6 +43,7 @@ public final class EntityRenderers1165 {
     public static void install(IEventBus modBus) {
         // first: 1.16 mods' layers were there before the listeners of an event 1.16 did not have
         modBus.addListener(EventPriority.HIGHEST, EntityRenderers1165::moveLayers);
+        KeptRenderers1165.install(modBus);
     }
 
     /** The {@code renderers} field of a 1.16 mod's dispatcher. */
@@ -109,7 +110,7 @@ public final class EntityRenderers1165 {
     private static synchronized void moveLayers(EntityRenderersEvent.AddLayers event) {
         for (Map.Entry<EntityType<?>, Early> e : EARLY.entrySet()) {
             if (!(e.getValue().renderer() instanceof LivingEntityRenderer<?, ?> early)) continue;
-            // a type registered with one instance (Renderers1165.register) has its layers already
+            // one instance for both (a 1.16 factory's, KeptRenderers1165, or Renderers1165.register) has its layers already
             if (!(event.getRenderer(e.getKey()) instanceof LivingEntityRenderer<?, ?> game) || game == early) continue;
             if (!addMissing(layers(early), e.getValue().own(), layers(game))) continue;
             try {
@@ -140,7 +141,7 @@ public final class EntityRenderers1165 {
     }
 
     @SuppressWarnings("unchecked")
-    private static List<Object> layers(LivingEntityRenderer<?, ?> renderer) {
+    static List<Object> layers(LivingEntityRenderer<?, ?> renderer) {
         try {
             Field layers = field(LivingEntityRenderer.class, "layers");
             if (layers != null) return (List<Object>) layers.get(renderer);

@@ -133,4 +133,13 @@ public final class Worldgen1152 {
     public static com.google.common.collect.BiMap<String, org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171<?>> structures() {
         return org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171.STRUCTURES_REGISTRY;
     }
+
+    /** A constant of 1.14's and 1.15's {@code StructureFeatureIO} (MCP {@code Structures}), which named two structures differently. */
+    public static org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171<?> savedStructure(String field) {
+        return structure(switch (field) {
+            case "NETHER_FORTRESS" -> "NETHER_BRIDGE";
+            case "JUNGLE_PYRAMID" -> "JUNGLE_TEMPLE";
+            default -> field;
+        });
+    }
 }
