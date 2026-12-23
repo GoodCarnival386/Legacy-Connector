@@ -7,8 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -16,8 +14,7 @@ import org.junit.jupiter.api.Test;
 class RegistryAnswer1122Test {
     @BeforeAll
     static void boot() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        org.kylepitcock.legacyconnector.GameForTests.boot();
     }
 
     @Test
