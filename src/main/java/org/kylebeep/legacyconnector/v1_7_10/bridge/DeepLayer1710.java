@@ -63,7 +63,10 @@ public final class DeepLayer1710 {
      * kept an ore there. Their deep pass stops: it only cost time and ran the mod's structure bookkeeping for structures never built.
      */
     private static final Set<String> BUILDS_STRUCTURES = ConcurrentHashMap.newKeySet();
-    /** Generators whose deep pass kept an ore: they keep their deep pass even when they also build structures (one callback for both). */
+    /**
+     * Generators whose deep pass kept an ore: they keep their deep pass even when they also build structures (one callback for both), and only for
+     * them the normal pass leaves blocks to it ({@link #shared}).
+     */
     private static final Set<String> KEEPS_ORES = ConcurrentHashMap.newKeySet();
     private static final Set<String> UNKNOWN = ConcurrentHashMap.newKeySet();
     private static boolean contributing;
@@ -121,6 +124,37 @@ public final class DeepLayer1710 {
         return LegacyConfig.deepLayerEnabled() && LegacyConfig.deepLayerAllows(g.className());
     }
 
+    /** Whether the generator's deep pass still runs: the config allows it and it did not turn out to build structures only. */
+    static boolean runs(Generator g) {
+        return allowed(g) && !BUILDS_STRUCTURES.contains(g.className());
+    }
+
+    /**
+     * How the normal pass of a generator shares its ores with the deep pass, OFF when it places everything itself. It leaves blocks to a deep pass only
+     * when that pass runs and is known to keep ores: it went on refusing them for a deep pass that had stopped, and the walls of a structure set into
+     * stone were placed by neither. Each chunk's deep passes run before its normal pass (underground_ores, top_layer_modification), so an ore generator
+     * is known in the first chunk it has ores for, after every start.
+     */
+    static LegacyConfig.DeepMode shared(IWorldGenerator generator, int minY) {
+        if (minY >= 0) return LegacyConfig.DeepMode.OFF;
+        Generator g = null;
+        synchronized (DeepLayer1710.class) {
+            for (Generator known : GENERATORS) if (known.generator == generator) g = known;
+        }
+        return g != null && runs(g) && KEEPS_ORES.contains(g.className()) ? mode(g) : LegacyConfig.DeepMode.OFF;
+    }
+
+    /**
+     * What one deep run says about its generator. {@code keptOre}: null = it kept nothing, true = a tagged ore, false = only blocks without the tag.
+     * {@code structure}: it placed a block with a tile entity (refused). Untagged blocks of such a run may be the structure's walls: they prove nothing.
+     *
+     * @return true when the generator's deep pass stops now
+     */
+    static boolean learn(String className, Boolean keptOre, boolean structure) {
+        if (keptOre != null && (keptOre || !structure)) KEEPS_ORES.add(className);
+        return structure && keptOre == null && !KEEPS_ORES.contains(className) && BUILDS_STRUCTURES.add(className);
+    }
+
     // ------------------------------------------------------------------ data
 
     /** Configured feature, placed feature and biome modifier per generator whose deep pass the config allows. */
@@ -167,7 +201,7 @@ public final class DeepLayer1710 {
             return false;
         }
         int shift = Math.max(bottomY, level.getMinBuildHeight());
-        if (shift >= 0 || !allowed(g) || BUILDS_STRUCTURES.contains(g.className())) return false;
+        if (shift >= 0 || !runs(g)) return false;
         World world = World.mcc$wrap(level);
         Random random = new Random();
         long chunkSeed = chunkSeed(level.getSeed(), chunkX, chunkZ);
@@ -191,7 +225,7 @@ public final class DeepLayer1710 {
         List<Generator> gens = generators();
         Random random = new Random();
         for (Generator g : gens) {
-            if (!modDimension && FEATURED.contains(g.id) || !allowed(g) || BUILDS_STRUCTURES.contains(g.className())) continue;
+            if (!modDimension && FEATURED.contains(g.id) || !runs(g)) continue;
             // a mod dimension's world is not a generation region: its shifted pass cannot tell ores from other writes, so it stays split
             boolean shifted = !modDimension && mode(g) == LegacyConfig.DeepMode.SHIFTED;
             int passes = shifted ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(bottom) : 1;
@@ -221,8 +255,7 @@ public final class DeepLayer1710 {
                 org.kylebeep.legacyconnector.core.SafeLog.warn(LOG, "Legacy world generator {} failed in the deep layer (it keeps running above y=0): {}", g.className(), ex.toString());
             }
         } finally {
-            if (World.mcc$takeDeepKept()) KEEPS_ORES.add(g.className());
-            if (World.mcc$takeDeepStructure() && !KEEPS_ORES.contains(g.className()) && BUILDS_STRUCTURES.add(g.className())) {
+            if (learn(g.className(), World.mcc$takeDeepKept(), World.mcc$takeDeepStructure())) {
                 LOG.info("Legacy world generator {} builds structures with tile entities: its deep layer pass stops (the deep layer keeps ores only)", g.className());
             }
         }
