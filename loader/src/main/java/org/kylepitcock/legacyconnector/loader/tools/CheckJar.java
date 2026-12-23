@@ -93,6 +93,11 @@ public final class CheckJar {
         }
     }
 
+    /** As in the game ({@code LibraryBridges}): the real library is in the set, so the layer's stand-in is not used. */
+    private static boolean holdsCodeChickenLib(List<LegacyJar> jars) {
+        return jars.stream().anyMatch(j -> j.fileName().toLowerCase(java.util.Locale.ROOT).startsWith("codechickenlib") || LibraryBridges.isLegacyCodeChickenLib(j.path));
+    }
+
     public static void main(String[] args) throws Exception {
         BytecodeCheck.probeMissingAssign = !"false".equalsIgnoreCase(LoaderFlags.CHECK_VERIFY.get());
         // the bridges that need no modern mod (CoFH RF) are always active in the game: the shim replaces the shaded copies of their API
@@ -196,7 +201,7 @@ public final class CheckJar {
         // As in a pack with Jade, JEI, Curios and Patchouli installed: bridged libraries are not translated, their API is relocated into the shim
         // (-Pbridges=false checks the legacy jars as plain mods instead).
         if (!"false".equalsIgnoreCase(LoaderFlags.CHECK_BRIDGES.get())) {
-            boolean realCcl = jars.stream().anyMatch(j -> j.fileName().toLowerCase(java.util.Locale.ROOT).startsWith("codechickenlib"));
+            boolean realCcl = holdsCodeChickenLib(jars);
             List<LibraryBridges.Bridge> bridges = LibraryBridges.KNOWN.stream().filter(b -> !(realCcl && "codechicken/lib/".equals(b.apiRoot()))).toList();
             LegacyVersion.setBridgedRoots(bridges.stream().map(LibraryBridges.Bridge::apiRoot).toList());
             for (LegacyJar jar : List.copyOf(jars)) {
@@ -215,7 +220,7 @@ public final class CheckJar {
         Map<LegacyJar, List<String>> missingDeps = new java.util.LinkedHashMap<>();
         {
             List<LibraryBridges.Bridge> inUse = "false".equalsIgnoreCase(LoaderFlags.CHECK_BRIDGES.get()) ? List.of()
-                    : LibraryBridges.KNOWN.stream().filter(b -> !(jars.stream().anyMatch(j -> j.fileName().toLowerCase(java.util.Locale.ROOT).startsWith("codechickenlib"))
+                    : LibraryBridges.KNOWN.stream().filter(b -> !(holdsCodeChickenLib(jars)
                             && "codechicken/lib/".equals(b.apiRoot()))).toList();
             List<String> apiIds = jars.stream().flatMap(j -> j.apis.stream()).map(a -> a[0]).toList();
             java.util.Set<String> have = LegacyDependencies.presentIds(jars, inUse, java.util.Set.of(), apiIds);

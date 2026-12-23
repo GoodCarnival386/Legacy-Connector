@@ -8,7 +8,8 @@ usage: xvfb-run ... python3 tools/dev/verify/ci_client.py <scenario> ...    exit
        python3 tools/dev/verify/ci_client.py --check [<scenario> ...]        offline: are they pinned, and can they be judged here (default: all)
        python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `more`, `new` = jars/client/<group>.txt, a
                                                                        Minecraft version = every pinned scenario with a jar of it, `all`), prints
-                                                                       matrix=<json>, one entry per client; exit 2 for any other word or too many
+                                                                       matrix=<json>, one entry per client, count=<clients> and left_out=<each word
+                                                                       or scenario that cannot run, and why>; exit 2 for too many
 
 SKIP, a timeout, no result, a crash report, a missing game log or an expect line without an answer is a failure. No performance mods (NOPERF=1),
 no sound (quick-shots.sh sets OpenAL's null driver). Published in build/ci-client/: result.json, report.md, a trimmed log, and in shots/ the
@@ -90,16 +91,27 @@ def load(name):
 
 
 def chosen(text):
-    """The scenarios an input names (spaces or commas), none twice; ValueError for any other word."""
-    out, names = [], known()
+    """(the scenarios an input names that can run, none twice; an entry for each that cannot, as suite_jars.chosen)."""
+    out, left, names = [], {}, known()
     versions = {v: [n for n in names if v in {e["line"][0] for e in manifest(n)["jars"]}] for v in client.MC_VERSIONS}
     for w in [w for w in re.split(r"[\s,]+", text.strip()) if w] or ["default"]:
         for name in names if w == "all" else group(w) if w in GROUPS else versions.get(w) or [w]:
-            if not suite_jars.NAME.match(name) or name not in names:
-                raise ValueError("unknown scenario %r; known: %s" % (name[:80], " ".join(names)))
-            if name not in out:
-                out.append(name)
-    return out
+            if name in out or name in left:
+                continue
+            if not suite_jars.NAME.match(name) or not os.path.isfile(os.path.join(SCENARIOS, name + ".txt")):
+                left[name] = "unknown scenario"
+            elif name not in names:
+                left[name] = "no manifest, its jars are not on Modrinth or not pinned"
+            else:
+                try:
+                    bad = problems(name, load(name))
+                except (client.ScenarioError, ValueError) as e:
+                    bad = ["cannot be read: %s" % e]
+                if bad:
+                    left[name] = "; ".join(b[len(name) + 2:] if b.startswith(name + ": ") else b for b in bad)
+                else:
+                    out.append(name)
+    return out, [suite_jars.why_left_out(n, r) for n, r in left.items()]
 
 
 def jobs(names):
@@ -175,13 +187,16 @@ def publish_shots(name, folder, dest):
 def main(argv):
     if argv[1:] == ["--matrix"]:
         try:
-            plan = jobs(chosen(os.environ.get("SCENARIOS", "")))
+            names, left = chosen(os.environ.get("SCENARIOS", ""))
+            plan = jobs(names)
             if len(plan) > MAX_JOBS:
                 raise ValueError("%d clients, at most %d in one run: choose a group or a Minecraft version" % (len(plan), MAX_JOBS))
         except ValueError as e:
             print(e, file=sys.stderr)
             return 2
-        print("matrix=" + json.dumps({"include": [{"first": names[0], "scenarios": " ".join(names)} for names in plan]}))
+        suite_jars.print_plan({"include": [{"first": names[0], "scenarios": " ".join(names)} for names in plan]}, len(plan), left)
+        if left:
+            print("known: " + " ".join(known()), file=sys.stderr)
         return 0
     check = argv[1:2] == ["--check"]
     names = argv[2:] or known() if check else argv[1:]

@@ -14,6 +14,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
 import org.kylepitcock.legacyconnector.loader.EmbeddedJar;
 import org.kylepitcock.legacyconnector.loader.LegacyJar;
@@ -22,7 +23,8 @@ import org.objectweb.asm.ClassReader;
 
 /** An ordinary mod (no coremod) whose main class registers a class transformer while it loads: applied to the mods' classes before translation. */
 class SelfRegisteredTransformersTest {
-    @TempDir
+    // the loaded transformers keep their jars open, and Windows deletes no open file
+    @TempDir(cleanup = CleanupMode.NEVER)
     Path temp;
 
     private LegacyJar jar(String pkg, String mainBody) throws Exception {

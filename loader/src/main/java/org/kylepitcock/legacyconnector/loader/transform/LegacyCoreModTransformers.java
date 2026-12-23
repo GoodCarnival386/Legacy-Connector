@@ -316,6 +316,10 @@ public final class LegacyCoreModTransformers {
             // As FML: every plugin is constructed first (in discovery order); then, by sorting index, each one's
             // transformers are created and its injectData runs (plugins check each other's state there).
             List<Plugin> plugins = new ArrayList<>();
+            // what a plugin gives the class loader itself (Launch.classLoader.registerTransformer(...) in its constructor or injectData) runs like the named ones
+            Method registered = lclClass.getMethod("getTransformers");
+            Set<Object> collected = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            Map<LegacyJar, List<Object>> atConstruction = new java.util.IdentityHashMap<>();
             for (LegacyJar jar : coremods) {
                 String pluginClass = jar.coreModClass.trim();
                 Plugin p = timed(pluginClass, jar, lcl, () -> {
@@ -329,6 +333,7 @@ public final class LegacyCoreModTransformers {
                     return new Plugin(jar, index, cls.getDeclaredConstructor().newInstance());
                 });
                 if (p != null) plugins.add(p);
+                atConstruction.put(jar, newlyRegistered(registered, lcl, collected));
                 // A plugin may add other plugins to FML's CoreModManager.loadPlugins while it is constructed (CodeChickenCore's deobfuscation plugin): they join the set
                 if (p != null) drainInjectedPlugins(apiLoader, fmlPkg, jar, plugins, pluginType);
             }
@@ -410,6 +415,12 @@ public final class LegacyCoreModTransformers {
                         }
                     } catch (Throwable e) {
                         LOG.warn("Legacy Connector: mod container of {} could not be created: {}", jar.fileName(), cause(e).toString());
+                    }
+                    List<Object> own = new ArrayList<>(atConstruction.getOrDefault(jar, List.of()));
+                    atConstruction.remove(jar);
+                    own.addAll(newlyRegistered(registered, lcl, collected));
+                    for (Object instance : own) {
+                        created.add(new Transformer(instance.getClass().getName(), instance, p.index() > 1000, jar.version.id(), jar.path, srgSources.get(jar), mcpSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
                     }
                     return new Loaded(jar.fileName(), created);
                     } finally {
@@ -550,6 +561,13 @@ public final class LegacyCoreModTransformers {
         } catch (Throwable e) {
             LOG.warn("Legacy Connector: plugins added by {} to the coremod manager could not be taken over: {}", jar.fileName(), rootChain(e));
         }
+    }
+
+    /** The transformers in the class loader's own list that no plugin has been given yet, in the order they were registered; {@code collected} remembers them. */
+    static List<Object> newlyRegistered(Method getTransformers, Object classLoader, Set<Object> collected) throws ReflectiveOperationException {
+        List<Object> out = new ArrayList<>();
+        for (Object t : new ArrayList<>((List<?>) getTransformers.invoke(classLoader))) if (collected.add(t)) out.add(t);
+        return out;
     }
 
     /** What the mods register with these transformers while they are constructed ({@link CoremodConstructionCalls}): FML loaded the classes to patch after that. */

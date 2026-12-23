@@ -132,6 +132,11 @@ run_suite() {
   local launches place k logs=() lm
   launches="$(tr -d '\r' < "$file" | sed -n 's/^# launches:[[:space:]]*//p' | head -1)"; launches="${launches:-1}"
   place="$(tr -d '\r' < "$file" | sed -n 's/^# place:[[:space:]]*//p' | head -1)"
+  # `# fresh-world: yes` gives every launch a new world (their fingerprints are compared: world_compare.py), `# env: LC_NAME=value` switches a diagnostic on
+  local fresh envs
+  fresh="$(tr -d '\r' < "$file" | sed -n 's/^# fresh-world:[[:space:]]*//p' | head -1)"
+  envs="$(tr -d '\r' < "$file" | sed -nE 's/^# env:[[:space:]]*(LC_[A-Z_]+=[A-Za-z0-9._-]+)[[:space:]]*$/\1/p')"
+  rm -rf "$D/fingerprint"
   # such a suite tests a first launch: nothing left from an earlier run (only Mojang's downloaded files are kept), no shared cache
   if [ "$launches" -gt 1 ] || [ "$place" = root ]; then
     find "$D/.legacyconnector" -mindepth 1 -maxdepth 1 ! -name vanilla -exec rm -rf {} + 2>/dev/null
@@ -162,6 +167,7 @@ run_suite() {
   local starts=1 suite_start=$SECONDS
   for ((k=1; k<=launches; k++)); do
   glog="build/devtools/verify-$s-gradle.log"; [ "$k" -gt 1 ] && glog="build/devtools/verify-$s-gradle-launch$k.log"
+  [ "$fresh" = yes ] && [ "$k" -gt 1 ] && rm -rf "$D/world"
   # a report left by the launch before must not name jars for this one
   rm -f "$D/logs/legacyconnector-report.txt" "$D/logs/legacyconnector-degraded.txt"
   [ -n "${VERIFY_NOLOCK:-}" ] || take_slot
@@ -172,10 +178,10 @@ run_suite() {
     cmd[0]="$(cygpath -u "${cmd[0]}")"
     # the lane of Fabric mods is off by default
     case " ${jars[*]}" in *" fabric-"*) cmd=("${cmd[0]}" -Dlegacyconnector.fabric1201=true "${cmd[@]:1}");; esac
-    ( cd "$D" && while IFS= read -r kv; do [ -n "$kv" ] && export "$kv"; done < <(tr -d '\r' < "$ROOT/build/moddev/serverSubTestLaunchEnv.txt" 2>/dev/null)
+    ( cd "$D" && while IFS= read -r kv; do [ -n "$kv" ] && export "$kv"; done < <(tr -d '\r' < "$ROOT/build/moddev/serverSubTestLaunchEnv.txt" 2>/dev/null; printf '%s\n' "$envs")
       MSYS2_ARG_CONV_EXCL='*' exec "${cmd[@]}" ) > "$glog" 2>&1 < /dev/null &
   else
-    ./gradlew runServerSubTest "-PsubTestDir=$D" "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${extra[@]+"${extra[@]}"} ${GRADLE_EXTRA:-} > "$glog" 2>&1 &
+    env ${envs:+$envs} ./gradlew runServerSubTest "-PsubTestDir=$D" "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${extra[@]+"${extra[@]}"} ${GRADLE_EXTRA:-} > "$glog" 2>&1 &
   fi
   gpid=$!
   start=$SECONDS; timedout=""
