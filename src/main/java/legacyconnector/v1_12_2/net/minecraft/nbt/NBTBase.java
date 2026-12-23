@@ -24,6 +24,11 @@ public abstract class NBTBase {
 
     transient NBTBase mcc$parent;
     transient Runnable mcc$onChange;
+    /**
+     * The live item stack view this is the tag of. In 1.12.2 the tag was the stack's own, so a mod may keep the tag alone and change it later:
+     * as long as it is held, so is the view the change is read from (views can be held weakly, {@code perf.weakStackViews1122}).
+     */
+    public transient Object mcc$owner;
 
     public abstract byte getId();
 

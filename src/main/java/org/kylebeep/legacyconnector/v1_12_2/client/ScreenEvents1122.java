@@ -29,7 +29,6 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 public final class ScreenEvents1122 {
     private ScreenEvents1122() {}
 
-    private static final Map<Screen, GuiScreen> VIEWS = new WeakHashMap<>();
     /** What legacy code sees as the current screen while an opening is announced, when that differs from the modern one. */
     static GuiScreen openingFrom;
 
@@ -240,10 +239,7 @@ public final class ScreenEvents1122 {
         if (s instanceof LegacyScreen1122 ls) return ls.legacy();
         if (s instanceof LegacyContainerScreen1122 cs && cs.legacy() != null) return cs.legacy();
         if (s == null) return null;
-        GuiScreen view;
-        synchronized (VIEWS) {
-            view = VIEWS.computeIfAbsent(s, ModernScreens1122::viewOf);
-        }
+        GuiScreen view = org.kylebeep.legacyconnector.core.client.LegacyScreenView.of(s, GuiScreen.class, () -> ModernScreens1122.viewOf(s));
         if (view instanceof Modern m) m.mcc$sync();
         return view;
     }
@@ -295,7 +291,7 @@ public final class ScreenEvents1122 {
     private static final Map<Screen, GuiScreen> ADOPTED = new WeakHashMap<>();
 
     static void adopt(Screen modern, GuiScreen legacy) {
-        synchronized (VIEWS) {
+        synchronized (ADOPTED) {
             ADOPTED.put(modern, legacy);
         }
     }
@@ -368,7 +364,7 @@ public final class ScreenEvents1122 {
         Screen screen = e.getScreen();
         if (legacyHost(screen)) return; // their InitGuiEvents are posted by GuiScreen.setWorldAndResolution
         GuiScreen adopted;
-        synchronized (VIEWS) {
+        synchronized (ADOPTED) {
             adopted = ADOPTED.get(screen);
         }
         if (adopted != null) addAdoptedButtons(e, screen, adopted);
@@ -390,10 +386,7 @@ public final class ScreenEvents1122 {
     /** The world type a legacy mod picked on the create-world screen's view (GuiCreateWorld.selectedIndex) becomes the screen's world preset. */
     private static void applyWorldTypeSelection(Screen screen) {
         if (!(screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen)) return;
-        GuiScreen view;
-        synchronized (VIEWS) {
-            view = VIEWS.get(screen);
-        }
+        GuiScreen view = org.kylebeep.legacyconnector.core.client.LegacyScreenView.existing(screen, GuiScreen.class);
         if (view instanceof ModernScreens1122.CreateWorldView create) create.mcc$applySelection();
     }
 
@@ -612,27 +605,27 @@ public final class ScreenEvents1122 {
 
     /** A modern screen as a GuiScreen: its size, the buttons mods add to it. */
     public static final class View extends GuiScreen implements Modern {
-        private final java.lang.ref.WeakReference<Screen> modern;
+        private final Screen modern;
 
         View(Screen modern) {
-            this.modern = new java.lang.ref.WeakReference<>(modern);
+            this.modern = modern;
             mcc$initView(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(), modern.width, modern.height);
         }
 
         @Override
         public Screen mcc$modern() {
-            return modern.get();
+            return modern;
         }
 
         @Override
         public void mcc$sync() {
-            Screen s = modern.get();
+            Screen s = modern;
             if (s != null) setGuiSize(s.width, s.height);
         }
 
         @Override
         public boolean doesGuiPauseGame() {
-            Screen s = modern.get();
+            Screen s = modern;
             return s != null && s.isPauseScreen();
         }
     }

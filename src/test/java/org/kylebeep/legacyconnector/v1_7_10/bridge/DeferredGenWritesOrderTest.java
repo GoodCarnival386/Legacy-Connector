@@ -63,6 +63,16 @@ class DeferredGenWritesOrderTest {
         assertEquals(MIDDLE, world.get(List.of(5, 40, 7)));
     }
 
+    /** A finished chunk that was out of reach (ticket level above 33) and comes back posts no load event: its waiting blocks look at the ticket level. */
+    @Test
+    void aChunkThatComesBackIntoReachIsLookedAtAgain() {
+        assertEquals(true, DeferredGenWrites.comesIntoReach(34, 33));
+        assertEquals(true, DeferredGenWrites.comesIntoReach(46, 31), "from out of the map to ticking");
+        assertEquals(false, DeferredGenWrites.comesIntoReach(33, 31), "it was loaded already");
+        assertEquals(false, DeferredGenWrites.comesIntoReach(33, 34));
+        assertEquals(false, DeferredGenWrites.comesIntoReach(46, 34), "still not loaded");
+    }
+
     /** An ore whose generator saw rock in the predicted terrain stays out of the air that is really there (a cliff, a cave). */
     @Test
     void anOreOfPredictedRockNeedsRock() {
