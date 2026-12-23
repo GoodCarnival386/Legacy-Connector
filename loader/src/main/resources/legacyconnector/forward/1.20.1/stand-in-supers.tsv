@@ -138,3 +138,4 @@ org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/AbstractEldritchSpell	io
 org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/SimpleAttributeCurio	io/redspace/ironsspellbooks/item/curios/CurioBaseItem
 org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/SimpleAttributeSpellBook	io/redspace/ironsspellbooks/item/SpellBook
 org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/UpgradeOrbTypeData	java/lang/Record
+org/kylebeep/legacyconnector/v1_20_1/migrate/RegistryLoader1201	java/lang/Object

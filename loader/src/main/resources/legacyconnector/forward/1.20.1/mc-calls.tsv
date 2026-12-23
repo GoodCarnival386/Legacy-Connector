@@ -2995,6 +2995,9 @@ net/minecraft/stats/ServerRecipeBook	addRecipes	(Ljava/util/Collection;Lnet/mine
 net/minecraft/stats/ServerRecipeBook	removeRecipes	(Ljava/util/Collection;Lnet/minecraft/server/level/ServerPlayer;)I	RecipeCompat	removeRecipes	-
 net/minecraft/world/inventory/StonecutterMenu	getRecipes	()Ljava/util/List;	RecipeCompat	stonecutterRecipes	-
 net/minecraft/world/level/block/entity/CampfireBlockEntity	getCookableRecipe	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Optional;	RecipeCompat	campfireRecipe	-
+# RegistryDataLoader step by step: the pair of a new registry and its loader became a private record (Veil loads its particles this way)
+net/minecraft/resources/RegistryDataLoader$RegistryData	create	(Lcom/mojang/serialization/Lifecycle;Ljava/util/Map;)Lcom/mojang/datafixers/util/Pair;	RegistryLoaders1201	create	-
+net/minecraft/resources/RegistryDataLoader	createContext	(Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;	RegistryLoaders1201	createContext	-
 # level events 1.21.1 dropped or renumbered (growth particles, the ender eye, the record's item id)
 net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
 net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
