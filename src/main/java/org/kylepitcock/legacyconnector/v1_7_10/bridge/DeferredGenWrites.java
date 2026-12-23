@@ -970,11 +970,14 @@ public final class DeferredGenWrites {
         if (waiting == null) return;
         APPLIED_GEN.addAndGet(waiting.blocks.size() + waiting.others.size());
         VERSION.incrementAndGet();
-        eachBlock(waiting, (x, y, z, value, source) -> {
+        var fluids = new java.util.ArrayList<BlockPos>(0);
+        eachBlock(waiting.blocks, DeferredGenWrites::addsItself, (x, y, z, value, source) -> {
             BlockPos pos = new BlockPos((chunkX << 4) + x, y, (chunkZ << 4) + z);
             try {
                 if (value >= 0) {
-                    placeInRegion(region, pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, stateOf(value), pos, true), (value & FROM_WALLS) != 0);
+                    BlockState next = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, stateOf(value), pos, true);
+                    placeInRegion(region, pos, next, (value & FROM_WALLS) != 0);
+                    if (next.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) fluids.add(pos);
                 } else {
                     BlockState current = region.getBlockState(pos);
                     BlockState next = BlockBridge.withMeta(current, -1 - value);
@@ -1003,22 +1006,35 @@ public final class DeferredGenWrites {
                 BlockState next = w.state != null ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, w.state, w.pos, true)
                         : BlockBridge.withMeta(region.getBlockState(w.pos), w.meta);
                 forget(level, w);
-                if (w.state != null) placeInRegion(region, w.pos, next, w.meta == META_FROM_WALLS);
-                else if (region.setBlock(w.pos, next, 2)) refreshShapes(region, w.pos);
+                if (w.state != null) {
+                    placeInRegion(region, w.pos, next, w.meta == META_FROM_WALLS);
+                    if (next.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) fluids.add(w.pos);
+                } else if (region.setBlock(w.pos, next, 2)) refreshShapes(region, w.pos);
             } catch (RuntimeException e) {
                 LOG.debug("Deferred legacy generation write at {} failed", w.pos, e);
+            }
+        }
+        // the first flow of vanilla water and lava, as for a write inside its region; asked when everything around them stands. A loaded chunk needs
+        // none of this: the block's onPlace runs there
+        if (region instanceof net.minecraft.server.level.WorldGenRegion r) {
+            for (BlockPos pos : fluids) {
+                try {
+                    legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(r, pos, r.getBlockState(pos));
+                } catch (RuntimeException e) {
+                    LOG.debug("First flow of the deferred fluid at {} failed", pos, e);
+                }
             }
         }
     }
 
     /**
-     * The waiting blocks in the order of their positions, those with an {@code onBlockAdded} of their own last: it may write the blocks around
-     * (a 3x3 door places its other eight parts), and what the generator had put there before would be placed over them.
+     * The waiting blocks in the order they wait in, those that {@code addsItself} (an {@code onBlockAdded} of their own) last: it may write the blocks
+     * around (a 3x3 door places its other eight parts), and what the generator had put there before would be placed over them.
      */
-    private static void eachBlock(Waiting waiting, org.kylepitcock.legacyconnector.core.worldgen.PackedChunkWrites.Visitor place) {
+    static void eachBlock(PackedChunkWrites blocks, java.util.function.Predicate<BlockState> addsItself, PackedChunkWrites.Visitor place) {
         var last = new java.util.ArrayList<Runnable>(0);
-        waiting.blocks.forEach((x, y, z, value, source) -> {
-            if (value >= 0 && addsItself(stateOf(value))) last.add(() -> place.write(x, y, z, value, source));
+        blocks.forEach((x, y, z, value, source) -> {
+            if (value >= 0 && addsItself.test(stateOf(value))) last.add(() -> place.write(x, y, z, value, source));
             else place.write(x, y, z, value, source);
         });
         last.forEach(Runnable::run);
@@ -1089,7 +1105,7 @@ public final class DeferredGenWrites {
         APPLIED_LOADED.addAndGet(waiting.blocks.size() + waiting.others.size());
         VERSION.incrementAndGet();
         int baseX = ChunkPos.getX(key) << 4, baseZ = ChunkPos.getZ(key) << 4;
-        eachBlock(waiting, (x, y, z, value, source) -> {
+        eachBlock(waiting.blocks, DeferredGenWrites::addsItself, (x, y, z, value, source) -> {
             BlockPos pos = new BlockPos(baseX + x, y, baseZ + z);
             try {
                 // a block on a chunk border whose neighbouring chunk is not loaded (onPlace of hoppers, rails, redstone reads the

@@ -1642,6 +1642,8 @@ public final class Forge1201Transformer {
             viaCalls += AbstractEventChain1201.apply(node, hierarchy);
             // Forge's PortalForcer was an ITeleporter (before the call rows, which redirect a call of its getPortalInfo)
             viaCalls += ForcerTeleporter1201Pass.apply(node);
+            // command lines the code runs are in the version's dialect, as its functions are
+            viaCalls += CommandLines1201Pass.apply(node);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             // NeoForge: a block whose light depends on the position must say so, or a chunk being lit never asks it (after the renames: 1.16.5 getLightValue)

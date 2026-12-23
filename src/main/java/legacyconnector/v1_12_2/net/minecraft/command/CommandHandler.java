@@ -31,6 +31,9 @@ public class CommandHandler implements ICommandManager {
         synchronized (this) {
             command = commandMap.get(parts[0]);
         }
+        if (command == null && this == MinecraftServer.mcc$instance().getCommandManager() && mcc$running()) {
+            return org.kylepitcock.legacyconnector.v1_12_2.bridge.OldCommands1122.run(sender, raw); // the game's or another mod's
+        }
         if (command == null) {
             sender.sendMessage(error("commands.generic.notFound"));
             return 0;
@@ -40,6 +43,10 @@ public class CommandHandler implements ICommandManager {
             return 0;
         }
         return tryExecute(sender, args, command, raw) ? 1 : 0;
+    }
+
+    private static boolean mcc$running() {
+        return net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() != null;
     }
 
     protected boolean tryExecute(ICommandSender sender, String[] args, ICommand command, String input) {
