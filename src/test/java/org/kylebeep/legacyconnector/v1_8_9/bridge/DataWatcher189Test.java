@@ -18,13 +18,13 @@ class DataWatcher189Test {
         }
 
         @Override
-        protected void entityInit() {}
+        public void entityInit() {}
 
         @Override
-        protected void readEntityFromNBT(NBTTagCompound tag) {}
+        public void readEntityFromNBT(NBTTagCompound tag) {}
 
         @Override
-        protected void writeEntityToNBT(NBTTagCompound tag) {}
+        public void writeEntityToNBT(NBTTagCompound tag) {}
     }
 
     @Test
