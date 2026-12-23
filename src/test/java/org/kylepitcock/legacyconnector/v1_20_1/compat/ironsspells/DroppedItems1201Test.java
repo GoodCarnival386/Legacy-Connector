@@ -51,6 +51,28 @@ class DroppedItems1201Test {
         assertEquals("block.irons_spellbooks.arcane_debris", BuiltInRegistries.ITEM.get(DroppedItems1201.DEBRIS).getDescriptionId());
     }
 
+    /** The layer links this class at every start, with or without Iron's Spells. */
+    @Test
+    void theClassLinksWithoutTheMod() throws Exception {
+        String name = DroppedItems1201.class.getName();
+        ClassLoader without = new ClassLoader(DroppedItems1201Test.class.getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String n, boolean resolve) throws ClassNotFoundException {
+                if (n.startsWith("io.redspace.")) throw new ClassNotFoundException(n);
+                if (!n.startsWith(name)) return super.loadClass(n, resolve);
+                Class<?> loaded = findLoadedClass(n);
+                if (loaded != null) return loaded;
+                try (var in = getResourceAsStream(n.replace('.', '/') + ".class")) {
+                    byte[] b = in.readAllBytes();
+                    return defineClass(n, b, 0, b.length);
+                } catch (java.io.IOException e) {
+                    throw new ClassNotFoundException(n, e);
+                }
+            }
+        };
+        assertEquals(without, Class.forName(name, true, without).getClassLoader());
+    }
+
     @Test
     void theReportNamesEachItemAndTheModsThatNameIt() {
         Map<ResourceLocation, List<String>> named = new TreeMap<>();

@@ -78,15 +78,20 @@ public final class DroppedItems1201 {
     static Item create(ResourceLocation id) {
         if (id.equals(DEBRIS)) return new Named(Util.makeDescriptionId("block", id));
         try {
-            return salvage();
+            return Own.salvage();
         } catch (LinkageError e) {
             return new Item(new Item.Properties());
         }
     }
 
-    /** The mod's own class, which its 1.21.1 build still has (the line of its tooltip). */
-    private static Item salvage() {
-        return new ArcaneSalvageItem();
+    /**
+     * The mod's own class, which its 1.21.1 build still has (the line of its tooltip). In a class of its own: the layer links the outer class at every start,
+     * and the verifier then loads what its methods return, which is not there without the mod.
+     */
+    private static final class Own {
+        static Item salvage() {
+            return new ArcaneSalvageItem();
+        }
     }
 
     /** An item with the name of the block it was. */
