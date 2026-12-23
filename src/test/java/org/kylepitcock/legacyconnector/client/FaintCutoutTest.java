@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,10 +57,14 @@ class FaintCutoutTest {
 
     private static final BakedQuad FRAME = quad(-1), GLASS = quad(0xFF336699);
 
+    private static final FaintCutout.Holes NONE = new FaintCutout.Holes(quad -> quad, quad -> false);
+    /** The glass is faint and its sprite has no copy. */
+    private static final FaintCutout.Holes NO_COPY = new FaintCutout.Holes(quad -> quad, quad -> quad == GLASS);
+
     private static List<BakedQuad> quads(RenderType type) {
         BakedModel base = (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class},
                 (self, method, args) -> method.getName().equals("getQuads") ? List.of(FRAME, GLASS) : null);
-        return new FaintCutout.HalfAlpha(base, quad -> quad == GLASS).getQuads(null, null, RandomSource.create(1), ModelData.EMPTY, type);
+        return new FaintCutout.HalfAlpha(base, NO_COPY).getQuads(null, null, RandomSource.create(1), ModelData.EMPTY, type);
     }
 
     @Test
@@ -85,7 +88,7 @@ class FaintCutoutTest {
     }
 
     private static List<BakedQuad> faces(RenderType type, boolean mippedMoves, RenderType... own) {
-        return FaintCutout.faces(type, t -> List.of(FRAME, GLASS), () -> ChunkRenderTypeSet.of(own), mippedMoves, quad -> quad == GLASS);
+        return FaintCutout.faces(type, t -> List.of(FRAME, GLASS), () -> ChunkRenderTypeSet.of(own), mippedMoves, NO_COPY);
     }
 
     /** Sodium cuts the mipped layer at a tenth: its faint faces are drawn in the plain layer, whose limit is a tenth everywhere. */
@@ -101,6 +104,23 @@ class FaintCutoutTest {
         assertEquals(0x33336699, moved.get(0).getVertices()[3]);
         assertEquals(List.of(FRAME, GLASS), faces(mipped, false, mipped));
         assertEquals(List.of(FRAME, GLASS), faces(null, true, mipped), "items and breaking particles");
+    }
+
+    /** The copy has nothing between the two limits, so its face stays in its layer, keeps its vertex alpha and is drawn once. */
+    @Test
+    void aFaceWithACopyStaysInItsLayer() {
+        RenderType mipped = RenderType.cutoutMipped(), plain = RenderType.cutout();
+        BakedQuad copy = new BakedQuad(GLASS.getVertices().clone(), 7, Direction.WEST, null, true, true);
+        FaintCutout.Holes holes = new FaintCutout.Holes(quad -> quad == GLASS ? copy : quad, quad -> quad == GLASS);
+        for (boolean sodium : new boolean[] {false, true}) {
+            assertEquals(List.of(FRAME, copy), FaintCutout.faces(plain, t -> List.of(FRAME, GLASS), () -> ChunkRenderTypeSet.of(plain), sodium, holes));
+        }
+        assertEquals(List.of(FRAME, copy), FaintCutout.faces(mipped, t -> List.of(FRAME, GLASS), () -> ChunkRenderTypeSet.of(mipped), true, holes));
+        assertEquals(List.of(), FaintCutout.faces(plain, t -> List.of(FRAME, GLASS), () -> ChunkRenderTypeSet.of(mipped), true, holes));
+        assertEquals(List.of(FRAME, copy), FaintCutout.faces(mipped, t -> List.of(FRAME, GLASS), () -> ChunkRenderTypeSet.of(mipped, plain), true, holes));
+        assertEquals(List.of(FRAME, GLASS), FaintCutout.faces(mipped, t -> List.of(FRAME, GLASS), () -> ChunkRenderTypeSet.of(mipped), false, holes),
+                "the game's own limit in this layer is the old one");
+        assertEquals(0xFF336699, copy.getVertices()[3]);
     }
 
     @Test
@@ -122,8 +142,8 @@ class FaintCutoutTest {
     void aBlockRenderersFacesAreAskedForLater() {
         BakedModel empty = (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class},
                 (self, method, args) -> method.getName().equals("getQuads") ? List.of() : null);
-        assertFalse(FaintCutout.shows(empty, null, false, new HashMap<>()), "no face, nothing faint");
-        assertTrue(FaintCutout.shows(new IsbrhBlockModel(empty, null, 0), null, false, new HashMap<>()), "it has faces only while a chunk is meshed");
+        assertFalse(FaintCutout.shows(empty, null, false, NONE), "no face, nothing faint");
+        assertTrue(FaintCutout.shows(new IsbrhBlockModel(empty, null, 0), null, false, NONE), "it has faces only while a chunk is meshed");
     }
 
     /** A shim block's layers are known when its model is baked: only those of the cutout layers are looked at. */
@@ -142,7 +162,7 @@ class FaintCutoutTest {
                 asked[0] = true;
                 return List.of();
             });
-            FaintCutout.shows(model, null, true, new HashMap<>());
+            FaintCutout.shows(model, null, true, NONE);
             assertEquals(type == RenderType.cutout(), asked[0], type.toString());
         }
     }

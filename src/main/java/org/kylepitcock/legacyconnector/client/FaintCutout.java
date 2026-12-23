@@ -10,15 +10,19 @@ import java.util.function.Function;
 import java.util.function.IntBinaryOperator;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -39,11 +43,14 @@ import org.kylepitcock.legacyconnector.v1_7_10.client.IsbrhBlockModel;
 /**
  * Faint texels of cut out blocks. From 1.7 to 1.16 the game discarded a cut out block's texels up to half opacity; since 1.17 only the mipped cutout
  * layer does, and the plain one keeps everything above a tenth. A window of white stained glass (opacity 0.4) in a cut out block was a hole with a few
- * specks and became a white plate. The faces of those versions' blocks that show such a texel get a vertex alpha of 0.2: the game compares texel times
- * vertex, so a tenth falls on the old limit, and the layer does not blend, so nothing else shows it. The mipped layer is no way out: with Sodium it
- * discards up to a tenth as well. A face with that vertex alpha must never be drawn in it: without Sodium, and for falling and pushed blocks also with it,
- * the mipped layer discards up to a half, which is every texel of such a face. So with Sodium the faint faces of a block of the mipped layer move to
- * the plain one.
+ * specks and became a white plate. The faces of those versions' blocks that show such a texel get a copy of the sprite in which it is empty
+ * ({@link HoledSprites}), which looks right in every layer and with every shader pack.
+ *
+ * <p>A face without a copy (a sprite made in code, or a face that shows several sprites) gets a vertex alpha of 0.2: the game compares texel times vertex,
+ * so a tenth falls on the old limit, and the layer does not blend, so nothing else shows it; shader packs do not look at it, though. The mipped layer is no
+ * way out: with Sodium it discards up to a tenth as well. A face with that vertex alpha must never be drawn in it: without Sodium, and for falling and
+ * pushed blocks also with it, the mipped layer discards up to a half, which is every texel of such a face. So with Sodium these faces of a block of the
+ * mipped layer move to the plain one.</p>
  *
  * <p>Models the layer or the game made are wrapped when they are baked. A model a mod wrote in code keeps its class, which its mod looks for, and is asked
  * where its faces pass through the layer: {@code Models1122.ModernView} (1.8 to 1.12.2) and {@code Render1182.getQuads} (1.13.2 to 1.16.5).</p>
@@ -51,7 +58,7 @@ import org.kylepitcock.legacyconnector.v1_7_10.client.IsbrhBlockModel;
 public final class FaintCutout {
     /** The plain cutout layer discards up to this alpha, the old game up to {@link #HALF}. */
     private static final int KEPT = 25;
-    private static final int HALF = 127;
+    static final int HALF = 127;
     /** 0.1 / 0.5, as a vertex colour's alpha. */
     private static final int VERTEX = 51;
 
@@ -59,7 +66,7 @@ public final class FaintCutout {
 
     public static void register(IEventBus modBus) {
         // last: the models as the mods left them
-        modBus.addListener(EventPriority.LOWEST, (ModelEvent.ModifyBakingResult event) -> wrap(event.getModels()));
+        modBus.addListener(EventPriority.LOWEST, (ModelEvent.ModifyBakingResult event) -> wrap(event.getModels(), event.getTextureGetter()));
     }
 
     /** Whether the version of a translated jar discarded cut out texels up to half opacity (1.6.4 and older: up to a tenth, as the game does now). */
@@ -76,10 +83,12 @@ public final class FaintCutout {
         return halfAlpha(LegacyCallers.sourceVersion(block.getClass()));
     }
 
-    private static void wrap(Map<ModelResourceLocation, BakedModel> models) {
+    private static void wrap(Map<ModelResourceLocation, BakedModel> models, Function<Material, TextureAtlasSprite> atlas) {
         if (LegacyMods.isEmpty()) return;
         Map<TextureAtlasSprite, Boolean> sprites = new ConcurrentHashMap<>(); // the meshing threads ask it too
-        baked = sprites;
+        Map<ResourceLocation, HoledSprites.Pair> copies = HoledSprites.pairs(atlas);
+        Holes holes = new Holes(quad -> copy(quad, copies), quad -> faint(quad, sprites));
+        baked = holes;
         Map<BakedModel, BakedModel> done = new IdentityHashMap<>();
         for (Block block : BuiltInRegistries.BLOCK) {
             if (!halfAlpha(block)) continue;
@@ -92,7 +101,7 @@ public final class FaintCutout {
                 if (model == null || model instanceof HalfAlpha || model instanceof Models1122.ModernView) continue;
                 BakedModel now = done.get(model);
                 if (now == null) {
-                    now = shows(model, state, layerKnown, sprites) ? new HalfAlpha(model, quad -> faint(quad, sprites)) : model;
+                    now = shows(model, state, layerKnown, holes) ? new HalfAlpha(model, holes) : model;
                     done.put(model, now);
                 }
                 if (now != model) models.put(key, now);
@@ -100,7 +109,7 @@ public final class FaintCutout {
         }
     }
 
-    static boolean shows(BakedModel model, BlockState state, boolean layerKnown, Map<TextureAtlasSprite, Boolean> sprites) {
+    static boolean shows(BakedModel model, BlockState state, boolean layerKnown, Holes holes) {
         try {
             RandomSource random = RandomSource.create(42);
             if (layerKnown && !cutOut(model.getRenderTypes(state, random, ModelData.EMPTY), mippedMoves())) return false;
@@ -108,7 +117,7 @@ public final class FaintCutout {
             for (int i = -1; i < 6; i++) {
                 random.setSeed(42);
                 for (BakedQuad quad : model.getQuads(state, i < 0 ? null : Direction.from3DDataValue(i), random, ModelData.EMPTY, null)) {
-                    if (faint(quad, sprites)) return true;
+                    if (holes.apply(quad) != quad) return true;
                 }
             }
         } catch (RuntimeException | LinkageError e) {
@@ -120,6 +129,29 @@ public final class FaintCutout {
     /** Whether a block of these layers can have faces the old limit cut: the plain cutout layer, and with Sodium the mipped one. */
     static boolean cutOut(ChunkRenderTypeSet types, boolean mippedMoves) {
         return types.contains(RenderType.cutout()) || mippedMoves && types.contains(RenderType.cutoutMipped());
+    }
+
+    /**
+     * What becomes of a face that shows texels only the old limit cut. {@code copy}: the face with the sprite's copy ({@link HoledSprites}), itself when
+     * there is none; such a face may be drawn in every layer. {@code faint}: whether a face without a copy shows such texels: it gets the vertex alpha.
+     */
+    record Holes(UnaryOperator<BakedQuad> copy, Predicate<BakedQuad> faint) {
+        BakedQuad apply(BakedQuad quad) {
+            BakedQuad copied = copy.apply(quad);
+            return copied == quad && faint.test(quad) ? raised(quad) : copied;
+        }
+
+        boolean needsVertexAlpha(BakedQuad quad) {
+            return copy.apply(quad) == quad && faint.test(quad);
+        }
+    }
+
+    private static BakedQuad copy(BakedQuad quad, Map<ResourceLocation, HoledSprites.Pair> copies) {
+        TextureAtlasSprite sprite = quad.getSprite();
+        if (sprite == null || copies.isEmpty() || !TextureAtlas.LOCATION_BLOCKS.equals(sprite.atlasLocation())) return quad;
+        HoledSprites.Pair pair = copies.get(sprite.contents().name());
+        BakedQuad swapped = pair == null ? null : pair.swap(quad);
+        return swapped == null ? quad : swapped;
     }
 
     private static boolean faint(BakedQuad quad, Map<TextureAtlasSprite, Boolean> sprites) {
@@ -146,8 +178,8 @@ public final class FaintCutout {
         return false;
     }
 
-    /** The sprites of the last bake, for the models written in code. */
-    private static volatile Map<TextureAtlasSprite, Boolean> baked = new ConcurrentHashMap<>();
+    /** The sprites and copies of the last bake, for the models written in code. */
+    private static volatile Holes baked = new Holes(quad -> quad, quad -> false);
 
     /** Whether the terrain's mipped layer has the plain one's limit. */
     private static boolean mippedMoves() {
@@ -168,26 +200,27 @@ public final class FaintCutout {
      * The faces of one layer. {@code ask}: the model's own faces of a layer; {@code own}: its own layers (asked only when {@code mippedMoves}).
      */
     static List<BakedQuad> faces(RenderType type, Function<RenderType, List<BakedQuad>> ask, Supplier<ChunkRenderTypeSet> own, boolean mippedMoves,
-            Predicate<BakedQuad> faint) {
-        if (mippedMoves && (type == RenderType.cutout() || type == RenderType.cutoutMipped()) && moves(own.get())) {
-            boolean plain = type == RenderType.cutout();
+            Holes holes) {
+        boolean plain = type == RenderType.cutout(), mipped = type == RenderType.cutoutMipped();
+        if (mippedMoves && (plain || mipped) && moves(own.get())) {
             List<BakedQuad> out = new ArrayList<>();
-            for (BakedQuad quad : ask.apply(RenderType.cutoutMipped())) if (faint.test(quad) == plain) out.add(plain ? raised(quad) : quad);
+            for (BakedQuad quad : ask.apply(RenderType.cutoutMipped())) {
+                BakedQuad copied = holes.copy.apply(quad);
+                if ((copied == quad && holes.faint.test(quad)) == plain) out.add(plain ? raised(quad) : copied);
+            }
             return out;
         }
         List<BakedQuad> quads = ask.apply(type);
-        return type == RenderType.cutout() ? cut(quads, faint) : quads;
+        return plain ? each(quads, holes::apply) : mipped && mippedMoves ? each(quads, holes.copy) : quads;
     }
 
-    private static List<BakedQuad> cut(List<BakedQuad> quads, Predicate<BakedQuad> faint) {
+    private static List<BakedQuad> each(List<BakedQuad> quads, UnaryOperator<BakedQuad> change) {
         List<BakedQuad> out = null;
         for (int i = 0; i < quads.size(); i++) {
-            BakedQuad quad = quads.get(i);
-            if (!faint.test(quad)) continue;
-            BakedQuad raised = raised(quad);
-            if (raised == quad) continue;
+            BakedQuad quad = quads.get(i), now = change.apply(quad);
+            if (now == quad) continue;
             if (out == null) out = new ArrayList<>(quads);
-            out.set(i, raised);
+            out.set(i, now);
         }
         return out == null ? quads : out;
     }
@@ -202,24 +235,27 @@ public final class FaintCutout {
 
     /** One layer's faces of a 1.13.2 to 1.18.2 model written in code. */
     public static List<BakedQuad> ofModel(Object model, List<BakedQuad> quads, RenderType type) {
-        if (type != RenderType.cutout() || quads == null || quads.isEmpty() || !OLD_LIMIT.get(model.getClass())) return quads;
-        return cut(quads, FaintCutout::faintNow);
+        boolean plain = type == RenderType.cutout();
+        if (!plain && (type != RenderType.cutoutMipped() || !mippedMoves()) || quads == null || quads.isEmpty() || !OLD_LIMIT.get(model.getClass())) return quads;
+        Holes holes = baked;
+        return each(quads, plain ? holes::apply : holes.copy);
     }
 
     /** One layer's faces of a 1.8 to 1.12.2 model written in code. {@code own}: the layers of its block. */
     public static List<BakedQuad> ofLegacyModel(RenderType type, Function<RenderType, List<BakedQuad>> ask, Supplier<ChunkRenderTypeSet> own) {
         boolean moved = MOVED.get();
+        Holes holes = baked;
         if (type == RenderType.cutoutMipped() && !moved && mippedMoves()) {
             List<BakedQuad> quads = ask.apply(type);
             for (BakedQuad quad : quads) {
-                if (faintNow(quad)) {
+                if (holes.needsVertexAlpha(quad)) {
                     moveFromNowOn();
                     break;
                 }
             }
-            return quads;
+            return each(quads, holes.copy);
         }
-        return faces(type, ask, own, moved, FaintCutout::faintNow);
+        return faces(type, ask, own, moved, holes);
     }
 
     /** The layers of a 1.8 to 1.12.2 model written in code; see {@link #MOVED}. */
@@ -229,8 +265,8 @@ public final class FaintCutout {
 
     /**
      * A model written in code shows only while a chunk is meshed whether it has faint faces, after it was asked for its layers. Asking every such model of
-     * the mipped layer for a second layer would double its work for nothing in most packs. So that begins with the first faint face one shows (with Sodium),
-     * and the chunks are meshed once more.
+     * the mipped layer for a second layer would double its work for nothing in most packs. So that begins with the first faint face without a copy that one
+     * shows (with Sodium), and the chunks are meshed once more.
      */
     private static final AtomicBoolean MOVED = new AtomicBoolean();
 
@@ -240,10 +276,6 @@ public final class FaintCutout {
         mc.execute(() -> {
             if (mc.level != null) mc.levelRenderer.allChanged();
         });
-    }
-
-    private static boolean faintNow(BakedQuad quad) {
-        return faint(quad, baked);
     }
 
     /** The face with {@link #VERTEX} at each corner (times the alpha it has). One that is so faint already was raised before, or never drawn: itself. */
@@ -262,16 +294,16 @@ public final class FaintCutout {
 
     /** The model with the old limit on its cut out faces. */
     static final class HalfAlpha extends BakedModelWrapper<BakedModel> {
-        private final Predicate<BakedQuad> faint;
+        private final Holes holes;
 
-        HalfAlpha(BakedModel model, Predicate<BakedQuad> faint) {
+        HalfAlpha(BakedModel model, Holes holes) {
             super(model);
-            this.faint = faint;
+            this.holes = holes;
         }
 
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data, RenderType type) {
-            return faces(type, t -> super.getQuads(state, side, random, data, t), () -> super.getRenderTypes(state, RandomSource.create(42), data), mippedMoves(), faint);
+            return faces(type, t -> super.getQuads(state, side, random, data, t), () -> super.getRenderTypes(state, RandomSource.create(42), data), mippedMoves(), holes);
         }
 
         @Override

@@ -476,16 +476,16 @@ successor). Not tested in a game client.
 - **Blended block items.** 1.12's item renderer blended every item; the game cuts out a block item unless its block is on the translucent layer.
   A block item drawn with the cutout sheet only, whose own textures have half-transparent texels (a stained pane), gets the translucent
   item sheet (`BlendedBlockItems1122`). 1.13.2 and 1.14.4 mods too: the game went over to the block's layer in 1.15.
-- **Half see-through texels in the cut-out layer.** From 1.7 to 1.16 terrain was cut off at alpha 0.5; the modern `cutout` type cuts at 0.1. Faces of
-  those versions' cut-out blocks whose texture has texels between the two (stained glass in an oven's door) get a vertex alpha of 0.2, which puts the
-  modern limit on the old one, so they are holes again (`client/FaintCutout`; the faces of a 1.7.10
-  block renderer are looked at as they are drawn). `cutout_mipped` cuts at 0.5 in the game but at 0.1 with Sodium, so
-  drawing them there is not enough; with Sodium the faint faces of a block of that layer alone move to the plain one (without mipmaps). A face with that
-  vertex alpha must never be drawn in the mipped layer: its limit of 0.5 drops every texel, and falling and pushed blocks use the game's own shader also
-  with Sodium. Models a mod wrote in code are looked at as they are drawn (`Models1122.ModernView`, `Render1182.getQuads`). For those of 1.8 to 1.12.2 in
-  the mipped layer the move begins with the first faint face one shows, and the chunks are meshed once more. Not covered: a 1.13.2 to 1.16.5 model written
-  in code, in the mipped layer with Sodium, that shows such a texture only in the world. Up to 1.6.4 the limit was
-  0.1, as it is now. Not tested with a shader pack; one that ignores the vertex alpha shows the texels.
+- **Half see-through texels in the cut-out layer.** From 1.7 to 1.16 terrain was cut off at alpha 0.5; the modern `cutout` type cuts at 0.1, and with
+  Sodium `cutout_mipped` does too. Faces of those versions' cut-out blocks whose texture has texels between the two (stained glass in an oven's door)
+  are drawn with a copy of the sprite in which those texels are empty (`client/HoledSprites`, stitched into the block atlas as
+  `legacyconnector:holed/...`), so they are holes in every layer and with every shader pack. `client/FaintCutout` picks the faces; those of a 1.7.10
+  block renderer and of models a mod wrote in code (`Models1122.ModernView`, `Render1182.getQuads`) are looked at as they are drawn.
+  A face without a copy (a sprite made in code, a face across several sprites) gets a vertex alpha of 0.2 instead, never both; shader packs may ignore
+  it. Such a face must never be drawn in the mipped layer: its limit of 0.5 drops every texel, and falling and pushed blocks use the game's own shader
+  also with Sodium. So with Sodium it moves from there to the plain layer (without mipmaps). For models of 1.8 to 1.12.2 written in code the move
+  begins with the first such face one shows, and the chunks are meshed once more; those of 1.13.2 to 1.16.5 do not move. Up to 1.6.4 the limit was
+  0.1, as it is now.
 - **Metadata an item never lists.** A model registered for a damage value outside the item's `getSubItems` (the paint on a brush) has no
   modern item of its own; the listed item carries all of them and picks one by the stack's metadata (`ModelLoader.mcc$unlistedModels`).
 - **UVs past the texture.** `ModelUv1122` ends a face's uv at the edge of its texture. Past it lies whatever the atlas put there.
