@@ -382,7 +382,9 @@ public class Block {
     }
 
     public String getTextureName() {
-        return this.textureName == null ? "MISSING_ICON_BLOCK_" + getIdFromBlock(this) + "_" + this.unlocalizedName : this.textureName;
+        if (this.textureName != null) return this.textureName;
+        String own = mcc$vanilla != null ? null : org.kylebeep.legacyconnector.v1_7_10.Assets1710.defaultIcon152(this, this.unlocalizedName, true);
+        return own != null ? own : "MISSING_ICON_BLOCK_" + getIdFromBlock(this) + "_" + this.unlocalizedName;
     }
 
     public String getItemIconName() {

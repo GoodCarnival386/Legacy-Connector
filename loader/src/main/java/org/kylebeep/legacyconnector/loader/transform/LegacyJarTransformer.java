@@ -1053,7 +1053,7 @@ public final class LegacyJarTransformer {
 
         // Resources.
         LegacyResourceConverter resources = new LegacyResourceConverter().bareSoundsAreVanilla(bareSoundsAreVanilla(version, jar.sourceVersion))
-                .squareAnimationFrames(version != LegacyVersion.V1_20_1);
+                .squareAnimationFrames(version != LegacyVersion.V1_20_1).textAnimations(version == LegacyVersion.V1_5_2);
         Map<String, byte[]> outResources = new LinkedHashMap<>();
         for (var e : other.entrySet()) {
             String name = e.getKey();
@@ -1077,6 +1077,7 @@ public final class LegacyJarTransformer {
                 }
                 resources.accept("assets/" + rest, e.getValue());
             }
+            if (version == LegacyVersion.V1_5_2) resources.acceptRootTexture(name, e.getValue());
             if (resources.accept(name, e.getValue())) continue;
             outResources.put(name, e.getValue());
         }
