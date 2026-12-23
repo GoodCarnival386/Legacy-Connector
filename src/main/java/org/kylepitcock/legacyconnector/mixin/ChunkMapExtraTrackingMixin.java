@@ -1,8 +1,5 @@
 package org.kylepitcock.legacyconnector.mixin;
 
-import it.unimi.dsi.fastutil.longs.LongSet;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ChunkMap;
@@ -12,6 +9,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.kylepitcock.legacyconnector.core.ExtraChunkTracking;
+import org.kylepitcock.legacyconnector.core.FarChunkSets;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -35,9 +33,7 @@ public abstract class ChunkMapExtraTrackingMixin implements ExtraChunkTracking.H
     ServerLevel level;
 
     @Unique
-    private final Map<ServerPlayer, LongSet> legacyconnector$extraTracked = new WeakHashMap<>();
-    @Unique
-    private final Map<ServerPlayer, LongSet> legacyconnector$watched = new WeakHashMap<>();
+    private final FarChunkSets<ServerPlayer> legacyconnector$farChunks = new FarChunkSets<>(ExtraChunkTracking.game((ChunkMap) (Object) this));
 
     @Shadow
     abstract int getPlayerViewDistance(ServerPlayer player);
@@ -53,13 +49,8 @@ public abstract class ChunkMapExtraTrackingMixin implements ExtraChunkTracking.H
     }
 
     @Override
-    public Map<ServerPlayer, LongSet> legacyconnector$extraTracked() {
-        return legacyconnector$extraTracked;
-    }
-
-    @Override
-    public Map<ServerPlayer, LongSet> legacyconnector$watched() {
-        return legacyconnector$watched;
+    public FarChunkSets<ServerPlayer> legacyconnector$farChunks() {
+        return legacyconnector$farChunks;
     }
 
     @Override
