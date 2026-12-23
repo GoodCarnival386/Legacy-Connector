@@ -52,6 +52,33 @@ class MixinTargetCompatTest {
         assertEquals(1.0F, MixinTargetCompat.colorAlpha(0xFF000000), 0.0F);
     }
 
+    @Test
+    void helpersOfTheCapturedLocalsRowsExist() throws Exception {
+        int helpers = 0;
+        for (String line : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mixin-targets.tsv"))) {
+            if (!line.startsWith("Y\t")) continue;
+            String[] f = line.split("\t", -1);
+            Type[] params = Type.getArgumentTypes(f[3]), olds = Type.getArgumentTypes(f[4]), news = Type.getArgumentTypes(f[5]);
+            String[] sources = f[6].split(",");
+            assertEquals(olds.length, sources.length, line);
+            for (int i = 0; i < sources.length; i++) {
+                int at = sources[i].indexOf('@');
+                if (at < 0) {
+                    assertEquals(olds[i], news[Integer.parseInt(sources[i])], line);
+                    continue;
+                }
+                StringBuilder d = new StringBuilder("(");
+                if (at < sources[i].length() - 1) {
+                    for (String n : sources[i].substring(at + 1).split("\\+")) d.append(n.startsWith("p") ? params[Integer.parseInt(n.substring(1))] : news[Integer.parseInt(n)]);
+                }
+                String method = sources[i].substring(sources[i].lastIndexOf('.', at) + 1, at);
+                assertTrue(exists(helperClass(sources[i]), method, d.append(')').append(olds[i].getDescriptor()).toString()), method + d + " of " + line);
+                helpers++;
+            }
+        }
+        assertTrue(helpers >= 5, "helpers checked: " + helpers);
+    }
+
     /** Old classes the forward class tables replace by a layer class (a stand-in), old name to stand-in. */
     private static java.util.Map<String, String> standIns() throws java.io.IOException {
         java.util.Map<String, String> out = new java.util.HashMap<>();
