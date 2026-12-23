@@ -343,6 +343,12 @@ public class GL11 extends GL11Guard {
         org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glLight(light, pname, floats(params, colorName(pname)));
     }
 
+    /** Reads a light back (positions and directions in eye space, as GL keeps them) from the buffer's position on, which stays. */
+    public static void glGetLight(int light, int pname, FloatBuffer params) {
+        float[] value = org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().light(light, pname);
+        for (int i = 0; i < value.length; i++) params.put(params.position() + i, value[i]);
+    }
+
     public static void glLightf(int light, int pname, float v) {
         org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glLight(light, pname, new float[] {v});
     }

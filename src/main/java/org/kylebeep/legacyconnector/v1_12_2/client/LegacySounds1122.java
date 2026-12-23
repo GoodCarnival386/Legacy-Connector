@@ -19,6 +19,8 @@ public final class LegacySounds1122 {
      * While a sound plays the sound manager holds the instance, which holds the key, so the entry stays exactly that long.
      */
     private static final Map<ISound, java.lang.ref.WeakReference<SoundInstance>> PLAYING = new WeakHashMap<>();
+    /** A mod paused all sounds. Kept here: the legacy sound manager has one boolean ({@code loaded}), and mods look it up by its type. */
+    public static boolean paused;
     /** A freshly started sound is not active in the engine until its channel is acquired; legacy mods ask isSoundPlaying right after, and start another one. */
     private static final long START_GRACE_NANOS = 750_000_000L;
     private static final Map<SoundInstance, Long> STARTED = new WeakHashMap<>();
@@ -160,6 +162,35 @@ public final class LegacySounds1122 {
                 var value = e.getValue().get();
                 if (value != null && manager.isActive(value)) out.put(e.getKey(), sourceName(value));
             }
+        }
+        return out;
+    }
+
+    /** Every legacy sound the engine was given and that is still held, with its modern instance. */
+    private static Map<ISound, SoundInstance> given() {
+        Map<ISound, SoundInstance> out = new java.util.LinkedHashMap<>();
+        synchronized (PLAYING) {
+            for (var e : PLAYING.entrySet()) {
+                var value = e.getValue().get();
+                if (value != null) out.put(e.getKey(), value);
+            }
+        }
+        return out;
+    }
+
+    /** 1.12's {@code delayedSounds}: the legacy sounds that wait for their start (a live view, see {@link org.kylebeep.legacyconnector.core.client.DelayedSounds}). */
+    public static Map<ISound, Integer> delayed() {
+        return new org.kylebeep.legacyconnector.core.client.DelayedSounds<>(LegacySounds1122::given, LegacySounds1122::instance);
+    }
+
+    /** 1.12's {@code playingSoundsStopTime}: the engine tick before which a sound of {@link #playing()} is not taken for ended, by source name. A snapshot. */
+    public static Map<String, Integer> stopTimes() {
+        Map<String, Integer> out = new java.util.HashMap<>();
+        var ticks = org.kylebeep.legacyconnector.core.client.DelayedSounds.engineTicks("soundDeleteTime");
+        for (SoundInstance instance : given().values()) {
+            // the engine may play the sound as its wrapper (SoundEngineWrappedSoundMixin)
+            Integer tick = ticks.get(org.kylebeep.legacyconnector.v1_7_10.client.LegacyAttenuation.playing(instance));
+            if (tick != null) out.put(sourceName(instance), tick);
         }
         return out;
     }

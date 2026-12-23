@@ -18,6 +18,9 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  * from its {@link Instance}: such mods write the picture's pixels themselves (other colours) and have icons that draw themselves.
  */
 public class MapItemRenderer {
+    /** The icons of the markers, four by four (the modern game has a file for each; the sheet is put together from those when it is bound). */
+    private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation TEXTURE_MAP_ICONS =
+            new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/map/map_icons.png");
     /** Map ids for legacy maps the client level does not know (counting down from the top, away from real ids). */
     private static int nextPrivateId = Integer.MAX_VALUE;
     private static final Map<MapData, Detached> DETACHED = new WeakHashMap<>();
@@ -132,7 +135,7 @@ public class MapItemRenderer {
             DETACHED.clear();
         }
         synchronized (loadedMaps) {
-            for (Instance i : loadedMaps.values()) i.mapTexture.deleteGlTexture();
+            for (Instance i : loadedMaps.values()) i.mcc$textures().deleteTexture(i.location);
             loadedMaps.clear();
         }
     }
@@ -148,6 +151,10 @@ public class MapItemRenderer {
             if (instance == null) {
                 instance = new Instance(mapdataIn);
                 loadedMaps.put(mapdataIn.mapName, instance);
+            } else if (!java.util.Arrays.equals(instance.shown, mapdataIn.colors)) {
+                // the game's map packets go to the modern map alone, so what changed since is taken over here
+                instance.mapData = mapdataIn;
+                instance.updateMapTexture();
             }
             return instance;
         }
@@ -165,7 +172,10 @@ public class MapItemRenderer {
 
     /** A map's 128x128 texture: the map colours as pixels (transparent checkered where nothing was mapped). */
     public class Instance {
-        private final MapData mapData;
+        private MapData mapData;
+        /** The texture's name in the texture manager. */
+        private final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation location;
+        private byte[] shown;
         public final legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.DynamicTexture mapTexture;
         public final int[] mapTextureData;
 
@@ -173,7 +183,12 @@ public class MapItemRenderer {
             this.mapData = mapdataIn;
             this.mapTexture = new legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.DynamicTexture(128, 128);
             this.mapTextureData = mapTexture.getTextureData();
+            this.location = mcc$textures().getDynamicTextureLocation("map/" + mapdataIn.mapName, mapTexture);
             updateMapTexture();
+        }
+
+        private TextureManager mcc$textures() {
+            return textureManager != null ? textureManager : TextureManager.mcc$instance();
         }
 
         /** The picture at (0,0)-(128,128) and the icons over it. */
@@ -223,6 +238,7 @@ public class MapItemRenderer {
                 var color = legacyconnector.v1_12_2.net.minecraft.block.material.MapColor.COLORS[j / 4];
                 mapTextureData[i] = j / 4 == 0 || color == null ? (i + i / 128 & 1) * 8 + 16 << 24 : color.getMapColor(j & 3);
             }
+            shown = mapData.colors.clone();
             mapTexture.updateDynamicTexture();
         }
     }

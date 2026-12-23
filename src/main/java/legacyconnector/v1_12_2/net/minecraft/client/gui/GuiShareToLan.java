@@ -75,6 +75,12 @@ public class GuiShareToLan extends GuiScreen implements MccParented {
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
+    /** The modern screen's two setting buttons as handlers see them (the stand-in of that screen does not run {@link #initGui}). */
+    public void mcc$settingButtons(GuiButton gameMode, GuiButton allowCheats) {
+        this.gameModeButton = gameMode;
+        this.allowCheatsButton = allowCheats;
+    }
+
     @Override
     public GuiScreen mcc$parent() {
         return lastScreen;

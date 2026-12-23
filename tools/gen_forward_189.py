@@ -140,7 +140,8 @@ MANUAL.update({M + "client/" + a: M + "client/" + b for a, b in {
     "audio/SoundPoolEntry": "audio/Sound",
     "renderer/entity/ArmorStandRenderer": "renderer/entity/RenderArmorStand",
     "renderer/block/model/ModelBlockDefinition$Variants": "renderer/block/model/VariantList",
-    "renderer/block/model/ModelBlockDefinition$Variant": "renderer/block/model/Variant"}.items()})
+    "renderer/block/model/ModelBlockDefinition$Variant": "renderer/block/model/Variant",
+    "renderer/block/model/ModelBlockDefinition$Variant$Deserializer": "renderer/block/model/Variant$Deserializer"}.items()})
 # 1.8.9 classes whose 1.12.2 equivalents do not exist (removed or reshaped): never paired by simple name, left to the shim and the synthesizer
 NO_PAIR = {M + "util/MathHelper$1", "net/minecraftforge/fml/common/event/FMLMissingMappingsEvent"}
 

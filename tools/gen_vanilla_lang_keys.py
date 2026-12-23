@@ -58,6 +58,10 @@ for old, new in {"": "stone", ".stone": "stone", ".cobble": "cobblestone", ".bri
                  ".crackedbrick": "cracked_stone_bricks", ".chiseledbrick": "chiseled_stone_bricks"}.items():
     MOVED[f"tile.monsterStoneEgg{old}.name"] = f"block.minecraft.infested_{new}"
 
+for key in ("available.title", "folderInfo", "incompatible", "incompatible.confirm.new", "incompatible.confirm.old", "incompatible.confirm.title",
+            "incompatible.new", "incompatible.old", "openFolder", "selected.title"):
+    MOVED["resourcePack." + key] = "pack." + key
+
 MOVED.update({"entity.Villager.weapon": "entity.minecraft.villager.weaponsmith", "entity.Villager.armor": "entity.minecraft.villager.armorer",
               "entity.Villager.tool": "entity.minecraft.villager.toolsmith"})
 for old, new in {"moveSpeed": "swiftness", "moveSlowdown": "slowness", "damageBoost": "strength", "weakness": "weakness", "heal": "healing", "harm": "harming",

@@ -1,11 +1,29 @@
 package legacyconnector.v1_12_2.net.minecraftforge.client.model;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.ItemMeshDefinition;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.IBakedModel;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.MultipartBakedModel;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.Variant;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.VariantList;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.WeightedBakedModel;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.multipart.Multipart;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.multipart.Selector;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexFormat;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
+import legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState;
+import org.apache.commons.lang3.tuple.Pair;
 
 /**
  * Item model registration: which model file shows an item (and each of its subtypes). An instance is handed to {@code ModelBakeEvent}
@@ -18,6 +36,20 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
     private static final Map<Item, ItemMeshDefinition> MESH = new java.util.IdentityHashMap<>();
     private static final Map<legacyconnector.v1_12_2.net.minecraftforge.registries.IRegistryDelegate<Item>,
             it.unimi.dsi.fastutil.ints.Int2ObjectMap<ModelResourceLocation>> LOCATIONS = new java.util.IdentityHashMap<>();
+
+    /**
+     * Forge's constructor. Unlike there it does not empty {@link ModelLoaderRegistry}'s cache: here the loader is made for ModelBakeEvent, when the
+     * models of this load are in that cache already.
+     */
+    public ModelLoader(legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager manager,
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap map, legacyconnector.v1_12_2.net.minecraft.client.renderer.BlockModelShapes shapes) {
+        super(manager, map, shapes);
+        VanillaLoader.INSTANCE.setLoader(this);
+    }
+
+    /** A loader over the game's own resources and atlas (not a Forge constructor). */
+    public ModelLoader() {
+    }
 
     public static synchronized void setCustomModelResourceLocation(Item item, int metadata, ModelResourceLocation model) {
         if (item != null) item.mcc$initDelegate();
@@ -272,6 +304,10 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
 
         private ModelLoader loader;
 
+        synchronized void setLoader(ModelLoader loader) {
+            this.loader = loader;
+        }
+
         public synchronized ModelLoader getLoader() {
             if (loader == null) loader = new ModelLoader();
             return loader;
@@ -302,9 +338,140 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
     @SuppressWarnings("unused")
     private final com.google.common.collect.SetMultimap<ModelResourceLocation, String> missingTextures = com.google.common.collect.HashMultimap.create();
 
-    /** Forge's multipart model wrapper; mods read its private part list by reflection (CTM). */
-    public static class MultipartModel {
-        private Map<Object, Object> partModels = new java.util.HashMap<>();
+    /**
+     * Forge's model of a multipart blockstate: each part with the model of its variants. The game bakes the blockstates itself, so the layer makes none;
+     * mods build one, or read its private part list.
+     */
+    public static class MultipartModel implements IModel {
+        private final ResourceLocation location;
+        private final Multipart multipart;
+        private final ImmutableMap<Selector, IModel> partModels;
+
+        /** Without parts (not a constructor of Forge's; an earlier version of this class had it). */
+        public MultipartModel() {
+            this(null, null, ImmutableMap.of());
+        }
+
+        public MultipartModel(ResourceLocation location, Multipart multipart) throws Exception {
+            this(location, multipart, parts(location, multipart));
+        }
+
+        private MultipartModel(ResourceLocation location, Multipart multipart, ImmutableMap<Selector, IModel> partModels) {
+            this.location = location;
+            this.multipart = multipart;
+            this.partModels = partModels;
+        }
+
+        private static ImmutableMap<Selector, IModel> parts(ResourceLocation location, Multipart multipart) throws Exception {
+            ImmutableMap.Builder<Selector, IModel> parts = ImmutableMap.builder();
+            for (Selector selector : multipart.getSelectors()) parts.put(selector, new WeightedRandomModel(location, selector.getVariantList()));
+            return parts.build();
+        }
+
+        @Override
+        public IBakedModel bake(IModelState state, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
+            MultipartBakedModel.Builder builder = new MultipartBakedModel.Builder();
+            for (Selector selector : partModels.keySet()) {
+                IModel part = partModels.get(selector);
+                builder.putModel(selector.getPredicate(multipart.getStateContainer()), part.bake(part.getDefaultState(), format, bakedTextureGetter));
+            }
+            return builder.makeMultipartModel();
+        }
+
+        @Override
+        public IModel retexture(ImmutableMap<String, String> textures) {
+            if (textures.isEmpty()) return this;
+            ImmutableMap.Builder<Selector, IModel> parts = ImmutableMap.builder();
+            for (var part : partModels.entrySet()) parts.put(part.getKey(), part.getValue().retexture(textures));
+            return new MultipartModel(location, multipart, parts.build());
+        }
+    }
+
+    /** Forge's model of a blockstate variant: the models it picks from by weight, each with its rotation. Made by mods only, as {@link MultipartModel}. */
+    public static final class WeightedRandomModel implements IModel {
+        private final List<Variant> variants;
+        private final List<ResourceLocation> locations;
+        private final Set<ResourceLocation> textures;
+        private final List<IModel> models;
+        private final IModelState defaultState;
+
+        public WeightedRandomModel(ResourceLocation parent, VariantList variants) throws Exception {
+            this.variants = variants.getVariantList();
+            this.locations = new ArrayList<>();
+            this.textures = new java.util.HashSet<>();
+            this.models = new ArrayList<>();
+            ImmutableList.Builder<Pair<IModel, IModelState>> states = ImmutableList.builder();
+            for (Variant variant : this.variants) {
+                ResourceLocation at = variant.getModelLocation();
+                locations.add(at);
+                IModel model = variant.process(at.equals(MODEL_MISSING) ? ModelLoaderRegistry.getMissingModel() : ModelLoaderRegistry.getModel(at));
+                for (ResourceLocation dependency : model.getDependencies()) ModelLoaderRegistry.getModelOrMissing(dependency);
+                textures.addAll(model.getTextures());
+                models.add(model);
+                IModelState own = java.util.Objects.requireNonNull(model.getDefaultState(), () -> "Model " + at + " returned null as default state");
+                states.add(Pair.of(model, new ModelStateComposition(variant.getState(), own)));
+            }
+            if (models.isEmpty()) {
+                IModel missing = ModelLoaderRegistry.getMissingModel();
+                models.add(missing);
+                states.add(Pair.of(missing, legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation.identity()));
+            }
+            this.defaultState = new MultiModelState(states.build());
+        }
+
+        private WeightedRandomModel(List<Variant> variants, List<ResourceLocation> locations, Set<ResourceLocation> textures, List<IModel> models, IModelState state) {
+            this.variants = variants;
+            this.locations = locations;
+            this.textures = textures;
+            this.models = models;
+            this.defaultState = state;
+        }
+
+        @Override
+        public Collection<ResourceLocation> getDependencies() {
+            return ImmutableList.copyOf(locations);
+        }
+
+        @Override
+        public Collection<ResourceLocation> getTextures() {
+            return com.google.common.collect.ImmutableSet.copyOf(textures);
+        }
+
+        @Override
+        public IBakedModel bake(IModelState state, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
+            if (!Attributes.moreSpecific(format, Attributes.DEFAULT_BAKED_FORMAT)) {
+                throw new IllegalArgumentException("can't bake vanilla weighted models to the format that doesn't fit into the default one: " + format);
+            }
+            if (variants.size() == 1) return part(state, 0, format, bakedTextureGetter);
+            WeightedBakedModel.Builder builder = new WeightedBakedModel.Builder();
+            for (int i = 0; i < variants.size(); i++) builder.add(part(state, i, format, bakedTextureGetter), variants.get(i).getWeight());
+            return builder.build();
+        }
+
+        private IBakedModel part(IModelState state, int index, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> getter) {
+            IModel model = models.get(index);
+            return model.bake(MultiModelState.getPartState(state, model, index), format, getter);
+        }
+
+        @Override
+        public IModelState getDefaultState() {
+            return defaultState;
+        }
+
+        @Override
+        public WeightedRandomModel retexture(ImmutableMap<String, String> replaced) {
+            if (replaced.isEmpty()) return this;
+            Set<ResourceLocation> names = new java.util.HashSet<>();
+            List<IModel> changed = new ArrayList<>();
+            ImmutableList.Builder<Pair<IModel, IModelState>> states = ImmutableList.builder();
+            for (int i = 0; i < variants.size(); i++) {
+                IModel model = models.get(i).retexture(replaced);
+                names.addAll(model.getTextures());
+                changed.add(model);
+                states.add(Pair.of(model, variants.get(i).getState()));
+            }
+            return new WeightedRandomModel(variants, locations, names, changed, new MultiModelState(states.build()));
+        }
     }
 
     /** Forge's wrapper of a vanilla model; mods read the wrapped model by reflection (CTM). */

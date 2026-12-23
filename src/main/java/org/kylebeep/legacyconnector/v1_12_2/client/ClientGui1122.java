@@ -209,7 +209,9 @@ public final class ClientGui1122 {
             case "GuiScreenAdvancements", "GuiAchievements" -> mc.player == null ? null
                     : new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(mc.player.connection.getAdvancements());
             case "GuiWinGame" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWinGame win ? win.mcc$modern() : null;
-            case "GuiScreenBook" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreenBook book ? book.mcc$modern() : null;
+            // with a mod's mixin in it the book is drawn and used by 1.12.2's own screen, which the mixin changes
+            case "GuiScreenBook" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreenBook book
+                    && !org.kylebeep.legacyconnector.v1_12_2.entity.MixedViews1122.isMixed(book.getClass()) ? book.mcc$modern() : null;
             case "GuiChat" -> new net.minecraft.client.gui.screens.ChatScreen(
                     screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiChat chat ? chat.mcc$defaultText() : "");
             default -> null;

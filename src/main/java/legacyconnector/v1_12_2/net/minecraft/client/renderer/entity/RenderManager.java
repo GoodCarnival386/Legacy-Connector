@@ -257,6 +257,7 @@ public class RenderManager {
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityLlama.class, new RenderLlama(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityWither.class, new RenderWither(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityBlaze.class, new RenderBlaze(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityBat.class, new RenderBat(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntitySpider.class, new RenderSpider<>(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityCaveSpider.class, new RenderCaveSpider(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityEnderman.class, new RenderEnderman(this));

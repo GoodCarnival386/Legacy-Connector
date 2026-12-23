@@ -436,6 +436,7 @@ G	net/minecraft/stats/StatList	objectMineStats	Ljava/util/List;	sfield	legacycon
 G	net/minecraft/stats/StatList	mineBlockStatArray	[Lnet/minecraft/stats/StatBase;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/StatList	BLOCKS_STATS
 G	net/minecraft/stats/StatList	objectCraftStats	[Lnet/minecraft/stats/StatBase;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/StatList	CRAFTS_STATS
 G	net/minecraftforge/client/model/obj/OBJLoader	instance	Lnet/minecraftforge/client/model/obj/OBJLoader;	sfield	legacyconnector/v1_12_2/net/minecraftforge/client/model/obj/OBJLoader	INSTANCE
+G	net/minecraftforge/client/model/b3d/B3DLoader	instance	Lnet/minecraftforge/client/model/b3d/B3DLoader;	sfield	legacyconnector/v1_12_2/net/minecraftforge/client/model/b3d/B3DLoader	INSTANCE
 G	net/minecraftforge/client/model/ItemLayerModel	instance	Lnet/minecraftforge/client/model/ItemLayerModel;	sfield	legacyconnector/v1_12_2/net/minecraftforge/client/model/ItemLayerModel	INSTANCE
 G	net/minecraftforge/client/event/ModelBakeEvent	modelRegistry	Lnet/minecraft/util/registry/IRegistry;	=	getModelRegistry	()Lnet/minecraft/util/registry/IRegistry;
 G	net/minecraftforge/client/event/ModelBakeEvent	modelBakery	Lnet/minecraft/client/renderer/block/model/ModelBakery;	=	getModelLoader	()Lnet/minecraftforge/client/model/ModelLoader;
@@ -493,6 +494,9 @@ F	net/minecraft/client/particle/Particle	isDead	isExpired
 F	net/minecraft/client/particle/Particle	particleIcon	particleTexture
 G	net/minecraft/client/particle/ParticleManager	fxLayers	[[Ljava/util/List;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Client189	fxLayers	(Lnet/minecraft/client/particle/ParticleManager;)[[Ljava/util/List;
 S	net/minecraft/client/particle/ParticleManager	fxLayers	[[Ljava/util/List;	org/kylebeep/legacyconnector/v1_8_9/bridge/Client189	setFxLayers	(Lnet/minecraft/client/particle/ParticleManager;[[Ljava/util/List;)V
+G	net/minecraft/client/particle/ParticleManager	particleEmitters	Ljava/util/List;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/ClientGaps189	particleEmitters	(Lnet/minecraft/client/particle/ParticleManager;)Ljava/util/List;
+# 1.12.2 spawns particles twice as far from the viewer
+R	net/minecraft/client/renderer/RenderGlobal	spawnParticle0	(IZDDDDDD[I)Lnet/minecraft/client/particle/Particle;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/ClientGaps189	spawnParticle	(Lnet/minecraft/client/renderer/RenderGlobal;IZDDDDDD[I)Lnet/minecraft/client/particle/Particle;
 # drawing blocks
 R	net/minecraft/client/renderer/ActiveRenderInfo	getBlockAtEntityViewpoint	(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;F)Lnet/minecraft/block/Block;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Client189	blockAtEntityViewpoint	(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;F)Lnet/minecraft/block/Block;
 R	net/minecraft/client/renderer/BlockModelRenderer	renderModel	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/client/renderer/block/model/IBakedModel;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/client/renderer/BufferBuilder;)Z	append-int	renderModel	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/client/renderer/block/model/IBakedModel;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/client/renderer/BufferBuilder;Z)Z	1
@@ -514,6 +518,10 @@ M	net/minecraft/client/renderer/block/model/WeightedBakedModel	getAlternativeMod
 # render chunks were made at a position; since 1.9 they are placed after
 R	net/minecraft/client/renderer/chunk/IRenderChunkFactory	makeRenderChunk	(Lnet/minecraft/world/World;Lnet/minecraft/client/renderer/RenderGlobal;Lnet/minecraft/util/math/BlockPos;I)Lnet/minecraft/client/renderer/chunk/RenderChunk;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Client189	makeRenderChunk	(Lnet/minecraft/client/renderer/chunk/IRenderChunkFactory;Lnet/minecraft/world/World;Lnet/minecraft/client/renderer/RenderGlobal;Lnet/minecraft/util/math/BlockPos;I)Lnet/minecraft/client/renderer/chunk/RenderChunk;
 G	net/minecraft/client/renderer/chunk/RenderChunk	position	Lnet/minecraft/util/math/BlockPos;	=	getPosition	()Lnet/minecraft/util/math/BlockPos;
+# the queue of chunk tasks was any blocking queue, a priority queue in 1.12.2
+G	net/minecraft/client/renderer/chunk/ChunkRenderDispatcher	queueChunkUpdates	Ljava/util/concurrent/BlockingQueue;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/ClientGaps189	chunkQueue	(Lnet/minecraft/client/renderer/chunk/ChunkRenderDispatcher;)Ljava/util/concurrent/BlockingQueue;
+S	net/minecraft/client/renderer/chunk/ChunkRenderDispatcher	queueChunkUpdates	Ljava/util/concurrent/BlockingQueue;	org/kylebeep/legacyconnector/v1_8_9/bridge/ClientGaps189	setChunkQueue	(Lnet/minecraft/client/renderer/chunk/ChunkRenderDispatcher;Ljava/util/concurrent/BlockingQueue;)V
+R	net/minecraft/client/renderer/chunk/RenderChunk	setNeedsUpdate	(Z)V	static	org/kylebeep/legacyconnector/v1_8_9/bridge/ClientGaps189	setNeedsUpdate	(Lnet/minecraft/client/renderer/chunk/RenderChunk;Z)V
 # entity renderers
 R	net/minecraft/client/renderer/entity/RenderManager	renderEntitySimple	(Lnet/minecraft/entity/Entity;F)Z	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Client189	renderEntitySimple	(Lnet/minecraft/client/renderer/entity/RenderManager;Lnet/minecraft/entity/Entity;F)Z
 M	net/minecraft/client/renderer/entity/RenderMinecart	func_180560_a	(Lnet/minecraft/entity/item/EntityMinecart;FLnet/minecraft/block/state/IBlockState;)V	renderCartContents

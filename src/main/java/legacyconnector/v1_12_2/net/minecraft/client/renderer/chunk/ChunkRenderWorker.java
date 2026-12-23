@@ -55,10 +55,76 @@ public class ChunkRenderWorker implements Runnable {
         } finally {
             generator.getLock().unlock();
         }
+        if (generator.getRenderChunk().mcc$compilesItself()) {
+            mcc$build(generator);
+            return;
+        }
         // the modern section fills its own buffers and uploads them itself: the task's buffers stay unused
         if (generator.getType() == ChunkCompileTaskGenerator.Type.REBUILD_CHUNK) chunkRenderDispatcher.updateChunkNow(generator.getRenderChunk());
         else chunkRenderDispatcher.mcc$resort(generator.getRenderChunk());
         generator.setStatus(ChunkCompileTaskGenerator.Status.DONE);
+    }
+
+    /** 1.12's build of a chunk legacy code compiles itself: into the task's buffers, each layer uploaded, then the chunk shows the result. */
+    private void mcc$build(ChunkCompileTaskGenerator generator) throws InterruptedException {
+        var viewer = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getRenderViewEntity();
+        if (viewer == null) {
+            generator.finish();
+            return;
+        }
+        RegionRenderCacheBuilder builder = regionRenderCacheBuilder != null ? regionRenderCacheBuilder : chunkRenderDispatcher.allocateRenderBuilder();
+        generator.setRegionRenderCacheBuilder(builder);
+        RenderChunk chunk = generator.getRenderChunk();
+        float x = (float) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posX(viewer),
+                y = (float) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posY(viewer) + viewer.getEyeHeight(),
+                z = (float) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posZ(viewer);
+        boolean rebuild = generator.getType() == ChunkCompileTaskGenerator.Type.REBUILD_CHUNK;
+        if (rebuild) chunk.rebuildChunk(x, y, z, generator);
+        else chunk.resortTransparency(x, y, z, generator);
+        if (!mcc$advance(generator, ChunkCompileTaskGenerator.Status.COMPILING, ChunkCompileTaskGenerator.Status.UPLOADING)) {
+            mcc$free(builder);
+            return;
+        }
+        CompiledChunk compiled = generator.getCompiledChunk();
+        java.util.List<com.google.common.util.concurrent.ListenableFuture<Object>> uploads = new java.util.ArrayList<>();
+        for (var layer : legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.values()) {
+            boolean upload = rebuild ? compiled.isLayerStarted(layer) : layer == legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.TRANSLUCENT;
+            if (upload) uploads.add(chunkRenderDispatcher.uploadChunk(layer, builder.getWorldRendererByLayer(layer), chunk, compiled, generator.getDistanceSq()));
+        }
+        var all = com.google.common.util.concurrent.Futures.allAsList(uploads);
+        generator.addFinishRunnable(() -> all.cancel(false));
+        com.google.common.util.concurrent.Futures.addCallback(all, new com.google.common.util.concurrent.FutureCallback<java.util.List<Object>>() {
+            @Override
+            public void onSuccess(java.util.List<Object> done) {
+                mcc$free(builder);
+                if (mcc$advance(generator, ChunkCompileTaskGenerator.Status.UPLOADING, ChunkCompileTaskGenerator.Status.DONE)) chunk.setCompiledChunk(compiled);
+            }
+
+            @Override
+            public void onFailure(Throwable t) {
+                mcc$free(builder);
+                // 1.12.2 ends the game with a crash report here; one failed upload of a mod is logged instead
+                if (!(t instanceof java.util.concurrent.CancellationException) && !(t instanceof InterruptedException)) LOGGER.error("Rendering chunk", t);
+            }
+        }, Runnable::run);
+    }
+
+    private void mcc$free(RegionRenderCacheBuilder builder) {
+        if (regionRenderCacheBuilder == null) chunkRenderDispatcher.freeRenderBuilder(builder);
+    }
+
+    private static boolean mcc$advance(ChunkCompileTaskGenerator generator, ChunkCompileTaskGenerator.Status from, ChunkCompileTaskGenerator.Status to) {
+        generator.getLock().lock();
+        try {
+            if (generator.getStatus() != from) {
+                if (!generator.isFinished()) LOGGER.warn("Chunk render task was {} when I expected it to be {}; aborting task", generator.getStatus(), from);
+                return false;
+            }
+            generator.setStatus(to);
+            return true;
+        } finally {
+            generator.getLock().unlock();
+        }
     }
 
     public void notifyToStop() {

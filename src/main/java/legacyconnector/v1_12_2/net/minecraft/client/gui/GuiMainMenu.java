@@ -17,6 +17,9 @@ public class GuiMainMenu extends GuiScreen {
     protected String splashText = mcc$splash();
     /** How far the panorama has turned, in ticks. The title screen's own is the modern one's (see {@link #mcc$panoramaTicks}). */
     private float panoramaTimer;
+    /** Forge's "Mods" button, and its update dot. On the stand-in of the modern title screen the button is the modern one's mirror. */
+    private GuiButton modButton;
+    private legacyconnector.v1_12_2.net.minecraftforge.client.gui.NotificationModUpdateScreen modUpdateNotification;
 
     public GuiMainMenu() {
     }
@@ -43,10 +46,12 @@ public class GuiMainMenu extends GuiScreen {
         this.buttonList.add(new GuiButton(1, this.width / 2 - 100, j, legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("menu.singleplayer")));
         this.buttonList.add(new GuiButton(2, this.width / 2 - 100, j + 24, legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("menu.multiplayer")));
         this.buttonList.add(new GuiButton(14, this.width / 2 + 2, j + 48, 98, 20, legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("menu.online")));
-        this.buttonList.add(new GuiButton(6, this.width / 2 - 100, j + 48, 98, 20, legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("fml.menu.mods")));
+        this.modButton = new GuiButton(6, this.width / 2 - 100, j + 48, 98, 20, legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("fml.menu.mods"));
+        this.buttonList.add(this.modButton);
         this.buttonList.add(new GuiButton(0, this.width / 2 - 100, j + 72 + 12, 98, 20, legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("menu.options")));
         this.buttonList.add(new GuiButton(4, this.width / 2 + 2, j + 72 + 12, 98, 20, legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("menu.quit")));
         this.buttonList.add(new GuiButtonLanguage(5, this.width / 2 - 124, j + 72 + 12));
+        this.modUpdateNotification = legacyconnector.v1_12_2.net.minecraftforge.client.gui.NotificationModUpdateScreen.init(this, this.modButton);
     }
 
     @Override
@@ -86,6 +91,11 @@ public class GuiMainMenu extends GuiScreen {
     public static void mcc$setPanoramaTicks(GuiMainMenu menu, int ticks) {
         menu.panoramaTimer = ticks;
         if (menu.mcc$isModern()) org.kylebeep.legacyconnector.v1_12_2.client.TitlePanorama1122.setTicks(ticks);
+    }
+
+    /** The modern title screen's "Mods" button as handlers see it; the modern screen draws its update dot itself. */
+    public void mcc$modButton(GuiButton button) {
+        this.modButton = button;
     }
 
     /** The game's title screen stands for this one (a mod's subclass draws its own). */

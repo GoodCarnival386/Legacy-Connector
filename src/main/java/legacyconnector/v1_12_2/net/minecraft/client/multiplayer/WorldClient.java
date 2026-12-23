@@ -72,6 +72,26 @@ public class WorldClient extends World {
         if (options != null) mcc$level().addParticle(options, ignoreRange, x, y, z, xSpeed, ySpeed, zSpeed);
     }
 
+    /** 1.8: gives a thousand random blocks within 16 of the place a chance to show their particles, and barriers theirs to who builds with them. */
+    public void doVoidFogParticles(int posX, int posY, int posZ) {
+        java.util.Random random = new java.util.Random();
+        var modern = net.minecraft.client.Minecraft.getInstance();
+        boolean showBarriers = modern.player != null && modern.gameMode != null
+                && modern.gameMode.getPlayerMode() == net.minecraft.world.level.GameType.CREATIVE
+                && modern.player.getMainHandItem().is(net.minecraft.world.item.Items.BARRIER);
+        for (int i = 0; i < 1000; i++) {
+            int x = posX + rand.nextInt(16) - rand.nextInt(16);
+            int y = posY + rand.nextInt(16) - rand.nextInt(16);
+            int z = posZ + rand.nextInt(16) - rand.nextInt(16);
+            var pos = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x, y, z);
+            var state = getBlockState(pos);
+            state.getBlock().randomDisplayTick(state, this, pos, random);
+            if (showBarriers && state.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BARRIER) {
+                spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.BARRIER, x + 0.5F, y + 0.5F, z + 0.5F, 0.0D, 0.0D, 0.0D);
+            }
+        }
+    }
+
     /** Sends a packet to the server over the game's connection (added by area W: {@code World.sendPacketToServer}). */
     @Override
     public void sendPacketToServer(legacyconnector.v1_12_2.net.minecraft.network.Packet<?> packet) {

@@ -69,6 +69,7 @@ public final class ClientEvents1122 {
         var bus = NeoForge.EVENT_BUS;
         org.kylebeep.legacyconnector.client.WorldLastDepth.listens(() -> wants(RenderWorldLastEvent.class));
         bus.addListener(ClientEvents1122::onHudPre);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, net.neoforged.neoforge.client.event.RenderGuiEvent.Pre.class, ClientEvents1122::onHudLeftOut);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ClientEvents1122::onHudPost);
         bus.addListener(ClientEvents1122::onLayerPre);
         bus.addListener(ClientEvents1122::onLayerPost);
@@ -193,7 +194,7 @@ public final class ClientEvents1122 {
         if (pushed) RenderContext.pop();
     }
 
-    private static boolean post(Event event, String what) {
+    static boolean post(Event event, String what) {
         try {
             return MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError ex) {
@@ -217,9 +218,13 @@ public final class ClientEvents1122 {
 
     // ---------------------------------------------------------------- HUD
 
+    /** 1.12's renderGameOverlay (and its events) was skipped while the HUD is hidden (F1). */
+    private static boolean hudShown() {
+        return !Minecraft.getInstance().options.hideGui || Minecraft.getInstance().screen != null;
+    }
+
     private static boolean wantsHud() {
-        // 1.12's renderGameOverlay (and its events) was skipped while the HUD is hidden (F1)
-        if (Minecraft.getInstance().options.hideGui && Minecraft.getInstance().screen == null) return false;
+        if (!hudShown()) return false;
         return wants(RenderGameOverlayEvent.Pre.class) || wants(RenderGameOverlayEvent.Post.class);
     }
 
@@ -251,10 +256,37 @@ public final class ClientEvents1122 {
     private static void onHudPre(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) {
         GuiIngameForge.left_height = 39;
         GuiIngameForge.right_height = 39;
+        float frame = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        if (Hud1122.drawReplaced(legacyMc().ingameGUI, e.getGuiGraphics(), frame, () -> endFrame(e.getGuiGraphics(), frame))) {
+            e.setCanceled(true); // a mod's HUD in ingameGUI took the place of the game's
+            frameEnded = true;
+            return;
+        }
         if (!wantsHud()) return;
         RenderContext.beginGui(e.getGuiGraphics());
         try {
             if (post(new RenderGameOverlayEvent.Pre(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), ElementType.ALL), "HUD")) e.setCanceled(true);
+        } finally {
+            RenderContext.end();
+        }
+    }
+
+    /** The end of this frame's render tick was posted already, by a mod's HUD that took the game's place. */
+    private static boolean frameEnded;
+
+    /** 1.12.2 ended the render tick whether or not a handler left the HUD out; without the HUD nothing else posts it. */
+    private static void onHudLeftOut(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) {
+        boolean ended = frameEnded;
+        frameEnded = false;
+        if (e.isCanceled() && !ended) endFrame(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
+    /** The end of the render tick after a mod's HUD without the game's in it, which would have posted it ({@link #onHudPost}). */
+    private static void endFrame(GuiGraphics graphics, float partial) {
+        if (Minecraft.getInstance().screen != null) return;
+        RenderContext.beginGui(graphics);
+        try {
+            org.kylebeep.legacyconnector.v1_12_2.bridge.EventBridge1122.renderTickEnd(partial);
         } finally {
             RenderContext.end();
         }
@@ -363,6 +395,11 @@ public final class ClientEvents1122 {
 
     private static void onLayerPre(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre e) {
         ElementType type = LAYERS.get(e.getName());
+        // an element a mod's HUD draws itself, with its events
+        if ((type == null || !switchedOff(type)) && HudElements1122.replaces(legacyMc().ingameGUI, e.getName(), e.getGuiGraphics(), hudShown() && (type == null || drawnForMode(type)))) {
+            e.setCanceled(true);
+            return;
+        }
         if (type == null) return;
         if (e.getName().equals(VanillaGuiLayers.SCOREBOARD_SIDEBAR) && !GuiIngameForge.renderObjective) {
             e.setCanceled(true);
@@ -372,11 +409,19 @@ public final class ClientEvents1122 {
             e.setCanceled(true);
             return;
         }
-        if (!wantsHud() || !drawnForMode(type)) return;
+        if (!wantsHud() || !drawnForMode(type)) {
+            if (type == ElementType.CROSSHAIRS && hudShown() && HudElements1122.hidesCrosshair(legacyMc().ingameGUI)) e.setCanceled(true);
+            return;
+        }
         RenderContext.beginGui(e.getGuiGraphics());
         try {
             bindIcons(e.getName());
-            if (post(new RenderGameOverlayEvent.Pre(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), type), "HUD")) e.setCanceled(true);
+            var root = root(e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            if (post(new RenderGameOverlayEvent.Pre(root, type), "HUD")) e.setCanceled(true);
+            else if (type == ElementType.CROSSHAIRS && HudElements1122.hidesCrosshair(legacyMc().ingameGUI)) {
+                e.setCanceled(true);
+                post(new RenderGameOverlayEvent.Post(root, type), "HUD"); // the element's events come with or without a crosshair
+            }
         } finally {
             RenderContext.end();
         }
@@ -397,7 +442,7 @@ public final class ClientEvents1122 {
     }
 
     /** GuiIngameForge added the room of each status row to {@code left_height}/{@code right_height} before the row's Post event; the modern layers do not. */
-    private static void countRow(ElementType type) {
+    static void countRow(ElementType type) {
         var player = Minecraft.getInstance().player;
         var gameMode = Minecraft.getInstance().gameMode;
         if (player == null || gameMode == null || !gameMode.canHurtPlayer()) return;

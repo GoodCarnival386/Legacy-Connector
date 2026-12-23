@@ -32,6 +32,7 @@ public final class ModernScreens1122 {
             if (screen instanceof TitleScreen) return new MainMenuView(screen);
             if (screen instanceof net.minecraft.client.gui.screens.PauseScreen) return new PauseView(screen);
             if (screen instanceof net.minecraft.client.gui.screens.ShareToLanScreen) return new ShareToLanView(screen);
+            if (screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen ds) return new DisconnectedView(ds);
             if (screen instanceof net.minecraft.client.gui.screens.options.controls.ControlsScreen cs) return new ControlsView(cs);
             if (screen instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen ws) return new WorldSelectionView(ws);
             if (screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen) return new CreateWorldView(screen);
@@ -44,6 +45,10 @@ public final class ModernScreens1122 {
             if (screen instanceof net.minecraft.client.gui.screens.inventory.HopperScreen hs) return new HopperView(hs);
             if (screen instanceof net.minecraft.client.gui.screens.inventory.BrewingStandScreen bs) return new BrewingView(bs);
             if (screen instanceof net.minecraft.client.gui.screens.inventory.BeaconScreen bs) return new BeaconView(bs);
+            if (screen instanceof net.minecraft.client.gui.screens.inventory.HorseInventoryScreen hs) {
+                HorseView view = HorseView.of(hs);
+                if (view != null) return view;
+            }
             if (screen instanceof AbstractContainerScreen<?> acs) return new ContainerView(acs);
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").debug("No typed legacy view of {}: {}", screen.getClass().getName(), e.toString());
@@ -112,6 +117,28 @@ public final class ModernScreens1122 {
             }
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("World type {} picked for the create-world screen is not offered as a world preset ({})",
                     type.getName(), wanted);
+        }
+    }
+
+    /** The modern "Connection lost" screen as GuiDisconnected, with its heading, reason and the screen before it (mods read them or put their own in its place). */
+    public static final class DisconnectedView extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiDisconnected implements ScreenEvents1122.Modern {
+        private final Screen modern;
+
+        DisconnectedView(net.minecraft.client.gui.screens.DisconnectedScreen modern) {
+            super(Fields1122.get(net.minecraft.client.gui.screens.DisconnectedScreen.class, modern, "parent") instanceof Screen last
+                    ? ScreenEvents1122.legacyOf(last) : null, modern.getTitle().getString(), Fields1122.legacy(modern.details.reason()));
+            this.modern = modern;
+            init(this, modern);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return modern;
+        }
+
+        @Override
+        public void mcc$sync() {
+            setGuiSize(modern.width, modern.height);
         }
     }
 
@@ -649,6 +676,42 @@ public final class ModernScreens1122 {
             init(this, modern);
             mcc$attach(link);
             link.sync(this);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return link.get();
+        }
+
+        @Override
+        public void mcc$sync() {
+            link.sync(this);
+        }
+
+        @Override
+        public boolean doesGuiPauseGame() {
+            return false;
+        }
+    }
+
+    public static final class HorseView extends legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiScreenHorseInventory implements ScreenEvents1122.Modern {
+        private final Link link;
+
+        private HorseView(net.minecraft.client.gui.screens.inventory.HorseInventoryScreen modern, legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse horse) {
+            super(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(
+                    legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$player(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft())),
+                    new org.kylebeep.legacyconnector.v1_12_2.gui.HorseMenuInventory1122(modern.getMenu(), modern.getTitle().getString()), horse);
+            this.link = new Link(modern);
+            init(this, modern);
+            mcc$attach(link);
+            link.sync(this);
+        }
+
+        /** Null for a mount 1.12.2 has no horse class for (a camel opens the same screen): that one stays a plain container screen. */
+        static HorseView of(net.minecraft.client.gui.screens.inventory.HorseInventoryScreen modern) {
+            Object ridden = Fields1122.get(net.minecraft.client.gui.screens.inventory.HorseInventoryScreen.class, modern, "horse");
+            return ridden instanceof net.minecraft.world.entity.Entity e && org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(e)
+                    instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse horse ? new HorseView(modern, horse) : null;
         }
 
         @Override

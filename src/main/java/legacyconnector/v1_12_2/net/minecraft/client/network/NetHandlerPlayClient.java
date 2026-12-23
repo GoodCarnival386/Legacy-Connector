@@ -126,6 +126,54 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
         else mc.execute(close);
     }
 
+    /**
+     * A chunk packet a mod hands to the client: the client takes the chunk over (always the whole of it). Only a packet made from a chunk says anything:
+     * one read back from 1.12.2's bytes stays empty, since the packet is never written in that form here.
+     */
+    public void handleChunkData(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketChunkData packet) {
+        if (!(packet.mcc$modern() instanceof net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket chunk)) return;
+        onClientThread(() -> {
+            var connection = modern();
+            if (connection != null) connection.handleLevelChunkWithLight(chunk);
+        });
+    }
+
+    /**
+     * A respawn packet a mod hands to the client (a mod that moves players between dimensions itself): the client makes the dimension's world, if it is
+     * another one, and a new player in it, and takes the game mode. The packet is made here and not by its own {@code mcc$modern}, which asks the server
+     * for the dimension: a client of a remote server has none.
+     */
+    public void handleRespawn(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketRespawn packet) {
+        onClientThread(() -> {
+            var connection = modern();
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            if (connection == null || level == null) return;
+            int id = packet.getDimensionID();
+            var key = id == 0 ? net.minecraft.world.level.Level.OVERWORLD : id == -1 ? net.minecraft.world.level.Level.NETHER
+                    : id == 1 ? net.minecraft.world.level.Level.END : org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.levelKey(id);
+            net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> type = level.dimensionTypeRegistration();
+            if (key != level.dimension()) {
+                type = org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.clientType(connection.registryAccess(), id);
+                if (type == null) {
+                    LOG.warn("The client was told to enter dimension {}, which it does not know ({})", id, key.location());
+                    return;
+                }
+            }
+            var mode = packet.getGameType() == null || packet.getGameType().mcc$modern() == null ? net.minecraft.world.level.GameType.SURVIVAL : packet.getGameType().mcc$modern();
+            // the seed only blurs biome borders for the client; 1.12.2 used 0 for it
+            var info = new net.minecraft.network.protocol.game.CommonPlayerSpawnInfo(type, key, 0L, mode, null, false,
+                    packet.getWorldType() == legacyconnector.v1_12_2.net.minecraft.world.WorldType.FLAT, java.util.Optional.empty(), 0);
+            connection.handleRespawn(new net.minecraft.network.protocol.game.ClientboundRespawnPacket(info,
+                    net.minecraft.network.protocol.game.ClientboundRespawnPacket.KEEP_ALL_DATA));
+        });
+    }
+
+    private static void onClientThread(Runnable work) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.isSameThread()) work.run();
+        else mc.execute(work);
+    }
+
     /** A chat packet a mod hands to the client: chat and system messages go to the chat, game info to the action bar. */
     public void handleChat(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketChat packet) {
         if (packet == null || packet.getChatComponent() == null) return;
@@ -157,6 +205,48 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
         };
         if (mc.isSameThread()) apply.run();
         else mc.execute(apply);
+    }
+
+    /** Phantom: whether the server has put the player into the world ({@link #mcc$get$doneLoadingTerrain}). */
+    @Deprecated
+    private boolean doneLoadingTerrain;
+    private boolean mcc$ownDoneLoadingTerrain;
+
+    /** Of the game's connection: the screen it shows until then is gone. A handler of a mod's own has what the mod set. */
+    public static boolean mcc$get$doneLoadingTerrain(NetHandlerPlayClient h) {
+        if (h != mcc$INSTANCE) return h.mcc$ownDoneLoadingTerrain;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        return mc.player != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen);
+    }
+
+    public static void mcc$set$doneLoadingTerrain(NetHandlerPlayClient h, boolean value) {
+        h.mcc$ownDoneLoadingTerrain = value;
+    }
+
+    /** Weather, game mode, credits, ...: a packet a mod hands to the client is handled as the modern packet it describes. */
+    public void handleChangeGameState(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketChangeGameState packet) {
+        org.kylebeep.legacyconnector.v1_8_9.bridge.ClientPackets189.handle(packet);
+    }
+
+    public void handleEntityHeadLook(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketEntityHeadLook packet) {
+        org.kylebeep.legacyconnector.v1_8_9.bridge.ClientPackets189.handle(packet);
+    }
+
+    public void handleEntityMovement(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketEntity packet) {
+        org.kylebeep.legacyconnector.v1_8_9.bridge.ClientPackets189.handle(packet);
+    }
+
+    public void handleEntityTeleport(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketEntityTeleport packet) {
+        org.kylebeep.legacyconnector.v1_8_9.bridge.ClientPackets189.handle(packet);
+    }
+
+    /** Changes the tab list by the entries of the packet. */
+    public void handlePlayerListItem(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketPlayerListItem packet) {
+        org.kylebeep.legacyconnector.v1_8_9.bridge.ClientPackets189.listItem(packet);
+    }
+
+    public void handleSpawnPlayer(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketSpawnPlayer packet) {
+        org.kylebeep.legacyconnector.v1_8_9.bridge.ClientPackets189.handle(packet);
     }
 
     /** The connection was closed: leaves the server with the reason. */

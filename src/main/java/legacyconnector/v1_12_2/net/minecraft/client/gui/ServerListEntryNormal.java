@@ -2,6 +2,9 @@ package legacyconnector.v1_12_2.net.minecraft.client.gui;
 
 /** A saved server in the server list: name, MOTD and player count (pinged when first drawn), double-click joins. */
 public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
+    /** Asks the servers, five at a time, off the game's thread (finding an address can take seconds). */
+    private static final java.util.concurrent.ThreadPoolExecutor EXECUTOR = new java.util.concurrent.ScheduledThreadPoolExecutor(5,
+            new com.google.common.util.concurrent.ThreadFactoryBuilder().setNameFormat("Server Pinger #%d").setDaemon(true).build());
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation SERVER_SELECTION_BUTTONS =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/gui/server_selection.png");
     private final GuiMultiplayer owner;
@@ -24,12 +27,17 @@ public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
             server.pingToServer = -2L;
             server.serverMOTD = "";
             server.populationInfo = "";
-            try {
-                owner.getOldServerPinger().ping(server);
-            } catch (java.net.UnknownHostException e) {
-                server.pingToServer = -1L;
-                server.serverMOTD = legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("multiplayer.status.cannot_resolve");
-            }
+            EXECUTOR.submit(() -> {
+                try {
+                    owner.getOldServerPinger().ping(server);
+                } catch (java.net.UnknownHostException e) {
+                    server.pingToServer = -1L;
+                    server.serverMOTD = legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.DARK_RED + legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("multiplayer.status.cannot_resolve");
+                } catch (Exception e) {
+                    server.pingToServer = -1L;
+                    server.serverMOTD = legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.DARK_RED + legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("multiplayer.status.cannot_connect");
+                }
+            });
         }
         var font = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().fontRenderer;
         if (font == null) return;

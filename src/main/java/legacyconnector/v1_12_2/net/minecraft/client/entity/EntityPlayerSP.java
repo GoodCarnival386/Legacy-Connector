@@ -89,6 +89,20 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     public float lastReportedPitch;
     @Deprecated
     public int sprintToggleTimer;
+    /** Phantoms: the place last sent to the server and the ticks since (at 20 it is sent again, moved or not). */
+    @Deprecated
+    private double lastReportedPosX;
+    @Deprecated
+    private double lastReportedPosY;
+    @Deprecated
+    private double lastReportedPosZ;
+    @Deprecated
+    private int positionUpdateTicks;
+    /** Phantoms: the ticks of an automatic jump that are left, and the operator level the server told. */
+    @Deprecated
+    private int autoJumpTime;
+    @Deprecated
+    private int permissionLevel;
 
     /** How far the jump bar of a mount is charged (0 to 1). */
     public float getHorseJumpPower() {
@@ -187,7 +201,11 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         });
     }
 
+    /** The same values of a player a mod made (it is no local player of the game). */
+    private final java.util.Map<String, Object> mcc$ownValues = new java.util.HashMap<>();
+
     private Object mcc$read(String name, Object fallback) {
+        if (!(mcc$entity instanceof net.minecraft.client.player.LocalPlayer)) return mcc$ownValues.getOrDefault(name, fallback);
         var f = localField(name);
         try {
             return f == null ? fallback : f.get(mcc$local());
@@ -197,6 +215,10 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     }
 
     private void mcc$write(String name, Object value) {
+        if (!(mcc$entity instanceof net.minecraft.client.player.LocalPlayer)) {
+            mcc$ownValues.put(name, value);
+            return;
+        }
         var f = localField(name);
         try {
             if (f != null) f.set(mcc$local(), value);
@@ -229,6 +251,71 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         p.mcc$write("sprintTriggerTime", v);
     }
 
+    public static double mcc$get$lastReportedPosX(EntityPlayerSP p) {
+        return (Double) p.mcc$read("xLast", 0.0D);
+    }
+
+    public static void mcc$set$lastReportedPosX(EntityPlayerSP p, double v) {
+        p.mcc$write("xLast", v);
+    }
+
+    public static double mcc$get$lastReportedPosY(EntityPlayerSP p) {
+        return (Double) p.mcc$read("yLast1", 0.0D);
+    }
+
+    public static void mcc$set$lastReportedPosY(EntityPlayerSP p, double v) {
+        p.mcc$write("yLast1", v);
+    }
+
+    public static double mcc$get$lastReportedPosZ(EntityPlayerSP p) {
+        return (Double) p.mcc$read("zLast", 0.0D);
+    }
+
+    public static void mcc$set$lastReportedPosZ(EntityPlayerSP p, double v) {
+        p.mcc$write("zLast", v);
+    }
+
+    public static int mcc$get$positionUpdateTicks(EntityPlayerSP p) {
+        return (Integer) p.mcc$read("positionReminder", 0);
+    }
+
+    public static void mcc$set$positionUpdateTicks(EntityPlayerSP p, int v) {
+        p.mcc$write("positionReminder", v);
+    }
+
+    public static int mcc$get$autoJumpTime(EntityPlayerSP p) {
+        return (Integer) p.mcc$read("autoJumpTime", 0);
+    }
+
+    public static void mcc$set$autoJumpTime(EntityPlayerSP p, int v) {
+        p.mcc$write("autoJumpTime", v);
+    }
+
+    public static int mcc$get$permissionLevel(EntityPlayerSP p) {
+        return (Integer) p.mcc$read("permissionLevel", 0);
+    }
+
+    public static void mcc$set$permissionLevel(EntityPlayerSP p, int v) {
+        p.mcc$write("permissionLevel", v);
+    }
+
+    /** Closes the open container and screen without telling the server; what the cursor held is gone. */
+    public void closeScreenAndDropStack() {
+        var p = mcc$player();
+        p.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+        if (p instanceof net.minecraft.client.player.LocalPlayer local) {
+            local.clientSideCloseContainer();
+        } else {
+            p.containerMenu = p.inventoryMenu;
+            net.minecraft.client.Minecraft.getInstance().setScreen(null);
+        }
+    }
+
+    /** Whether the camera follows this player (only then does the client send its movement). */
+    protected boolean isCurrentViewEntity() {
+        return mcc$entity != null && net.minecraft.client.Minecraft.getInstance().getCameraEntity() == mcc$entity;
+    }
+
     /** Sends a chat line to the server ("/..." as a command). */
     public void sendChatMessage(String message) {
         org.kylebeep.legacyconnector.v1_12_2.client.ChatLines1122.send(message, false);
@@ -242,6 +329,11 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 
     public int getPermissionLevel() {
         return mcc$local().getPermissionLevel();
+    }
+
+    /** 1.8: whether the player is using an item (a flag 1.9 replaced by {@code isHandActive}). */
+    public boolean isEating() {
+        return mcc$player() != null && mcc$player().isUsingItem();
     }
 
     /** Whether the player rides something they can make jump (a horse). */

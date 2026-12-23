@@ -91,6 +91,7 @@ net/minecraft/client/particle/MobAppearance	net/minecraft/client/particle/Partic
 net/minecraft/client/particle/MobAppearance$Factory	net/minecraft/client/particle/ParticleMobAppearance$Factory
 net/minecraft/client/renderer/WorldRenderer	net/minecraft/client/renderer/BufferBuilder
 net/minecraft/client/renderer/block/model/ModelBlockDefinition$Variant	net/minecraft/client/renderer/block/model/Variant
+net/minecraft/client/renderer/block/model/ModelBlockDefinition$Variant$Deserializer	net/minecraft/client/renderer/block/model/Variant$Deserializer
 net/minecraft/client/renderer/block/model/ModelBlockDefinition$Variants	net/minecraft/client/renderer/block/model/VariantList
 net/minecraft/client/renderer/entity/ArmorStandRenderer	net/minecraft/client/renderer/entity/RenderArmorStand
 net/minecraft/client/renderer/entity/RenderItem	net/minecraft/client/renderer/RenderItem

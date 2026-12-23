@@ -83,6 +83,11 @@ public class ActiveRenderInfo {
         if (net.minecraft.client.Minecraft.getInstance().gameRenderer != null) getCameraPosition();
     }
 
+    /** The same for any viewing entity (Forge's form). */
+    public static void updateRenderInfo(Entity entityIn, boolean frontView) {
+        if (net.minecraft.client.Minecraft.getInstance().gameRenderer != null) getCameraPosition();
+    }
+
     // ---- gap batch (kept together at the end)
 
     /** The viewport of the last frame (x, y, width, height), what {@code GLU.gluUnProject} wants; {@link #viewport()} refreshes it from the window. */

@@ -232,7 +232,10 @@ public final class Client1122 {
         try {
             MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelBakeEvent(
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance(), registry,
-                    new legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader()));
+                    new legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader(
+                            legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager(),
+                            legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.mcc$blocks(),
+                            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance().getBlockModelShapes())));
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("posting ModelBakeEvent", e);
         }

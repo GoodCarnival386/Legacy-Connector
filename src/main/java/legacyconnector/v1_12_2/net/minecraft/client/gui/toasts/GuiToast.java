@@ -19,6 +19,8 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
  */
 public class GuiToast extends Gui {
     public static final GuiToast mcc$INSTANCE = new GuiToast(null);
+    private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation ACHIEVEMENT_BG =
+            new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/gui/achievement/achievement_background.png");
     /** The stack a mod put in place of the game's, or null. */
     private static volatile GuiToast mcc$installed;
 
@@ -125,6 +127,93 @@ public class GuiToast extends Gui {
             if (instance != null && instance.render(width, i)) visible[i] = null;
             if (visible[i] == null && !toastsQueue.isEmpty()) visible[i] = new ToastInstance<>(toastsQueue.removeFirst());
         }
+    }
+
+    // ------------------------------------------------------------------ 1.8.9's achievement window (GuiAchievement)
+
+    /** The achievement the window shows, its two lines and when it was shown; mods write them to show a window of their own. */
+    public legacyconnector.v1_12_2.net.minecraft.stats.Achievement achievement;
+    public String achievementTitle;
+    public String achievementDescription;
+    /** The time the window was shown at, 0 while it is closed. */
+    public long notificationTime;
+    public boolean permanentNotification;
+
+    /** Shows "Achievement get!" with the achievement's name for three seconds. */
+    public void displayAchievement(legacyconnector.v1_12_2.net.minecraft.stats.Achievement achievementIn) {
+        this.achievementTitle = legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("achievement.get");
+        this.achievementDescription = achievementIn.getStatName().getUnformattedText();
+        this.notificationTime = Minecraft.getSystemTime();
+        this.achievement = achievementIn;
+        this.permanentNotification = false;
+    }
+
+    /** Shows the achievement's description until {@link #clearAchievements} (1.8.9's "open your inventory" hint). */
+    public void displayUnformattedAchievement(legacyconnector.v1_12_2.net.minecraft.stats.Achievement achievementIn) {
+        this.achievementTitle = achievementIn.getStatName().getUnformattedText();
+        this.achievementDescription = achievementIn.getDescription();
+        this.notificationTime = Minecraft.getSystemTime() + 2500L;
+        this.achievement = achievementIn;
+        this.permanentNotification = true;
+    }
+
+    public void clearAchievements() {
+        this.achievement = null;
+        this.notificationTime = 0L;
+    }
+
+    /** How far the window is above its place, in pixels, {@code progress} (0 to 1) into its time: it drops in and goes up again. */
+    public static int mcc$achievementOffset(double progress) {
+        double shown = progress * 2.0D;
+        if (shown > 1.0D) shown = 2.0D - shown;
+        double hidden = Math.max(0.0D, 1.0D - shown * 4.0D);
+        hidden *= hidden;
+        hidden *= hidden;
+        return (int) (hidden * 36.0D);
+    }
+
+    /**
+     * Draws the window in the top right corner. The game calls it every frame, below the modern toasts. 1.8.9 set up its own projection
+     * here; the modern game's frame has the same one (GUI-scaled pixels from the top left).
+     */
+    public void updateAchievementWindow() {
+        if (achievement == null || notificationTime == 0L || Minecraft.mcc$get$player(getMinecraft()) == null) return;
+        double progress = (double) (Minecraft.getSystemTime() - notificationTime) / 3000.0D;
+        if (!permanentNotification) {
+            if (progress < 0.0D || progress > 1.0D) {
+                this.notificationTime = 0L;
+                return;
+            }
+        } else if (progress > 0.5D) {
+            progress = 0.5D;
+        }
+        if (org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.gui() == null) return;
+        GlStateManager.disableDepth();
+        GlStateManager.depthMask(false);
+        int x = new legacyconnector.v1_12_2.net.minecraft.client.gui.ScaledResolution(getMinecraft()).getScaledWidth() - 160;
+        int y = -mcc$achievementOffset(progress);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.enableTexture2D();
+        getMinecraft().getTextureManager().bindTexture(ACHIEVEMENT_BG);
+        GlStateManager.disableLighting();
+        drawTexturedModalRect(x, y, 96, 202, 160, 32);
+        var font = legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE;
+        // a mod that writes the fields may leave a line out; 1.8.9's font took null as nothing to draw only since Forge
+        if (permanentNotification) {
+            if (achievementDescription != null) font.drawSplitString(achievementDescription, x + 30, y + 7, 120, -1);
+        } else {
+            if (achievementTitle != null) font.drawString(achievementTitle, x + 30, y + 7, -256);
+            if (achievementDescription != null) font.drawString(achievementDescription, x + 30, y + 18, -1);
+        }
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderHelper.enableGUIStandardItemLighting();
+        GlStateManager.disableLighting();
+        GlStateManager.enableRescaleNormal();
+        GlStateManager.enableColorMaterial();
+        GlStateManager.enableLighting();
+        getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(achievement.icon, x + 8, y + 8);
+        GlStateManager.disableLighting();
+        GlStateManager.depthMask(true);
+        GlStateManager.enableDepth();
     }
 
     public Minecraft getMinecraft() {

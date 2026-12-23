@@ -22,6 +22,12 @@ public final class Minecraft1122 {
         mc().hitResult = result == null ? null : result.mcc$modern();
     }
 
+    public static Thread gameThread() {
+        var mc = mc();
+        Thread thread = mc == null ? null : (Thread) Fields1122.get(Minecraft.class, mc, "gameThread");
+        return thread == null ? Thread.currentThread() : thread;
+    }
+
     public static boolean connected() {
         return mc().getConnection() != null;
     }

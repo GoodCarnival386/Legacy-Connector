@@ -21,6 +21,14 @@ public class ChunkRenderDispatcher {
     private final List<ChunkRenderWorker> listThreadedWorkers = new ArrayList<>();
     /** Not final: legacy code replaces it with a queue of its own. */
     private PriorityBlockingQueue<ChunkCompileTaskGenerator> queueChunkUpdates = new PriorityBlockingQueue<>();
+    /** The queue of a 1.8.9 mod in its place: 1.8.9 declared any blocking queue ({@link #mcc$queue}); null while there is none. */
+    private volatile java.util.concurrent.BlockingQueue<ChunkCompileTaskGenerator> mcc$otherQueue;
+    /** Uploads of chunks legacy code compiles itself, asked for off the render thread. */
+    private final Queue<Runnable> mcc$uploads = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final legacyconnector.v1_12_2.net.minecraft.client.renderer.VertexBufferUploader vertexUploader =
+            new legacyconnector.v1_12_2.net.minecraft.client.renderer.VertexBufferUploader();
+    private final legacyconnector.v1_12_2.net.minecraft.client.renderer.WorldVertexBufferUploader worldVertexUploader =
+            new legacyconnector.v1_12_2.net.minecraft.client.renderer.WorldVertexBufferUploader();
     private final ChunkRenderWorker renderWorker;
 
     public ChunkRenderDispatcher() {
@@ -30,6 +38,22 @@ public class ChunkRenderDispatcher {
     /** @param countRenderBuilders Forge's number of build buffers; the modern dispatcher sizes its own pool */
     public ChunkRenderDispatcher(int countRenderBuilders) {
         this.renderWorker = new ChunkRenderWorker(this, new RegionRenderCacheBuilder());
+    }
+
+    /** The tasks legacy code queued. */
+    public java.util.concurrent.BlockingQueue<ChunkCompileTaskGenerator> mcc$queue() {
+        var other = mcc$otherQueue;
+        return other != null ? other : queueChunkUpdates;
+    }
+
+    /** Puts another queue in its place. */
+    public void mcc$setQueue(java.util.concurrent.BlockingQueue<ChunkCompileTaskGenerator> queue) {
+        if (queue instanceof PriorityBlockingQueue<ChunkCompileTaskGenerator> p) {
+            queueChunkUpdates = p;
+            mcc$otherQueue = null;
+        } else {
+            mcc$otherQueue = queue;
+        }
     }
 
     private static SectionRenderDispatcher modern() {
@@ -56,7 +80,7 @@ public class ChunkRenderDispatcher {
         do {
             worked = false;
             if (listThreadedWorkers.isEmpty()) {
-                ChunkCompileTaskGenerator task = queueChunkUpdates.poll();
+                ChunkCompileTaskGenerator task = mcc$queue().poll();
                 if (task != null) {
                     try {
                         renderWorker.processTask(task);
@@ -66,7 +90,8 @@ public class ChunkRenderDispatcher {
                     }
                 }
             }
-            Runnable upload = nextUpload();
+            Runnable upload = mcc$uploads.poll();
+            if (upload == null) upload = nextUpload();
             if (upload != null) {
                 upload.run();
                 worked = true;
@@ -78,6 +103,17 @@ public class ChunkRenderDispatcher {
 
     /** Queues a rebuild with the modern dispatcher; true as in 1.12.2 when the task was taken. */
     public boolean updateChunkLater(RenderChunk chunkRenderer) {
+        if (chunkRenderer.mcc$compilesItself()) {
+            chunkRenderer.getLockCompileTask().lock();
+            try {
+                var task = chunkRenderer.makeCompileTaskChunk();
+                boolean taken = mcc$offer(task);
+                if (!taken) task.finish();
+                return taken;
+            } finally {
+                chunkRenderer.getLockCompileTask().unlock();
+            }
+        }
         var section = chunkRenderer.mcc$section();
         SectionRenderDispatcher d = modern();
         if (section == null || d == null) return updateChunkNow(chunkRenderer);
@@ -87,6 +123,17 @@ public class ChunkRenderDispatcher {
 
     /** Builds the chunk before returning. Off the render thread it is queued instead: the modern build uploads at once, which needs the GL context. */
     public boolean updateChunkNow(RenderChunk chunkRenderer) {
+        if (chunkRenderer.mcc$compilesItself()) {
+            chunkRenderer.getLockCompileTask().lock();
+            try {
+                renderWorker.processTask(chunkRenderer.makeCompileTaskChunk());
+            } catch (InterruptedException e) {
+                // 1.12 went on as well
+            } finally {
+                chunkRenderer.getLockCompileTask().unlock();
+            }
+            return true;
+        }
         var section = chunkRenderer.mcc$section();
         SectionRenderDispatcher d = modern();
         if (section == null || d == null) {
@@ -99,7 +146,63 @@ public class ChunkRenderDispatcher {
     }
 
     public boolean updateTransparencyLater(RenderChunk chunkRenderer) {
+        if (chunkRenderer.mcc$compilesItself()) {
+            chunkRenderer.getLockCompileTask().lock();
+            try {
+                var task = chunkRenderer.makeCompileTaskTransparency();
+                return task == null || mcc$offer(task); // none: the task that waits will do
+            } finally {
+                chunkRenderer.getLockCompileTask().unlock();
+            }
+        }
         return mcc$resort(chunkRenderer);
+    }
+
+    /** Queues a task of a chunk legacy code compiles itself; it leaves the queue when it is ended before its turn. */
+    private boolean mcc$offer(ChunkCompileTaskGenerator task) {
+        task.addFinishRunnable(() -> mcc$queue().remove(task));
+        return mcc$queue().offer(task);
+    }
+
+    /**
+     * Puts a compiled layer's vertices into the chunk's buffer ({@code distanceSq}: 1.12 uploaded the nearest first, here they go in the order
+     * they come). The game uploads its own sections itself; this serves the chunks legacy code compiles.
+     */
+    public com.google.common.util.concurrent.ListenableFuture<Object> uploadChunk(legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer,
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder buffer, RenderChunk chunk, CompiledChunk compiled, double distanceSq) {
+        return uploadChunk(layer, buffer, chunk, compiled);
+    }
+
+    /** 1.8.9's form, without a distance. Off the render thread the upload waits for {@link #runChunkUploads}. */
+    public com.google.common.util.concurrent.ListenableFuture<Object> uploadChunk(legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer layer,
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder buffer, RenderChunk chunk, CompiledChunk compiled) {
+        if (!legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
+            var task = com.google.common.util.concurrent.ListenableFutureTask.<Object>create(() -> uploadChunk(layer, buffer, chunk, compiled), null);
+            mcc$uploads.add(task);
+            return task;
+        }
+        // OpenGlHelper.useVbo() is always true here, so there is no display list to fill
+        uploadVertexBuffer(buffer, chunk.getVertexBufferByLayer(layer.ordinal()));
+        buffer.setTranslation(0.0D, 0.0D, 0.0D);
+        return com.google.common.util.concurrent.Futures.immediateFuture(null);
+    }
+
+    private void uploadVertexBuffer(legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder buffer,
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexBuffer target) {
+        vertexUploader.setVertexBuffer(target);
+        vertexUploader.draw(buffer);
+    }
+
+    /** Records a chunk's vertices into a display list, a hair larger than they are (1.12 hid the seams between chunks so). */
+    private void uploadDisplayList(legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder buffer, int list, RenderChunk chunk) {
+        legacyconnector.v1_12_2.org.lwjgl.opengl.GL11.glNewList(list, 4864);
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.pushMatrix();
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.translate(-8.0F, -8.0F, -8.0F);
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.scale(1.000001F, 1.000001F, 1.000001F);
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.translate(8.0F, 8.0F, 8.0F);
+        worldVertexUploader.draw(buffer);
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.popMatrix();
+        legacyconnector.v1_12_2.org.lwjgl.opengl.GL11.glEndList();
     }
 
     boolean mcc$resort(RenderChunk chunk) {
@@ -110,7 +213,7 @@ public class ChunkRenderDispatcher {
 
     /** Finishes the waiting tasks legacy code queued. (The modern dispatcher's own are dropped by the level renderer.) */
     public void clearChunkUpdates() {
-        for (ChunkCompileTaskGenerator task; (task = queueChunkUpdates.poll()) != null; ) task.finish();
+        for (ChunkCompileTaskGenerator task; (task = mcc$queue().poll()) != null; ) task.finish();
     }
 
     public void stopChunkUpdates() {
@@ -121,7 +224,7 @@ public class ChunkRenderDispatcher {
 
     public boolean hasNoChunkUpdates() {
         SectionRenderDispatcher d = modern();
-        return queueChunkUpdates.isEmpty() && (d == null || d.isQueueEmpty());
+        return mcc$queue().isEmpty() && mcc$uploads.isEmpty() && (d == null || d.isQueueEmpty());
     }
 
     public boolean hasNoFreeRenderBuilders() {
@@ -138,7 +241,7 @@ public class ChunkRenderDispatcher {
     }
 
     public ChunkCompileTaskGenerator getNextChunkUpdate() throws InterruptedException {
-        return queueChunkUpdates.take();
+        return mcc$queue().take();
     }
 
     public void stopWorkerThreads() {

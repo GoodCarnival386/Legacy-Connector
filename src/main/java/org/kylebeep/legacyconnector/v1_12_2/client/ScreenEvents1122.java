@@ -412,6 +412,7 @@ public final class ScreenEvents1122 {
                 buttons.add(m.button);
             }
         }
+        nameButtons(view, mirrors);
         post(new GuiScreenEvent.InitGuiEvent.Post(view, buttons));
         List<int[]> taken = new ArrayList<>();
         for (Mirror m : mirrors) {
@@ -434,6 +435,29 @@ public final class ScreenEvents1122 {
             added.add(b);
         }
         return new Placed(view, added);
+    }
+
+    /** The fields in which 1.12.2's screens kept buttons of their own, for handlers that read them instead of searching the list. */
+    private static void nameButtons(GuiScreen view, List<Mirror> mirrors) {
+        if (view instanceof ModernScreens1122.ShareToLanView lan) {
+            lan.mcc$settingButtons(mirrorOf(mirrors, "selectWorld.gameMode"), mirrorOf(mirrors, "selectWorld.allowCommands.new"));
+        } else if (view instanceof ModernScreens1122.MainMenuView title) {
+            title.mcc$modButton(mirrorOf(mirrors, "fml.menu.mods"));
+        }
+    }
+
+    /** The mirror of the button with this text, or of the setting button with this name ("name: value"). */
+    private static GuiButton mirrorOf(List<Mirror> mirrors, String key) {
+        for (Mirror m : mirrors) {
+            if (textKey(m.widget.getMessage()).equals(key)) return m.button;
+        }
+        return null;
+    }
+
+    static String textKey(Component text) {
+        if (!(text.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t)) return "";
+        boolean setting = t.getKey().equals("options.generic_value") && t.getArgs().length > 0 && t.getArgs()[0] instanceof Component;
+        return setting ? textKey((Component) t.getArgs()[0]) : t.getKey();
     }
 
     /** The screen was resized without a new init: the handlers place their buttons again, and the widgets take over the new ones. */

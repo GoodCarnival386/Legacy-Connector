@@ -18,6 +18,8 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  * methods, the current matrix and buffers elsewhere), so models, overrides, tints and the enchantment glint are the game's.
  */
 public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManagerReloadListener {
+    private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation RES_ITEM_GLINT =
+            new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/misc/enchanted_item_glint.png");
     private static RenderItem instance;
     public float zLevel;
     private final ItemModelMesher itemModelMesher;

@@ -126,6 +126,10 @@ public class Particle {
         return particleBlue;
     }
 
+    public float getAlpha() {
+        return particleAlpha;
+    }
+
     public void setMaxAge(int particleLifeTime) {
         this.particleMaxAge = particleLifeTime;
     }
@@ -237,6 +241,19 @@ public class Particle {
         if (level == null) return 0xF000F0;
         var p = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
         return level.hasChunkAt(p) ? net.minecraft.client.renderer.LevelRenderer.getLightColor(level, p) : 0;
+    }
+
+    /** 1.8.9 (a particle was an entity): the brightness of the block at the eyes, 85% up its height; 0 where no chunk is loaded. */
+    public float getBrightness(float partialTicks) {
+        if (world == null) return 0.0F;
+        BlockPos pos = new BlockPos(posX, posY + (double) (height * 0.85F), posZ);
+        return world.isBlockLoaded(pos) ? world.getLightBrightness(pos) : 0.0F;
+    }
+
+    /** 1.8.9 (a particle was an entity): the squared distance to a point. */
+    public double getDistanceSq(double x, double y, double z) {
+        double dx = posX - x, dy = posY - y, dz = posZ - z;
+        return dx * dx + dy * dy + dz * dz;
     }
 
     public boolean isAlive() {

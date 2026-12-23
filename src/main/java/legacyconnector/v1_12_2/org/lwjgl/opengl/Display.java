@@ -24,6 +24,20 @@ public class Display {
     public static void create() {
     }
 
+    /** The window is there already, with the pixels the game chose. (LWJGL 2 refused to make a second one; a mod asks where the game made its first.) */
+    public static void create(PixelFormat pixelFormat) throws legacyconnector.v1_12_2.org.lwjgl.LWJGLException {
+        create(pixelFormat, null);
+    }
+
+    public static void create(PixelFormat pixelFormat, Drawable sharedDrawable) throws legacyconnector.v1_12_2.org.lwjgl.LWJGLException {
+        if (pixelFormat == null) throw new NullPointerException("pixel_format cannot be null");
+    }
+
+    /** Puts the game's window into an AWT canvas, which a GLFW window cannot be: refused with LWJGL 2's own exception. Null leaves the window as it is. */
+    public static void setParent(java.awt.Canvas parent) throws legacyconnector.v1_12_2.org.lwjgl.LWJGLException {
+        if (parent != null) throw new legacyconnector.v1_12_2.org.lwjgl.LWJGLException("The game's window cannot be put into a canvas");
+    }
+
     /**
      * Sets the window icon from square RGBA images (LWJGL 2 took 16x16, 32x32 and 128x128); answers how many were used.
      * The pixels are copied, and GLFW is called on the main thread.
@@ -88,6 +102,11 @@ public class Display {
     }
 
     public static void swapBuffers() {
+    }
+
+    /** The AWT canvas the game is drawn into: none, the game has a window of its own (as it had in 1.12.2 without a launcher's applet frame). */
+    public static java.awt.Canvas getParent() {
+        return null;
     }
 
     public static boolean isCreated() {

@@ -9,6 +9,18 @@ public abstract class FMLModContainer implements ModContainer {
         return eventBus;
     }
 
+    /** FML's pack over the mod's folder or jar (by name: the classes are the client's). */
+    @Override
+    public Class<?> getCustomResourcePackClass() {
+        if (getSource() == null) return null;
+        try {
+            String pack = "legacyconnector.v1_12_2.net.minecraftforge.fml.client.FML" + (getSource().isDirectory() ? "Folder" : "File") + "ResourcePack";
+            return Class.forName(pack, true, FMLModContainer.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            return null;
+        }
+    }
+
     /**
      * FML's table of lifecycle handler methods by event class; mods (InfinityLib) read it by reflection and add their own handlers, which the
      * platform then calls next to the {@code @Mod.EventHandler} methods.

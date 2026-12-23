@@ -1369,6 +1369,16 @@ potion.weakness	effect.minecraft.weakness
 potion.weakness.postfix	item.minecraft.potion.effect.weakness
 potion.wither	effect.minecraft.wither
 potion.wither.postfix	=Potion of Wither
+resourcePack.available.title	pack.available.title
+resourcePack.folderInfo	pack.folderInfo
+resourcePack.incompatible	pack.incompatible
+resourcePack.incompatible.confirm.new	pack.incompatible.confirm.new
+resourcePack.incompatible.confirm.old	pack.incompatible.confirm.old
+resourcePack.incompatible.confirm.title	pack.incompatible.confirm.title
+resourcePack.incompatible.new	pack.incompatible.new
+resourcePack.incompatible.old	pack.incompatible.old
+resourcePack.openFolder	pack.openFolder
+resourcePack.selected.title	pack.selected.title
 selectWorld.empty	=Empty
 selectWorld.hardcoreMode	=Hardcore Mode
 selectWorld.newWorld.copyOf	=Copy Of

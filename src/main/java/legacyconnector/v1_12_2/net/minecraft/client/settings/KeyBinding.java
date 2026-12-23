@@ -395,6 +395,19 @@ public class KeyBinding implements Comparable<KeyBinding> {
 
     public void mcc$set$pressTime(int value) { mcc$set$pressTime(this, value); }
 
+    /** Phantom: the key is held, as last reported (without the conflict context {@link #isKeyDown} also asks). */
+    @Deprecated
+    public boolean pressed;
+
+    public static boolean mcc$get$pressed(KeyBinding k) {
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getBoolean(net.minecraft.client.KeyMapping.class, k.mcc$modern(), "isDown");
+    }
+
+    public static void mcc$set$pressed(KeyBinding k, boolean pressed) {
+        // the field itself: setDown of the sneak and sprint keys flips them instead while the player has them on "toggle"
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.KeyMapping.class, k.mcc$modern(), "isDown", pressed);
+    }
+
     public void mcc$set$pressed(boolean pressed) {
         ((net.minecraft.client.KeyMapping) mcc$modern()).setDown(pressed);
     }
