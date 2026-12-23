@@ -195,6 +195,15 @@ The first structure run on a server built all 12 asked structures of need_more_s
   dragon fight), ThreeCore (its resource packs, hands), Wyrmroost (model lists), Fusion (sprites, resource pack screen), IronJetpacks (`ModelPart.compiled`), Custom Player Models, Vampirism (solid colour of
   outlined entities), Inspirations and Magic Doorknob (one member each). Loot table data generation (`LootTableProblemCollector`) is left out on purpose: it never runs in a game.
 
+## Slice 14 (2026-12-23, n1144): what the first run of `solid1144` showed. Compiled and unit tested, not gated, the suite not run again
+
+- **Game fields by position** (1.14.4 to 1.20.1): `RecipeManager.class.getDeclaredFields()[2]` answers the field the mod's version declared there. The order comes from Mojang's mappings
+  (`FieldOrderTable`, task `:loader:genFieldOrder`, built locally, never committed) and is applied by `OldFieldOrder1201` for the version of the calling mod; a field 1.21.1 lacks is the stand-in of its access
+  row, which also tells its old name, type and modifiers, or one that reads as null. Not covered: 1.13.2 (no published order, today's is kept), fields Forge added, classes with static fields only.
+- **The recipe map** (`RecipeManager.recipes`, all in-place versions) keeps a recipe type without recipes that a mod puts in, until the recipes are loaded again: mods mark a manager with it.
+- **UUID strings with parts that are too long** (all in-place versions) are cut as Java 8 did; the older lanes had this already.
+- **`biome.getFeaturesForStep(step).set(i, feature)`** (1.13.2 to 1.15.2) takes the game's feature out of the biome and adds the mod's.
+
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
 - The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,

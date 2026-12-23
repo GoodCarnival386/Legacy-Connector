@@ -199,9 +199,26 @@ public final class Misc1152 {
         mob.setInSittingPose(sit);
     }
 
-    /** 1.15's game event packets took the event's number (1.16: a type object of that number). */
+    /**
+     * 1.15's game event packets took the event's number (1.16: a type object of that number). The game's own object: a new one takes its number over, and the
+     * client, which compares the objects, then ignored every later packet of that event (rain, game mode).
+     */
     public static net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type gameEventType(int id) {
-        return new net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type(id);
+        return switch (id) {
+            case 0 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.NO_RESPAWN_BLOCK_AVAILABLE;
+            case 1 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.START_RAINING;
+            case 2 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.STOP_RAINING;
+            case 3 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.CHANGE_GAME_MODE;
+            case 4 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.WIN_GAME;
+            case 5 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.DEMO_EVENT;
+            case 6 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.ARROW_HIT_PLAYER;
+            case 7 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.RAIN_LEVEL_CHANGE;
+            case 8 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE;
+            case 9 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.PUFFER_FISH_STING;
+            case 10 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.GUARDIAN_ELDER_EFFECT;
+            case 11 -> net.minecraft.network.protocol.game.ClientboundGameEventPacket.IMMEDIATE_RESPAWN;
+            default -> new net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type(id); // none of the game's
+        };
     }
 
     /** 1.15's {@code modifier.setSerialize(false)} (kept out of saves); 1.16 saves every modifier the mod keeps on the entity. */

@@ -10,6 +10,7 @@ Reports two kinds of problems:
            (and in the 1.4.7-1.6.4 and 1.11.2 tables) only rows repeated word for word are reported.
   missing  a helper of this repository (org/kylepitcock/..., legacyconnector/...) a row names whose class has no source file under
            src/main/java, or whose method name occurs nowhere in that file:
+           the stand-in classes of mc-classes, lib-classes and forge-classes, the result helpers and marker interfaces of mc-bridges,
            mc-calls helpers (column 4 + 5; a bare class name is in the stage's helper package), the Class.method tokens of "=args"/"=post:"
            rows, mc-fields post helpers, mc-bridges argument helpers, mc-defaults helpers and forge-call-rewrites helpers (bare names are in
            the 1.20.1 helper package, as the loader resolves them).
@@ -72,6 +73,11 @@ def scan():
             report(f"missing\t{table}\t{cls}", f"{table}:{line}")
         elif not re.search(r"\b" + re.escape(method) + r"\s*\(", text):
             report(f"missing\t{table}\t{cls}.{method}", f"{table}:{line}")
+
+    def check_class(table, line, cls):
+        """A class of this repository a row names (a stand-in, a marker interface) has a source file."""
+        if cls.startswith(("org/kylepitcock/", "legacyconnector/")) and source(cls) is None:
+            report(f"missing\t{table}\t{cls}", f"{table}:{line}")
 
     def split_token(token, package):
         """'Class.method@x' / 'org/x/Class.method@x' -> (internal class, method), or (None, None) for an index or keyword token."""
@@ -142,6 +148,15 @@ def scan():
                 if len(f) >= 6 and f[5] != "-":
                     for token in f[5].split(","):
                         check_helper(f"{version}/{name}", line, *split_token(token, D_PACKAGE))
+                if len(f) >= 7:   # the result: Class.method, own:Class.method, mark:Interface, self:Class.method:Interface
+                    kind, _, rest = f[6].rpartition(":") if f[6].startswith("mark:") else f[6].partition(":") if ":" in f[6] else ("", "", f[6])
+                    helper, _, marker = rest.partition(":") if kind == "self" else ("", "", rest) if kind == "mark" else (rest, "", "")
+                    check_helper(f"{version}/{name}", line, *split_token(helper, D_PACKAGE))
+                    check_class(f"{version}/{name}", line, marker)
+        for name in ("mc-classes.tsv", "lib-classes.tsv", "forge-classes.tsv"):
+            for line, f in rows(version_dir / name):
+                if len(f) >= 2:
+                    check_class(f"{version}/{name}", line, f[1])
         for line, f in rows(version_dir / "lib-lambdas.tsv"):
             for token in ",".join(f[4:6]).split(","):   # converters, then sources ("0:Class.method")
                 check_helper(f"{version}/lib-lambdas.tsv", line, *split_token(re.sub(r"^\d+:", "", token.strip()), D_PACKAGE))

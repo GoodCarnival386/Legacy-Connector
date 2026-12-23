@@ -1,25 +1,24 @@
 package org.kylepitcock.legacyconnector.v1_14_4.migrate;
 
 import java.lang.reflect.Field;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.OldFieldOrder1201;
 
 /**
  * Forge 28's {@code ObfuscationReflectionHelper.getPrivateValue(class, instance, index)} and {@code setPrivateValue(class, instance, value, index)}: the
- * field is the index-th the class declares. That holds for the classes of mods; a class of the game may declare other fields today, and then a value of
- * another type is refused.
+ * field is the index-th the class declares; for a class of the game, the index-th the calling mod's version declared ({@link OldFieldOrder1201}).
  */
 public final class IndexedFields1144 {
     private IndexedFields1144() {}
 
     private static Field field(Class<?> owner, int index) {
-        Field[] fields = owner.getDeclaredFields();
-        if (index < 0 || index >= fields.length) throw new IllegalArgumentException(owner.getName() + " has no field #" + index);
-        fields[index].setAccessible(true);
-        return fields[index];
+        Field field = OldFieldOrder1201.at(owner, index);
+        field.setAccessible(true);
+        return field;
     }
 
     public static Object getPrivateValue(Class<?> owner, Object instance, int index) {
         try {
-            return field(owner, index).get(instance);
+            return legacyconnector.v1_20_1.Early1201.fieldGet(field(owner, index), instance);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
@@ -27,7 +26,7 @@ public final class IndexedFields1144 {
 
     public static void setPrivateValue(Class<?> owner, Object instance, Object value, int index) {
         try {
-            field(owner, index).set(instance, value);
+            legacyconnector.v1_20_1.Early1201.fieldSet(field(owner, index), instance, value);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }

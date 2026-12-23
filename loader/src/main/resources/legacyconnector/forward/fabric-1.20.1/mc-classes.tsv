@@ -12,3 +12,9 @@ net/fabricmc/fabric/api/networking/v1/PacketType	org/kylepitcock/legacyconnector
 net/fabricmc/fabric/api/item/v1/FabricItemSettings	org/kylepitcock/legacyconnector/fabric/v1_20_1/LegacyFabricItemSettings	hand
 # --- attribute modifiers per stack and slot (gone since 1.20.5)
 net/fabricmc/fabric/api/item/v1/ModifyItemAttributeModifiersCallback	org/kylepitcock/legacyconnector/fabric/v1_20_1/ItemAttributeCallback	hand
+# screen handlers: two factories of the removed ScreenHandlerRegistry, whose method is the one of the class that is still there
+net/fabricmc/fabric/api/screenhandler/v1/ScreenHandlerRegistry$SimpleClientHandlerFactory	net/minecraft/world/inventory/MenuType$MenuSupplier	hand
+net/fabricmc/fabric/api/screenhandler/v1/ScreenHandlerRegistry$ExtendedClientHandlerFactory	net/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType$ExtendedFactory	hand
+# extra models by ModelLoadingRegistry (deprecated in 1.20.1, gone since)
+net/fabricmc/fabric/api/client/model/ModelLoadingRegistry	org/kylepitcock/legacyconnector/fabric/v1_20_1/LegacyModelLoadingRegistry	hand
+net/fabricmc/fabric/api/client/model/ExtraModelProvider	org/kylepitcock/legacyconnector/fabric/v1_20_1/LegacyExtraModelProvider	hand
