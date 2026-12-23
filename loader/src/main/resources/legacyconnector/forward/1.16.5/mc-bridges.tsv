@@ -117,3 +117,5 @@ net/minecraft/world/entity/LivingEntity	knockback	(FDD)V	knockback	(DDD)V	org/ky
 net/minecraft/world/level/block/Block	getLightValue	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I	getLightEmission	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I	-	-	-
 # a mod's own level: map data was put under its own name
 net/minecraft/world/level/Level	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapId;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	1	-	-
+# isMovementNoisy() (1.14: makeStepSound) became getMovementEmission() in 1.17: a mod entity without step sounds stays silent
+net/minecraft/world/entity/Entity	isMovementNoisy	()Z	getMovementEmission	()Lnet/minecraft/world/entity/Entity$MovementEmission;	-	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.movement	-

@@ -2133,7 +2133,14 @@ public class World implements IBlockAccess {
     public java.util.Random setRandomSeed(int x, int z, int salt) {
         long seed = x * 341873128712L + z * 132897987541L + getSeed() + salt;
         rand.setSeed(seed);
-        return rand;
+        // the old game had one thread: whoever seeded this random drew the next numbers. Terrain is made by worker threads here, and the server thread draws
+        // from the same random between the seed and the draw: a worker gets the same numbers from a random of its own
+        return mcc$ownThread() ? rand : new java.util.Random(seed);
+    }
+
+    /** Whether this thread is the one that ticks the world (always, for a world without a server). */
+    private boolean mcc$ownThread() {
+        return !(mcc$levelObject() instanceof ServerLevel s) || s.getServer() == null || s.getServer().isSameThread();
     }
 
     private legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager mcc$chunkManager;
@@ -2507,6 +2514,10 @@ public class World implements IBlockAccess {
 
     /** Boxes of the blocks colliding with {@code box} (entity colliders such as boats are not included). */
     public List getCollidingBoundingBoxes(Entity entity, AxisAlignedBB box) {
+        return mcc$blockCollisions(entity, box);
+    }
+
+    private List mcc$blockCollisions(Entity entity, AxisAlignedBB box) {
         List<AxisAlignedBB> out = new ArrayList<>();
         var modernEntity = entity == null ? null : entity.mcc$entity();
         for (var shape : lvl().getBlockCollisions(modernEntity, box.mcc$modern())) {
@@ -3730,8 +3741,12 @@ public class World implements IBlockAccess {
         return false;
     }
 
+    /**
+     * The block boxes colliding with {@code box}, for no entity. As in 1.7.10 this is a query of its own and never goes through
+     * {@link #getCollidingBoundingBoxes}: a coremod that replaces that method always got an entity there and reads it without a check.
+     */
     public java.util.List func_147461_a(AxisAlignedBB box) {
-        return getCollidingBoundingBoxes(null, box);
+        return mcc$blockCollisions(null, box);
     }
 
     /** The scheduled block updates of the chunk (and two blocks around it), optionally removing them; null when there are none. */

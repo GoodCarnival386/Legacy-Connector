@@ -187,6 +187,28 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         return CompletableFuture.supplyAsync(() -> fill(chunk, false), Util.backgroundExecutor());
     }
 
+    private org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom terrainRandom;
+    private IChunkProvider terrainRandomOf;
+
+    /** What is known of the provider's random numbers; under the provider's lock. */
+    private org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom terrainRandom(IChunkProvider provider) {
+        if (terrainRandomOf != provider) {
+            terrainRandomOf = provider;
+            terrainRandom = new org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom();
+        }
+        return terrainRandom;
+    }
+
+    private World legacyWorld() {
+        var wp = worldProvider();
+        return wp == null ? null : wp.worldObj;
+    }
+
+    private long chunkSeed(int cx, int cz) {
+        World world = legacyWorld();
+        return org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom.seed(world == null ? 0L : world.getSeed(), cx, cz);
+    }
+
     /**
      * The legacy {@code provideChunk} of one chunk, copied into the modern chunk. {@code additive}: only into air (the legacy
      * terrain is added to terrain something else generated, see {@link LegacyEndChunkGenerator}).
@@ -220,7 +242,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                             synchronized (biomeLock(provider)) {
                                 Chunk.mcc$beginDetached();
                                 try {
-                                    generated = provider.provideChunk(cx, cz);
+                                    generated = terrainRandom(provider).terrain(provider, chunkSeed(cx, cz), () -> provider.provideChunk(cx, cz));
                                 } finally {
                                     Chunk.mcc$endDetached();
                                 }
@@ -558,6 +580,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                             synchronized (provider) {
                                 synchronized (LegacyGeneration.monitor(biomeLock(provider))) { // the manager's module monitor, in the one order every path takes
                                     synchronized (biomeLock(provider)) {
+                                        World shared = legacyWorld();
+                                        org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom.population(provider, chunkSeed(chunk.getPos().x, chunk.getPos().z), shared == null ? null : shared.rand);
                                         provider.populate(provider, chunk.getPos().x, chunk.getPos().z);
                                         ModernTerrain1710 modern = decidedModern();
                                         if (modern != null) modern.populated.incrementAndGet();
@@ -737,7 +761,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                                 Chunk.mcc$beginDetached();
                                 try {
                                     // in the middle of this provider's populate: its random goes on where it was
-                                    generated = org.kylepitcock.legacyconnector.core.worldgen.OwnRandoms.run(provider, key, () -> provider.provideChunk(cx, cz));
+                                    generated = org.kylepitcock.legacyconnector.core.worldgen.OwnRandoms.run(provider, chunkSeed(cx, cz), () -> provider.provideChunk(cx, cz));
                                 } finally {
                                     Chunk.mcc$endDetached();
                                 }

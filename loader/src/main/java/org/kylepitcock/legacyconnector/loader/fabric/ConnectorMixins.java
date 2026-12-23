@@ -41,6 +41,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <li>A place that only Mojang's code still has: finding what NeoForge's patch made of it is what Connector's adapter is for, so the injector stays. It is
  * marked as not required, because where the adapter finds nothing the mod goes without that one injection instead of the game without its start; the report names
  * it. A redirect among them loses the parameters it never reads.</li>
+ * <li>Among those, the kinds the adapter ends in an error on ({@link #adapterStops}) are taken off: the error leaves the whole mod out.</li>
  * <li>A place that NeoForge's code has: the adapter gives up on a few of them all the same. They are marked as not required too; Mixin still applies them.</li>
  * <li>Handlers whose local variable table lacks parameters (compiled without it, or parameters the translation added): the adapter counts by that table.</li>
  * </ul>
@@ -49,6 +50,8 @@ final class ConnectorMixins {
     private static final String AT = "Lorg/spongepowered/asm/mixin/injection/At;";
     private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
     private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
+    private static final String ARGUMENT = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
+    private static final String ARGUMENTS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
     private static final String VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
     private static final String SURROGATE = "Lorg/spongepowered/asm/mixin/injection/Surrogate;";
     private static final Pattern METHOD = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\(.*)?$");
@@ -86,17 +89,19 @@ final class ConnectorMixins {
                     set(a, "require", 0);
                     removed[0]++;
                 }
-                if (fit == Fit.MOVED) {
+                boolean stops = fit == Fit.MOVED && adapterStops(a, targets, game);
+                if (fit == Fit.MOVED && !stops) {
                     set(a, "require", 0);
                     dropUnread(node, m, a);
                     removed[0]++;
                     notes.add("Mixin " + node.name + "." + m.name + ": NeoForge's code does not have its place, " + placeName(a)
                             + "; it has no effect when Sinytra Connector finds no other");
                 }
-                if (!ownPoint && fit != Fit.NOWHERE) continue;
+                if (!ownPoint && !stops && fit != Fit.NOWHERE) continue;
                 out.add(a);
                 notes.add("Mixin " + node.name + "." + m.name + ": injection dropped, " + (ownPoint
                         ? "its injection point is a class of the mod, which Sinytra Connector cannot load while it adapts mixins"
+                        : stops ? "NeoForge's code does this in another way, which Sinytra Connector cannot follow, " + placeName(a)
                         : "nothing in 1.21.1 matches " + placeName(a)));
             }
             if (out.isEmpty()) continue;
@@ -120,6 +125,29 @@ final class ConnectorMixins {
         ClassWriter w = new ClassWriter(0);
         node.accept(w);
         return w.toByteArray();
+    }
+
+    /**
+     * Whether Connector's adapter ends in an error on a place only Mojang's code has, which leaves the whole mod out: a changed argument of a yes-or-no call
+     * (NeoForge asks such questions through another call or a type check, and the adapter makes a redirect of the injector without the parameters one has),
+     * an injection that captures local variables, when another method of the class has the place now (the adapter moves the injection there and counts past the
+     * handler's variables), and
+     * the breathing part of an entity's tick, which it looks for in a NeoForge method under a name that is not there.
+     */
+    private static boolean adapterStops(AnnotationNode injector, List<String> targets, GameCode game) {
+        boolean argument = injector.desc.equals(ARGUMENT) || injector.desc.equals(ARGUMENTS);
+        for (Object at : list(value(injector, "at"))) {
+            if (!(at instanceof AnnotationNode a) || !(value(a, "target") instanceof String target)) continue;
+            if (argument && target.endsWith(")Z")) return true;
+            if (value(injector, "locals") instanceof String[] capture && !capture[1].equals("NO_CAPTURE")) {
+                for (String owner : targets) {
+                    ClassNode host = game.host(owner);
+                    if (host != null) for (MethodNode code : host.methods) if (Boolean.TRUE.equals(place(a, null, code))) return true;
+                }
+            }
+            if (target.contains("isEyeInFluid(") && list(value(injector, "method")).stream().anyMatch(m -> String.valueOf(m).contains("baseTick"))) return true;
+        }
+        return false;
     }
 
     private static boolean has(MethodNode m, String desc) {

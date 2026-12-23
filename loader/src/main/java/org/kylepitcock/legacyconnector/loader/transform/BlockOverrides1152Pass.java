@@ -12,7 +12,7 @@ import org.objectweb.asm.tree.VarInsnNode;
 /**
  * Forward stage A0 (1.15.2): Minecraft 1.15 asked the block whether a state conducts redstone, suffocates or lets a mob spawn, how bright and how hard it
  * is; 1.16 made these properties given to the constructor and never calls the block's methods, so a mod's overrides were silently ignored (a glowing block
- * stayed dark). A block class of the jar that declares one gets a call of {@code Blocks1152.overrides(this)} at the end of each constructor, which points
+ * stayed dark; 1.14 named suffocation {@code isViewBlocking}, which mc-overrides.tsv renames after this pass). A block class of the jar that declares one gets a call of {@code Blocks1152.overrides(this)} at the end of each constructor, which points
  * the block's states at the overrides.
  */
 final class BlockOverrides1152Pass {
@@ -22,7 +22,7 @@ final class BlockOverrides1152Pass {
     static final String HELPER = "org/kylepitcock/legacyconnector/v1_15_2/migrate/Blocks1152";
     private static final String STATE = "Lnet/minecraft/world/level/block/state/BlockState;";
     private static final String AT = "(" + STATE + "Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;";
-    private static final Map<String, String> HOOKS = Map.of("isRedstoneConductor", AT + ")Z", "isSuffocating", AT + ")Z",
+    private static final Map<String, String> HOOKS = Map.of("isRedstoneConductor", AT + ")Z", "isSuffocating", AT + ")Z", "isViewBlocking", AT + ")Z",
             "isValidSpawn", AT + "Lnet/minecraft/world/entity/EntityType;)Z", "getLightEmission", "(" + STATE + ")I", "getDestroySpeed", AT + ")F");
 
     static int apply(ClassNode node, Mc1201Hierarchy h) {

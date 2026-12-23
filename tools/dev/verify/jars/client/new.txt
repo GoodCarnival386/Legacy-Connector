@@ -17,6 +17,8 @@ kubejs1182-reload
 ie1165-reinforced-crate
 portalmod1165-light
 portalmod1165-portals
+portalmod1165-view
+portalmod1165-view-sodium
 securitycraft1122-feed-server
 securitycraft1122-watched-chunks
 konkrete1165-chatline
@@ -28,3 +30,6 @@ fabric1201-blocks-c
 fabric1201-blocks-d
 jojo1165-stands
 jojo1165-timestop
+batches1122-galacticraft
+fabric1201-blocks-e
+fabric1201-blocks-f

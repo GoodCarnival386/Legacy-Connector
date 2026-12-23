@@ -48,8 +48,9 @@ public final class Trees1165 {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Worldgen");
     private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private static final String DO_PLACE = java.lang.invoke.MethodType.methodType(boolean.class, LevelSimulatedRW.class, Random.class, BlockPos.class, Set.class,
-            Set.class, BoundingBox.class, TreeConfiguration.class).toMethodDescriptorString();
+    /** Written out: a class constant here would load the game's classes with this one, before mixins may apply to them. */
+    private static final String DO_PLACE = "(Lnet/minecraft/world/level/LevelSimulatedRW;Ljava/util/Random;Lnet/minecraft/core/BlockPos;Ljava/util/Set;Ljava/util/Set;"
+            + "Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;)Z";
 
     /** Per class: its 1.16-shaped {@code doPlace} override, or none (1.21.1's own tree features and every class without one). */
     private static final ClassValue<MethodHandle> LEGACY_DO_PLACE = new ClassValue<>() {

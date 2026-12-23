@@ -239,6 +239,17 @@ Left: `HashCache.oldCache`, `LootTableProblemCollector` and `HAS_SHEARS_OR_SILK_
 - The LAN screen's `modeButton` and `commandsButton` (to 1.16.5): a button takes the place of the cycle button on the screen when a mod asks for it.
 - `Block.getRayTraceResult`: Forge 28 and 31 kept the method but never called it, so a 1.14.4 or 1.15.2 block's own version was not asked there either. Forge 25 did call it: 1.13.2 blocks are asked now.
 
+
+## Slice 18 (2026-12-23, n1144): methods 1.21.1 calls on a mod's own classes. Not compiled, not run
+
+- **Renamed overrides.** `mc-members.tsv` renames calls, not the method a mod's class declares; that needs a row in `mc-overrides.tsv`, a table 1.14.4, 1.15.2, 1.16.5 and 1.18.2 did not have.
+  A model's `getTextures` therefore never became `resolveParents` (`AbstractMethodError` while Botania's models load). Rows now cover it and `makeStepSound`, `isViewBlocking`, sneaking, `canSee`,
+  `canDestroy`, `emptyBucket`, `getBrightness`, `openInventory` and others.
+- **Changed shapes.** Forge 25's `IModel.bake` (`Models1132`), an `ISprite` with only `getRotation()`, `isMovementNoisy` to `getMovementEmission`, command sources' `sendMessage`, list entries' `render` without a pose stack.
+- **New abstract methods** (`mc-defaults.tsv` of every stage): `EntityModel.setupAnim` and `renderToBuffer` for a model that wrote only one of them, narration of list entries, recipe book menus, merchants, carts,
+  hoppers, signs, command block logic, chunk sources, options screens (`OptionsScreens1201`).
+- Known gaps: `PackSource` lambdas and mods' own `PackResources`/`ResourceManager`, `FlowerBlock.getEffectDuration` overrides, `Entity.getLightColor()` and `RenderLayer.colorsOnDamage()` overrides.
+
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
 - The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,

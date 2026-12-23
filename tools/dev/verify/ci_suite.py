@@ -8,7 +8,8 @@ Header lines of a suite file only this script reads (verify.sh takes them for co
   # script: [lib+]<name> <autostop ticks> <first tick>    a file of tools/dev/server-scripts (or its scenarios/), run on every server tick
   # answers: <note file> / <check>                        that owed check is judged on this run although the note names other jars (the header says which differ)
   # expect: | expect-log: | reject-log: | control-log:    a check of the suite itself, as in the notes' check blocks
-(`# fresh-world: yes` and `# env:` are verify.sh's own: a new world per launch, whose fingerprints this script compares and reports, world_compare.py)
+(`# fresh-world: yes`, `# no-mods: yes` and `# env:` are verify.sh's own: a new world per launch, whose fingerprints this script compares and reports,
+world_compare.py; a game without mods on purpose)
 
 A jar without a public source is named, the suite then runs without it and is NOT compared with its baseline (it was recorded with that jar).
 Always a failure, whatever the baseline says: no result, a timeout, an exit code other than 0, a crash report, a server that did not finish its self
@@ -301,9 +302,14 @@ def main(argv):
     if headers(text, "fresh-world") == ["yes"]:
         launches = int((headers(text, "launches") or ["1"])[0])
         logs = [read(os.path.join(work, "verify-%s-gradle%s.log" % (suite, "" if n == 1 else "-launch%d" % n))) for n in range(1, launches + 1)]
-        bad, worlds = world_compare.compare(os.path.join(run, "fingerprint"), launches, logs)
+        # the suite without mods is what the others are measured against: it is reported whole
+        control = None if headers(text, "no-mods") == ["yes"] else world_compare.control()
+        bad, worlds = world_compare.compare(os.path.join(run, "fingerprint"), launches, logs, control)
+        if not bad:
+            metrics = dict(metrics, world=world_compare.measure(os.path.join(run, "fingerprint")))
         problems, status = problems + bad, "FAIL" if bad else status
-        notes = notes + worlds
+        notes = notes + worlds + (["without a recorded control run (verify/world-control.json): what the game itself does differently is in these numbers"]
+                                  if control is None and headers(text, "no-mods") != ["yes"] else [])
     summary = report(suite, status, problems, notes, rows, metrics)
     with open(os.path.join(out, "metrics.json"), "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=1, sort_keys=True)
