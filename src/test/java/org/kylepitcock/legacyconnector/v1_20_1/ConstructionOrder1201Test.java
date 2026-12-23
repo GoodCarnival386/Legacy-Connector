@@ -74,4 +74,21 @@ class ConstructionOrder1201Test {
             pool.shutdownNow();
         }
     }
+
+    /** ATM7: a booster that requires its base mod and asks to be loaded before it; the mods ordered behind the base stood still for the whole time limit. */
+    @Test
+    void anAddonOrderedBeforeItsBaseModDoesNotWaitForIt() {
+        java.util.Map<String, java.util.Collection<String>> waits = java.util.Map.of("booster", List.of("base"), "addon", List.of("base", "late"), "a", List.of("b"),
+                "b", List.of("a"), "c", List.of("a"));
+        java.util.Map<String, java.util.Collection<String>> fml = java.util.Map.of("base", List.of("booster"), "late", List.of("base"));
+        java.util.function.Function<String, java.util.Collection<String>> w = m -> waits.getOrDefault(m, List.of()), f = m -> fml.getOrDefault(m, List.of());
+        assertEquals(List.of(), ConstructionOrder1201.withoutCycles("booster", w, f));
+        assertEquals(List.of("base", "late"), ConstructionOrder1201.withoutCycles("addon", w, f));
+        assertEquals(List.of(), ConstructionOrder1201.withoutCycles("a", w, f), "two mods that require each other");
+        assertEquals(List.of(), ConstructionOrder1201.withoutCycles("b", w, f));
+        assertEquals(List.of("a"), ConstructionOrder1201.withoutCycles("c", w, f));
+        // the base mod starts only after a mod behind the waiting one
+        java.util.function.Function<String, java.util.Collection<String>> far = m -> m.equals("base") ? List.of("x") : m.equals("x") ? List.of("addon") : List.of();
+        assertEquals(List.of("late"), ConstructionOrder1201.withoutCycles("addon", w, far));
+    }
 }
