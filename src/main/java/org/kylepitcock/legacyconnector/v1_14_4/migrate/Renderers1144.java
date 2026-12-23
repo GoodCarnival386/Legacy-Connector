@@ -185,8 +185,9 @@ public final class Renderers1144 {
     public static void superVanillaRender(Object renderer, BlockEntity blockEntity, double x, double y, double z, float partialTicks, int destroyStage) {
         BlockEntityPass pass = BLOCK_ENTITY_PASS.get();
         if (pass == null) return;
-        superCall(renderer, "render", MethodType.methodType(void.class, BlockEntity.class, float.class, PoseStack.class, MultiBufferSource.class, int.class, int.class),
-                blockEntity, partialTicks, pass.pose(), pass.buffers(), pass.light(), pass.overlay());
+        WorldGl1144.kept(() -> superCall(renderer, "render",
+                MethodType.methodType(void.class, BlockEntity.class, float.class, PoseStack.class, MultiBufferSource.class, int.class, int.class),
+                blockEntity, partialTicks, pass.pose(), pass.buffers(), pass.light(), pass.overlay()));
     }
 
     /** {@code new ChestRenderer()}: 1.17 builds the game's renderers from a context. */

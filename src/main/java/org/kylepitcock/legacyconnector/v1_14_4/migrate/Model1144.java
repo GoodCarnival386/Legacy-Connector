@@ -162,7 +162,7 @@ public final class Model1144 {
             Render1165.multMatrix(pose.last().pose());
             PASS.set(new Pass(pose, consumer, light, overlay, color, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()), root,
                     Render1144.renderPass()));
-            old.run();
+            WorldGl1144.run(old);
         } finally {
             Render1165.popMatrix();
             PASS.set(outer);

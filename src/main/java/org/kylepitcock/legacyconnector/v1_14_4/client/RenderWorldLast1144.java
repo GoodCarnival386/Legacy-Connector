@@ -8,6 +8,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 import org.kylepitcock.legacyconnector.client.WorldLastCount;
 import org.kylepitcock.legacyconnector.client.WorldLastDepth;
+import org.kylepitcock.legacyconnector.v1_14_4.migrate.WorldGl1144;
 import org.kylepitcock.legacyconnector.v1_20_1.ZombieAid1201;
 
 /**
@@ -46,14 +47,14 @@ public class RenderWorldLast1144 extends Event {
         return ZombieAid1201.Listeners.any(NeoForge.EVENT_BUS, RenderWorldLast1144.class);
     }
 
-    /** Runs {@code draw} with {@code rotation} as the model-view. */
+    /** Runs {@code draw} with {@code rotation} as the model-view and the depth test on, as 1.14 had it at the end of the world. */
     public static void turned(Matrix4f rotation, Runnable draw) {
         var view = RenderSystem.getModelViewStack();
         view.pushMatrix();
         view.set(rotation);
         RenderSystem.applyModelViewMatrix();
         try {
-            draw.run();
+            WorldGl1144.run(draw);
         } finally {
             view.popMatrix();
             RenderSystem.applyModelViewMatrix();

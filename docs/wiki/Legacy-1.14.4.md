@@ -311,3 +311,8 @@ Methods a mod overrides that a later version dropped load and link, and were sil
 | `SaplingBlock.advanceTree(level, ...)` | 1.13.2, 1.14.4 | bridge to the `ServerLevel` form |
 
 Not run in a game. `EditBox.moveCursorTo(int)` overrides are still ignored.
+
+**Depth test (2026-12-23).** 1.14 kept the depth test on while entities, block entities, items and the end of the world were drawn; since 1.15 each render type switches it off after its
+draw. What 1.13.2 and 1.14.4 mods draw through GL was therefore seen through walls (Botania's mana spreader). `WorldGl1144` switches it on around every old render method and the
+`RenderWorldLastEvent`, keeps the mod's own setting across the game's draws in between and puts the state back afterwards. 1.15.2 and 1.16.5 already worked with render types
+and keep the game's state. Not run in a game.
