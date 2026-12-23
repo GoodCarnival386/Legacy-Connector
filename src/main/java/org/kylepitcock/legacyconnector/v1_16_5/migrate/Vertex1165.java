@@ -200,7 +200,7 @@ public final class Vertex1165 {
      */
     public static ByteBuffer buffer(CompatBufferBuilder builder) {
         MeshData mesh = org.kylepitcock.legacyconnector.v1_18_2.migrate.Render1182.peekEnded(builder);
-        return mesh != null ? mesh.vertexBuffer() : ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
+        return mesh != null ? org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.meshVertexBuffer(mesh) : ByteBuffer.allocateDirect(0).order(java.nio.ByteOrder.nativeOrder());
     }
 
     public static Pair<MeshData.DrawState, ByteBuffer> popNextBuffer(CompatBufferBuilder builder) {

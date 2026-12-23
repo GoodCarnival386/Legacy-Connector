@@ -620,7 +620,8 @@ public final class SoftLink1201 implements Opcodes {
     }
 
     private boolean fieldMissing(String owner, String name, String desc) {
-        if (owner.startsWith("[")) return false;
+        // a mixin's own field that a split-off copy of the mixin reads on the target
+        if (owner.startsWith("[") || name.startsWith(org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.SHARED)) return false;
         return resolve(owner, name + ":" + desc, false, new HashSet<>()) == Res.MISSING;
     }
 

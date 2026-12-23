@@ -104,7 +104,11 @@ public final class IrisState {
      * from the sun) and legacy rendering adapts to it ({@code render.irisCompat}). Only meaningful on the render thread.
      */
     public static boolean compatShadowPass() {
-        if (!COMPAT) return false;
+        return COMPAT && shadowPass();
+    }
+
+    /** Iris draws its shadow map right now. */
+    public static boolean shadowPass() {
         if (!resolved) resolve();
         if (shadowPass == null) return false;
         try {
@@ -213,6 +217,33 @@ public final class IrisState {
             wrapper = null;
         }
         groupsResolved = true;
+    }
+
+    private static volatile boolean counterResolved;
+    private static MethodHandle beginFrame;
+
+    /**
+     * Counts one more frame for Iris ({@code SystemTimeUniforms.COUNTER.beginFrame()}). Its programs read the camera, the view matrices and the
+     * sun once per counted frame, and it counts once per frame of the game: a level drawn a second time within that frame, from another camera,
+     * is a frame of its own for them. No-op without Iris.
+     */
+    public static void newFrame() {
+        if (!installed()) return;
+        if (!counterResolved) {
+            counterResolved = true;
+            try {
+                Object counter = Class.forName("net.irisshaders.iris.uniforms.SystemTimeUniforms").getField("COUNTER").get(null);
+                beginFrame = MethodHandles.publicLookup().findVirtual(counter.getClass(), "beginFrame", MethodType.methodType(void.class)).bindTo(counter);
+            } catch (Throwable t) {
+                beginFrame = null; // another Iris: its uniforms keep the frame's first camera
+            }
+        }
+        if (beginFrame == null) return;
+        try {
+            beginFrame.invoke();
+        } catch (Throwable t) {
+            // the counter stays
+        }
     }
 
     private static volatile boolean capturedResolved;

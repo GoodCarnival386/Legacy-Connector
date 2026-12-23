@@ -230,6 +230,8 @@ public final class Render1182 {
                 org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.markSortedIndices(l.state());
             }
             com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        } finally {
+            java.lang.ref.Reference.reachabilityFence(buffer); // only its address was used: a direct buffer nobody else holds stays until it is copied
         }
     }
 

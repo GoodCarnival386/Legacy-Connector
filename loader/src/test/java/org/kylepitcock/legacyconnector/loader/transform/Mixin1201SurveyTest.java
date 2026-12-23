@@ -29,6 +29,14 @@ class Mixin1201SurveyTest {
         assertTrue(bare.contains("bare.jar: 1 mixins; exact 0"), bare);
     }
 
+    /** Forge's loading screen is NeoForgeLoadingOverlay in 1.21.1; a class rename the survey only sees by running the translator. */
+    @Test
+    void aMixinOfForgesLoadingScreenIsKept() throws Exception {
+        String s = survey("overlay.jar", "", "net/minecraftforge/client/loading/ForgeLoadingOverlay", "render",
+                "(Lnet/minecraft/client/gui/GuiGraphics;IIFLorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V");
+        assertTrue(s.contains("overlay.jar: 1 mixins; ") && !s.contains("@CLASS") && !s.contains("@DROP"), s);
+    }
+
     private String survey(String name, String refmap) throws Exception {
         return survey(name, refmap, "net/minecraft/world/entity/Entity", "yarnTick", "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V");
     }

@@ -614,6 +614,13 @@ public final class EventBridge1710 {
             if (legacy.getResult() == Event.Result.ALLOW) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED);
             else if (legacy.getResult() == Event.Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
         });
+        gameBus.addListener((net.neoforged.neoforge.event.entity.living.SpawnClusterSizeEvent e) -> {
+            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingPackSizeEvent.class)) return;
+            if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving mob)) return;
+            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingPackSizeEvent(mob);
+            forge().post(legacy);
+            if (legacy.getResult() == Event.Result.ALLOW) e.setSize(legacy.maxPackSize);
+        });
         // 1.21's bow zoom (vanilla gives it to its own bow only): a legacy bow narrows the view while drawn, by vanilla's formula
         gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) -> {
             var p = e.getPlayer();

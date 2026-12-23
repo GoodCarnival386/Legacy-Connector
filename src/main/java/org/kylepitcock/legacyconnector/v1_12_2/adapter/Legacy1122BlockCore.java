@@ -132,6 +132,7 @@ public final class Legacy1122BlockCore {
     private final boolean sustainsPlants;
     private final boolean customExplosion;
     private final boolean redstoneConnect;
+    private final boolean weakPowerCheck;
     private final boolean explosionDrops;
     private final boolean rainFill;
     private final boolean enchantBonus;
@@ -232,6 +233,7 @@ public final class Legacy1122BlockCore {
         this.sustainsPlants = overrides(legacy, "canSustainPlant", S, A, P, EnumFacing.class, legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable.class);
         this.customExplosion = overrides(legacy, "onBlockExploded", W, P, legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
         this.redstoneConnect = overrides(legacy, "canConnectRedstone", S, A, P, EnumFacing.class);
+        this.weakPowerCheck = overrides(legacy, "shouldCheckWeakPower", S, A, P, EnumFacing.class);
         this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
         this.validRotations = overrides(legacy, "getValidRotations", W, P);
         this.localizedName = overrides(legacy, "getLocalizedName");
@@ -1511,6 +1513,22 @@ public final class Legacy1122BlockCore {
             LegacyCall.failed("canConnectRedstone", legacy, e, null);
             failure("canConnectRedstone", e);
             return host.mcc$super$canConnectRedstone(state, level, pos, direction);
+        }
+    }
+
+    /**
+     * Forge's {@code shouldCheckWeakPower}: whether the strong power of the block's neighbours passes through it (a solid block does; a mod's
+     * full-looking machine, glass or cable may say no, a part block yes).
+     */
+    @HostOverride
+    public boolean shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, net.minecraft.core.Direction side) {
+        if (!weakPowerCheck) return host.mcc$super$shouldCheckWeakPower(state, level, pos, side);
+        try {
+            return legacy.shouldCheckWeakPower(state(state), WorldBridge1122.access(level), pos(pos), facing(side));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("shouldCheckWeakPower", legacy, e, null);
+            failure("shouldCheckWeakPower", e);
+            return host.mcc$super$shouldCheckWeakPower(state, level, pos, side);
         }
     }
 

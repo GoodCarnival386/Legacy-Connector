@@ -6,9 +6,18 @@ import java.util.Objects;
 import java.util.List;
 import legacyconnector.v1_12_2.crafttweaker.api.item.IIngredient;
 import legacyconnector.v1_12_2.crafttweaker.api.item.IItemStack;
+import legacyconnector.v1_12_2.crafttweaker.api.item.IngredientStack;
+import legacyconnector.v1_12_2.crafttweaker.api.liquid.ILiquidDefinition;
+import legacyconnector.v1_12_2.crafttweaker.api.liquid.ILiquidStack;
 import legacyconnector.v1_12_2.crafttweaker.api.oredict.IOreDictEntry;
+import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient;
+import legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid;
+import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry;
+import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack;
+import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreIngredient;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -67,6 +76,46 @@ public final class CraftTweakerMC {
         return stacks == null ? null : stacks.stream().map(CraftTweakerMC::getIItemStack).toArray(IItemStack[]::new);
     }
 
+    /** The fluid of a script's liquid, as a stack of its own; null for none (or a liquid no mod registered). */
+    public static FluidStack getLiquidStack(ILiquidStack value) {
+        return value != null && value.getInternal() instanceof FluidStack stack ? stack.copy() : null;
+    }
+
+    public static FluidStack[] getLiquidStacks(ILiquidStack... values) {
+        if (values == null) return null;
+        return Arrays.stream(values).map(CraftTweakerMC::getLiquidStack).toArray(FluidStack[]::new);
+    }
+
+    public static ILiquidStack getILiquidStack(FluidStack stack) {
+        return stack == null ? null : new LiquidValue(stack.copy());
+    }
+
+    public static Fluid getFluid(ILiquidDefinition definition) {
+        return definition == null ? null : FluidRegistry.getFluid(definition.getName());
+    }
+
+    /** The block an item places; air for an item that places none, null for no stack. */
+    public static Block getBlock(IItemStack value) {
+        return value == null ? null : Block.getBlockFromItem(getItemStack(value).getItem());
+    }
+
+    /** The recipe ingredient that fits what the script's ingredient fits; an empty slot for null. */
+    public static Ingredient getIngredient(IIngredient value) {
+        if (value == null) return Ingredient.EMPTY;
+        if (value instanceof IOreDictEntry ore) return new OreIngredient(ore.getName());
+        if (value instanceof IngredientStack amounted && amounted.getInternal() instanceof IIngredient inner) return getIngredient(inner);
+        ItemStack[] stacks = value.getItems().stream().map(CraftTweakerMC::getItemStack).filter(s -> !s.isEmpty()).toArray(ItemStack[]::new);
+        // nothing fits (a liquid, an unknown item): not the empty slot, which would make the recipe cheaper
+        return stacks.length == 0 ? Ingredient.merge(List.of()) : Ingredient.fromStacks(stacks);
+    }
+
+    /** Whether a stack is the script's item: same item, and same damage unless the script's stack is the wildcard. */
+    public static boolean matches(IItemStack wanted, ItemStack stack) {
+        ItemStack own = getItemStack(wanted);
+        if (own.isEmpty() || stack == null || stack.isEmpty() || own.getItem() != stack.getItem()) return false;
+        return own.getItemDamage() == 32767 || own.getItemDamage() == stack.getItemDamage();
+    }
+
     /** Accepts the stack exposed by CraftTweaker 21 IItemStack.getInternal(). */
     public static IItemStack fromModern(net.minecraft.world.item.ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
@@ -104,6 +153,15 @@ public final class CraftTweakerMC {
             if (value == null) to.remove(type);
             else to.set(type, value);
         }
+    }
+
+    private record LiquidValue(FluidStack stack) implements ILiquidStack {
+        @Override public ILiquidDefinition getDefinition() {
+            String name = stack.getFluid().getName();
+            return () -> name;
+        }
+        @Override public Object getInternal() { return stack; }
+        @Override public int getAmount() { return stack.amount; }
     }
 
     // Early 1.12 registry callbacks can create stacks before the modern registry has their flattened item.

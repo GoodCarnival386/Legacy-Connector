@@ -74,6 +74,18 @@ public final class SecondWorldView {
         return wholeView;
     }
 
+    /** The camera of the whole second view being drawn, else null. */
+    private static net.minecraft.client.Camera viewCamera;
+
+    /**
+     * The camera {@code GameRenderer.getMainCamera} answers with while a whole second view is drawn (null: the game's own). Code that draws the
+     * level asks there where the frame is seen from: a shader pack's camera position and the centre of its shadow map come from it (Iris), and
+     * with the main view's camera the view was lit as if it stood at the player.
+     */
+    public static net.minecraft.client.Camera viewCamera() {
+        return viewCamera;
+    }
+
     /**
      * The sections a legacy renderer chose for a second view itself (1.12's {@code renderInfos} as a mod filled it: SecurityCraft's camera
      * feeds search the chunks around the camera with their own render chunks). {@link #collect} adds the game's sections to draw to
@@ -178,6 +190,9 @@ public final class SecondWorldView {
         float fogStart = RenderSystem.getShaderFogStart(), fogEnd = RenderSystem.getShaderFogEnd();
         float[] fogColor = RenderSystem.getShaderFogColor().clone();
         var fogShape = RenderSystem.getShaderFogShape();
+        // the level ends with depth writes off under a shader pack; a clear of a depth buffer does nothing then, and the next frame's shadow map
+        // kept this view's
+        boolean depthWrites = org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK);
         // renderLevel prepares the block entity and entity dispatchers with this view's camera; anything drawn before the next frame reads them
         var beDispatcher = mc.getBlockEntityRenderDispatcher();
         var entityDispatcher = mc.getEntityRenderDispatcher();
@@ -197,6 +212,7 @@ public final class SecondWorldView {
 
         Runnable sodiumRestore = null;
         wholeView = true;
+        viewCamera = view;
         try {
             mc.mainRenderTarget = target;
             target.bindWrite(true);
@@ -207,6 +223,8 @@ public final class SecondWorldView {
             if (modView != null && modView.collect(position, lr.cullingFrustum, chosen, own)) adopt(lr, chosen, position);
             else visibleFrom(lr, lr.cullingFrustum, position, far);
             DetachedSection.compileDirty(own, position);
+            // compiled for the mod's own search, but the ones Sodium has are drawn by it: a second time here they covered a shader pack's light
+            own.removeIf(DetachedSection::drawnBySodium);
             // Sodium draws from its own section lists, which the skipped setupRender would have built: build them for this camera
             sodiumRestore = org.kylepitcock.legacyconnector.compat.SodiumSecondView.begin(view, lr.cullingFrustum);
             // the main view's translucent sections keep their sort: the view seems to stand where they were sorted from
@@ -218,6 +236,7 @@ public final class SecondWorldView {
             probeRotation = probing ? rotation : null;
             probeProjection = projection;
             probeCamera = position;
+            org.kylepitcock.legacyconnector.compat.IrisState.newFrame();
             try {
                 lr.renderLevel(fixedDelta(partialTick), false, view, mc.gameRenderer, mc.gameRenderer.lightTexture(), rotation, projection);
             } finally {
@@ -245,8 +264,11 @@ public final class SecondWorldView {
             }
             return false;
         } finally {
-            if (sodiumRestore != null) sodiumRestore.run();
+            // first: whatever fails below, the player's own view must not stay at this camera
             wholeView = false;
+            viewCamera = null;
+            if (sodiumRestore != null) sodiumRestore.run();
+            org.kylepitcock.legacyconnector.compat.IrisState.newFrame();
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setTextureMatrix(savedTexture);
@@ -262,6 +284,7 @@ public final class SecondWorldView {
             RenderSystem.setShaderFogEnd(fogEnd);
             RenderSystem.setShaderFogColor(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
             RenderSystem.setShaderFogShape(fogShape);
+            RenderSystem.depthMask(depthWrites);
             beDispatcher.camera = savedBeCamera;
             entityDispatcher.camera = savedEntityCamera;
             if (savedOrientation != null) entityDispatcher.overrideCameraOrientation(savedOrientation);

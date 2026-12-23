@@ -418,6 +418,9 @@ C	net/minecraft/world/entity/player/Player	checkMovementStatistics	net/minecraft
 C	net/minecraft/world/damagesource/CombatTracker	prepareForDamage	net/minecraft/world/damagesource/FallLocation	-	getCurrentFallLocation
 # 1.20 moved NbtUtils.update(fixer, type, tag, version, newVersion) onto the type: type.update(fixer, tag, version, newVersion) (M row below)
 C	net/minecraft/nbt/NbtUtils	update(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/util/datafix/DataFixTypes;Lnet/minecraft/nbt/CompoundTag;II)Lnet/minecraft/nbt/CompoundTag;	net/minecraft/util/datafix/DataFixTypes	-
+# 1.21 leashes any entity: MobRenderer's leash drawing is EntityRenderer's (addVertexPair unchanged, renderLeash takes any entity)
+C	net/minecraft/client/renderer/entity/MobRenderer	addVertexPair	net/minecraft/client/renderer/entity/EntityRenderer	=
+C	net/minecraft/client/renderer/entity/MobRenderer	renderLeash	net/minecraft/client/renderer/entity/EntityRenderer	-
 # 1.20 moved the GUI item drawing of ItemRenderer to GuiGraphics. A seventh column this=Helper.method: handlers that took the mixin for the old class
 # ((ItemRenderer) this) get the helper applied to the new instance; without it a class moves only when the new owner extends the old one.
 # renderGuiItem(stack, x, y, model) drew the model alone: GuiGraphics.renderItem(entity, level, stack, x, y, seed, guiOffset) (M row below)
@@ -603,7 +606,12 @@ T	net/minecraft/server/packs/resources/ReloadableResourceManager	reload	(Ljava/u
 # MapRenderer.MapInstance.draw: Forge 1.20.1 asked each decoration's render(int) before drawing its icon; 1.21.1 asks the NeoForge decoration renderers at
 # the same point (MapDecoration1201Mixin puts render(int) back and a renderer per legacy subclass type calls it)
 # L TAB owner TAB name TAB descriptor TAB local type TAB Helper.method: a local the 1.20.1 method stored that 1.21.1's does not, which a locals-capturing @Inject
-#   received; the helper takes the method's parameters and gives the value (InjectionRepair.restoreLostLocals). One row per local, in capture order.
+#   received; the helper takes the method's parameters (Helper.method@this: the target instance) and gives the value
+#   (InjectionRepair.restoreLostLocals). One row per local, in capture order.
+# up to 1.18.2 Entity.updateInWaterStateAndDoFluidPushing kept the push of lava in this dimension and whether the entity is in lava until it returned;
+# the fluid types of 1.19 do that work in the method it calls
+L	net/minecraft/world/entity/Entity	updateInWaterStateAndDoFluidPushing	()Z	D	MixinTargetCompat.lavaPush@this
+L	net/minecraft/world/entity/Entity	updateInWaterStateAndDoFluidPushing	()Z	Z	MixinTargetCompat.touchesLava@this
 # 1.20.1 resolved the disguised chat type into an Optional (empty: unknown chat type); 1.21.1's packet carries it resolved
 L	net/minecraft/client/multiplayer/ClientPacketListener	handleDisguisedChat	(Lnet/minecraft/network/protocol/game/ClientboundDisguisedChatPacket;)V	Ljava/util/Optional;	MixinTargetCompat.disguisedChatType
 # V TAB owner TAB name TAB descriptor TAB old local type TAB new local type TAB toOld Helper.method (Object)Object TAB toNew Helper.method (Object old result, Object new original)Object:
@@ -639,6 +647,8 @@ R	net/minecraft/client/renderer/texture/TextureAtlas	reload	upload
 R	net/neoforged/neoforge/client/loading/NoVizFallback	fallback	windowHandoff
 # 1.19.2 AbstractWidget.renderButton(PoseStack, ...) is renderWidget (1.19.4); the PoseStack parameter then maps to GuiGraphics as for every GUI target
 R	net/minecraft/client/gui/components/AbstractWidget	renderButton	renderWidget
+# a list is a widget in 1.21.1: its drawing is renderWidget (same parameters), which the final render calls
+R	net/minecraft/client/gui/components/AbstractSelectionList	render	renderWidget
 # 1.20.1 BlockBehaviour.use(state, level, pos, player, hand, hit) is useWithoutItem(state, level, pos, player, hit): called after useItemOn passed
 # to the default interaction, for the main hand only (ServerPlayerGameMode.useItemOn), so the hand the handler gets is the main hand
 R	net/minecraft/world/level/block/state/BlockBehaviour	use	useWithoutItem
@@ -741,6 +751,12 @@ R	net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	modif
 M	net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	(Lnet/minecraft/world/entity/LivingEntity;)I	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;F)F	MixinTargetCompat.livingAttackerOf@3	I	retOld=MixinTargetCompat.knockbackLevel,retNew=MixinTargetCompat.knockbackWithLevel,onlyIf=MixinTargetCompat.isMeleeSource@3
 # 1.20.2 added players through ClientLevel.addEntity like any entity; 1.20.1 had addPlayer(id, player): its handlers run for players only
 R	net/minecraft/client/multiplayer/ClientLevel	addPlayer	addEntity
+# 1.19.2 ClientPacketListener.cleanup (level dropped, telemetry told, on disconnect) is close; its queueLightUpdate(x, z, light) of a new chunk is written out
+# in handleLevelChunkWithLight, whose HEAD runs on the network thread: applyLightData gets the same three arguments (and a lone light update's)
+R	net/minecraft/client/multiplayer/ClientPacketListener	cleanup	close
+R	net/minecraft/client/multiplayer/ClientPacketListener	queueLightUpdate	applyLightData
+# 1.19.2 Minecraft.doWorldLoad(id, access, packs, stem): the id is the access's own
+M	net/minecraft/client/Minecraft	doWorldLoad	(Ljava/lang/String;Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/server/packs/repository/PackRepository;Lnet/minecraft/server/WorldStem;)V	(Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/server/packs/repository/PackRepository;Lnet/minecraft/server/WorldStem;Z)V	MixinTargetClientCompat.levelIdOf@0,0,1,2
 M	net/minecraft/client/multiplayer/ClientLevel	addPlayer	(ILnet/minecraft/client/player/AbstractClientPlayer;)V	(Lnet/minecraft/world/entity/Entity;)V	MixinTargetCompat.entityId@0,MixinTargetClientCompat.clientPlayerOf@0		onlyIf=MixinTargetClientCompat.isClientPlayer@0
 # the moved ItemRenderer.renderGuiItem(stack, x, y, model) (C row above): the model is looked up for the client player and level
 M	net/minecraft/client/gui/GuiGraphics	renderItem	(Lnet/minecraft/world/item/ItemStack;IILnet/minecraft/client/resources/model/BakedModel;)V	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V	2,3,4,MixinTargetClientCompat.guiModelOf@2
@@ -1063,3 +1079,33 @@ M	net/minecraft/server/MinecraftServer	<init>	(Ljava/lang/Thread;Lnet/minecraft/
 # ServerPlayer.startSleepInBed asked whether the dimension is natural itself; NeoForge 21.1 does in the lambda that finds the bed problem of its event
 # ($*: the lambda's number is the compiler's; the selector takes the one of that descriptor)
 S	net/minecraft/server/level/ServerPlayer	startSleepInBed	(Lnet/minecraft/core/BlockPos;)Lcom/mojang/datafixers/util/Either;	lambda$startSleepInBed$*	(Lnet/minecraft/core/BlockPos;)Lcom/mojang/datafixers/util/Either;	Lnet/minecraft/world/level/dimension/DimensionType;natural(	Lnet/minecraft/world/level/dimension/DimensionType;natural()Z
+
+# --- hooks of 1.16-1.20.1 whose method or call 1.21.1 reshaped (round 9 of the fork batches)
+# Entity.lerpTo lost its last flag ("teleported"), called at the same places of the client's move and teleport packets
+A	net/minecraft/world/entity/Entity	lerpTo	(DDDFFIZ)V	lerpTo	(DDDFFI)V
+# up to 1.18.2 useItemOn sent the packet itself, 1.21.1 through startPrediction (one place for all its sends); the level it took is the player's
+M	net/minecraft/client/multiplayer/MultiPlayerGameMode	useItemOn	(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;	(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;	0,MixinTargetClientCompat.levelOf@0,1,2
+S	net/minecraft/client/multiplayer/MultiPlayerGameMode	useItemOn	(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;	useItemOn	(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;	Lnet/minecraft/client/multiplayer/ClientPacketListener;send(	Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;startPrediction(Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/multiplayer/prediction/PredictiveAction;)V
+S	net/minecraft/client/multiplayer/MultiPlayerGameMode	useItemOn	(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;	useItemOn	(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;	Lnet/minecraft/client/multiplayer/ClientPacketListener;send(	Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;startPrediction(Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/multiplayer/prediction/PredictiveAction;)V
+# up to 1.18.2 the renderer's levelEvent took the player to leave out (always null for events of the server)
+M	net/minecraft/client/renderer/LevelRenderer	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V	(ILnet/minecraft/core/BlockPos;I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.noPlayer@,0,1,2
+# Forge up to 1.16.5: a broken block's effects asked state.isAir(level, pos)
+W	net/minecraft/world/level/block/state/BlockState	isAir	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	net/minecraft/world/level/block/state/BlockState	isAir	()Z	0,MixinTargetClientCompat.clientBlocks@,p1		in=levelEvent,params=I+Lnet/minecraft/core/BlockPos;
+# up to 1.17.1 setupRender compared options.renderDistance with the distance of the last full rebuild, 1.21.1 the distance the server allows
+W	net/minecraft/client/Options	renderDistance	:I	net/minecraft/client/Options	getEffectiveRenderDistance	()I	0		in=setupRender,combine=MixinTargetClientCompat.effectiveDistance
+# up to 1.19.2 handleBlockBreakAction read the reach attribute and compared distances; 1.21.1 asks the player (its answer from the handler's reach)
+W	net/minecraft/world/entity/ai/attributes/AttributeInstance	getValue	()D	net/minecraft/server/level/ServerPlayer	canInteractWithBlock	(Lnet/minecraft/core/BlockPos;D)Z	MixinTargetCompat.blockReach@0		in=handleBlockBreakAction,combine=MixinTargetCompat.withinReach
+# 1.16 doClick answered a stack; its 5th copy() is the creative copy of a slot and the 2nd each dragged part, both copyWithCount in 1.21.1
+M	net/minecraft/world/inventory/AbstractContainerMenu	doClick	(IILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;	(IILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)V	0,1,2,3	Lnet/minecraft/world/item/ItemStack;
+W	net/minecraft/world/item/ItemStack	copy	()Lnet/minecraft/world/item/ItemStack;	net/minecraft/world/item/ItemStack	copyWithCount	(I)Lnet/minecraft/world/item/ItemStack;	0		in=doClick,ord=1:0+4:1,combine=MixinTargetCompat.withCount
+# up to 1.19.4 tagMatches(a, b) compared two stacks' data, most callers after comparing the items; 1.21.1 does both in one: asked for one item only
+M	net/minecraft/world/item/ItemStack	tagMatches	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	0,1		name=isSameItemSameComponents,onlyIf=MixinTargetCompat.sameItem@0+1
+# renderLevel's layer calls for a hook that sees their arguments (a mod drawing another render type in place of one): the pose is a copy of the view
+W	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDD)V	net/minecraft/client/renderer/LevelRenderer	renderSectionLayer	(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.viewPose@5,2,3,4		in=renderLevel
+W	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V	net/minecraft/client/renderer/LevelRenderer	renderSectionLayer	(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V	0,1,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.viewPose@5,2,3,4,6		in=renderLevel
+# put back: breaking a block sends through it (to 1.18.2), an entity changes its chunk section through it (to 1.16.5); only when hooked
+E	net/minecraft/client/multiplayer/MultiPlayerGameMode	sendBlockAction	(Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)V	private
+E	net/minecraft/server/level/ServerLevel	updateChunkPos	(Lnet/minecraft/world/entity/Entity;)V	public
+E	net/minecraft/client/multiplayer/ClientLevel	updateChunkPos	(Lnet/minecraft/world/entity/Entity;)V	public
+# 1.15-1.16.5: the projection asked getFov itself; its callers do now, right before it (ProjectionArgs1165)
+M	net/minecraft/client/renderer/GameRenderer	getProjectionMatrix	(Lnet/minecraft/client/Camera;FZ)Lorg/joml/Matrix4f;	(D)Lorg/joml/Matrix4f;	org/kylepitcock/legacyconnector/v1_16_5/client/ProjectionArgs1165.camera@,org/kylepitcock/legacyconnector/v1_16_5/client/ProjectionArgs1165.partialTick@,org/kylepitcock/legacyconnector/v1_16_5/client/ProjectionArgs1165.useFovSetting@

@@ -21,7 +21,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 public abstract class LevelRendererSecondViewMixin {
     @Inject(method = "setupRender", at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$keepMainSetup(Camera camera, Frustum frustum, boolean captured, boolean spectator, CallbackInfo ci) {
-        if (SecondWorldView.drawingWholeView()) ci.cancel();
+        if (!SecondWorldView.drawingWholeView()) return;
+        org.kylepitcock.legacyconnector.compat.SodiumSecondView.shadowPass(camera, frustum);
+        ci.cancel();
     }
 
     @Inject(method = "compileSections", at = @At("HEAD"), cancellable = true, require = 0)

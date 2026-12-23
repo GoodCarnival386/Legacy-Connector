@@ -46,6 +46,8 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
      */
     private final boolean opaqueCube;
     private final ChunkRenderTypeSet renderTypes;
+    private static final ChunkRenderTypeSet BOTH = ChunkRenderTypeSet.of(net.minecraft.client.renderer.RenderType.cutout(),
+            net.minecraft.client.renderer.RenderType.translucent());
 
     public IsbrhBlockModel(BakedModel original, Block block, int renderId) {
         this(original, block, renderId, null);
@@ -129,6 +131,13 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
                     solid.size(), translucent.size(), block.getClass().getSimpleName(), IsbrhQuads.describeLast());
         }
         if (fallback) return base;
+        List<BakedQuad> underlays = IsbrhQuads.underlays(translucent, org.kylepitcock.legacyconnector.core.client.AtlasSprites::opaque);
+        if (!underlays.isEmpty()) {
+            solid = new java.util.ArrayList<>(solid);
+            solid.addAll(underlays);
+            translucent = new java.util.ArrayList<>(translucent);
+            translucent.removeAll(underlays);
+        }
         return base.derive().with(QUADS, solid).with(TRANSLUCENT_QUADS, translucent).build();
     }
 
@@ -487,6 +496,11 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
 
     @Override
     public net.neoforged.neoforge.client.ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
+        if (!pass0) {
+            // a block of the translucent pass alone may have faces that must be drawn before it (see IsbrhQuads.underlays)
+            List<BakedQuad> quads = data.get(QUADS);
+            if (quads != null && !quads.isEmpty()) return BOTH;
+        }
         return renderTypes;
     }
 

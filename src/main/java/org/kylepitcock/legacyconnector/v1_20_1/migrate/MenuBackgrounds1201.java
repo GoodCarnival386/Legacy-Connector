@@ -16,10 +16,38 @@ public final class MenuBackgrounds1201 {
     private static volatile CubeMap panorama;
     private static volatile ResourceLocation panoramaOverlay;
     private static volatile ResourceLocation menuBackground;
+    private static volatile ResourceLocation edition;
 
     /** {@code TitleScreen.CUBE_MAP = map}. */
     public static void setPanorama(CubeMap map) {
-        panorama = map;
+        panorama = map == null || map == gameCubeMap() ? null : map;
+    }
+
+    /** {@code TitleScreen.CUBE_MAP}: a mod's, else the one behind 1.21.1's shared panorama. */
+    public static CubeMap titleCubeMap() {
+        CubeMap written = panorama;
+        return written != null ? written : gameCubeMap();
+    }
+
+    private static CubeMap gameCubeMap() {
+        var renderer = Round15ClientCompat.titlePanorama(null);
+        return renderer == null ? null : ((org.kylepitcock.legacyconnector.mixin.PanoramaRendererAccessor) renderer).legacyconnector$getCubeMap();
+    }
+
+    /** {@code TitleScreen.MINECRAFT_EDITION} (up to 1.19.2): the picture under the title logo. */
+    public static ResourceLocation titleEdition() {
+        ResourceLocation written = edition;
+        return written != null ? written : net.minecraft.client.gui.components.LogoRenderer.MINECRAFT_EDITION;
+    }
+
+    /** {@code TitleScreen.MINECRAFT_EDITION = texture}. */
+    public static void setTitleEdition(ResourceLocation texture) {
+        edition = net.minecraft.client.gui.components.LogoRenderer.MINECRAFT_EDITION.equals(texture) ? null : texture;
+    }
+
+    /** The picture a mod put under the title logo, or null. */
+    public static ResourceLocation writtenEdition() {
+        return edition;
     }
 
     /** {@code TitleScreen.PANORAMA_OVERLAY = texture}. */

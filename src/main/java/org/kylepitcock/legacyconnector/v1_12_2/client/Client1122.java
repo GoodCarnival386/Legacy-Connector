@@ -246,6 +246,11 @@ public final class Client1122 {
             RenderErrors1122.report("wrapping the models of custom render types", e);
         }
         try {
+            HalfCutOutBlocks1122.wrap(event.getModels());
+        } catch (RuntimeException | LinkageError e) {
+            RenderErrors1122.report("cutting out the blocks with half see-through textures", e);
+        }
+        try {
             BlendedBlockItems1122.wrap(event.getModels());
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("blending the block items with see-through textures", e);

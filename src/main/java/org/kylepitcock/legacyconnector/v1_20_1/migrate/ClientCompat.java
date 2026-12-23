@@ -222,13 +222,25 @@ public final class ClientCompat {
 
     /** {@code MultiBufferSource.immediate(BufferBuilder)}: the fixed builder is a byte buffer now (the old builder object only supplied memory). */
     public static net.minecraft.client.renderer.MultiBufferSource.BufferSource immediate(CompatBufferBuilder ignored) {
-        return net.minecraft.client.renderer.MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(256));
+        return net.minecraft.client.renderer.MultiBufferSource.immediate(new CollectedBuffer(256));
     }
 
-    /** {@code MultiBufferSource.immediateWithBuffers(Map, BufferBuilder)}: the per-layer builders and the fallback are byte buffers now (the old builders only supplied memory, layers get theirs on demand). */
+    /**
+     * {@code MultiBufferSource.immediateWithBuffers(Map, BufferBuilder)}: each render type of the map keeps a buffer of its own, in the map's order, as in
+     * 1.20.1. A mod may hold the consumer of such a type while it asks for others (a label's background, then its text, then the next background), and the
+     * batches are drawn in that order. The builders' own memory is used, as it was then.
+     */
     public static net.minecraft.client.renderer.MultiBufferSource.BufferSource immediateWithBuffers(
-            java.util.Map<net.minecraft.client.renderer.RenderType, CompatBufferBuilder> ignoredMap, CompatBufferBuilder ignored) {
-        return net.minecraft.client.renderer.MultiBufferSource.immediateWithBuffers(new java.util.LinkedHashMap<>(), new com.mojang.blaze3d.vertex.ByteBufferBuilder(256));
+            java.util.Map<net.minecraft.client.renderer.RenderType, CompatBufferBuilder> layers, CompatBufferBuilder fallback) {
+        java.util.SequencedMap<net.minecraft.client.renderer.RenderType, com.mojang.blaze3d.vertex.ByteBufferBuilder> fixed = new java.util.LinkedHashMap<>();
+        layers.forEach((type, builder) -> fixed.put(type, memory(builder, type.bufferSize())));
+        return net.minecraft.client.renderer.MultiBufferSource.immediateWithBuffers(fixed, memory(fallback, 256));
+    }
+
+    /** The builder's own memory; new memory for one that has none (the tesselator's). */
+    private static com.mojang.blaze3d.vertex.ByteBufferBuilder memory(CompatBufferBuilder builder, int size) {
+        com.mojang.blaze3d.vertex.ByteBufferBuilder own = builder == null ? null : builder.memory();
+        return own != null ? own : new CollectedBuffer(size);
     }
 
     /** {@code DefaultPlayerSkin.getDefaultSkin(UUID)}: the skin texture of the default skin for that id. */

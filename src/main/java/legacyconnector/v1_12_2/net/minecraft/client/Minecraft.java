@@ -417,7 +417,9 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     public legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal renderGlobal;
 
     public static synchronized legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal mcc$get$renderGlobal(Minecraft m) {
-        if (m.renderGlobalObject == null && CLIENT) m.renderGlobalObject = legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal.mcc$instance();
+        if (!CLIENT) return m.renderGlobalObject;
+        var game = legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal.mcc$instance(); // also brings its tick counter up to date
+        if (m.renderGlobalObject == null) m.renderGlobalObject = game;
         return m.renderGlobalObject;
     }
 

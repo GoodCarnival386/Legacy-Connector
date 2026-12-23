@@ -179,6 +179,49 @@ Data packs, over the 137 local jars with a `neoforge.mods.toml`: 79 were taken a
 have its folder names, and most of them had been taken by the older rule for Forge builds already. One of them (`lucky-block-island`) declares formats 1 to 1024 but has only old folders:
 the game loads it and reads nothing of it.
 
+## Round 9: up to ab53a617ce plus a1c18af074, e1393aa628, f959097896, 0cc495a14d, on batch20 6c088c33e7
+
+Only changed files were compiled and their tests run (small heap, no Gradle): no full gate, no server, no client.
+
+| fork commit | kept | other versions |
+|---|---|---|
+| d83fec22dc (test on its own) | the fork's | - |
+| 6a553d0f25, 1d85a1264d, 25473b52dc (energy, fluid and stack views of items) | the fork's | 1.8.9 to 1.12.2 share the shim; 1.7.10: not affected by reading (a wrapped stack is always live, its tag writes back through a listener, `IFluidContainerItem` cannot swap its container); in place: not affected by reading (the provider is asked for the stack itself); Beta not checked |
+| 23e14ad0a0 (Tinkers add-ons) | the fork's, mod code in `compat/` | 1.12.2 on 1.7.10 only |
+| 97f43bbbc5 (survey) | the fork's | tool |
+| ab53a617ce (hook rows) | the fork's | rows cover every in-place version |
+| a1c18af074 (`getPosition`, #705) | ours (`666f9cf6d7`, the same rule); the fork's test and scenario checks added | 1.8.9 to 1.12.2 share the shim; 1.7.10 `getPlayerCoordinates` already adds the half block; in place: no such shim |
+| 8444f61cde (block search, shulker bullet) | nothing left to take: both places were moved in `666f9cf6d7` | as above |
+| e1393aa628 (second view under a shader pack) | the fork's; the view's flags are now cleared before Sodium's lists are restored | one second view for every version |
+| f959097896 (scenario) | the fork's: a `logabsent` line is gone, the check of the finished block stays | - |
+| 0cc495a14d (half see-through texels) | the fork's | 1.8.9 to 1.12.2; 1.7.10 see below; in place and Beta not checked |
+
+The fork's merge of batch 17 had undone some of our files; ours were kept. Other callers of the 1.12.2 `Entity.getPosition()` (`WorldServer.adjustPosToNearbyEntity`,
+`CommandBase.parseBlockPos`, command senders and completions) want the half block, as in 1.12.2: none changed.
+
+Not merged and not reviewed, seven commits below the fork's head 0cc495a14d that were not named: 496f1f9f93, 56dc6f9672, 087127b3f6, 365effedee (1.19.2: a system chat line ends the connection),
+9880ddef61, 4e483f3346, 8458df9946 (#667).
+
+`HalfCutOutBlocks1122`, by reading it, the game, and Iris 1.8.14: only quads asked for with the `cutout` type change, so items and overlays (no type) and the translucent layer do not; a block also drawn
+in the solid or translucent layer is left out. A face with an alpha of its own keeps it, times 0.2, which is the old limit on the product. Iris tests cut-out terrain and its shadow at 0.1: a pack that
+multiplies by the vertex alpha gets the holes; one that ignores it, or asks for `separateAo` (Iris puts the shade into that alpha), shows the pane as before. 1.7.10: `Assets1710` and `IsbrhBlockModel`
+use the `cutout` type (0.1) outside the translucent pass. If 1.7.10 cut its terrain at 0.5, as the fork says and could not be checked here, it needs the rule in both places: worth a small fix of its own.
+
+PortalMod 1.3.2 (1.16.5), all in the in-place pipeline (1.13.2 to 1.20.1, by the versions that have the member):
+
+- An @Inject that captures locals its target no longer has gets an empty `@Surrogate` (`CaptureSurrogates`), so it costs itself and not the mixin.
+- `TitleScreen.CUBE_MAP` and the edition picture are read and written through `MenuBackgrounds1201`.
+- W rows also combine an old value, pass handler parameters, read fields, and take `@ModifyArgs` (`OldArgs1201`): reach, creative copy, broken blocks, render distance, `lerpTo`, `useItemOn`,
+  tag matches, chunk layers.
+- A hook that moves to a subclass shares its mixin's private field (`InjectorCopy.shareFields`, names begin with `lc$shared$`; `SoftLink1201` leaves them alone).
+- `sendBlockAction`, `updateChunkPos` are put back, used only when hooked. `getProjectionMatrix` gets the arguments of the `getFov` call before it (`ProjectionArgs1165`).
+
+Limits: the creative copy row goes by 1.16.5's order of calls, 1.17 to 1.19.3 are not covered. An entity whose `updateChunkPos` is cancelled keeps its section also for ticking and tracking.
+A mod that calls `getFov` itself between vanilla's two calls changes what the projection hook sees. Without an equivalent: `Block.canSustainPlant` (the game's `Block` only inherits it) and the accessors
+`ChunkManagerAccessor2.pmCheckerboardDistance`, `ChunkRenderDispatcherAccessor.pmGetFreeBuffers`, `CompiledChunkAccessor.pmGetTransparencyState`, `GameRendererAccessor.pmGetTick`.
+
+A mixin of two classes needs `remap = false` on its shadows, or Mixin refuses it; `GameMixinRun` shows that offline (it knows MixinExtras now).
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
@@ -207,6 +250,11 @@ Round 7, client scenarios: `factory667`, `malisis1122-container`, `malisis1710`,
 
 Round 8, client scenarios: `gcmap666`, `mixed667`, `datapack1201-wrapped`, `malisis1122-container` (its new door part). By hand: a multi-version Modrinth data pack jar
 for 1.21.1 (for example `creeper-drop-tnt`) works as the game's own; Tinkers' Construct 1.12.2 bows look right and log no model errors; the "is left out" lines of a real pack.
+
+Round 9, client scenarios: `portalmod1165-light` (the lead adds it), `moved-hooks1201`, `thermal1122-modern-charger`, `plustic1122-tools-on-1710`, `plustic1122-lasergun-on-1710`,
+`tcomplement1122-tools-on-1710`, `furniture705` (also with a shader pack), `securitycraft1122-feed`, `securitycraft1122-feed-pack`, `mixed667`. By hand with PortalMod 1.3.2: the main menu opens;
+breaking and placing a block through a portal; an entity standing in a portal at a chunk border; the view through a portal and the hand; middle click in creative; walking through a portal
+costs no hunger.
 
 ```checks
 check: item-data-round

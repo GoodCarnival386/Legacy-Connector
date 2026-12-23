@@ -531,7 +531,15 @@ public final class MixinTargetCompat {
      */
     public static java.nio.ByteBuffer meshIndexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
         java.nio.ByteBuffer b = mesh.indexBuffer();
-        return b != null ? b : NO_INDICES.duplicate();
+        if (b == null) return NO_INDICES.duplicate();
+        CollectedBuffer.lend(mesh);
+        return b;
+    }
+
+    /** {@code RenderedBuffer.vertexBuffer()} called by a mod: the slice may outlive the mesh and its builder, so their memory stays (see {@link CollectedBuffer}). */
+    public static java.nio.ByteBuffer meshVertexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
+        CollectedBuffer.lend(mesh);
+        return mesh.vertexBuffer();
     }
 
     /**
@@ -1046,6 +1054,38 @@ public final class MixinTargetCompat {
     public static java.util.Optional<net.minecraft.network.chat.ChatType.Bound> disguisedChatType(
             net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket packet) {
         return java.util.Optional.ofNullable(packet.chatType());
+    }
+
+    /** 1.16's reach attribute, as a redirect of its value in {@code ServerPlayerGameMode.handleBlockBreakAction} sees it. */
+    public static net.minecraft.world.entity.ai.attributes.AttributeInstance blockReach(net.minecraft.server.level.ServerPlayer player) {
+        return player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE);
+    }
+
+    /** {@code Player.canInteractWithBlock(pos, slack)} with the reach a handler answered. */
+    public static boolean withinReach(double reach, net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos, double slack) {
+        double d = reach + slack;
+        return new net.minecraft.world.phys.AABB(pos).distanceToSqr(player.getEyePosition()) < d * d;
+    }
+
+    /** The copy a handler made in place of {@code copyWithCount(count)}. */
+    public static net.minecraft.world.item.ItemStack withCount(net.minecraft.world.item.ItemStack copy, net.minecraft.world.item.ItemStack of, int count) {
+        if (copy != null && !copy.isEmpty() && copy != of) copy.setCount(count);
+        return copy;
+    }
+
+    /** Whether two stacks hold one item: {@code tagMatches} said nothing about the items. */
+    public static boolean sameItem(net.minecraft.world.item.ItemStack a, net.minecraft.world.item.ItemStack b) {
+        return a.is(b.getItem());
+    }
+
+    /** Local of {@code Entity.updateInWaterStateAndDoFluidPushing} up to 1.18.2: how strongly lava pushes in the entity's dimension. */
+    public static double lavaPush(Object entity) {
+        return ((net.minecraft.world.entity.Entity) entity).level().dimensionType().ultraWarm() ? 0.007 : 0.0023333333333333335;
+    }
+
+    /** Its second local: whether lava touches the entity. */
+    public static boolean touchesLava(Object entity) {
+        return ((net.minecraft.world.entity.Entity) entity).getFluidHeight(net.minecraft.tags.FluidTags.LAVA) > 0;
     }
 
     /** A retyped local (mixin-targets.tsv {@code V}): the recipe of a 1.21.1 recipe holder, for a handler of the 1.20.1 recipe local. */

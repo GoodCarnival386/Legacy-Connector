@@ -36,6 +36,16 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code Optional<RecipeHolder>} in 1.21.1, the same descriptor). A handler may also take arguments of the method it injects into after the operands
  * and the {@code Operation} (MixinExtras), or after the operands of a {@code @Redirect} (Mixin): the wrapper takes and passes them on.
  * <p>
+ * A {@code @Redirect} whose answer means something else in the new call has the flag {@code combine=Helper.method}: {@code (old value, new operands...) ->
+ * new value} (1.16's reach distance is part of 1.21.1's {@code canInteractWithBlock(pos, slack)}). {@code ord=a:b[+c:d]}: the new call is made only where
+ * the old one was the {@code a}-th in the method, and there it is the {@code b}-th of its own; a hook without one of those ordinals stays.
+ * {@code params=type[+type]}: the first parameters of the injected method, which an operand {@code pN} names (the block position of {@code levelEvent}
+ * for 1.16's {@code state.isAir(level, pos)}); not for a handler that captures parameters itself. The old call may be a field read, its descriptor then
+ * is {@code :type} (1.16's {@code options.renderDistance} is {@code getEffectiveRenderDistance()}).
+ * <p>
+ * A {@code @ModifyArgs} handler of the old call gets its {@code Args} over the new call's ({@code OldArgs1201}): old arguments the row passes on are read
+ * and written there, the ones a helper makes are only handed over.
+ * <p>
  * A MixinExtras {@code @ModifyExpressionValue} of the old call needs no operands (column 8 may be {@code -}): the flags {@code val=Helper.method} (the new
  * call's value to the old one's meaning, {@code (newType) -> oldType}) and {@code back=Helper.method} (the handler's answer and the new call's value to
  * the value the method goes on with, {@code (oldType, newType) -> newType}) let it modify the new call's value: 1.20.1's Lure level of
@@ -57,13 +67,13 @@ public final class CallShape1201 {
 
     /** One {@code W} row. */
     public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret,
-            String val, String back, java.util.Map<Integer, String> argBack) {
+            String val, String back, java.util.Map<Integer, String> argBack, String combine, java.util.Map<Integer, Integer> ordinals, List<String> params) {
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope) {
             this(newOwner, newName, newDesc, operands, operation, scope, false, null);
         }
 
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret) {
-            this(newOwner, newName, newDesc, operands, operation, scope, newStatic, ret, null, null, java.util.Map.of());
+            this(newOwner, newName, newDesc, operands, operation, scope, newStatic, ret, null, null, java.util.Map.of(), null, java.util.Map.of(), List.of());
         }
 
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic) {
@@ -165,9 +175,16 @@ public final class CallShape1201 {
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldOwner, String oldDesc, Row row) {
         if (MODIFY_EXPRESSION.equals(annotation.desc)) return wrapExpression(node, handler, annotation, oldDesc, row);
+        if (MODIFY_ARGS.equals(annotation.desc)) return wrapModifyArgs(node, handler, annotation, oldDesc, row);
         if (MODIFY_ARG.equals(annotation.desc)) return wrapModifyArg(node, handler, annotation, oldDesc, row);
         boolean wrapOp = WRAP_OPERATION.equals(annotation.desc);
         boolean condition = WRAP_WITH_CONDITION.contains(annotation.desc);
+        boolean redirect = REDIRECT.equals(annotation.desc);
+        // a read field is redirected as a call without arguments
+        if (oldDesc.startsWith(":")) oldDesc = "()" + oldDesc.substring(1);
+        if (!redirect && (row.combine() != null || !row.params().isEmpty())) return false;
+        Integer ordinal = row.ordinals().isEmpty() ? null : row.ordinals().get(ordinalOf(annotation));
+        if (!row.ordinals().isEmpty() && ordinal == null) return false;
         if (!wrapOp && !condition && !REDIRECT.equals(annotation.desc)) return false;
         List<Type> oldOps = new ArrayList<>();
         oldOps.add(Type.getObjectType(oldOwner));
@@ -180,14 +197,14 @@ public final class CallShape1201 {
         if (ha.length < expected || row.operands().size() != oldOps.size()) return false;
         // arguments of the injected method the handler takes after the operands (MixinExtras, or a @Redirect's captured arguments): passed on unchanged
         List<Type> trailing = List.of(ha).subList(expected, ha.length);
-        if (!trailing.isEmpty() && condition) return false;
+        if (!trailing.isEmpty() && (condition || !row.params().isEmpty())) return false;
         for (int i = 0; i < oldOps.size(); i++) if (!ha[i].equals(oldOps.get(i))) return false;
         if (wrapOp && !ha[oldOps.size()].getInternalName().equals(OPERATION)) return false;
         if (wrapOp && row.operation() == null) return false;
         // a void call 1.21.1 made fluent (it answers its receiver): a redirect's wrapper returns the receiver after the handler ran
         boolean fluent = REDIRECT.equals(annotation.desc) && Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
                 && !row.newStatic() && Type.getReturnType(row.newDesc()).equals(newOps.get(0));
-        if (!fluent && !Type.getReturnType(oldDesc).equals(Type.getReturnType(row.newDesc()))) return false;
+        if (!fluent && row.combine() == null && !Type.getReturnType(oldDesc).equals(Type.getReturnType(row.newDesc()))) return false;
         if (condition ? !Type.getReturnType(handler.desc).equals(Type.BOOLEAN_TYPE) || !Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
                 : !Type.getReturnType(handler.desc).equals(Type.getReturnType(oldDesc))) return false;
 
@@ -195,7 +212,9 @@ public final class CallShape1201 {
         List<Type> wrapperArgs = new ArrayList<>(newOps);
         if (wrapOp) wrapperArgs.add(Type.getObjectType(OPERATION));
         wrapperArgs.addAll(trailing);
-        String desc = Type.getMethodDescriptor(fluent ? newOps.get(0) : Type.getReturnType(handler.desc), wrapperArgs.toArray(new Type[0]));
+        for (String p : row.params()) wrapperArgs.add(Type.getType(p));
+        String desc = Type.getMethodDescriptor(fluent ? newOps.get(0) : row.combine() != null ? Type.getReturnType(row.newDesc())
+                : Type.getReturnType(handler.desc), wrapperArgs.toArray(new Type[0]));
         String name = handler.name + "$mcc1201call";
         for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
         int[] slots = new int[wrapperArgs.size()];
@@ -209,6 +228,12 @@ public final class CallShape1201 {
         for (int p = 0; p < oldOps.size(); p++) {
             String tok = row.operands().get(p).trim();
             int at = tok.indexOf('@');
+            if (tok.matches("p\\d+")) {
+                int i = newOps.size() + Integer.parseInt(tok.substring(1));
+                if (i >= wrapperArgs.size() || !wrapperArgs.get(i).equals(oldOps.get(p))) return false;
+                w.instructions.add(new VarInsnNode(oldOps.get(p).getOpcode(Opcodes.ILOAD), slots[i]));
+                continue;
+            }
             if (at < 0) {
                 int i = Integer.parseInt(tok);
                 Type t = newOps.get(i);
@@ -244,7 +269,14 @@ public final class CallShape1201 {
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
         if (fluent) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, slots[0]));
-        else if (row.ret() != null && Type.getReturnType(desc).getSort() >= Type.ARRAY) {
+        else if (row.combine() != null) {
+            StringBuilder cd = new StringBuilder("(").append(Type.getReturnType(oldDesc).getDescriptor());
+            for (int i = 0; i < newOps.size(); i++) {
+                w.instructions.add(new VarInsnNode(newOps.get(i).getOpcode(Opcodes.ILOAD), slots[i]));
+                cd.append(newOps.get(i).getDescriptor());
+            }
+            w.instructions.add(helper(row.combine(), cd.append(')').append(Type.getReturnType(desc).getDescriptor()).toString()));
+        } else if (row.ret() != null && Type.getReturnType(desc).getSort() >= Type.ARRAY) {
             w.instructions.add(helper(row.ret(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
             w.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, Type.getReturnType(desc).getInternalName()));
         }
@@ -257,10 +289,39 @@ public final class CallShape1201 {
         if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, expected - 1, w, wrapperArgs.size() - trailing.size());
         TargetRemap.retire(handler);
         setTarget(annotation, row.target());
+        if (ordinal != null) for (AnnotationNode a : ats(annotation)) set(a, "ordinal", ordinal);
         if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
         w.visibleAnnotations.add(annotation);
         node.methods.add(w);
         return true;
+    }
+
+    /** The {@code ordinal} of the annotation's {@code @At}, -1 without one. */
+    private static int ordinalOf(AnnotationNode injector) {
+        for (AnnotationNode at : ats(injector)) {
+            for (int j = 0; at.values != null && j + 1 < at.values.size(); j += 2) if ("ordinal".equals(at.values.get(j)) && at.values.get(j + 1) instanceof Integer i) return i;
+        }
+        return -1;
+    }
+
+    private static void set(AnnotationNode a, String name, Object value) {
+        for (int j = 0; j + 1 < a.values.size(); j += 2) {
+            if (!name.equals(a.values.get(j))) continue;
+            a.values.set(j + 1, value);
+            return;
+        }
+        a.values.add(name);
+        a.values.add(value);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<AnnotationNode> ats(AnnotationNode injector) {
+        for (int i = 0; injector.values != null && i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            Object v = injector.values.get(i + 1);
+            return v instanceof AnnotationNode a ? List.of(a) : v instanceof List<?> l ? (List<AnnotationNode>) l : List.of();
+        }
+        return List.of();
     }
 
     /**
@@ -310,6 +371,71 @@ public final class CallShape1201 {
     }
 
     static final String MODIFY_ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
+    static final String MODIFY_ARGS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
+    private static final String ARGS = "org/spongepowered/asm/mixin/injection/invoke/arg/Args";
+
+    /** A {@code @ModifyArgs} of the old call: a wrapper of the new call hands the handler the old arguments ({@code OldArgs1201.of}). */
+    private static boolean wrapModifyArgs(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldDesc, Row row) {
+        if (!handler.desc.equals("(L" + ARGS + ";)V") || oldDesc.startsWith(":") || !row.ordinals().isEmpty()) return false;
+        Type[] oldArgs = Type.getArgumentTypes(oldDesc);
+        Type[] newArgs = Type.getArgumentTypes(row.newDesc());
+        int receiver = row.newStatic() ? 0 : 1;
+        if (row.operands().size() != oldArgs.length + 1) return false;
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        String name = handler.name + "$mcc1201args";
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
+        int args = isStatic ? 0 : 1;
+        MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, handler.desc, null, null);
+        InsnList made = new InsnList();
+        StringBuilder places = new StringBuilder();
+        for (int p = 0; p < oldArgs.length; p++) {
+            String tok = row.operands().get(p + 1).trim();
+            int at = tok.indexOf('@');
+            int place = -1;
+            if (at < 0) {
+                if (!tok.matches("\\d+")) return false;
+                place = Integer.parseInt(tok) - receiver;
+                if (place < 0 || place >= newArgs.length || !newArgs[place].equals(oldArgs[p])) return false;
+            } else {
+                // made from an object argument of the new call, or from nothing
+                if (oldArgs[p].getSort() < Type.ARRAY) return false;
+                made.add(new InsnNode(Opcodes.DUP));
+                made.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, p));
+                String from = "";
+                if (at < tok.length() - 1) {
+                    if (!tok.substring(at + 1).matches("\\d+")) return false;
+                    int source = Integer.parseInt(tok.substring(at + 1)) - receiver;
+                    if (source < 0 || source >= newArgs.length || newArgs[source].getSort() < Type.ARRAY) return false;
+                    made.add(new VarInsnNode(Opcodes.ALOAD, args));
+                    made.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, source));
+                    made.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, ARGS, "get", "(I)Ljava/lang/Object;", false));
+                    made.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, newArgs[source].getInternalName()));
+                    from = newArgs[source].getDescriptor();
+                }
+                made.add(helper(tok.substring(0, at), "(" + from + ")" + oldArgs[p].getDescriptor()));
+                made.add(new InsnNode(Opcodes.AASTORE));
+            }
+            places.append(p == 0 ? "" : ",").append(place);
+        }
+        if (!isStatic) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        w.instructions.add(new VarInsnNode(Opcodes.ALOAD, args));
+        w.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(places.toString()));
+        w.instructions.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, oldArgs.length));
+        w.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
+        w.instructions.add(made);
+        w.instructions.add(helper("OldArgs1201.of", "(L" + ARGS + ";Ljava/lang/String;[Ljava/lang/Object;)L" + ARGS + ";"));
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        w.instructions.add(new InsnNode(Opcodes.RETURN));
+        w.maxLocals = args + 1;
+        w.maxStack = 9;
+        for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
+        TargetRemap.retire(handler);
+        setTarget(annotation, row.target());
+        w.visibleAnnotations = new ArrayList<>(List.of(annotation));
+        node.methods.add(w);
+        return true;
+    }
 
     /**
      * A {@code @ModifyArg} (explicit {@code index}) of the old call: it modifies the new call's argument that the row's operand map makes the old one
@@ -483,17 +609,14 @@ public final class CallShape1201 {
         return new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1), desc, false);
     }
 
-    /** Sets {@code target} of the annotation's {@code @At}(s). */
-    @SuppressWarnings("unchecked")
+    /** Sets {@code target} of the annotation's {@code @At}(s), a call; one that named a field read becomes an {@code INVOKE}. */
     private static void setTarget(AnnotationNode injector, String target) {
-        if (injector.values == null) return;
-        for (int i = 0; i + 1 < injector.values.size(); i += 2) {
-            if (!"at".equals(injector.values.get(i))) continue;
-            Object v = injector.values.get(i + 1);
-            List<AnnotationNode> ats = v instanceof AnnotationNode a ? List.of(a) : v instanceof List<?> l ? (List<AnnotationNode>) l : List.of();
-            for (AnnotationNode at : ats) {
-                if (at.values == null) continue;
-                for (int j = 0; j + 1 < at.values.size(); j += 2) if ("target".equals(at.values.get(j))) at.values.set(j + 1, target);
+        for (AnnotationNode at : ats(injector)) {
+            if (at.values == null) continue;
+            for (int j = at.values.size() - 2; j >= 0; j -= 2) {
+                if ("target".equals(at.values.get(j))) at.values.set(j + 1, target);
+                if ("value".equals(at.values.get(j)) && "FIELD".equals(at.values.get(j + 1))) at.values.set(j + 1, "INVOKE");
+                if ("opcode".equals(at.values.get(j))) at.values.subList(j, j + 2).clear();
             }
         }
     }

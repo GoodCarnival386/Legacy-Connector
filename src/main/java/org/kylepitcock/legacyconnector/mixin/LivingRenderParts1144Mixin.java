@@ -22,7 +22,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * 1.14's {@code LivingEntityRenderer.renderModel} and {@code renderLayers}, which 1.15 wrote into {@code render}: for a 1.14.4 renderer that overrides one,
- * the override is called at that place ({@link LivingParts1144}). Every other renderer draws as before.
+ * the override is called at that place ({@link LivingParts1144}). Every other renderer draws as before, and
+ * without a 1.14.4 or 1.13.2 mod the mixin is not applied at all ({@code LegacyMixinPlugin}).
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingRenderParts1144Mixin {
