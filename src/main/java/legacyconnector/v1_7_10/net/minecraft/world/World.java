@@ -740,7 +740,7 @@ public class World implements IBlockAccess {
     private boolean unloaded(int x, int z) {
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) return !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4);
         if (!(lvl() instanceof net.minecraft.server.level.ServerLevel sl) || mcc$chunkReady(sl, x >> 4, z >> 4)) return false;
-        if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread()) {
+        if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread() && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) {
             // inside a teleporter's placeInPortal: 1.7.10 loaded (and generated) the chunk a block read touched, which is how a portal search
             // finds the portal of a dimension nobody has visited yet (Thaumcraft's Outer Lands entrance, found by scanning 128 blocks around)
             sl.getChunk(x >> 4, z >> 4);
@@ -1472,7 +1472,7 @@ public class World implements IBlockAccess {
         // one explicit action (MCC_LOAD_ON_READ: a teleporter, a command, a player's packet), where 1.7.10 loaded the chunk and the player
         // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
         if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
-            if (!mcc$mayLoadChunks(sl)) return sl.getSeaLevel();
+            if (!mcc$mayLoadChunks(sl) || !org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) return sl.getSeaLevel();
             sl.getChunk(x >> 4, z >> 4);
         }
         if (type == Heightmap.Types.OCEAN_FLOOR) {
@@ -2287,7 +2287,7 @@ public class World implements IBlockAccess {
 
     /** A chunk nobody has loaded, read on the server thread: loaded now inside one explicit action ({@link #mcc$mayLoadChunks}), else null. */
     private static net.minecraft.world.level.chunk.ChunkAccess mcc$loadCold(net.minecraft.server.level.ServerLevel sl, int cx, int cz) {
-        return mcc$mayLoadChunks(sl) ? sl.getChunk(cx, cz) : null;
+        return mcc$mayLoadChunks(sl) && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) ? sl.getChunk(cx, cz) : null;
     }
 
     public boolean chunkExists(int cx, int cz) {
@@ -3270,7 +3270,7 @@ public class World implements IBlockAccess {
         var legacy = org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.legacyProviderOf(this);
         if (legacy != null && org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.providerOverridesLocate(legacy)) {
             try {
-                return legacy.findClosestStructure(this, name, x, y, z);
+                return name == null ? null : org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.run(legacy, name, x, z, true, () -> legacy.findClosestStructure(this, name, x, y, z));
             } catch (RuntimeException | LinkageError failure) {
                 org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy findClosestStructure", legacy, failure);
                 return null;
