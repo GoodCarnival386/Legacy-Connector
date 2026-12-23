@@ -680,3 +680,6 @@ net/minecraft/data/worldgen/BiomeDefaultFeatures	HUGE_BROWN_MUSHROOM_CONFIG	Lnet
 # batch 21: the client locale, the honey trigger (an item used on a block since 1.16)
 net/minecraft/client/resources/language/I18n	locale	Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLocale1152;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/ClientMembers1152.locale
 net/minecraft/advancements/CriteriaTriggers	SAFELY_HARVEST_HONEY	Lnet/minecraft/advancements/critereon/ItemUsedOnLocationTrigger;	net/minecraft/advancements/CriteriaTriggers.ITEM_USED_ON_BLOCK	-	-
+# Forge 31's own attributes, fields of LivingEntity beside SWIM_SPEED
+net/minecraft/world/entity/LivingEntity	ENTITY_GRAVITY	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/minecraft/world/entity/ai/attributes/Attributes.GRAVITY	Lnet/minecraft/core/Holder;	value
+net/minecraft/world/entity/LivingEntity	NAMETAG_DISTANCE	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/neoforged/neoforge/common/NeoForgeMod.NAMETAG_DISTANCE	Lnet/minecraft/core/Holder;	value

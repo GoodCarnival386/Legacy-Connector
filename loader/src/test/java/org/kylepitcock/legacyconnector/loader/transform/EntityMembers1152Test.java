@@ -110,4 +110,28 @@ class EntityMembers1152Test {
         for (String goal : List.of("net/minecraft/world/entity/ai/goal/MeleeAttackGoal", "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal"))
             field(goal, "attackTime", "I", "attackTime", "setAttackTime");
     }
+
+    @Test
+    void attributesByName() {
+        String attributes = "net/minecraft/world/entity/ai/attributes/", instance = "Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;";
+        rows("AttributeNames1152.getInstance", attributes + "AttributeMap", "getInstance", "(Ljava/lang/String;)" + instance);
+        rows("AttributeNames1152.addAttributeModifier", MC + "world/item/ItemStack", "addAttributeModifier",
+                "(Ljava/lang/String;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;Lnet/minecraft/world/entity/EquipmentSlot;)V");
+        for (String source : OLD) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+            m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, attributes + "AttributeMap"));
+            m.instructions.add(new InsnNode(Opcodes.DUP));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, attributes + "AttributeMap", "<init>", "()V", false));
+            m.instructions.add(new InsnNode(Opcodes.POP));
+            for (String name : List.of("ENTITY_GRAVITY", "NAMETAG_DISTANCE")) {
+                m.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC, "mod/Own", name, "L" + attributes + "Attribute;"));
+                m.instructions.add(new InsnNode(Opcodes.POP));
+            }
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            migrate(source, ENTITY + "Mob", m);
+            assertTrue(calls(m).contains("AttributeNames1152.newMap"), source + calls(m));
+            List<String> fields = Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof FieldInsnNode).map(i -> ((FieldInsnNode) i).owner.replaceAll(".*/", "") + "." + ((FieldInsnNode) i).name).toList();
+            assertEquals(List.of("Attributes.GRAVITY", "NeoForgeMod.NAMETAG_DISTANCE"), fields, source);
+        }
+    }
 }
