@@ -370,6 +370,7 @@
     "BlockEntityForgeCapsMixin",
     "BlockEntityTileData1122Mixin",
     "ItemStackForgeCapsMixin",
+    "ItemStackLegacyViewMixin",
     "ItemStackStreamCodecCapsMixin",
     "LevelChunkForgeCapsMixin",
     "ItemStackSaveHolderMixin",
