@@ -1475,6 +1475,10 @@ public final class Forge1201Transformer {
         Map<String, ClassNode> jarMixins = new java.util.HashMap<>();
         for (ClassNode node : nodes) if (Mixin1201.isMixin(node)) jarMixins.put(node.name, node);
         mixinStats.jarMixins = jarMixins;
+        // mixins none of the jar's configs lists: translated like the rest, but never applied, so their drops are no loss
+        List<byte[]> mixinConfigs = new ArrayList<>();
+        for (var e : other.entrySet()) if (e.getKey().indexOf('/') < 0 && e.getKey().endsWith(".json") && looksLikeMixinConfig(e.getValue())) mixinConfigs.add(e.getValue());
+        Set<String> unlistedMixins = jarMixins.isEmpty() ? Set.of() : UnlistedMixins.of(mixinConfigs, nodes);
         // before any pass that reads a mixin's members: a field or method the mod's mixin adds under a name the game's class has by now
         if (!jarMixins.isEmpty()) MixinAddedMembers1201.apply(nodes, hierarchy, rawMixins, () -> MixinAddedMembers1201.names(srg, mcp == null ? null : mcp.members),
                 mixinStats.refmapNames, result.notes);
@@ -1812,7 +1816,9 @@ public final class Forge1201Transformer {
                 alienEvoMolangMixinDropped++;
             } else {
                 mixinStats.source = source;
+                UnlistedMixins.Mark before = unlistedMixins.contains(node.name) ? UnlistedMixins.Mark.of(mixinStats) : null;
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, tables(), mixinStats, this::mapClass);
+                if (before != null) before.restore(mixinStats, node.name);
                 // hooks into the classes of other translated mods, at calls the passes above turned into the layer's static helpers
                 mixinResigned += ModTargetCalls1201.apply(node, hierarchy, peerNames::contains, tables(), ForgeApiRewrites1201.table(source), shim, result.notes);
             }
@@ -2105,6 +2111,7 @@ public final class Forge1201Transformer {
             // "in no jar at all" only with the whole mod set at hand: a jar translated alone does not know the other jars
             int missingRefs = MixinMissingRefs1201.apply(nodes, n -> MixinMissingRefs1201.provenMissing(n, inSet),
                     n -> setPeers != null && MixinMissingRefs1201.absent(n, inSet), mixinStats);
+            UnlistedMixins.forget(mixinStats, unlistedMixins);
             if (missingRefs > 0) result.notes.add("Mixins: " + missingRefs + " member(s) removed because they reference a class that does not exist at run time (see mixin report lines)");
         }
         for (ClassNode node : nodes) {
@@ -3854,7 +3861,7 @@ public final class Forge1201Transformer {
         return present ? null : m.group(1) + "." + member;
     }
 
-    private static boolean looksLikeMixinConfig(byte[] data) {
+    static boolean looksLikeMixinConfig(byte[] data) {
         if (data.length > 200_000) return false;
         String s = new String(data, StandardCharsets.UTF_8);
         return s.contains("\"package\"") && (s.contains("\"refmap\"") || s.contains("\"mixins\"") || s.contains("\"client\"") || s.contains("\"server\""));
