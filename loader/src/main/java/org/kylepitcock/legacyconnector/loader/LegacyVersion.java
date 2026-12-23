@@ -322,8 +322,20 @@ public enum LegacyVersion {
 
     public static boolean isRelocatedRoot(String internalName) {
         for (String root : bridgedRoots) if (matchesRoot(internalName, root)) return true;
+        if (lwjgl3Util(internalName)) return false;
         for (String root : RELOCATED_ROOTS) if (matchesRoot(internalName, root)) return true;
         return false;
+    }
+
+    private static final String LWJGL_UTIL = "org/lwjgl/util/";
+    /** The packages under {@code org/lwjgl/util} of LWJGL 2's lwjgl_util jar (2.9.4). */
+    private static final java.util.Set<String> LWJGL2_UTIL = java.util.Set.of("glu", "input", "jinput", "mapped", "vector");
+
+    /** A class of a package LWJGL 2 did not have there ({@code tinyexr}): LWJGL 3, which a mod brings along and loads itself or the game has. */
+    private static boolean lwjgl3Util(String internalName) {
+        if (!internalName.startsWith(LWJGL_UTIL)) return false;
+        int end = internalName.indexOf('/', LWJGL_UTIL.length());
+        return end > 0 && !LWJGL2_UTIL.contains(internalName.substring(LWJGL_UTIL.length(), end));
     }
 
     // Exact-class roots (no trailing slash) include nested classes, not unrelated names with the same prefix.
