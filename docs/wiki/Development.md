@@ -345,7 +345,8 @@ gate failed): check the last line, do not chain after a pipe (or use `set -o pip
 ## Quick check before a hand-back
 
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
-count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects:
+count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
+It is also the first step of the `check` job on GitHub (a pull request fails on a finding, a push only gets a warning):
 
 | Name in the output | What it finds | Fails in the gate |
 |---|---|---|
