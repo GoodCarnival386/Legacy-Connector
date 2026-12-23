@@ -281,7 +281,7 @@ public class LegacyMenu extends AbstractContainerMenu {
         if (CONTAINER_ID == null) return false;
         try {
             CONTAINER_ID.setInt(this, id);
-            legacy.windowId = id;
+            if (!(legacy instanceof ModernMenuView1710)) legacy.windowId = id;
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             return false;
