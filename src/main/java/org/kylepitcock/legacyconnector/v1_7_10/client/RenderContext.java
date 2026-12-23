@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_7_10.client;
 
+import org.kylepitcock.legacyconnector.core.client.PendingBatches;
 import org.kylepitcock.legacyconnector.core.flags.Flags;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -362,7 +363,7 @@ public final class RenderContext {
     public static void flushPending() {
         if (!RenderSystem.isOnRenderThread()) return;
         State s = st();
-        if (s != null && s.frames != null && !s.frames.isEmpty()) flushBatch(s);
+        if (s != null && s.frames != null && !s.frames.isEmpty()) flushBatch(s, "a program or target change");
     }
 
     private static Deque<Frame> frames() {
@@ -506,7 +507,7 @@ public final class RenderContext {
                             // A failing callback may leave geometry queued while its stencil is active.
                             // Draw it on this target before restoring the caller's stencil state.
                             try {
-                                if (s.gl.saved(LegacyGlState.STENCIL) && gui(s) != null) flushBatch(s);
+                                if (s.gl.saved(LegacyGlState.STENCIL) && gui(s) != null) flushBatch(s, "the end of a stencil screen");
                             } finally {
                                 resetMatrixModes(s);
                             }
@@ -651,7 +652,8 @@ public final class RenderContext {
             // rift) is batched too. A change the batch's render types do not carry (colour or depth mask, culling...) must draw what was
             // batched first: the rift's sky was flushed by its next clear under colorMask(false, false, false, true) and lost its colour.
             if (what == 0x0C23 || what == 0x0B72 || what == 0x8009 || what == 0x0B45 || what == 0x0B46 || what == 32823 || what == 3058
-                    || what == 3089 || what == 2960 || what == 2884) mcc$beforeTargetChange();
+                    || what == 3089 || what == 2960 || what == 2884) mcc$flushIfRenderThread(s, DrawStats.ON ? LegacyGlState.name(what) : null);
+            if (DrawStats.ON) DrawStats.asks(false);
             return;
         }
         int part = switch (what) {
@@ -672,7 +674,8 @@ public final class RenderContext {
             default -> 0;
         };
         if (part == 0) return;
-        if (LegacyGlState.keptByRenderTypes(part)) drawPendingWorldBatch(s, part);
+        if (LegacyGlState.keptByRenderTypes(part)) drawPendingWorldBatch(s, part, DrawStats.ON ? LegacyGlState.name(what) : null);
+        if (DrawStats.ON) DrawStats.asks(false);
         s.gl.save(part);
     }
 
@@ -692,13 +695,19 @@ public final class RenderContext {
      * after glDepthMask(false)) it was drawn with that code's state: chests with their own render type lost their depth writes and looked
      * inside out for as long as a duct attachment was held. Legacy GL drew immediately, so what came before keeps the old state.
      */
-    private static void drawPendingWorldBatch(State s, int part) {
+    private static void drawPendingWorldBatch(State s, int part, String reason) {
         if (!RenderSystem.isOnRenderThread() || gui(s) != null) return;
         MultiBufferSource.BufferSource source = batched(s.frames.peek().buffers);
         if (source != null) {
             s.drawBuffer = null;
             s.lineBuffer = null;
-            drawBefore(source, part);
+            if (!DrawStats.ON && PendingBatches.nothingStarted(source)) return;
+            Object outer = DrawStats.ON ? DrawStats.begin(reason, PendingBatches.sharedType(source)) : null;
+            try {
+                drawBefore(source, part);
+            } finally {
+                if (DrawStats.ON) DrawStats.end(outer);
+            }
         }
     }
 
@@ -806,7 +815,7 @@ public final class RenderContext {
     private static void clipChanged(State s) {
         s.clip = s.clipMask == 0 ? null : new LegacyFixedFunction.Clip(s.clipPlanes, s.clipMask);
         s.drawBuffer = null; // the next quads pick their type again: it carries the planes
-        if (gui(s) != null) flushBatch(s);
+        if (gui(s) != null) flushBatch(s, "a clip plane");
     }
 
     public static void readModelView(java.nio.FloatBuffer out) {
@@ -1189,7 +1198,7 @@ public final class RenderContext {
     public static void setBlend(boolean on) {
         State s = st();
         if (on == s.blend) return;
-        if (gui(s) != null && (s.blendSrc != 770 || s.blendDst != 771)) flushBatch(s);
+        if (gui(s) != null && (s.blendSrc != 770 || s.blendDst != 771)) flushBatch(s, "blending on or off");
         s.blend = on;
     }
 
@@ -1376,7 +1385,7 @@ public final class RenderContext {
         State s = st();
         if (src == s.blendSrc && dst == s.blendDst) return;
         // what a screen batched was drawn with the previous function (the function travels with the render type, see stated)
-        if (s.blend && gui(s) != null) flushBatch(s);
+        if (s.blend && gui(s) != null) flushBatch(s, "the blend function");
         s.blendSrc = src;
         s.blendDst = dst;
         // GL_ONE; with the default constant colour (0) one minus that constant is one too (Advanced Lightsabers' blade glow and lightning)
@@ -1495,14 +1504,14 @@ public final class RenderContext {
     public static void setAlphaTest(boolean enabled) {
         State s = st();
         if (s.alphaTest == enabled) return;
-        if (gui(s) != null) flushBatch(s);
+        if (gui(s) != null) flushBatch(s, "the alpha test");
         s.alphaTest = enabled;
     }
 
     public static void setAlphaFunc(int func, float ref) {
         State s = st();
         if (s.alphaFunc == func && s.alphaRef == ref) return;
-        if (gui(s) != null) flushBatch(s);
+        if (gui(s) != null) flushBatch(s, "the alpha test");
         s.alphaFunc = func;
         s.alphaRef = Math.max(0.0f, Math.min(1.0f, ref));
     }
@@ -1610,7 +1619,7 @@ public final class RenderContext {
         if (func == s.depthFunc) return;
         Frame frame=s.frames.peek();
         // An EQUAL overlay needs the body in depth first, even when its texture uses a fixed buffer.
-        if (gui(s) != null || frame!=null&&frame.exactDepthState || itemMask(s, func)) flushBatch(s);
+        if (gui(s) != null || frame!=null&&frame.exactDepthState || itemMask(s, func)) flushBatch(s, "the depth function");
         s.depthFunc = func;
     }
 
@@ -1619,7 +1628,7 @@ public final class RenderContext {
         if (on == s.depthWrite) return;
         Frame frame = s.frames.peek();
         // outside any frame (a sky renderer drawing into its own framebuffer) the batch carries no mask: draw it first
-        if (gui(s) != null || frame == null || frame.exactDepthState || itemMask(s, s.depthFunc)) mcc$flushIfRenderThread(s);
+        if (gui(s) != null || frame == null || frame.exactDepthState || itemMask(s, s.depthFunc)) mcc$flushIfRenderThread(s, "the depth mask");
         s.depthWrite = on;
     }
 
@@ -1631,8 +1640,8 @@ public final class RenderContext {
         return !s.itemBrightness.isEmpty() && (func == 514 || s.depthFunc == 514);
     }
 
-    private static void mcc$flushIfRenderThread(State s) {
-        if (RenderSystem.isOnRenderThread()) flushBatch(s);
+    private static void mcc$flushIfRenderThread(State s, String reason) {
+        if (RenderSystem.isOnRenderThread()) flushBatch(s, reason);
     }
 
     public static void setColorWrite(boolean r, boolean g, boolean b, boolean a) {
@@ -1643,7 +1652,7 @@ public final class RenderContext {
         // and sky geometry carry no mask). The Betweenlands rift drew its overworld sky in a sky frame and then masked the colour off for
         // an alpha clear: the batched sky was drawn by that clear under colorMask(false, false, false, true) and kept only its alpha.
         // Mask changes are rare, so the full flush costs little.
-        mcc$flushIfRenderThread(s);
+        mcc$flushIfRenderThread(s, "the colour mask");
         s.colorWrite = bits;
     }
 
@@ -1651,7 +1660,7 @@ public final class RenderContext {
     public static void setCull(boolean on) {
         State s = st();
         if (on == s.cull) return;
-        if (gui(s) != null) mcc$flushIfRenderThread(s);
+        if (gui(s) != null) mcc$flushIfRenderThread(s, "culling");
         s.cull = on;
     }
 
@@ -1659,7 +1668,7 @@ public final class RenderContext {
     public static void mcc$cullFace(int mode) {
         State s = st();
         if (mode != s.cullFace) {
-            if (s.cull && gui(s) != null) mcc$flushIfRenderThread(s);
+            if (s.cull && gui(s) != null) mcc$flushIfRenderThread(s, "culling");
             s.cullFace = mode;
         }
         mcc$beforeGlChange(0x0B45); // GL_CULL_FACE_MODE
@@ -1670,7 +1679,7 @@ public final class RenderContext {
     public static void mcc$frontFace(int mode) {
         State s = st();
         if (mode != s.frontFace) {
-            if (s.cull && gui(s) != null) mcc$flushIfRenderThread(s);
+            if (s.cull && gui(s) != null) mcc$flushIfRenderThread(s, "culling");
             s.frontFace = mode;
         }
         mcc$beforeGlChange(0x0B46); // GL_FRONT_FACE
@@ -1685,7 +1694,7 @@ public final class RenderContext {
     /** Before a legacy stencil change: what a screen batched was drawn under the previous stencil state in 1.7.10. */
     public static void beforeClear() {
         State s = st();
-        if (gui(s) != null && RenderSystem.isOnRenderThread()) flushBatch(s);
+        if (gui(s) != null && RenderSystem.isOnRenderThread()) flushBatch(s, "the stencil");
     }
 
     /**
@@ -1694,7 +1703,7 @@ public final class RenderContext {
      * landed on the screen and the buffer's alpha was never carved, so the overworld sky showed across the whole sky).
      */
     public static void mcc$beforeTargetChange() {
-        if (RenderSystem.isOnRenderThread()) flushBatch(st());
+        if (RenderSystem.isOnRenderThread()) flushBatch(st(), "a target, clear or texture change");
     }
 
     /** Force the host stencil cache to the requested values despite its 1.21.1 argument-comparison bug. */
@@ -2693,7 +2702,7 @@ public final class RenderContext {
         if (f == null || f.gui == null || !f.isolated || !RenderSystem.isOnRenderThread()) return;
         GuiMatrices scope = s.guiMatrices.peek();
         if (scope == null) return;
-        flushBatch(s);
+        flushBatch(s, "the screen projection again");
         if (s.projection != null) setProjection(s, s.savedProjection);
         PoseStack.Pose top = f.pose.last();
         top.pose().set(scope.basePose);
@@ -2732,7 +2741,7 @@ public final class RenderContext {
         if (s.projection != null) return true;
         PoseStack p = pose(s);
         if (p == null || !RenderSystem.isOnRenderThread()) return false;
-        flushBatch(s);
+        flushBatch(s, "the projection");
         s.savedProjection = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix());
         s.savedSorting = RenderSystem.getVertexSorting();
         s.savedModelView = new org.joml.Matrix4f(RenderSystem.getModelViewMatrix());
@@ -2754,7 +2763,7 @@ public final class RenderContext {
 
     private static void setProjection(State s, org.joml.Matrix4f m) {
         try {
-            flushBatch(s);
+            flushBatch(s, "the projection");
         } finally {
             s.projection = new org.joml.Matrix4f(m);
             RenderSystem.setProjectionMatrix(s.projection, s.savedSorting);
@@ -2777,7 +2786,7 @@ public final class RenderContext {
     private static void endProjection(State s) {
         if (s.projection == null) return;
         try {
-            flushBatch(s);
+            flushBatch(s, "the projection");
         } finally {
             try {
                 RenderSystem.setProjectionMatrix(s.savedProjection, s.savedSorting);
@@ -2799,6 +2808,32 @@ public final class RenderContext {
     }
 
     /** Draws the geometry batched so far, before the projection it was meant for changes. */
+    private static void flushBatch(State s, String reason) {
+        if (!DrawStats.ON) {
+            flushBatch(s);
+            return;
+        }
+        GuiGraphics gui = gui(s);
+        MultiBufferSource.BufferSource source = gui != null ? gui.bufferSource() : batched(buffers(s));
+        Object outer = DrawStats.begin(gui != null ? reason + " (screen)" : reason, source == null ? null : PendingBatches.sharedType(source));
+        try {
+            flushBatch(s);
+        } finally {
+            DrawStats.end(outer);
+        }
+    }
+
+    /**
+     * Whether a flush would certainly draw nothing and change nothing: no screen (its flush also puts the legacy GL state back) and the game's own
+     * buffer source without a batch begun. A caller that would ask GL whether the flush is needed can skip the question then.
+     */
+    public static boolean mcc$nothingBatched() {
+        State s = st();
+        if (gui(s) != null) return false;
+        MultiBufferSource.BufferSource source = batched(buffers(s));
+        return source != null && PendingBatches.nothingStarted(source);
+    }
+
     private static void flushBatch(State s) {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.event("RC.flushBatch");
         GuiGraphics gui = gui(s);

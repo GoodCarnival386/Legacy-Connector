@@ -716,6 +716,10 @@ public final class LegacyRemapper extends Remapper {
             }
         }
         if (s.startsWith("field_")) recordReflectedField(s);
+        if (sourceMembers && (s.startsWith("field_") || s.startsWith("func_"))) {
+            String reused = members.reflectedId(s);
+            if (reused != null) return reused;
+        }
         String member = mcp.anyMember(s);
         if (member != s) return member;
         String selector = mapMixinMethodSelector(s);

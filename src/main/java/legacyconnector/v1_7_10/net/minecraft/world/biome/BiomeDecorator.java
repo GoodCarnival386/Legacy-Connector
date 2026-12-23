@@ -143,12 +143,7 @@ public class BiomeDecorator {
         @Override
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c != BiomeDecorator.class; c = c.getSuperclass()) {
-                try {
-                    c.getDeclaredMethod("decorate");
-                    return true;
-                } catch (NoSuchMethodException e) {
-                    // keep looking up the hierarchy
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "decorate")) return true;
             }
             return false;
         }

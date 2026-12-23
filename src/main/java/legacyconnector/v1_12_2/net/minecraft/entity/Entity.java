@@ -2299,6 +2299,22 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return org.kylepitcock.legacyconnector.v1_12_2.entity.Sounds1122.legacy(net.minecraft.sounds.SoundEvents.GENERIC_SPLASH);
     }
 
+    public final legacyconnector.v1_12_2.net.minecraft.util.SoundEvent mcc$swimSound() {
+        return getSwimSound();
+    }
+
+    public final legacyconnector.v1_12_2.net.minecraft.util.SoundEvent mcc$splashSound() {
+        return getSplashSound();
+    }
+
+    public final boolean mcc$makeFlySound() {
+        return makeFlySound();
+    }
+
+    public final float mcc$playFlySound(float distance) {
+        return playFlySound(distance);
+    }
+
     public final boolean mcc$canTriggerWalking() {
         return canTriggerWalking();
     }

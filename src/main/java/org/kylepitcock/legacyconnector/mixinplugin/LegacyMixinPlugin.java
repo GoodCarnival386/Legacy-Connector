@@ -143,6 +143,10 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"LivingRenderParts1144Mixin", "1.14.4", "1.13.2"},
         {"EntityNameParts1144Mixin", "1.14.4", "1.13.2"},
         {"BlockGetterTrace1132Mixin", "1.13.2"},
+        {"EntityFireImmunity1132Mixin", "1.13.2"},
+        {"PlayerOldFields1132Mixin", "1.13.2"},
+        {"PlayerSleepOffset1132Mixin", "1.13.2"},
+        {"EnderDragonParts1132Mixin", "1.13.2"},
         {"LootModifierOldOreDropsMixin", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
     };
 

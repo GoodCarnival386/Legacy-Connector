@@ -470,6 +470,10 @@ public abstract class EntityLiving extends EntityLivingBase {
         return processInteract(player, hand);
     }
 
+    public final void mcc$updateLeashedState() {
+        updateLeashedState();
+    }
+
     protected void updateLeashedState() {
     }
 

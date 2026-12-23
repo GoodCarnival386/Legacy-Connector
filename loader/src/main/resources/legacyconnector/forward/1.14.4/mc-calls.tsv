@@ -589,3 +589,7 @@ net/minecraft/client/renderer/texture/TextureAtlasSprite	init	(IIII)V	org/kylepi
 net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
 net/minecraft/client/renderer/entity/layers/ElytraLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
 net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderFoil	(Ljava/util/function/Consumer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/model/EntityModel;FFFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ArmorGlint1144	renderFoil	-
+# Particle.xOff/yOff/zOff = the viewer's position: what the game did for each frame, and what the reads answer already
+net/minecraft/client/particle/Particle	$put$xOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	particleOff	(D)V
+net/minecraft/client/particle/Particle	$put$yOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	particleOff	(D)V
+net/minecraft/client/particle/Particle	$put$zOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	particleOff	(D)V

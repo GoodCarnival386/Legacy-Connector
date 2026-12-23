@@ -13,3 +13,6 @@ R	net/minecraftforge/client/event/ClientChatReceivedEvent	getType	()B	static	leg
 # 1.12 gave the SRG ids of the forward movement (field_70701_bs, func_70657_f) to the new vertical movement and forward a new id: up to 1.11.2 they mean forward
 F	net/minecraft/entity/EntityLivingBase	moveVertical	moveForward
 M	net/minecraft/entity/EntityLiving	setMoveVertical	(F)V	setMoveForward
+# the same ids in strings (reflection)
+I	field_70701_bs	moveForward
+I	func_70657_f	setMoveForward

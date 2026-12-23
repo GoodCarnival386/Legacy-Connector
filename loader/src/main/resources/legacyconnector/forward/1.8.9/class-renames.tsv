@@ -118,6 +118,7 @@ net/minecraft/event/ClickEvent	net/minecraft/util/text/event/ClickEvent
 net/minecraft/event/ClickEvent$Action	net/minecraft/util/text/event/ClickEvent$Action
 net/minecraft/event/HoverEvent	net/minecraft/util/text/event/HoverEvent
 net/minecraft/event/HoverEvent$Action	net/minecraft/util/text/event/HoverEvent$Action
+net/minecraft/inventory/IInvBasic	net/minecraft/inventory/IInventoryChangedListener
 net/minecraft/inventory/ICrafting	net/minecraft/inventory/IContainerListener
 net/minecraft/item/ItemEditableBook	net/minecraft/item/ItemWrittenBook
 net/minecraft/item/ItemReed	net/minecraft/item/ItemBlockSpecial

@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_7_10.adapter;
 
 import org.kylepitcock.legacyconnector.core.degraded.LegacyCall;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -452,14 +451,7 @@ public final class LegacyBlockCore {
     private static boolean declares(Object obj, boolean modOnly, String name, Class<?>... params) {
         for (Class<?> c = obj.getClass(); c != null && c != Block.class && c != Object.class; c = c.getSuperclass()) {
             if (modOnly && c.getName().startsWith("legacyconnector.")) return false; // shim classes are not mod overrides
-            try {
-                Method m = c.getDeclaredMethod(name, params);
-                return m != null;
-            } catch (NoSuchMethodException ignored) {
-            } catch (LinkageError e) {
-                LegacyCall.expectedFailure("overrides", obj, e, null);
-                // A declared method mentions a class that does not exist (an API the modset never provided): look in the superclass.
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, name, params)) return true;
         }
         return false;
     }

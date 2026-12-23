@@ -874,6 +874,26 @@ public abstract class EntityLivingBase extends Entity {
         return 0.42F;
     }
 
+    public final float mcc$jumpUpwardsMotion() {
+        return getJumpUpwardsMotion();
+    }
+
+    public final float mcc$waterSlowDown() {
+        return getWaterSlowDown();
+    }
+
+    public final void mcc$onNewPotionEffect(PotionEffect effect) {
+        onNewPotionEffect(effect);
+    }
+
+    public final void mcc$onChangedPotionEffect(PotionEffect effect, boolean reapply) {
+        onChangedPotionEffect(effect, reapply);
+    }
+
+    public final void mcc$onFinishedPotionEffect(PotionEffect effect) {
+        onFinishedPotionEffect(effect);
+    }
+
     protected void handleJumpWater() {
         mcc$set$motionY(this, mcc$get$motionY(this) + 0.03999999910593033D);
     }

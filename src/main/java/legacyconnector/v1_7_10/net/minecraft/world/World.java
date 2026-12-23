@@ -3858,8 +3858,9 @@ public class World implements IBlockAccess {
         return isAnyLiquid(box);
     }
 
-    /** Sets the light level stored for a block position; the modern engine computes light itself, so this does nothing. */
+    /** The modern light engine computes light itself; a written block light has it look at the block again ({@code LightRecheck.written}). */
     public void setLightValue(EnumSkyBlock type, int x, int y, int z, int value) {
+        if (type == EnumSkyBlock.Block && lvl() instanceof Level live) org.kylepitcock.legacyconnector.core.network.LightRecheck.written(live, pos(x, y, z), value);
     }
 
     /** The local difficulty at the point ({@link #func_147473_B} of its block). */

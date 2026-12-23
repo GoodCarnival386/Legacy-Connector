@@ -365,6 +365,7 @@ It is also the first step of the `check` job on GitHub (a pull request fails on 
 | `access` | a test class overrides a shim method that the build widens to public | `compileTestJava` |
 | `removed` | a shim member listed in `shim-members.txt.gz` is gone or has other types | `check_shim_members.py` |
 | `duplicate` | the same method twice in a class, after a merge | `compileJava` |
+| `unknown` | a method of a changed file uses a plain lower-case name nothing declares (a parameter was renamed, a use was not); classes with a super class that has no source here are left out | the compile step |
 
 It lists the unchanged tests that use a class whose declarations changed (`compile too`): compile those with the changed files.
 
@@ -418,6 +419,9 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   Only for a value the mod itself makes random, never to hide a drop: `prehistoric1122` marks `village_blocks` (Lepidodendron's village houses
   roll `Math.random()` on every call). The village count itself is the blocks of mods each legacy village piece set while it was placed, not a
   scan of its box afterwards, which also holds what neighbouring chunks' features wrote into it (`core/worldgen/VillagePieceCount`).
+- **Expected failures.** `# expected-failure: <mod id> /<regex of the cause>/ - <reason>` names an in-place mod (1.13.2 to 1.20.1) that cannot load on a
+  dedicated server on its own loader either (`mc1132`: a main class that links a client class). Only that mod with that cause is taken out of
+  `mods_failed_1201`; another failing mod, or that one with another cause, fails the suite. A line whose mod did not fail is reported, so it can be removed.
 - **Villages per village are recorded, not compared.** The village test stops once every handler has built something, so it visits 6 to 14 villages and
   the totals can change with the test. A run therefore also stores `village_count`, `village_pieces_per_village` and `village_blocks_per_village`: when a
   total drops, look at these first. The comparison stays on the totals: within one run of 14 villages the first 6 differ from the whole by up to a
@@ -533,12 +537,19 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 - **Jars** come from Modrinth at run time, each as the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, SHA-512). They are
   never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and
   neither the baseline nor an owed check is applied (`NOT COMPARED`). A suite with less than half of its jars on Modrinth has no manifest and cannot be named.
+- **A wrong name** (unknown, without a manifest, or with one that no longer fits) is left out, here and in the client workflow: the others run, and the job
+  "Names left out" says which and why and fails, so the run is not green.
 - **Verdict** (`tools/dev/verify/ci_suite.py`): besides the baseline comparison, a missing result, a timeout, an exit code other than 0, a crash report, or
   a server that did not finish its self tests and save is a failure, also when a baseline holds that value. The `owed` checks of `docs/agent-notes/worker-*.md`
   that name the suite, or whose jars are all in it, are judged on the same run and listed in the job's summary.
 - **Header lines** only this runner reads: `# script: [lib+]<name> <autostop ticks> <first tick>` (a file of `tools/dev/server-scripts`, run without the sprint),
   `# answers: <note> / <check>` (that check is judged on this run although it names other jars), `# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:` (a
   check of the suite itself).
+- **Two worlds, one seed** (`owed-samegen1122`, `owed-samegen1710`): `# launches: 2` with `# fresh-world: yes` gives each launch a new world of the same seed;
+  the script `world-fingerprint` writes the block counts per chunk and the structure starts of a fixed area, and `tools/dev/verify/world_compare.py` lists what
+  differs in the job's summary (also after a local run: `world_compare.py run-verify/<suite>/fingerprint <log 1> <log 2>`). A difference is no failure
+  ([World generation](World-Generation.md), "Same seed, same place?"); a chunk that never gets finished or a missing fingerprint is. `# env: LC_NAME=value` (here
+  `LC_POPULATE_AUDIT=1`) sets a diagnostic variable for the game.
 - **Fabric mods**: suite lines `fabric-1.20.1 <jar>`, with Sinytra Connector and Forgified Fabric API as `lib` lines ([Fabric 1.20.1](Fabric-1.20.1.md), "More mods").
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
@@ -1208,8 +1219,12 @@ start sending per-mod fixes, the next step is a plugin interface plus a separate
 **Forward tables.** `tools/dev/check_forward_tables.py` (part of `./gradlew check`) lints `loader/src/main/resources/legacyconnector/forward/`: two rows of
 one stage with the same key (the loader keeps the last row of a key, so the earlier one silently loses; a generated `mc-classes` row below a hand row
 of the same class is by design), rows repeated word for word in the other tables, and helpers of this repository a row names whose class or method
-does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
+does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`), and
+a class of the layer in `mc-`, `lib-` or `forge-classes.tsv` without its row in `stand-in-supers.tsv` (`standin`, it prints the row to add; what `Mc1201TablesAuditTest.standInSupersMatchTheSources` fails on).
 Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
+A `virtual` or `special` row of `call-redirects.tsv` with the owner `*` holds for every class of the game with a method of that name and descriptor. The check refuses one without a line in
+`tools/dev/forward-rule-owners.tsv`: name the class (`=net/minecraft/item/ItemStack`, one row per class javac may write as the owner), or run `tools/dev/forward_rule_owners.py`, which lists
+the classes of each source version (its docstring says which downloads it needs).
 `python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
 chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant

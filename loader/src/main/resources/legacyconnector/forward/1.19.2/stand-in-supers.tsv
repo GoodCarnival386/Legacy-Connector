@@ -61,3 +61,4 @@ org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192$Action	java
 # a packet type only named
 org/kylepitcock/legacyconnector/v1_19_2/migrate/CustomSoundPacket1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDynamicDrop1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/ServerChatPreview1192	net/neoforged/bus/api/Event

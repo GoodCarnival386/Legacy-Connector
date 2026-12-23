@@ -76,15 +76,8 @@ public final class LegacyRecipes1122 {
     /** Whether a mod class between the recipe's class and the layer's own declares matching or result logic. */
     public static boolean overridesLogic(IRecipe recipe) {
         for (Class<?> c = recipe.getClass(); c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            try {
-                for (var m : c.getDeclaredMethods()) {
-                    if (m.isBridge() || java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
-                    if (m.getName().equals("getCraftingResult") && m.getParameterCount() == 1
-                            || m.getName().equals("matches") && m.getParameterCount() == 2) return true;
-                }
-            } catch (LinkageError e) {
-                return false;
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> !m.isBridge() && !m.isStatic()
+                    && (m.name().equals("getCraftingResult") && m.count() == 1 || m.name().equals("matches") && m.count() == 2))) return true;
         }
         return false;
     }

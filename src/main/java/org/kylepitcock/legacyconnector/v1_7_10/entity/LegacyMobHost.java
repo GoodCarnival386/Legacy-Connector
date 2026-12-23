@@ -235,6 +235,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         ticking = this;
         try {
             legacy.onUpdate();
+            // 1.7.10 called it from EntityLiving.onUpdate; the lead itself is the modern mob's work
+            if (!level().isClientSide() && legacy instanceof EntityLiving l && LegacyHosts.overrides(l.getClass(), "updateLeashedState")) l.mcc$updateLeashedState();
             failedTicks = 0;
             updateBossBar();
         } catch (RuntimeException | LinkageError e) {
@@ -756,7 +758,66 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return result;
     }
 
+    // 1.7.10's callbacks for an effect that started, changed or ended; the attribute changes the legacy base made are the modern base's
+
+    @Override
+    protected void onEffectAdded(net.minecraft.world.effect.MobEffectInstance effect, net.minecraft.world.entity.Entity source) {
+        super.onEffectAdded(effect, source);
+        var changed = effectFor("onNewPotionEffect", effect, POTION_PARAMS);
+        if (changed != null) living().mcc$onNewPotionEffect(changed);
+    }
+
+    @Override
+    protected void onEffectUpdated(net.minecraft.world.effect.MobEffectInstance effect, boolean forced, net.minecraft.world.entity.Entity source) {
+        super.onEffectUpdated(effect, forced, source);
+        var changed = effectFor("onChangedPotionEffect", effect, POTION_PARAMS[0], boolean.class);
+        if (changed != null) living().mcc$onChangedPotionEffect(changed, forced);
+    }
+
+    @Override
+    protected void onEffectRemoved(net.minecraft.world.effect.MobEffectInstance effect) {
+        super.onEffectRemoved(effect);
+        var changed = effectFor("onFinishedPotionEffect", effect, POTION_PARAMS);
+        if (changed != null) living().onFinishedPotionEffect(changed);
+    }
+
+    /** The legacy view of an effect when the mod's class has the callback, else null. */
+    private legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effectFor(String callback, net.minecraft.world.effect.MobEffectInstance effect, Class<?>... params) {
+        return living() != null && LegacyHosts.overrides(legacy.getClass(), callback, params)
+                ? legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrap(effect) : null;
+    }
+
+    /** The eat-grass goal finished: 1.7.10 {@code eatGrassBonus} (a sheep's fleece grows back). */
+    @Override
+    public void ate() {
+        super.ate();
+        if (legacy instanceof EntityLiving l) l.eatGrassBonus();
+    }
+
     // ------------------------------------------------------------------ sounds
+
+    @Override
+    protected SoundEvent getSwimSound() {
+        SoundEvent own = legacy != null && LegacyHosts.overrides(legacy.getClass(), "getSwimSound") ? SoundBridge.sound(legacy.mcc$swimSound()) : null;
+        return own != null ? own : super.getSwimSound();
+    }
+
+    @Override
+    protected SoundEvent getSwimSplashSound() {
+        SoundEvent own = splashSound();
+        return own != null ? own : super.getSwimSplashSound();
+    }
+
+    /** 1.7.10 had one splash sound for slow and fast. */
+    @Override
+    protected SoundEvent getSwimHighSpeedSplashSound() {
+        SoundEvent own = splashSound();
+        return own != null ? own : super.getSwimHighSpeedSplashSound();
+    }
+
+    private SoundEvent splashSound() {
+        return legacy != null && LegacyHosts.overrides(legacy.getClass(), "getSplashSound") ? SoundBridge.sound(legacy.mcc$splashSound()) : null;
+    }
 
     /**
      * The periodic idle sound (Mob.baseTick's timer, as 1.7.10's onEntityUpdate). Mods that override {@code playLivingSound}

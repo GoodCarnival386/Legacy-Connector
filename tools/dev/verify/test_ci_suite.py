@@ -134,12 +134,33 @@ class Manifests(unittest.TestCase):
             self.assertEqual([], suite_jars.manifest(s)["missing"], s)
 
     def test_only_known_names_pass(self):
-        self.assertEqual(["mc189", "mc194"], suite_jars.chosen(" mc189, mc194\nmc189 "))
-        self.assertEqual(suite_jars.default_suites(), suite_jars.chosen(""))
-        self.assertTrue(all(s.startswith("owed-") for s in suite_jars.chosen("owed")))
+        self.assertEqual((["mc189", "mc194"], []), suite_jars.chosen(" mc189, mc194\nmc189 "))
+        self.assertEqual((suite_jars.default_suites(), []), suite_jars.chosen(""))
+        self.assertTrue(all(s.startswith("owed-") for s in suite_jars.chosen("owed")[0]))
         for bad in ("nosuch", "../mc189", "mc189;id", "$(id)", "mc189\"}", "-x", "default.txt"):
-            with self.assertRaises(ValueError):
-                suite_jars.chosen(bad)
+            names, left = suite_jars.chosen("mc194 " + bad + " mc189")
+            self.assertEqual((["mc194", "mc189"], 1), (names, len(left)), bad)
+            self.assertIn("unknown suite", left[0])
+            self.assertNotRegex(left[0], r"[$\n\"|%]|::")
+
+    def test_a_suite_that_cannot_run_costs_the_others_nothing(self):
+        with mock.patch.object(suite_jars, "problems", lambda s: ["mc189: the suite file changed"] if s == "mc189" else []):
+            self.assertEqual((["mc194"], ["mc189: the suite file changed"]), suite_jars.chosen("mc189 mc194"))
+        self.assertIn("no manifest", suite_jars.chosen("tc4")[1][0])
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, SUITES="nosuch"), mock.patch("sys.stdout", out), mock.patch("sys.stderr", io.StringIO()):
+            self.assertEqual(0, suite_jars.main(["x", "matrix"]))
+        self.assertEqual(['matrix={"suite": []}', "count=0", "left_out=nosuch: unknown suite"], out.getvalue().splitlines())
+
+    def test_the_workflows_run_the_rest_and_fail_for_what_is_left_out(self):
+        for name, job in (("suites.yml", "suite"), ("client-scenario.yml", "client")):
+            with open(os.path.join(ci_suite.ROOT, ".github", "workflows", name), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("\n  %s:\n" % job, text)
+            self.assertIn("    needs: plan\n    if: needs.plan.outputs.count != '0'\n", text)
+            last = text[text.index("\n  left-out:\n"):]
+            self.assertIn("    needs: [plan, %s]\n    if: always() && needs.plan.outputs.left_out != ''\n" % job, last)
+            self.assertTrue(last.rstrip().endswith("exit 1"))
 
     def test_another_file_is_refused(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(suite_jars, "request", lambda url, data=None: io.BytesIO(b"other bytes")):

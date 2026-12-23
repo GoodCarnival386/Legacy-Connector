@@ -116,17 +116,10 @@ final class LegacySpawnData {
     // 1.6.4 and older (Forge 6 to 9) took Guava's ByteArrayDataOutput/Input in the two methods; the shim interface takes a ByteBuf, so such a mod's
     // class does not implement it (calling it is an AbstractMethodError). The old form is found on the class and called with Guava streams.
 
-    private static java.lang.reflect.Method guavaMethod(Class<?> type, String name, Class<?> arg) {
+    private static java.lang.invoke.MethodHandle guavaMethod(Class<?> type, String name, Class<?> arg) {
         for (Class<?> k = type; k != null && k != Object.class; k = k.getSuperclass()) {
-            try {
-                var m = k.getDeclaredMethod(name, arg);
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) {
-                // keep looking up the hierarchy
-            } catch (LinkageError e) {
-                return null;
-            }
+            var m = org.kylepitcock.legacyconnector.util.OwnMethods.own(k, name, arg);
+            if (m != null) return m;
         }
         return null;
     }
@@ -135,11 +128,7 @@ final class LegacySpawnData {
         var m = guavaMethod(legacy.getClass(), "writeSpawnData", com.google.common.io.ByteArrayDataOutput.class);
         if (m == null) return false;
         com.google.common.io.ByteArrayDataOutput out = com.google.common.io.ByteStreams.newDataOutput();
-        try {
-            m.invoke(legacy, out);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e.getCause() != null ? e.getCause() : e);
-        }
+        org.kylepitcock.legacyconnector.util.OwnMethods.invoke(m, legacy, out);
         payload.writeBytes(out.toByteArray());
         return true;
     }
@@ -149,11 +138,7 @@ final class LegacySpawnData {
         if (m == null) return false;
         byte[] bytes = new byte[payload.readableBytes()];
         payload.readBytes(bytes);
-        try {
-            m.invoke(legacy, com.google.common.io.ByteStreams.newDataInput(bytes));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e.getCause() != null ? e.getCause() : e);
-        }
+        org.kylepitcock.legacyconnector.util.OwnMethods.invoke(m, legacy, com.google.common.io.ByteStreams.newDataInput(bytes));
         return true;
     }
 }
