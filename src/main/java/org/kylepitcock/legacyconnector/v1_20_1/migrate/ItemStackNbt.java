@@ -236,8 +236,10 @@ public final class ItemStackNbt {
 
     public static CompoundTag getOrCreateTagElement(ItemStack stack, String key) {
         if (stack.isEmpty()) return new CompoundTag();
-        CompoundTag tag = view(stack);
-        if (!tag.contains(key, Tag.TAG_COMPOUND)) tag.put(key, new CompoundTag());
+        LiveItemTag tag = view(stack);
+        // an absent component key: getCompound's tag comes to the stack with its first write, and no empty one is left in the custom data
+        boolean onFirstWrite = tag.isComponentKey(key) && tag.get(key) == null;
+        if (!onFirstWrite && !tag.contains(key, Tag.TAG_COMPOUND)) tag.put(key, new CompoundTag());
         return tag.getCompound(key);
     }
 
