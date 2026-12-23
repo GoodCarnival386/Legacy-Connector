@@ -2670,9 +2670,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     @Override
     public BlockPos getPosition() {
-        if (mcc$entity == null) return new BlockPos(mcc$local_posX, mcc$local_posY + 0.5D, mcc$local_posZ);
-        var p = mcc$entity.blockPosition();
-        return new BlockPos(p.getX(), p.getY(), p.getZ());
+        return new BlockPos(mcc$get$posX(this), mcc$get$posY(this) + 0.5D, mcc$get$posZ(this));
     }
 
     @Override

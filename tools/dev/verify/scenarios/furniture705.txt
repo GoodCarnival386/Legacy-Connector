@@ -67,6 +67,7 @@ wait 6
 shot furniture705-washing
 js (function(){mc.player.closeContainer();return 'closed';})()
 expect ^SOUNDS 5\s*$ :: (function(){try{var r='';var RL=Java.type('net.minecraft.resources.ResourceLocation');var bad=[],n=0;['doorbell','channel_1','flush','washing_machine','microwave_finish'].forEach(function(k){var e=mc.getSoundManager().getSoundEvent(RL.parse('cfm:'+k));if(e==null){bad.push(k+' unknown');return;}var s=e.getSound(Java.type('net.minecraft.util.RandomSource').create());if(!mc.getResourceManager().getResource(s.getPath()).isPresent())bad.push(k+' -> '+s.getPath());else n++;});r='SOUNDS '+n+' '+bad.join(', ');log.info(r);return r;}catch(e){log.info('CFM err '+e);return 'CFM err '+e;}})()
+expect ^ICONS [1-9]\d* barriers=0\s*$ :: (function(){try{var n=0,b=[];Java.from(server.getAdvancements().getAllAdvancements().toArray()).forEach(function(h){if(String(h.id()).indexOf('legacyconnector:achievements/')!=0||!h.value().display().isPresent())return;n++;var i=String(h.value().display().get().getIcon());if(i.indexOf('barrier')>=0)b.push(String(h.id()));});var r='ICONS '+n+' barriers='+b.length+' '+b.join(' ');log.info(r);return r;}catch(e){log.info('ICONS err '+e);return 'ICONS err '+e;}})()
 cmd /setblock 0 149 2 cfm:oven
 cmd /setblock 2 149 2 cfm:cookie_jar
 cmd /setblock -2 149 2 cfm:tv
@@ -77,12 +78,13 @@ wait 10
 cmd /tp @s 0.5 149 0.2 0 25
 wait 20
 shot furniture705-blocks
-cmd /setblock 0 150 4 cfm:mirror[facing=north] replace
+cmd /setblock 0 150 4 cfm:mirror[meta=0]
 wait 10
 cmd /setblock 0 150 -4 minecraft:gold_block
 cmd /setblock 0 149 2 minecraft:air
 cmd /tp @s 0.5 149 1.5 0 0
 wait 60
+expect ^MIRROR live=1 of 1 yaw=true$ :: (function(){try{var f=Java.type('com.mrcrayfish.furniture.render.tileentity.MirrorRenderer').class.getDeclaredField('registerMirrors');f.setAccessible(true);var n=0,live=0,yaw=true;Java.from(f.get(null).keySet().toArray()).forEach(function(e){var c=e.getClass();while(c.getSimpleName()!='Entity')c=c.getSuperclass();var h=c.getDeclaredField('mcc$entity');h.setAccessible(true);var m=h.get(e);n++;if(m!=null&&!m.isRemoved()&&m.tickCount>5)live++;if(Math.abs(((m.getYRot()%360)+360)%360-180)>60)yaw=false;});var r='MIRROR live='+live+' of '+n+' yaw='+yaw;log.info(r);return r;}catch(e){log.info('MIRROR err '+e);return 'MIRROR err '+e;}})()
 shot furniture705-mirror
 cmd /advancement grant @s everything
 wait 40
