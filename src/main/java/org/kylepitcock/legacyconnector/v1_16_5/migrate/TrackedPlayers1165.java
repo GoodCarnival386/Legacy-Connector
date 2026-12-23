@@ -1,9 +1,12 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.PlayerMap;
+import net.minecraft.server.level.ServerEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerPlayerConnection;
 
@@ -23,6 +26,21 @@ public final class TrackedPlayers1165 {
     /** A 1.16 mod's write of the field: the game keeps its own set, with the players of the mod's. */
     public static void setSeenBy(ChunkMap.TrackedEntity tracked, Set<?> players) {
         ConvertedSet1165.replace(tracked.seenBy, players, TrackedPlayers1165::connection);
+    }
+
+    /** 1.13's {@code EntityTrackerEntry.trackingPlayers}, a field of the chunk map's entry of the entity since 1.14; empty when the entity is not tracked. */
+    public static Set<ServerPlayer> trackingPlayers(ServerEntity entry) {
+        ChunkMap.TrackedEntity tracked = tracked(entry);
+        return tracked == null ? new HashSet<>() : seenBy(tracked);
+    }
+
+    public static void setTrackingPlayers(ServerEntity entry, Set<?> players) {
+        ChunkMap.TrackedEntity tracked = tracked(entry);
+        if (tracked != null) setSeenBy(tracked, players);
+    }
+
+    private static ChunkMap.TrackedEntity tracked(ServerEntity entry) {
+        return entry.entity.level() instanceof ServerLevel level ? level.getChunkSource().chunkMap.entityMap.get(entry.entity.getId()) : null;
     }
 
     /** {@code PlayerMap.getPlayers(long)}: a stream until 1.17; it answered every player of the map there too. */

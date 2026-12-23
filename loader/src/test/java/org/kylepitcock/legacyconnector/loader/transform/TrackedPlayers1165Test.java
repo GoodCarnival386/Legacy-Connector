@@ -131,5 +131,8 @@ class TrackedPlayers1165Test implements Opcodes {
         String stream = "net/minecraft/server/level/PlayerMap.getPlayers(J)Ljava/util/stream/Stream;";
         for (String version : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1")) assertNotNull(Mc1201Tables.forSource(version).calls.get(stream), version);
         assertNull(Mc1201Tables.forSource("1.18.2").calls.get(stream));
+        String tracking = "net/minecraft/server/level/ServerEntity.$get$field_73134_o()" + SET;
+        assertNotNull(Mc1201Tables.forSource("1.13.2").calls.get(tracking));
+        assertNull(Mc1201Tables.forSource("1.14.4").calls.get(tracking));
     }
 }
