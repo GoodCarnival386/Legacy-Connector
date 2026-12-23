@@ -420,6 +420,9 @@ def find_jar(fragment, roots=None, version=None):
         if whole:  # named in full: a mod's own version may read like a Minecraft version (Couplings-1.9.4+1.20.jar, fabric-language-kotlin-1.14.4+...)
             return sorted(whole)[0]
         marked = {h: jar_version(h, r) for h in hits}
+        # the only number of a file name, spelled out by the line, is the mod's own version (1.7.10 CodeChickenCore-1.5.2): only the folder marks such a jar
+        spelled = [v for v in _DOTTED.findall(fragment) if want and v in _FILE_VERSIONS and not version_matches(v, want)]
+        marked.update((h, folder_version(h, r)) for h in hits if file_version(h) in spelled and len(_DOTTED.findall(os.path.basename(h)[:-4])) == 1)
         if want:
             tiers = ([h for h in hits if marked[h] and jar_serves(h, marked[h], want, by_name=file_version(h) is not None)],
                      [h for h in hits if marked[h] is None])

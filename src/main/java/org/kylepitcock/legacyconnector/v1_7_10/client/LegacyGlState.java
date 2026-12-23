@@ -20,7 +20,12 @@ final class LegacyGlState {
      * culling on or off are set by the types that depend on them.
      */
     static boolean keptByRenderTypes(int part) {
-        return (part & (DEPTH_MASK | COLOR_MASK | CULL_FACE | FRONT_FACE | POLYGON_OFFSET | LOGIC_OP | SCISSOR | BLEND_EQUATION | STENCIL)) != 0;
+        return (part & (DEPTH_MASK | COLOR_MASK | CULL_FACE | FRONT_FACE)) != 0 || carriedByNoType(part);
+    }
+
+    /** Parts not even the layer's own render types carry (RenderContext.stated): what is still batched when one changes must be drawn before it, whoever batches it. */
+    static boolean carriedByNoType(int part) {
+        return (part & (POLYGON_OFFSET | LOGIC_OP | SCISSOR | BLEND_EQUATION | STENCIL)) != 0;
     }
 
     /** What a change is called in the batch count ({@link DrawStats}). */
