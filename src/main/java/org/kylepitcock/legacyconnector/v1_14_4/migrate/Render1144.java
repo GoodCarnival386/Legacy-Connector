@@ -79,19 +79,52 @@ public final class Render1144 {
 
     /** The 1.15 {@code render(entity, yaw, partialTicks, pose, buffers, light)} of a 1.14.4 renderer: the old method at (0, 0, 0) with the pose on the model-view. */
     public static void entityRender(Object renderer, net.minecraft.world.entity.Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
-        if (renderer instanceof OldEntityRenderer old) entityPass(renderer, pose, buffers, light, () -> old.render(entity, 0.0, 0.0, 0.0, yaw, partialTicks));
+        if (!(renderer instanceof OldEntityRenderer old)) return;
+        entityPass(renderer, pose, buffers, light, () -> old.render(entity, 0.0, 0.0, 0.0, yaw, partialTicks));
+        secondPass(renderer, entity, yaw, partialTicks, pose, light);
+    }
+
+    /** A 1.14.4 renderer that overrides {@code renderSecondPass}: the game ran it after all entities, when {@code hasSecondPass()} said so (up to 1.14). */
+    public interface OldSecondPass {
+        default boolean hasSecondPass() {
+            return false;
+        }
+
+        void renderSecondPass(net.minecraft.world.entity.Entity entity, double x, double y, double z, float yaw, float partialTicks);
+    }
+
+    private static void secondPass(Object renderer, net.minecraft.world.entity.Entity entity, float yaw, float partialTicks, PoseStack pose, int light) {
+        if (!(renderer instanceof OldSecondPass old) || !old.hasSecondPass()) return;
+        org.kylepitcock.legacyconnector.client.SecondPasses.add(entity, pose,
+                (p, buffers) -> entityPass(renderer, p, buffers, light, () -> old.renderSecondPass(entity, 0.0, 0.0, 0.0, yaw, partialTicks)));
+    }
+
+    /** {@code dispatcher.hasSecondPass(entity)}. */
+    public static boolean hasSecondPass(Object dispatcher, net.minecraft.world.entity.Entity entity) {
+        return ((net.minecraft.client.renderer.entity.EntityRenderDispatcher) dispatcher).getRenderer(entity) instanceof OldSecondPass old && old.hasSecondPass();
+    }
+
+    /** {@code dispatcher.renderSecondPass(entity, partialTicks)}: now, relative to the camera. */
+    public static void renderSecondPass(Object dispatcher, net.minecraft.world.entity.Entity entity, float partialTicks) {
+        if (!(((net.minecraft.client.renderer.entity.EntityRenderDispatcher) dispatcher).getRenderer(entity) instanceof OldSecondPass old)) return;
+        old.renderSecondPass(entity, net.minecraft.util.Mth.lerp(partialTicks, entity.xOld, entity.getX()) - Draw1144.cameraX(),
+                net.minecraft.util.Mth.lerp(partialTicks, entity.yOld, entity.getY()) - Draw1144.cameraY(),
+                net.minecraft.util.Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - Draw1144.cameraZ(),
+                net.minecraft.util.Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()), partialTicks);
     }
 
     /** {@link #entityRender} for a 1.14.4 {@code LivingEntityRenderer} subclass (the new method is the {@code Entity} one all renderers are called through). */
     public static void livingRender(Object renderer, net.minecraft.world.entity.Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         if (renderer instanceof OldLivingRenderer old && entity instanceof net.minecraft.world.entity.LivingEntity living)
             entityPass(renderer, pose, buffers, light, () -> old.render(living, 0.0, 0.0, 0.0, yaw, partialTicks));
+        secondPass(renderer, entity, yaw, partialTicks, pose, light);
     }
 
     /** {@link #entityRender} for a 1.14.4 {@code MobRenderer} subclass. */
     public static void mobRender(Object renderer, net.minecraft.world.entity.Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         if (renderer instanceof OldMobRenderer old && entity instanceof net.minecraft.world.entity.Mob mob)
             entityPass(renderer, pose, buffers, light, () -> old.render(mob, 0.0, 0.0, 0.0, yaw, partialTicks));
+        secondPass(renderer, entity, yaw, partialTicks, pose, light);
     }
 
     private static void entityPass(Object renderer, PoseStack pose, MultiBufferSource buffers, int light, Runnable old) {

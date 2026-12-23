@@ -65,4 +65,14 @@ class RendererParts1144Test {
         }
         assertEquals(5, seen);
     }
+
+    @Test
+    void theSecondPassIsMarkedWithAnInterfaceThatHasBothOldMethods() throws Exception {
+        String row = rows("mc-bridges.tsv").stream().filter(l -> l.contains("\trenderSecondPass\t")).findFirst().orElseThrow();
+        String[] f = row.split("\t");
+        Class<?> itf = Class.forName(f[6].substring("mark:".length()).replace('/', '.'), false, getClass().getClassLoader());
+        assertTrue(itf.isInterface() && Modifier.isPublic(itf.getModifiers()), row);
+        assertNotNull(method(itf, f[1], f[2]), row);
+        assertTrue(method(itf, "hasSecondPass", "()Z").isDefault(), "a renderer may override one of the two only");
+    }
 }
