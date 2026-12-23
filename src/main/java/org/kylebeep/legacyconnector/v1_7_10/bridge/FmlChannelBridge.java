@@ -95,7 +95,7 @@ public final class FmlChannelBridge {
         void receive(String channel, byte[] data, Side side, Object netHandler);
     }
 
-    private static final Map<String, RawReceiver> RAW = new ConcurrentHashMap<>();
+    private static final Map<String, RawReceiver> RAW = new ConcurrentHashMap<>(Map.of(Maps1710.CHANNEL, Maps1710::receive));
 
     /** Routes the bytes arriving on {@code channel} to {@code receiver} instead of an FML pipeline. */
     public static void registerRaw(String channel, RawReceiver receiver) {

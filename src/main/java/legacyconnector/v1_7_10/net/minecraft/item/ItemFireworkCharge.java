@@ -93,6 +93,6 @@ public class ItemFireworkCharge extends Item {
     @Override
     public void registerIcons(IIconRegister register) {
         super.registerIcons(register);
-        field_150904_a = register.registerIcon(getIconString() + "_overlay");
+        field_150904_a = register.registerIcon(org.kylebeep.legacyconnector.v1_7_10.Assets1710.partIcon(this, getIconString(), "_overlay", "fireworks_charge_overlay"));
     }
 }

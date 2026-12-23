@@ -8,8 +8,7 @@ import legacyconnector.v1_6_4.cpw.mods.fml.common.ITickHandler;
 import legacyconnector.v1_6_4.cpw.mods.fml.common.SingleIntervalHandler;
 import legacyconnector.v1_6_4.cpw.mods.fml.common.TickType;
 import legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side;
-
-
+import org.kylebeep.legacyconnector.core.LegacyTickTurns;
 
 /**
  * The registered 1.6.4 tick handlers and the rules of calling them (no game types, so it is unit tested): a handler gets the ticks it lists in
@@ -101,16 +100,28 @@ public final class TickDispatch {
     public void fire(Side side, TickType type, boolean end, Object... data) {
         for (Entry e : entries) {
             if (e.side != side || !e.active || !listed(e.handler, type)) continue;
-            EnumSet<TickType> set = EnumSet.of(type);
-            e.fired++;
-            try {
-                if (end) e.handler.tickEnd(set, data);
-                else e.handler.tickStart(set, data);
-            } catch (RuntimeException | LinkageError ex) {
-                if (e.firstError == null) e.firstError = ex.toString() + (ex.getStackTrace().length > 0 ? " at " + ex.getStackTrace()[0] : "");
-                if (e.errors++ < MAX_ERRORS_LOGGED) {
-                    LOG.log(System.Logger.Level.ERROR, "The 1.6.4 tick handler " + label(e.handler) + " failed on " + type + " (" + (end ? "end" : "start") + ")", ex);
-                }
+            // server and world ticks stay out of the chunks the same mod is generating on a worker
+            if (side == Side.SERVER && type != TickType.PLAYER) LegacyTickTurns.run(owner(e.handler), () -> call(e, type, end, data));
+            else call(e, type, end, data);
+        }
+    }
+
+    /** The class whose mod a handler belongs to (FML's wrapper stands for the handler in it). */
+    private static Class<?> owner(ITickHandler handler) {
+        while (handler.getClass() == SingleIntervalHandler.class && ((SingleIntervalHandler) handler).mcc$wrapped() != null) handler = ((SingleIntervalHandler) handler).mcc$wrapped();
+        return handler.getClass();
+    }
+
+    private static void call(Entry e, TickType type, boolean end, Object[] data) {
+        EnumSet<TickType> set = EnumSet.of(type);
+        e.fired++;
+        try {
+            if (end) e.handler.tickEnd(set, data);
+            else e.handler.tickStart(set, data);
+        } catch (RuntimeException | LinkageError ex) {
+            if (e.firstError == null) e.firstError = ex.toString() + (ex.getStackTrace().length > 0 ? " at " + ex.getStackTrace()[0] : "");
+            if (e.errors++ < MAX_ERRORS_LOGGED) {
+                LOG.log(System.Logger.Level.ERROR, "The 1.6.4 tick handler " + label(e.handler) + " failed on " + type + " (" + (end ? "end" : "start") + ")", ex);
             }
         }
     }
