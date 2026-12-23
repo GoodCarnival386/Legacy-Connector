@@ -2971,10 +2971,6 @@ net/minecraft/client/Minecraft	createSearchTrees	()V	org/kylebeep/legacyconnecto
 # a mod's own statistic kind: 1.20.3 added the display name (the name 1.20.1 made up from the registered id)
 net/minecraft/stats/StatType	<init>	(Lnet/minecraft/core/Registry;)V	=args	0,org/kylebeep/legacyconnector/v1_20_1/migrate/StatNames1201.name@	(Lnet/minecraft/core/Registry;Lnet/minecraft/network/chat/Component;)V
 net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)V	Round8Compat	newEnterBlock	-
-# level events 1.21.1 dropped or renumbered (growth particles, the ender eye, the record's item id)
-net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
-net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
-net/minecraft/world/item/BoneMealItem	addGrowthParticles	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V	LevelEvents1201	addGrowthParticles	-
 # super.init() of a mod's own options screen: nothing up to 1.20.4, a title, an options list and a Done button now
 net/minecraft/client/gui/screens/options/OptionsSubScreen	init	()V@special	OptionsScreens1201	init	(Lnet/minecraft/client/gui/screens/options/OptionsSubScreen;)V
 # super.getSuspiciousEffect() / super.getEffectDuration() of such a flower: the constructor's values, not the override's again

@@ -2136,9 +2136,6 @@ net/minecraft/world/entity/player/Player	openTextEdit	(Lnet/minecraft/world/leve
 # members 1.19.2 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/server/level/ServerPlayer	doCheckFallDamage	(DZ)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Wrappers1152	doCheckFallDamage	(Lnet/minecraft/server/level/ServerPlayer;DZ)V
 net/minecraft/data/recipes/SingleItemRecipeBuilder	stonecutting	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/SingleItemRecipeBuilder;	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	stonecutting	-
-# doors, trapdoors and gates sounded through level events up to 1.19.2; 1011 stops a record now
-net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	org/kylebeep/legacyconnector/v1_19_2/migrate/LevelEvents1192	levelEvent	-
-net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	org/kylebeep/legacyconnector/v1_19_2/migrate/LevelEvents1192	levelEvent	-
 net/minecraft/world/level/block/Block	isPossibleToRespawnInThis	()Z@special	org/kylebeep/legacyconnector/v1_16_5/migrate/Blocks1165	superPossibleToRespawnInThis	(Lnet/minecraft/world/level/block/Block;)Z
 # up to 1.19.3 a recipe collection was made without the registries (#728: its lists hold holders now)
 net/minecraft/client/gui/screens/recipebook/RecipeCollection	<init>	(Ljava/util/List;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/RecipeCollections1201	create	(Ljava/util/List;)Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;
