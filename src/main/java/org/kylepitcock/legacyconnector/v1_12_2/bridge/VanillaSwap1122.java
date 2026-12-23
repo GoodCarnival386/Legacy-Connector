@@ -80,14 +80,7 @@ public final class VanillaSwap1122 {
     static boolean declared(Class<?> c, String name, Class<?>... params) {
         for (; c != null && c != Object.class; c = c.getSuperclass()) {
             if (c.getName().startsWith("legacyconnector.") || c.getName().startsWith("legacyconnector_synth.")) return false;
-            try {
-                c.getDeclaredMethod(name, params);
-                return true;
-            } catch (NoSuchMethodException e) {
-                // keep looking up
-            } catch (LinkageError e) {
-                return false;
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, name, params)) return true;
         }
         return false;
     }

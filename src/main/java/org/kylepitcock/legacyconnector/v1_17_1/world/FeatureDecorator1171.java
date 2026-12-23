@@ -61,6 +61,8 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     /** 1.16 decorators 1.17 removed (stage A1 reaches them through the 1.16 names). */
     public static final FeatureDecorator1171<org.kylepitcock.legacyconnector.v1_16_5.migrate.DepthAverageConfiguration1165> DEPTH_AVERAGE = new FeatureDecorator1171<>("depth_average");
     public static final FeatureDecorator1171<ChanceDecoratorConfiguration1171> WATER_LAKE = new FeatureDecorator1171<>("water_lake");
+    /** 1.13 to 1.16's lava lakes: chance, square, height and the sea level rule in one (1.17 left {@link #LAVA_LAKE} the rule alone). */
+    public static final FeatureDecorator1171<ChanceDecoratorConfiguration1171> LAVA_LAKE_1165 = new FeatureDecorator1171<>("lava_lake_1165");
     /** 1.16's ranges biased to the bottom (1.17 made them height providers of the plain range). */
     public static final FeatureDecorator1171<RangeDecoratorConfiguration1171> RANGE_BIASED = new FeatureDecorator1171<>("range_biased");
     public static final FeatureDecorator1171<RangeDecoratorConfiguration1171> RANGE_VERY_BIASED = new FeatureDecorator1171<>("range_very_biased");
@@ -164,8 +166,13 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
                 return List.of(CountPlacement.of(net.minecraft.util.valueproviders.UniformInt.of(3, 8)), InSquarePlacement.spread(),
                         HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.absolute(31)));
             case "magma":
-                // 1.16: seaLevel / 2 + 1 - 5 + nextInt(10), the nether's sea level 32
-                return List.of(HeightRangePlacement.uniform(VerticalAnchor.absolute(12), VerticalAnchor.absolute(21)));
+                // 1.16: sea level - 5 + nextInt(10), the nether's is 32 (before: 63 / 2 + 1, the same)
+                PlacementModifier magma = HeightRangePlacement.uniform(VerticalAnchor.absolute(27), VerticalAnchor.absolute(36));
+                // until 1.15 the decorator took a count and chose the square itself
+                if (c instanceof org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyFrequency1152 f) {
+                    return List.of(CountPlacement.of(f.count), InSquarePlacement.spread(), magma);
+                }
+                return List.of(magma);
             case "range":
                 return List.of(HeightRangePlacement.of(((RangeDecoratorConfiguration1171) c).height));
             case "heightmap":
@@ -195,10 +202,15 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
                 return List.of(EnvironmentScanPlacement.scanningFor(floor ? Direction.DOWN : Direction.UP, BlockPredicate.solid(), BlockPredicate.ONLY_IN_AIR_PREDICATE,
                         cave.floorToCeilingSearchRange), RandomOffsetPlacement.vertical(ConstantInt.of(floor ? 1 : -1)));
             }
-            case "lava_lake": {
-                // 1.17: a chance in chance/10, at a height biased to the bottom; the layer keeps the chance and spreads the height over the world
+            case "lava_lake":
+                // 1.17: count = y < 63 || nextInt(10) == 0 ? 1 : 0; the configuration is not read, square, height and chance are decorators of their own
+                return List.of(new Placements1171.BelowSeaLevelOr(10, java.util.Optional.of(63)));
+            case "lava_lake_1165": {
+                // 1.13 to 1.16: one chunk in chance / 10, y = nextInt(nextInt(height - 8) + 8), and at or above the sea level only one in chance / 8
                 int chance = ((ChanceDecoratorConfiguration1171) c).chance;
-                return List.of(RarityFilter.onAverageOnceEvery(Math.max(1, chance / 10)), HeightRangePlacement.of(UniformHeight.of(VerticalAnchor.bottom(), VerticalAnchor.top())));
+                return List.of(RarityFilter.onAverageOnceEvery(Math.max(1, chance / 10)), InSquarePlacement.spread(),
+                        HeightRangePlacement.of(net.minecraft.world.level.levelgen.heightproviders.BiasedToBottomHeight.of(VerticalAnchor.bottom(), VerticalAnchor.top(), 8)),
+                        new Placements1171.BelowSeaLevelOr(chance / 8, java.util.Optional.empty()));
             }
             case "depth_average": {
                 // 1.16: y = nextInt(spread) + nextInt(spread) - spread + baseline, a triangle around the baseline (absolute heights, as in 1.16)

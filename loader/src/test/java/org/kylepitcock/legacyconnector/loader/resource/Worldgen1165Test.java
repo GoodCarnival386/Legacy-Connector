@@ -11,6 +11,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -297,6 +298,39 @@ class Worldgen1165Test {
         assertEquals("minecraft:fancy_oak", entry.get("feature").getAsString());
         assertEquals("minecraft:block_predicate_filter", entry.getAsJsonArray("placement").get(0).getAsJsonObject().get("type").getAsString());
         assertEquals("minecraft:oak", config.getAsJsonObject("default").get("feature").getAsString());
+    }
+
+    private static com.google.gson.JsonArray placement(String type, String config) {
+        return com.google.gson.JsonParser.parseString(Worldgen1165.configuredDecorator("{\"type\": \"minecraft:" + type + "\", \"config\": " + config + "}")).getAsJsonArray();
+    }
+
+    private static List<String> types(com.google.gson.JsonArray list) {
+        List<String> out = new java.util.ArrayList<>();
+        list.forEach(m -> out.add(m.getAsJsonObject().get("type").getAsString()));
+        return out;
+    }
+
+    /** The numbers of 1.16.5's own decorator classes. */
+    @Test
+    void lakesGlowstoneAndIslandsPlaceAs1165() {
+        var lava = placement("lava_lake", "{\"chance\": 80}");
+        assertEquals(List.of("minecraft:rarity_filter", "minecraft:in_square", "minecraft:height_range", "legacyconnector:below_sea_level_or_1165"), types(lava));
+        assertEquals(8, lava.get(0).getAsJsonObject().get("chance").getAsInt());
+        assertEquals("minecraft:biased_to_bottom", lava.get(2).getAsJsonObject().getAsJsonObject("height").get("type").getAsString());
+        assertEquals(10, lava.get(3).getAsJsonObject().get("chance").getAsInt());
+        assertEquals(4, placement("water_lake", "{\"chance\": 4}").get(0).getAsJsonObject().get("chance").getAsInt());
+        for (String type : new String[] {"glowstone", "fire"}) {
+            var list = placement(type, "{\"count\": 10}");
+            var count = list.get(0).getAsJsonObject().getAsJsonObject("count");
+            int least = type.equals("fire") ? 1 : 0;
+            assertEquals(least, count.get("min_inclusive").getAsInt(), type);
+            assertEquals(least + 9, count.get("max_inclusive").getAsInt(), type);
+            var height = list.get(2).getAsJsonObject().getAsJsonObject("height");
+            assertEquals(4, height.getAsJsonObject("min_inclusive").get("absolute").getAsInt(), type);
+            assertEquals(123, height.getAsJsonObject("max_inclusive").get("absolute").getAsInt(), type);
+        }
+        assertEquals(List.of("minecraft:height_range"), types(placement("magma", "{}")));
+        assertEquals(List.of("minecraft:rarity_filter", "minecraft:count", "minecraft:in_square", "minecraft:height_range"), types(placement("end_island", "{}")));
     }
 
     /** A 1.16 configured decorator decoded by 1.16 code (a mod decorator's own configuration holds one): its placement list. */
