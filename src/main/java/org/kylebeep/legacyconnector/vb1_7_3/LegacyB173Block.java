@@ -506,6 +506,11 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
             // flushed inside, while the server knows the player's client applies this motion itself
             try { call("onEntityCollidedWithBlock", () -> legacy.onEntityCollision(world, pos.getX(), pos.getY(), pos.getZ(), view)); }
             finally { EntityViewsB173.flush(); }
+            if (view != null && view.slowed) {
+                // Beta's web flag: the entity's next move is slowed, once
+                view.slowed = false;
+                entity.makeStuckInBlock(net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), new net.minecraft.world.phys.Vec3(0.25D, 0.05D, 0.25D));
+            }
         }
     }
 
