@@ -91,6 +91,16 @@ public class BiomeLoading1182 extends Event implements org.kylepitcock.legacycon
         effects.getFoliageColorOverride().ifPresent(b::foliageColorOverride);
     }
 
+    /** Values a layer class sets on the loading biome (what a 1.15 mod wrote to the biome's fields); null leaves one as it is. */
+    public void layerValues(Float temperature, Float downfall, Boolean precipitation, Integer waterColor, Integer waterFogColor) {
+        ClimateSettingsBuilder c = builder.getClimateSettings();
+        if (temperature != null) c.setTemperature(temperature);
+        if (downfall != null) c.setDownfall(downfall);
+        if (precipitation != null) c.setHasPrecipitation(precipitation);
+        if (waterColor != null) builder.getSpecialEffects().waterColor(waterColor);
+        if (waterFogColor != null) builder.getSpecialEffects().waterFogColor(waterFogColor);
+    }
+
     /** Forge's builder, a game {@code Builder} as in Forge 1.16-1.18 ({@link GenerationSettingsBuilder1182}), adding to the modifier's builder. */
     public GenerationSettingsBuilder1182 getGeneration() {
         if (generation == null) generation = new GenerationSettingsBuilder1182(builder.getGenerationSettings());

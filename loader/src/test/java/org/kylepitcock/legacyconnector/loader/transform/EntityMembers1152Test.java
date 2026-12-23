@@ -218,6 +218,20 @@ class EntityMembers1152Test {
         }
     }
 
+    /** The fields of a biome, of the game's class or a mod's own (public through an access transformer). */
+    @Test
+    void biomeFields() {
+        String biome = MC + "world/level/biome/Biome", builder = "Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;";
+        for (String[] f : new String[][] {{"temperature", "F"}, {"downfall", "F"}, {"precipitation", "L" + biome + "$Precipitation;"}, {"waterColor", "I"},
+                {"waterFogColor", "I"}, {"spawners", "Ljava/util/Map;"}, {"carvers", "Ljava/util/Map;"}, {"flowerFeatures", "Ljava/util/List;"}, {"surfaceBuilder", builder}}) {
+            for (String s : OLD) {
+                assertEquals(List.of("BiomeFields1152." + f[0]), fieldCalls(s, biome, Opcodes.GETFIELD, f[0], f[1]), s);
+                if (f[1].startsWith("Lj") || f[1].equals(builder)) continue;
+                assertEquals(List.of("BiomeFields1152.set" + Character.toUpperCase(f[0].charAt(0)) + f[0].substring(1)), fieldCalls(s, biome, Opcodes.PUTFIELD, f[0], f[1]), s);
+            }
+        }
+    }
+
     private static List<String> fieldCalls(String source, String superName, int opcode, String name, String desc) {
         MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
         m.instructions.add(new FieldInsnNode(opcode, "mod/Own", name, desc));
