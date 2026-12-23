@@ -86,6 +86,16 @@ class OwnMethods1201Test {
     }
 
     @Test
+    void theNearestDeclaringClassIsFound() {
+        OwnMethods1201.Own own = OwnMethods1201.nearest(item.getClass(), OwnMethods1201::belowTheGame, "getToolTypes", Set.class, ItemStack.class);
+        assertNotNull(own);
+        assertEquals(item.getClass(), own.owner());
+        assertNull(OwnMethods1201.nearest(item.getClass(), OwnMethods1201::belowTheGame, "getDescriptionId", String.class), "the game's own");
+        assertEquals(Item.class, OwnMethods1201.nearest(item.getClass(), c -> true, "getDescriptionId", String.class).owner());
+        assertNull(OwnMethods1201.nearest(item.getClass(), c -> true, "getToolTypes", int.class, ItemStack.class), "another answer");
+    }
+
+    @Test
     void toolTypesAnswerDigAbilities() {
         assertTrue(Harvest1165.canPerformAction(item, ItemStack.EMPTY, ItemAbilities.PICKAXE_DIG));
         assertFalse(Harvest1165.canPerformAction(item, ItemStack.EMPTY, ItemAbilities.AXE_DIG));
