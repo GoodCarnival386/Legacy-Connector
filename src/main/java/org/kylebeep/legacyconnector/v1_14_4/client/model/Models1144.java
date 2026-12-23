@@ -27,6 +27,7 @@ import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
 import org.kylebeep.legacyconnector.v1_16_5.client.model.Models1165;
 import org.kylebeep.legacyconnector.v1_16_5.client.model.obj.OBJLoader1165;
 import org.kylebeep.legacyconnector.v1_18_2.client.model.IModelConfiguration1182;
@@ -108,6 +109,26 @@ public final class Models1144 {
     public static BakedModel callBake(UnbakedModel model, ModelBakery bakery, Function<ResourceLocation, TextureAtlasSprite> sprites, ModelState state,
             VertexFormat format) {
         if (model instanceof OldBake old) return old.bake(bakery, sprites, state, format);
+        BakedModel baked = bakeModern(model, bakery, sprites, state);
+        ImmutableMap<ItemDisplayContext, TRSRTransformation1144> views = views(model, state);
+        return views == null ? baked : new PerspectiveMapWrapper1144(baked, views);
+    }
+
+    /**
+     * The display transformations of a json model baked with a state that has some of its own: the state's, else the model's (Forge 25's and 28's
+     * {@code ModelLoader.VanillaModelWrapper}). Null when the state has none: the baked model knows its own.
+     */
+    public static ImmutableMap<ItemDisplayContext, TRSRTransformation1144> views(UnbakedModel model, ModelState state) {
+        if (!(model instanceof BlockModel block) || state == null) return null;
+        IModelState1144 forge = States1144.getState(state);
+        for (ItemDisplayContext context : ItemDisplayContext.values()) {
+            if (States1144.applyPart(forge, context).isPresent()) return PerspectiveMapWrapper1144.getTransformsWithFallback(forge, block.getTransforms());
+        }
+        return null;
+    }
+
+    /** Minecraft's own bake of a model that is not a mod's: the state's transformation, not its display transformations. */
+    public static BakedModel bakeModern(UnbakedModel model, ModelBakery bakery, Function<ResourceLocation, TextureAtlasSprite> sprites, ModelState state) {
         ModelBaker baker = Bakery1192.baker(bakery);
         Function<Material, TextureAtlasSprite> modern = byMaterial(sprites);
         // the bakery itself builds the elements of a flat item model; a model baked by its own method would come out empty

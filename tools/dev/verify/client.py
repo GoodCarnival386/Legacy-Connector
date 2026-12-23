@@ -1023,7 +1023,7 @@ def run_scenarios(scs, out_root, without=()):
                     status, detail = "FAIL", " | ".join(failures)
                     if gone or not goes_on(sc, st):
                         break
-                    print("  FAILED line %d, going on: %s" % (st.no, bad[:600]), file=sys.stderr, flush=True)
+                    print("  FAILED line %d, going on: %s" % (st.no, bad[:ANSWER_CHARS + 300]), file=sys.stderr, flush=True)
             copy_shots(game_dir, shots_of[sc.name], since)
             results.append((status, detail))
             ran.append(sc.name)
@@ -1055,6 +1055,7 @@ def run_scenarios(scs, out_root, without=()):
 
 
 # What the player is when a step fails: a dead player or an open screen explains most walks, clicks and /give answers that did nothing
+ANSWER_CHARS = 2000   # how much of an expect's answer the run keeps: recorded paths (300 cut the one that would have told where a web flew)
 STATE_JS = ("(function(){var p=mc.player,s=mc.screen==null?'none':mc.screen.getClass().getSimpleName();if(p==null)return 'no player, screen '+s;"
             "return (p.isAlive()?'alive':'DEAD')+' '+mc.gameMode.getPlayerMode()+' at '+p.position()+' in '+mc.level.dimension().location()+', screen '+s;})()")
 
@@ -1111,10 +1112,10 @@ def run_step(cl, st, server=None):
         while True:
             ans = cl.send("js " + st.js, 60) if st.kind == "expect" else server.eval(st.js, 60)
             if matches(st.pattern, ans):
-                print("  %s line %d -> %s" % (st.kind, st.no, ans[:300]), file=sys.stderr, flush=True)   # what a PASS saw, kept in the run's log
+                print("  %s line %d -> %s" % (st.kind, st.no, ans[:ANSWER_CHARS]), file=sys.stderr, flush=True)   # what a PASS saw, kept in the run's log
                 return None
             if time.time() >= end:
-                return "expected /%s/ but the %s answered: %s" % (st.pattern, "game" if st.kind == "expect" else "server", ans[:300])
+                return "expected /%s/ but the %s answered: %s" % (st.pattern, "game" if st.kind == "expect" else "server", ans[:ANSWER_CHARS])
             time.sleep(1)
     if st.kind == "shot":
         ans = cl.send("shot " + st.text, 60)
