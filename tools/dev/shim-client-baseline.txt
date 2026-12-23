@@ -48,7 +48,6 @@ legacyconnector/v1_12_2/net/minecraft/client/settings/GameSettings$Opt	net/minec
 legacyconnector/v1_12_2/net/minecraft/client/settings/GameSettings$Opt	net/minecraft/client/Options
 legacyconnector/v1_12_2/net/minecraft/client/settings/KeyBinding	net/minecraft/client/Options
 legacyconnector/v1_12_2/net/minecraft/client/shader/Framebuffer	com/mojang/blaze3d/pipeline/RenderTarget
-legacyconnector/v1_12_2/net/minecraft/client/shader/ShaderManager	com/mojang/blaze3d/shaders/AbstractUniform
 legacyconnector/v1_12_2/net/minecraftforge/client/settings/IKeyConflictContext	net/neoforged/neoforge/client/settings/IKeyConflictContext
 legacyconnector/v1_12_2/net/minecraftforge/client/settings/KeyConflictContext	net/neoforged/neoforge/client/settings/IKeyConflictContext
 legacyconnector/v1_12_2/net/minecraftforge/fml/common/FMLCommonHandler$ClientThread	net/minecraft/client/Minecraft

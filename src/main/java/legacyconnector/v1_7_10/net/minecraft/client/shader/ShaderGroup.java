@@ -75,6 +75,7 @@ public class ShaderGroup {
      * The chain of a group legacy code made. The group makes every pass of the file through {@link #addShader}, as legacy Minecraft's did while its
      * constructor read the file, so a mod's group makes passes of its own (for its own uniforms) there.
      */
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
     private final class Chain extends PostChain {
         Chain(net.minecraft.client.Minecraft mc, com.mojang.blaze3d.pipeline.RenderTarget target, net.minecraft.resources.ResourceLocation file)
                 throws java.io.IOException {
