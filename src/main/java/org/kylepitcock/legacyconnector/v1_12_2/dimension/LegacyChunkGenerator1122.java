@@ -297,7 +297,8 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         if (generator == null) return null;
         LOCATING.set(Boolean.TRUE);
         try {
-            return generator.getNearestStructurePos(world, name, pos, findUnexplored);
+            return org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.run(generator, name, pos.getX(), pos.getZ(), !findUnexplored,
+                    () -> generator.getNearestStructurePos(world, name, pos, findUnexplored));
         } catch (RuntimeException | LinkageError e) {
             org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy getNearestStructurePos", generator, e);
             return null;
