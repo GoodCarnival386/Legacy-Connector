@@ -977,6 +977,17 @@ tasks.register('checkLegacyMod', JavaExec) {
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath] + (project.findProperty('legacyJar') ?: '').toString().split(',').findAll { it } } as CommandLineArgumentProvider)
 }
 
+// Offline translation of Fabric 1.20.1 mods for Sinytra Connector: ./gradlew translateFabric -PfabricJars=a.jar,b.jar -PfabricOut=<folder> (docs/wiki/Fabric-1.20.1.md)
+tasks.register('translateFabric', JavaExec) {
+    dependsOn generateShimIndex
+    classpath = configurations.loaderTools + sourceSets.main.runtimeClasspath
+    mainClass = 'org.kylepitcock.legacyconnector.loader.tools.TranslateFabric'
+    maxHeapSize = '2g'
+    systemProperty 'legacyconnector.check.layerClasses', sourceSets.main.java.classesDirectory.get().asFile.absolutePath
+    argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath, (project.findProperty('fabricOut') ?: 'build/fabric-translated').toString()]
+            + (project.findProperty('fabricJars') ?: '').toString().split(',').findAll { it } } as CommandLineArgumentProvider)
+}
+
 // How many stubs could the old game's own code fill (offline measurement, docs/wiki/Development.md, "Copy survey")? Called by tools/compat/copy_survey.py:
 // -PsurveyMc=1.12.2 -PsurveyClient=<old client jar> -PsurveyForge=<Forge universal jar or -> -PsurveyMembers=<list> -PsurveyOut=<tsv> [-PsurveyLimit=40]
 tasks.register('copySurvey', JavaExec) {

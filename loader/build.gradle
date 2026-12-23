@@ -720,6 +720,23 @@ def extractFabricIntermediary1201 = tasks.register('extractFabricIntermediary120
     }
 }
 
+// Fabric 1.20.1 mods (docs/wiki/Fabric-1.20.1.md): intermediary (CC0) to Mojang names, derived at build time and packed into the loader, never committed
+def fabricNamesDir = layout.buildDirectory.dir('generated/fabric-names')
+def genFabricNames1201 = tasks.register('genFabricNames1201', JavaExec) {
+    dependsOn extractFabricIntermediary1201, fetchMojang1201, tasks.named('classes')
+    inputs.file(fabricIntermediary1201Tiny)
+    inputs.file(mojang1201)
+    outputs.dir(fabricNamesDir)
+    classpath = sourceSets.main.output
+    mainClass = 'org.kylepitcock.legacyconnector.loader.fabric.FabricNameTable'
+    argumentProviders.add({
+        [fabricIntermediary1201Tiny.get().asFile.absolutePath, mojang1201.get().asFile.absolutePath,
+         fabricNamesDir.get().file('legacyconnector/mappings/fabric-1.20.1/intermediary-mojang.tsv').asFile.absolutePath]
+    } as CommandLineArgumentProvider)
+}
+tasks.named('jar') { dependsOn genFabricNames1201; from(fabricNamesDir) }
+sourceSets.main.runtimeClasspath += files(fabricNamesDir).builtBy(genFabricNames1201)
+
 def extractFabricIntermediary1211 = tasks.register('extractFabricIntermediary1211') {
     inputs.files(configurations.intermediary1211)
     outputs.file(fabricIntermediary1211Tiny)
