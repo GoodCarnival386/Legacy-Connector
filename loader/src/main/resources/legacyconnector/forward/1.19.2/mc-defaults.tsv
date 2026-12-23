@@ -29,3 +29,5 @@ net/minecraft/client/renderer/entity/HumanoidMobRenderer	getTextureLocation	(Lne
 # --- a mod's own command block logic; a sign block of its own shape
 net/minecraft/world/level/BaseCommandBlock	isValid	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.yes	-
 net/minecraft/world/level/block/SignBlock	getYRotationDegrees	(Lnet/minecraft/world/level/block/state/BlockState;)F	org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.signRotation	-
+# --- a pack source class of a mod: its packs were on in a new world
+net/minecraft/server/packs/repository/PackSource	shouldAddAutomatically	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.yes	-
