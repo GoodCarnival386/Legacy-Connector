@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
 import net.minecraft.server.WorldStem;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -65,9 +66,15 @@ public abstract class WorldOpenFlowsLoadLegacy1201Mixin implements ConnectionCom
     @Inject(method = "openWorld", cancellable = true, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/worldselection/WorldOpenFlows;createWorldAccess(Ljava/lang/String;)Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;"))
     private void legacyconnector$passDoLoadLevel(String levelId, Runnable onFail, CallbackInfo ci) {
+        Minecraft minecraft = Minecraft.getInstance();
+        Screen message = minecraft.screen;
         this.legacyconnector$loads = false;
         this.doLoadLevel(this.legacyconnector$lastScreen, levelId, false, true, false);
-        if (!this.legacyconnector$loads) ci.cancel();
+        if (this.legacyconnector$loads) return;
+        // 1.21.1's openWorld has put its "reading world data" message up by now. In 1.20.1 only the world list did that, before it asked for the world
+        // (WorldListEntry.loadWorld); every other caller kept its screen when a hook stopped the opening. A screen the hook opened stays.
+        if (minecraft.screen == message && !(this.legacyconnector$lastScreen instanceof SelectWorldScreen)) minecraft.setScreen(this.legacyconnector$lastScreen);
+        ci.cancel();
     }
 
     /** Forge 1.20.1 marked the loaded world data as confirmed, which skips the question now and is saved with the world. */
