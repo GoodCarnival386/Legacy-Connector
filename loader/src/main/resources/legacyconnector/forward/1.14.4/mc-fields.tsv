@@ -104,3 +104,5 @@ com/mojang/blaze3d/platform/GLX	lastBrightnessY	F	-	none	org/kylepitcock/legacyc
 net/minecraft/client/particle/Particle	xOff	D	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144.cameraX
 net/minecraft/client/particle/Particle	yOff	D	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144.cameraY
 net/minecraft/client/particle/Particle	zOff	D	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144.cameraZ
+# the skull renderer of the game (Skulls1144)
+net/minecraft/client/renderer/blockentity/SkullBlockRenderer	instance	Lnet/minecraft/client/renderer/blockentity/SkullBlockRenderer;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Skulls1144.instance
