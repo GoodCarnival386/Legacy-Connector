@@ -1,0 +1,4 @@
+# Fabric API 1.20.1 -> 1.21.1: lambdas for callbacks whose parameters changed, columns as in forward/1.20.1/lib-lambdas.tsv.
+# A converter outside the 1.20.1 migrate package is written with its full internal name.
+# the sender of the login phase has a type of its own, a subtype of the old one
+net/fabricmc/fabric/api/networking/v1/ServerLoginConnectionEvents$QueryStart	onLoginStart	(Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;Lnet/minecraft/server/MinecraftServer;Lnet/fabricmc/fabric/api/networking/v1/PacketSender;Lnet/fabricmc/fabric/api/networking/v1/ServerLoginNetworking$LoginSynchronizer;)V	(Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;Lnet/minecraft/server/MinecraftServer;Lnet/fabricmc/fabric/api/networking/v1/LoginPacketSender;Lnet/fabricmc/fabric/api/networking/v1/ServerLoginNetworking$LoginSynchronizer;)V	-,-,-,-
