@@ -31,13 +31,9 @@ class DroppedItems1201Test {
     }
 
     private static ItemStack kept(ResourceLocation id) {
-        var items = (MappedRegistry<Item>) BuiltInRegistries.ITEM;
-        items.unfreeze();
-        try {
-            return new ItemStack(Registry.register(items, id, DroppedItems1201.create(id)));
-        } finally {
-            items.freeze();
-        }
+        // not frozen again: that fails when another test of this process made an item it never registered
+        ((MappedRegistry<Item>) BuiltInRegistries.ITEM).unfreeze();
+        return new ItemStack(Registry.register(BuiltInRegistries.ITEM, id, DroppedItems1201.create(id)));
     }
 
     @Test

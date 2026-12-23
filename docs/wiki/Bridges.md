@@ -714,8 +714,7 @@ nothing here applies: the 1.20.1 jar and its add-ons are translated together. Wi
   loot for them; debris is an item only (it was a block). Server and clients need the same add-ons, as for any item.
 
 Not covered: the still older keys `ISBUpgrades`, `ISBEnhance` and `furledMapData`; loot and advancement predicates that test these keys in item NBT; a 1.20.1 world's
-own stacks with `ISB_Spells`; add-ons' mixins into code the 1.21.1 build changed (each such hook is left out and named in the log); add-on recipes with
-`irons_spellbooks:arcane_salvage` or `arcane_debris`, which the 1.21.1 build no longer has (such a recipe is left out with an error in the log).
+own stacks with `ISB_Spells`; add-ons' mixins into code the 1.21.1 build changed (each such hook is left out and named in the log).
 
 ## 1.7.10 fluids in the world
 
