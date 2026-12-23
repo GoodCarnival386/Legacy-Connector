@@ -482,7 +482,7 @@
     "ItemStackWaitingEnchantmentsMixin",
     "BlockLootSupplierMixin",
     "JigsawStructureLegacyVillageMixin",
-    "PlaceCommandLegacyStructureMixin", "StructureTemplateSpawnersMixin", "SpawnerOldDataMixin", "ChunkMapStructureSpacing1165Mixin", "ChunkGeneratorStructureStateAccess", "ChunkStatusTasksLegacyGuardMixin",
+    "PlaceCommandLegacyStructureMixin", "StructureTemplateSpawnersMixin", "SpawnerOldDataMixin", "EntityOldTagsMixin", "ChunkMapStructureSpacing1165Mixin", "ChunkGeneratorStructureStateAccess", "ChunkStatusTasksLegacyGuardMixin",
     "StructurePlacementAccess",
     "ServerLevelBlockFamilyMixin",
     "LevelChunkBlockFamilyMixin",

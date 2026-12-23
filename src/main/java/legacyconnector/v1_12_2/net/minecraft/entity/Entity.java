@@ -1169,7 +1169,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public void readFromNBT(NBTTagCompound tag) {
         if (mcc$entity != null) {
-            var modernTag = tag.mcc$modern().copy();
+            // converted here, so that load passes this very tag on (the host's callback is known by it)
+            var modernTag = org.kylepitcock.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag.mcc$modern().copy());
+            if (modernTag.contains("attributes")) modernTag.remove("Attributes");
             boolean emptyName = tag.hasKey("CustomName", 8) && tag.getString("CustomName").isEmpty();
             if (emptyName) {
                 modernTag.remove("CustomName");
