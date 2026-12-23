@@ -6,7 +6,7 @@ usage: xvfb-run ... python3 tools/dev/verify/ci_client.py <scenario> ...    exit
                                                                        answer. Several scenarios need the same jars and world type: they share a
                                                                        client, each in a new world (client.py, "One client per group")
        python3 tools/dev/verify/ci_client.py --check [<scenario> ...]        offline: are they pinned, and can they be judged here (default: all)
-       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `new` = jars/client/<group>.txt, a
+       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `more`, `new` = jars/client/<group>.txt, a
                                                                        Minecraft version = every pinned scenario with a jar of it, `all`), prints
                                                                        matrix=<json>, one entry per client; exit 2 for any other word or too many
 
@@ -31,7 +31,7 @@ import suite_jars  # noqa: E402
 ROOT = ci_suite.ROOT
 SCENARIOS = os.path.join(HERE, "scenarios")
 OUT = os.path.join(ROOT, "build", "ci-client")
-GROUPS = ("default", "new")
+GROUPS = ("default", "more", "new")
 PER_CLIENT, MAX_JOBS = 6, 80
 RUN_TIMEOUT = 3600  # seconds for all scenarios of the call, the client's start included; the workflow's own limit lies above it
 SEEN = re.compile(r"^  (?:server)?expect line (\d+) -> (.*)$", re.M)
