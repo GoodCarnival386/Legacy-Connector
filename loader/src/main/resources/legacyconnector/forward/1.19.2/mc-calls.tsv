@@ -2059,3 +2059,6 @@ net/minecraft/client/gui/Gui	renderHeart	(Lcom/mojang/blaze3d/vertex/PoseStack;L
 # the drops of a loot context; Forge's despawn question without the level
 net/minecraft/world/level/block/Block	dropResources	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/WorldMembers1152	dropResources	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;)V
 net/neoforged/neoforge/event/EventHooks	canEntityDespawn	(Lnet/minecraft/world/entity/Mob;)Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	org/kylepitcock/legacyconnector/v1_15_2/migrate/WorldMembers1152	canEntityDespawn	(Lnet/minecraft/world/entity/Mob;)Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;
+
+# SynchedEntityData.assignValue(item, item), up to 1.19.2 (1.19.3 takes a DataValue): widened and called by mods that stand in for an entity's data
+net/minecraft/network/syncher/SynchedEntityData	assignValue	(Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192	assignValue	-

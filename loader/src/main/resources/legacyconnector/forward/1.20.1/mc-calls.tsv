@@ -2843,3 +2843,9 @@ net/minecraft/client/particle/FireworkParticles$Starter	<init>	(Lnet/minecraft/c
 # NeoForge renamed the pack size question and the horse armour tick (IItemExtension.onAnimalArmorTick)
 net/neoforged/neoforge/event/EventHooks	getMaxSpawnPackSize	(Lnet/minecraft/world/entity/Mob;)I	=	getMaxSpawnClusterSize	-
 net/minecraft/world/item/ItemStack	onHorseArmorTick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Mob;)V	=	onAnimalArmorTick	-
+
+# SynchedEntityData(Entity), up to 1.20.1: 1.21.1 takes the items a builder made. A mod subclass that stands in for an entity's data (its super call) shares
+# the entity's items; new SynchedEntityData(entity) is an empty one the mod fills with define
+net/minecraft/network/syncher/SynchedEntityData	<init>	(Lnet/minecraft/world/entity/Entity;)V@special	=args	0,EntityDataShape1201.itemsOf@0	(Lnet/minecraft/network/syncher/SyncedDataHolder;[Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;)V
+net/minecraft/network/syncher/SynchedEntityData	<init>	(Lnet/minecraft/world/entity/Entity;)V	EntityDataShape1201	empty	-
+net/minecraft/network/syncher/SynchedEntityData	isEmpty	()Z	EntityDataShape1201	isEmpty	-
