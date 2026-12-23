@@ -166,4 +166,36 @@ class EntityMembers1152Test {
         plain("plantName", Opcodes.INVOKEVIRTUAL, "legacyconnector/v1_20_1/net/minecraftforge/common/PlantType", "name", "()Ljava/lang/String;");
         rows("LevelMembers1152.distanceToSqr", level + "block/entity/BlockEntity", "distanceToSqr", "(DDD)D");
     }
+
+    /** One instruction of a mod, as the calls and field reads it becomes. */
+    private static List<String> insn(String source, org.objectweb.asm.tree.AbstractInsnNode... insns) {
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+        for (var i : insns) m.instructions.add(i);
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        migrate(source, "java/lang/Object", m);
+        return Arrays.stream(m.instructions.toArray()).map(i -> i instanceof MethodInsnNode c ? c.owner.replaceAll(".*/", "") + "." + c.name
+                : i instanceof FieldInsnNode f ? f.owner.replaceAll(".*/", "") + "." + f.name : null).filter(java.util.Objects::nonNull).toList();
+    }
+
+    @Test
+    void worldgenAndTags() {
+        String lc = "org/kylepitcock/legacyconnector/", feature = MC + "world/level/levelgen/feature/", config = feature + "configurations/", state = "L" + MC + "world/level/block/state/BlockState;";
+        String hut = lc + "v1_17_1/world/structure/SwamplandHutFeature1171", carver = MC + "world/level/levelgen/carver/WorldCarver";
+        for (String s : OLD) {
+            assertEquals(List.of("Worldgen1152.swampHut"), insn(s, new FieldInsnNode(Opcodes.GETSTATIC, feature + "Feature", "SWAMP_HUT", "L" + hut + ";")), s);
+            assertEquals(List.of("Biomes1152.configuredStructure"), insn(s, new MethodInsnNode(Opcodes.INVOKEVIRTUAL, hut, "configured",
+                    "(L" + config + "FeatureConfiguration;)L" + feature + "ConfiguredFeature;", false)), s);
+            assertEquals(List.of("WorldCarver.NETHER_CAVE"), insn(s, new FieldInsnNode(Opcodes.GETSTATIC, carver, "HELL_CAVE", "L" + carver + ";")), s);
+            assertEquals(List.of("Misc1152.diskRadius"), insn(s, new FieldInsnNode(Opcodes.GETFIELD, config + "DiskConfiguration", "radius", "I")), s);
+            assertEquals(List.of("Misc1152.diskHeight"), insn(s, new FieldInsnNode(Opcodes.GETFIELD, config + "DiskConfiguration", "ySize", "I")), s);
+            assertEquals(List.of("Tags1152.build"), insn(s, new MethodInsnNode(Opcodes.INVOKEVIRTUAL, lc + "v1_18_2/migrate/TagBuilder1182", "build",
+                    "(L" + MC + "resources/ResourceLocation;)L" + lc + "v1_17_1/migrate/Tag1171;", false)), s);
+        }
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5")) {
+            assertEquals(List.of("FeatureConfigs1165.replaceTarget"), insn(s, new FieldInsnNode(Opcodes.GETFIELD, config + "ReplaceBlockConfiguration", "target", state)), s);
+        }
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2")) {
+            assertEquals("IcePatchFeature1171.field", insn(s, new FieldInsnNode(Opcodes.GETSTATIC, feature + "Feature", "ICE_PATCH", "L" + feature + "Feature;")).get(0), s);
+        }
+    }
 }

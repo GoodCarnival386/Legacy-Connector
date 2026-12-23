@@ -225,6 +225,19 @@ public final class FeatureConfigs1165 {
         return config.targetStates.isEmpty() ? Blocks.AIR.defaultBlockState() : config.targetStates.get(0).state;
     }
 
+    /** {@code ReplaceBlockConfiguration.target} of 1.14 to 1.16: the state its first target replaces (air for a rule that names no state). */
+    public static net.minecraft.world.level.block.state.BlockState replaceTarget(net.minecraft.world.level.levelgen.feature.configurations.ReplaceBlockConfiguration config) {
+        if (config.targetStates.isEmpty()) return Blocks.AIR.defaultBlockState();
+        var rule = net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,
+                config.targetStates.get(0).target).result().map(com.google.gson.JsonElement::getAsJsonObject).orElseGet(com.google.gson.JsonObject::new);
+        if (rule.has("block_state")) {
+            return net.minecraft.world.level.block.state.BlockState.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, rule.get("block_state")).result()
+                    .orElseGet(Blocks.AIR::defaultBlockState);
+        }
+        if (!rule.has("block")) return Blocks.AIR.defaultBlockState();
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(rule.get("block").getAsString())).defaultBlockState();
+    }
+
     /** 1.16's {@code WeightedStateProvider.weightedList}: a copy of its entries as 1.16's weighted list. */
     public static org.kylepitcock.legacyconnector.v1_16_5.migrate.WeightedList1165<net.minecraft.world.level.block.state.BlockState> weightedList(WeightedStateProvider provider) {
         org.kylepitcock.legacyconnector.v1_16_5.migrate.WeightedList1165<net.minecraft.world.level.block.state.BlockState> out = new org.kylepitcock.legacyconnector.v1_16_5.migrate.WeightedList1165<>();

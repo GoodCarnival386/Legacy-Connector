@@ -343,6 +343,16 @@ public final class Misc1152 {
                 net.minecraft.util.valueproviders.UniformInt.of(2, Math.max(2, Math.min(8, radius - 1))), halfHeight, targets);
     }
 
+    /** 1.14's and 1.15's {@code DiskConfiguration.radius}: the disk was 2 to {@code radius - 1} blocks wide ({@link #disk}). */
+    public static int diskRadius(net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration config) {
+        return config.radius().getMaxValue() + 1;
+    }
+
+    /** 1.14's and 1.15's {@code DiskConfiguration.ySize} (1.16: {@code halfHeight}). */
+    public static int diskHeight(net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration config) {
+        return config.halfHeight();
+    }
+
     /** Forge 31's {@code BannerPattern.create(enumName, fileName, hashName, item)}: the pattern in 1.16.5's form (without 1.15's crafting item). */
     public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, net.minecraft.world.item.ItemStack item) {
         return org.kylepitcock.legacyconnector.v1_16_5.migrate.BannerData1165.create(enumName, fileName, hashName);

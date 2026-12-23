@@ -23,6 +23,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.kylepitcock.legacyconnector.v1_16_5.world.StructureFeatures1165;
 import org.kylepitcock.legacyconnector.v1_17_1.world.DecoratedFeature1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.structure.ConfiguredStructureFeature1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171;
@@ -436,7 +437,12 @@ public final class Biomes1152 {
         ConfiguredStructureFeature1171<?> structure = structureOf(feature);
         Object id = target(biome, "structure");
         if (id == null || structure == null) return;
-        Structures1152.record(structure);
+        ResourceLocation vanilla = StructureFeatures1165.structureOf(structure);
+        if (vanilla != null) {
+            StructureFeatures1165.addBiome(vanilla, () -> id(biome));   // the biome joins the structure's own biome tag
+        } else {
+            Structures1152.record(structure);
+        }
         STRUCTURES.computeIfAbsent(id, k -> ConcurrentHashMap.newKeySet()).add(structure);
         subscribe();
     }
@@ -554,6 +560,7 @@ public final class Biomes1152 {
             event.getGeneration().addCarver((GenerationStep.Carving) c[0], net.minecraft.core.Holder.direct((ConfiguredWorldCarver<?>) c[1]));
         }
         for (ConfiguredStructureFeature1171<?> s : STRUCTURES.getOrDefault(id, Set.of())) {
+            if (StructureFeatures1165.structureOf(s) != null) continue;   // in the structure's biome tag
             org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171.addStructureStart(event.getGeneration(), s);
         }
         for (Object[] s : SPAWNS.getOrDefault(id, List.of())) event.getSpawns().addSpawn((MobCategory) s[0], (MobSpawnSettings.SpawnerData) s[1]);

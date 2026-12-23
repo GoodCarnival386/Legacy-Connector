@@ -683,3 +683,5 @@ net/minecraft/advancements/CriteriaTriggers	SAFELY_HARVEST_HONEY	Lnet/minecraft/
 # Forge 31's own attributes, fields of LivingEntity beside SWIM_SPEED
 net/minecraft/world/entity/LivingEntity	ENTITY_GRAVITY	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/minecraft/world/entity/ai/attributes/Attributes.GRAVITY	Lnet/minecraft/core/Holder;	value
 net/minecraft/world/entity/LivingEntity	NAMETAG_DISTANCE	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/neoforged/neoforge/common/NeoForgeMod.NAMETAG_DISTANCE	Lnet/minecraft/core/Holder;	value
+net/minecraft/world/level/levelgen/feature/Feature	SWAMP_HUT	Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Worldgen1152.swampHut
+net/minecraft/world/level/levelgen/carver/WorldCarver	HELL_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	NETHER_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-

@@ -118,6 +118,18 @@ public final class Worldgen1152 {
         }
     }
 
+    /** 1.14's and 1.15's {@code Feature.SWAMP_HUT}, typed as the hut's own class. */
+    public static org.kylepitcock.legacyconnector.v1_17_1.world.structure.SwamplandHutFeature1171 swampHut() {
+        return (org.kylepitcock.legacyconnector.v1_17_1.world.structure.SwamplandHutFeature1171)
+                org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171.SWAMP_HUT;
+    }
+
+    /** 1.14's and 1.15's {@code swampHut.isSwamphut(level, pos)}: whether the position is in a hut's piece. */
+    public static boolean isSwamphut(org.kylepitcock.legacyconnector.v1_17_1.world.structure.SwamplandHutFeature1171 feature,
+            net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        return feature.isInsideFeature(level, pos);
+    }
+
     public static com.google.common.collect.BiMap<String, org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171<?>> structures() {
         return org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171.STRUCTURES_REGISTRY;
     }
