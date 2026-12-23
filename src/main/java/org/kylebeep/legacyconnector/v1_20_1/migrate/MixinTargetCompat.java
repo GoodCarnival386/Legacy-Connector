@@ -576,6 +576,11 @@ public final class MixinTargetCompat {
         return registry.key();
     }
 
+    /** The id 1.20.1's recipe constructors took; 1.21.1 keeps it beside the recipe. */
+    public static net.minecraft.resources.ResourceLocation noRecipeId() {
+        return null;
+    }
+
     /** {@code renderLevel}'s {@code long finishNanoTime} (a frame limiter budget): gone in 1.21.1, no deadline. */
     public static long noTime() {
         return 0L;
