@@ -114,6 +114,15 @@ public final class Entity1132 {
         return modifier.operation().ordinal();
     }
 
+    /** {@code IMob.MOB_SELECTOR} and {@code VISIBLE_MOB_SELECTOR}. */
+    public static java.util.function.Predicate<Entity> enemies() {
+        return entity -> entity instanceof Enemy;
+    }
+
+    public static java.util.function.Predicate<Entity> visibleEnemies() {
+        return entity -> entity instanceof Enemy && !entity.isInvisible();
+    }
+
     /** {@code new Potion(isBadEffect, color)}. */
     public static MobEffectCategory effectCategory(boolean bad) {
         return bad ? MobEffectCategory.HARMFUL : MobEffectCategory.BENEFICIAL;

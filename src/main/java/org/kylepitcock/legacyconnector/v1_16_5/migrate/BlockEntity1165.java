@@ -235,22 +235,9 @@ public final class BlockEntity1165 {
     private static final ClassValue<java.lang.invoke.MethodHandle> LEGACY_SET_LEVEL = new ClassValue<>() {
         @Override
         protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
-            for (Class<?> c = type; c != null && c != Object.class && !c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
-                java.lang.reflect.Method m;
-                try {
-                    m = c.getDeclaredMethod("setLevelAndPosition", Level.class, BlockPos.class);
-                } catch (NoSuchMethodException | LinkageError e) {
-                    continue;
-                }
-                if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
-                try {
-                    m.setAccessible(true);
-                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
-                } catch (RuntimeException | IllegalAccessException e) {
-                    return null;
-                }
-            }
-            return null;
+            var own = org.kylepitcock.legacyconnector.v1_20_1.migrate.OwnMethods1201.nearest(type,
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.OwnMethods1201::belowTheGame, "setLevelAndPosition", void.class, Level.class, BlockPos.class);
+            return own == null ? null : own.handle();
         }
     };
 
