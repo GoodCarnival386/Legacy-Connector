@@ -4,6 +4,8 @@
 # classes lost their FML prefix, FMLPlayMessages and FMLHandshake* theirs).
 # Forge 37's Tags.IOptionalNamedTag is a 1.17 named tag: the stage's tag stand-in (Tags1171).
 net/minecraftforge/common/Tags$IOptionalNamedTag	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named	hand
+# Forge 38 began to post the level tick for the client's level; up to 1.17.1 only the server's levels had one.
+net/minecraftforge/event/TickEvent$WorldTickEvent	org/kylepitcock/legacyconnector/v1_17_1/migrate/WorldTick1171	hand
 net/minecraftforge/fmlclient/ConfigGuiHandler	net/minecraftforge/client/ConfigGuiHandler	hand
 net/minecraftforge/fmlclient/ConfigGuiHandler$ConfigGuiFactory	net/minecraftforge/client/ConfigGuiHandler$ConfigGuiFactory	hand
 net/minecraftforge/fmlclient/gui/GuiUtils	net/minecraftforge/client/gui/GuiUtils	hand
