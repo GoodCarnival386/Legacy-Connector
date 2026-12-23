@@ -533,12 +533,14 @@ lid from each) is hit and outlined by that whole box where the look meets it, as
   its own previous camera, and the ground Sodium holds is drawn by Sodium only. A place outside the player's view distance: 1.12.2 mods add
   the player to its chunks (`PlayerChunkMap.getOrCreateEntry(x, z).addPlayer`), and 1.12's client kept every chunk it was sent. The server
   tracks those chunks (`core/ExtraChunkTracking.watch`) and names them to the client, whose chunk cache keeps them beside its own square
-  (`core/FarChunks`, `ClientChunkCacheFarChunksMixin`) until the mod removes the player or the player has been there and leaves. The mod has
-  to keep the chunks loaded itself (its forced-chunk ticket). Scenario `securitycraft1122-feed-far`: a camera 400 blocks away. On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
+  (`core/FarChunks`, `ClientChunkCacheFarChunksMixin`) until the mod removes the player or the player has been there and leaves. As in
+  1.12.2 a watched chunk is loaded for the watch and stays loaded until its last watcher is gone (the save passed over the chunks of the
+  player map); a ticket does that here. Scenarios `securitycraft1122-feed-far` (a camera 400 blocks away), `securitycraft1122-feed-server`
+  (the same on a dedicated server) and `securitycraft1122-watched-chunks` (nothing else holds the chunks; two players). On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
   bound itself, often a raw one made with GL calls, at the viewport it set (`client/BoundGlTarget`, `v1_7_10/client/SecondView1710`);
   with the main target bound, or from a coremod hook of the main frame's world draw, the call does nothing, since the game draws its own
   view. 1.7.10's chunk lists (`RenderGlobal.sortedWorldRenderers`) are not read there: the view picks the game's sections in its
-  frustum. Scenario `secondview1710-frame`, not run in a client yet. **Open gap (LookingGlass 1.7.10):** LookingGlass draws its windows
+  frustum. Scenario `secondview1710-frame`. **Open gap (LookingGlass 1.7.10):** LookingGlass draws its windows
   with `renderWorldToTexture`, which binds its own framebuffer and calls `renderWorld` on a camera in a separate client-side copy of
   the viewed dimension (its `ProxyWorld`, filled from its own chunk packets). The layer draws the level the player is in from that camera,
   so a window onto another dimension shows the wrong world. The jar links, but six members it uses for that copy are stubs:
