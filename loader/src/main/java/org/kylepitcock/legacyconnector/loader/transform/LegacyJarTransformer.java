@@ -222,8 +222,8 @@ public final class LegacyJarTransformer {
         c.notes.addAll(org.kylepitcock.legacyconnector.loader.transform.compat.TinkersLoaded1122.apply(jar, c.classes));
         // the mod's calls of its own accessor/invoker mixin interfaces on vanilla classes access the vanilla class directly
         if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(AccessorCalls.rewrite(c.classes, c.other));
-        // 1.12.2 mixins on vanilla classes: their @Shadow fields become accesses of the vanilla class, translated like the mod's own code
-        if (jar.version == LegacyVersion.V1_12_2) c.notes.addAll(LegacyMixinConfigs.retargetShadowFields(c.classes));
+        // mixins on vanilla classes: their @Shadow fields become accesses of the vanilla class, translated like the mod's own code
+        if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(LegacyMixinConfigs.retargetShadowFields(c.classes));
         // Beta 1.7.3 jars are obfuscated: named first, then relocated like the other families
         if (jar.version == LegacyVersion.VB1_7_3) c.notes.addAll(BetaDeobfuscator.apply(jar, c.classes,shim));
         // Minecraft 1.2.5 jars (opt-in) are renamed to 1.4.7's obfuscation first and are 1.4.7 jars from here on

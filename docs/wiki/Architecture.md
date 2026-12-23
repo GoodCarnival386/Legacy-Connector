@@ -141,7 +141,9 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
   such plugins fail to bootstrap there and are skipped with one log line.
 - Mixin configs of legacy jars (`MixinConfigs` in the manifest; 1.12.2 MixinBooter mods and 1.7.10 UniMixins / GTNH Mixin mods such as Solaris) run on
   NeoForge's Mixin (`LegacyMixinConfigs`): a mixin is applied when its target is a class of the translated mod set (1.12.2: also a shim class whose members
-  it uses; 1.7.10: mod classes only, since the 1.7.10 engine patches are what 1.21 does natively). The config is renamed to `legacyconnector.legacy.*`, made
+  it uses; 1.7.10: mod classes only, since the 1.7.10 engine patches are what 1.21 does natively). A mixin on a shim class that is not applied as a whole
+  still adds its interfaces (`MixinInterfaceParts`: the interface methods and what they use, without the overwrites and injectors), because the mod casts
+  the game's objects to them. The config is renamed to `legacyconnector.legacy.*`, made
   optional, and loses its refmap, `minVersion` and plugin. A plugin's `getMixins()` is not run; every `@Mixin` class of the config's package that the json does
   not list is a candidate instead, and the target check keeps those whose target mod is installed (what such plugins decide).
   Configs a mod switches with annotated config fields (a booter library's `@MixinConfig` class, `@MixinConfig.MixinToggle` and
