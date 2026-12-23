@@ -533,8 +533,10 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return dropped == null ? null : (EntityItem) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped);
     }
 
+    /** Throws one item of the held stack, or all of it, and returns the item entity (null with an empty hand or when a mod cancels it). */
     public EntityItem dropOneItem(boolean wholeStack) {
-        return null;
+        var dropped = mcc$player().drop(mcc$player().getInventory().removeFromSelected(wholeStack), false, true);
+        return dropped != null && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped) instanceof EntityItem item ? item : null;
     }
 
     public void openGui(Object mod, int id, World world, int x, int y, int z) {
@@ -771,8 +773,32 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         mcc$player().onUpdateAbilities();
     }
 
+    /** Whether the player may break this block: always, except in adventure mode without the right tool (1.7.10's rule by material and tool). */
     public boolean isCurrentToolAdventureModeExempt(int x, int y, int z) {
-        return true;
+        if (mcc$player().getAbilities().mayBuild) return true;
+        Block block = mcc$get$worldObj(this).getBlock(x, y, z);
+        if (block.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.air) return false;
+        if (block.getMaterial().isAdventureModeExempt()) return true;
+        ItemStack held = getCurrentEquippedItem();
+        return held != null && (held.canItemHarvestBlock(block) || held.getStrVsBlock(block) > 1.0F);
+    }
+
+    /** Players use a portal again after 10 ticks. */
+    @Override
+    public int getPortalCooldown() {
+        return 10;
+    }
+
+    /** Phantom field: ticks asleep, the modern sleep counter (mods reset it to keep a player asleep or raise it to pass the night). */
+    @Deprecated
+    protected int sleepTimer;
+
+    public static int mcc$get$sleepTimer(EntityPlayer p) {
+        return p.getSleepTimer();
+    }
+
+    public static void mcc$set$sleepTimer(EntityPlayer p, int v) {
+        org.kylebeep.legacyconnector.core.InPlaceSleep.setTimer(p.mcc$player(), v);
     }
 
     /** Changes the player's game mode (server players; the client follows). */

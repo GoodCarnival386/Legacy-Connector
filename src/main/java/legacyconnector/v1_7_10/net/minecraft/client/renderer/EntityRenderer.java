@@ -143,16 +143,30 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         if (pose != null && mc.options.bobView().get()) mc.gameRenderer.bobView(pose, partialTicks);
     }
 
+    /** Switches the lightmap unit off: what is drawn next has full brightness, whatever setBrightness says. */
     public void disableLightmap(double partialTicks) {
+        mcc$lightmapUnit(false);
     }
 
+    /** Switches the lightmap unit on again. */
     public void enableLightmap(double partialTicks) {
+        mcc$lightmapUnit(true);
     }
 
     public void func_78483_a(double partialTicks) {
+        disableLightmap(partialTicks);
     }
 
     public void func_78463_b(double partialTicks) {
+        enableLightmap(partialTicks);
+    }
+
+    /** 1.7.10's own calls, through the emulated GL state (a display list being compiled records them). */
+    private static void mcc$lightmapUnit(boolean on) {
+        OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        if (on) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3553); // GL_TEXTURE_2D
+        else legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(3553);
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
     public void setupOverlayRendering() {

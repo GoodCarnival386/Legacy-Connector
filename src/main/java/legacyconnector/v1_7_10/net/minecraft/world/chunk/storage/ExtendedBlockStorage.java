@@ -122,15 +122,19 @@ public class ExtendedBlockStorage {
         return false;
     }
 
+    /** The stored sky light of a block of a world's section; a section a mod made itself has full light. */
     public int getExtSkylightValue(int x, int y, int z) {
-        return 15;
+        if (ownBlocks != null || chunk == null || chunk.worldObj == null) return 15;
+        return chunk.getSavedLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky, x, yBase + y, z);
     }
 
     public void setExtSkylightValue(int x, int y, int z, int value) {
     }
 
+    /** The stored block light of a block of a world's section; a section a mod made itself is dark. */
     public int getExtBlocklightValue(int x, int y, int z) {
-        return 0;
+        if (ownBlocks != null || chunk == null || chunk.worldObj == null) return 0;
+        return chunk.getSavedLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Block, x, yBase + y, z);
     }
 
     public void setExtBlocklightValue(int x, int y, int z, int value) {

@@ -186,8 +186,25 @@ public class RenderGlobal {
         if (renderer != null) renderer.allChanged();
     }
 
+    /**
+     * Makes the 1.7.10 particle of that name, hands it to the effect renderer and returns it (mods colour or resize it). Null, as in 1.7.10, for
+     * an unknown name, more than 16 blocks from the viewer (explosions and firework sparks excepted) or with the particle setting turned down.
+     */
     public legacyconnector.v1_7_10.net.minecraft.client.particle.EntityFX doSpawnParticle(String name, double x, double y, double z, double vx, double vy, double vz) {
-        return null;
+        var modern = net.minecraft.client.Minecraft.getInstance();
+        var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+        var world = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$theWorld(mc);
+        var viewer = modern.getCameraEntity();
+        if (name == null || world == null || viewer == null || mc.effectRenderer == null) return null;
+        var fx = org.kylebeep.legacyconnector.v1_7_10.client.Particles1710.far(name, world, mc.effectRenderer, x, y, z, vx, vy, vz);
+        if (fx == null) {
+            int setting = modern.options.particles().get().getId();
+            if (setting == 1 && modern.level.random.nextInt(3) == 0) setting = 2;
+            if (viewer.distanceToSqr(x, y, z) > 256.0D || setting > 1) return null;
+            fx = org.kylebeep.legacyconnector.v1_7_10.client.Particles1710.near(name, world, x, y, z, vx, vy, vz);
+        }
+        if (fx != null) mc.effectRenderer.addEffect(fx);
+        return fx;
     }
 
     public void spawnParticle(String name, double x, double y, double z, double vx, double vy, double vz) {

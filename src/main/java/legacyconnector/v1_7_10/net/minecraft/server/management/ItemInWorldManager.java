@@ -30,6 +30,20 @@ public class ItemInWorldManager {
         this.mcc$player = player;
     }
 
+    /** Phantom: the player this manager belongs to (its live view). */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP thisPlayerMP;
+    private legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP mcc$thisPlayer;
+
+    public static legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP mcc$get$thisPlayerMP(ItemInWorldManager m) {
+        if (m.mcc$thisPlayer != null || m.mcc$player == null) return m.mcc$thisPlayer;
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(m.mcc$player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP p ? p : null;
+    }
+
+    public static void mcc$set$thisPlayerMP(ItemInWorldManager m, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP player) {
+        m.mcc$thisPlayer = player;
+    }
+
     public double getBlockReachDistance() {
         return mcc$player != null ? mcc$player.blockInteractionRange() : 5.0D;
     }
