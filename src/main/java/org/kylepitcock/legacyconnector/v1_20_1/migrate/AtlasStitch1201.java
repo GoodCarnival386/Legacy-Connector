@@ -31,6 +31,7 @@ public final class AtlasStitch1201 {
     public static Set<ResourceLocation> added(TextureAtlas atlas, Set<ResourceLocation> names, ResourceManager resources) {
         if (!MixedIn1201.any(AtlasStitch1201.class)) return Set.of();
         Set<ResourceLocation> all = new AtlasStitch1201(atlas).prepareToStitch(resources, names.stream(), InactiveProfiler.INSTANCE, 0);
+        all.addAll(new AtlasStitch1201(atlas).prepareToStitch1144(resources, new LinkedHashSet<>(all), InactiveProfiler.INSTANCE));
         all.removeAll(names);
         return all;
     }
@@ -39,6 +40,16 @@ public final class AtlasStitch1201 {
     private Set<ResourceLocation> prepareToStitch(ResourceManager resources, Stream<ResourceLocation> names, ProfilerFiller profiler, int mipLevel) {
         profiler.push("preparing");
         Set<ResourceLocation> sprites = names.collect(Collectors.toCollection(LinkedHashSet::new));
+        profiler.popPush("extracting_frames");
+        profiler.pop();
+        return sprites;
+    }
+
+    /** The same in 1.14.4, whose method took the names as an {@code Iterable} and made the set before its first section. */
+    private Set<ResourceLocation> prepareToStitch1144(ResourceManager resources, Iterable<ResourceLocation> names, ProfilerFiller profiler) {
+        Set<ResourceLocation> sprites = new LinkedHashSet<>();
+        profiler.push("preparing");
+        for (ResourceLocation name : names) sprites.add(name);
         profiler.popPush("extracting_frames");
         profiler.pop();
         return sprites;

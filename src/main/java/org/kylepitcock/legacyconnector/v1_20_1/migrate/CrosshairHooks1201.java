@@ -54,6 +54,12 @@ public final class CrosshairHooks1201 {
         };
     }
 
+    /** {@code gui.blit(x, y, u, v, width, height)} of the bound texture: 1.15.2 and older had no pose stack. */
+    public static Operation<Void> blitPlain(Operation<Void> original, GuiGraphics graphics, ResourceLocation sprite) {
+        Operation<Void> posed = blitBound(original, graphics, sprite);
+        return a -> posed.call(a[0], Gui1192.pose(graphics), a[1], a[2], a[3], a[4], a[5], a[6]);
+    }
+
     private static boolean sameCut(Object[] a, ResourceLocation sprite) {
         return a[4].equals(u(sprite)) && a[5].equals(v(sprite));
     }
