@@ -93,3 +93,5 @@ net/minecraft/world/level/levelgen/feature/ConfiguredFeature	place	(Lnet/minecra
 net/minecraft/client/gui/components/AbstractSelectionList	renderDecorations	(II)V	renderDecorations	(Lnet/minecraft/client/gui/GuiGraphics;II)V	1,2	-	-
 net/minecraft/client/gui/components/AbstractSelectionList	renderHeader	(IILcom/mojang/blaze3d/vertex/Tesselator;)V	renderHeader	(Lnet/minecraft/client/gui/GuiGraphics;II)V	1,2,org/kylepitcock/legacyconnector/v1_18_2/client/ClientMembers1182.tesselator@this	-	-
 net/minecraft/client/gui/components/AbstractSelectionList	renderList	(IIIIF)V	renderListItems	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.rowLeft@this,org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.listTop@this,1,2,3	-	-
+# a mod's own command source, without the sender 1.16 gave the message
+net/minecraft/commands/CommandSource	sendMessage	(Lnet/minecraft/network/chat/Component;)V	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V	-	-	-

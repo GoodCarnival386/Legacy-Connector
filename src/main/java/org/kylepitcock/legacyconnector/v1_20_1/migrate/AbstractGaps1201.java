@@ -401,4 +401,18 @@ public final class AbstractGaps1201 {
         if (t instanceof Error e) throw e;
         return new IllegalStateException(t);
     }
+
+    /** {@code Hopper.isGridAligned()} (1.20.5): only the hopper block entity is; a mod's own hopper takes items as every hopper did. */
+    public static boolean isGridAligned(Object hopper) {
+        return false;
+    }
+
+    public static boolean tickTimeLogging(Object server) {
+        return false;
+    }
+
+    /** Asked only when {@link #tickTimeLogging} says so. */
+    public static net.minecraft.util.debugchart.SampleLogger tickTimeLogger(Object server) {
+        return null;
+    }
 }
