@@ -143,7 +143,26 @@ public class ModelRenderer {
         }
         var buffer = RenderContext.modelBuffer();
         int light = RenderContext.lightOrForced(), overlay = RenderContext.overlay(), color = RenderContext.argb();
-        for (Object o : cubeList) ((ModelBox) o).mcc$cube.compile(pose.last(), buffer, light, overlay, color);
+        boolean own = false;
+        for (Object o : cubeList) {
+            ModelBox box = (ModelBox) o;
+            if (box.mcc$drawsItself()) own = true;
+            else box.mcc$cube.compile(pose.last(), buffer, light, overlay, color);
+        }
         if (rescale) pose.popPose();
+        if (!own) return;
+        // a mod's own kind of box (Tabula 5 models have fractional sizes, which 1.7.10's box has not) carries the scale in its vertices
+        boolean immediate = false;
+        for (Object o : cubeList) {
+            ModelBox box = (ModelBox) o;
+            if (!box.mcc$drawsItself()) continue;
+            if (box.mcc$record(scale)) box.mcc$drawRecorded(pose.last(), buffer, light, overlay, color);
+            else immediate = true;
+        }
+        // last: these end the buffer the others are written to
+        if (immediate) for (Object o : cubeList) {
+            ModelBox box = (ModelBox) o;
+            if (box.mcc$drawsItself() && !box.mcc$record(scale)) box.mcc$drawImmediate(scale);
+        }
     }
 }
