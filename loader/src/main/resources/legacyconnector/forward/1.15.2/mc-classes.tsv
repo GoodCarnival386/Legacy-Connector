@@ -141,3 +141,6 @@ net/minecraft/world/level/block/BedrockBlock	net/minecraft/world/level/block/Blo
 net/minecraft/util/Deserializer	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDeserializer1152	hand
 # the base class of states joined its interface
 net/minecraft/world/level/block/state/AbstractStateHolder	net/minecraft/world/level/block/state/StateHolder	hand
+# an interface of arrows and throwables, since 1.16 their base class; what a dispenser shot was one of them
+net/minecraft/world/entity/projectile/Projectile	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectile1152	hand
+net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectileDispense1152	hand

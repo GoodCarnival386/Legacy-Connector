@@ -560,7 +560,8 @@
     "ButtonPressHookMixin",
     "BlockItemPlaceHookMixin",
     "SaplingGrowthHookMixin",
-    "MushroomGrowthHookMixin"
+    "MushroomGrowthHookMixin",
+    "OldProjectile1152Mixin"
   ],
   "client": [
     "LocalPlayerPushOut1165Mixin",

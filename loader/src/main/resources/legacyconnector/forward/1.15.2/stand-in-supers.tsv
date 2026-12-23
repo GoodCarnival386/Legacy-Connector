@@ -74,3 +74,5 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/FeatureRadiusConfiguration1152	j
 org/kylepitcock/legacyconnector/v1_15_2/client/gui/GuiCheckBox1152	net/minecraft/client/gui/components/Button
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyPatternPortalInfo1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDeserializer1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectile1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectileDispense1152	net/minecraft/core/dispenser/DefaultDispenseItemBehavior
