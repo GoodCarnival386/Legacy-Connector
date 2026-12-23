@@ -2,17 +2,21 @@ package org.kylepitcock.legacyconnector.v1_7_10.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import legacyconnector.v1_7_10.org.lwjgl.input.Mouse;
+import net.neoforged.fml.loading.FMLPaths;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** The per-tick handleInput of a legacy screen, and which mouse event a screen reads while one is dispatched. */
 class ScreenTickInputTest {
-    /** The screen class makes the shim's Minecraft, which asks for the game folder: set here, so the test does not depend on one that ran before it. */
-    @org.junit.jupiter.api.BeforeAll
-    static void gameFolder(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
-        if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(dir);
+    /** 1.7.10's screen holds an item renderer, and with it the game object, which asks for the game folder. */
+    @BeforeAll
+    static void gameFolder(@TempDir Path dir) {
+        if (FMLPaths.GAMEDIR.get() == null) FMLPaths.loadAbsolutePaths(dir);
     }
 
     private final List<String> calls = new ArrayList<>();

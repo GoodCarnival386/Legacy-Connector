@@ -832,7 +832,7 @@ public final class Gap1201 {
      * mods beside the set ({@link #nativeModIds}), as the game decides; when none are known every library of the table is assumed replaced (the old default);
      * {@code -Dgap.keepNativeLibs} keeps them all.
      */
-    static boolean nativeReplaced(Path m) {
+    public static boolean nativeReplaced(Path m) {
         if (LoaderFlags.GAP_KEEP_NATIVE_LIBS.on() || !isNativeLibrary(m)) return false;
         Set<String> installed = nativeModIds();
         if (installed == null) return true;

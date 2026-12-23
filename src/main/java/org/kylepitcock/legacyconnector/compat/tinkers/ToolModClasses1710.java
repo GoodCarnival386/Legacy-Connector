@@ -16,27 +16,34 @@ final class ToolModClasses1710 {
     private ToolModClasses1710() {}
 
     /**
-     * An instance of a new subclass of {@code base}.
+     * An instance of a new subclass of {@code base}, made with its first constructor.
      *
      * @param methods base method name to the name of the static method of {@code hooks} with as many parameters
-     * @param arguments what the base constructor gets: null (no arguments) or the string its last parameter takes; the others are empty
+     * @param argument what the constructor's string parameter gets, if it has one; arrays are empty, numbers 0
      */
-    static Object create(String simpleName, Class<?> base, Class<?> hooks, Map<String, String> methods, String arguments) throws ReflectiveOperationException {
-        String name = "legacyconnector/generated/" + simpleName, superName = Type.getInternalName(base);
+    static Object create(String simpleName, Class<?> base, Class<?> hooks, Map<String, String> methods, String argument) throws ReflectiveOperationException {
+        Class<?>[] types = base.getDeclaredConstructors()[0].getParameterTypes();
+        Object[] arguments = new Object[types.length];
+        for (int i = 0; i < types.length; i++) {
+            arguments[i] = types[i] == String.class ? argument : types[i].isArray() ? java.lang.reflect.Array.newInstance(types[i].getComponentType(), 0)
+                    : types[i].isPrimitive() ? java.lang.reflect.Array.get(java.lang.reflect.Array.newInstance(types[i], 1), 0) : null;
+        }
+        return subclass(simpleName, base, hooks, methods, types).newInstance(arguments);
+    }
+
+    /** The constructor of a new subclass of {@code base} that passes {@code types} on. */
+    static java.lang.reflect.Constructor<?> subclass(String simpleName, Class<?> base, Class<?> hooks, Map<String, String> methods, Class<?>... types)
+            throws ReflectiveOperationException {
+        // not below legacyconnector.: methods of classes there do not count as a mod's overrides
+        String name = "legacyconnector_generated/" + simpleName, superName = Type.getInternalName(base);
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL | Opcodes.ACC_SUPER, name, null, superName, null);
-        var constructor = base.getDeclaredConstructors()[0];
-        GeneratorAdapter init = new GeneratorAdapter(cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null), Opcodes.ACC_PUBLIC, "<init>", "()V");
+        String constructor = Type.getConstructorDescriptor(base.getDeclaredConstructor(types));
+        GeneratorAdapter init = new GeneratorAdapter(cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", constructor, null, null), Opcodes.ACC_PUBLIC, "<init>", constructor);
         init.visitCode();
         init.loadThis();
-        for (Class<?> p : constructor.getParameterTypes()) {
-            if (p == String.class) init.push(arguments);
-            else if (p.isArray()) {
-                init.push(0);
-                init.newArray(Type.getType(p.getComponentType()));
-            } else init.push(0);
-        }
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, superName, "<init>", Type.getConstructorDescriptor(constructor), false);
+        init.loadArgs();
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, superName, "<init>", constructor, false);
         init.returnValue();
         init.endMethod();
         for (var e : methods.entrySet()) {
@@ -67,6 +74,6 @@ final class ToolModClasses1710 {
                 return defineClass(wanted, bytes, 0, bytes.length);
             }
         };
-        return loader.loadClass(name.replace('/', '.')).getConstructor().newInstance();
+        return loader.loadClass(name.replace('/', '.')).getConstructor(types);
     }
 }

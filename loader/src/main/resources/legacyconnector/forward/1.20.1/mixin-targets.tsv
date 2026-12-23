@@ -418,6 +418,9 @@ C	net/minecraft/world/entity/player/Player	checkMovementStatistics	net/minecraft
 C	net/minecraft/world/damagesource/CombatTracker	prepareForDamage	net/minecraft/world/damagesource/FallLocation	-	getCurrentFallLocation
 # 1.20 moved NbtUtils.update(fixer, type, tag, version, newVersion) onto the type: type.update(fixer, tag, version, newVersion) (M row below)
 C	net/minecraft/nbt/NbtUtils	update(Lcom/mojang/datafixers/DataFixer;Lnet/minecraft/util/datafix/DataFixTypes;Lnet/minecraft/nbt/CompoundTag;II)Lnet/minecraft/nbt/CompoundTag;	net/minecraft/util/datafix/DataFixTypes	-
+# 1.21 leashes any entity: MobRenderer's leash drawing is EntityRenderer's (addVertexPair unchanged, renderLeash takes any entity)
+C	net/minecraft/client/renderer/entity/MobRenderer	addVertexPair	net/minecraft/client/renderer/entity/EntityRenderer	=
+C	net/minecraft/client/renderer/entity/MobRenderer	renderLeash	net/minecraft/client/renderer/entity/EntityRenderer	-
 # 1.20 moved the GUI item drawing of ItemRenderer to GuiGraphics. A seventh column this=Helper.method: handlers that took the mixin for the old class
 # ((ItemRenderer) this) get the helper applied to the new instance; without it a class moves only when the new owner extends the old one.
 # renderGuiItem(stack, x, y, model) drew the model alone: GuiGraphics.renderItem(entity, level, stack, x, y, seed, guiOffset) (M row below)
@@ -639,6 +642,8 @@ R	net/minecraft/client/renderer/texture/TextureAtlas	reload	upload
 R	net/neoforged/neoforge/client/loading/NoVizFallback	fallback	windowHandoff
 # 1.19.2 AbstractWidget.renderButton(PoseStack, ...) is renderWidget (1.19.4); the PoseStack parameter then maps to GuiGraphics as for every GUI target
 R	net/minecraft/client/gui/components/AbstractWidget	renderButton	renderWidget
+# a list is a widget in 1.21.1: its drawing is renderWidget (same parameters), which the final render calls
+R	net/minecraft/client/gui/components/AbstractSelectionList	render	renderWidget
 # 1.20.1 BlockBehaviour.use(state, level, pos, player, hand, hit) is useWithoutItem(state, level, pos, player, hit): called after useItemOn passed
 # to the default interaction, for the main hand only (ServerPlayerGameMode.useItemOn), so the hand the handler gets is the main hand
 R	net/minecraft/world/level/block/state/BlockBehaviour	use	useWithoutItem
@@ -741,6 +746,12 @@ R	net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	modif
 M	net/minecraft/world/item/enchantment/EnchantmentHelper	getKnockbackBonus	(Lnet/minecraft/world/entity/LivingEntity;)I	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;F)F	MixinTargetCompat.livingAttackerOf@3	I	retOld=MixinTargetCompat.knockbackLevel,retNew=MixinTargetCompat.knockbackWithLevel,onlyIf=MixinTargetCompat.isMeleeSource@3
 # 1.20.2 added players through ClientLevel.addEntity like any entity; 1.20.1 had addPlayer(id, player): its handlers run for players only
 R	net/minecraft/client/multiplayer/ClientLevel	addPlayer	addEntity
+# 1.19.2 ClientPacketListener.cleanup (level dropped, telemetry told, on disconnect) is close; its queueLightUpdate(x, z, light) of a new chunk is written out
+# in handleLevelChunkWithLight, whose HEAD runs on the network thread: applyLightData gets the same three arguments (and a lone light update's)
+R	net/minecraft/client/multiplayer/ClientPacketListener	cleanup	close
+R	net/minecraft/client/multiplayer/ClientPacketListener	queueLightUpdate	applyLightData
+# 1.19.2 Minecraft.doWorldLoad(id, access, packs, stem): the id is the access's own
+M	net/minecraft/client/Minecraft	doWorldLoad	(Ljava/lang/String;Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/server/packs/repository/PackRepository;Lnet/minecraft/server/WorldStem;)V	(Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/server/packs/repository/PackRepository;Lnet/minecraft/server/WorldStem;Z)V	MixinTargetClientCompat.levelIdOf@0,0,1,2
 M	net/minecraft/client/multiplayer/ClientLevel	addPlayer	(ILnet/minecraft/client/player/AbstractClientPlayer;)V	(Lnet/minecraft/world/entity/Entity;)V	MixinTargetCompat.entityId@0,MixinTargetClientCompat.clientPlayerOf@0		onlyIf=MixinTargetClientCompat.isClientPlayer@0
 # the moved ItemRenderer.renderGuiItem(stack, x, y, model) (C row above): the model is looked up for the client player and level
 M	net/minecraft/client/gui/GuiGraphics	renderItem	(Lnet/minecraft/world/item/ItemStack;IILnet/minecraft/client/resources/model/BakedModel;)V	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V	2,3,4,MixinTargetClientCompat.guiModelOf@2
