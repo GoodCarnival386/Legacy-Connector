@@ -510,60 +510,14 @@ public final class ReflectiveEventBus {
         }
     }
 
-    /** Tick handlers of one mod that wait because its world generator is at work, in the order they were posted. */
-    private static final class WaitingTicks {
-        final java.util.ArrayDeque<Runnable> calls = new java.util.ArrayDeque<>();
-        long since;
-    }
-
-    /** So long a mod's tick handlers wait for its world generator before the server thread stands in line for the lock. */
-    private static final long TICK_WAIT_NANOS = 250_000_000L;
-    private static final Map<org.kylebeep.legacyconnector.core.LegacyModLocks.TickLock, WaitingTicks> WAITING_TICKS = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /**
-     * Posts a server or world tick event. 1.7.10 and 1.12.2 ticked and generated chunks on one thread, so a mod's tick never ran while one of its
-     * generators was half way through a building. Here generation runs on workers: a handler whose mod is generating a chunk is put off to a following
-     * tick (nothing is skipped, the calls keep their order), at most a quarter of a second; then it waits for the chunk.
-     */
+    /** Posts a server or world tick event: each handler runs in its mod's turn ({@link org.kylebeep.legacyconnector.core.LegacyTickTurns}). */
     public void postTick(Object event) {
         post(event, true);
     }
 
     /** Forgets put-off tick handlers: the server they belong to is stopping. */
     public static void dropWaitingTicks() {
-        WAITING_TICKS.clear();
-    }
-
-    /** Takes the mod's lock for a tick handler, after running the calls put off before it. False: the call was put off (or ran just now, behind the others). */
-    private boolean tickTurn(Listener l, Object event, org.kylebeep.legacyconnector.core.LegacyModLocks.TickLock lock) {
-        if (lock.tryLock()) {
-            boolean ready = false;
-            try {
-                runWaitingTicks(lock);
-                ready = true;
-            } finally {
-                if (!ready) lock.unlock();
-            }
-            return true;
-        }
-        WaitingTicks waiting = WAITING_TICKS.computeIfAbsent(lock, k -> new WaitingTicks());
-        long now = System.nanoTime();
-        if (waiting.calls.isEmpty()) waiting.since = now;
-        waiting.calls.add(() -> dispatch(l, event, event.getClass(), null, adapter.isCanceled(event)));
-        if (now - waiting.since < TICK_WAIT_NANOS) return false;
-        boolean locked = lock.lockPatiently();
-        try {
-            runWaitingTicks(lock);
-        } finally {
-            if (locked) lock.unlock();
-        }
-        return false;
-    }
-
-    private static void runWaitingTicks(org.kylebeep.legacyconnector.core.LegacyModLocks.TickLock lock) {
-        WaitingTicks waiting = WAITING_TICKS.get(lock);
-        if (waiting == null) return;
-        for (Runnable call; (call = waiting.calls.poll()) != null;) call.run();
+        org.kylebeep.legacyconnector.core.LegacyTickTurns.drop();
     }
 
     /** @return true if the event was canceled */
@@ -585,13 +539,7 @@ public final class ReflectiveEventBus {
             if (l.generic != null && event instanceof GenericEventType g && g.mcc$genericType() != l.generic) continue;
             java.util.concurrent.locks.ReentrantLock modLock = null;
             if (tick && l.owner != null) {
-                var turn = org.kylebeep.legacyconnector.core.LegacyModLocks.ticks(ownerClass(l));
-                if (!tickTurn(l, event, turn)) continue;
-                try {
-                    dispatch(l, event, eventClass, null, canceledBefore);
-                } finally {
-                    turn.unlock();
-                }
+                org.kylebeep.legacyconnector.core.LegacyTickTurns.run(ownerClass(l), () -> dispatch(l, event, eventClass, null, canceledBefore));
                 continue;
             }
             if (MOD_LOCKED.get() != null && l.owner != null) {
