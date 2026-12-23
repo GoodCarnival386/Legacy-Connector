@@ -330,22 +330,9 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     }
 
     @Override
-    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
-        LegacyBlockCore c = core;
-        if (c == null) super.handlePrecipitation(state, level, pos, precipitation);
-        else c.handlePrecipitation(state, level, pos, precipitation);
-    }
-
-    @Override
     public float getFriction(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
         LegacyBlockCore c = core;
         return c == null ? super.getFriction(state, level, pos, entity) : c.getFriction(state, level, pos, entity);
-    }
-
-    @Override
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
-        LegacyBlockCore c = core;
-        return c == null ? super.getExplosionResistance(state, level, pos, explosion) : c.getExplosionResistance(state, level, pos, explosion);
     }
 
     @Override
@@ -392,6 +379,12 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     }
 
     @Override
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        LegacyBlockCore c = core;
+        return c == null ? super.getExplosionResistance(state, level, pos, explosion) : c.getExplosionResistance(state, level, pos, explosion);
+    }
+
+    @Override
     public boolean canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         LegacyBlockCore c = core;
         return c == null ? super.canDropFromExplosion(state, level, pos, explosion) : c.canDropFromExplosion(state, level, pos, explosion);
@@ -410,9 +403,22 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     }
 
     @Override
+    public boolean shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, Direction direction) {
+        LegacyBlockCore c = core;
+        return c == null ? super.shouldCheckWeakPower(state, level, pos, direction) : c.shouldCheckWeakPower(state, level, pos, direction);
+    }
+
+    @Override
     public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
         LegacyBlockCore c = core;
         return c == null ? super.rotate(state, level, pos, rotation) : c.rotate(state, level, pos, rotation);
+    }
+
+    @Override
+    public void handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        LegacyBlockCore c = core;
+        if (c == null) super.handlePrecipitation(state, level, pos, precipitation);
+        else c.handlePrecipitation(state, level, pos, precipitation);
     }
 
     @Override
@@ -665,18 +671,8 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     }
 
     @Override
-    public void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
-        super.handlePrecipitation(state, level, pos, precipitation);
-    }
-
-    @Override
     public float mcc$super$getFriction(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
         return super.getFriction(state, level, pos, entity);
-    }
-
-    @Override
-    public float mcc$super$getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
-        return super.getExplosionResistance(state, level, pos, explosion);
     }
 
     @Override
@@ -715,6 +711,11 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     }
 
     @Override
+    public float mcc$super$getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return super.getExplosionResistance(state, level, pos, explosion);
+    }
+
+    @Override
     public boolean mcc$super$canDropFromExplosion(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         return super.canDropFromExplosion(state, level, pos, explosion);
     }
@@ -730,8 +731,18 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     }
 
     @Override
+    public boolean mcc$super$shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, Direction direction) {
+        return super.shouldCheckWeakPower(state, level, pos, direction);
+    }
+
+    @Override
     public BlockState mcc$super$rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
         return super.rotate(state, level, pos, rotation);
+    }
+
+    @Override
+    public void mcc$super$handlePrecipitation(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.biome.Biome.Precipitation precipitation) {
+        super.handlePrecipitation(state, level, pos, precipitation);
     }
 
     @Override
