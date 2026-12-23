@@ -40,7 +40,7 @@ fail() {
 
 # --- the jar, built as nightly.yml builds it, and the repository's own 1.7.10 fixture mod
 version="$(prop mod_version)-smoke"
-tasks=(:testmods:legacy1710Jar)
+tasks=(:testmods:legacy1710Jar syncRequiredMods)
 if [[ -z ${SMOKE_JAR:-} ]]; then tasks=(bundleJar "${tasks[@]}"); fi
 bash ./gradlew "${tasks[@]}" "-Pmod_version=$version" --console=plain > "$reports/gradle.log" 2>&1 || {
   tail -n 60 "$reports/gradle.log" >&2
@@ -50,6 +50,8 @@ jar=${SMOKE_JAR:-build/dist/legacyconnector-$version.jar}
 fixture=testmods/build/libs/LegacyTest-1.0-1.7.10.jar
 [[ -f $jar ]] || fail "$jar was not built"
 [[ -f $fixture ]] || fail "$fixture was not built"
+terrablender=$(find build/required-mods -name 'TerraBlender-*.jar' -print -quit)
+[[ -n $terrablender ]] || fail 'the build provided no TerraBlender jar'
 
 # the name EmbeddedJar gives the unpacked runtime: the first 16 digits of the hash in the jar's index
 IFS= read -r hash < <(unzip -p "$jar" META-INF/legacyconnector/runtime.index 2>/dev/null) || fail "$jar carries no embedded runtime"
@@ -85,13 +87,12 @@ view-distance=3
 simulation-distance=3
 EOF
 
-# A game folder with the packaged jar and the fixture. TerraBlender, a required dependency, is a mod jar of its own and is not installed here:
-# NeoForge's own switch lifts the requirement (the runtime asks whether it is loaded before it uses it).
+# A game folder as players have it: the packaged jar and TerraBlender (required; the jar Gradle resolves for the build), and the fixture.
 prepare() {
-  mkdir -p "$1/mods" "$1/config"
+  mkdir -p "$1/mods"
   cp "$jar" "$1/mods/"
+  cp "$terrablender" "$1/mods/"
   cp "$fixture" "$1/mods/"
-  printf '[dependencyOverrides]\nlegacyconnector = ["-terrablender"]\n' > "$1/config/fml.toml"
 }
 
 now_ms() { python3 -c 'import time; print(int(time.time() * 1000))'; }
@@ -154,6 +155,7 @@ start() {
   if grep -E '/(ERROR|FATAL)\] \[(Legacy Connector|LegacyConnector)/\]' "$kept" >&2; then problem 'the loader reported an error'; fi
   [[ -f $game/.legacyconnector/cache/$runtime ]] || problem "$runtime was not unpacked"
   grep -Fq "Found mod file \"$runtime\"" "$kept" || problem "$runtime was not loaded as a mod"
+  grep -Fq "Found mod file \"${terrablender##*/}\"" "$kept" || problem 'TerraBlender was not loaded'
   grep -Fq 'Discovered legacy 1.7.10 mod LegacyTest ' "$kept" || problem 'the fixture mod was not translated and loaded'
   grep -Fq 'LegacyTest postInit' "$kept" || problem 'the fixture mod did not run'
 
@@ -161,6 +163,8 @@ start() {
   summary=$(sed -n 's/.*LegacyTest SUMMARY: //p' "$kept" | head -n 1)
   result="start $n: $(((done_at - begun) / 1000)).$(printf %03d $(((done_at - begun) % 1000))) s until \"Done\"; runtime ${unpacked:+unpacked in }${unpacked:-kept}; fixture self test: ${summary:-no summary}"
   echo "$result"
+  # for information: the test checks that the mod runs, not each of its checks
+  grep -o 'LegacyTest FAIL .*' "$kept" | sed 's/^/  /' || true
 }
 
 prepare "$server"

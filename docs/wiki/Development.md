@@ -382,8 +382,7 @@ empty `.legacyconnector` folder, again with what the first start kept, and with 
 The repository's own 1.7.10 fixture mod (`testmods`) is in `mods`, so a legacy jar is translated by the packaged loader too.
 It fails when the server does not come up or save, on a crash report, when the unpacked runtime is missing, not loaded or unpacked again on
 the second start, when the fixture mod does not load, and on errors of the loader. It prints the start times and the unpacking time. `SMOKE_JAR=<jar>` tests a jar built before.
-TerraBlender, a required dependency, is not installed: the script lifts the requirement with NeoForge's `dependencyOverrides` (`config/fml.toml`), so
-the test does not cover biome placement or the dependency itself.
+TerraBlender, the required dependency, is installed next to it from the jar Gradle resolves for the build (task `syncRequiredMods`).
 
 ## Dimension tour (would the watchdog have fired?)
 

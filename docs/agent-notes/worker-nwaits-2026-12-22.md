@@ -42,4 +42,5 @@ the time stamps and the `[LegacyConnector/Perf]` lines. "Not measured" means the
 ## Server checks owed
 
 None beyond the usual suites. The packaged jar's unpacking is covered by the `Check` job **Packaged Jar Smoke Test** (`tools/dev/packaged-smoke.sh`); no
-development run or suite uses it. The branch waits for its first green run.
+development run or suite uses it. It passed on 4c82bcf92d (run 51238243616: 29, 22 and 27 s to "Done", runtime
+unpacked in 1.5 s, read from the jar in all folders), then still without TerraBlender.
