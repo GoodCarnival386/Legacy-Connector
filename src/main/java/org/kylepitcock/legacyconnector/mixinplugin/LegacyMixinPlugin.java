@@ -347,16 +347,20 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         return Map.copyOf(immutable);
     }
 
-    /** True only when at least one mod owning the mixin config declares a dependency on a mod owning the target class. */
+    /**
+     * True only when at least one mod owning the mixin config declares a dependency on a mod owning the target class, itself or through the translated mods
+     * it depends on: a library inside an add-on names the add-on, and only the add-on names the mod both of them hook.
+     */
     static boolean declaresDependency(
             Set<String> mixinModIds,
             Set<String> targetModIds,
             Map<String, Set<String>> dependenciesByOwner) {
-        for (String mixinModId : mixinModIds) {
-            Set<String> dependencies = dependenciesByOwner.get(mixinModId);
-            if (dependencies == null) continue;
-            for (String targetModId : targetModIds) {
-                if (dependencies.contains(targetModId)) return true;
+        Set<String> seen = new HashSet<>(mixinModIds);
+        java.util.ArrayDeque<String> open = new java.util.ArrayDeque<>(mixinModIds);
+        while (!open.isEmpty()) {
+            for (String dependency : dependenciesByOwner.getOrDefault(open.poll(), Set.of())) {
+                if (targetModIds.contains(dependency)) return true;
+                if (seen.add(dependency)) open.add(dependency);
             }
         }
         return false;
@@ -577,7 +581,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
 
         /**
          * A mod's mixin config targeting a class of its own jar is allowed. Otherwise, a cross-mod mixin is allowed
-         * only when the config-owning legacy mod declares the class-owning legacy mod as a dependency.
+         * only when the config-owning legacy mod declares the class-owning legacy mod as a dependency, itself or through another legacy mod.
          */
         private boolean declaredDependency(String internalName, String config) {
             try {
@@ -588,9 +592,10 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 String targetRoot = root(classUrl.toString(), internalName + ".class");
                 String mixinRoot = root(configUrl.toString(), config);
                 Set<String> mixinIds = modIdsByRoot.get(mixinRoot);
-                Map<String, Set<String>> dependencies = dependenciesByRoot.get(mixinRoot);
-                return mixinIds != null && dependencies != null
-                        && LegacyMixinPlugin.declaresDependency(mixinIds, LegacyMixinPlugin.shippedWith(targetRoot, modIdsByRoot), dependencies);
+                if (mixinIds == null) return false;
+                Map<String, Set<String>> dependencies = new HashMap<>();
+                dependenciesByRoot.values().forEach(dependencies::putAll);
+                return LegacyMixinPlugin.declaresDependency(mixinIds, LegacyMixinPlugin.shippedWith(targetRoot, modIdsByRoot), dependencies);
             } catch (RuntimeException e) {
                 return false;
             }
