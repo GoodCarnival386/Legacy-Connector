@@ -554,6 +554,11 @@ public final class LegacyJarTransformer {
         return new Forge1201Transformer(shim).runtimeProviderFacts(jar);
     }
 
+    /** {@link Forge1201Transformer#mixinFacts}. */
+    public List<String> mixinFacts1201(LegacyJar jar) throws IOException {
+        return new Forge1201Transformer(shim).mixinFacts(jar);
+    }
+
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
         Contents c = readPatched(jar);

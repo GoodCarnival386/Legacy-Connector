@@ -588,9 +588,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                 List<String> tips = new RecipeScreen(h, recipe.index(), mx, my).getTooltip(h, recipe.index());
                 if (tips == null || tips.isEmpty()) tips = NeiBridge.fluidTooltip(recipe, mx, my);
                 if (tips.isEmpty()) return List.of();
-                List<Component> out = new ArrayList<>(tips.size());
-                for (String line : tips) out.add(Component.literal(line));
-                return out;
+                return org.kylepitcock.legacyconnector.core.PrivateUseColors.components(tips);
             } catch (RuntimeException | LinkageError e) {
                 if (TOOLTIP_FAILED.add(h.getClass())) LOG.warn("NEI handler {} failed to give a tooltip: {}", h.getClass().getName(), e.toString());
                 return List.of();

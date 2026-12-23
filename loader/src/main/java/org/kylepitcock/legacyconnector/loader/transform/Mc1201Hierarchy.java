@@ -47,16 +47,14 @@ public final class Mc1201Hierarchy {
      * rideable mod entity that got {@code LegacyPassengerOffsetSource} was taken for a class of an absent library and lost its interface defaults
      * ({@code OwnableEntity.level()} of an owned dolphin).
      */
-    private static final Set<String> LAYER_MARKERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /** Records an interface the migration adds to a class as a known leaf (see {@link #LAYER_MARKERS}). */
-    public static void layerMarker(String name) {
-        LAYER_MARKERS.add(name);
+    private static final class Markers {
+        /** Those of every stage's table: filled as rows were used, a jar's translation depended on which jars the same launch had translated before it. */
+        static final Set<String> ALL = Mc1201Tables.markerInterfaces();
     }
 
-    /** Whether {@code name} is an interface the migration itself adds to classes (see {@link #LAYER_MARKERS}). */
+    /** Whether {@code name} is an interface the migration itself adds to classes (see {@link Markers}). */
     static boolean isLayerMarker(String name) {
-        return LAYER_MARKERS.contains(name);
+        return Markers.ALL.contains(name);
     }
 
     /**
@@ -714,7 +712,7 @@ public final class Mc1201Hierarchy {
     private int walk(String name, String ancestor, Set<String> seen) {
         if (name == null || !seen.add(name)) return 0;
         if (name.equals(ancestor)) return 1;
-        if (name.equals("java/lang/Object") || LAYER_MARKERS.contains(name)) return 0;
+        if (name.equals("java/lang/Object") || isLayerMarker(name)) return 0;
         // the layer's own classes (shim index) are known: a recipe implementing the layer's IShapedRecipe reaches Recipe through it, and was taken for a class
         // of an absent library, so it got none of the defaults its 1.21.1 interfaces need (CraftingRecipe.category)
         if (!mod.containsKey(name) && !mc().containsKey(name) && !peers.containsKey(name) && !STAND_IN_SUPERS.containsKey(name)
@@ -823,7 +821,7 @@ public final class Mc1201Hierarchy {
     }
 
     private boolean implementedBelow(String name, String owner, String key, Set<String> seen) {
-        if (name == null || !seen.add(name) || name.equals(owner) || name.equals("java/lang/Object") || LAYER_MARKERS.contains(name)) return false;
+        if (name == null || !seen.add(name) || name.equals(owner) || name.equals("java/lang/Object") || isLayerMarker(name)) return false;
         ClassNode n = mod.get(name);
         if (n != null) {
             for (MethodNode m : n.methods) if ((m.name + m.desc).equals(key) && (m.access & Opcodes.ACC_ABSTRACT) == 0) return true;

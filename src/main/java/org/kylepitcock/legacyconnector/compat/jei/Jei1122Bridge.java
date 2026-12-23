@@ -1052,7 +1052,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             this.uid = uid;
             this.background = legacy.getBackground();
             String t = legacy.getTitle();
-            this.title = Component.literal(t == null ? uid : t);
+            this.title = org.kylepitcock.legacyconnector.core.PrivateUseColors.component(t == null ? uid : t);
         }
 
         @Override
@@ -1160,9 +1160,9 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             List<Component> out = new ArrayList<>();
             try {
                 var own = legacy.getTooltipStrings((int) mouseX, (int) mouseY);
-                if (own != null) for (String s : own) out.add(Component.literal(s));
+                if (own != null) out.addAll(org.kylepitcock.legacyconnector.core.PrivateUseColors.components(own));
                 var wrapper = recipe.wrapper().getTooltipStrings((int) mouseX, (int) mouseY);
-                if (wrapper != null) for (String s : wrapper) out.add(Component.literal(s));
+                if (wrapper != null) out.addAll(org.kylepitcock.legacyconnector.core.PrivateUseColors.components(wrapper));
             } catch (RuntimeException | LinkageError e) {
                 if (FAILED.add(recipe.wrapper().getClass())) LOG.debug("1.12.2 JEI tooltip of {} failed: {}", uid, e.toString());
             }
@@ -1639,7 +1639,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
                                 if (FAILED.add(cb.getClass())) LOG.debug("1.12.2 JEI tooltip callback {} failed: {}", cb.getClass().getName(), ex.toString());
                             }
                         }
-                        for (String l : lines) tooltip.add(Component.literal(l));
+                        tooltip.addAll(org.kylepitcock.legacyconnector.core.PrivateUseColors.components(lines));
                     });
                 }
             }
@@ -1672,7 +1672,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
                                 if (FAILED.add(cb.getClass())) LOG.debug("1.12.2 JEI tooltip callback {} failed: {}", cb.getClass().getName(), ex.toString());
                             }
                         }
-                        for (String l : lines) tooltip.add(Component.literal(l));
+                        tooltip.addAll(org.kylepitcock.legacyconnector.core.PrivateUseColors.components(lines));
                     });
                 }
             }

@@ -1,15 +1,19 @@
-name: Client scenario (pilot)
+name: Client scenarios
 
-# One scripted client scenario (tools/dev/verify/scenarios) on a GitHub runner, started by hand: a virtual screen (Xvfb), software OpenGL (Mesa),
-# no sound device, no performance mods. The mod jars are the exact Modrinth files of tools/dev/verify/jars/client/<scenario>.json; they and the
-# screenshots (which show the mods' textures) stay on the runner. docs/wiki/Development.md, "A client scenario on GitHub's runners".
+# Scripted client scenarios (tools/dev/verify/scenarios) on GitHub's runners, started by hand: a virtual screen (Xvfb), software OpenGL (Mesa),
+# no sound device, no performance mods. The mod jars are the exact Modrinth files of tools/dev/verify/jars/client/<scenario>.json; they are
+# neither cached nor uploaded. Screenshots stay on the runner unless 'screenshots' is ticked (then 3 days). docs/wiki/Development.md, "Client scenarios on GitHub's runners".
 on:
   workflow_dispatch:
     inputs:
-      scenario:
-        description: "One scenario with a manifest in tools/dev/verify/jars/client"
-        default: "thermal1201"
+      scenarios:
+        description: "Scenario names (spaces or commas), or the groups 'default', 'new' (tools/dev/verify/jars/client/<group>.txt), 'all'"
+        default: "default"
         type: string
+      screenshots:
+        description: "Upload the screenshots (they show mod textures) as an artifact for 3 days"
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -19,18 +23,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  scenario:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Check the scenario's name
+      - name: Check the scenario names and manifests
+        id: plan
         env:
-          CLIENT_SCENARIO: ${{ inputs.scenario }}
-        run: python3 tools/dev/verify/ci_client.py --check "$CLIENT_SCENARIO"
+          SCENARIOS: ${{ inputs.scenarios }}
+        run: |
+          python3 tools/dev/verify/ci_client.py --check
+          python3 tools/dev/verify/ci_client.py --matrix >> "$GITHUB_OUTPUT"
+
+  # one client: a scenario, or several with the same jars and world type, each in a new world
+  client:
+    name: ${{ matrix.first }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -54,9 +78,9 @@ jobs:
           chmod +x gradlew
           ./gradlew writeScreenshotTestLaunch --console=plain
 
-      - name: Run the scenario
+      - name: Run the scenarios
         env:
-          CLIENT_SCENARIO: ${{ inputs.scenario }}
+          SCENARIOS: ${{ matrix.scenarios }}
           NOPERF: '1'
           ALSOFT_DRIVERS: 'null'
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -64,18 +88,27 @@ jobs:
           MESA_GLSL_VERSION_OVERRIDE: '450'
           VERIFY_WORLD_TIMEOUT: '1500'
           VERIFY_CLIENT_MIN_FREE_GB: '4'
-        run: >-
-          xvfb-run -a -s "-screen 0 854x480x24 +extension GLX -nolisten tcp"
-          python3 tools/dev/verify/ci_client.py "$CLIENT_SCENARIO"
+        run: |
+          read -r -a names <<< "$SCENARIOS"
+          xvfb-run -a -s "-screen 0 854x480x24 +extension GLX -nolisten tcp" python3 tools/dev/verify/ci_client.py "${names[@]}"
 
       - name: Upload result, report and trimmed log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: client-scenario
+          name: client-${{ matrix.first }}
           path: |
             build/ci-client/result.json
             build/ci-client/report.md
             build/ci-client/log.txt
           if-no-files-found: ignore
           retention-days: 30
+
+      - name: Upload the screenshots
+        if: always() && inputs.screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-shots-${{ matrix.first }}
+          path: build/ci-client/shots/*.png
+          if-no-files-found: ignore
+          retention-days: 3

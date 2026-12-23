@@ -122,15 +122,19 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   embedded jar is hashed, or in a development run the `legacyconnector%%<dir>` entries of `fml.modFolders` ("development runtime hashed",
   about 1.3 s); the launch that writes the list and the one after it translate again, once. Versions without legacy coremods (1.20.1) leave
   the runtime part out of their keys: their translation reads no runtime class file.
-- **1.20.1 translations are cached per jar, not per mod set.** Their key holds the jar and the launch-wide inputs (coremod and access
-  transformer jars, cross-version packages, renamed ids, side-by-side plan, library fallback roots) but not the bytes of every other jar. What
-  the translation asked about the rest of the set is written beside it as `<entry>.deps.txt` (`TranslationDeps`): each class of another
-  legacy jar it looked up (with the jars that define it), each question to the native 1.21.1 mods (`NativeClasses1201`), each dependency it
-  kept required. A later launch reuses the entry while every answer is the same, so adding or removing a mod re-translates only the jars that
-  used it ("X is translated again: what it used of the mod set changed (...)"). A translation that walks the whole set is marked `whole` and
-  keyed on the full set as before. `-Dlegacyconnector.translationDeps=false` keys every 1.20.1 translation on the whole set again. The
-  shared cache (`LEGACYCONNECTOR_SHARED_CACHE`) carries the dependency file; `tools/dev/corpus_run_1201.py` points every start and shard at
-  one shared cache (`--shared-cache`, default `legacyconnector-corpus-cache` in the temp folder), since its run folders are wiped per start.
+- **1.20.1 translations are cached per jar, not per mod set.** Their key holds the jar and the launch-wide inputs (`SetAnswers1201.launchKey`: bridges,
+  side, renamed ids, side-by-side plan, library fallback roots, aliases) but not the bytes of the other jars. What the translation asked about the rest of
+  the set is written beside it as `<entry>.deps.txt` (`TranslationDeps`): each class of another legacy jar it looked up (with the jars that define it),
+  what the other jars' mixins add to a class (`PeerMixins`), each question to the native 1.21.1 mods (`NativeClasses1201`), each dependency it kept
+  required. A later launch reuses the entry while every answer is the same, so changing, adding or removing a mod re-translates only the jars that used it
+  ("X is translated again: what it used of the mod set changed (...)"). `SetAnswers1201` gives the answers without reading the jars' code (what it needs of
+  it is kept in `cache/mixin-facts/` and `cache/runtime-providers/`) and says for each kind why its answer is complete. **A new question about the set needs
+  a kind there**: read by name and record it; walking the peer map marks the translation `whole`, and it is then valid for the unchanged set only (until
+  2026-12-23 every translation was, so one changed jar translated the pack again). `-Dlegacyconnector.translationDeps=false` keys every 1.20.1 translation on
+  the whole set. Check with `tools/CacheCheck1201` (loader): it plays launches on a list of jars offline; an entry reused after a change has to equal the one
+  an empty cache gives, byte for byte. The shared cache (`LEGACYCONNECTOR_SHARED_CACHE`) carries the dependency file; `tools/dev/corpus_run_1201.py` points
+  every start and shard at one shared cache (`--shared-cache`, default `legacyconnector-corpus-cache` in the temp folder), since its run folders are wiped
+  per start.
 - **API-only libraries beside native 1.12.2 replacements.** Put the original Forge 1.12.2 API jar under `mods/1.12.2/api/` and set
   `mods.alias.<legacy-id>=<native-id>` in `config/legacyconnector.properties` (for example, `mods.alias.tconstruct=modernfoundry`). The
   loader isolates classes under each declared mod's main package, strips Forge entrypoint/config annotations, and exposes the original
@@ -529,13 +533,18 @@ owed checks of the notes, partly with other builds or mods than the note names: 
   hash), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
 - The baselines were recorded on Windows: a difference seen only on the runners may be the platform's, so compare with a local run before calling it a defect.
 
-### A client scenario on GitHub's runners (pilot)
+### Client scenarios on GitHub's runners
 
-`.github/workflows/client-scenario.yml` (Actions > **Client scenario (pilot)**, input `scenario`, default `thermal1201`) runs one scenario of `tools/dev/verify/scenarios`
-under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`. Pinned jars as for the suites, in `tools/dev/verify/jars/client/<scenario>.json`
-(`suite_jars.py pin-client <list>`; `ci_client.py --check <scenario>` tells offline whether a scenario can run there). `ci_client.py` passes a run only when
-`client.py` says `PASS` with exit code 0 and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing result or game log fail.
-Not part of it: scenarios with `server:`, `script:` or `data:`, or without an `expect`. Screenshots are counted and stay on the runner (they show the mods' textures).
+`.github/workflows/client-scenario.yml` (Actions > **Client scenarios**, started by hand, input `scenarios`: names, or the groups `default`, `new`, `all`) runs scenarios
+of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
+`tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `default` once it passed.
+
+- Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
+  whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
+- `ci_client.py` passes a scenario only when `client.py` says `PASS` and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing
+  result or game log fail.
+- Artifacts per job: `client-<first scenario>` (`result.json`, `report.md`, trimmed `log.txt`, 30 days) and `client-shots-<first scenario>` (the screenshots, PNG only, 3 days; only when the run is started with `-f screenshots=true`, because they show mod textures). A PASS says
+  nothing about looks: open the pictures of a scenario that takes them. Jars, translated classes and full logs never leave the runner.
 
 ### Release pre-flight and startup smoke suites
 

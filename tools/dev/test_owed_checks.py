@@ -94,6 +94,14 @@ class OwedChecksTest(unittest.TestCase):
         self.assertEqual(owed.evaluate(a, {"mods_failed": 0}, "java.lang.NoSuchMethodError: x", [])[0], "FAIL")
         self.assertEqual(owed.evaluate(a, {"mods_failed": 0}, "fine", [])[0], "PASS")
 
+    def test_failed_mods_of_a_run_with_in_place_mods_only(self):
+        check = {"expect": ["mods_failed == 0"]}
+        self.assertEqual(owed.evaluate(check, {"mods_loaded_1201": 6, "mods_failed_1201": 0}, "", []), ("PASS", ""))
+        status, detail = owed.evaluate(check, {"mods_loaded_1201": 5, "mods_failed_1201": 1}, "", [])
+        self.assertEqual((status, "mods_failed_1201 == 0 (measured 1)" in detail), ("FAIL", True))
+        self.assertEqual(owed.evaluate(check, {"mods_loaded_1201": 0, "mods_failed_1201": 0}, "", [])[0], "FAIL")  # nothing loaded, nothing shown
+        self.assertEqual(owed.evaluate(check, {"mods_failed": 1, "mods_loaded_1201": 6, "mods_failed_1201": 0}, "", [])[0], "FAIL")
+
     def test_a_failed_mod_fails_a_jar_check_that_expects_only_a_log_line(self):
         run = {"name": "owed-1", "repo": False, "checks": []}
         problems = owed.run_problems(run, {"reached_selftest": 1, "server_done": 1, "mods_failed": 1}, {}, ".")
