@@ -20,7 +20,7 @@ public final class ModRenders {
         }
 
         @Override
-        protected ResourceLocation getEntityTexture(Entity entity) {
+        public ResourceLocation getEntityTexture(Entity entity) {
             return null;
         }
     }
