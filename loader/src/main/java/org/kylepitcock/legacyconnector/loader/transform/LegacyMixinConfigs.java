@@ -335,6 +335,8 @@ final class LegacyMixinConfigs {
         return changed;
     }
 
+    private static final String ENVIRONMENT = "org/spongepowered/asm/mixin/MixinEnvironment";
+
     static void redirectRegistration(ClassNode node) {
         for (var method : node.methods) {
             for (var insn : method.instructions) {
@@ -342,6 +344,14 @@ final class LegacyMixinConfigs {
                         && boot.owner.equals("org/spongepowered/asm/launch/MixinBootstrap") && boot.name.equals("init") && boot.desc.equals("()V")) {
                     // LaunchWrapper plugins started Mixin themselves; here it runs already, and a second init throws ("wrong classloader")
                     boot.owner = "org/kylepitcock/legacyconnector/mixinplugin/LegacyMixinRegistration";
+                    continue;
+                }
+                if (insn instanceof MethodInsnNode env && env.getOpcode() == Opcodes.INVOKEVIRTUAL && env.owner.equals(ENVIRONMENT)
+                        && env.name.equals("setObfuscationContext") && env.desc.equals("(Ljava/lang/String;)V")) {
+                    // "searge" was right for the plugin's own refmaps; here the environment is the whole game's, and the other mods' refmaps are read by it
+                    env.setOpcode(Opcodes.INVOKESTATIC);
+                    env.owner = "org/kylepitcock/legacyconnector/mixinplugin/LegacyMixinRegistration";
+                    env.desc = "(L" + ENVIRONMENT + ";Ljava/lang/String;)V";
                     continue;
                 }
                 if (!(insn instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESTATIC
