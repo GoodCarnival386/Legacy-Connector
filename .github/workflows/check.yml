@@ -28,6 +28,22 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2   # the commit before: the pull request's base, or master before a push of one commit
+
+      # What the gate below would reject after minutes, in the first one. A push to master is only told (a warning), never failed by it.
+      - name: Quick check
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=$(git rev-parse -q --verify 'HEAD^1') || base=
+          elif [ -n "$BEFORE" ] && git fetch -q --depth=1 origin "$BEFORE"; then
+            base=$BEFORE
+          fi
+          python3 tools/dev/quick_check.py $base
 
       - uses: actions/setup-java@v6
         with:

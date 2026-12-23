@@ -306,6 +306,7 @@ def jdk():
 def script(cmd):
     name, *args = cmd.split()
     env = dict(os.environ)
+    if name == "check_runtime_resources.py" and not os.path.isdir(os.path.join(ROOT, "build/resources/main")): return cmd, None, "nothing built yet (build/resources/main)"
     if name == "check_mixin_targets.py":
         jar, home = game_jar(), jdk()
         if not jar or not (home or shutil.which("javap")): return cmd, None, "no game jar (build/moddev/artifacts) or no JDK 21"
@@ -315,10 +316,18 @@ def script(cmd):
     return cmd, r.returncode, (r.stdout + r.stderr).strip()
 
 
+def default_base():
+    """Where the branch left origin/master; without origin/master or a common commit (a shallow clone) the commit before, else HEAD itself."""
+    for args in (("merge-base", "HEAD", "origin/master"), ("rev-parse", "-q", "--verify", "HEAD^1"), ("rev-parse", "HEAD")):
+        r = subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True)
+        if r.returncode == 0: return r.stdout.strip()
+    sys.exit("quick_check: not a git checkout")
+
+
 def main():
     started = time.time()
     everything = "--all" in sys.argv
-    base = next((a for a in sys.argv[1:] if not a.startswith("-")), None) or git("merge-base", "HEAD", "origin/master").strip()
+    base = next((a for a in sys.argv[1:] if not a.startswith("-")), None) or default_base()
     java = [p for p in git("ls-files", "-co", "--exclude-standard", "--", *ROOTS).splitlines() if p.endswith(".java") and os.path.isfile(os.path.join(ROOT, p))]
     java = list(dict.fromkeys(java))
     diff = set(git("diff", "--name-only", "--no-renames", base, "--").splitlines()) | set(git("ls-files", "-o", "--exclude-standard").splitlines())
