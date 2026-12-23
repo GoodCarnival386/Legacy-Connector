@@ -597,3 +597,5 @@ net/minecraft/client/particle/Particle	$put$zOff	(D)V	org/kylebeep/legacyconnect
 net/minecraft/client/renderer/GameRenderer	renderLevel	(FJ)V	org/kylebeep/legacyconnector/v1_16_5/client/LevelRender1165	renderLevel	-
 net/minecraft/world/entity/Entity	getLightColor	()I@special	org/kylebeep/legacyconnector/v1_14_4/migrate/Render1144	superLightColor	(Lnet/minecraft/world/entity/Entity;)I
 net/minecraft/client/model/geom/ModelPart	render	(F)V@special	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	superPartRender	(Lnet/minecraft/client/model/geom/ModelPart;F)V
+# 1.14's listing of a pack, every namespace at once
+net/minecraft/server/packs/PackResources	getResources	(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;	org/kylebeep/legacyconnector/v1_14_4/migrate/Packs1144	getResources	-

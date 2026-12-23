@@ -164,4 +164,32 @@ class OldShapes1144Test implements Opcodes {
         migrate("1.16.5", source);
         assertNotNull(find(source, "shouldAddAutomatically", "()Z"));
     }
+
+    /** 1.13's and 1.14's pack listed every namespace at once and had no row: the class was left without listResources. */
+    @Test
+    void anOldPackIsListed() {
+        String now = "(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/server/packs/PackResources$ResourceOutput;)V";
+        for (String version : new String[] {"1.13.2", "1.14.4"}) {
+            ClassNode pack = cls("test/Pack", "java/lang/Object", "net/minecraft/server/packs/PackResources");
+            method(pack, "getResources", "(Lnet/minecraft/server/packs/PackType;Ljava/lang/String;ILjava/util/function/Predicate;)Ljava/util/Collection;");
+            migrate(version, pack);
+            assertNotNull(find(pack, "listResources", now), version);
+            assertEquals(true, calls(find(pack, "listResources", now), "org/kylebeep/legacyconnector/v1_14_4/migrate/Packs1144", "list"), version);
+            assertEquals(true, pack.interfaces.contains("org/kylebeep/legacyconnector/v1_14_4/migrate/Packs1144$Listing"), version);
+        }
+    }
+
+    @Test
+    void anOldResourceManagerAnswersTheNewQuestions() {
+        String manager = "net/minecraft/server/packs/resources/ResourceManager", predicate = "Ljava/util/function/Predicate;";
+        for (String version : new String[] {"1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2"}) {
+            ClassNode own = cls("test/Manager", "java/lang/Object", manager);
+            method(own, "getResources", "(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/List;");
+            method(own, "listResources", "(Ljava/lang/String;" + predicate + ")Ljava/util/Collection;");
+            migrate(version, own);
+            assertNotNull(find(own, "getResourceStack", "(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/List;"), version);
+            assertNotNull(find(own, "listResources", "(Ljava/lang/String;" + predicate + ")Ljava/util/Map;"), version);
+            assertNotNull(find(own, "listResourceStacks", "(Ljava/lang/String;" + predicate + ")Ljava/util/Map;"), version);
+        }
+    }
 }
