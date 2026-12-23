@@ -386,18 +386,20 @@ public class World implements BlockView {
                 &&!override.canReplaceBlock(this,x,y,z,id))return override.getReplacedSuccess();
         if(inferDoorHalf&&BlocksB173.legacyId(previous)==id
                 &&org.kylebeep.legacyconnector.vb1_7_3.VanillaBlockStatesB173.isTorch(id,previous))return false;
-        BlockState next = BlocksB173.modernState(id, meta);
+        // Chunk.setBlockID wrote nothing where the block had that id already: its metadata and tile entity stay
+        boolean sameBlock=inferDoorHalf&&keepsBlock(previous,id);
+        BlockState next = sameBlock?previous:BlocksB173.modernState(id, meta);
         BlockState torch=BlocksB173.legacyId(previous)==id?null:
                 org.kylebeep.legacyconnector.vb1_7_3.VanillaTorchPlacementB173.resolve(id,meta,next,
                         direction->torchSupport(x,y,z,direction));
         boolean unsupportedTorch=torch!=null&&torch.isAir();
         if(torch!=null&&!unsupportedTorch)next=torch;
         // furnaces and dispensers turned away from the walls in onBlockAdded; a chest had no facing and was drawn that way
-        boolean fromWalls=!mcc$level.isClientSide&&next.hasBlockEntity()&&(BlocksB173.legacyId(previous)!=id||id!=54&&BlocksB173.legacyMeta(previous)!=meta);
+        boolean fromWalls=!sameBlock&&!mcc$level.isClientSide&&next.hasBlockEntity()&&(BlocksB173.legacyId(previous)!=id||id!=54&&BlocksB173.legacyMeta(previous)!=meta);
         if(fromWalls)next=org.kylebeep.legacyconnector.core.LegacyFrontFacing.ignoringWritten(next,side->solidWall(p.relative(side)));
         // Beta builders commonly place each door id first and write its metadata afterwards.
         // A temporary native LOWER above LOWER would delete its partner during shape updates.
-        if (inferDoorHalf && (id == 64 || id == 71) && next.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) {
+        if (inferDoorHalf && !sameBlock && (id == 64 || id == 71) && next.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) {
             BlockState below = state(x,y-1,z);
             if (below.is(next.getBlock()) && below.getValue(net.minecraft.world.level.block.DoorBlock.HALF)
                     == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)
@@ -410,7 +412,12 @@ public class World implements BlockView {
         boolean chestChange=previous.is(net.minecraft.world.level.block.Blocks.CHEST)||next.is(net.minecraft.world.level.block.Blocks.CHEST);
         if(org.kylebeep.legacyconnector.vb1_7_3.WorldGenWritesB173.defer(this,p,next,fromWalls)){if(chestChange)chestChanged(p);return true;}
         var access=mcc$access();if(!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(access,p,next))return false;
+        // Chunk.setBlockIDWithMetadata: the same block with other metadata was removed and added again, which made a tile entity for the new metadata
+        var again=!mcc$level.isClientSide&&!(access instanceof net.minecraft.server.level.WorldGenRegion)
+                ?org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block.placedAgain(previous,next):null;
+        if(again!=null)again.mcc$removedFor(mcc$level,p);
         boolean changed=access.setBlock(p,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
+        if(again!=null&&changed&&state(x,y,z)==next)again.mcc$addedFor(mcc$level,p);
         if(changed&&chestChange)chestChanged(p);
         if(changed&&skipsShapes(access,flags))org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.refreshShapes(access,p);
         // Beta's rails connected in onBlockAdded, which a generation region does not run
@@ -422,6 +429,15 @@ public class World implements BlockView {
         if(changed&&access instanceof net.minecraft.server.level.WorldGenRegion&&next.getBlock() instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block hosted
                 &&state(x,y,z)==next)mcc$generationAdded(hosted.legacy(),x,y,z);
         return changed;
+    }
+
+    /**
+     * Whether writing that id alone leaves the block as it is. A modern block that only reads as the id is replaced,
+     * and so is a liquid, whose flowing and still blocks had two ids.
+     */
+    static boolean keepsBlock(BlockState previous,int id){
+        return id!=0&&!(previous.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)&&BlocksB173.legacyId(previous)==id
+                &&BlocksB173.modernState(id,BlocksB173.legacyMeta(previous)).getBlock()==previous.getBlock();
     }
 
     private static final java.util.Set<Class<?>> GENERATION_ADDED_FAILED=java.util.concurrent.ConcurrentHashMap.newKeySet();

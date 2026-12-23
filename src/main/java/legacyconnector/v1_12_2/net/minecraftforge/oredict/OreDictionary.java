@@ -190,6 +190,7 @@ public class OreDictionary {
     }
 
     public static void registerOre(String name, ItemStack ore) {
+        ore = org.kylebeep.legacyconnector.v1_10_2.bridge.ZeroSizeStacks1102.ingredient(ore);
         if (ore == null || ore.isEmpty()) return;
         int id = getOreID(name);
         synchronized (OreDictionary.class) {

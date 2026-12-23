@@ -298,6 +298,19 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         return w;
     }
 
+    /** The hosted block that a write of id and metadata removes and adds again: the same one with other metadata; else null. */
+    public static LegacyB173Block placedAgain(BlockState previous, BlockState next) {
+        return previous != next && next.getBlock() instanceof LegacyB173Block block && previous.is(block) && !previous.getValue(META).equals(next.getValue(META)) ? block : null;
+    }
+
+    public void mcc$removedFor(net.minecraft.world.level.Level level, BlockPos pos) {
+        call("onBlockRemoval", () -> legacy.onBreak(view(level), pos.getX(), pos.getY(), pos.getZ()));
+    }
+
+    public void mcc$addedFor(net.minecraft.world.level.Level level, BlockPos pos) {
+        call("onBlockAdded", () -> legacy.onPlaced(view(level), pos.getX(), pos.getY(), pos.getZ()));
+    }
+
     /** Runs a legacy callback; failures are logged for the first few times per block and otherwise ignored, as a broken hook would be. */
     private void call(String what, Runnable action) {
         try (var views=EntityViewsB173.callbackScope()) {

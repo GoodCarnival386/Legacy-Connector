@@ -729,7 +729,7 @@ public final class Legacy1122BlockCore {
         var tile = host.mcc$legacyIfPresent();
         if (tile == null) return false;
         try {
-            return !tile.shouldRefresh(world(level), pos(pos), state(state), state(newState));
+            return !Legacy1122BlockEntity.replaces(tile, world(level), pos(pos), state(state), state(newState));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("onRemove", legacy, e, null);
             failure("shouldRefresh", e);

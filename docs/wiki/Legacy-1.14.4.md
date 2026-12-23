@@ -64,6 +64,7 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
   `setupAnim`/`render` from a renderer, `renderToBuffer` bridged to the 1.21.1 packed-colour form (`Render1144`, `Model1144`).
 - Renderers registered by entity class (`RenderingRegistry.registerEntityRenderingHandler(Class, factory)`) are bound to the entity type when the first entity of the class
   enters the client's level (`ClassRenderers1144`). A mod's replacement for a game entity's renderer registered this way shows only after the next resource reload.
+  A mod's entity without any renderer is drawn as its nearest superclass of the game's, as 1.13 and 1.14 did; since 1.15 the game had no such rule.
 - `Biome.makeComposite` (`Worldgen1144`); the biome additions themselves, decorators and ore configurations are the 1.15.2 stage's (same shape in both versions).
 - `OBJLoader.addDomain` is accepted and does nothing (Forge 28 needed it to allow a namespace).
 - Suite `tools/dev/verify/suites/mc1144.txt`.
