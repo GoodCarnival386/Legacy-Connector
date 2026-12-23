@@ -3,6 +3,7 @@ package legacyconnector.v1_7_10.org.lwjgl.opengl;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.FloatBuffer;
+import org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms;
 import org.kylepitcock.legacyconnector.v1_7_10.client.DisplayLists;
 import org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats;
 import org.kylepitcock.legacyconnector.v1_7_10.client.GlNotes;
@@ -79,6 +80,7 @@ public class GL11 extends GL11Guard {
                     org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(copy, width, height, format, type)));
             return;
         }
+        LegacyPrograms.stateAboutToChange(); // geometry waiting to be drawn was drawn with the old picture
         GL11Guard.glTexImage2D(target, level, internalFormat, width, height, border, format, type, org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 
@@ -90,6 +92,7 @@ public class GL11 extends GL11Guard {
                     org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(copy, width, height, format, type)));
             return;
         }
+        LegacyPrograms.stateAboutToChange(); // geometry waiting to be drawn was drawn with the old picture
         GL11Guard.glTexImage2D(target, level, internalFormat, width, height, border, format, type, org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 
@@ -101,6 +104,7 @@ public class GL11 extends GL11Guard {
                     org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(copy, width, height, format, type)));
             return;
         }
+        LegacyPrograms.stateAboutToChange();
         GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type, org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 
@@ -112,6 +116,7 @@ public class GL11 extends GL11Guard {
                     org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(copy, width, height, format, type)));
             return;
         }
+        LegacyPrograms.stateAboutToChange();
         GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type, org.kylepitcock.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
     }
 

@@ -143,7 +143,8 @@ public final class FixedFunctionPrograms {
             return Optional.of(new Resource(pack, () -> new ByteArrayInputStream(b)));
         };
         try {
-            ShaderInstance made = new ShaderInstance(provider, ResourceLocation.fromNamespaceAndPath("legacyconnector", name), format);
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("legacyconnector", name);
+            ShaderInstance made = UniformCache.ON ? new UniformCache.Program(provider, id, format) : new ShaderInstance(provider, id, format);
             synchronized (PROGRAMS) {
                 PROGRAMS.put(format, made);
             }

@@ -316,6 +316,8 @@ public final class LegacyConfig {
             perf.entityViewCache = true
             # Legacy block reads (getBlock, getBlockMetadata) reuse one position object per thread instead of allocating one.
             perf.reuseBlockPos = true
+            # The block and biome reads of one 1.7.10 world generator run share its region, height shift and chunks instead of looking them up again.
+            perf.generationReads = true
             # "Does this legacy entity class override hook X" answers are cached per class without allocating per call.
             perf.hookOverrideCache = true
             # Client performance switches (see the Performance page of the wiki). Each can be turned off on its own.

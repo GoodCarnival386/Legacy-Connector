@@ -109,6 +109,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
             sidePanels.end();
             return;
         }
+        legacy.mcc$pointAt(legacy.mcc$hovered == null ? null : legacy.mcc$hovered.get());
         legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen.mcc$beginFrame();
         // Items and slot decorations sit at z 150-200 in the modern GUI, legacy GUIs had no depth: what the mod draws now goes in front.
         graphics.pose().pushPose();

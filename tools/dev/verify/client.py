@@ -11,7 +11,8 @@ dedicated server with the same jars, started before the client in its own folder
 25760; a bare `connect` step joins it) and `steps: <scenario>` (the steps of another scenario file run at that point, with this file's jars
 and world: one check list for two jar sets, e.g. the same mod family on two Minecraft versions; only the steps are taken, a missing or circular
 reference fails the scenario) and `prop: legacyconnector.<name>=<value>` (a system property of the layer for the client and the scenario's server,
-e.g. an experimental lane that is off by default; such a scenario runs in a client of its own), then one step per line:
+e.g. an experimental lane that is off by default; such a scenario runs in a client of its own) and `failures: all` (a failed expect does not end
+the scenario: the steps after it run too and every failure is reported), then one step per line:
   any RemoteControl verb as is (cmd /..., wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 n, creative, ...)
   expect <regex> :: <JavaScript>   evaluate the JavaScript in the game; fails unless the answer matches the regex (re.search); retried for 15 s
   expect within <s> <regex> :: <JavaScript>   the same, asked once a second for up to <s> seconds (instead of a wait for something to happen);
@@ -43,6 +44,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fabric_drop  # noqa: E402
+import verify  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -105,10 +107,11 @@ class Step:
 
 
 class Scenario:
-    def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None, steps_from=(), props=()):
+    def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None, steps_from=(), props=(), all_failures=False):
         self.name, self.mods, self.world, self.steps, self.scripts, self.data = name, mods, world, steps, list(scripts), list(data)
         self.server = server  # port of the dedicated server the scenario joins, or None
         self.props = list(props)  # "legacyconnector.<name>=<value>"
+        self.all_failures = all_failures  # goes on after a failed expect
         self.steps_from = list(steps_from)  # the scenarios whose steps a `steps:` line took, in order (nested ones too)
 
 
@@ -162,7 +165,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     """scenario_dir: where `steps:` references are looked up (default: the scenarios folder); seen: the chain of names being parsed."""
     mods, world, steps, scripts, data, server, props = [], "minecraft:flat", [], [], [], None, []
     seen = list(seen) if seen else [name]
-    steps_from = []
+    steps_from, all_failures = [], False
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -183,6 +186,10 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             if not PROP.match(val):
                 raise ScenarioError("%s:%d: prop needs 'legacyconnector.<name>=<value>' (letters, digits and . , : _ - only)" % (name, no))
             props.append(val)
+        elif low.startswith("failures:"):
+            if low[9:].strip() != "all":
+                raise ScenarioError("%s:%d: failures takes only 'all'" % (name, no))
+            all_failures = True
         elif low.startswith("world:"):
             world = line[6:].strip()
         elif low.startswith("steps:"):
@@ -237,7 +244,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
         for st in steps:
             if st.kind == "control" and st.text.strip() == "connect":
                 st.text = "connect 127.0.0.1:%d" % server  # not localhost: it may resolve to ::1 where the server is not bound
-    return Scenario(name, mods, world, steps, scripts, data, server, steps_from, props)
+    return Scenario(name, mods, world, steps, scripts, data, server, steps_from, props, all_failures)
 
 
 def matches(pattern, answer):
@@ -470,6 +477,25 @@ def crash_report(game_dir, since=0.0):
     return max(names, key=os.path.getmtime) if names else None
 
 
+# FML's words once mod loading has failed for good: the game stays open on its error screen, often without a crash report
+BROKEN_STATE = re.compile(r"Cowardly refusing to send event \S+ to a broken mod state|Failed to wait for future .+, [1-9]\d* errors? found")
+BROKEN_GRACE = 8.0  # seconds a crash report, which says more, may still take
+
+
+def broken_start(text):
+    """What broke the mod state, from a log that says it is broken: the innermost cause (else the error) logged last before FML's message, or None."""
+    m = BROKEN_STATE.search(text)
+    if not m:
+        return None
+    before = text[:text.rfind("\n", 0, m.start()) + 1].splitlines()[-600:]
+    for wanted in (r"Caused by: (.+)", r"((?:\w+\.)+\w*(?:Error|Exception)\b.*)", r"\[.*?/(?:ERROR|FATAL)\] (?:\[[^\]]*\]:? ?)?(.+)"):
+        for line in reversed(before):
+            found = re.match(wanted, line)
+            if found:
+                return "%s; %s" % (found.group(1).strip()[:400], m.group(0))
+    return m.group(0)
+
+
 def crash_summary(path):
     """The crash's own words: NeoForge's mod loading failure message, else the report's description."""
     try:
@@ -494,6 +520,22 @@ class Client:
         # a crash report written after this time fails the run at once: after a crash at mod loading the game stays open on its error
         # screen (the process does not exit) and would never answer, so the run waited out the whole world timeout
         self.started = time.time()
+        self.starting = True  # until the player is in the world: a broken mod state in the log then ends the run (check_broken)
+        self.log_checked = self.broken_since = 0.0
+        self.broken = None
+
+    def check_broken(self):
+        """Raises when the log of this start says that mod loading failed and no crash report follows within BROKEN_GRACE."""
+        if not self.starting:
+            return
+        now = time.time()
+        if self.broken is None and now - self.log_checked >= 1:
+            self.log_checked = now
+            p = os.path.join(self.dir, "logs", "latest.log")
+            if os.path.isfile(p) and os.path.getmtime(p) >= self.started - MTIME_SLACK:  # not the log of an earlier start
+                self.broken, self.broken_since = broken_start(self.log()), now
+        if self.broken is not None and now - self.broken_since >= BROKEN_GRACE:
+            raise RuntimeError("the game crashed: mod loading failed (%s)" % self.broken)
 
     # Scenarios load their scripts from the checkout as mc.gameDirectory.toPath().resolve("../../tools/..."), which is the checkout only
     # when the game directory is run-verify-client/<scenario>; with VERIFY_CLIENT_DIR elsewhere the path is made absolute here
@@ -522,6 +564,7 @@ class Client:
             if crash:
                 why = crash_summary(crash)
                 raise RuntimeError("the game crashed: %s%s" % (crash, (" (" + why + ")") if why else ""))
+            self.check_broken()
             time.sleep(0.2)
         raise TimeoutError("no answer to '%s' within %ds" % (line[:80], timeout))
 
@@ -824,6 +867,19 @@ def run_scenario(sc, out_root):
     return run_group([sc], out_root)[0]
 
 
+def fabric_note(mods, log):
+    """How many of the scenario's Fabric mods the game loaded, how many failed, and which ones the layer left out because something they need is not
+    installed, with its sentence (verify.py counts them the same way); None for a scenario without Fabric mods. mods: the scenario's (version, jar)."""
+    jars = {j for ver, j in mods if ver.startswith("fabric-")}
+    if not jars:
+        return None
+    lacking = {j: why for j, why in verify.LEFT_OUT.findall(log) if j in jars}
+    line = verify.FABRIC_LINE.search(log)
+    loaded = len([n for n in line.group(1).split(", ") if n]) if line else 0
+    text = "Fabric mods: %d loaded, %d failed, %d left out" % (loaded, max(0, len(jars) - loaded - len(lacking)), len(lacking))
+    return text + "".join("; left out: %s: %s" % i for i in sorted(lacking.items()))
+
+
 def run_group(scs, out_root):
     """run_scenarios; a Fabric mod that ends the game is taken out and the client started again (fabric_drop.py), so that it does not hide the others. The
     scenario fails then in any case, with each such mod and what the rest did."""
@@ -835,6 +891,9 @@ def run_group(scs, out_root):
     while True:
         results = run_scenarios(scs, out_root, out)
         status, detail = results[0]
+        note = fabric_note(scs[0].mods, fabric_drop.read(os.path.join(CLIENT_DIR, scs[0].name, "logs", "latest.log"))) if status != "SKIP" else None
+        if note:
+            print("%s: %s" % (scs[0].name, note), flush=True)
         if len(scs) > 1 or not any(ver.startswith("fabric-") for ver, _ in scs[0].mods):
             return results
         game_dir = os.path.join(CLIENT_DIR, scs[0].name)
@@ -908,6 +967,7 @@ def run_scenarios(scs, out_root, without=()):
                 results.append(("FAIL", "player not in the world after %ds" % WORLD_TIMEOUT))
                 break
             try:
+                cl.check_broken()  # the error screen may still answer the question below
                 if cl.send("js mc.player != null && mc.level != null && mc.screen == null", left) == "true":
                     break
             except TimeoutError:
@@ -917,6 +977,7 @@ def run_scenarios(scs, out_root, without=()):
                 results.append(("FAIL", str(e) + " before the world loaded (see %s/gradle.log)" % shots))
                 break
             time.sleep(2)
+        cl.starting = False
         if not results:
             cl.send("wait 40", 60)
             launch_end = len(cl.log())
@@ -944,21 +1005,25 @@ def run_scenarios(scs, out_root, without=()):
                     print("new world for %s failed (%s): it and the rest run alone" % (sc.name, e), file=sys.stderr, flush=True)
                     break
                 cl.log_skip = (launch_end, skip_from)
-            status, detail = "PASS", ""
+            status, detail, failures = "PASS", "", []
             print("--- steps of " + sc.name, file=sys.stderr, flush=True)   # whose the step lines below are (ci_client.py)
             for st in sc.steps:
+                gone = False
                 try:
                     bad = run_step(cl, st, server)
                 except (TimeoutError, RuntimeError) as e:
-                    bad = str(e)
+                    bad, gone = str(e), True
                 if bad:
                     bad += player_state(cl)
                     try:
-                        cl.send("shot failure", 20)
+                        cl.send("shot failure%s" % ("-line%d" % st.no if sc.all_failures else ""), 20)
                     except Exception:
                         pass
-                    status, detail = "FAIL", "step line %d '%s': %s" % (st.no, st.line[:100], bad)
-                    break
+                    failures.append("step line %d '%s': %s" % (st.no, st.line[:100], bad))
+                    status, detail = "FAIL", " | ".join(failures)
+                    if gone or not goes_on(sc, st):
+                        break
+                    print("  FAILED line %d, going on: %s" % (st.no, bad[:600]), file=sys.stderr, flush=True)
             copy_shots(game_dir, shots_of[sc.name], since)
             results.append((status, detail))
             ran.append(sc.name)
@@ -1026,6 +1091,11 @@ def fatal_fall(sc):
             if ticks >= FALL_TICKS:
                 return line
     return None
+
+
+def goes_on(sc, st):
+    """Whether the steps after this failed one still run: only with `failures: all`, and only after a check (a verb that failed leaves no known state)."""
+    return sc.all_failures and st.kind in ("expect", "serverexpect", "logabsent", "serverlogabsent")
 
 
 def run_step(cl, st, server=None):

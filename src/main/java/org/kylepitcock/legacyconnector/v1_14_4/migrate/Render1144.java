@@ -46,7 +46,7 @@ public final class Render1144 {
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
-            old.render(blockEntity, 0.0, 0.0, 0.0, partialTicks, -1);
+            WorldGl1144.run(() -> old.render(blockEntity, 0.0, 0.0, 0.0, partialTicks, -1));
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 block entity renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {
@@ -135,7 +135,7 @@ public final class Render1144 {
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
-            old.run();
+            WorldGl1144.run(old);
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 entity renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {
@@ -153,6 +153,7 @@ public final class Render1144 {
     public static void superEntityRender(Object renderer, net.minecraft.world.entity.Entity entity, double x, double y, double z, float yaw, float partialTicks) {
         EntityPass pass = ENTITY_PASS.get();
         if (pass == null) return;
+        var gl = WorldGl1144.now();
         Class<?> caller = renderer.getClass();
         while (caller.getSuperclass() != null && !caller.getSuperclass().getName().startsWith("net.minecraft.")) caller = caller.getSuperclass();
         try {
@@ -166,6 +167,8 @@ public final class Render1144 {
             }
         } catch (Throwable t) {
             if (FAILED.add(caller.getName() + ".super")) LOG.error("1.14.4 entity renderer {}: super.render failed (logged once)", caller.getName(), t);
+        } finally {
+            gl.restore();
         }
     }
 
@@ -191,7 +194,7 @@ public final class Render1144 {
         try {
             if (outer != null) Render1165.multMatrix(new org.joml.Matrix4f(now).invert().mul(base));
             Render1165.multMatrix(pose.last().pose());
-            old.run();
+            WorldGl1144.run(old);
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 entity renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {
@@ -199,6 +202,17 @@ public final class Render1144 {
             ENTITY_PASS.set(outer);
             Render1144.light = before;
         }
+    }
+
+    /** The model-view that the poses the game hands to a model start from: that of the render pass running now, or the current one. */
+    static org.joml.Matrix4f poseRoot() {
+        EntityPass pass = ENTITY_PASS.get();
+        return pass != null ? pass.base() : new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+    }
+
+    /** The render pass running now, to tell whether another one began since (null: none). */
+    static Object renderPass() {
+        return ENTITY_PASS.get();
     }
 
     /** What a 1.14.4 renderer has the game draw: a pose at the place in the mod's matrix, the buffers and the light. */
@@ -214,7 +228,7 @@ public final class Render1144 {
         EntityPass pass = ENTITY_PASS.get();
         PoseStack pose = pass != null ? passPose(pass) : new PoseStack();
         pose.translate(x, y, z);
-        if (pass != null) drawing.draw(pose, pass.buffers(), pass.light());
+        if (pass != null) WorldGl1144.kept(() -> drawing.draw(pose, pass.buffers(), pass.light()));
         else immediate(buffers -> drawing.draw(pose, buffers, light));
     }
 
@@ -227,7 +241,7 @@ public final class Render1144 {
         EntityPass outer = ENTITY_PASS.get();
         ENTITY_PASS.set(new EntityPass(buffers, light, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
         try {
-            draw.accept(buffers);
+            WorldGl1144.kept(() -> draw.accept(buffers));
             flush(buffers);
         } finally {
             ENTITY_PASS.set(outer);
@@ -241,7 +255,7 @@ public final class Render1144 {
     static void flush(MultiBufferSource.BufferSource buffers) {
         int overlay = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(1), lightmap = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(2);
         try {
-            buffers.endBatch();
+            WorldGl1144.kept(buffers::endBatch);
         } finally {
             com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(1, overlay);
             com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(2, lightmap);
@@ -255,22 +269,47 @@ public final class Render1144 {
         void render(net.minecraft.world.entity.Entity entity, float limbSwing, float limbSwingAmount, float partialTicks, float age, float headYaw, float headPitch, float scale);
     }
 
+    /** A 1.14.4 layer that says whether it turns red with a hurt entity ({@code colorsOnDamage()}). */
+    public interface DamageLayer {
+        boolean colorsOnDamage();
+    }
+
+    /**
+     * The red of a hurt entity as a vertex colour: 1.14 mixed three tenths of red into the texture, which a colour does exactly for green and blue (the
+     * immediate draws have no overlay texture).
+     */
+    private static final int HURT = 0xFFFFB2B2;
+
+    private static int layerColor = -1;
+
+    /** The vertex colour of a model drawn at once: white, or the red of the hurt entity whose layer draws now. */
+    static int layerColor() {
+        return layerColor;
+    }
+
+    private static int colorOf(Object layer, net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.LivingEntity living && (living.hurtTime > 0 || living.deathTime > 0)
+                && layer instanceof DamageLayer own && own.colorsOnDamage() ? HURT : -1;
+    }
+
     /** The 1.21.1 {@code render(pose, buffers, light, entity, 6 floats)} of a 1.14.4 layer: the old method with the layer's pose on the model-view. */
     public static void layerRender(Object layer, PoseStack pose, MultiBufferSource buffers, int light, net.minecraft.world.entity.Entity entity, float limbSwing,
             float limbSwingAmount, float partialTicks, float age, float headYaw, float headPitch) {
         if (!(layer instanceof OldLayer old)) return;
         EntityPass pass = ENTITY_PASS.get();
-        int before = Render1144.light;
+        int before = Render1144.light, colorBefore = layerColor;
         Render1144.light = light;
         Render1165.pushMatrix();
         try {
             // inside a 1.14.4 renderer the model-view already holds that renderer's pose; the layer's pose includes it
             if (pass != null) Render1165.multMatrix(new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).invert().mul(pass.base()));
             Render1165.multMatrix(pose.last().pose());
-            old.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, Model1144.SCALE);
+            layerColor = colorOf(layer, entity);
+            WorldGl1144.run(() -> old.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, Model1144.SCALE));
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(layer.getClass().getName())) LOG.error("1.14.4 render layer {} failed (logged once)", layer.getClass().getName(), e);
         } finally {
+            layerColor = colorBefore;
             Render1144.light = before;
             Render1165.popMatrix();
         }
@@ -307,7 +346,7 @@ public final class Render1144 {
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
-            old.renderByItem(stack);
+            WorldGl1144.run(() -> old.renderByItem(stack));
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 item renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {
@@ -322,7 +361,7 @@ public final class Render1144 {
         net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer game = net.minecraft.client.Minecraft.getInstance().getItemRenderer().getBlockEntityRenderer();
         ItemPass pass = ITEM_PASS.get();
         if (pass != null) {
-            game.renderByItem(stack, pass.context(), pass.pose(), pass.buffers(), pass.light(), pass.overlay());
+            WorldGl1144.kept(() -> game.renderByItem(stack, pass.context(), pass.pose(), pass.buffers(), pass.light(), pass.overlay()));
             return;
         }
         immediate(buffers ->
@@ -360,8 +399,13 @@ public final class Render1144 {
         return true;
     }
 
-    /** {@code entity.getLightColor()}: the packed light at the entity's eyes, 0 where the chunk is not loaded. */
+    /** {@code entity.getLightColor()}: the entity's own answer if it has one ({@link EntityLight1144}), else {@link #superLightColor}. */
     public static int entityLightColor(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof EntityLight1144 own ? own.getLightColor() : superLightColor(entity);
+    }
+
+    /** {@code super.getLightColor()}: the packed light at the entity's eyes, 0 where the chunk is not loaded. */
+    public static int superLightColor(net.minecraft.world.entity.Entity entity) {
         net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
         return entity.level().hasChunkAt(pos) ? net.minecraft.client.renderer.LevelRenderer.getLightColor(entity.level(), pos) : 0;
     }

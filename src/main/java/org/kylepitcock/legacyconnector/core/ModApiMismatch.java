@@ -85,6 +85,11 @@ public final class ModApiMismatch {
         return null;
     }
 
+    /** The class whose absence is behind {@code t}, by its binary name, or null when it is another failure (a missing member too). */
+    static String missingClassOf(Throwable t) {
+        return linkageError(t) instanceof NoClassDefFoundError e ? missingClass(e) : null;
+    }
+
     private static String missingClass(LinkageError e) {
         String message = e.getMessage();
         if (message == null) return null;

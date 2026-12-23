@@ -112,9 +112,17 @@ public class CraftingHelper {
     public static Ingredient getIngredient(com.google.gson.JsonElement json, JsonContext context) {
         if (json == null || json.isJsonNull()) throw new com.google.gson.JsonSyntaxException("Json cannot be null");
         if (json.isJsonArray()) {
-            java.util.ArrayList<ItemStack> stacks = new java.util.ArrayList<>();
-            for (com.google.gson.JsonElement e : json.getAsJsonArray()) stacks.addAll(java.util.Arrays.asList(getIngredient(e, context).getMatchingStacks()));
-            return Ingredient.fromStacks(stacks.toArray(new ItemStack[0]));
+            // the plain ones become one, after the others: an ore name, a stack with NBT or a mod's own kind keeps its way of matching
+            java.util.ArrayList<Ingredient> parts = new java.util.ArrayList<>();
+            java.util.ArrayList<ItemStack> plain = new java.util.ArrayList<>();
+            for (com.google.gson.JsonElement e : json.getAsJsonArray()) {
+                Ingredient part = getIngredient(e, context);
+                if (part.getClass() == Ingredient.class) plain.addAll(java.util.Arrays.asList(part.getMatchingStacks()));
+                else parts.add(part);
+            }
+            if (!plain.isEmpty()) parts.add(Ingredient.fromStacks(plain.toArray(new ItemStack[0])));
+            if (parts.isEmpty()) throw new com.google.gson.JsonSyntaxException("Item array cannot be empty, at least one item must be defined");
+            return parts.size() == 1 ? parts.get(0) : new CompoundIngredient(parts);
         }
         if (!json.isJsonObject()) throw new com.google.gson.JsonSyntaxException("Expected ingredient to be a object or array of objects");
         com.google.gson.JsonObject obj = json.getAsJsonObject();

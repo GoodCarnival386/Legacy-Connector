@@ -599,7 +599,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
             }
         }
         synchronized (defaultResourcePacks) {
-            for (var pack : defaultResourcePacks) if (domain == null || mcc$servesDomain(pack, domain)) mcc$addExtraPack(packs, pack);
+            for (var pack : defaultResourcePacks) if (!legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$isModPack(pack) && (domain == null || mcc$servesDomain(pack, domain))) mcc$addExtraPack(packs, pack);
         }
         return packs;
     }
@@ -628,7 +628,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
             if (fm != null) packs.addAll(fm.mcc$packs());
         }
         synchronized (defaultResourcePacks) {
-            for (var p : defaultResourcePacks) if (mcc$servesDomain(p, location.getResourceDomain()) && !packs.contains(p)) packs.add(p);
+            for (var p : defaultResourcePacks) if (!legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$isModPack(p) && mcc$servesDomain(p, location.getResourceDomain()) && !packs.contains(p)) packs.add(p);
         }
         for (int i = packs.size() - 1; i >= 0; i--) {
             var pack = packs.get(i);
@@ -659,7 +659,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
                     packs = new java.util.ArrayList<>(defaultResourcePacks);
                     org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_PACKS, packs);
                 }
-                for (var pack : packs) if (pack != null && !m.mcc$has(pack)) m.reloadResourcePack(pack);
+                for (var pack : packs) if (pack != null && !legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$isModPack(pack) && !m.mcc$has(pack)) m.reloadResourcePack(pack);
             }
         }
         if (client()) org.kylepitcock.legacyconnector.v1_12_2.client.Minecraft1122.refreshResources();
@@ -982,6 +982,11 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     public static legacyconnector.v1_12_2.net.minecraft.client.multiplayer.ServerData mcc$get$currentServerData(Minecraft m) {
         return m.getCurrentServerData();
+    }
+
+    /** The frame rate limit in force: 30 on a screen outside a world (the title screen), else the option's. */
+    public int getLimitFramerate() {
+        return mcc$get$world(this) == null && mcc$get$currentScreen(this) != null ? 30 : GameSettings.mcc$get$limitFramerate(null);
     }
 
     /** {@code Minecraft.debug}: the frame rate text of the debug screen; mods read the number in front of it. The chunk updates are not counted. */

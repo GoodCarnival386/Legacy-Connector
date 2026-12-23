@@ -45,6 +45,8 @@ public final class ChunkGeneratorB173 extends ChunkGenerator {
  private final int dimension;
  private volatile ChunkSource legacy;
  private volatile ChunkSource detachedSource;
+ /** What is known of the random numbers of the two sources (one that never seeds them gets the chunk's); under the source's lock. */
+ private final org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom sourceRandom=new org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom(),detachedRandom=new org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom();
  private final ThreadLocal<Boolean> readingDetached=ThreadLocal.withInitial(()->false);
  private boolean creationFailed;
  private final AtomicLong generated=new AtomicLong(),populated=new AtomicLong(),failures=new AtomicLong();
@@ -122,7 +124,8 @@ public final class ChunkGeneratorB173 extends ChunkGenerator {
        if(terrainSource==null)throw new IllegalStateException("Provider returned no detached terrain source");
        if(terrainSource==source)throw new IllegalStateException("Provider reused the active population source for detached terrain");
       }
-      var chunk=terrainSource.getChunk(x,z);
+      final ChunkSource maker=terrainSource;
+      var chunk=(independent?detachedRandom:sourceRandom).terrain(maker,org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom.seed(provider.world==null?0L:provider.world.getSeed(),x,z),()->maker.getChunk(x,z));
       if(chunk==null||!chunk.mcc$hasArrays()||chunk.mcc$blocks().length!=32768)
        throw new IllegalStateException("Original provider did not return a detached Beta chunk");
       byte[] metadata=new byte[32768];for(int i=0;i<metadata.length;i++)metadata[i]=(byte)chunk.mcc$metadata(i);
@@ -162,6 +165,7 @@ public final class ChunkGeneratorB173 extends ChunkGenerator {
      try(var generation=World.mcc$generation(level,this::terrainState);
          var context=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$context(provider.world,null)){
       try{
+       org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom.population(source,org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom.seed(provider.world==null?0L:provider.world.getSeed(),x,z),provider.world==null?null:provider.world.random);
        try{source.decorate(source,x,z);}
        finally{try{BlockEntityViewsB173.flush();}finally{EntityViewsB173.flush();}}
        long count=populated.incrementAndGet();if(count==1)LOG.info("Beta dimension {} original population completed at {},{}",dimension,x,z);

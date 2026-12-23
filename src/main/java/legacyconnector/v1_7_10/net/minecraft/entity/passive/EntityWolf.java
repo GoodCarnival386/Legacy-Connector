@@ -119,4 +119,10 @@ public class EntityWolf extends EntityTameable {
         if (mcc$entity instanceof net.minecraft.world.entity.animal.Wolf w && !mcc$hosted()) return w.getWetShade(partialTicks);
         return 1.0F;
     }
+
+    /** 1.7.10: a wild one does after two minutes. */
+    @Override
+    protected boolean canDespawn() {
+        return !isTamed() && mcc$get$ticksExisted(this) > 2400;
+    }
 }

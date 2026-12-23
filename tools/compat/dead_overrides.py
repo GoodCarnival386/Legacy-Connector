@@ -54,6 +54,13 @@ def parse(b):
     return name, pool[pool[sup]] if sup else None, interfaces, found
 
 
+def carried(key, chain, up):
+    """Whether a row makes 1.21.1 call the override. A mc-members.tsv row does not: it renames calls, the mod's own method keeps its name."""
+    owners = audit.ancestry(key[0], up)
+    return any(r[0] in owners and r[1:3] == list(key[1:3]) for s in chain
+               for t, width in (("mc-bridges.tsv", 8), ("lib-bridges.tsv", 8), ("mc-overrides.tsv", 4)) for r in audit.rows_cached(s, t) if len(r) >= width)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("version")
@@ -84,7 +91,7 @@ def main():
     def alive(key):
         if key not in verdicts:
             seeded = key[:2] + (key[2].replace("Ljava/util/Random;", "Lnet/minecraft/util/RandomSource;"),)   # Random1182Pass
-            verdicts[key] = audit.inherits(key, now, up) or audit.inherits(seeded, now, up) or audit.bridged(key, chain, up)
+            verdicts[key] = audit.inherits(key, now, up) or audit.inherits(seeded, now, up) or carried(key, chain, up) or carried(seeded, chain, up)
         return verdicts[key]
 
     for jar in sorted(pathlib.Path(a.jars).glob("*.jar")):

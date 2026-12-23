@@ -24,3 +24,6 @@ net/minecraft/world/entity/Entity	handleNetherPortal	()V	handlePortal
 # AbstractSelectionList.renderBackground(GuiGraphics) (G-18, G-76): the list's background hook is renderListBackground in 1.21.1 (calls: mc-calls.tsv);
 # a list that draws its own background (a map's waypoint list, a picker) drew it again in place of the menu list texture
 net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	(Lnet/minecraft/client/gui/GuiGraphics;)V	renderListBackground
+# a potted plant that answers its own content; a pose stack of a mod (calls: mc-members.tsv)
+net/minecraft/world/level/block/FlowerPotBlock	getContent	()Lnet/minecraft/world/level/block/Block;	getPotted
+com/mojang/blaze3d/vertex/PoseStack	mulPoseMatrix	(Lorg/joml/Matrix4f;)V	mulPose

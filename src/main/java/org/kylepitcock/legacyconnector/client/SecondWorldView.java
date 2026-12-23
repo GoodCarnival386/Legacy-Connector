@@ -74,6 +74,13 @@ public final class SecondWorldView {
         return wholeView;
     }
 
+    /** Sets {@link #drawingWholeView} for a level render nested in the frame ({@link NestedLevelRender}); answers what it was. */
+    static boolean wholeView(boolean on) {
+        boolean was = wholeView;
+        wholeView = on;
+        return was;
+    }
+
     /** The camera of the whole second view being drawn, else null. */
     private static net.minecraft.client.Camera viewCamera;
 
@@ -391,7 +398,7 @@ public final class SecondWorldView {
     }
 
     /** The sections in the frustum within {@code range} blocks of the position, as the level's visible list ({@link #adopt}). */
-    private static void visibleFrom(net.minecraft.client.renderer.LevelRenderer lr, net.minecraft.client.renderer.culling.Frustum frustum,
+    static void visibleFrom(net.minecraft.client.renderer.LevelRenderer lr, net.minecraft.client.renderer.culling.Frustum frustum,
             net.minecraft.world.phys.Vec3 position, double range) {
         var picked = new java.util.ArrayList<net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection>();
         double max = (range + 16.0) * (range + 16.0);
@@ -421,7 +428,8 @@ public final class SecondWorldView {
         for (var section : sections) {
             if (section == null || !seen.add(section)) continue;
             var o = section.getOrigin();
-            if (section.isDirty() && light.lightOnInSection(net.minecraft.core.SectionPos.of(o))) rebuild.add(section);
+            // a section at the edge of the loaded chunks would cancel its rebuild and be dirty again, every frame
+            if (section.isDirty() && light.lightOnInSection(net.minecraft.core.SectionPos.of(o)) && section.hasAllNeighbors()) rebuild.add(section);
             var compiled = section.getCompiled();
             if (compiled == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED) continue;
             if (compiled.hasNoRenderableLayers() && compiled.getRenderableBlockEntities().isEmpty()) continue;

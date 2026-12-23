@@ -217,4 +217,33 @@ public final class Leftovers1152 {
     public static long levelSeed(net.minecraft.server.level.ServerLevel level) {
         return level.getSeed();
     }
+
+    /** {@code super.advanceTree(level, pos, state, random)}: the game's own growth, not the override that calls it. */
+    public static void superAdvanceTree(net.minecraft.world.level.block.SaplingBlock sapling, net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, java.util.Random random) {
+        if (!(level instanceof net.minecraft.world.level.ServerLevelAccessor server)) return;
+        try {
+            SaplingGrowth.GROW.invoke(sapling, server.getLevel(), pos, state, org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.source(random));
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** Built on first use: this helper's own initialiser loads no game class (HelperStaticInitTest). */
+    private static final class SaplingGrowth {
+        static final java.lang.invoke.MethodHandle GROW;
+
+        static {
+            Class<?> c = net.minecraft.world.level.block.SaplingBlock.class;
+            try {
+                GROW = java.lang.invoke.MethodHandles.privateLookupIn(c, java.lang.invoke.MethodHandles.lookup()).findSpecial(c, "advanceTree",
+                        java.lang.invoke.MethodType.methodType(void.class, net.minecraft.server.level.ServerLevel.class, net.minecraft.core.BlockPos.class,
+                                net.minecraft.world.level.block.state.BlockState.class, net.minecraft.util.RandomSource.class), c);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
 }

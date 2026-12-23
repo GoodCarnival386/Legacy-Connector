@@ -67,11 +67,60 @@ public class TileEntityStructure extends TileEntity {
         if (mcc$structure != null && modeIn != null) mcc$structure.setMode(net.minecraft.world.level.block.state.properties.StructureMode.valueOf(modeIn.name()));
     }
 
+    private String author = "";
+    private boolean powered;
+
+    /** Opens the block's screen for an operator. A mod's own structure tile that does not override this has no screen here. */
+    public boolean usedBy(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        return mcc$structure != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p && mcc$structure.usedBy(p);
+    }
+
+    public void createdBy(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase placer) {
+        author = placer == null ? "" : placer.getName();
+        if (mcc$structure != null && placer != null && placer.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l) mcc$structure.createdBy(l);
+    }
+
+    public boolean isPowered() {
+        return mcc$structure != null ? mcc$structure.isPowered() : powered;
+    }
+
+    public void setPowered(boolean poweredIn) {
+        powered = poweredIn;
+        if (mcc$structure != null) mcc$structure.setPowered(poweredIn);
+    }
+
+    public boolean save() {
+        return save(true);
+    }
+
+    /** Saves the blocks in the corner's box; a mod's own tile that does not override this saves nothing. */
+    public boolean save(boolean writeToDisk) {
+        return mcc$structure != null && getMode() == Mode.SAVE && mcc$structure.saveStructure(writeToDisk);
+    }
+
+    public boolean load() {
+        return load(true);
+    }
+
+    /** Places the named structure; a mod's own tile that does not override this places nothing. */
+    public boolean load(boolean requireLoadedSize) {
+        if (mcc$structure == null || getMode() != Mode.LOAD || !(mcc$structure.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return false;
+        if (requireLoadedSize) return mcc$structure.placeStructureIfSameSize(level);
+        mcc$structure.placeStructure(level);
+        return true;
+    }
+
+    public void unloadStructure() {
+        if (mcc$structure != null) mcc$structure.unloadStructure();
+    }
+
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
         super.writeToNBT(compound);
         compound.setString("name", getName());
         compound.setString("mode", getMode().toString());
+        compound.setString("author", author);
+        compound.setBoolean("powered", isPowered());
         return compound;
     }
 
@@ -79,6 +128,8 @@ public class TileEntityStructure extends TileEntity {
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
         name = compound.getString("name");
+        author = compound.getString("author");
+        powered = compound.getBoolean("powered");
         try {
             mode = Mode.valueOf(compound.getString("mode"));
         } catch (IllegalArgumentException e) {

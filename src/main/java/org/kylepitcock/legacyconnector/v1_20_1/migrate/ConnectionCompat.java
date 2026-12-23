@@ -53,11 +53,11 @@ public final class ConnectionCompat {
 
     /** What the layer's mixin gives {@code WorldOpenFlows}: opening a world with or without the backup question. */
     public interface LegacyWorldOpener {
-        void legacyconnector$open(String levelId, boolean askForBackup, Runnable onFail);
+        void legacyconnector$open(Screen lastScreen, String levelId, boolean safeMode, boolean askForBackup, Runnable onFail);
     }
 
     /** The private {@code WorldOpenFlows.doLoadLevel(lastScreen, levelId, safeMode, askForBackup)}. 1.21.1 chooses safe mode itself, from what failed to load. */
     public static void doLoadLevel(WorldOpenFlows flows, Screen lastScreen, String levelId, boolean safeMode, boolean askForBackup) {
-        ((LegacyWorldOpener) flows).legacyconnector$open(levelId, askForBackup, () -> Minecraft.getInstance().setScreen(lastScreen));
+        ((LegacyWorldOpener) flows).legacyconnector$open(lastScreen, levelId, safeMode, askForBackup, () -> Minecraft.getInstance().setScreen(lastScreen));
     }
 }

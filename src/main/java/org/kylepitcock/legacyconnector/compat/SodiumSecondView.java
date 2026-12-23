@@ -71,6 +71,52 @@ public final class SodiumSecondView {
         }
     }
 
+    /** Sodium's lists were built for a view nested in the frame ({@link #search}); {@link #back} builds the frame's own again. */
+    public interface Search {
+        /** Searches again for the view the frame goes on with; {@code camera} null: only the next frame searches again. */
+        void back(Camera camera, Frustum frustum);
+    }
+
+    /**
+     * Sodium's render lists for a view drawn in the middle of the frame ({@link org.kylepitcock.legacyconnector.client.NestedLevelRender}), whose
+     * frame still draws translucent terrain and block entities from its own lists afterwards. The lists live in Sodium's regions, one per region, so
+     * the frame's cannot be put aside: {@link Search#back} searches a second time. The search does not cull by occlusion: a portal's camera stands
+     * behind the wall the portal is on, often inside rock, where such a search ends at once. Null without Sodium.
+     */
+    public static Search search(Camera camera, Frustum frustum) {
+        if (!renders()) return null;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        boolean smartCull = mc.smartCull;
+        mc.smartCull = false;
+        try {
+            lists(camera, frustum, true);
+        } finally {
+            mc.smartCull = smartCull;
+        }
+        return (backCamera, backFrustum) -> lists(backCamera, backFrustum, false);
+    }
+
+    /** One search and its lists; {@code rebuild}: also submits the rebuilds the view needs. The next frame searches again in any case. */
+    private static void lists(Camera camera, Frustum frustum, boolean rebuild) {
+        try {
+            Object renderer = instanceNullable.invoke(null);
+            Object rsm = renderer == null ? null : manager.get(renderer);
+            if (rsm == null) return;
+            try {
+                if (camera == null || frustum == null) return;
+                Method viewportOf = createViewport != null ? createViewport : frustum.getClass().getMethod("sodium$createViewport");
+                Object viewport = viewportOf.invoke(frustum);
+                update.invoke(rsm, camera, viewport, false);
+                if (rebuild) updateChunks.invoke(rsm, false);
+                finalizeLists.invoke(rsm, viewport);
+            } finally {
+                markGraphDirty.invoke(rsm);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            logOnce(e);
+        }
+    }
+
     /**
      * The shadow pass of a shader pack inside a second view: Iris sets the level renderer up again with the shadow map's own frustum, and keeps a
      * second set of Sodium's lists for it that only that setup fills. The view skips the setup, so its shadow map would be drawn from the sections
@@ -106,6 +152,16 @@ public final class SodiumSecondView {
         } catch (ReflectiveOperationException | RuntimeException e) {
             logOnce(e);
             return false;
+        }
+    }
+
+    /** How many sections Sodium's lists hold now; -1 when it does not say. */
+    public static int visibleSections() {
+        try {
+            Object renderer = renders() ? instanceNullable.invoke(null) : null;
+            return renderer == null ? -1 : (Integer) renderer.getClass().getMethod("getVisibleChunkCount").invoke(renderer);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return -1;
         }
     }
 
@@ -152,7 +208,7 @@ public final class SodiumSecondView {
     }
 
     /**
-     * A chunk the client took in outside its own range: Sodium hears of a chunk inside the game's packet method, which does not run for it, and
+     * A chunk the client took in outside its own range, or through a mod's own chunk cache: Sodium hears of a chunk inside the game's packet method, which does not run for it, and
      * builds sections only for chunks it heard of. It learns of the chunk's light and its unload where it always does.
      */
     public static void chunkTaken(net.minecraft.client.multiplayer.ClientLevel level, int x, int z) {

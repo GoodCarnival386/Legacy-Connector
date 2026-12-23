@@ -22,7 +22,7 @@ import org.kylepitcock.legacyconnector.loader.transform.SoftLink1201;
  * the jars Connector would get and prints, per jar, the notes and the Minecraft symbols without a counterpart (stand-ins). {@code @list.txt} names a file
  * with one jar path per line. {@code api=<forgified-fabric-api jar>} before the jars makes the translation read the installed Fabric API, as in the game (a
  * class or injected method it does not have is then reported). {@code game=<Mojang's 1.21.1 jar>;<NeoForge's patched one>} (deobfuscated) finds injections
- * without a place in 1.21.1, as in the game. {@code -Dlegacyconnector.check.layerClasses=<classes folder>} lets the link check see the layer's own helpers.
+ * without a place in 1.21.1, as in the game. {@code side=CLIENT|SERVER} takes out what only the other side has, as in the game. {@code -Dlegacyconnector.check.layerClasses=<classes folder>} lets the link check see the layer's own helpers.
  */
 public final class TranslateFabric {
     private TranslateFabric() {}
@@ -38,6 +38,7 @@ public final class TranslateFabric {
         Path work = ToolTemp.createDirectory("legacyconnector-fabric");
         Map<String, ClassInfo> platform = Map.of();
         GameCode game = GameCode.NONE;
+        String side = null;
         List<Path> natives = List.of();
         Map<String, String> installed = new java.util.HashMap<>();
         for (int i = 2; i < args.length; i++) {
@@ -59,10 +60,11 @@ public final class TranslateFabric {
             } else if (args[i].startsWith("game=")) {
                 String[] two = args[i].substring(5).split(";");
                 game = new GameCode(Path.of(two[0]), Path.of(two[1]));
-            } else if (args[i].startsWith("@")) Files.readAllLines(Path.of(args[i].substring(1))).stream().filter(l -> !l.isBlank()).map(Path::of).forEach(jars::add);
+            } else if (args[i].startsWith("side=")) side = args[i].substring(5);
+            else if (args[i].startsWith("@")) Files.readAllLines(Path.of(args[i].substring(1))).stream().filter(l -> !l.isBlank()).map(Path::of).forEach(jars::add);
             else jars.add(Path.of(args[i]));
         }
-        FabricTranslator translator = new FabricTranslator(index, work).platform(platform).game(game).installed(installed);
+        FabricTranslator translator = new FabricTranslator(index, work).platform(platform).game(game).side(side).installed(installed);
         for (Path jar : jars) translator.add(jar);
         Map<String, Integer> missing = new TreeMap<>();
         for (FabricTranslator.Result r : translator.translate(Path.of(args[1]))) {

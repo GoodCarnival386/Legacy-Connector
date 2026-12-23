@@ -126,7 +126,8 @@ public class ModelRenderer {
 
     private void transform(PoseStack pose, float scale) {
         // a legacy armor part takes the pose of the wearer's modern model (LegacyArmorPose)
-        if (org.kylepitcock.legacyconnector.client.LegacyArmorPose.transform(this, pose, scale, rotationPointX)) return;
+        if (org.kylepitcock.legacyconnector.client.LegacyArmorPose.transform(this, pose, scale, rotationPointX,
+                org.kylepitcock.legacyconnector.client.LegacyArmorPose.atOrigin(rotationPointX, rotationPointY, rotationPointZ, rotateAngleX, rotateAngleY, rotateAngleZ))) return;
         pose.translate(rotationPointX * scale, rotationPointY * scale, rotationPointZ * scale);
         if (rotateAngleX != 0 || rotateAngleY != 0 || rotateAngleZ != 0) {
             pose.mulPose(new Quaternionf().rotationZYX(rotateAngleZ, rotateAngleY, rotateAngleX));
@@ -143,7 +144,26 @@ public class ModelRenderer {
         }
         var buffer = RenderContext.modelBuffer();
         int light = RenderContext.lightOrForced(), overlay = RenderContext.overlay(), color = RenderContext.argb();
-        for (Object o : cubeList) ((ModelBox) o).mcc$cube.compile(pose.last(), buffer, light, overlay, color);
+        boolean own = false;
+        for (Object o : cubeList) {
+            ModelBox box = (ModelBox) o;
+            if (box.mcc$drawsItself()) own = true;
+            else box.mcc$cube.compile(pose.last(), buffer, light, overlay, color);
+        }
         if (rescale) pose.popPose();
+        if (!own) return;
+        // a mod's own kind of box (Tabula 5 models have fractional sizes, which 1.7.10's box has not) carries the scale in its vertices
+        boolean immediate = false;
+        for (Object o : cubeList) {
+            ModelBox box = (ModelBox) o;
+            if (!box.mcc$drawsItself()) continue;
+            if (box.mcc$record(scale)) box.mcc$drawRecorded(pose.last(), buffer, light, overlay, color);
+            else immediate = true;
+        }
+        // last: these end the buffer the others are written to
+        if (immediate) for (Object o : cubeList) {
+            ModelBox box = (ModelBox) o;
+            if (box.mcc$drawsItself() && !box.mcc$record(scale)) box.mcc$drawImmediate(scale);
+        }
     }
 }

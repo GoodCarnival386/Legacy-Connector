@@ -88,6 +88,7 @@ In game they can be edited from Mods -> Legacy Connector -> Config: a toggle or 
 | `perf.worldViewCache` | `true` | The 1.7.10 world view of a level is kept on the level (no synchronized map lookup per legacy callback) |
 | `perf.entityViewCache` | `true` | The 1.7.10 view of an entity is kept on the entity (no weak map lookup per legacy event or callback) |
 | `perf.reuseBlockPos` | `true` | 1.7.10 `getBlock`/`getBlockMetadata` read with one mutable position per thread instead of a new `BlockPos` per call |
+| `perf.generationReads` | `true` | Block and biome reads of one 1.7.10 world generator run share its generation region, height shift and chunks (no thread-local and shared counter lookups per read) |
 | `perf.hookOverrideCache` | `true` | "Does this legacy entity class override hook X" is answered per class without building a key or lambda per call |
 
 The `perf.*` switches are read once at startup; each turns one tick optimization off if it ever misbehaves. They are all on by default

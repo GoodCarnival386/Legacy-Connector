@@ -21,6 +21,17 @@ public class GuiContainerCreative extends legacyconnector.v1_7_10.net.minecraft.
     }
 
     private void setCurrentCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab) {
-        if (tab != null) selectedTabIndex = tab.getTabIndex();
+        if (tab == null) return;
+        selectedTabIndex = tab.getTabIndex();
+        mcc$select(tab);
+    }
+
+    /** The game's own screen behind this view shows the tab, listed again. */
+    protected void mcc$select(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab) {
+    }
+
+    /** The scroll position of the game's own screen, for mods that read the private field. */
+    protected final void mcc$setScroll(float scroll) {
+        currentScroll = scroll;
     }
 }

@@ -1,0 +1,21 @@
+# Farsight 1.19.2 puts its own ClientChunkCache subclass into the client level. Its replaceWithPacketData never calls the game's, where Sodium 0.8
+# learns that a chunk arrived: the chunks were there and no terrain was drawn anywhere (Embeddium 0.2.13 for 1.19.2 hooked the packet handler).
+# Needs Sodium (the performance mods). First the cache is really the mod's, then sections are drawn at spawn, 400 blocks away and back again.
+mods: 1.19.2 farsight-1.19.2
+mods: 1.19.2 cupboard-1.19.2
+world: minecraft:normal
+wait 100
+expect ^CACHE com\.farsight\.FarsightClientChunkManager$ :: 'CACHE '+mc.level.getChunkSource().getClass().getName()
+cmd /gamemode spectator
+cmd /tp @s 0 140 0 0 90
+expect within 60 ^terrain [1-9] :: 'terrain '+Java.type('net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer').instance().getVisibleChunkCount()
+shot spawn
+cmd /tp @s 400 140 400 0 90
+wait 100
+expect within 60 ^terrain [1-9] :: 'terrain '+Java.type('net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer').instance().getVisibleChunkCount()
+shot away
+cmd /tp @s 0 140 0 0 90
+wait 100
+expect within 60 ^terrain [1-9] :: 'terrain '+Java.type('net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer').instance().getVisibleChunkCount()
+shot back
+logabsent Sodium's render lists could not be built

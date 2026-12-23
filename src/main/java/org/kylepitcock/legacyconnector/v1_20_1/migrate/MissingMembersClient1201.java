@@ -41,7 +41,7 @@ public final class MissingMembersClient1201 {
      * and builds its own pose stack (the caller's was a fresh one too).
      */
     public static void renderLevel(GameRenderer renderer, float partialTick, long finishNanos, PoseStack pose) {
-        renderer.renderLevel(Minecraft.getInstance().getTimer());
+        org.kylepitcock.legacyconnector.client.NestedLevelRender.wholeFrame(renderer, Minecraft.getInstance().getTimer());
     }
 
     /** 1.20.1 {@code RenderType.asOptional()}: the render type itself, wrapped (its cached self-optional). */

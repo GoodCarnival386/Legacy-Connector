@@ -94,6 +94,19 @@ class MismatchedEarlyTomlTest {
         assertEquals(LegacyVersion.V1_12_2, result.version);
     }
 
+    @Test void aTemplateUnderTheModsOldIdNeedsCodeOf112() throws Exception {
+        // GeckoLib 3 for 1.12.2: [[dependencies.geckolib]] minecraft [1.15,1.16) beside the mod "geckolib3" (#730)
+        var cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/Proxy", null, "java/lang/Object", null);
+        cw.visitField(Opcodes.ACC_PUBLIC, "side", "Lnet/minecraftforge/fml/relauncher/Side;", null, null).visitEnd();
+        cw.visitEnd();
+        var result = LegacyJarInspector.inspect(jar("renamed.jar", "1.15, 1.16", "[1.12.2]", "${mcversion}", "example", "old", "", cw.toByteArray()));
+        assertNotNull(result);
+        assertEquals(LegacyVersion.V1_12_2, result.version);
+        var believed = LegacyJarInspector.inspect(jar("renamed-only.jar", "1.15, 1.16", "[1.12.2]", "${mcversion}", "example", "old", "", null));
+        assertTrue(believed == null || believed.version != LegacyVersion.V1_12_2);
+    }
+
     @Test void unfilledBuildPlaceholdersCountAsAbsent() throws Exception {
         // mcmod.info's "${mcversion}" and an @Mod range left as "${mcversion}" name no version: the 1.12 @Mod still decides
         var result = LegacyJarInspector.inspect(jar("placeholder.jar", "1.14.4", "${mcversion}", "${mcversion}", "example"));

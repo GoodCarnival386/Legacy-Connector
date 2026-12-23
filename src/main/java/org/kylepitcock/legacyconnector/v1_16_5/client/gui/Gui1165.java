@@ -94,6 +94,19 @@ public final class Gui1165 {
         return widget;
     }
 
+    /**
+     * 1.16's {@code Screen.addWidget(listener)} took any listener (a group of radio buttons, a panel), which then got the clicks and keys. 1.17 bounded the
+     * type by {@code NarratableEntry} and casts to it, so the same call failed with a ClassCastException as the screen opened: a listener with nothing to
+     * narrate goes into the list of listeners alone.
+     */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.client.gui.components.events.GuiEventListener addWidget(net.minecraft.client.gui.screens.Screen screen,
+            net.minecraft.client.gui.components.events.GuiEventListener listener) {
+        ((List<net.minecraft.client.gui.components.events.GuiEventListener>) screen.children()).add(listener);
+        if (listener instanceof net.minecraft.client.gui.narration.NarratableEntry narratable) screen.narratables.add(narratable);
+        return listener;
+    }
+
     /** Forge's bordered box: the four corners, the borders and the filler repeated over the inside, from the texture last bound. */
     public static void drawContinuousTexturedBox(PoseStack pose, int x, int y, int u, int v, int width, int height, int textureWidth, int textureHeight,
             int topBorder, int bottomBorder, int leftBorder, int rightBorder, float zLevel) {

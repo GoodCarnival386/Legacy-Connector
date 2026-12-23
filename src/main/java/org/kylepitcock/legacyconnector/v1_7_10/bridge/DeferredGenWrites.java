@@ -405,6 +405,17 @@ public final class DeferredGenWrites {
         return w == null || level.isOutsideBuildHeight(pos) ? null : stateIn(w, pos);
     }
 
+    /** Changes with every block that starts to wait in the queue (and with some that leave it). */
+    public static int version() {
+        return VERSION.get();
+    }
+
+    /** Whether anything waits in the queue for the chunk; without it {@link #waitingInReach} answers null for all its positions. */
+    public static boolean waitsFor(ServerLevel level, int cx, int cz) {
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        return byChunk != null && !byChunk.isEmpty() && byChunk.containsKey(net.minecraft.world.level.ChunkPos.asLong(cx, cz));
+    }
+
     /** A generator writes a block straight into a chunk: an older one that still waits for this position must not be placed over it later. */
     public static void overwritten(ServerLevel level, BlockPos pos) {
         Map<Long, Waiting> byChunk = PENDING.get(level);

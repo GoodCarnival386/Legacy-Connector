@@ -66,6 +66,7 @@ public final class CoremodSitesClientGui {
         if (!CREATIVE_SCROLL.active() || scrollY == 0.0) return scrollY;
         if (!(org.kylepitcock.legacyconnector.v1_7_10.client.ModernViews1710.openView(screen)
                 instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainerCreative view)) return scrollY;
+        if (view instanceof org.kylepitcock.legacyconnector.v1_7_10.client.ModernViews1710.Creative c) c.mcc$syncPointer();
         int wheel = (int) Math.round(scrollY * 120.0);
         Object answer = CREATIVE_SCROLL.modify(0, wheel, view);
         return answer instanceof Number n && n.intValue() != wheel ? n.intValue() / 120.0 : scrollY;
@@ -239,12 +240,58 @@ public final class CoremodSitesClientGui {
     public static void relistIfLegacyTab(CreativeModeTab tab) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (tab == null || mc.player == null || mc.level == null) return;
-        if (!CreativeTabBridge.isLegacyTab(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab))) return;
+        var id = BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab);
+        if (!CreativeTabBridge.isLegacyTab(id) && !org.kylepitcock.legacyconnector.v1_12_2.bridge.CreativeTabBridge1122.isLegacyTab(id)) return;
         try {
             boolean op = mc.options.operatorItemsTab().get() && mc.player.canUseGameMasterBlocks();
             tab.buildContents(CreativeTabBridge.relistParameters(mc.player.connection.enabledFeatures(), op, mc.level.registryAccess()));
         } catch (RuntimeException | LinkageError ex) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").debug("Listing the creative tab again failed: {}", ex.toString());
+        }
+    }
+
+    private static java.lang.reflect.Field scrollField;
+    private static java.lang.reflect.Method selectTabMethod;
+
+    private static java.lang.reflect.Field scrollField() throws ReflectiveOperationException {
+        if (scrollField == null) {
+            java.lang.reflect.Field f = CreativeModeInventoryScreen.class.getDeclaredField("scrollOffs");
+            f.setAccessible(true);
+            scrollField = f;
+        }
+        return scrollField;
+    }
+
+    /** The creative screen's scroll position (0 top, 1 bottom). */
+    public static float creativeScrollPosition(CreativeModeInventoryScreen screen) {
+        try {
+            return scrollField().getFloat(screen);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return 0.0F;
+        }
+    }
+
+    /** Shows a legacy tab on the modern creative screen, listed again; the tab already shown stays at its scroll position. */
+    public static void selectCreativeTab(CreativeModeInventoryScreen screen, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab) {
+        ResourceLocation id = CreativeTabBridge.modernTabId(tab);
+        if (id == null && tab.mcc$vanillaTab() != null) id = ResourceLocation.tryParse(tab.mcc$vanillaTab());
+        CreativeModeTab modern = id == null ? null : BuiltInRegistries.CREATIVE_MODE_TAB.get(id);
+        if (modern == null) return;
+        boolean shown = modern == selectedCreativeTab();
+        float scroll = creativeScrollPosition(screen);
+        try {
+            if (selectTabMethod == null) {
+                java.lang.reflect.Method m = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", CreativeModeTab.class);
+                m.setAccessible(true);
+                selectTabMethod = m;
+            }
+            selectTabMethod.invoke(screen, modern);
+            if (shown) {
+                scrollField().setFloat(screen, scroll);
+                screen.getMenu().scrollTo(scroll);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").debug("Selecting a creative tab for a legacy mod failed: {}", e.toString());
         }
     }
 
