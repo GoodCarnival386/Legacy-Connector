@@ -263,6 +263,19 @@ class EntityMembers1152Test {
         }
     }
 
+    /** A food's meat flag, in every version that has it. */
+    @Test
+    void meat() {
+        String food = MC + "world/food/FoodProperties", builder = food + "$Builder";
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1")) {
+            assertEquals(List.of("ApiCompat.foodMeat"), call(s, builder, "meat", "()L" + builder + ";"), s);
+            assertEquals(List.of("FoodMeat1201.build"), call(s, builder, "build", "()L" + food + ";"), s);
+            assertEquals(List.of("RoundCompat.isMeat"), call(s, food, "isMeat", "()Z"), s);
+            assertEquals(List.of("FoodMeat1201.isMeat"), insn(s, new FieldInsnNode(Opcodes.GETFIELD, food, "isMeat", "Z")), s);
+            assertEquals(List.of("FoodMeat1201.setMeat"), insn(s, new FieldInsnNode(Opcodes.PUTFIELD, food, "isMeat", "Z")), s);
+        }
+    }
+
     /** The portal members 1.16 dropped (rectangles instead of a pattern match). */
     @Test
     void portalsAsPatterns() {

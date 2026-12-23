@@ -634,7 +634,7 @@ public final class BlockItem1165 {
     }
 
     public static FoodProperties itemFood(Item item) {
-        return item.components().get(DataComponents.FOOD);
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.FoodMeat1201.ofItem(item);
     }
 
     public static void setItemFood(Item item, FoodProperties food) {

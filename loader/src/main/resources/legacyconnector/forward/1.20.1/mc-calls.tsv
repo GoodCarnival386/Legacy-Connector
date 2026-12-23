@@ -2863,3 +2863,7 @@ net/minecraft/world/scores/Objective	<init>	(Lnet/minecraft/world/scores/Scorebo
 # 1.20.2 replaced the row of the widget texture by sprites: OBTAINED 0, UNOBTAINED 1
 net/minecraft/client/gui/screens/advancements/AdvancementWidgetType	getIndex	()I	=	ordinal	-
 net/minecraft/commands/functions/CommandFunction	<init>	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FunctionEntry1201;)V	CommandFunctionCompat	function	-
+# the meat flag of a food (FoodMeat1201)
+net/minecraft/world/food/FoodProperties$Builder	build	()Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	build	(Lnet/minecraft/world/food/FoodProperties$Builder;)Lnet/minecraft/world/food/FoodProperties;
+net/minecraft/world/food/FoodProperties	$get$isMeat	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	isMeat	(Lnet/minecraft/world/food/FoodProperties;)Z
+net/minecraft/world/food/FoodProperties	$set$isMeat	(Z)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	setMeat	(Lnet/minecraft/world/food/FoodProperties;Z)V

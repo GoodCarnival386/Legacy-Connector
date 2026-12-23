@@ -28,12 +28,21 @@ public final class LegacyFoodFields {
 
     /** The food as the mod's writes left it. */
     public static synchronized FoodProperties current(FoodProperties food) {
-        return CURRENT.getOrDefault(food, food);
+        FoodProperties changed = CURRENT.get(FoodMeat1201.original(food));
+        return changed != null ? changed : food;
     }
 
     /** {@code food.fastFood = fast}: fast food took 16 ticks to eat, other food 32 (the 1.21.1 eating times 0.8 s and 1.6 s). */
     public static void setFastFood(FoodProperties food, boolean fast) {
-        change(food, f -> new FoodProperties(f.nutrition(), f.saturation(), f.canAlwaysEat(), fast ? 0.8F : 1.6F, f.usingConvertsTo(), f.effects()));
+        change(food, f -> {
+            FoodProperties timed = new FoodProperties(f.nutrition(), f.saturation(), f.canAlwaysEat(), fast ? 0.8F : 1.6F, f.usingConvertsTo(), f.effects());
+            return FoodMeat1201.marked(f) ? FoodMeat1201.mark(timed) : timed;
+        });
+    }
+
+    /** {@code food.isMeat = meat} ({@link FoodMeat1201#setMeat}). */
+    static void setMeat(FoodProperties food, boolean meat) {
+        change(food, f -> meat ? FoodMeat1201.mark(f) : FoodMeat1201.unmark(f));
     }
 
     public static boolean fastFood(FoodProperties food) {
@@ -112,7 +121,8 @@ public final class LegacyFoodFields {
         });
     }
 
-    private static synchronized void change(FoodProperties food, UnaryOperator<FoodProperties> edit) {
+    private static synchronized void change(FoodProperties asked, UnaryOperator<FoodProperties> edit) {
+        FoodProperties food = FoodMeat1201.original(asked);
         FoodProperties before = current(food);
         FoodProperties after = edit.apply(before);
         CURRENT.put(food, after);

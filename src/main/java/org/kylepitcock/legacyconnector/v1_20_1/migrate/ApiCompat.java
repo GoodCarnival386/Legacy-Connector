@@ -669,9 +669,9 @@ public final class ApiCompat {
         return tag == null ? new net.minecraft.nbt.ListTag() : tag.getList("Enchantments", net.minecraft.nbt.Tag.TAG_COMPOUND);
     }
 
-    /** {@code FoodProperties.Builder.meat()}: dogs eat what a tag says now; the flag is gone. */
+    /** {@code FoodProperties.Builder.meat()} ({@link FoodMeat1201}). */
     public static net.minecraft.world.food.FoodProperties.Builder foodMeat(net.minecraft.world.food.FoodProperties.Builder builder) {
-        return builder;
+        return FoodMeat1201.meat(builder);
     }
 
     public static double blockReach(Player player) {
