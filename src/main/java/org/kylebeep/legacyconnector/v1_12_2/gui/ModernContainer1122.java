@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_12_2.gui;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ClickType;
 import legacyconnector.v1_12_2.net.minecraft.inventory.Container;
+import legacyconnector.v1_12_2.net.minecraft.inventory.IInventory;
 import legacyconnector.v1_12_2.net.minecraft.inventory.Slot;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -69,6 +70,11 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
 
     private static net.minecraft.world.entity.player.Player modern(EntityPlayer player) {
         return ModernMenuView1122.modern(player);
+    }
+
+    /** The modern menu works out the result. */
+    @Override
+    public void onCraftMatrixChanged(IInventory inventoryIn) {
     }
 
     @Override

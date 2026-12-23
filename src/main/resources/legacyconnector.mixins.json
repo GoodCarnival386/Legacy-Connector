@@ -574,7 +574,7 @@
     "PlayerFoodHook1710Mixin",
     "LivingUseLengthHookMixin",
     "BlockGetterClipHookMixin", "BlockGetterTrace1132Mixin", "WalkNodeEvaluatorLegacyEvaluate1201Mixin", "EnchantmentLegacySoulSpeed1201Mixin", "LivingEntityLegacySoulSpeed1201Mixin",
-    "CommonHooksMissingMappings1201Mixin", "BaseMappedRegistryAliasesAccessor", "CraftingMenuAccess1122", "MerchantMenuAccess1122", "MenuViewsMixin", "ItemCombinerMenuAccess1122", "EnchantmentMenuAccess1122",
+    "CommonHooksMissingMappings1201Mixin", "BaseMappedRegistryAliasesAccessor", "CraftingMenuAccess1122", "MerchantMenuAccess1122", "MenuViewsMixin", "CraftingWindowMixin", "ItemCombinerMenuAccess1122", "EnchantmentMenuAccess1122",
     "BrewingStandMenuAccess1122", "BeaconMenuAccess1122", "HorseInventoryMenuAccess1122", "CompoundContainerAccess1122", "MappedRegistryToIdAccess1201",
     "ButtonPressHookMixin",
     "BlockItemPlaceHookMixin",
