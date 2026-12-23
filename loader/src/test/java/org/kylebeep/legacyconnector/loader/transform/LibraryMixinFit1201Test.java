@@ -140,6 +140,44 @@ class LibraryMixinFit1201Test implements Opcodes {
         assertEquals(0, helper.tryCatchBlocks.size());
     }
 
+    /** Veil's shaders in place of the core shaders: one that cannot be made must not fail the game's shader reload. */
+    @Test
+    void aRedirectedObjectFallsBackToTheGames() throws Exception {
+        String shader = "net/minecraft/client/renderer/ShaderInstance";
+        String made = "(Ljava/lang/Object;J)V";
+        ClassNode n = mixin("net/minecraft/client/renderer/GameRenderer", ACC_PUBLIC);
+        for (String name : List.of("replace", "rewrites", "onlyOwn")) {
+            MethodNode m = new MethodNode(ACC_PRIVATE, name, "(Ljava/lang/Object;JI)L" + shader + ";", null, null);
+            AnnotationNode at = new AnnotationNode(SP + "injection/At;");
+            at.values = new ArrayList<>(List.of("value", "NEW", "target", "(Ljava/lang/Object;J)L" + shader + ";"));
+            AnnotationNode redirect = new AnnotationNode(SP + "injection/Redirect;");
+            redirect.values = new ArrayList<>(List.of("at", at));
+            m.visibleAnnotations = new ArrayList<>(List.of(redirect));
+            if (name.equals("rewrites")) {
+                m.visitInsn(ACONST_NULL);
+                m.visitVarInsn(ASTORE, 1);
+            }
+            if (name.equals("onlyOwn")) {
+                m.visitMethodInsn(INVOKESTATIC, "m/Mod", "shader", "()L" + shader + ";", false);
+            } else {
+                m.visitTypeInsn(NEW, shader);
+                m.visitInsn(DUP);
+                m.visitVarInsn(ALOAD, 1);
+                m.visitVarInsn(LLOAD, 2);
+                m.visitMethodInsn(INVOKESPECIAL, shader, "<init>", made, false);
+            }
+            m.visitInsn(ARETURN);
+            m.maxStack = 5;
+            m.maxLocals = 5;
+            n.methods.add(m);
+        }
+        assertEquals(1, RedirectedNew1201.contain(n));
+        MethodNode guarded = n.methods.stream().filter(m -> m.name.equals("replace")).findFirst().orElseThrow();
+        assertEquals(1, guarded.tryCatchBlocks.size());
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, guarded);
+        n.accept(new ClassWriter(ClassWriter.COMPUTE_MAXS));
+    }
+
     private static ClassNode mixin(String target, int access) {
         ClassNode n = new ClassNode();
         n.version = V17;
