@@ -254,4 +254,72 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(calls.contains("ConnectionCompat.doLoadLevel"), calls.toString());
         assertTrue(!calls.contains("HookMixin.doLoadLevel"), calls.toString());
     }
+
+    private static final String WORLD = "Lnet/minecraft/world/", LEVEL = WORLD + "level/Level;";
+
+    /** Puts {@code @Local} (argsOnly or not) on parameters from {@code first} on. */
+    @SuppressWarnings("unchecked")
+    private static void locals(MethodNode m, int first, Object[]... values) {
+        m.invisibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[Type.getArgumentTypes(m.desc).length];
+        for (int i = 0; i < values.length; i++) {
+            AnnotationNode a = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Local;");
+            if (values[i].length > 0) a.values = new ArrayList<>(List.of(values[i]));
+            m.invisibleParameterAnnotations[first + i] = new ArrayList<>(List.of(a));
+        }
+    }
+
+    @Test
+    void theEffectsOfFoodHookGetsTheEatenStack() {
+        ClassNode n = mixin("net/minecraft/world/entity/LivingEntity");
+        handler(n, "(" + STACK + LEVEL + WORLD + "entity/LivingEntity;" + CI + ")V", INJECT, "addEatEffect", at("HEAD", null));
+        MethodNode m = moved(n);
+        assertEquals("(" + WORLD + "food/FoodProperties;" + CI + ")V", m.desc);
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("eatenStack", "levelOf", "living", "hook"), calls);
+    }
+
+    @Test
+    void aPointAtAMobsExplosionFollowsTheKindOfExplosion() {
+        ClassNode n = mixin("net/minecraft/world/entity/projectile/LargeFireball");
+        handler(n, "(" + WORLD + "phys/HitResult;" + CI + ")V", INJECT, "onHit", at("INVOKE",
+                LEVEL + "explode(" + WORLD + "entity/Entity;DDDFZ" + WORLD + "level/Explosion$BlockInteraction;)" + WORLD + "level/Explosion;"));
+        assertTrue(String.valueOf(((AnnotationNode) ((List<?>) value(injector(moved(n)), "at")).get(0)).values).contains("Level$ExplosionInteraction;"));
+    }
+
+    @Test
+    void theWrapperOfTheChatsDrawingFollows() {
+        String chat = "net/minecraft/client/gui/components/ChatComponent";
+        ClassNode n = mixin(chat);
+        AnnotationNode a = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("render"))));
+        MethodNode h = handler(n, "(" + GRAPHICS + "III" + OPERATION + ")V", INJECT, "render", at("HEAD", null));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        assertEquals("(" + GRAPHICS + "IIIZ" + OPERATION + ")V", moved(n).desc);
+    }
+
+    /** A cauldron's click hook reads the click through @Local parameters: 1.21.1's method has each of them once, and the held stack as a parameter. */
+    @Test
+    void aReturnValueHookWithLocalsKeepsThem() {
+        String result = WORLD + "InteractionResult;", tail = WORLD + "level/block/state/BlockState;" + LEVEL + "Lnet/minecraft/core/BlockPos;" + WORLD + "entity/player/Player;" + WORLD + "InteractionHand;" + STACK;
+        ClassNode n = mixin("net/minecraft/world/level/block/AbstractCauldronBlock");
+        MethodNode h = handler(n, "(" + result + tail + ")" + result, "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;", "use", at("RETURN", null));
+        h.visibleAnnotations.get(0).values.set(3, new ArrayList<Object>(List.of(at("RETURN", null))));
+        Object[] argsOnly = {"argsOnly", true};
+        locals(h, 1, argsOnly, argsOnly, argsOnly, argsOnly, argsOnly, new Object[0]);
+        MethodNode m = moved(n);
+        assertEquals("(" + WORLD + "ItemInteractionResult;" + tail + ")" + WORLD + "ItemInteractionResult;", m.desc);
+        for (int p = 1; p <= 6; p++) assertEquals(1, m.invisibleParameterAnnotations[p].size(), "the wrapper has the @Local of parameter " + p);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("useItemOn"));
+    }
+
+    @Test
+    void theFillingOfABrewedBottleFollows() {
+        String potion = WORLD + "item/alchemy/Potion;";
+        ClassNode n = mixin("net/minecraft/world/item/alchemy/PotionBrewing");
+        handler(n, "(" + STACK + potion + OPERATION + ")" + STACK, "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "mix",
+                at("INVOKE", "Lnet/minecraft/world/item/alchemy/PotionUtils;setPotion(" + STACK + potion + ")" + STACK));
+        MethodNode m = moved(n);
+        assertEquals("(" + WORLD + "item/Item;Lnet/minecraft/core/Holder;" + OPERATION + ")" + STACK, m.desc);
+    }
 }

@@ -201,6 +201,38 @@ public final class MixinTargetCompat {
         return args -> original.call(args[0], args[1], sneakingSpeed);
     }
 
+    /** The stack a 1.20.1 {@code addEatEffect(stack, level, entity)} hook got: what the entity is eating (1.21.1 hands over its food values alone). */
+    public static net.minecraft.world.item.ItemStack eatenStack(Object entity) {
+        return entity instanceof net.minecraft.world.entity.LivingEntity e ? e.getUseItem() : net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    public static net.minecraft.world.level.Level levelOf(Object entity) {
+        return ((net.minecraft.world.entity.Entity) entity).level();
+    }
+
+    public static net.minecraft.world.entity.LivingEntity living(Object entity) {
+        return (net.minecraft.world.entity.LivingEntity) entity;
+    }
+
+    /** The empty bottle 1.20.1's {@code PotionUtils.setPotion(stack, potion)} filled where 1.21.1 calls {@code PotionContents.createItemStack(item, potion)}. */
+    public static net.minecraft.world.item.ItemStack stackOf(net.minecraft.world.item.Item item) {
+        return new net.minecraft.world.item.ItemStack(item);
+    }
+
+    public static net.minecraft.world.item.alchemy.Potion potionOf(net.minecraft.core.Holder<net.minecraft.world.item.alchemy.Potion> potion) {
+        return potion.value();
+    }
+
+    /** {@code Operation} of 1.20.1's {@code setPotion(stack, potion)}: fills the stack the handler passes, as the old call did (the new one makes its own). */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.world.item.ItemStack> setPotion(com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.world.item.ItemStack> original) {
+        return args -> {
+            net.minecraft.world.item.ItemStack stack = (net.minecraft.world.item.ItemStack) args[0];
+            net.minecraft.world.item.ItemStack made = original.call(stack.getItem(), net.minecraft.core.registries.BuiltInRegistries.POTION.wrapAsHolder((net.minecraft.world.item.alchemy.Potion) args[1]));
+            stack.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS, made.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS));
+            return stack;
+        };
+    }
+
     /** The loot a 1.18.2 {@code modifyLoot} hook took as a plain list: the same list, so what the hook adds or removes counts. */
     public static java.util.List<?> lootList(it.unimi.dsi.fastutil.objects.ObjectArrayList<?> loot) {
         return loot;

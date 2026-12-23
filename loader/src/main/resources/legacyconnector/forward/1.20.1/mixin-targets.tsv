@@ -1196,3 +1196,11 @@ M	net/minecraft/client/resources/model/ModelBakery	uploadTextures	(Lnet/minecraf
 # 1.19 to 1.20.1 WorldOpenFlows.loadLevel(lastScreen, levelId) is openWorld(levelId, onFail), called while that screen is still open
 R	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	openWorld
 M	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;)V	(Ljava/lang/String;Ljava/lang/Runnable;)V	MixinTargetClientCompat.openScreen@,0
+# 1.20.1 LivingEntity.addEatEffect(stack, level, entity) (the effects of what it eats); 1.21.1 passes only the food values
+M	net/minecraft/world/entity/LivingEntity	addEatEffect	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/world/food/FoodProperties;)V	MixinTargetCompat.eatenStack@this,MixinTargetCompat.levelOf@this,MixinTargetCompat.living@this
+# 1.19.2 mobs and their projectiles exploded with a BlockInteraction chosen from the mob griefing rule; since 1.19.3 with the kind of explosion
+A	net/minecraft/world/level/Level	explode	(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;)Lnet/minecraft/world/level/Explosion;	explode	(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)Lnet/minecraft/world/level/Explosion;
+# 1.20.1 ChatComponent.render(graphics, tick, mouseX, mouseY) asked itself whether the chat is open; that is the last parameter now
+M	net/minecraft/client/gui/components/ChatComponent	render	(Lnet/minecraft/client/gui/GuiGraphics;III)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIZ)V	0,1,2,3
+# 1.20.1 PotionBrewing.mix filled a new stack with PotionUtils.setPotion(stack, potion); PotionContents.createItemStack(item, potion) makes both
+W	net/minecraft/world/item/alchemy/PotionUtils	setPotion	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/alchemy/Potion;)Lnet/minecraft/world/item/ItemStack;	net/minecraft/world/item/alchemy/PotionContents	createItemStack	(Lnet/minecraft/world/item/Item;Lnet/minecraft/core/Holder;)Lnet/minecraft/world/item/ItemStack;	MixinTargetCompat.stackOf@0,MixinTargetCompat.potionOf@1	MixinTargetCompat.setPotion@	in=mix,oldStatic,static
