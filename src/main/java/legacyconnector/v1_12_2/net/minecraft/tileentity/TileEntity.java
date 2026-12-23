@@ -56,7 +56,7 @@ public abstract class TileEntity implements ICapabilityProvider {
 
     /** Writes the registered id, the position and Forge's custom data, as 1.12 did. */
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
-        String id = org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.nameOf(getClass());
+        String id = org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.idOf(this, mcc$host);
         if (id != null) compound.setString("id", id);
         compound.setInteger("x", pos.getX());
         compound.setInteger("y", pos.getY());
@@ -272,7 +272,7 @@ public abstract class TileEntity implements ICapabilityProvider {
                 }
             };
 
-    // the game's own (the brewing stand has no class of its own in the shim)
+    // the game's own
     static {
         register("furnace", TileEntityFurnace.class);
         register("chest", TileEntityChest.class);
@@ -298,6 +298,7 @@ public abstract class TileEntity implements ICapabilityProvider {
         register("command_block", TileEntityCommandBlock.class);
         register("shulker_box", TileEntityShulkerBox.class);
         register("bed", TileEntityBed.class);
+        register("brewing_stand", TileEntityBrewingStand.class);
     }
 
     /** Places a legacy view of a game block entity at its world and position (see {@code TileViews1122}). */

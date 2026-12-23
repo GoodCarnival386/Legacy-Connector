@@ -57,9 +57,7 @@ public class ModernMerchantContainer1122 extends ContainerMerchant implements Mo
 
     @Override
     public void mcc$sync() {
-        while (inventorySlots.size() < modern.slots.size()) {
-            addSlotToContainer(new ModernContainer1122.ViewSlot(modern.slots.get(inventorySlots.size())));
-        }
+        MenuParts1122.addSlots(this, modern, null);
     }
 
     @Override

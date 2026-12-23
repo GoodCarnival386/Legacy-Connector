@@ -292,6 +292,18 @@ public final class ClientGui {
         return Minecraft.getInstance().screen;
     }
 
+    /** A click on the player's open window, sent to the server as the game's own screens send them. */
+    public static void clickOpenMenu(int windowId, int slotId, int button, net.minecraft.world.inventory.ClickType type) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gameMode != null && mc.player != null) mc.gameMode.handleInventoryMouseClick(windowId, slotId, button, type, mc.player);
+    }
+
+    /** The title of the window that shows {@code menu}, or null. */
+    public static String titleOf(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        return Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s && s.getMenu() == menu
+                ? s.getTitle().getString() : null;
+    }
+
     public static GuiScreen currentLegacyScreen() {
         var s = Minecraft.getInstance().screen;
         if (s instanceof LegacyScreen ls) return ls.legacy();

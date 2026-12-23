@@ -15,6 +15,18 @@ public class VanillaInventoryTile extends TileEntity implements IInventory {
     }
 
     @Override
+    public void writeToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeToNBT(tag);
+        ViewItems1710.write(this, tag);
+    }
+
+    @Override
+    public void readFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readFromNBT(tag);
+        ViewItems1710.read(this, tag);
+    }
+
+    @Override
     public int getSizeInventory() {
         return inv.getContainerSize();
     }

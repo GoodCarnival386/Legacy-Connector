@@ -141,6 +141,10 @@ public class TileEntityDispenser extends TileEntity implements IInventory {
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        if (mcc$dispenser != null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.read(this, tag);
+            return;
+        }
         NBTTagList items = tag.getTagList("Items", 10);
         field_146022_i = new ItemStack[9];
         for (int i = 0; i < items.tagCount(); ++i) {
@@ -154,6 +158,10 @@ public class TileEntityDispenser extends TileEntity implements IInventory {
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
+        if (mcc$dispenser != null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.write(this, tag);
+            return;
+        }
         NBTTagList items = new NBTTagList();
         for (int i = 0; i < field_146022_i.length; ++i) {
             if (field_146022_i[i] != null) {

@@ -12,13 +12,6 @@ public class ContainerMerchant extends Container {
     private final InventoryMerchant merchantInventory;
     private final World world;
 
-    /** A view of an open modern trading menu: its slots are added by the view. */
-    protected ContainerMerchant(IMerchant merchant, InventoryMerchant inventory) {
-        this.merchant = merchant;
-        this.world = merchant.getWorld();
-        this.merchantInventory = inventory;
-    }
-
     public ContainerMerchant(InventoryPlayer playerInventory, IMerchant merchant, World worldIn) {
         this.merchant = merchant;
         this.world = worldIn;
@@ -30,6 +23,13 @@ public class ContainerMerchant extends Container {
             for (int j = 0; j < 9; ++j) addSlotToContainer(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
         }
         for (int k = 0; k < 9; ++k) addSlotToContainer(new Slot(playerInventory, k, 8 + k * 18, 142));
+    }
+
+    /** A view of an open modern trading menu: its slots are added by the view. */
+    protected ContainerMerchant(IMerchant merchant, InventoryMerchant inventory) {
+        this.merchant = merchant;
+        this.world = merchant.getWorld();
+        this.merchantInventory = inventory;
     }
 
     public InventoryMerchant getMerchantInventory() {

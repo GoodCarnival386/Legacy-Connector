@@ -106,12 +106,24 @@ public final class LegacyRecipes1122 {
         return BY_NAME.get(id);
     }
 
+    /** The container the grid lies in (a recipe asks it for its crafting table or player: {@code inv.eventHandler}), or null. */
+    private static Container window() {
+        var menu = org.kylebeep.legacyconnector.core.CraftingWindow.current();
+        if (menu == null) return null;
+        try {
+            return org.kylebeep.legacyconnector.v1_12_2.entity.MenuView1122.of(menu);
+        } catch (RuntimeException | LinkageError e) {
+            failed("(its window " + menu.getClass().getName() + ")", e);
+            return null;
+        }
+    }
+
     /** The grid as the legacy code expects it: a crafting table's 3x3 (or larger), the trimmed input at the given offset (upper left by default). */
     private static InventoryCrafting grid(CraftingInput input, int offsetX, int offsetY) {
-        InventoryCrafting grid = new InventoryCrafting((Container) null, Math.max(3, input.width() + offsetX), Math.max(3, input.height() + offsetY));
+        InventoryCrafting grid = new InventoryCrafting(window(), Math.max(3, input.width() + offsetX), Math.max(3, input.height() + offsetY));
         for (int y = 0; y < input.height(); y++) {
             for (int x = 0; x < input.width(); x++) {
-                grid.setInventorySlotContents(x + offsetX + (y + offsetY) * grid.getWidth(), Stacks1122.fromModern(input.getItem(x, y)));
+                grid.mcc$fill(x + offsetX + (y + offsetY) * grid.getWidth(), Stacks1122.fromModern(input.getItem(x, y)));
             }
         }
         return grid;

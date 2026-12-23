@@ -1,8 +1,6 @@
 package org.kylebeep.legacyconnector.core;
 
-import java.util.Collections;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -27,7 +25,12 @@ public final class LegacyEntitySizes {
     private static final float EPS = 1e-4f;
     private static final float RESET_EPS = 1e-3f;
     private static final AtomicBoolean INSTALLED = new AtomicBoolean();
-    private static final Map<Entity, Override> OVERRIDES = Collections.synchronizedMap(new WeakHashMap<>());
+    /**
+     * By identity (Guava's weak keys): {@code Entity.equals} compares the entity id, and in single player the server's and the client's object of one
+     * player have the same id. In a map that asks equals they shared one override: whichever side gave the default size back first took the entry away,
+     * the other side then found nothing to undo and kept the changed dimensions (a giant's eye height after the suit was off).
+     */
+    private static final Map<Entity, Override> OVERRIDES = new com.google.common.collect.MapMaker().weakKeys().makeMap();
     private static final ThreadLocal<Boolean> REFRESHING = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private static final class Override {

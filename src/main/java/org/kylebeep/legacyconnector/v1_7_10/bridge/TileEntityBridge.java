@@ -77,6 +77,15 @@ public final class TileEntityBridge {
         return id;
     }
 
+    /** The id a tile entity is saved under; a view of a block entity 1.7.10 had no class for (a barrel, a modern mod's machine) has that one's own id. */
+    public static String idOf(TileEntity tile, net.minecraft.world.level.block.entity.BlockEntity host) {
+        if (host != null && !(host instanceof LegacyBlockEntity) && tile.getClass().getName().startsWith("org.kylebeep.legacyconnector.")) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(host.getType());
+            if (id != null) return id.toString();
+        }
+        return idOrFallback(tile.getClass());
+    }
+
     private static synchronized Class<? extends TileEntity> resolveFallback(String id) {
         if (!id.startsWith(FALLBACK)) return null;
         String name = id.substring(FALLBACK.length());

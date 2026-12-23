@@ -168,7 +168,10 @@ public class TileEntityChest extends TileEntity implements IInventory {
     @Override
     public void readFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.readFromNBT(tag);
-        if (mcc$inv != null) return;
+        if (mcc$inv != null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.read(this, tag);
+            return;
+        }
         var items = tag.getTagList("Items", 10);
         chestContents = new ItemStack[getSizeInventory()];
         mcc$customName = tag.hasKey("CustomName", 8) ? tag.getString("CustomName") : null;
@@ -182,7 +185,10 @@ public class TileEntityChest extends TileEntity implements IInventory {
     @Override
     public void writeToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeToNBT(tag);
-        if (mcc$inv != null) return;
+        if (mcc$inv != null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.write(this, tag);
+            return;
+        }
         var items = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
         for (int slot = 0; slot < chestContents.length; slot++) {
             if (chestContents[slot] == null) continue;

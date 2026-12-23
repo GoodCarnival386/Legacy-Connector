@@ -74,6 +74,13 @@ public class ContainerEnchantment extends Container {
         for (int k = 0; k < 9; ++k) addSlotToContainer(new Slot(playerInv, k, 8 + k * 18, 142));
     }
 
+    /** For a view of a modern menu ({@code Modern*Container1122}): no slots of its own. After the others: a mixin that names only {@code <init>} means the first. */
+    protected ContainerEnchantment(IInventory table, World worldIn, BlockPos pos) {
+        this.tableInventory = table;
+        this.world = worldIn;
+        this.position = pos;
+    }
+
     protected void broadcastData(IContainerListener listener) {
         listener.sendWindowProperty(this, 0, enchantLevels[0]);
         listener.sendWindowProperty(this, 1, enchantLevels[1]);
