@@ -247,6 +247,18 @@ class FieldAccessRows1201Test {
         assertSame(net.minecraft.client.model.geom.ModelPart.class, Round7Compat.findField(net.minecraft.client.model.geom.ModelPart.class, "cubes").getDeclaringClass());
     }
 
+    /** 1.16's {@code TrackedEntity.seenBy} held players, today's holds connections: the erased type is the same, so only the caller's version tells. */
+    @Test
+    void aFieldWithOtherElementsAnswersOldCallersByItsRow() throws ReflectiveOperationException {
+        var seenBy = Class.forName("net.minecraft.server.level.ChunkMap$TrackedEntity", false, getClass().getClassLoader()).getDeclaredField("seenBy");
+        for (String version : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5")) {
+            var accessor = FieldAccessRows1201.retyped(seenBy, FieldAccessRows1201.stageOf(version));
+            assertEquals("seenBy", accessor.getter().getName(), version);
+            assertEquals("setSeenBy", accessor.setter().getName(), version);
+        }
+        for (String version : List.of("1.17.1", "1.18.2", "1.19.2", "1.20.1")) assertNull(FieldAccessRows1201.retyped(seenBy, FieldAccessRows1201.stageOf(version)), version);
+    }
+
     @Test
     void fitsByName() {
         assertTrue(FieldAccessRows1201.fits(java.util.ArrayList.class, "Ljava/util/List;"));
