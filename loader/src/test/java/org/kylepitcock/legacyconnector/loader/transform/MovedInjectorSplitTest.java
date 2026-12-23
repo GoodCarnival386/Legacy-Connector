@@ -121,6 +121,48 @@ class MovedInjectorSplitTest implements Opcodes {
     }
 
     @Test
+    void aHandlerThatMovesToASubclassKeepsTheMixinsOwnField() {
+        // PortalMod: a private @Unique flag set by a tick hook of Player and read by the movement statistics hook, which is ServerPlayer's now
+        ClassNode n = mixin("m/PlayerMixin", PLAYER, "net/minecraft/world/entity/LivingEntity");
+        var flag = new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "flag", "Z", null, null);
+        flag.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Unique;")));
+        n.fields.add(flag);
+        MethodNode tick = method(n, ACC_PRIVATE, "onTick", "(" + CI + ")V");
+        tick.instructions.insert(new org.objectweb.asm.tree.FieldInsnNode(PUTFIELD, "m/PlayerMixin", "flag", "Z"));
+        tick.instructions.insert(new InsnNode(ICONST_1));
+        tick.instructions.insert(new VarInsnNode(ALOAD, 0));
+        inject(tick, "tick", "HEAD", null);
+        MethodNode move = method(n, ACC_PRIVATE, "onMove", "(DDD" + CI + ")V");
+        move.instructions.insert(new InsnNode(POP));
+        move.instructions.insert(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, "m/PlayerMixin", "flag", "Z"));
+        move.instructions.insert(new VarInsnNode(ALOAD, 0));
+        inject(move, "checkMovementStatistics", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        ClassNode copy = st.addedNodes.get(0);
+        assertEquals(List.of(SERVER_PLAYER), targets(copy));
+        assertEquals(List.of(), copy.fields, "one field, the original's");
+        String shared = "lc$shared$m_PlayerMixin$flag";
+        assertEquals(shared, flag.name);
+        assertEquals(ACC_PUBLIC, flag.access);
+        assertEquals(List.of(), flag.visibleAnnotations, "Mixin must not rename it");
+        assertEquals(List.of("m/PlayerMixin." + shared), fields(tick));
+        MethodNode moved = copy.methods.stream().filter(m -> m.name.equals("onMove")).findFirst().orElseThrow();
+        assertEquals(List.of(PLAYER + "." + shared), fields(moved));
+        // the pass that defuses members 1.21.1 lacks knows the field
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        h.add(copy);
+        new SoftLink1201(List.of(n, copy), h).apply(copy);
+        assertEquals(List.of(PLAYER + "." + shared), fields(moved));
+    }
+
+    private static List<String> fields(MethodNode m) {
+        List<String> out = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof org.objectweb.asm.tree.FieldInsnNode f) out.add(f.owner + "." + f.name);
+        return out;
+    }
+
+    @Test
     void staticMethodThatBecameAnInstanceMethodOfItsArgumentTakesTheInstance() {
         // Railways' NbtUtilsMixin: update(fixer, type, tag, v, nv) moved onto the type (DataFixTypes.update); readBlockState stays on NbtUtils
         ClassNode n = mixin("m/NbtUtilsMixin", "net/minecraft/nbt/NbtUtils", "java/lang/Object");

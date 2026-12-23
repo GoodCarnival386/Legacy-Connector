@@ -82,11 +82,15 @@ class CaptureSurrogatesTest implements Opcodes {
     }
 
     private static ClassNode type(String name) {
+        return type(name, "java/lang/Object");
+    }
+
+    static ClassNode type(String name, String superName) {
         ClassNode n = new ClassNode();
-        n.visit(V17, ACC_PUBLIC | ACC_SUPER, name, null, "java/lang/Object", null);
+        n.visit(V17, ACC_PUBLIC | ACC_SUPER, name, null, superName, null);
         var init = n.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
         init.visitVarInsn(ALOAD, 0);
-        init.visitMethodInsn(INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        init.visitMethodInsn(INVOKESPECIAL, superName, "<init>", "()V", false);
         init.visitInsn(RETURN);
         init.visitMaxs(1, 1);
         return n;
@@ -102,22 +106,29 @@ class CaptureSurrogatesTest implements Opcodes {
 
     /** Applies the mixin in a JVM of its own (Mixin's state is global). @return what it printed */
     private static String run(Path dir, ClassNode mixin) throws Exception {
-        Path root = dir.resolve("root"), log = dir.resolve("log.txt"), argFile = dir.resolve("args");
         ClassNode target = type(TARGET);
         var answer = target.visitMethod(ACC_PUBLIC, "answer", "()Z", null, null);
         answer.visitInsn(ICONST_1);
         answer.visitInsn(IRETURN);
         answer.visitMaxs(1, 1);
+        return run(dir, target, List.of(), List.of(mixin));
+    }
+
+    /** Applies mixins of package {@code fixture.mixin} to {@code target} in a JVM of its own; the result is {@code out.class}. @return what it printed */
+    static String run(Path dir, ClassNode target, List<ClassNode> others, List<ClassNode> mixins) throws Exception {
+        Path root = dir.resolve("root"), log = dir.resolve("log.txt"), argFile = dir.resolve("args");
         write(root, target);
-        write(root, mixin);
+        for (ClassNode n : others) write(root, n);
+        for (ClassNode n : mixins) write(root, n);
+        String names = String.join(",", mixins.stream().map(n -> '"' + n.name.substring(n.name.lastIndexOf('/') + 1) + '"').toList());
         Path services = root.resolve("META-INF/services/org.spongepowered.asm.service.IGlobalPropertyService");
         Files.createDirectories(services.getParent());
         Files.writeString(services, FixtureMixinService.Properties.class.getName());
-        Files.writeString(root.resolve("fixture.json"), "{\"required\":true,\"package\":\"fixture.mixin\",\"compatibilityLevel\":\"JAVA_17\",\"mixins\":[\"TheMixin\"]}");
+        Files.writeString(root.resolve("fixture.json"), "{\"required\":true,\"package\":\"fixture.mixin\",\"compatibilityLevel\":\"JAVA_17\",\"mixins\":[" + names + "]}");
         String cp = (root + File.pathSeparator + System.getProperty("java.class.path")).replace('\\', '/');
         Files.writeString(argFile, "-Xmx256m\n-Dmixin.service=" + FixtureMixinService.class.getName() + "\n-cp\n\"" + cp + "\"\n");
         Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "@" + argFile, GameMixinRun.class.getName(),
-                dir.resolve("out.class").toString(), "fixture.json", TARGET.replace('/', '.')).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+                dir.resolve("out.class").toString(), "fixture.json", target.name.replace('/', '.')).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         if (!p.waitFor(120, TimeUnit.SECONDS)) {
             p.destroyForcibly();
             throw new AssertionError("timed out: " + Files.readString(log));
