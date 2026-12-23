@@ -1443,4 +1443,24 @@ class DataConverter1201Test {
                 new DataConverter1201.Stats()).get(0).data(), StandardCharsets.UTF_8);
         assertTrue(single.contains("neoforge:raw_beef"), single);
     }
+
+    /** Ids and tags that versions after 1.13.2 renamed: recipes, references to tags, and a mod's file for a vanilla tag or loot table. */
+    @Test
+    void renamedVanillaIdsAndTags() {
+        java.util.Map<String, byte[]> in = new java.util.LinkedHashMap<>();
+        in.put("data/m/recipes/a.json", ("{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[{\"item\":\"minecraft:rose_red\"},{\"item\":\"minecraft:dandelion_yellow\"},"
+                + "{\"tag\":\"minecraft:carpets\"},{\"tag\":\"minecraft:tools\"}],\"result\":{\"item\":\"minecraft:cactus_green\"}}").getBytes(StandardCharsets.UTF_8));
+        in.put("data/m/tags/items/x.json", "{\"values\":[\"#minecraft:carpets\",\"minecraft:zombie_pigman_spawn_egg\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("data/minecraft/tags/items/carpets.json", "{\"values\":[\"m:rug\"]}".getBytes(StandardCharsets.UTF_8));
+        in.put("data/minecraft/loot_tables/chests/village_blacksmith.json", "{\"pools\":[]}".getBytes(StandardCharsets.UTF_8));
+        var out = DataConverter1201.convertAll(in, new DataConverter1201.Stats());
+        String recipe = new String(out.get("data/m/recipe/a.json"), StandardCharsets.UTF_8);
+        for (String id : new String[] {"minecraft:red_dye", "minecraft:yellow_dye", "minecraft:green_dye", "minecraft:wool_carpets", "c:tools"}) {
+            assertTrue(recipe.contains("\"" + id + "\""), id + " in " + recipe);
+        }
+        String tag = new String(out.get("data/m/tags/item/x.json"), StandardCharsets.UTF_8);
+        assertTrue(tag.contains("#minecraft:wool_carpets") && tag.contains("minecraft:zombified_piglin_spawn_egg"), tag);
+        assertTrue(new String(out.get("data/minecraft/tags/item/wool_carpets.json"), StandardCharsets.UTF_8).contains("m:rug"));
+        assertTrue(out.containsKey("data/minecraft/loot_table/chests/village/village_weaponsmith.json"), out.keySet().toString());
+    }
 }

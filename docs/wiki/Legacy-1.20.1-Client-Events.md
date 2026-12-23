@@ -172,7 +172,7 @@ Bus is the 1.20.1 bus; "same members" means the public methods (name, parameter 
 | RenderTooltipEvent$GatherComponents | RenderTooltipEvent$GatherComponents | game bus | package move | same members |
 | RenderTooltipEvent$Pre | RenderTooltipEvent$Pre | game bus | package move | same members |
 | ScreenEvent | ScreenEvent | game bus | package move | same members |
-| ScreenEvent$BackgroundRendered | ScreenEvent$BackgroundRendered | game bus | package move | same members |
+| ScreenEvent$BackgroundRendered | ScreenEvent$BackgroundRendered | game bus | package move + `ScreenBackgrounds1201` | same members; NeoForge posts it for plain menus only, the layer tells legacy listeners about containers, books, signs and command blocks (`ContainerBackgrounds`), once per frame and screen |
 | ScreenEvent$CharacterTyped | ScreenEvent$CharacterTyped | game bus | package move; abstract in 1.21.1: a listener on it fans out to the concrete events (`neoforge-abstract-events.tsv`) | same members |
 | ScreenEvent$CharacterTyped$Post | ScreenEvent$CharacterTyped$Post | game bus | package move | same members |
 | ScreenEvent$CharacterTyped$Pre | ScreenEvent$CharacterTyped$Pre | game bus | package move | same members |

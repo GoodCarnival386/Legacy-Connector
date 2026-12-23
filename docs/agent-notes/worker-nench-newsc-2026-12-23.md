@@ -14,3 +14,32 @@ game after the changes.
 
 Groups: `default` got the passed scenarios that cover what it lacked (28 clients, about 130 runner minutes, 28 on the clock); the other passed ones are the new
 group `more` (18 clients, 80 and 17). Five passed ones whose text batch 21 changed since (he633-blind, -portal, -sprint, -injections, lucraft635-probe) stay in `new`.
+
+## Round 6 (b21-nench6)
+
+When Forge called `onLoad`, read in the patches of its userdev jars (1.8.9, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2, 1.14.4, 1.15.2, 1.16.5, 1.17.1, 1.18.2, 1.19.2, 1.20.1):
+
+| Forge | Placed block | Loaded chunk |
+|---|---|---|
+| 1.8.9 to 1.10.2 | at once (`Chunk.addTileEntity`) | at once |
+| 1.11.2 to 1.16.5 | at once (`World.addTileEntity`); while block entities tick, after that pass | the same |
+| 1.17.1 to 1.20.1 | at once (`LevelChunk.addAndRegisterBlockEntity`) | next tick (`freshBlockEntities`) |
+| NeoForge 21.1 | next tick | next tick |
+
+- `core/JoinOrder` (no game classes, `JoinOrderTest`) keeps this order; `core/BlockEntityJoins` binds it to the level. A block entity told by the layer never
+  enters NeoForge's list, so it is not told again. Off the level's own thread everything stays with NeoForge.
+- 1.8.9 to 1.10.2 tile entities that join during the block entity pass wait for its end like 1.11.2's; their Forge told them inside the pass.
+- 1.12.2 family: data read into a host after it was told (structures, `/setblock` with data) now goes into the same tile entity, and a tile entity set
+  in another's place is told `onLoad` itself; before, only the delayed call made both work.
+- 1.7.10 has no `onLoad`; `validate` runs when the host takes the tile entity (`LegacyBlockEntity.attach`), not delayed; so does the Beta 1.7.3 one (`LegacyB173BlockEntity.attach`, `cancelRemoval`).
+- `ie1165-wire-unload` provokes the race: both chunk packets are handled again and the connectors' model data asked for with no tick in between.
+- botania1165-terra-pick was the scenario's mistake: a Terra Shatterer that is switched on uses mana every tick, so 10,000,000 is below rank B when it is swung.
+
+KubeJS 1802 and LootJS 2.7.7 (1.18.2), read in the jars, NeoForge's sources and the tables; nothing run yet:
+
+- `lootjs1182` "rules 0": LootJS posts its event from a `@Redirect` of `ArrayList.forEach` in `LootModifierManager.apply`, which NeoForge does not call. LootJS 1.19.2
+  injects at `RETURN` instead, so it passes. No other jar of the workers' test folders (2436 different file names) hooks that class.
+- Tag scripts: KubeJS 1802 builds the event name from `TagLoader.directory` (`tags/items`), which is `tags/item` in 1.21.1. KubeJS 1902 uses the registry key.
+- Hooks that look whole: script load on `/reload` (`MinecraftServer`, the same hook as 1902's, which works), at world start (`WorldStem.load`, `C` row), recipes
+  (`RecipeManager.apply`), tag registries (`TagManager.createLoader`), loot tables (`LootTables.apply`, `LegacyLootData`).
+- `kubejs1182-reload` (new) checks tags and a recipe of a script after `/reload`. The client and suite artifacts now hold KubeJS's own log lines, cut before any JSON.

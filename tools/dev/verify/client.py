@@ -41,6 +41,9 @@ import sys
 import time
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fabric_drop  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 def _main_checkout():
@@ -819,11 +822,39 @@ def run_scenario(sc, out_root):
 
 
 def run_group(scs, out_root):
+    """run_scenarios; a Fabric mod that ends the game is taken out and the client started again (fabric_drop.py), so that it does not hide the others. The
+    scenario fails then in any case, with each such mod and what the rest did."""
+    out, begin = {}, time.time()
+    shutil.rmtree(os.path.join(CLIENT_DIR, scs[0].name, "taken-out"), ignore_errors=True)
+    failed = os.path.join(CLIENT_DIR, scs[0].name, ".legacyconnector", "fabric-failed.tsv")  # what the layer itself would leave out: an earlier run's
+    if os.path.exists(failed):
+        os.remove(failed)
+    while True:
+        results = run_scenarios(scs, out_root, out)
+        status, detail = results[0]
+        if len(scs) > 1 or not any(ver.startswith("fabric-") for ver, _ in scs[0].mods):
+            return results
+        game_dir = os.path.join(CLIENT_DIR, scs[0].name)
+        again = status == "FAIL" and re.search(r"the game (?:crashed|exited)", detail) and len(out) < fabric_drop.MAX_STARTS and time.time() - begin < fabric_drop.BUDGET
+        crash = crash_report(game_dir) if again else None
+        found = fabric_drop.take_out(os.path.join(game_dir, "mods", "fabric-1.20.1"), os.path.join(game_dir, "taken-out"), os.path.join(game_dir, "taken-out", "taken-out.json"),
+                                     [fabric_drop.read(os.path.join(game_dir, "logs", "latest.log")), fabric_drop.read(crash) if crash else ""]) if again else {}
+        sys.stdout.flush()
+        out.update(found)
+        if not found:
+            if out:
+                return [("FAIL", "taken out: %s; the others: %s %s" % ("; ".join("%s (%s)" % i for i in sorted(out.items())), status, detail))]
+            return results
+        print("starting again without %s" % ", ".join(sorted(out)), flush=True)
+
+
+def run_scenarios(scs, out_root, without=()):
     """Runs scenarios that load the same mods in one client, each in a new world of its own (RemoteControl newworld, set up as the first
     world is); [(status, detail)] in their order. The first failure ends the group: the scenarios after it run alone, each in its own client,
     and so do those after a new world that cannot be created. A single scenario runs exactly as before."""
     first = scs[0]
     jars, data, missing = resolve(first)
+    jars = [j for j in jars if os.path.basename(j[1]) not in without]
     if missing:
         return [("SKIP", "missing: " + ", ".join(missing))] + [run_group([s], out_root)[0] for s in scs[1:]]
     for _, name in first.scripts:
@@ -918,6 +949,7 @@ def run_group(scs, out_root):
                 except (TimeoutError, RuntimeError) as e:
                     bad = str(e)
                 if bad:
+                    bad += player_state(cl)
                     try:
                         cl.send("shot failure", 20)
                     except Exception:
@@ -952,6 +984,45 @@ def run_group(scs, out_root):
             server.stop()
     # the scenarios after a failure (or a new world that could not be made) run alone
     return results + [run_group([s], out_root)[0] for s in scs[len(results):]]
+
+
+# What the player is when a step fails: a dead player or an open screen explains most walks, clicks and /give answers that did nothing
+STATE_JS = ("(function(){var p=mc.player,s=mc.screen==null?'none':mc.screen.getClass().getSimpleName();if(p==null)return 'no player, screen '+s;"
+            "return (p.isAlive()?'alive':'DEAD')+' '+mc.gameMode.getPlayerMode()+' at '+p.position()+' in '+mc.level.dimension().location()+', screen '+s;})()")
+
+
+def player_state(cl):
+    try:
+        return " [player: %s]" % cl.send("js " + STATE_JS, 20)[:200]
+    except Exception:  # the game is gone: the failure itself says so
+        return ""
+
+
+FALL_TICKS = 90  # from y 150 to the flat world's ground: about 96 ticks
+
+
+def fatal_fall(sc):
+    """The line of a '/gamemode survival' that drops the player to its death: the client starts in creative, flying at y 150 (WORLD_SETUP), and nothing puts
+    the player elsewhere before it lands. None when there is none."""
+    line, ticks = None, 0
+    for st in sc.steps:
+        text = st.line
+        if re.match(r"cmd /gamerule fallDamage false|cmd /(?:tp|teleport|effect) |cmd /gamemode (?:creative|spectator)|(?:connect|reload|newworld)\b", text):
+            if line is None and not text.startswith("cmd /gamemode"):
+                return None  # stands somewhere of its own choice, or falls unhurt
+            if line is not None and ticks < FALL_TICKS:
+                return None
+        floor = re.match(r"cmd /fill -?\d+ (\d+) -?\d+ -?\d+ (\d+) ", text)
+        if line is None and floor and int(floor.group(1)) <= 148 <= int(floor.group(2)):
+            return None  # a floor below the player before the flight ends
+        if line is None and re.match(r"cmd /gamemode survival\b", text):
+            line = st.no
+        if line is not None:
+            m = re.match(r"(?:wait|walk \w+) (\d+)", text)
+            ticks += int(m.group(1)) if m else 20 if text.startswith("cmd ") else 1
+            if ticks >= FALL_TICKS:
+                return line
+    return None
 
 
 def run_step(cl, st, server=None):
@@ -1349,7 +1420,10 @@ def check_main(argv):
     for n in names:
         try:
             with open(os.path.join(d, n + ".txt"), encoding="utf-8") as f:
-                parse_scenario(n, f.read())
+                fall = fatal_fall(parse_scenario(n, f.read()))
+            if fall:  # a note, not an error: some scenarios need no living player
+                print("%s: note: line %d sets survival while the player hovers at y 150: it falls to its death; first "
+                      "'cmd /gamerule fallDamage false', or ground and /tp" % (n, fall))
         except (OSError, ScenarioError) as e:
             bad += 1
             print("%s: %s" % (n, e))

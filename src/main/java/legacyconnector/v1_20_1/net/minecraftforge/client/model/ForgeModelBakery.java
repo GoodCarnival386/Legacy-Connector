@@ -82,11 +82,24 @@ public final class ForgeModelBakery {
         throw new ClassCastException(value.getClass().getName() + " cannot be cast to " + ForgeModelBakery.class.getName());
     }
 
+    private static volatile java.lang.ref.WeakReference<ModelBakery> latest = new java.lang.ref.WeakReference<>(null);
+
+    /** A bakery that loads its models: {@code instance()} is it from here on, as Forge's was from its constructor on, not only when its models are baked. */
+    public static void loading(ModelBakery bakery) {
+        if (latest.get() != bakery) latest = new java.lang.ref.WeakReference<>(bakery);
+    }
+
     /** The game's model bakery behind this instance (null before the first model load). */
     public ModelBakery bakery() {
         if (bakery != null) return bakery;
+        ModelBakery loading = latest.get();
+        if (loading != null) return loading;
         Minecraft mc = Minecraft.getInstance();
-        return mc == null || mc.getModelManager() == null ? null : mc.getModelManager().getModelBakery();
+        try {
+            return mc == null || mc.getModelManager() == null ? null : mc.getModelManager().getModelBakery();
+        } catch (NullPointerException beforeTheFirstLoad) {
+            return null; // NeoForge's getter refuses to answer null
+        }
     }
 
     /**

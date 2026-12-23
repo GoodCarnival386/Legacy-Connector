@@ -19,6 +19,14 @@ class ForgePlaceOrder1165Test {
     }
 
     @Test
+    void soundsAndEntitiesComeAfterItems() {
+        for (ResourceKey<? extends Registry<?>> key : List.<ResourceKey<? extends Registry<?>>>of(Registries.SOUND_EVENT, Registries.ENTITY_TYPE)) {
+            assertEquals(true, Registry1182.AFTER_ITEMS_IN_FORGE_40.contains(key), key.toString());
+            assertEquals(false, Registry1182.AFTER_BLOCKS_IN_FORGE_40.contains(key), key.toString());
+        }
+    }
+
+    @Test
     void decoratorsAndBlockPlacersGoOutBeforeTheFeatureEventOnce() {
         Registry1182.FORGE_PLACE_POSTED.clear();
         try {

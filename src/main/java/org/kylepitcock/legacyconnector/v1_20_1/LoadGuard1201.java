@@ -736,6 +736,15 @@ public final class LoadGuard1201 {
         return false;
     }
 
+    private static final java.util.regex.Pattern WRONG_SIDE =
+            java.util.regex.Pattern.compile("Attempted to load class (net/minecraft/client/\\S+) for invalid dist DEDICATED_SERVER");
+
+    /** The client class of the game whose load the loader refused on a dedicated server, or null when {@code root} is another failure. */
+    static String clientClassOnServer(Throwable root) {
+        java.util.regex.Matcher m = root.getMessage() == null ? null : WRONG_SIDE.matcher(root.getMessage());
+        return m != null && m.find() ? m.group(1).replace('/', '.') : null;
+    }
+
     static void fail(String modId, String eventName, Throwable t) {
         Throwable root = t;
         while (root.getCause() != null && root.getCause() != root) root = root.getCause();
@@ -761,7 +770,12 @@ public final class LoadGuard1201 {
         if (!org.kylepitcock.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t)) {
             // an exception in the mod's own code (not a missing API): contained, the mod is kept (it may come from another mod or from the layer)
             LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
-            if (first) LOG.error("Legacy {} mod {} threw in its {} handler; the failure is contained and the mod may be incomplete. It is not a missing API, "
+            String clientClass = clientClassOnServer(root);
+            if (first && clientClass != null) LOG.error("Legacy {} mod {} needs the client class {} in its {} handler, which a dedicated server does not have "
+                    + "(Forge's own dedicated servers had none of these classes either, so this version of the mod most likely works in single player only). The failure "
+                    + "is contained; the mod's content is missing on this server. Report it if this mod file does run on a dedicated server of Minecraft {}",
+                    version, modId, clientClass, eventName, version, t);
+            else if (first) LOG.error("Legacy {} mod {} threw in its {} handler; the failure is contained and the mod may be incomplete. It is not a missing API, "
                     + "so the mod is kept; if it repeats, report it with latest.log", version, modId, eventName, t);
             else LOG.error("Legacy {} mod {} threw again in its {} handler: {}", version, modId, eventName, root.toString());
             return;

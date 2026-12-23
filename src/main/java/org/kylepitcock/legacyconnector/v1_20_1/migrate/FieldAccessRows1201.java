@@ -88,6 +88,9 @@ public final class FieldAccessRows1201 {
     /** The helper package of {@code mc-fields.tsv} rows of every stage: the last stage's ({@code Mc1201Tables.HELPER_PACKAGE}). */
     static final String FIELD_HELPERS = "org.kylepitcock.legacyconnector.v1_20_1.migrate.";
 
+    /** Fields that kept their erased type while their elements changed: the type says nothing, the caller's version decides (the loader's {@code Mixin1201.REKEYED_FIELDS}). */
+    static final java.util.Set<String> REKEYED = java.util.Set.of("net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy");
+
     private static volatile Map<String, Row[]> rows;
     private static final Map<String, java.util.Optional<Accessor>> ACCESSORS = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -144,7 +147,7 @@ public final class FieldAccessRows1201 {
         for (int stage = fromStage; stage < staged.length; stage++) {
             Row row = staged[stage];
             if (row == null) continue;
-            if (row.getter == null || row.oldType == null || row.oldType.length() == 1 || fits(real.getType(), row.oldType)) return null;
+            if (row.getter == null || row.oldType == null || row.oldType.length() == 1 || !REKEYED.contains(key) && fits(real.getType(), row.oldType)) return null;
             // loot lists that were arrays: Early1201.fieldGet/fieldSet convert those on the real field, by what the calling mod's Forge had there
             if (row.oldType.startsWith("[") && real.getType() == List.class && row.owner.startsWith("net/minecraft/world/level/storage/loot/")) return null;
             Accessor a = ACCESSORS.computeIfAbsent(key + "#" + stage, k -> java.util.Optional.ofNullable(accessor(key, row))).orElse(null);

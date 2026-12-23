@@ -61,6 +61,56 @@ public final class FabricNameTable {
         }
     }
 
+    /**
+     * The names of the installed game, from the table Sinytra Connector's jar carries (tiny, with an intermediary and a mojang column); empty when it has none.
+     */
+    static FabricNameTable installed(Path connector) {
+        FabricNameTable t = new FabricNameTable();
+        if (connector == null) return t;
+        try (ZipFile zip = new ZipFile(connector.toFile())) {
+            var entry = zip.getEntry("mappings/mappings.tiny");
+            if (entry == null) return t;
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(zip.getInputStream(entry), StandardCharsets.UTF_8))) {
+                t.readTiny(in.lines().toList());
+            }
+        } catch (IOException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(FabricNameTable.class).warn("Legacy Connector: no names of Fabric mods for this Minecraft version in {}: {}", connector.getFileName(), e.toString());
+            return new FabricNameTable();
+        }
+        return t;
+    }
+
+    void readTiny(List<String> lines) {
+        if (lines.isEmpty()) return;
+        String[] head = lines.get(0).split("\t");
+        boolean v1 = head[0].equals("v1");
+        List<String> spaces = List.of(head).subList(v1 ? 1 : Math.min(3, head.length), head.length);
+        int from = spaces.indexOf("intermediary"), to = spaces.indexOf("mojang");
+        if (from < 0 || to < 0) return;
+        Map<String, String> first = new HashMap<>(); // the names descriptors are written in, to intermediary
+        for (String l : lines) {
+            String[] a = l.split("\t");
+            if (!a[0].equals(v1 ? "CLASS" : "c") || a.length <= 1 + Math.max(from, to)) continue;
+            first.put(a[1], a[1 + from]);
+            if (!a[1 + from].equals(a[1 + to])) classes.put(a[1 + from], a[1 + to]);
+        }
+        Map<String, Map<String, String>> byId = new HashMap<>(); // id to its names, by descriptor
+        for (String l : lines.subList(1, lines.size())) {
+            String[] a = l.split("\t");
+            boolean member = v1 ? a[0].equals("METHOD") || a[0].equals("FIELD") : a.length > 3 && a[0].isEmpty() && (a[1].equals("m") || a[1].equals("f"));
+            if (!member || a.length <= 3 + Math.max(from, to)) continue;
+            String id = a[3 + from], name = a[3 + to];
+            if (id.equals(name) || id.isEmpty() || name.isEmpty()) continue;
+            members.putIfAbsent(id, name);
+            byId.computeIfAbsent(id, k -> new TreeMap<>()).put(a[2], name);
+        }
+        byId.forEach((id, names) -> {
+            if (new java.util.HashSet<>(names.values()).size() < 2) return;
+            names.forEach((desc, name) -> described.put(id + CLASS_IN_DESC.matcher(desc)
+                    .replaceAll(m -> java.util.regex.Matcher.quoteReplacement("L" + first.getOrDefault(m.group(1), m.group(1)) + ";")), name));
+        });
+    }
+
     /** {@code FabricNameTable <intermediary tiny, or a jar holding mappings/mappings.tiny> <client.txt> <output.tsv>}. */
     public static void main(String[] args) throws IOException {
         List<String> tiny;

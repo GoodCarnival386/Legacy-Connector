@@ -225,7 +225,7 @@ def run(names, scs):
     results, printed = os.path.join(work, "report.txt"), os.path.join(work, "ci-output.txt")
     games = [os.path.join(ROOT, "run-verify-client", n) for n in names]
     servers = [os.path.join(ROOT, "run-verify-client", n + "-server") for n in names if scs[n].server is not None]
-    for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, "crash-reports") for g in games + servers]:
+    for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, d) for g in games + servers for d in ("crash-reports", "logs/kubejs")]:
         shutil.rmtree(old, ignore_errors=True) if os.path.isdir(old) else os.path.exists(old) and os.remove(old)
     os.makedirs(work, exist_ok=True)
     with open(printed, "w", encoding="utf-8") as f:
@@ -264,6 +264,7 @@ def run(names, scs):
     with open(os.path.join(OUT, "log.txt"), "w", encoding="utf-8") as f:
         f.write("client.py:\n" + "\n".join(l[:ci_suite.LINE_CHARS] for l in output.splitlines()[-600:]) + "\n")
         f.write("".join("\ngame (%s):\n%s" % (", ".join(of), ci_suite.trim(log)) for log, of in logs.items()))
+        f.write("".join(ci_suite.script_logs(g) for g in games + servers))
         f.write("".join("\ncrash report:\n" + ci_suite.trim(read(c)) for c in crashes[:3]) + start)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:

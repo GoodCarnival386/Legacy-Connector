@@ -47,6 +47,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   - `BlockEntity1165Pass`: a block entity constructor call that 1.21.1 no longer has (`super(TYPE)`) gets the position and state the factory recorded
     (`BlockEntity1165`); a block that made its block entity through Forge's `hasTileEntity`/`createTileEntity` or `ITileEntityProvider` becomes an
     `EntityBlock` with the 1.17 factory method. `ITickableTileEntity` stands in (`TickableBlockEntity1165`); a mixin on `LevelChunk` ticks such block entities.
+    A block entity of these mods gets `onLoad` when it joins the level, as Forge did until 1.16.5, not in the next tick as with NeoForge
+    (`core/BlockEntityJoins`, `JoinOrder`): a placed one at once, those of a chunk when the chunk has registered them or its packet has been read, one that
+    joins while block entities tick after that pass. The same holds for hosted 1.8.9 to 1.12.2 tile entities. Mods for 1.17.1 to 1.20.1 get it at once
+    for a placed block and in the next tick for a loaded chunk, as their Forge did.
     When a chunk unloads, a block entity of these mods hears only `onChunkUnloaded`, as Forge did until 1.16 (`LevelChunkUnload1165Mixin`): their
     `setRemoved` means that the block is gone. Up to 1.20.1, a removed block entity or entity also runs the mod's own `invalidateCaps()` and the
     listeners of `AttachCapabilitiesEvent.addListener` (`CapsInvalidation1201`); a player's capabilities stay, for the clone event.

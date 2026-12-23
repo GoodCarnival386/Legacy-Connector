@@ -471,9 +471,19 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         }
     }
 
+    private volatile String emptyBecause;
+
+    /** Why chunks of this dimension came out without the mod's terrain, or null when nothing went wrong (a void world is one on purpose then). */
+    public String mcc$emptyBecause() {
+        return emptyBecause;
+    }
+
     private ChunkAccess terrain(ChunkAccess chunk) {
         IChunkGenerator generator = legacy();
-        if (generator == null) return chunk;
+        if (generator == null) {
+            emptyBecause = "no legacy chunk generator";
+            return chunk;
+        }
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         Chunk generated;
         try {
@@ -514,12 +524,16 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.time("dimension " + dimension + " generateChunk", System.nanoTime() - t0);
             }
         } catch (RuntimeException | LinkageError e) {
+            emptyBecause = "terrain threw " + e;
             org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "terrain of 1.12.2 dimension " + dimension, generator, "chunk " + cx + "," + cz, e);
             return chunk;
         }
         org.kylepitcock.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.adopt(generated, chunk);
         ChunkPrimer primer = generated == null ? null : generated.mcc$primer();
-        if (primer == null) return chunk;
+        if (primer == null) {
+            if (generated == null) emptyBecause = "generateChunk returned null";
+            return chunk;
+        }
         long copyStart = System.nanoTime();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         // a legacy state converts to the same modern state every time (getMetaFromState is mod code): once per distinct state, not per block

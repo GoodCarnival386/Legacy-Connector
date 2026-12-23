@@ -267,7 +267,8 @@ public final class TwinOres1165 {
      * and extends {@code y >= 0} height ranges down to {@code y = -64} (scaling count proportionally so ore density stays consistent).
      */
     public static PlacedFeature adaptPlacedFeature(Holder<ConfiguredFeature<?, ?>> inner, List<PlacementModifier> modifiers) {
-        if (inner == null || inner.value() == null || !enabled()) {
+        // a mod's subclass of the configured feature stays the object it is
+        if (inner == null || inner.value() == null || inner.value().getClass() != ConfiguredFeature.class || !enabled()) {
             return new PlacedFeature(inner, List.copyOf(modifiers));
         }
         ConfiguredFeature<?, ?> original = inner.value();

@@ -60,8 +60,8 @@ public final class ChatLine1165 {
         sending = true;
         try {
             if (!message.startsWith("/")) player.connection.sendChat(message);
-            else if (clicked) sent = player.connection.sendUnsignedCommand(message.substring(1));
-            else player.connection.sendCommand(message.substring(1));
+            else if (clicked) sent = player.connection.sendUnsignedCommand(org.kylepitcock.legacyconnector.v1_20_1.migrate.GiveLines1201.now(message.substring(1)));
+            else player.connection.sendCommand(org.kylepitcock.legacyconnector.v1_20_1.migrate.GiveLines1201.now(message.substring(1)));
         } finally {
             sending = false;
         }

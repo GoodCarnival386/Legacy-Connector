@@ -47,6 +47,7 @@ public final class Dimensions1122 {
                 : DimensionManager.getProviderType(dimension);
         ResourceLocation key = null;
         String mod = null, source = "derived";
+        java.util.List<ResourceLocation> plainNames = new java.util.ArrayList<>(2);
         Class<?> provider = type == null ? null : type.mcc$providerClass();
         var record = provider == null ? null : owner(provider);
         if (record != null) {
@@ -62,7 +63,15 @@ public final class Dimensions1122 {
             String inferred = org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.inferredName(provider);
             if (inferred != null) candidates.add(new String[] {inferred, "inferred"});
             String first = candidates.isEmpty() ? null : candidates.get(candidates.size() - 1)[0];
-            if (first != null) candidates.add(new String[] {first + "_" + (dimension < 0 ? "m" + -dimension : Integer.toString(dimension)), "inferred"});
+            String numbered = first == null ? null : first + "_" + (dimension < 0 ? "m" + -dimension : Integer.toString(dimension));
+            if (LATER.contains(dimension) && numbered != null) {
+                // one of several: the plain names would go to whichever is asked for first, another one after a restart, and with them the folder
+                candidates.removeIf(c -> c[1].equals("type") || c[1].equals("inferred"));
+                if (ResourceLocation.isValidNamespace(namespace)) for (String name : new String[] {typeName != null && !typeName.startsWith("dim") ? typeName : null, inferred}) {
+                    if (name != null && ResourceLocation.isValidPath(name)) plainNames.add(ResourceLocation.fromNamespaceAndPath(namespace, name));
+                }
+            }
+            if (numbered != null) candidates.add(new String[] {numbered, "inferred"});
             if (ResourceLocation.isValidNamespace(namespace)) {
                 for (String[] c : candidates) {
                     if (c[0] == null || !ResourceLocation.isValidPath(c[0])) continue;
@@ -81,10 +90,34 @@ public final class Dimensions1122 {
             ResourceLocation previous = KEYS.putIfAbsent(dimension, key);
             if (previous != null) return previous;
             IDS.putIfAbsent(key, dimension);
+            if (LATER.contains(dimension)) FormerKeys1122.decided(new FormerKeys1122.Entry(dimension, key, java.util.List.copyOf(plainNames)));
             if (mod != null) org.kylepitcock.legacyconnector.core.NameMappings.record(org.kylepitcock.legacyconnector.core.NameMappings.Kind.DIMENSION,
                     mod, dimension, key, source);
         }
         return key;
+    }
+
+    /** Dimensions registered after loading under another id than their type's: one type serves any number of them (RFTools dimensions, ages, stations). */
+    private static final java.util.Set<Integer> LATER = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A mod registered dimension {@code id}: its key is decided anew, an earlier dimension of the id (another world's) may have been another mod's. */
+    public static void registered(int id, int typeId) {
+        if (typeId != id && org.kylepitcock.legacyconnector.core.LegacyLifecycle.loadingDone()) LATER.add(id);
+        else LATER.remove(id);
+        ResourceLocation known = KEYS.remove(id);
+        if (known != null) IDS.remove(known, id);
+        MISSES.clear();
+        if (LATER.contains(id)) FormerKeys1122.registered(id);
+    }
+
+    /** A mod registers a dimension again that is still there from the last world of the session. */
+    public static void registeredAgain(int id) {
+        if (LATER.contains(id)) FormerKeys1122.registered(id);
+    }
+
+    /** Whether a dimension has the key. */
+    static boolean decidedKey(ResourceLocation key) {
+        return IDS.containsKey(key);
     }
 
     private static ResourceLocation plain(int dimension) {
@@ -161,10 +194,12 @@ public final class Dimensions1122 {
         }
     }
 
-    /** The named key of a 1.12.2 mod dimension asked for by its plain {@code legacyconnector:dim_<id>} key, else null. */
+    /** The named key of a 1.12.2 mod dimension asked for by its plain {@code legacyconnector:dim_<id>} key or the one it had before (FormerKeys1122), else null. */
     public static ResourceKey<Level> alias(ResourceKey<Level> key) {
         if (key == null) return null;
         Integer id = plainIdOf(key.location());
+        if (id == null && !NAMESPACE.equals(key.location().getNamespace()) && !"minecraft".equals(key.location().getNamespace()) && !LATER.isEmpty()
+                && idOf(key.location()) == null) id = FormerKeys1122.idOf(key.location());
         if (id == null) return null;
         try {
             if (DimensionManager.getProviderType(id) == null) return null;
@@ -392,14 +427,17 @@ public final class Dimensions1122 {
     }
 
     private static void selfTest(net.minecraft.server.MinecraftServer server) {
+        var summary = new org.kylepitcock.legacyconnector.core.DimensionTestSummary();
         for (int id : modDimensions().keySet()) {
             var level = server.getLevel(levelKey(id));
             if (level == null) {
+                summary.tested(id(id), 0, "no level");
                 LOG.info("1.12.2 dimension {}: no level", id);
                 continue;
             }
             long start = System.nanoTime();
             int solid = 0;
+            boolean counted = false;
             Map<String, Integer> byNamespace = new java.util.TreeMap<>();
             try {
                 var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
@@ -419,6 +457,9 @@ public final class Dimensions1122 {
                         }
                     }
                 }
+                summary.tested(id(id), solid, solid > 0 ? null : level.getChunkSource().getGenerator() instanceof LegacyChunkGenerator1122 g
+                        ? g.mcc$emptyBecause() : "not the mod's generator");
+                counted = true;
                 var provider = legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(
                         org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level));
                 LOG.info("1.12.2 dimension {} provider {}: skyLight={} surface={} cloudHeight={} id={} reachable={}", id, provider.getClass().getName(),
@@ -443,8 +484,10 @@ public final class Dimensions1122 {
                 }));
                 LOG.info("1.12.2 dimension {} generated {} non-air blocks {} in {} ms", id, solid, byNamespace, (System.nanoTime() - start) / 1_000_000);
             } catch (RuntimeException | LinkageError ex) {
+                if (!counted) summary.tested(id(id), 0, "generation threw " + ex);
                 LOG.error("1.12.2 dimension {} failed to generate", id, ex);
             }
         }
+        if (!summary.nothing()) LOG.info("1.12.2 DIMENSION SELF TEST: {}", summary.line());
     }
 }

@@ -25,9 +25,13 @@ public class DimensionManager {
             // their configs (AE2's storageDimensionID=0): keep the first registration rather than disable the mod.
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.12.2").warn("Dimension id {} is already registered ({}); ignoring {} (fix the id in the mod's config)",
                     id, DIMENSIONS.get(id).getName(), type.getName());
+            org.kylepitcock.legacyconnector.v1_12_2.dimension.Dimensions1122.registeredAgain(id);
             return;
         }
         DIMENSIONS.put(id, type);
+        // a modern dimension that was numbered with this id gets another number the next time it is asked for
+        MODERN_IDS.values().remove(id);
+        org.kylepitcock.legacyconnector.v1_12_2.dimension.Dimensions1122.registered(id, type.getId());
     }
 
     public static synchronized void unregisterDimension(int id) {
@@ -71,8 +75,15 @@ public class DimensionManager {
     }
 
     public static synchronized int getNextFreeDimId() {
+        // the modern mods' dimensions have numbers too (mcc$idOf): a mod that got one of them would be sent to that dimension instead of its own
+        numberServerLevels();
+        java.util.Set<Integer> modern = new java.util.HashSet<>();
+        MODERN_IDS.forEach((key, number) -> {
+            // (the numbering counts the levels of 1.12.2 mods too, which are known by their own id)
+            if (org.kylepitcock.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(key.location()) == null) modern.add(number);
+        });
         int next = 0;
-        while (DIMENSIONS.containsKey(next)) next++;
+        while (DIMENSIONS.containsKey(next) || modern.contains(next)) next++;
         return next;
     }
 
@@ -110,22 +121,25 @@ public class DimensionManager {
         if (modId != null) return modId;
         Integer known = MODERN_IDS.get(key);
         if (known != null) return known;
-        // a stable id across restarts when possible: the levels the server has, in key order
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) {
-            java.util.List<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> keys = new java.util.ArrayList<>(server.levelKeys());
-            keys.sort(java.util.Comparator.comparing(k -> k.location().toString()));
-            for (var k : keys) {
-                if (k == net.minecraft.world.level.Level.OVERWORLD || k == net.minecraft.world.level.Level.NETHER || k == net.minecraft.world.level.Level.END
-                        || MODERN_IDS.containsKey(k)) continue;
-                MODERN_IDS.put(k, nextModernId());
-            }
-            known = MODERN_IDS.get(key);
-            if (known != null) return known;
-        }
+        numberServerLevels();
+        known = MODERN_IDS.get(key);
+        if (known != null) return known;
         int id = nextModernId();
         MODERN_IDS.put(key, id);
         return id;
+    }
+
+    /** A stable id across restarts when possible: the levels the server has, in key order. */
+    private static void numberServerLevels() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+        java.util.List<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> keys = new java.util.ArrayList<>(server.levelKeys());
+        keys.sort(java.util.Comparator.comparing(k -> k.location().toString()));
+        for (var k : keys) {
+            if (k == net.minecraft.world.level.Level.OVERWORLD || k == net.minecraft.world.level.Level.NETHER || k == net.minecraft.world.level.Level.END
+                    || MODERN_IDS.containsKey(k)) continue;
+            MODERN_IDS.put(k, nextModernId());
+        }
     }
 
     private static int nextModernId() {

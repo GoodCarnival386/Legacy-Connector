@@ -24,6 +24,11 @@ public class LegacyTopSolid1152 extends FeatureDecorator1171<LegacyFrequency1152
         super((Codec<LegacyFrequency1152>) Worldgen1152.codec(deserializer));
     }
 
+    /** 1.13's constructor. */
+    public LegacyTopSolid1152() {
+        super((Codec<LegacyFrequency1152>) null);
+    }
+
     /** The level of the chunk being decorated. */
     public static LevelAccessor level(DecorationContext1171 context) {
         return context.getLevel();
