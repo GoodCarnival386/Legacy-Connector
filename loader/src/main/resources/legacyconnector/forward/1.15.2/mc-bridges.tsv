@@ -67,3 +67,5 @@ net/minecraft/world/level/block/Block	getMapColor	(Lnet/minecraft/world/level/bl
 net/minecraft/world/entity/Entity	updateInWaterState	()Z	updateInWaterStateAndDoFluidPushing	()Z	-	-	-
 # a falling block that landed: 1.16 added the falling entity
 net/minecraft/world/level/block/FallingBlock	onLand	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)V	onLand	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/item/FallingBlockEntity;)V	0,1,2,3	-	-
+# 1.16 tells whether the entity glows
+net/minecraft/client/renderer/entity/LivingEntityRenderer	getRenderType	(Lnet/minecraft/world/entity/LivingEntity;ZZ)Lnet/minecraft/client/renderer/RenderType;	getRenderType	(Lnet/minecraft/world/entity/LivingEntity;ZZZ)Lnet/minecraft/client/renderer/RenderType;	0,1,2	-	-

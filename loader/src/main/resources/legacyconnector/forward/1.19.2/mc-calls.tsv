@@ -612,6 +612,8 @@ net/minecraft/client/gui/Gui	innerBlit	(Lcom/mojang/blaze3d/vertex/PoseStack;III
 net/minecraft/client/gui/Gui	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/Gui	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/Gui	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/Gui	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/Gui	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/components/AbstractWidget	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/AbstractWidget	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/AbstractWidget	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -636,6 +638,8 @@ net/minecraft/client/gui/components/AbstractWidget	innerBlit	(Lcom/mojang/blaze3
 net/minecraft/client/gui/components/AbstractWidget	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/components/AbstractWidget	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/AbstractWidget	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/AbstractWidget	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/AbstractWidget	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/components/BossHealthOverlay	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/BossHealthOverlay	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/BossHealthOverlay	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -660,6 +664,8 @@ net/minecraft/client/gui/components/BossHealthOverlay	innerBlit	(Lcom/mojang/bla
 net/minecraft/client/gui/components/BossHealthOverlay	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/components/BossHealthOverlay	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/BossHealthOverlay	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/BossHealthOverlay	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/BossHealthOverlay	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/components/ChatComponent	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/ChatComponent	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/ChatComponent	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -684,6 +690,8 @@ net/minecraft/client/gui/components/ChatComponent	innerBlit	(Lcom/mojang/blaze3d
 net/minecraft/client/gui/components/ChatComponent	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/components/ChatComponent	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/ChatComponent	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/ChatComponent	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/ChatComponent	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/components/DebugScreenOverlay	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/DebugScreenOverlay	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/DebugScreenOverlay	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -708,6 +716,8 @@ net/minecraft/client/gui/components/DebugScreenOverlay	innerBlit	(Lcom/mojang/bl
 net/minecraft/client/gui/components/DebugScreenOverlay	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/components/DebugScreenOverlay	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/DebugScreenOverlay	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/DebugScreenOverlay	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/DebugScreenOverlay	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/components/PlayerTabOverlay	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/PlayerTabOverlay	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/PlayerTabOverlay	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -732,6 +742,8 @@ net/minecraft/client/gui/components/PlayerTabOverlay	innerBlit	(Lcom/mojang/blaz
 net/minecraft/client/gui/components/PlayerTabOverlay	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/components/PlayerTabOverlay	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/PlayerTabOverlay	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/PlayerTabOverlay	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/PlayerTabOverlay	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/components/SubtitleOverlay	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/SubtitleOverlay	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/SubtitleOverlay	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -756,6 +768,8 @@ net/minecraft/client/gui/components/SubtitleOverlay	innerBlit	(Lcom/mojang/blaze
 net/minecraft/client/gui/components/SubtitleOverlay	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/components/SubtitleOverlay	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/SubtitleOverlay	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/SubtitleOverlay	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/SubtitleOverlay	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/components/events/AbstractContainerEventHandler	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/events/AbstractContainerEventHandler	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/events/AbstractContainerEventHandler	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -780,6 +794,8 @@ net/minecraft/client/gui/components/events/AbstractContainerEventHandler	innerBl
 net/minecraft/client/gui/components/events/AbstractContainerEventHandler	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/components/events/AbstractContainerEventHandler	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/events/AbstractContainerEventHandler	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/events/AbstractContainerEventHandler	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/events/AbstractContainerEventHandler	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/components/spectator/SpectatorGui	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/spectator/SpectatorGui	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/spectator/SpectatorGui	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -804,6 +820,8 @@ net/minecraft/client/gui/components/spectator/SpectatorGui	innerBlit	(Lcom/mojan
 net/minecraft/client/gui/components/spectator/SpectatorGui	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/components/spectator/SpectatorGui	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/spectator/SpectatorGui	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/spectator/SpectatorGui	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/spectator/SpectatorGui	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/components/toasts/ToastComponent	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/toasts/ToastComponent	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/components/toasts/ToastComponent	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -828,6 +846,8 @@ net/minecraft/client/gui/components/toasts/ToastComponent	innerBlit	(Lcom/mojang
 net/minecraft/client/gui/components/toasts/ToastComponent	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/components/toasts/ToastComponent	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/components/toasts/ToastComponent	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/components/toasts/ToastComponent	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/components/toasts/ToastComponent	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/screens/Overlay	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/Overlay	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/Overlay	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -852,6 +872,8 @@ net/minecraft/client/gui/screens/Overlay	innerBlit	(Lcom/mojang/blaze3d/vertex/P
 net/minecraft/client/gui/screens/Overlay	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/screens/Overlay	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/screens/Overlay	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/screens/Overlay	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/screens/Overlay	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/screens/Screen	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/Screen	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/Screen	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -876,6 +898,8 @@ net/minecraft/client/gui/screens/Screen	innerBlit	(Lcom/mojang/blaze3d/vertex/Po
 net/minecraft/client/gui/screens/Screen	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/screens/Screen	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/screens/Screen	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/screens/Screen	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/screens/Screen	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/screens/advancements/AdvancementTab	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/advancements/AdvancementTab	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/advancements/AdvancementTab	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -900,6 +924,8 @@ net/minecraft/client/gui/screens/advancements/AdvancementTab	innerBlit	(Lcom/moj
 net/minecraft/client/gui/screens/advancements/AdvancementTab	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/screens/advancements/AdvancementTab	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/screens/advancements/AdvancementTab	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/screens/advancements/AdvancementTab	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/screens/advancements/AdvancementTab	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -924,6 +950,8 @@ net/minecraft/client/gui/screens/advancements/AdvancementWidget	innerBlit	(Lcom/
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/screens/advancements/AdvancementWidget	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -948,6 +976,8 @@ net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	innerBlit	(Lc
 net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -972,6 +1002,8 @@ net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	innerBlit	(Lcom/
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	hLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	hLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	vLine	(Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	vLine	(Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIII)V
 legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	enableScissor	(IIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	enableScissor	(IIII)V
@@ -996,6 +1028,8 @@ legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	innerBlit
 legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	fillGradient	(Lorg/joml/Matrix4f;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;IIIIIII)V
 legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	getBlitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
 legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	setBlitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
+legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	$get$blitOffset	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	getBlitOffset	(Ljava/lang/Object;)I
+legacyconnector/v1_20_1/net/minecraftforge/client/gui/overlay/ForgeGui	$set$blitOffset	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	setBlitOffset	(Ljava/lang/Object;I)V
 # --- END GuiComponent fan-out
 # --- BEGIN stage 3 hand rows
 # screens and widgets: render(PoseStack, ...) is render(GuiGraphics, ...) (super calls, calls of vanilla widgets); a mod's own override keeps its descriptor
@@ -2059,3 +2093,12 @@ net/minecraft/client/gui/Gui	renderHeart	(Lcom/mojang/blaze3d/vertex/PoseStack;L
 # the drops of a loot context; Forge's despawn question without the level
 net/minecraft/world/level/block/Block	dropResources	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/WorldMembers1152	dropResources	(Lnet/minecraft/world/level/block/state/BlockState;Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;)V
 net/neoforged/neoforge/event/EventHooks	canEntityDespawn	(Lnet/minecraft/world/entity/Mob;)Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	org/kylepitcock/legacyconnector/v1_15_2/migrate/WorldMembers1152	canEntityDespawn	(Lnet/minecraft/world/entity/Mob;)Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;
+
+# SynchedEntityData.assignValue(item, item), up to 1.19.2 (1.19.3 takes a DataValue): widened and called by mods that stand in for an entity's data
+net/minecraft/network/syncher/SynchedEntityData	assignValue	(Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192	assignValue	-
+
+# Explosion(level, source, x, y, z, radius), up to 1.19.2: no fire, blocks destroyed with decay
+net/minecraft/world/level/Explosion	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;DDDF)V	=args	0,1,2,3,4,5,org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.noFire@0,org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat.decay@0	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;)V
+# the client's player list entry built from an entry of the 1.19.2 player info packet (PlayerUpdate1192)
+net/minecraft/client/multiplayer/PlayerInfo	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192;Lnet/minecraft/util/SignatureValidator;Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192	playerInfo	-
+net/minecraft/client/multiplayer/PlayerInfo	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192;Lnet/minecraft/util/SignatureValidator;Z)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192.profile@0,2;org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192.fill@0	(Lcom/mojang/authlib/GameProfile;Z)V

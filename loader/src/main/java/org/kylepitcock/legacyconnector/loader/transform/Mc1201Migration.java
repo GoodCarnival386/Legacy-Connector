@@ -1031,6 +1031,19 @@ public final class Mc1201Migration {
         }
     }
 
+    /**
+     * The name an override of the mod has after {@link #renameOverrides}, for a call from another class ({@code dynamicPack.getName()} in a class
+     * translated before the pack's own class still finds {@code getName} declared there, and the rename left the call without a target). Only for a row
+     * whose old name is gone from the game (a member row renames it the same way): a widget's {@code render} stays callable. Null: the call keeps its name.
+     */
+    private static String renamedOverride(String owner, String name, String desc, Mc1201Hierarchy h, Mc1201Tables t) {
+        for (String[] row : t.overrides) {
+            if (!row[1].equals(name) || !row[2].equals(desc) || row[3].equals("-") || !row[3].equals(t.renamedMember(row[0], name, desc))) continue;
+            if (h.isSubclassOf(owner, row[0]) && h.nearestDeclares(owner, name + desc, row[3] + desc)) return row[3];
+        }
+        return null;
+    }
+
     private static void migrateWidgetRenderPair(ClassNode node, Mc1201Hierarchy h, MethodNode render, MethodNode hook) {
         String originalRender = render.name;
         String originalHook = hook.name;
@@ -1181,6 +1194,11 @@ public final class Mc1201Migration {
                             break;
                         }
                     }
+                }
+                String override = call.getOpcode() == Opcodes.INVOKESTATIC ? null : renamedOverride(call.owner, call.name, call.desc, h, t);
+                if (override != null) {
+                    call.name = override;
+                    c.calls++;
                 }
                 if (CLASSES_THAT_BECAME_INTERFACES.contains(call.owner) && !call.itf) {
                     call.itf = true;
@@ -1628,6 +1646,20 @@ public final class Mc1201Migration {
             }
             boolean ctor = tag == Opcodes.H_NEWINVOKESPECIAL;
             boolean special = tag == Opcodes.H_INVOKESPECIAL;
+            String override = ctor || tag == Opcodes.H_INVOKESTATIC ? null : renamedOverride(hd.getOwner(), hd.getName(), hd.getDesc(), h, t);
+            if (override == null && !ctor && h.isMod(hd.getOwner()) && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD) {
+                // pack::getName through a class of the mod: the member row of the game type above it, as for a direct call (rewriteBody)
+                for (String ancestor : h.minecraftAncestors(hd.getOwner())) {
+                    String renamed = t.renamedMember(ancestor, hd.getName(), hd.getDesc());
+                    if (renamed.equals(hd.getName())) continue;
+                    override = renamed;
+                    break;
+                }
+            }
+            if (override != null) {
+                d.bsmArgs[i] = hd = new org.objectweb.asm.Handle(tag, hd.getOwner(), override, hd.getDesc(), hd.isInterface());
+                c.calls++;
+            }
             Call rule = null;
             // constructors are not inherited: MaterialStatsId::new (a ResourceLocation subclass) is not ResourceLocation::new
             for (String owner : ctor ? List.of(hd.getOwner()) : h.minecraftAncestors(hd.getOwner())) {

@@ -30,6 +30,14 @@ public final class CompatEnchantments {
 
     private CompatEnchantments() {}
 
+    /** The enchantments a generated one can not be on an item with: the game asks both sides, so naming them in the mod's file is enough. */
+    public static void writeExclusive(JsonObject enchantment, java.util.Collection<String> others) {
+        if (others.isEmpty()) return;
+        com.google.gson.JsonArray ids = new com.google.gson.JsonArray();
+        for (String id : new java.util.TreeSet<>(others)) ids.add(id);
+        enchantment.add("exclusive_set", ids);
+    }
+
     /** Marks a generated enchantment file as not allowed on books. */
     public static void writeNotOnBooks(JsonObject enchantment) {
         effects(enchantment).add("legacyconnector:not_on_books", new JsonObject());

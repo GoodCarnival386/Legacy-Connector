@@ -2742,17 +2742,24 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
      * the modern game's own portal logic does the placing for vanilla travel).
      */
     public Entity changeDimension(int dimension, legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
+        Entity[] arrived = new Entity[1];
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122.run(() -> arrived[0] = mcc$travelAndPlace(dimension, teleporter));
+        return arrived[0];
+    }
+
+    private Entity mcc$travelAndPlace(int dimension, legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
         float yaw = mcc$get$rotationYaw(this);
         Entity moved = changeDimension(dimension);
         if (moved != null && teleporter != null && !teleporter.isVanilla()) {
+            var mm = moved.mcc$modern();
             try {
-                var mm = moved.mcc$modern();
                 if (mm != null) legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(mm.level(), mm.getX(), mm.getZ());
                 teleporter.placeEntity(mcc$get$world(moved), moved, yaw);
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Teleporter {} failed to place {}: {}", teleporter.getClass().getName(),
                         moved, e.toString());
             }
+            org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122.syncPosition(mm);
         }
         return moved;
     }

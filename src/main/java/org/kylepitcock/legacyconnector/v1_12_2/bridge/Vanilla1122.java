@@ -522,7 +522,7 @@ public final class Vanilla1122 {
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment(String field) {
-        var e = new VanillaEnchantment();
+        var e = new VanillaEnchantment1122(field);
         e.setRegistryName("minecraft", field.toLowerCase(java.util.Locale.ROOT));
         // the translation key the game has (a name left null made every tooltip line of a vanilla enchantment "enchantment.null")
         e.setName("minecraft." + (field.equals("SWEEPING") ? "sweeping_edge" : field.toLowerCase(java.util.Locale.ROOT)));
@@ -559,14 +559,6 @@ public final class Vanilla1122 {
         public boolean isInstant() {
             var modern = mcc$modern();
             return modern != null && modern.value().isInstantenous();
-        }
-    }
-
-    /** A vanilla enchantment as a legacy object. */
-    public static final class VanillaEnchantment extends legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment {
-        VanillaEnchantment() {
-            super(Rarity.COMMON, legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType.ALL,
-                    new legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot[0]);
         }
     }
 

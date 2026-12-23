@@ -16,7 +16,6 @@ import java.util.Random;
 import java.util.function.ToIntFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
@@ -54,18 +53,12 @@ public final class Draw1144 {
         static final Direction[] ALL = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, null};
     }
 
-    private static MultiBufferSource.BufferSource buffers() {
-        return Minecraft.getInstance().renderBuffers().bufferSource();
-    }
-
     // ------------------------------------------------------------------ items
 
     /** {@code itemRenderer.render(stack, model)}: the model centred on the origin, without a display transform. */
     public static void render(ItemRenderer renderer, ItemStack stack, BakedModel model) {
         if (stack == null || stack.isEmpty() || model == null) return;
-        MultiBufferSource.BufferSource buffers = buffers();
-        renderer.render(stack, ItemDisplayContext.NONE, false, new PoseStack(), buffers, Render1144.light(), OverlayTexture.NO_OVERLAY, model);
-        buffers.endBatch();
+        Render1144.immediate(buffers -> renderer.render(stack, ItemDisplayContext.NONE, false, new PoseStack(), buffers, Render1144.light(), OverlayTexture.NO_OVERLAY, model));
     }
 
     /** {@code itemRenderer.getModel(stack)}: the item's model before its overrides. */
@@ -103,9 +96,7 @@ public final class Draw1144 {
 
     /** {@code blockRenderer.renderSingleBlock(state, brightness)}: 1.14 turned the block by 90 degrees itself (1.15 left that to the caller). */
     public static void renderSingleBlock(BlockRenderDispatcher dispatcher, BlockState state, float brightness) {
-        MultiBufferSource.BufferSource buffers = buffers();
-        dispatcher.renderSingleBlock(state, turned(), buffers, light(brightness), OverlayTexture.NO_OVERLAY);
-        buffers.endBatch();
+        Render1144.immediate(buffers -> dispatcher.renderSingleBlock(state, turned(), buffers, light(brightness), OverlayTexture.NO_OVERLAY));
     }
 
     /** {@code modelRenderer.renderSingleBlock(model, state, brightness, glow)}: the same with a model the mod picked. */
@@ -167,14 +158,14 @@ public final class Draw1144 {
 
     private static void draw(PoseStack pose, List<BakedQuad> quads, ToIntFunction<BakedQuad> color) {
         if (quads.isEmpty()) return;
-        MultiBufferSource.BufferSource buffers = buffers();
-        VertexConsumer out = buffers.getBuffer(Sheets.translucentCullBlockSheet());
-        for (BakedQuad quad : quads) {
-            int c = color.applyAsInt(quad);
-            out.putBulkData(pose.last(), quad, (c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F, (c >>> 24) / 255.0F, Render1144.light(),
-                    OverlayTexture.NO_OVERLAY);
-        }
-        buffers.endBatch(Sheets.translucentCullBlockSheet());
+        Render1144.immediate(buffers -> {
+            VertexConsumer out = buffers.getBuffer(Sheets.translucentCullBlockSheet());
+            for (BakedQuad quad : quads) {
+                int c = color.applyAsInt(quad);
+                out.putBulkData(pose.last(), quad, (c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F, (c >>> 24) / 255.0F, Render1144.light(),
+                        OverlayTexture.NO_OVERLAY);
+            }
+        });
     }
 
     // ------------------------------------------------------------------ blocks written into a builder, at their absolute position
@@ -317,9 +308,7 @@ public final class Draw1144 {
     /** {@code render(entity, x, y, z, yaw, partialTicks, noBoxes)}: drawn at once in the model-view the mod set up (inventory previews, spawner cages). */
     public static void renderEntity(net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher, net.minecraft.world.entity.Entity entity, double x, double y,
             double z, float yaw, float partialTicks, boolean noBoxes) {
-        MultiBufferSource.BufferSource buffers = buffers();
-        dispatcher.render(entity, x, y, z, yaw, partialTicks, new PoseStack(), buffers, Render1144.light());
-        buffers.endBatch();
+        Render1144.immediate(buffers -> dispatcher.render(entity, x, y, z, yaw, partialTicks, new PoseStack(), buffers, Render1144.light()));
     }
 
     /** {@code blockEntityRenderDispatcher.render(te, x, y, z, partialTicks)}: the block entity's renderer at that place. */
@@ -330,9 +319,7 @@ public final class Draw1144 {
         PoseStack pose = new PoseStack();
         pose.translate(x, y, z);
         int light = blockEntity.getLevel() != null ? net.minecraft.client.renderer.LevelRenderer.getLightColor(blockEntity.getLevel(), blockEntity.getBlockPos()) : Render1144.light();
-        MultiBufferSource.BufferSource buffers = buffers();
-        renderer.render(blockEntity, partialTicks, pose, buffers, light, OverlayTexture.NO_OVERLAY);
-        buffers.endBatch();
+        Render1144.immediate(buffers -> renderer.render(blockEntity, partialTicks, pose, buffers, light, OverlayTexture.NO_OVERLAY));
     }
 
     public static void renderBlockEntity(net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher dispatcher,
@@ -347,17 +334,63 @@ public final class Draw1144 {
         renderBlockEntity(dispatcher, blockEntity, p.getX() - xOff(), p.getY() - yOff(), p.getZ() - zOff(), partialTicks);
     }
 
-    /** The static {@code BlockEntityRenderDispatcher.xOff}: the camera's position, which 1.14 mods subtract to draw at absolute places. */
+    /**
+     * The static {@code BlockEntityRenderDispatcher.xOff}: the camera's position, which 1.14 mods subtract to draw at absolute places, or what a mod set it
+     * to in this frame.
+     */
     public static double xOff() {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().x;
+        return off(0, cameraX());
     }
 
     public static double yOff() {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y;
+        return off(1, cameraY());
     }
 
     public static double zOff() {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().z;
+        return off(2, cameraZ());
+    }
+
+    private static final double[] SET_OFF = new double[3];
+    private static final Object[] SET_AT = new Object[3];
+
+    /** The camera gets a new position object in every frame, when 1.14 set these fields again. */
+    private static double off(int axis, double camera) {
+        return SET_AT[axis] != null && SET_AT[axis] == camera() ? SET_OFF[axis] : camera;
+    }
+
+    private static void setOff(int axis, double value) {
+        SET_OFF[axis] = value;
+        SET_AT[axis] = camera();
+    }
+
+    /** {@code BlockEntityRenderDispatcher.xOff = value}: block entities drawn by position in this frame stand relative to it (a preview in a GUI). */
+    public static void setXOff(double value) {
+        setOff(0, value);
+    }
+
+    public static void setYOff(double value) {
+        setOff(1, value);
+    }
+
+    public static void setZOff(double value) {
+        setOff(2, value);
+    }
+
+    private static net.minecraft.world.phys.Vec3 camera() {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+    }
+
+    /** The static {@code Particle.xOff} and the entity dispatcher's: the camera's position. */
+    public static double cameraX() {
+        return camera().x;
+    }
+
+    public static double cameraY() {
+        return camera().y;
+    }
+
+    public static double cameraZ() {
+        return camera().z;
     }
 
     // ------------------------------------------------------------------ models that hold something: translateToHand(scale, arm)

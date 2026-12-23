@@ -46,22 +46,17 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
 
     /**
      * Legacy items of one kind often differ only in their NBT (a filled bucket, a configured part): without this JEI
-     * collapses them into one ingredient and reports the rest as duplicates. In the ingredient list the NBT tells them
-     * apart; when matching recipes only the legacy metadata does, so changing NBT (charge, damage) cannot break a lookup.
+     * collapses them into one ingredient and reports the rest as duplicates. In the ingredient list NBT and damage tell them
+     * apart ({@link ListedSubtypes}); when matching recipes only the legacy metadata does, so changing NBT (charge, damage) cannot break a lookup.
      */
     @Override
     public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             if (!(item instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemHolder)) continue;
             registration.registerSubtypeInterpreter(item, (stack, context) -> {
-                StringBuilder data = new StringBuilder();
+                if (context == mezz.jei.api.ingredients.subtypes.UidContext.Ingredient) return ListedSubtypes.of(stack);
                 Integer meta = stack.get(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
-                if (meta != null) data.append('#').append(meta);
-                if (context == mezz.jei.api.ingredients.subtypes.UidContext.Ingredient) {
-                    var custom = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                    if (custom != null && !custom.isEmpty()) data.append(custom.copyTag());
-                }
-                return data.isEmpty() ? mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE : data.toString();
+                return meta == null ? mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE : "#" + meta;
             });
         }
     }
@@ -305,6 +300,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         NeiBridge.lookupOpener = (usage, ingredient) -> show(runtime, usage, ingredient);
         List<net.minecraft.world.item.ItemStack> hidden = NeiBridge.hiddenItems();
         hidden = new ArrayList<>(hidden);
+        hidden.replaceAll(ListedSubtypes::hidingAnyDamage);
         hidden.addAll(unnamedTechnicalItems());
         if (!hidden.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
     }

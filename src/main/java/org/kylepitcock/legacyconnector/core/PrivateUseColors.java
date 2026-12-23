@@ -19,7 +19,8 @@ public final class PrivateUseColors {
 
     private PrivateUseColors() {}
 
-    private static boolean channel(char c) {
+    /** A channel character: 1.12's glyph widths were 0 for the whole block. */
+    public static boolean channel(char c) {
         return (c & 0xFF00) == BASE;
     }
 
@@ -29,6 +30,20 @@ public final class PrivateUseColors {
             if (channel(text.charAt(i)) && channel(text.charAt(i + 1)) && channel(text.charAt(i + 2))) return true;
         }
         return false;
+    }
+
+    /** True when the text has any channel character, also one of a triple that was taken apart (text measured one character at a time). */
+    public static boolean any(String text) {
+        for (int i = 0; i < text.length(); i++) if (channel(text.charAt(i))) return true;
+        return false;
+    }
+
+    /** The text without its channel characters, which have no width. */
+    public static String strip(String text) {
+        if (!any(text)) return text;
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) if (!channel(text.charAt(i))) out.append(text.charAt(i));
+        return out.toString();
     }
 
     /** The text as styled components: colour triples and section-sign codes decoded; a lone channel character is dropped. */

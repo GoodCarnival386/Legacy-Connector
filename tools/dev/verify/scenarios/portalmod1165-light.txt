@@ -1,0 +1,25 @@
+# 1.16.5 PortalMod (maintainer's report on nightly 663): every block was black, the portal gun had no model, and the inventory crashed the game.
+# Black: the mod's hook right after the layer's setupRenderState got its pose from an adapter that switched the lightmap off for the layer
+# (MixinTargets1165.chunkLayerPose). Model and crash: a generated lambda adapter returned an int as a float, so the mod's client set-up class was
+# rejected (Mc1201Migration.adaptResult). A lit stone wall must be grey, the item property must be there, and the inventory must open.
+#   NOPERF=1 SEARCH_EXTRA=<folder with the PortalMod jar> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh portalmod1165-light
+mods: 1.16.5 portalmod-1.3.2-forge-1.16.5
+world: minecraft:flat
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /time set noon
+cmd /tp @s 0 -58 0 0 0
+cmd /give @s portalmod:portalgun
+wait 40
+cmd /fill -8 -60 8 8 -46 8 minecraft:stone
+wait 60
+shot portalmod1165-light
+expect within 20 ^lit wall true \(\d+\)$ :: (function(){var out='not run';mc.executeBlocking(function(){var img=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget());var g=0;for(var y=0;y<img.getHeight()/2;y+=2)for(var x=0;x<img.getWidth();x+=2){var c=img.getPixelRGBA(x,y);var r=c&255,gg=(c>>8)&255,b=(c>>16)&255;if(Math.abs(r-gg)<16&&Math.abs(gg-b)<16&&r>50&&r<200)g++;}out='lit wall '+(g>4000)+' ('+g+')';});return out;})()
+expect ^key true$ :: 'key '+(Java.type('net.portalmod.core.init.KeyInit').PORTALGUN_INTERACT!=null)
+cmd /gamemode survival
+wait 20
+inv
+wait 20
+expect ^inventory .*InventoryScreen$ :: 'inventory '+(mc.screen?mc.screen.getClass().getName():'none')
+shot portalmod1165-inventory
+logabsent VerifyError

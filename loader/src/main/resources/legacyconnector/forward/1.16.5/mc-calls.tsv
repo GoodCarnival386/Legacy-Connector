@@ -3033,3 +3033,10 @@ net/minecraft/world/level/Level	getTopBlockState	(Lnet/minecraft/core/BlockPos;)
 net/minecraft/server/level/ServerLevel	getTopBlockState	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_15_2/migrate/WorldMembers1152	topBlockState	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
 net/minecraft/world/level/block/state/BlockState	onPlantGrow	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/WorldMembers1152	onPlantGrow	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V
 net/minecraft/network/protocol/game/ServerboundMovePlayerPacket	<init>	(Z)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/ClientMembers1152	onGround	(Z)Lnet/minecraft/network/protocol/game/ServerboundMovePlayerPacket;
+
+# recipe placers of 1.16 (1.17 put the item back through Inventory.placeItemBackInInventory), a furnace's used recipes by level, the forced chunk flag
+# (EntityAi1165.forcedLoading) and the villager model's arms part
+net/minecraft/recipebook/ServerPlaceRecipe	moveItemToInventory	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/RecipePlacement1165	moveItemToInventory	-
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getRecipesToAwardAndPopExperience	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/RecipePlacement1165	usedRecipes	-
+net/minecraft/world/entity/Entity	checkAndResetForcedChunkAdditionFlag	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityAi1165	checkAndResetForcedLoading	-
+net/minecraft/client/model/VillagerModel	$get$arms	()Lnet/minecraft/client/model/geom/ModelPart;	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165	villagerArms	-

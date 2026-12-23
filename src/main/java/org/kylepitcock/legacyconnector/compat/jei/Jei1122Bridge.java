@@ -154,6 +154,10 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             return getSubtypeInterpreter(stack) != null;
         }
 
+        synchronized boolean interprets(legacyconnector.v1_12_2.net.minecraft.item.Item item) {
+            return interpreters.containsKey(item);
+        }
+
         synchronized void apply(mezz.jei.api.registration.ISubtypeRegistration registration) {
             for (var item : interpreters.keySet()) {
                 java.util.Set<net.minecraft.world.item.Item> modern = new java.util.LinkedHashSet<>();
@@ -206,9 +210,27 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
     @Override
     public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
         loadPlugins();
-        // the layer gives every legacy item its subtype interpreter (LegacyConnectorJeiPlugin); a 1.12.2 subtype is a modern item of its own
         for (IModPlugin p : plugins) guard(p, "registerItemSubtypes", () -> p.registerItemSubtypes(Helpers.SUBTYPES));
         Helpers.SUBTYPES.apply(registration);
+        listEveryStack(registration);
+    }
+
+    /**
+     * An item no plugin gave an interpreter: JEI 4 still listed each of its stacks that differs in damage or NBT (LucraftCore's injections, one per
+     * power), while a recipe lookup asked for the item and subtype only. A 1.12.2 subtype is a modern item of its own, so lookups need nothing here.
+     */
+    private static void listEveryStack(mezz.jei.api.registration.ISubtypeRegistration registration) {
+        for (var item : ItemBridge1122.modItems()) {
+            if (Helpers.SUBTYPES.interprets(item)) continue;
+            for (var modern : new java.util.LinkedHashSet<>(ItemBridge1122.variants(item).values())) {
+                try {
+                    registration.registerSubtypeInterpreter(modern, (stack, context) -> context == mezz.jei.api.ingredients.subtypes.UidContext.Ingredient
+                            ? ListedSubtypes.of(stack) : mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE);
+                } catch (IllegalArgumentException alreadyRegistered) {
+                    // another mod's plugin interpreted this item first
+                }
+            }
+        }
     }
 
     @Override
@@ -744,7 +766,10 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             return all;
         }
         if (!variants.isEmpty() && !variants.containsKey(meta) && item.getHasSubtypes() && !item.isDamageable()) return List.of();
-        return List.of(Stacks1122.toModern(s));
+        var modern = Stacks1122.toModern(s);
+        // JEI 4 hid by item and subtype, whatever the stack's tag (or by a plugin's interpreter); a plain stack hides all of its item's stacks
+        if (!variants.isEmpty() && !Helpers.SUBTYPES.interprets(item)) modern = new net.minecraft.world.item.ItemStack(modern.getItem());
+        return List.of(modern);
     }
 
     @Override
