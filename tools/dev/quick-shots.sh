@@ -61,7 +61,8 @@ if [ -n "${LAUNCH_FILE:-}" ] && [ -s "$LAUNCH_FILE" ]; then
     # client only, not another one running at the same time (VERIFY_CLIENT_JOBS)
     gd_abs="$(cd "$GAME_DIR" && pwd)"
     [ "$winhost" = 1 ] && gd_abs="$(cygpath -w "$gd_abs")"
-    mapfile -t base < <(tr -d '\r' < "$LAUNCH_FILE")
+    base=()   # no mapfile: macOS ships bash 3.2
+    while IFS= read -r a || [ -n "$a" ]; do base+=("$a"); done < <(tr -d '\r' < "$LAUNCH_FILE")
     cmd=()
     for a in "${base[@]}"; do
       case "$a" in
