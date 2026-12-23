@@ -28,7 +28,7 @@ class RemovedMembers1201Test {
     static void bootstrap() throws Exception {
         var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
         dist.setAccessible(true);
-        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        dist.set(null, net.neoforged.api.distmarker.Dist.DEDICATED_SERVER);
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
@@ -76,5 +76,15 @@ class RemovedMembers1201Test {
         assertEquals("c:dusts/prismarine", TagStandIns1201.itemTag("DUSTS_PRISMARINE").location().toString());
         assertEquals("c:storage_blocks/amethyst", TagStandIns1201.blockTag("STORAGE_BLOCKS_AMETHYST").location().toString());
         assertFalse(TagStandIns1201.itemTag("STORAGE_BLOCKS_AMETHYST").location().getPath().contains("_amethyst"));
+    }
+
+    @Test
+    void aFormerJsonCriterionAndALateRegisteredDistanceTrigger() {
+        var json = com.google.gson.JsonParser.parseString("{\"trigger\":\"minecraft:impossible\"}").getAsJsonObject();
+        assertSame(net.minecraft.advancements.CriteriaTriggers.IMPOSSIBLE, RemovedMembers1201.criterionFromJson(json, null).trigger());
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("test", "fall");
+        var trigger = RemovedMembers1201.newDistanceTrigger(id);
+        assertEquals(id, Round19Compat.TRIGGER_IDS.remove(trigger));
+        assertTrue(RemovedMembers1201.distanceCondition(id, null, null, null).distance().isEmpty());
     }
 }
