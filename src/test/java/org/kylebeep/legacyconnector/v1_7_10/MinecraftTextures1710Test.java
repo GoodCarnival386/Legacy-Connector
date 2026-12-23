@@ -54,4 +54,23 @@ class MinecraftTextures1710Test {
     void assetPathOfASprite() {
         assertEquals("assets/minecraft/textures/blocks/goldore2.png", Assets1710.assetPath("minecraft:blocks/goldore2"));
     }
+
+    @Test
+    void namesOnly152Had() {
+        assertEquals("minecraft:block/red_wool", Assets1710.texture("cloth_14", true));
+        assertEquals("minecraft:item/bow_pulling_0", Assets1710.texture("bow_pull_0", false));
+        assertEquals("minecraft:item/fishing_rod_cast", Assets1710.texture("fishingRod_empty", false));
+        assertEquals(Assets1710.texture("planks_oak", true), Assets1710.texture("wood", true));
+        assertEquals("othermod:blocks/wood", Assets1710.texture("othermod:wood", true));
+    }
+
+    static class Crop extends legacyconnector.v1_7_10.net.minecraft.block.BlockCarrot {}
+
+    static class Plain extends legacyconnector.v1_7_10.net.minecraft.block.BlockMushroom {}
+
+    @Test
+    void classesWithFixedTexturesIn152() {
+        assertEquals("carrots", Assets1710.classTexture152(Crop.class), "the nearest vanilla class counts, not its parent BlockCrops");
+        assertEquals(null, Assets1710.classTexture152(Plain.class));
+    }
 }

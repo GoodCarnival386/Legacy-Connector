@@ -82,6 +82,10 @@ public class World implements IBlockAccess {
     private static final legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage CLIENT_STORAGE =
             new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage((net.minecraft.world.level.storage.DimensionDataStorage) null);
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(CLIENT_STORAGE::mcc$forget);
+    }
+
     private static legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage storage(ServerLevel level) {
         if (level == null) return CLIENT_STORAGE;
         var data = level.getDataStorage();
@@ -1095,7 +1099,8 @@ public class World implements IBlockAccess {
     /** Whether an ore written past the region belongs to another pass of its generator (shifted mode); a deep pass keeps it only where rock is. */
     private boolean mcc$farOreOfOtherPass(BlockPos p, BlockState state, BlockState there) {
         boolean deep = shiftedPass();
-        if (!deep && MCC_ORE_SPLIT.get() != 2) return false;
+        // the normal pass is the only one that builds structures: a wall set into rock looks like an ore of a mod that tags none, so only a tagged ore is refused here
+        if (!deep && (MCC_ORE_SPLIT.get() != 2 || !state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES))) return false;
         if (!there.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) return deep;
         return org.kylebeep.legacyconnector.core.worldgen.OreSpread.farOreOfOtherPass(p.getX(), p.getY() - deepShift(), p.getZ(), deep ? deepShift() : 0, lvl().getMinBuildHeight());
     }
