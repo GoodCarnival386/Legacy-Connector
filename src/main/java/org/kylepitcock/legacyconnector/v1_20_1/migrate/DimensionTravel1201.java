@@ -23,7 +23,7 @@ public final class DimensionTravel1201 {
 
     public static Entity changeDimension(Entity entity, ServerLevel level, ITeleporter teleporter) {
         LegacyPortalInfo same = here(entity);
-        // PortalForcer was an ITeleporter to Forge and is none here: the vanilla move
+        // the game's own PortalForcer, an ITeleporter to Forge and none here (a mod's subclass is one, ForcerTeleporter1201Pass): the vanilla move
         if (!((Object) teleporter instanceof ITeleporter) || !(entity.level() instanceof ServerLevel from)) return entity.changeDimension(transition(level, same));
         LegacyPortalInfo asked = teleporter.getPortalInfo(entity, level, destination -> same);
         DimensionTransition transition = transition(level, asked == null ? same : asked);
