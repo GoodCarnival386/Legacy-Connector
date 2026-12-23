@@ -21,9 +21,11 @@ BUDGET = 35 * 60  # seconds after which no other start begins
 BY_FILE = [r"Encountered error while transforming jar file \S*?[\\/]([^\\/\s]+\.jar)", r"\[Connector\]\S* Error transforming file (?:\xa7.)?([^\s\xa7]+\.jar)",
            r"Mod file (?:[^\w\s]+[0-9a-fr])?(\S+?\.jar)\S{0,4} has failing mixins"]
 BY_ID = [r"due to errors, provided by '([^']+)'",
+         r"MixinPreProcessorException: Attach error for \S+ from mod ([\w-]+)",
          r"(?:Mixin apply (?:for mod \S+ )?failed|Critical injection failure|InvalidMixinException|InvalidInjectionException|MixinTransformerError)[^\n]*? from mod ([\w-]+)",
          r"(?m)^\W*Mod '[^'\n]*' \(([\w-]+)\) \S+ requires", r"(?m)^\W*Mod (?:\xa7.)?([\w-]+)(?:\xa7.)? requires "]
-FRAME = re.compile(r"(?m)^\s+at (?:TRANSFORMER/)([\w-]+)@")
+# a frame of a mod's own module, or of a mixin handler of the mod that was merged into the game (handler$dkp000$mymod$register)
+FRAME = re.compile(r"(?m)^\s+at TRANSFORMER/([\w-]+)@[^\n(]*?(?:\w+\$[a-z]{3}\w{3}\$([\w-]+?)\$[\w$]+)?\(")
 
 
 def mods(folder):
@@ -98,7 +100,7 @@ def culprits(texts, jars):
     if not out:
         for text in texts:
             for hit in FRAME.finditer(text):
-                name = owner.get(hit.group(1).replace("-", "_"))
+                name = owner.get((hit.group(2) or hit.group(1)).replace("-", "_"))
                 if name:
                     before = text.rfind("\n[", 0, hit.start()) + 1
                     why, lines = reason(text, before)

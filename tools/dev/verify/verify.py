@@ -60,11 +60,11 @@ LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "mi
 # time. Both are measured; a suite's baseline compares the keys it holds, and "--update" stores the pairs without the summary count, so
 # old baselines keep comparing the summary count until their next update.
 NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
-COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "mods_loaded_fabric", "mods_failed_fabric", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
+COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "mods_loaded_fabric", "mods_failed_fabric", "mods_left_out_fabric", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
            "inplace_blocks_placed", "inplace_blocks_problems", "inplace_entities_alive", "inplace_entities_problems", "silent_failed", "placement_placed", "placement_total", "dimensions_ok", "dimensions_total", "dimensions_empty", "content_items", "content_blocks", "content_entities",
            "crash_reports", "out_of_memory", "jars_not_located", "discovery_failed", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
            "ledger_swallowed", "ledger_stub_hit", "ledger_gen_dropped", "selftest_probes"]
-SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "mods_loaded_fabric": "modFab", "mods_failed_fabric": "modFFab", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
+SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "mods_loaded_fabric": "modFab", "mods_failed_fabric": "modFFab", "mods_left_out_fabric": "modOutFab", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
          "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "jars_not_located": "jarLost", "discovery_failed": "discF", "entities_alive": "entOk",
          "inplace_blocks_placed": "ipBlk", "inplace_blocks_problems": "ipBlkBad", "inplace_entities_alive": "ipEnt", "inplace_entities_problems": "ipEntBad", "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
          "placement_total": "plcT", "dimensions_ok": "dimOk", "dimensions_total": "dimT", "dimensions_empty": "dimEmp", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
@@ -193,6 +193,9 @@ def placed_jars(jars_text):
 FABRIC_LINE = re.compile(r"Fabric 1\.20\.1 mods: \d+ loaded, \d+ failed; loaded \[(.*?)\]; not loaded \[(.*?)\]")
 
 
+LEFT_OUT = re.compile(r"Legacy Connector: (.+?\.jar) is not loaded: (it needs [^\r\n]+)")
+
+
 def fabric_id(path):
     """The id of a Fabric mod's jar as its container has it, or None."""
     try:
@@ -220,6 +223,11 @@ def fabric_mods(text, jars_text, errors, taken_out=None):
     for n in placed:
         if n not in names[0] and n not in failed:
             failed[n] = "not handed to Sinytra Connector" if line else "the start ended before the mods were loaded"
+    # a jar the lane keeps out because something it needs is not installed, and says so: no fault of the translation
+    needs = dict(LEFT_OUT.findall(text))
+    lacking = {n: needs[f] for n, f in ((n, re.split(r"[\\/]", p)[-1]) for n, p in placed.items()) if n in failed and f in needs}
+    for n in lacking:
+        del failed[n]
     for n, why in (errors or {}).items():
         if n.replace("-", "_") in failed:
             failed[n.replace("-", "_")] = why
@@ -227,7 +235,11 @@ def fabric_mods(text, jars_text, errors, taken_out=None):
         why = (taken_out or {}).get(re.split(r"[\\/]", path)[-1])
         if why and n in failed:
             failed[n] = "ended the start, taken out: " + why
-    return {"mods_loaded_fabric": len(names[0]), "mods_failed_fabric": len(failed), "failed_mods_fabric": failed}
+    out = {"mods_loaded_fabric": len(names[0]), "mods_failed_fabric": len(failed), "failed_mods_fabric": failed}
+    if lacking:
+        out["mods_left_out_fabric"] = len(lacking)
+        out["left_out_mods_fabric"] = lacking
+    return out
 
 
 # class file and source markers of a mod: FML's @Mod of both generations, ModLoader's BaseMod
@@ -497,6 +509,8 @@ def format_table(rows):
         api = (r.get("metrics") or {}).get("api_only_jars")
         if api:
             lines.append("  %s note: no mod in it (API only), not named by the layer: %s" % (r["suite"], ", ".join(api)))
+        for name, why in sorted(((r.get("metrics") or {}).get("left_out_mods_fabric") or {}).items()):
+            lines.append("  %s note: Fabric mod left out, %s: %s" % (r["suite"], name, why))
         # without a baseline nothing is compared: say what failed to load, or a run that lost mods reads like a good one
         failures = failures_note(r.get("metrics") or {}) if r["status"] in ("NEW", "FAIL") else ""
         if failures:
