@@ -443,10 +443,10 @@ net/neoforged/neoforge/common/Tags$Items	ARMORS_CHESTPLATES	Lnet/minecraft/tags/
 net/neoforged/neoforge/common/Tags$Items	ARMORS_HELMETS	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
 net/neoforged/neoforge/common/Tags$Items	ARMORS_LEGGINGS	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
 net/neoforged/neoforge/common/Tags$Items	DISKS	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
-net/neoforged/neoforge/common/Tags$Biomes	IS_DENSE	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.biomeTag
-net/neoforged/neoforge/common/Tags$Biomes	IS_PEAK	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.biomeTag
-net/neoforged/neoforge/common/Tags$Biomes	IS_SLOPE	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.biomeTag
-net/neoforged/neoforge/common/Tags$Biomes	IS_SPARSE	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.biomeTag
+net/neoforged/neoforge/common/Tags$Biomes	IS_DENSE	Lnet/minecraft/tags/TagKey;	IS_DENSE_VEGETATION	Lnet/minecraft/tags/TagKey;	-
+net/neoforged/neoforge/common/Tags$Biomes	IS_PEAK	Lnet/minecraft/tags/TagKey;	IS_MOUNTAIN_PEAK	Lnet/minecraft/tags/TagKey;	-
+net/neoforged/neoforge/common/Tags$Biomes	IS_SLOPE	Lnet/minecraft/tags/TagKey;	IS_MOUNTAIN_SLOPE	Lnet/minecraft/tags/TagKey;	-
+net/neoforged/neoforge/common/Tags$Biomes	IS_SPARSE	Lnet/minecraft/tags/TagKey;	IS_SPARSE_VEGETATION	Lnet/minecraft/tags/TagKey;	-
 net/minecraft/world/entity/animal/Chicken	FOOD_ITEMS	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	AnimalFood1201.chicken
 net/minecraft/world/entity/animal/Pig	FOOD_ITEMS	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	AnimalFood1201.pig
 net/minecraft/world/entity/animal/Cat	TEMPT_INGREDIENT	Lnet/minecraft/world/item/crafting/Ingredient;	-	none	AnimalFood1201.cat
@@ -599,3 +599,12 @@ net/minecraft/world/level/block/entity/SkullBlockEntity	profileCache	Lnet/minecr
 # Hopper.ABOVE, SUCK (with INSIDE above)
 net/minecraft/world/level/block/entity/Hopper	ABOVE	Lnet/minecraft/world/phys/shapes/VoxelShape;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/HopperShapes1201.above
 net/minecraft/world/level/block/entity/Hopper	SUCK	Lnet/minecraft/world/phys/shapes/VoxelShape;	-	none	org/kylepitcock/legacyconnector/v1_20_1/migrate/HopperShapes1201.suck
+net/neoforged/neoforge/common/Tags$Biomes	IS_DENSE_OVERWORLD	Lnet/minecraft/tags/TagKey;	IS_DENSE_VEGETATION_OVERWORLD	Lnet/minecraft/tags/TagKey;	-
+net/neoforged/neoforge/common/Tags$Biomes	IS_DENSE_NETHER	Lnet/minecraft/tags/TagKey;	IS_DENSE_VEGETATION_NETHER	Lnet/minecraft/tags/TagKey;	-
+net/neoforged/neoforge/common/Tags$Biomes	IS_DENSE_END	Lnet/minecraft/tags/TagKey;	IS_DENSE_VEGETATION_END	Lnet/minecraft/tags/TagKey;	-
+net/neoforged/neoforge/common/Tags$Biomes	IS_SPARSE_OVERWORLD	Lnet/minecraft/tags/TagKey;	IS_SPARSE_VEGETATION_OVERWORLD	Lnet/minecraft/tags/TagKey;	-
+net/neoforged/neoforge/common/Tags$Biomes	IS_SPARSE_NETHER	Lnet/minecraft/tags/TagKey;	IS_SPARSE_VEGETATION_NETHER	Lnet/minecraft/tags/TagKey;	-
+net/neoforged/neoforge/common/Tags$Biomes	IS_SPARSE_END	Lnet/minecraft/tags/TagKey;	IS_SPARSE_VEGETATION_END	Lnet/minecraft/tags/TagKey;	-
+net/neoforged/neoforge/common/Tags$Items	DUSTS_PRISMARINE	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
+net/neoforged/neoforge/common/Tags$Items	STORAGE_BLOCKS_AMETHYST	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.itemTag
+net/neoforged/neoforge/common/Tags$Blocks	STORAGE_BLOCKS_AMETHYST	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.blockTag
