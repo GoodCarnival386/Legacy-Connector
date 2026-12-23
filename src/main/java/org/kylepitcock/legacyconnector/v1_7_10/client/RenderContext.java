@@ -672,7 +672,7 @@ public final class RenderContext {
             default -> 0;
         };
         if (part == 0) return;
-        if (LegacyGlState.keptByRenderTypes(part)) drawPendingWorldBatch(s);
+        if (LegacyGlState.keptByRenderTypes(part)) drawPendingWorldBatch(s, part);
         s.gl.save(part);
     }
 
@@ -692,21 +692,29 @@ public final class RenderContext {
      * after glDepthMask(false)) it was drawn with that code's state: chests with their own render type lost their depth writes and looked
      * inside out for as long as a duct attachment was held. Legacy GL drew immediately, so what came before keeps the old state.
      */
-    private static void drawPendingWorldBatch(State s) {
+    private static void drawPendingWorldBatch(State s, int part) {
         if (!RenderSystem.isOnRenderThread() || gui(s) != null) return;
         MultiBufferSource.BufferSource source = batched(s.frames.peek().buffers);
         if (source != null) {
             s.drawBuffer = null;
             s.lineBuffer = null;
-            // The block, item, shield, chest and glint sheets have buffers of their own, which endLastBatch never ends: an item or block drawn
-            // inside a legacy stencil pass came out later, outside it (the sword, stone and glass held before a mod's mirror). endBatch() ends the
-            // shared one and then all of those, in the game's order. A subclass (a shader pack's source) has its own idea of endBatch().
-            if (source.getClass() == MultiBufferSource.BufferSource.class) {
-                source.endBatch();
-            } else {
-                source.endLastBatch();
-                for (var sheet : FIXED_SHEETS.get()) source.endBatch(sheet);
-            }
+            drawBefore(source, part);
+        }
+    }
+
+    /**
+     * The block, item, shield, chest and glint sheets have buffers of their own, which endLastBatch never ends: an item or block drawn inside a
+     * legacy stencil pass came out later, outside it (the sword, stone and glass held before a mod's mirror). endBatch() ends the shared one and
+     * then all of those, in the game's order. A subclass has its own idea of endBatch(): Iris's source, in place of the game's while the level is
+     * drawn (with or without a shader pack), keeps everything for one ordered draw and answers the two smaller calls with nothing. It is asked for
+     * that draw only before a change no render type carries; the others travel in the layer's types and leave its batching alone.
+     */
+    static void drawBefore(MultiBufferSource.BufferSource source, int part) {
+        if (source.getClass() == MultiBufferSource.BufferSource.class || LegacyGlState.carriedByNoType(part)) {
+            source.endBatch();
+        } else {
+            source.endLastBatch();
+            for (var sheet : FIXED_SHEETS.get()) source.endBatch(sheet);
         }
     }
 
