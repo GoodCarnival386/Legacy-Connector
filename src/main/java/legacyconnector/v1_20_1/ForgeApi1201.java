@@ -2053,12 +2053,13 @@ public final class ForgeApi1201 {
         return net.neoforged.neoforge.fluids.FluidStack.parseOptional(registries(), tag);
     }
 
+    /** {@code stack.writeToPacket(buf)}: mods also write into a plain buffer of their own (Ender IO's synced slots), which gets the current registries. */
     public static void fluidWriteToPacket(net.neoforged.neoforge.fluids.FluidStack stack, net.minecraft.network.FriendlyByteBuf buf) {
-        net.neoforged.neoforge.fluids.FluidStack.OPTIONAL_STREAM_CODEC.encode((net.minecraft.network.RegistryFriendlyByteBuf) buf, stack);
+        net.neoforged.neoforge.fluids.FluidStack.OPTIONAL_STREAM_CODEC.encode(org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registryBuf(buf), stack);
     }
 
     public static net.neoforged.neoforge.fluids.FluidStack fluidReadFromPacket(net.minecraft.network.FriendlyByteBuf buf) {
-        return net.neoforged.neoforge.fluids.FluidStack.OPTIONAL_STREAM_CODEC.decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
+        return net.neoforged.neoforge.fluids.FluidStack.OPTIONAL_STREAM_CODEC.decode(org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registryBuf(buf));
     }
 
     /** A fluid stack's NBT is its {@code CUSTOM_DATA} component; the compound handed out writes through to it ({@code LiveFluidTag}). */
