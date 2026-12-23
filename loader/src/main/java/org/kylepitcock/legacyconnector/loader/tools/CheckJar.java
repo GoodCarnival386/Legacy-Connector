@@ -290,7 +290,9 @@ public final class CheckJar {
         }
         Map<LegacyVersion, java.util.Set<String>> peerNames = new EnumMap<>(LegacyVersion.class);
         for (LegacyJar jar : jars) {
-            if (jar.version == LegacyVersion.V1_12_2 && LibraryBridges.obsoleteReason(jar) == null)
+            // every shim version, as LegacyModLocator.scanPeers does in the game: with a real CodeChickenLib in the set, a 1.7.10 jar scanned without its class
+            // names got the shim copy's types in its signatures, and every jar calling it was rated by a gap that does not exist (1.20.1 scans ignore the names)
+            if (jar.version != LegacyVersion.V1_20_1 && LibraryBridges.obsoleteReason(jar) == null)
                 peerNames.computeIfAbsent(jar.version, v -> new java.util.HashSet<>()).addAll(transformer.originalClassNames(jar));
         }
         Map<LegacyVersion, org.kylepitcock.legacyconnector.loader.transform.PeerClasses> peerSets = new EnumMap<>(LegacyVersion.class);
