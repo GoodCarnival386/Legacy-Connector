@@ -204,7 +204,8 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
     @Override
     public int getBurnTime(ItemStack stack, RecipeType<?> recipeType) {
         int t = ItemCallbacks.burnTime(stack);
-        return t > 0 ? t : super.getBurnTime(stack, recipeType);
+        if (t <= 0) t = super.getBurnTime(stack, recipeType);
+        return t > 0 ? t : ItemCallbacks.woodBurnTime(binding.legacy());
     }
 
     @Override

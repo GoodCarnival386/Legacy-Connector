@@ -527,7 +527,8 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
             int t = cb().burnTime(stack);
             if (t >= 0) return t;
         }
-        return super.getBurnTime(stack, recipeType);
+        int t = super.getBurnTime(stack, recipeType);
+        return t > 0 ? t : cb().classBurnTime();
     }
 
     @Override

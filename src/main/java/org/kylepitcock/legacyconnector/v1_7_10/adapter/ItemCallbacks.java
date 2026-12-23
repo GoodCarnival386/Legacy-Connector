@@ -404,6 +404,21 @@ public final class ItemCallbacks {
         return FuelBridge.burnTime(ItemStack.mcc$wrap(stack));
     }
 
+    /**
+     * What {@code TileEntityFurnace.getItemBurnTime} answered by class and material, for an item no fuel handler, data map or tag names: any block of
+     * wood and the tools of the wooden material. 0 when it is no fuel.
+     */
+    static int woodBurnTime(Item legacy) {
+        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock block) {
+            var placed = legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(block);
+            return placed != null && placed.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.wood ? 300 : 0;
+        }
+        String material = legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemTool tool ? tool.getToolMaterialName()
+                : legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword sword ? sword.getToolMaterialName()
+                : legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemHoe hoe ? hoe.getToolMaterialName() : null;
+        return "WOOD".equals(material) ? 200 : 0;
+    }
+
     static boolean entityItemUpdate(Item legacy, net.minecraft.world.entity.item.ItemEntity entity) {
         return legacy.onEntityItemUpdate((legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem) EntityBridge.wrap(entity));
     }

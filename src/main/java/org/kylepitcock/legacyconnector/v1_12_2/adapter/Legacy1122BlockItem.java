@@ -300,7 +300,8 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
             int t = cb().burnTime(stack);
             if (t >= 0) return t;
         }
-        return super.getBurnTime(stack, recipeType);
+        int t = super.getBurnTime(stack, recipeType);
+        return t > 0 ? t : cb().classBurnTime();
     }
 
     @Override

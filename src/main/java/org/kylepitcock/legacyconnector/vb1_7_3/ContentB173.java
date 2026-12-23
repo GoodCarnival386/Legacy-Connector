@@ -279,11 +279,18 @@ public final class ContentB173 {
         }
     }
 
-    /** ModLoader asked every mod for the burn time of a fuel id; the hook is per mod ({@code BaseMod.AddFuel}), asked by the bridge. */
+    private static final java.util.Set<Class<?>> FAILED_FUELS = new java.util.HashSet<>();
+
+    /** ModLoader asked every mod for the burn time of a fuel id; the hook is per mod ({@code BaseMod.AddFuel}), asked for the game's furnaces by {@link ItemEventsB173}. */
     public static synchronized int fuel(int id) {
         for (BaseMod mod : MODS) {
-            int t = mod.AddFuel(id);
-            if (t != 0) return t;
+            try {
+                int t = mod.AddFuel(id);
+                if (t != 0) return t;
+            } catch (RuntimeException | LinkageError error) {
+                if (FAILED_FUELS.add(mod.getClass())) org.slf4j.LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn(
+                        "Beta fuel callback failed for {} (logged once)", mod.getClass().getName(), error);
+            }
         }
         return 0;
     }
