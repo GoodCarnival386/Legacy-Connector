@@ -844,8 +844,12 @@ python3 tools/compat/probe.py test-mods2 --mc 1.7.10 --version 0.3.18      # --d
 python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # convert an earlier run
 ```
 
-When the folder holds several builds of one mod (or a fork with the same classes), only the newest is probed and the others are listed as "left out":
-in one mod set their classes would answer for each other, and a mod would be rated by a field its other build lacks. `--all-builds` probes them all anyway;
+When the folder holds several builds of one mod, only the newest is probed and the others are listed as "left out": in one mod set their classes would
+answer for each other, and a mod would be rated by a field its other build lacks. A fork with the same classes under another name (JEI and Had Enough
+Items) is a mod of its own: its newest build is rated in a further pass, in the same set without the archive it clashes with, and gets its own entry.
+Such a pass translates only the forks (`checkLegacyMod -PcheckRate=<file with one jar path per line>`), and the output says how many passes ran.
+An old library the layer replaces by a modern mod (JEI 4, Waila, Baubles) has no link result; its record names that mod (`bridge`) and the site says to
+install it (status `native`). `--all-builds` probes everything in one set anyway;
 `--only <regex>` probes a left out build alone. The 1.13.2 to 1.20.1 probes use the gap report, which this does not change.
 
 - `--mc 1.20.1` (Forge 1.20.1 jars) runs `./gradlew gap1201` instead (no shim to link against: the jar is renamed like the layer does and every reference is resolved against Minecraft 1.21.1 + NeoForge + the other jars) and records the same kinds; corpus: `tools/compat/corpus1201.py test-mods-1201`, ranking: `tools/compat/gap1201_rank.py`, results in [Legacy-1.20.1-Corpus](Legacy-1.20.1-Corpus.md).

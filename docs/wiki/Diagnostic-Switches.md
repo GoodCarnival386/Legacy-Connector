@@ -230,6 +230,7 @@ How they behave:
 | `legacyconnector.check.keep` | path | `unset` | loader | Directory the offline check keeps the translated jars in. |
 | `legacyconnector.check.layerClasses` | path | `unset` | loader | Compiled runtime classes the offline check indexes the layer's own classes from. |
 | `legacyconnector.check.quiet` | string | empty | loader | -q: the offline check does not print the link report. |
+| `legacyconnector.check.rate` | path | `unset` | loader | File with one jar path per line: the offline check translates and rates only these jars of its set. |
 | `legacyconnector.check.vanillaJar` | path | `unset` | loader | Vanilla jar of the offline check. |
 | `legacyconnector.check.verify` | string | `unset` | loader | false: the offline check skips the bytecode verification. |
 | `legacyconnector.check.verify.fail` | string | `unset` | loader | true: a non-zero exit code when the bytecode verification finds anything (CI). |

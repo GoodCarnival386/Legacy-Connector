@@ -275,7 +275,14 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     protected void despawnEntity() {
         Mob m = mcc$mob();
-        if (m != null && !m.level().isClientSide()) m.checkDespawn();
+        if (m == null || m.level().isClientSide()) return;
+        if (m instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.MobHost1122 host) host.mcc$vanillaDespawn();
+        else m.checkDespawn();
+    }
+
+    /** The host's despawn check of every tick: a mod's own {@code despawnEntity} decides. */
+    public final void mcc$despawnEntity() {
+        despawnEntity();
     }
 
     /** The AI step: the legacy target tasks and tasks, then updateAITasks (the host's server AI step). */

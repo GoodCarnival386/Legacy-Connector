@@ -73,3 +73,39 @@ Checks owed: hit a mod's cart and boat in survival and creative (the wobble is n
 Seen and left: `ASMEventHandler.getPriority`, `MinecraftForgeClient.getImageLayer`, `PlayerChunkMap.removeEntry`, `RegionRenderCacheBuilder.worldRenderers`,
 `EntityRenderer.setupOverlayRendering` (empty, 14 mods), JEI ghost ingredients and transfer handlers, `Block.canBeReplacedByLeaves` (13),
 `WorldProvider.canCoordinateBeSpawn` (9), `World.updateAllPlayersSleepingFlag` (8), `Chunk.addEntity` (7). From the audit; not checked in source.
+
+# Third round: forks in the probe, audit items of 1.12.2
+
+`probe.py` rates a fork that shares a mod id (JEI and Had Enough Items, RFTools and refinedtools) in a further pass without the archive it clashes with. In
+test-mods-audit/1.12.2 that is one more pass for 10 archives: JEI, JustEnoughIDs, LibrarianLib, Mekanism, Nutrition UEL, OpenBlocks, Quark, RFTools,
+Super Sound Muffler, VanillaIcecreamFix. 523 older builds stay left out. A project is told by its mcmod.info name or the letters its file name starts with,
+so a fork that keeps both counts as a build of the original. The 1.13.2 to 1.20.1 probes use the gap report and are not changed.
+
+JEI and Had Enough Items never got a new rating for another reason too: the check dropped every library the layer replaces by a modern mod without a record.
+They now have one (`bridge`), and the site entry becomes `native` ("install the 1.21.1 version of jei"). This also applies to Waila, NEI, Baubles, The One
+Probe and Patchouli in all versions checked through `checkLegacyMod`; entries from a client, corpus or maintainer stay as they are.
+
+| Fix (1.12.2) | Mods in the audit | 1.7.10 and older | 1.13.2 to 1.20.1 |
+| --- | --- | --- | --- |
+| `EntityRenderer.setupOverlayRendering` | 14 | open: empty, can call `RenderContext.mcc$setupOverlay` | not checked |
+| `Block.canBeReplacedByLeaves` | 13 | open: only its own shrub and big mushroom ask it | 1.16.5 has it, 1.15.2 not checked |
+| `GuiScreen.onResize` | 14 | the method does not exist there | not checked |
+| `EntityLiving.despawnEntity` overrides | 10 | has it | not checked |
+| `Chunk.addEntity` | 7 | has a body, not compared | not checked |
+| `PlayerInteractionManager.updateBlockRemoving` | 6 | has it (`ItemInWorldManager`) | not checked |
+| `World.setAllowedSpawnTypes` | 4 | has it | not checked |
+| `World.updateAllPlayersSleepingFlag` | 8 | open: empty | not checked |
+
+1.11.2 to 1.8.9 run on this shim and get all of it. Beta was not checked.
+
+False findings, now in the audit's allowlist: JEI ghost ingredients, recipe registry plugins and transfer handlers (bridged), `Item.getArmorModel`,
+`Block.canCreatureSpawn`, `TileEntity.rotate` and `mirror`.
+
+Checks owed (nothing here ran in a game):
+- Client: a HUD that calls `setupOverlayRendering` (Simply Jetpacks, Quark); resize the window with text typed in a mod's screen; Flux Networks' item in fire.
+- Server: a tree next to Immersive Engineering's floodlight; Twilight Forest bosses far away and on Peaceful; an OpenComputers robot digging.
+- `./gradlew checkLegacyMod -PcheckRate=<file>` through Gradle (run here only by starting `CheckJar` directly), and a probe with a further pass.
+
+Left: `EntityPlayer.sleeping` written by a mod does nothing (Cyclic's sleeping mat); OpenComputers and Integrated Tunnels read private fields of
+`PlayerInteractionManager` that the shim lacks; the server does not ask a provider's `setAllowedSpawnTypes` itself (Just Enough Dimensions);
+`TileEntity.getDisplayName` (18), `WorldProvider.isSkyColored` (8), `Block.recolorBlock` (10), `Entity.dealFireDamage` (8).

@@ -42,7 +42,7 @@ import org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext;
  * category becomes a modern one that draws as the legacy one did (its background, {@code drawExtras}, the wrapper's {@code drawInfo}, the
  * legacy drawables, all through the legacy GUI drawing) with the slots the category's {@code setRecipe} laid out. Catalysts, recipe click
  * areas of the mod's GUIs, ingredient info, extra GUI areas and hidden ingredients follow.
- * Not bridged: recipes a legacy plugin adds to the vanilla categories (the layer converts the mods' crafting recipes itself), recipe transfer,
+ * Not bridged: recipes a legacy plugin adds to the vanilla categories (the layer converts the mods' crafting recipes itself),
  * ingredient types of the mods' own.
  */
 @JeiPlugin
