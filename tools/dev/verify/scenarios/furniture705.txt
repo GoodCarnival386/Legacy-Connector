@@ -1,6 +1,7 @@
 # #705 MrCrayfish's Furniture Mod (1.8.9; 4.0.1 is reported, 3.6.1 is the one CurseForge has): slot clicks in the oven (its container only looks at
 # a click and hands it on), one armour piece per slot in the washing machine, the mod's sounds, its achievements' icons, its creative tab, the mirror.
-# judge (furniture705-tab): the tab has the mod's own coloured background. judge (furniture705-achievements): every icon is an item, no missing texture.
+# judge (furniture705-tab): the tab has the mod's own coloured background. judge (furniture705-achievements): every icon is an item. One is purple by the mod's own fault: the money
+# item's model names a picture the jar does not have (itemmoney; it ships money.png).
 # judge (furniture705-mirror): the mirror shows the world behind the player. judge (furniture705-blocks): the oven's door is a window: its trays show behind it.
 #   SEARCH_EXTRA=<folder with the jar> tools/dev/verify-client.sh furniture705
 mods: 1.8.9 MrCrayfishFurntiureModv3.6.1
