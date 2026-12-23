@@ -98,4 +98,19 @@ public final class ClientRegistry1165 {
             return Void.class;
         }
     }
+
+    /** 1.14's {@code dispatcher.getRenderer(blockEntityClass)}: by class, the superclasses' for a class without one. */
+    public static BlockEntityRenderer<?> rendererOf(BlockEntityRenderDispatcher dispatcher, Class<?> blockEntityClass) {
+        for (Class<?> c = blockEntityClass; c != null && c != BlockEntity.class && c != Object.class; c = c.getSuperclass()) {
+            BlockEntityRenderer<?> bound;
+            synchronized (BOUND_BY_CLASS) {
+                bound = BOUND_BY_CLASS.get(c);
+            }
+            if (bound != null) return bound;
+            for (var e : dispatcher.renderers.entrySet()) {
+                if (TYPE_CLASSES.computeIfAbsent(e.getKey(), ClientRegistry1165::classOf) == c) return e.getValue();
+            }
+        }
+        return null;
+    }
 }

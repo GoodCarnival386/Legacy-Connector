@@ -354,7 +354,10 @@ dependencies {
     // Forgified Fabric API 0.116.15+2.3.6+1.21.1 (Apache-2.0), the modules the package fabric/v1_20_1 names: only translated Fabric mods reach that package,
     // and those need the API installed. Never bundled; the versions are those of the release's POM.
     for (module in ['fabric-api-base:0.4.42+d1308ded19', 'fabric-networking-api-v1:4.3.1+204211bf19', 'fabric-item-api-v1:11.3.0+b24c12f719',
-                    'fabric-object-builder-api-v1:15.2.1+cc242efd19', 'fabric-rendering-v1:5.1.0+1a09bd5a19']) {
+                    'fabric-object-builder-api-v1:15.2.1+cc242efd19', 'fabric-rendering-v1:5.1.0+1a09bd5a19',
+                    'fabric-screen-handler-api-v1:1.3.91+8dbc56dd19', 'fabric-resource-conditions-api-v1:4.3.0+5bdd099819', 'fabric-recipe-api-v1:5.0.16+59440bcc19',
+                    'fabric-transfer-api-v1:5.4.4+6244b11119', 'fabric-api-lookup-api-v1:1.6.72+6244b11119', 'fabric-model-loading-api-v1:2.1.0+6e8f52c719', 'fabric-convention-tags-v1:2.1.7+7f945d5b19',
+                    'fabric-registry-sync-v0:5.3.2+f9aace1619']) {
         compileOnly("org.sinytra.forgified-fabric-api:$module") { transitive = false }
         testImplementation("org.sinytra.forgified-fabric-api:$module") { transitive = false }
     }
@@ -641,7 +644,7 @@ tasks.named('processResources') {
     // the tables the runtime reads by name (SrgNames, NotchNames, Vanilla1122, BlockBridge, Frames1192, LegacyGson): the shipped runtime sits in another class
     // loader than the loader's resources (the first shipped build of the access rows found nothing: issue 659), so it carries its own copies.
     // tools/dev/check_runtime_resources.py (part of check) fails when the runtime reads a resource that neither source set holds.
-    dependsOn(':loader:extractMappings', ':loader:genSrgMojang1201', ':loader:genSrgMojang1192')
+    dependsOn(':loader:extractMappings', ':loader:genSrgMojang1201', ':loader:genSrgMojang1192', ':loader:genFieldOrder')
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/legacy')) {
         include '1.4.7/notch.txt', '1.5.2/notch.txt', '1.6.4/notch.txt', '1.4.7/fields.txt', '1.5.2/fields.txt', '1.6.4/fields.txt', '1.12.2/fields.txt', '1.7.10/hierarchy.txt'
         into 'legacyconnector/legacy'
@@ -659,6 +662,8 @@ tasks.named('processResources') {
     }
     from(project(':loader').layout.buildDirectory.dir('generated/srg-mojang/legacyconnector/mappings')) { include '1.20.1/srg-mojang.tsv'; into 'legacyconnector/mappings' }
     from(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192/legacyconnector/mappings')) { include '1.19.2/srg-mojang.tsv'; into 'legacyconnector/mappings' }
+    // the field order of the in-place versions' game classes (OldFieldOrder1201)
+    from(project(':loader').layout.buildDirectory.dir('generated/field-order'))
     // the access rows of reflected game fields (FieldAccessRows1201) read the forward stages' tables at run time; the shipped runtime sits in another
     // class loader than the loader's resources, so it carries its own copy: mc-fields.tsv whole, of mc-calls.tsv only the $get$/$set$ rows
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {

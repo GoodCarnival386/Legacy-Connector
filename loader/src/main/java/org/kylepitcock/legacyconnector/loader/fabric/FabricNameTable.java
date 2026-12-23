@@ -17,7 +17,7 @@ import java.util.zip.ZipFile;
 /**
  * Intermediary names (the names every published Fabric mod is compiled against) to Mojang names of one Minecraft version.
  * <p>
- * {@link #main} joins FabricMC's intermediary table (CC0, tiny v2: official -> intermediary) with Mojang's {@code client.txt} (Mojang -> official) at
+ * {@link #main} joins FabricMC's intermediary table (CC0, tiny v1 or v2: official -> intermediary) with Mojang's {@code client.txt} (Mojang -> official) at
  * build time; the result is packed into the loader and never committed, like the SRG tables. A member's intermediary id ({@code method_1234},
  * {@code field_1234}, {@code comp_1234}) names one member of the whole game, so the table needs no owner; the ten ids 1.20.1 gave to two members are told
  * apart by their descriptor ({@link #described}).
@@ -61,7 +61,7 @@ public final class FabricNameTable {
         }
     }
 
-    /** {@code FabricNameTable <intermediary tiny v2, or a jar holding mappings/mappings.tiny> <client.txt> <output.tsv>}. */
+    /** {@code FabricNameTable <intermediary tiny, or a jar holding mappings/mappings.tiny> <client.txt> <output.tsv>}. */
     public static void main(String[] args) throws IOException {
         List<String> tiny;
         Path source = Path.of(args[0]);
@@ -72,6 +72,7 @@ public final class FabricNameTable {
         } else tiny = Files.readAllLines(source);
         List<String> report = new ArrayList<>();
         Map<String, String> rows = join(tiny, Files.readAllLines(Path.of(args[1])), report);
+        if (rows.size() < 10_000) throw new IllegalStateException("Only " + rows.size() + " intermediary names from " + source + ": " + report);
         StringBuilder out = new StringBuilder("# generated at build time: intermediary to Mojang names\n");
         rows.forEach((k, v) -> out.append(k).append('\t').append(v).append('\n'));
         Path target = Path.of(args[2]);
@@ -86,8 +87,28 @@ public final class FabricNameTable {
         return r != null ? r : members.get(id);
     }
 
+    /** The rows of a tiny file in the shape of tiny v2: v1, which FabricMC's jar without a classifier holds, names the owner in every member row. */
+    private static List<String> v2(List<String> tiny) {
+        if (tiny.isEmpty() || !tiny.get(0).startsWith("v1\t")) return tiny;
+        Map<String, List<String>> byOwner = new java.util.LinkedHashMap<>();
+        for (String l : tiny) {
+            String[] a = l.split("\t");
+            if (a[0].equals("CLASS")) byOwner.computeIfAbsent(a[1], k -> new ArrayList<>()).add(0, "c\t" + a[1] + "\t" + a[2]);
+            else if (a[0].equals("FIELD") || a[0].equals("METHOD")) {
+                byOwner.computeIfAbsent(a[1], k -> new ArrayList<>()).add("\t" + (a[0].equals("FIELD") ? "f" : "m") + "\t" + a[2] + "\t" + a[3] + "\t" + a[4]);
+            }
+        }
+        List<String> out = new ArrayList<>(tiny.size());
+        byOwner.forEach((owner, rows) -> {
+            if (!rows.get(0).startsWith("c\t")) out.add("c\t" + owner + "\t" + owner); // a class with its real name has no row of its own
+            out.addAll(rows);
+        });
+        return out;
+    }
+
     /** Rows {@code c<TAB>class -> name}, {@code m<TAB>id -> name} and, for an id with two names, {@code d<TAB>id+descriptor -> name}. */
-    static Map<String, String> join(List<String> tiny, List<String> mojang, List<String> report) {
+    static Map<String, String> join(List<String> tinyFile, List<String> mojang, List<String> report) {
+        List<String> tiny = v2(tinyFile);
         Map<String, String> classToObf = new HashMap<>(), obfToClass = new HashMap<>();
         for (String l : mojang) {
             if (l.isEmpty() || l.charAt(0) == '#' || l.charAt(0) == ' ') continue;

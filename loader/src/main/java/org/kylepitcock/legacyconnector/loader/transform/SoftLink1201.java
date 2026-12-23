@@ -140,16 +140,24 @@ public final class SoftLink1201 implements Opcodes {
      */
     private final Map<String, Set<String>> mixinSupers = new HashMap<>();
     private final Map<String, Set<String>> mixinMethods = new HashMap<>();
-    private PeerMixins peerMixins;
+    private final PeerMixins peerMixins;
+    /** The jar's own classes as they came in: a peer's copy of one is not the peer's. */
+    private final Set<String> ownNames;
+    private final Map<String, Set<String>> peerMethods = new HashMap<>();
 
-    /** Peer classes that answer per target class what their mixins add to it, so that a translation need not walk all of them (and then depend on all). */
-    public interface PeerMixins {
-        /** Name and descriptor of the methods the other jars' mixins add to the class. */
-        Set<String> addedTo(String target);
+    /** The methods the other jars' mixins add to the class. */
+    private Set<String> peerAdds(String owner) {
+        return peerMethods.computeIfAbsent(owner, o -> {
+            Set<String> out = new HashSet<>();
+            peerMixins.mixinsOn(o).forEach((mixin, methods) -> {
+                if (!ownNames.contains(mixin)) out.addAll(methods);
+            });
+            return out;
+        });
     }
 
     private boolean mixinAdds(String owner, String key) {
-        return mixinMethods.getOrDefault(owner, Set.of()).contains(key) || peerMixins != null && peerMixins.addedTo(owner).contains(key);
+        return mixinMethods.getOrDefault(owner, Set.of()).contains(key) || peerAdds(owner).contains(key);
     }
     private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
 
@@ -217,11 +225,8 @@ public final class SoftLink1201 implements Opcodes {
         // the methods the other jars' mixins add (an add-on calls KubeJS's Player.kjs$getData(), which KubeJS's own mixin puts on Player). Only those
         // exact methods: a peer's interfaces would make every member asked through them "unknown" (the peer records hold few members), which leaves
         // a missing member unpatched
-        if (hierarchy.peerClasses() instanceof PeerMixins asked) peerMixins = asked;
-        else for (var info : hierarchy.peerClasses().values()) {
-            if (info.mixinTargets.isEmpty() || info.mixinMethods.isEmpty() || mod.containsKey(info.name)) continue;
-            for (String t : info.mixinTargets) mixinMethods.computeIfAbsent(t, k -> new HashSet<>()).addAll(info.mixinMethods);
-        }
+        peerMixins = PeerMixins.of(hierarchy.peerClasses());
+        ownNames = Set.copyOf(mod.keySet());
     }
 
     /**
@@ -390,8 +395,7 @@ public final class SoftLink1201 implements Opcodes {
             }
         } else {
             McMembers1201.Members mm = McMembers1201.get(owner);
-            if (mm == null && !mixinSupers.containsKey(owner) && !mixinMethods.containsKey(owner)
-                    && (peerMixins == null || peerMixins.addedTo(owner).isEmpty()))
+            if (mm == null && !mixinSupers.containsKey(owner) && !mixinMethods.containsKey(owner) && peerAdds(owner).isEmpty())
                 return method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);
             if (mm == null) {
                 Res nat = method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);

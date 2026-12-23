@@ -401,7 +401,7 @@ translated in place) meet through that modern object. One copy of a mod serves t
   signature takes the only shim method of that name whose parameters accept the requested types; anything still missing is logged once per
   member ("A legacy mod looks up ... by reflection", logger `LegacyConnector/Reflection`), so every FML or Forge internal that mods reach
   by reflection shows up in the log, and the shim can then get it under its original name.
-- **Fields by position.** Some mods take a game class's field by its index, through FML's `ReflectionHelper` index methods or straight from
+- **Fields by position** (1.20.1 and the other in-place versions: see [Legacy 1.14.4](Legacy-1.14.4.md), slice 14). Some mods take a game class's field by its index, through FML's `ReflectionHelper` index methods or straight from
   `getDeclaredFields()[n]` (Speedster Heroes reads `EntityLivingBase` field 49, `isJumping`). The shim declares its fields in another order, so
   both answer from `legacyconnector/v<version>/field-order.txt` (`LegacyFieldOrder`, written by `tools/gen_field_order.py`). For 1.12.2 and
   1.7.10 the table holds the order of Forge's patched classes, rebuilt from the vanilla jar and Forge's binary class patches; only names and type
@@ -1414,6 +1414,17 @@ the slice). Every other vanilla model of 1.8.9 to 1.20.1 that 1.21.1 lacks under
 for (1.8's one model per set of connections: fences, panes, bars, fire, redstone, tripwire); `Assets1122` writes the table's rows into the generated pack for names
 made in code (1.8.9 to 1.12.2), except the connection shapes. Ore dictionary names map to common tags in `OreDictBridge` (`SPECIAL`
 for exact names, prefixes such as `ingot` for the rest).
+
+`tools/compat/vanilla_texture_names.py` compares the texture list of every client from 1.6.4 to 1.20.1 with 1.21.1's and fails on a name that no table maps,
+no class composes and `vanilla-textures-left.txt` does not list. Besides the renames, pictures that changed their layout are put together again:
+`LegacySplitSheets` (GUI sheets, the villagers with one picture per profession) and `LegacyChestSheets`, because 1.15 turned the chest model over: on today's
+picture front and back have changed places and every side is upside down. The double chests are served under their old names; the single ones exist under the same name
+in the new layout, so 1.12.2 and older are sent to `textures/entity/legacy_chest/` by `TextureLocations` (a 1.14.4 mod gets today's picture under that name).
+
+Sounds: 1.7.10 and older names go through `SoundBridge`, 1.8 names through `SoundNames189`. A 1.9 to 1.12.2 mod that names a vanilla sound event 1.13 renamed
+(`entity.endermen.teleport`) gets today's event (`Vanilla1122.soundId`), and a game sound shown to a mod has its 1.12 name (`legacySoundId`). Vanilla sound files that
+moved (`music/game/hal1`) are served under the old name for every version (`LegacySoundFileNames`, `vanilla-sound-files.tsv`, checked by
+`tools/compat/vanilla_sound_files.py` against the content hashes of Mojang's asset indexes).
 
 ## Energy per version
 

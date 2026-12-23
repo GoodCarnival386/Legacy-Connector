@@ -95,6 +95,12 @@ public final class CrossVersion1710 {
             }
 
             @Override
+            public boolean hasSubtypes(net.minecraft.world.item.Item modern) {
+                return modern instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyItemHolder h
+                        && h.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.Item item && item.getHasSubtypes();
+            }
+
+            @Override
             public int damage(net.minecraft.world.item.ItemStack modern) {
                 var s = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(modern);
                 return s == null ? 0 : s.getItemDamage();

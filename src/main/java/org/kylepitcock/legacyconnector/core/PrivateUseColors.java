@@ -1,5 +1,8 @@
 package org.kylepitcock.legacyconnector.core;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -78,6 +81,24 @@ public final class PrivateUseColors {
         }
         flush(root, run, style);
         return root;
+    }
+
+    /** One line of legacy text for a modern screen: decoded when it carries such a colour, else the text as it is (the font reads its section-sign codes). */
+    public static Component component(String text) {
+        return has(text) ? decode(text) : Component.literal(text);
+    }
+
+    /** {@link #component} of each line; a null line is left out. */
+    public static List<Component> components(Collection<String> lines) {
+        List<Component> out = new ArrayList<>(lines.size());
+        for (String line : lines) if (line != null) out.add(component(line));
+        return out;
+    }
+
+    /** {@link #component} in {@code base} (a font); null when the text needs neither, so the caller can draw the plain string. */
+    public static Component styled(String text, Style base) {
+        if (!has(text)) return base.isEmpty() ? null : Component.literal(text).withStyle(base);
+        return base.isEmpty() ? decode(text) : decode(text).copy().withStyle(base);
     }
 
     private static void flush(MutableComponent root, StringBuilder run, Style style) {

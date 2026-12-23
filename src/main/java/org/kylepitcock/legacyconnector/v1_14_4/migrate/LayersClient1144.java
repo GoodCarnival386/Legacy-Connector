@@ -30,6 +30,10 @@ public final class LayersClient1144 {
         };
     }
 
+    static boolean isDrawnIn(net.minecraft.world.level.block.state.BlockState state, BlockLayer1144 layer) {
+        return net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderLayers(state).contains(type(layer));
+    }
+
     static BlockLayer1144 layer(RenderType type) {
         if (type == RenderType.cutoutMipped()) return BlockLayer1144.CUTOUT_MIPPED;
         if (type == RenderType.cutout()) return BlockLayer1144.CUTOUT;

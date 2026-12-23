@@ -282,7 +282,7 @@ net/minecraft/world/level/block/Block	getLootTable	()Lnet/minecraft/resources/Re
 net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	create	(Lnet/minecraft/world/level/block/entity/BlockEntity;Ljava/util/function/Function;)Lnet/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket;	ApiCompat	blockEntityPacket	-
 net/minecraft/world/level/block/entity/BlockEntity	invalidateCaps	()V	ApiCompat	invalidateCaps	-
 net/minecraft/world/level/block/entity/BlockEntity	reviveCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
-net/minecraft/world/entity/Entity	invalidateCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
+net/minecraft/world/entity/Entity	invalidateCaps	()V	ApiCompat	invalidateEntityCaps	(Ljava/lang/Object;)V
 net/minecraft/world/entity/Entity	reviveCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
 net/neoforged/neoforge/common/CommonHooks	getBurnTime	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/crafting/RecipeType;)I	ApiCompat	getBurnTime	-
 net/neoforged/neoforge/common/CommonHooks	onCropsGrowPre	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z	ApiCompat	onCropsGrowPre	-
@@ -2606,6 +2606,8 @@ com/mojang/blaze3d/vertex/MeshData	isEmpty	()Z	MixinTargetCompat	meshIsEmpty	-
 # the same empty mesh read, as 1.20.1's end() handed it out: no bytes, no vertices, nothing to release (Flywheel copies every buffer it ends)
 com/mojang/blaze3d/vertex/MeshData	drawState	()Lcom/mojang/blaze3d/vertex/MeshData$DrawState;	MixinTargetCompat	meshDrawState	-
 com/mojang/blaze3d/vertex/MeshData	close	()V	MixinTargetCompat	meshClose	-
+# and uploaded: the vertex buffer holds nothing to draw afterwards
+com/mojang/blaze3d/vertex/VertexBuffer	upload	(Lcom/mojang/blaze3d/vertex/MeshData;)V	MixinTargetCompat	uploadMesh	-
 # a shader's blend mode (1.21.1 shaders hold none; the 1.20.1 entry is kept per shader by Blend1201) and the write that marks it as applied
 net/minecraft/client/renderer/ShaderInstance	$get$blend	()Lcom/mojang/blaze3d/shaders/BlendMode;	Blend1201	shaderBlend	-
 com/mojang/blaze3d/shaders/BlendMode	$put$lastApplied	(Lcom/mojang/blaze3d/shaders/BlendMode;)V	Blend1201	setLastApplied	-
@@ -2921,6 +2923,8 @@ net/minecraft/world/food/FoodProperties	$set$isMeat	(Z)V	org/kylepitcock/legacyc
 # Forge's food of a stack, with the meat flag of its item (cooked mutton and salmon, cooked rabbit and bread share one food object); not super calls
 net/minecraft/world/item/ItemStack	getFoodProperties	(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;
 net/minecraft/world/item/Item	getFoodProperties	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;@virtual	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;
+# Forge's plants told their state (IPlantable)
+net/minecraft/world/level/block/BushBlock	getPlant	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_20_1/migrate/MiddleCompat	getPlant	(Lnet/minecraft/world/level/block/BushBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
 # the client settings packet of 1.20.1 held the settings itself; 1.21.1 holds one ClientInformation
 net/minecraft/network/protocol/common/ServerboundClientInformationPacket	language	()Ljava/lang/String;	ClientInformation1201	language
 net/minecraft/network/protocol/common/ServerboundClientInformationPacket	viewDistance	()I	ClientInformation1201	viewDistance
@@ -2943,5 +2947,11 @@ net/minecraft/client/gui/GuiGraphics	$get$tooltipFont	()Lnet/minecraft/client/gu
 # its private second step, which mods shadow to open a world without the experimental-settings question (WorldOpenFlowsLoadLegacy1201Mixin)
 net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	doLoadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;ZZ)V	ConnectionCompat	doLoadLevel	-
 net/minecraft/client/resources/model/ModelBakery	$get$blockStateResources	()Ljava/util/Map;	ModelBakeryCompat	blockStateResources	(Lnet/minecraft/client/resources/model/ModelBakery;)Ljava/util/Map;
+# the event "game won" with parameter 0: back from the End without the credits, which 1.21.1 shows for every such packet (generated mods send it before each travel)
+net/minecraft/network/protocol/game/ClientboundGameEventPacket	<init>	(Lnet/minecraft/network/protocol/game/ClientboundGameEventPacket$Type;F)V	org/kylepitcock/legacyconnector/core/WinGameReturn	packet	-
 # the creative slot packet's slot was an int
 net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	$get$slotNum	()I	PacketCompat1201	creativeSlot
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/server/level/ServerPlayer	updateOptions	(Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	updateOptions	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V
+net/minecraft/advancements/Criterion	<init>	()V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Leftovers1152	criterion	()Lnet/minecraft/advancements/Criterion;
+net/minecraft/client/Minecraft	createSearchTrees	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	createSearchTrees	(Lnet/minecraft/client/Minecraft;)V

@@ -715,4 +715,10 @@ public final class EntityAi1165 {
             throw new IllegalStateException(e);
         }
     }
+
+    /** The same on any reader. */
+    public static java.util.stream.Stream<net.minecraft.world.phys.shapes.VoxelShape> blockCollisions(net.minecraft.world.level.CollisionGetter level,
+            Entity entity, net.minecraft.world.phys.AABB box) {
+        return java.util.stream.StreamSupport.stream(level.getBlockCollisions(entity, box).spliterator(), false);
+    }
 }

@@ -1267,6 +1267,11 @@ public final class Legacy1122BlockCore {
         }
     }
 
+    /** See {@link Legacy1122Block#mayCollideBeyondCell}: collision boxes, or a bounding box standing for them, that the block's class works out itself. */
+    boolean mayCollideBeyondCell() {
+        return collisionList || collisionBox || bounds;
+    }
+
     /** Several collision boxes (machines, pipes, frames): what the mod's addCollisionBoxToList adds for a mask around the block. */
     @HostOverride
     protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos,

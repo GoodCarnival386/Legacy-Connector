@@ -3,9 +3,7 @@ package legacyconnector.v1_12_2.net.minecraft.world.storage;
 import java.util.HashMap;
 import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 
 /**
@@ -13,6 +11,7 @@ import net.minecraft.world.level.storage.DimensionDataStorage;
  * {@code data/<name>.dat} of its dimension (see SavedDataFiles). Without a storage (client side) data lives in memory only.
  */
 public class MapStorage {
+    private static final String VERSION = "1.12.2";
     private final DimensionDataStorage storage;
     private final Map<String, WorldSavedData> loadedDataMap = new HashMap<>();
 
@@ -49,14 +48,7 @@ public class MapStorage {
     public synchronized WorldSavedData getOrLoadData(Class<? extends WorldSavedData> clazz, String dataIdentifier) {
         WorldSavedData cached = loadedDataMap.get(dataIdentifier);
         if (cached != null || storage == null) return cached;
-        Adapter adapter;
-        try {
-            adapter = storage.get(new SavedData.Factory<>(() -> new Adapter(create(clazz, dataIdentifier)),
-                    (tag, registries) -> Adapter.load(create(clazz, dataIdentifier), tag), null), file(dataIdentifier));
-        } catch (RuntimeException e) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SavedData").warn("Cannot load legacy saved data {}: {}", dataIdentifier, e.toString());
-            return null;
-        }
+        Adapter adapter = (Adapter) org.kylepitcock.legacyconnector.core.LayerSavedData.load(storage, file(dataIdentifier), VERSION, tag -> Adapter.load(create(clazz, dataIdentifier), tag));
         if (adapter == null || adapter.legacy == null || !clazz.isInstance(adapter.legacy)) return null;
         loadedDataMap.put(dataIdentifier, adapter.legacy);
         return adapter.legacy;
@@ -65,7 +57,7 @@ public class MapStorage {
     public synchronized void setData(String dataIdentifier, WorldSavedData data) {
         if (data == null) return;
         loadedDataMap.put(dataIdentifier, data);
-        if (storage != null) storage.set(file(dataIdentifier), new Adapter(data));
+        if (storage != null) org.kylepitcock.legacyconnector.core.LayerSavedData.set(storage, file(dataIdentifier), VERSION, new Adapter(data));
     }
 
     public void saveAllData() {
@@ -92,33 +84,25 @@ public class MapStorage {
         }
     }
 
-    /** Modern saved data holding a legacy instance. */
-    private static final class Adapter extends SavedData {
-        final WorldSavedData legacy;
-
-        Adapter(WorldSavedData legacy) {
-            this.legacy = legacy;
-        }
-
+    /** This layer's part of the saved file, holding a legacy instance. */
+    private record Adapter(WorldSavedData legacy) implements org.kylepitcock.legacyconnector.core.LayerSavedData.Part {
         static Adapter load(WorldSavedData legacy, CompoundTag tag) {
-            if (legacy != null) legacy.readFromNBT(new NBTTagCompound(tag.getCompound("data")));
+            if (legacy == null) return null;
+            legacy.readFromNBT(new NBTTagCompound(tag));
             return new Adapter(legacy);
         }
 
         @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            if (legacy != null) {
-                NBTTagCompound data = new NBTTagCompound();
-                NBTTagCompound written = legacy.writeToNBT(data);
-                tag.put("data", (written != null ? written : data).mcc$modern());
-                legacy.setDirty(false);
-            }
-            return tag;
+        public CompoundTag write() {
+            NBTTagCompound data = new NBTTagCompound();
+            NBTTagCompound written = legacy.writeToNBT(data);
+            legacy.setDirty(false);
+            return (written != null ? written : data).mcc$modern();
         }
 
         @Override
-        public boolean isDirty() {
-            return legacy != null && legacy.isDirty() || super.isDirty();
+        public boolean dirty() {
+            return legacy.isDirty();
         }
     }
 

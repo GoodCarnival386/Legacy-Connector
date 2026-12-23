@@ -63,7 +63,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - **Methods Forge itself had added** and NeoForge dropped or moved (up to 1.20.1; rows in `forward/1.20.1/`): an item's `onBlockStartBreak` is asked before a
   player's block breaks, on both sides (`StartBreak1201`: area tools, veins, trees); an effect's `getCurativeItems` fills NeoForge's cures, a cure per item
   (`Cures1201`); a block entity's `getRenderBoundingBox` is the box its renderer reports (`RenderBox1201`); a block that overrides `getLightValue` or the
-  placed `getLightEmission` says that its light changes (`PlacedLight1201`); `canEquip` is asked with the living entity. Not called: `observedNeighborChange`,
+  placed `getLightEmission` says that its light changes (`DynamicLight1201Pass`); `canEquip` is asked with the living entity. Not called: `observedNeighborChange`,
   `isAir(state, level, pos)` and `getDefaultTooltipHideFlags` overrides.
 - **Mixin hooks into methods 1.17 to 1.21.1 renamed or reshaped** (offline survey of 131 jars, 2026-12-23; rows of `forward/1.20.1/mixin-targets.tsv`, helpers in
   `MixinTargets1165`): `isEntityGlowing`, `findLightingTargetAround`, `handleLevelChunk`, `setKnownState`, `Entity.killed`, `canStandOnFluid(Fluid)`, `Feature.isDirt`,

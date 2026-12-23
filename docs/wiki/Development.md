@@ -122,15 +122,19 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   embedded jar is hashed, or in a development run the `legacyconnector%%<dir>` entries of `fml.modFolders` ("development runtime hashed",
   about 1.3 s); the launch that writes the list and the one after it translate again, once. Versions without legacy coremods (1.20.1) leave
   the runtime part out of their keys: their translation reads no runtime class file.
-- **1.20.1 translations are cached per jar, not per mod set.** Their key holds the jar and the launch-wide inputs (coremod and access
-  transformer jars, cross-version packages, renamed ids, side-by-side plan, library fallback roots) but not the bytes of every other jar. What
-  the translation asked about the rest of the set is written beside it as `<entry>.deps.txt` (`TranslationDeps`): each class of another
-  legacy jar it looked up (with the jars that define it), each question to the native 1.21.1 mods (`NativeClasses1201`), each dependency it
-  kept required. A later launch reuses the entry while every answer is the same, so adding or removing a mod re-translates only the jars that
-  used it ("X is translated again: what it used of the mod set changed (...)"). A translation that walks the whole set is marked `whole` and
-  keyed on the full set as before. `-Dlegacyconnector.translationDeps=false` keys every 1.20.1 translation on the whole set again. The
-  shared cache (`LEGACYCONNECTOR_SHARED_CACHE`) carries the dependency file; `tools/dev/corpus_run_1201.py` points every start and shard at
-  one shared cache (`--shared-cache`, default `legacyconnector-corpus-cache` in the temp folder), since its run folders are wiped per start.
+- **1.20.1 translations are cached per jar, not per mod set.** Their key holds the jar and the launch-wide inputs (`SetAnswers1201.launchKey`: bridges,
+  side, renamed ids, side-by-side plan, library fallback roots, aliases) but not the bytes of the other jars. What the translation asked about the rest of
+  the set is written beside it as `<entry>.deps.txt` (`TranslationDeps`): each class of another legacy jar it looked up (with the jars that define it),
+  what the other jars' mixins add to a class (`PeerMixins`), each question to the native 1.21.1 mods (`NativeClasses1201`), each dependency it kept
+  required. A later launch reuses the entry while every answer is the same, so changing, adding or removing a mod re-translates only the jars that used it
+  ("X is translated again: what it used of the mod set changed (...)"). `SetAnswers1201` gives the answers without reading the jars' code (what it needs of
+  it is kept in `cache/mixin-facts/` and `cache/runtime-providers/`) and says for each kind why its answer is complete. **A new question about the set needs
+  a kind there**: read by name and record it; walking the peer map marks the translation `whole`, and it is then valid for the unchanged set only (until
+  2026-12-23 every translation was, so one changed jar translated the pack again). `-Dlegacyconnector.translationDeps=false` keys every 1.20.1 translation on
+  the whole set. Check with `tools/CacheCheck1201` (loader): it plays launches on a list of jars offline; an entry reused after a change has to equal the one
+  an empty cache gives, byte for byte. The shared cache (`LEGACYCONNECTOR_SHARED_CACHE`) carries the dependency file; `tools/dev/corpus_run_1201.py` points
+  every start and shard at one shared cache (`--shared-cache`, default `legacyconnector-corpus-cache` in the temp folder), since its run folders are wiped
+  per start.
 - **API-only libraries beside native 1.12.2 replacements.** Put the original Forge 1.12.2 API jar under `mods/1.12.2/api/` and set
   `mods.alias.<legacy-id>=<native-id>` in `config/legacyconnector.properties` (for example, `mods.alias.tconstruct=modernfoundry`). The
   loader isolates classes under each declared mod's main package, strips Forge entrypoint/config annotations, and exposes the original
@@ -508,6 +512,46 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   (only the downloaded vanilla files stay). Each launch fails the suite, baseline or not, on a failed discovery, a failed mod, a placed jar never
   named or a server that did not reach its self tests; a later launch also when its mods differ from launch 1's, and a root-placed jar when it is
   not in its `mods/<version>/` afterwards. Jars translated again are listed with the logged reason. The baseline compares launch 1.
+
+### Suites on GitHub's runners
+
+`.github/workflows/suites.yml` (Actions > **Regression suites** > Run workflow; started by hand only) runs suites as one job each. Input `suites`: names
+separated by spaces or commas; `default` is `tools/dev/verify/jars/default.txt`, `owed` is every `owed-*` suite (small sets without a baseline that answer
+owed checks of the notes, partly with other builds or mods than the note names: each file's header says what differs and what it does not cover).
+This workflow and the client one build through `tools/dev/verify/ci_build.py`: a repository that answers 429 or 5xx, or not at all, is asked again
+after a pause (at most 4 tries); a compile error, a missing artifact and everything the suite or scenario itself finds are never retried.
+
+- **Jars** come from Modrinth at run time, each as the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, SHA-512). They are
+  never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and
+  neither the baseline nor an owed check is applied (`NOT COMPARED`). A suite with less than half of its jars on Modrinth has no manifest and cannot be named.
+- **Verdict** (`tools/dev/verify/ci_suite.py`): besides the baseline comparison, a missing result, a timeout, an exit code other than 0, a crash report, or
+  a server that did not finish its self tests and save is a failure, also when a baseline holds that value. The `owed` checks of `docs/agent-notes/worker-*.md`
+  that name the suite, or whose jars are all in it, are judged on the same run and listed in the job's summary.
+- **Header lines** only this runner reads: `# script: [lib+]<name> <autostop ticks> <first tick>` (a file of `tools/dev/server-scripts`, run without the sprint),
+  `# answers: <note> / <check>` (that check is judged on this run although it names other jars), `# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:` (a
+  check of the suite itself).
+- **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
+- **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
+  hash), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
+- The baselines were recorded on Windows: a difference seen only on the runners may be the platform's, so compare with a local run before calling it a defect.
+
+### Client scenarios on GitHub's runners
+
+`.github/workflows/client-scenario.yml` (Actions > **Client scenarios**, started by hand, input `scenarios`: names, a Minecraft version such as `1.16.5`
+for all pinned scenarios with a jar of it, or the groups `default`, `new`, `all`; at most 80 clients in one run, so `all` is refused by now) runs scenarios
+of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
+`tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `default` once it passed.
+
+- Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
+  whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
+- Scenarios with `server:` or `script:` lines run there too (the server's EULA line is the one of the server smoke job); those with `data:` do not, their archives have
+  no public source. A header line `prop: legacyconnector.<name>=<value>` sets a system property for the game (and the server), and such a scenario gets a client of its own.
+  Fabric jars go in `mods: fabric-1.20.1 <fragment>`, native NeoForge jars in `mods: . <fragment>`.
+- `ci_client.py` passes a scenario only when `client.py` says `PASS` and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing
+  result or game log fail.
+- Artifacts per job: `client-<first scenario>` (`result.json`, `report.md`, trimmed `log.txt`, 30 days) and `client-shots-<first scenario>` (the screenshots, PNG only, 3 days; only when the run is started with `-f screenshots=true`, because they show mod textures). A PASS says
+  nothing about looks: open the pictures of a scenario that takes them. Better let an `expect` decide: `gc1122-sensor-overlay` and `botania1144-world-last` read the frame's
+  pixels back, and a comment says what only a picture shows. Jars, translated classes and full logs never leave the runner.
 
 ### Release pre-flight and startup smoke suites
 
@@ -1246,6 +1290,28 @@ abstract methods left unimplemented (A), members that resolve to nothing (B), la
 - A package shipped by several mod jars (shaded copies of an API) resolves as the game resolves it: the jar whose copy of the package declares
   the most fields and methods wins (`SplitPackageResolver`), not the first jar read. The run prints how many classes were taken from a richer copy;
   an old API copy inside a library no longer shadows the API's own jar (about 1,600 false B rows in one 280-jar 1.7.10 pack).
+
+## Applying mixins without the game
+
+`tools/dev/mixin_apply.py` applies the mixins of a whole mod set to the classes they target, with the game's own Mixin and MixinExtras and the layer's own step
+before the mixins of a class (`LegacyMixinPlugin`), but without the game. A set of 400 jars takes about a minute. `mixinCheck` above only compares names; this
+one finds what stops the game when a class loads.
+
+```sh
+./gradlew linkAuditPlatform                          # once: the class path, build/link-audit-platform.txt
+python tools/dev/mixin_apply.py --native <folder of native 1.21.1 mods> --translated <folder of translated jars>
+```
+
+The translated jars are those of a gap survey (`-Pgap.translated.dir`) or a game folder's `.legacyconnector/cache`. The native mods run alone without the layer, the
+translated ones alone with it, then all together; with `--native` alone the second run is left out, which shows what the layer changes for native mods.
+
+- `FAIL`: a class fails only in the last run, or fails over one of the layer's own mixins in any run. When Mixin says "cannot inject into ... merged by", record the
+  overwrite with `check_layer_priority.py --snapshot <translated jars>` and raise the priority of the layer's mixin.
+- `LOST`: a handler that a mod's mixin adds is called less often than before. Often that is the native mod's design (Sodium replaces the section drawing).
+- Failures the mods have alone are only in the reports (`build/mixin-apply/*.txt`). Config plugins do not run, so mixins for a mod that is not in the set fail there.
+- What a handler does is not tested, and neither are the classes of mixins that a plugin adds by itself.
+
+Test: `python tools/dev/test_mixin_apply.py`.
 
 ## Resource check (rendering smoke test without the game)
 

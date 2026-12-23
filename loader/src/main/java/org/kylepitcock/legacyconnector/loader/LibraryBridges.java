@@ -571,7 +571,7 @@ public final class LibraryBridges {
         if (paths == null) return "-";
         java.util.List<String> sorted = new java.util.ArrayList<>(paths);
         java.util.Collections.sort(sorted);
-        return Integer.toHexString(String.join("\n", sorted).hashCode()) + "/" + sorted.size();
+        return org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.digest(String.join("\n", sorted)) + "/" + sorted.size();
     }
 
     /** The mods a native jar carries in {@code META-INF/jarjar/}: FML loads them too. */

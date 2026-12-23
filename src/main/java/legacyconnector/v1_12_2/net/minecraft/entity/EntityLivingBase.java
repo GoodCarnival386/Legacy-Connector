@@ -1666,7 +1666,8 @@ public abstract class EntityLivingBase extends Entity {
         var l = mcc$living();
         if (l != null && !mcc$hosted()) {
             var modern = effect.mcc$toModern();
-            return modern == null || l.canBeAffected(modern);
+            // asks PotionApplicableEvent first, as Forge did here
+            return modern == null || net.neoforged.neoforge.common.CommonHooks.canMobEffectBeApplied(l, modern, null);
         }
         if (getCreatureAttribute() == EnumCreatureAttribute.UNDEAD) {
             Potion p = effect.getPotion();

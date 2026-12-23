@@ -38,18 +38,15 @@ public final class MixinTargetClientCompat {
     /**
      * 1.16-1.20 {@code LevelRenderer.renderLevel} took the camera's rotation as a {@code PoseStack} (built by {@code GameRenderer.renderLevel}); 1.21.1
      * passes it as a matrix ({@code frustumMatrix}), which every use of the old stack (model view, culling, section layers) takes now. A stack holding
-     * that matrix is read; a replaced stack's pose goes back into the matrix ({@code rewrap}).
+     * that matrix is read; a replaced stack's pose goes back into the matrix ({@code rewrap}). From the entities to the weather RenderSystem holds the
+     * rotation already ({@link LevelPose1201}): a hook there gets a stack without it, or what it draws would be turned twice.
      */
     public static com.mojang.blaze3d.vertex.PoseStack cameraPose(org.joml.Matrix4f frustumMatrix) {
-        com.mojang.blaze3d.vertex.PoseStack stack = new com.mojang.blaze3d.vertex.PoseStack();
-        stack.mulPose(new org.joml.Matrix4f(frustumMatrix));
-        return stack;
+        return LevelPose1201.pose(frustumMatrix);
     }
 
     public static org.joml.Matrix4f withCameraPose(org.joml.Matrix4f frustumMatrix, com.mojang.blaze3d.vertex.PoseStack replaced) {
-        if (replaced == null) return frustumMatrix;
-        org.joml.Matrix4f pose = replaced.last().pose();
-        return pose.equals(frustumMatrix) ? frustumMatrix : new org.joml.Matrix4f(pose);
+        return replaced == null ? frustumMatrix : LevelPose1201.withPose(frustumMatrix, replaced.last().pose(), com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
     }
 
     /** 1.20.1 {@code ClientLevel.addPlayer(id, player)} is 1.21.1's {@code addEntity(entity)} for a player: its handlers run for players only. */

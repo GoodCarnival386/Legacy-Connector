@@ -624,7 +624,7 @@ public final class RecipeCompat {
 
     /** Hosted 1.20.1 mods are present (only they read recipe files in 1.20.1's shape). */
     public static boolean legacyReadersPresent() {
-        return !org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().isEmpty();
+        return org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.needed();
     }
 
     /**

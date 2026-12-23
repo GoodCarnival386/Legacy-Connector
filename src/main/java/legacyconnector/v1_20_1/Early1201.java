@@ -292,7 +292,31 @@ public final class Early1201 {
      */
     /** {@code Class.getDeclaredFields()}: {@code Registry}'s include the registry key constants 1.19.3 moved out (ReflectionCompat). */
     public static java.lang.reflect.Field[] classGetDeclaredFields(Class<?> owner) {
-        return org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredFields(owner);
+        java.lang.reflect.Field[] fields = org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredFields(owner);
+        // a mod that takes a private field of the game by its position gets the one its own version declared there
+        return isGameClass(owner) ? org.kylepitcock.legacyconnector.v1_20_1.migrate.OldFieldOrder1201.view(owner, fields) : fields;
+    }
+
+    private static boolean isGameClass(Class<?> owner) {
+        return owner.getName().startsWith("net.minecraft.") || owner.getName().startsWith("com.mojang.blaze3d.");
+    }
+
+    /** {@code Field.getType()}: a stand-in answers the type of the field it stands for. */
+    public static Class<?> fieldGetType(java.lang.reflect.Field field) {
+        return field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)
+                ? org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.type(field) : field.getType();
+    }
+
+    /** {@code Field.getName()}: as {@link #fieldGetType}. */
+    public static String fieldGetName(java.lang.reflect.Field field) {
+        return field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)
+                ? org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.name(field) : field.getName();
+    }
+
+    /** {@code Field.getModifiers()}: as {@link #fieldGetType}. */
+    public static int fieldGetModifiers(java.lang.reflect.Field field) {
+        return field.getDeclaringClass().getName().equals(REFLECTED_FIELDS_1165)
+                ? org.kylepitcock.legacyconnector.v1_16_5.migrate.ReflectedFields1165.modifiers(field) : field.getModifiers();
     }
 
     /** {@code Class.getFields()}: as {@link #classGetDeclaredFields}, for the public fields. */
