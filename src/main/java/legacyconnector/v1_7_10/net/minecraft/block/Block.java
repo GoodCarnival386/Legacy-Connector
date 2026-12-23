@@ -1853,11 +1853,4 @@ public class Block {
      * that, so the table only has to exist for the mods that set it (nothing reads it).
      */
     public static boolean[] requiresSelfNotify = new boolean[4096];
-
-    // Members125 batch 2
-
-    /** Forge 3.x {@code Block.isBlockSolidOnSide(world, x, y, z, side)} (the int side; 1.7.10: {@code isSideSolid}). */
-    public boolean isBlockSolidOnSide(World world, int x, int y, int z, int side) {
-        return isSideSolid(world, x, y, z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.getOrientation(side));
-    }
 }

@@ -441,7 +441,13 @@ public final class BridgeMethods {
         return b.getInternalName().equals(GUAVA_TYPES.get(a.getInternalName())) || a.getInternalName().equals(GUAVA_TYPES.get(b.getInternalName()));
     }
 
+    /** Forge named a side by its number up to 1.2.5, by a ForgeDirection since. */
+    private static boolean isDirection(Hierarchy h, String cls) {
+        return cls.equals(h.relocate("net/minecraftforge/common/util/ForgeDirection"));
+    }
+
     private static MethodInsnNode idOf(Hierarchy h, String cls) {
+        if (isDirection(h, cls)) return new MethodInsnNode(Opcodes.INVOKEVIRTUAL, cls, "ordinal", "()I", false);
         String blockCls = h.relocate("net/minecraft/block/Block");
         String itemCls = h.relocate("net/minecraft/item/Item");
         String name = cls.equals(blockCls) ? "mcc$get$blockID" : cls.equals(itemCls) ? "mcc$get$itemID" : null;
@@ -453,6 +459,7 @@ public final class BridgeMethods {
     }
 
     private static MethodInsnNode fromId(Hierarchy h, String cls) {
+        if (isDirection(h, cls)) return new MethodInsnNode(Opcodes.INVOKESTATIC, cls, "getOrientation", "(I)L" + cls + ";", false);
         String blockCls = h.relocate("net/minecraft/block/Block");
         String itemCls = h.relocate("net/minecraft/item/Item");
         if (!cls.equals(blockCls) && !cls.equals(itemCls)) return null;
