@@ -129,4 +129,158 @@ public final class Client189 {
         return ((PlayerControllerMP) controller).processRightClickBlock(player, world, pos, side, point, legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND)
                 == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
     }
+
+    // ------------------------------------------------------------------ members 1.9 gave another name, owner or shape (list 2a, first half)
+
+    /** {@code SoundHandler.getSound(id)}: the sounds of an event by its 1.8 name; null for a name nothing registered. */
+    public static legacyconnector.v1_12_2.net.minecraft.client.audio.SoundEventAccessor getSound(legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler handler, legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation id) {
+        return id == null ? null : handler.getAccessor(Redirects189.soundId(id));
+    }
+
+    public static double soundVolume(legacyconnector.v1_12_2.net.minecraft.client.audio.Sound sound) {
+        return sound.getVolume();
+    }
+
+    public static double soundPitch(legacyconnector.v1_12_2.net.minecraft.client.audio.Sound sound) {
+        return sound.getPitch();
+    }
+
+    /** {@code PlayerControllerMP.interactWithEntitySendPacket}: a right click on an entity; true when it did something. */
+    public static boolean interactWithEntity(PlayerControllerMP controller, EntityPlayer player, Entity target) {
+        return controller.interactWithEntity(player, target, legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND) == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+    }
+
+    /**
+     * {@code PlayerControllerMP.isPlayerRightClickingOnEntity}: a right click at a point of an entity. Only that: 1.12's form of the shim goes on to the plain
+     * click, which a 1.8 mod sends itself when this answers false.
+     */
+    public static boolean interactAtEntity(PlayerControllerMP controller, EntityPlayer player, Entity target, legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult ray) {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        if (game.gameMode == null || game.player == null || target == null || target.mcc$entity == null) return false;
+        var hit = new net.minecraft.world.phys.EntityHitResult(target.mcc$entity, new net.minecraft.world.phys.Vec3(ray.hitVec.x, ray.hitVec.y, ray.hitVec.z));
+        return game.gameMode.interactAt(game.player, target.mcc$entity, hit, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
+    }
+
+    /**
+     * {@code PlayerControllerMP.sendUseItem}: uses the held item in the air; true when the stack was replaced or its count changed, so false for a bow being
+     * drawn. The item used is the one in the hand, which is what 1.8 mods hand in.
+     */
+    public static boolean sendUseItem(PlayerControllerMP controller, EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, ItemStack stack) {
+        var user = net.minecraft.client.Minecraft.getInstance().player;
+        if (user == null) return false;
+        var before = user.getMainHandItem();
+        int count = before.getCount();
+        controller.processRightClick(player, world, legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND);
+        var after = user.getMainHandItem();
+        return after != before || after.getCount() != count;
+    }
+
+    /** {@code ChunkProviderClient.chunkListing}: the chunks the client has around its player (a copy: chunks come and go with the server's packets). */
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk> loadedChunks(legacyconnector.v1_12_2.net.minecraft.client.multiplayer.ChunkProviderClient provider) {
+        java.util.List<legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk> out = new java.util.ArrayList<>();
+        var game = net.minecraft.client.Minecraft.getInstance();
+        if (game == null || game.player == null) return out;
+        var centre = game.player.chunkPosition();
+        int range = game.options.getEffectiveRenderDistance() + 3; // the square the game keeps around the player
+        for (int x = centre.x - range; x <= centre.x + range; x++) {
+            for (int z = centre.z - range; z <= centre.z + range; z++) {
+                legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk chunk = provider.getLoadedChunk(x, z);
+                if (chunk != null) out.add(chunk);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * {@code EffectRenderer.fxLayers}: the particles by layer and, second index, 0 with a translucent and 1 with an opaque one. The layer keeps one queue:
+     * a list here is that part of it, a particle added goes into the queue, one taken out expires.
+     */
+    @SuppressWarnings("unchecked")
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle>[][] fxLayers(legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleManager manager) {
+        java.util.List<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle>[][] layers = new java.util.List[4][2];
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 2; j++) layers[i][j] = new ParticleLayer(manager);
+        for (legacyconnector.v1_12_2.net.minecraft.client.particle.Particle p : manager.mcc$particles()) {
+            int layer = p.getFXLayer();
+            if (layer >= 0 && layer < 4) ((ParticleLayer) layers[layer][p.shouldDisableDepth() || (p.mcc$argb() >>> 24) != 255 ? 0 : 1]).particles.add(p);
+        }
+        return layers;
+    }
+
+    /** The particles stay in the queue of the manager. */
+    public static void setFxLayers(legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleManager manager, java.util.List<?>[][] layers) {
+    }
+
+    private static final class ParticleLayer extends java.util.AbstractList<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle> {
+        private final legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleManager manager;
+        final java.util.List<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle> particles = new java.util.ArrayList<>();
+
+        ParticleLayer(legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleManager manager) {
+            this.manager = manager;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.client.particle.Particle get(int index) {
+            return particles.get(index);
+        }
+
+        @Override
+        public int size() {
+            return particles.size();
+        }
+
+        @Override
+        public void add(int index, legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle) {
+            particles.add(index, particle);
+            modCount++;
+            manager.addEffect(particle);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.client.particle.Particle remove(int index) {
+            legacyconnector.v1_12_2.net.minecraft.client.particle.Particle gone = particles.remove(index);
+            modCount++;
+            if (gone != null) gone.setExpired();
+            return gone;
+        }
+    }
+
+    /** {@code ActiveRenderInfo.getBlockAtEntityViewpoint}: the block (or liquid) the entity's eye is in. */
+    public static legacyconnector.v1_12_2.net.minecraft.block.Block blockAtEntityViewpoint(legacyconnector.v1_12_2.net.minecraft.world.World world, Entity entity, float partialTicks) {
+        return legacyconnector.v1_12_2.net.minecraft.client.renderer.ActiveRenderInfo.getBlockStateAtEntityViewpoint(world, entity, partialTicks).getBlock();
+    }
+
+    /** {@code BlockModelRenderer.renderModelStandard}: the model without smooth light, for the block at the position (its default state when another stands there). */
+    public static boolean renderModelStandard(legacyconnector.v1_12_2.net.minecraft.client.renderer.BlockModelRenderer renderer, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.IBakedModel model,
+            legacyconnector.v1_12_2.net.minecraft.block.Block block, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, BufferBuilder buffer, boolean checkSides) {
+        legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state = (legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState) Redirects189.stateAt(block, world, pos);
+        return renderer.renderModelFlat(world, model, state, pos, buffer, checkSides, legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.getPositionRandom(pos));
+    }
+
+    /** 1.8 models had no overrides per item. */
+    public static legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ItemOverrideList noOverrides() {
+        return legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ItemOverrideList.NONE;
+    }
+
+    /** The quads per side, a list in the order of {@code EnumFacing} in 1.8 (the inner lists stay the mod's own). */
+    public static java.util.Map<EnumFacing, java.util.List<legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad>> quadsBySide(
+            java.util.List<java.util.List<legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad>> sides) {
+        java.util.Map<EnumFacing, java.util.List<legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad>> out = new java.util.EnumMap<>(EnumFacing.class);
+        for (EnumFacing side : EnumFacing.values()) {
+            out.put(side, sides != null && side.ordinal() < sides.size() ? sides.get(side.ordinal()) : java.util.List.of());
+        }
+        return out;
+    }
+
+    /** {@code IRenderChunkFactory.makeRenderChunk}: 1.9 made the chunk first and placed it after. */
+    public static legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.RenderChunk makeRenderChunk(legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.IRenderChunkFactory factory, legacyconnector.v1_12_2.net.minecraft.world.World world, RenderGlobal renderer,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int index) {
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.RenderChunk chunk = factory.create(world, renderer, index);
+        if (chunk != null) chunk.setPosition(pos);
+        return chunk;
+    }
+
+    /** {@code RenderManager.renderEntitySimple}: {@code renderEntityStatic} with the debug boxes. */
+    public static boolean renderEntitySimple(RenderManager manager, Entity entity, float partialTicks) {
+        return renderEntityStatic(manager, entity, partialTicks, false);
+    }
 }

@@ -233,6 +233,11 @@ public final class BridgeMethods {
                 stack += oldArgs[i].getSize();
                 continue;
             }
+            if (src == LABEL_SCALE) {
+                il.add(new org.objectweb.asm.tree.LdcInsnNode(0.02666667F)); // what RendererLivingEntity.renderName of 1.8.9 passes
+                stack++;
+                continue;
+            }
             if (src < 0 || src >= newArgs.length) return null;
             il.add(new VarInsnNode(newArgs[src].getOpcode(Opcodes.ILOAD), slots[src]));
             if (!convert(il, newArgs[src], oldArgs[i], rule, h)) return null;
@@ -730,6 +735,10 @@ public final class BridgeMethods {
                 il.add(new FieldInsnNode(Opcodes.GETSTATIC, name, "MAIN_HAND", type.getDescriptor()));
                 return;
             }
+            if (name.equals(h.relocate("net/minecraft/util/EnumHandSide"))) { // 1.8's held item was in the right arm
+                il.add(new FieldInsnNode(Opcodes.GETSTATIC, name, "RIGHT", type.getDescriptor()));
+                return;
+            }
             if (name.equals(h.relocate("net/minecraft/inventory/EntityEquipmentSlot"))) {
                 il.add(new VarInsnNode(Opcodes.ALOAD, receiver));
                 il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS189, "modifierSlot", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
@@ -773,9 +782,10 @@ public final class BridgeMethods {
 
     /**
      * Sixth-column tokens besides parameter indexes: the old parameter is {@code this}, the item of {@code this} block, the client player, or
-     * {@code none} (the new method dropped it: a bridge passes the default value, a rewritten call drops the argument).
+     * {@code none} (the new method dropped it: a bridge passes the default value, a rewritten call drops the argument). {@code labelScale} is a dropped
+     * one whose value was a constant: the scale of an entity's name label.
      */
-    static final int THIS = -1, BLOCK_ITEM = -2, PLAYER = -3, NONE = -4;
+    static final int THIS = -1, BLOCK_ITEM = -2, PLAYER = -3, NONE = -4, LABEL_SCALE = -5;
     /** {@code held<p>_<h>}: the stack in the hand of new parameter p (the player) in the hand of new parameter h; encoded as {@code HELD_BASE - (p * 64 + h)}. */
     static final int HELD_BASE = -1000;
     private static final int TYPE_GUARD = -2, SLOT_GUARD = -3;
@@ -787,6 +797,7 @@ public final class BridgeMethods {
             case "blockItem" -> BLOCK_ITEM;
             case "player" -> PLAYER;
             case "none" -> NONE;
+            case "labelScale" -> LABEL_SCALE;
             default -> {
                 if (t.startsWith("held")) {
                     String[] ph = t.substring(4).split("_");

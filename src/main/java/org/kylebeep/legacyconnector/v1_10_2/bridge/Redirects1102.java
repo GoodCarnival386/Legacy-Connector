@@ -510,4 +510,10 @@ public final class Redirects1102 {
     public static legacyconnector.v1_12_2.net.minecraft.item.ItemMultiTexture.Mapper mapper(com.google.common.base.Function<ItemStack, String> names) {
         return stack -> names.apply(stack);
     }
+
+    /** {@code CreativeTabs.getTabIconItem()} answered the item up to 1.10.2, 1.11 a stack of it. */
+    public static legacyconnector.v1_12_2.net.minecraft.item.Item tabIconItem(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab) {
+        legacyconnector.v1_12_2.net.minecraft.item.ItemStack icon = tab.createIcon();
+        return icon == null || icon.isEmpty() ? null : icon.getItem();
+    }
 }

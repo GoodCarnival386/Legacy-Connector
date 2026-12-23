@@ -127,6 +127,13 @@ PARTICLES = {P + a: P + b for a, b in {
     "EntitySmokeFX": "ParticleSmokeNormal", "EntitySpellParticleFX": "ParticleSpell", "MobAppearance": "ParticleMobAppearance"}.items()}
 MANUAL.update({P + "EntityFirework$SparkFX": P + "ParticleFirework$Spark", P + "EntityFirework$OverlayFX": P + "ParticleFirework$Overlay",
                P + "EntityFirework$StarterFX": P + "ParticleFirework$Starter"})
+# client classes 1.9 renamed under another simple name (a sound event's entry, the two halves of a block definition)
+MANUAL.update({M + "client/" + a: M + "client/" + b for a, b in {
+    "resources/data/IMetadataSerializer": "resources/data/MetadataSerializer",
+    "audio/SoundPoolEntry": "audio/Sound",
+    "renderer/entity/ArmorStandRenderer": "renderer/entity/RenderArmorStand",
+    "renderer/block/model/ModelBlockDefinition$Variants": "renderer/block/model/VariantList",
+    "renderer/block/model/ModelBlockDefinition$Variant": "renderer/block/model/Variant"}.items()})
 # 1.8.9 classes whose 1.12.2 equivalents do not exist (removed or reshaped): never paired by simple name, left to the shim and the synthesizer
 NO_PAIR = {M + "util/MathHelper$1", "net/minecraftforge/fml/common/event/FMLMissingMappingsEvent"}
 

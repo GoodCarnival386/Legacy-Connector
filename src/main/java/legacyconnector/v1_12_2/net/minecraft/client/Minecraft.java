@@ -176,6 +176,19 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return mc().isPaused();
     }
 
+    /** Phantom: redirected to {@link #mcc$get$isGamePaused}. */
+    @Deprecated
+    private boolean isGamePaused;
+
+    public static boolean mcc$get$isGamePaused(Minecraft m) {
+        return client() && mc().isPaused();
+    }
+
+    /** Holds for the rest of the frame: like 1.12, the game works the flag out again (screen, open to others) at the end of each. */
+    public static void mcc$set$isGamePaused(Minecraft m, boolean value) {
+        if (client()) mc().pause = value;
+    }
+
     public float getRenderPartialTicks() {
         return mc().getTimer().getGameTimeDeltaPartialTick(false);
     }

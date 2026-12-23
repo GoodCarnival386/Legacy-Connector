@@ -64,6 +64,12 @@ public class RenderChunk {
         mcc$index = indexIn;
     }
 
+    /** 1.8's constructor: made at its position. */
+    public RenderChunk(World worldIn, RenderGlobal renderGlobalIn, BlockPos posIn, int indexIn) {
+        this(worldIn, renderGlobalIn, indexIn);
+        if (posIn != null) setPosition(posIn); // none: a mod's 1.8 chunk maker asked through 1.12's create(world, renderer, index), which places it next
+    }
+
     private RenderChunk(SectionRenderDispatcher.RenderSection section) {
         mcc$section = new WeakReference<>(section);
         mcc$index = section.index;
@@ -158,6 +164,11 @@ public class RenderChunk {
             mcc$detachedTaken = false;
             if (mcc$own != null) mcc$own.moveTo(x, y, z);
         }
+    }
+
+    /** 1.8's form. */
+    public void setPosition(BlockPos pos) {
+        setPosition(pos.getX(), pos.getY(), pos.getZ());
     }
 
     public BlockPos getBlockPosOffset16(EnumFacing facing) {

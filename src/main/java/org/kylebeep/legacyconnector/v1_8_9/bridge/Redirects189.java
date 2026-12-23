@@ -840,4 +840,95 @@ public final class Redirects189 {
     public static void setCraftingMaterial(Item.ToolMaterial material, Item item) {
         material.setRepairItem(item == null ? ItemStack.EMPTY : new ItemStack(item));
     }
+
+    // ------------------------------------------------------------------ members 1.9 gave another name, owner or shape (list 2a, first half)
+
+    /** {@code CommandBase.getEntity(sender, argument)}: 1.8 looked the server up itself. */
+    public static Entity getEntity(legacyconnector.v1_12_2.net.minecraft.command.ICommandSender sender, String argument) throws legacyconnector.v1_12_2.net.minecraft.command.CommandException {
+        return getEntity(sender, argument, Entity.class);
+    }
+
+    public static Entity getEntity(legacyconnector.v1_12_2.net.minecraft.command.ICommandSender sender, String argument, Class<? extends Entity> type) throws legacyconnector.v1_12_2.net.minecraft.command.CommandException {
+        return legacyconnector.v1_12_2.net.minecraft.command.CommandBase.getEntity(org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.minecraftServer(), sender, argument, type);
+    }
+
+    /** {@code EnchantmentHelper.buildEnchantmentList(random, stack, level)}: null when nothing fits (1.9: an empty list); 1.8 knew no treasure enchantments. */
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentData> buildEnchantmentList(java.util.Random random, ItemStack stack, int level) {
+        var list = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.buildEnchantmentList(random, stack, level, false);
+        return list == null || list.isEmpty() ? null : list;
+    }
+
+    /** {@code EnchantmentHelper.getDepthStriderModifier(entity)}: 1.9 asks living entities only; no other has armour. */
+    public static int depthStrider(Entity entity) {
+        return entity instanceof EntityLivingBase living ? legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getDepthStriderModifier(living) : 0;
+    }
+
+    /**
+     * {@code Entity.serverPosX}: where the server last said the entity is, in 1/32 block. The game keeps it with the entity as a point ({@code VecDeltaCodec});
+     * on a server's own entities that is 0, as 1.8's field was.
+     */
+    public static int serverPosX(Entity entity) {
+        return entity.mcc$entity == null ? (int) (entity.serverPosX >> 7) : serverPos(entity.mcc$entity.getPositionCodec().getBase().x);
+    }
+
+    public static int serverPosY(Entity entity) {
+        return entity.mcc$entity == null ? (int) (entity.serverPosY >> 7) : serverPos(entity.mcc$entity.getPositionCodec().getBase().y);
+    }
+
+    public static int serverPosZ(Entity entity) {
+        return entity.mcc$entity == null ? (int) (entity.serverPosZ >> 7) : serverPos(entity.mcc$entity.getPositionCodec().getBase().z);
+    }
+
+    public static void setServerPosX(Entity entity, int value) {
+        entity.serverPosX = (long) value << 7; // 1/32 to 1/4096
+        if (entity.mcc$entity == null) return;
+        var base = entity.mcc$entity.getPositionCodec().getBase();
+        entity.mcc$entity.syncPacketPositionCodec(value / 32.0D, base.y, base.z);
+    }
+
+    public static void setServerPosY(Entity entity, int value) {
+        entity.serverPosY = (long) value << 7;
+        if (entity.mcc$entity == null) return;
+        var base = entity.mcc$entity.getPositionCodec().getBase();
+        entity.mcc$entity.syncPacketPositionCodec(base.x, value / 32.0D, base.z);
+    }
+
+    public static void setServerPosZ(Entity entity, int value) {
+        entity.serverPosZ = (long) value << 7;
+        if (entity.mcc$entity == null) return;
+        var base = entity.mcc$entity.getPositionCodec().getBase();
+        entity.mcc$entity.syncPacketPositionCodec(base.x, base.y, value / 32.0D);
+    }
+
+    static int serverPos(double coordinate) {
+        return (int) Math.floor(coordinate * 32.0D);
+    }
+
+    /** {@code EntityLiving.getArmorItemForSlot(slot, tier)}: the armour (0 leather to 4 diamond) of a slot from 1, the feet, to 4, the head; null for others. */
+    public static Item armorItemForSlot(int slot, int tier) {
+        return slot < 1 || slot > 4 ? null : legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.getArmorByChance((EntityEquipmentSlot) slotOfIndex(slot), tier);
+    }
+
+    /** {@code entity.setEquipmentDropChance(slot, chance)}: slot 0 the held item, 1 to 4 the armour from the feet. */
+    public static void setEquipmentDropChance(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving entity, int slot, float chance) {
+        if (slot < 0 || slot > 4) throw new ArrayIndexOutOfBoundsException(slot); // 1.8 wrote into an array of five
+        entity.setDropChance((EntityEquipmentSlot) slotOfIndex(slot), chance);
+    }
+
+    /** {@code EntityEggInfo.spawnedID}: the entity's number (1.9 to 1.12: its name). */
+    public static int spawnedId(legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo egg) {
+        Class<? extends Entity> type = egg.spawnedID == null ? null : legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getClass(egg.spawnedID);
+        return type == null ? 0 : legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getID(type);
+    }
+
+    /** The kind of a chest by 1.8's number: 1 the trapped chest; a mod's own numbers behave like 0. */
+    public static legacyconnector.v1_12_2.net.minecraft.block.BlockChest.Type chestType(int type) {
+        return type == 1 ? legacyconnector.v1_12_2.net.minecraft.block.BlockChest.Type.TRAP : legacyconnector.v1_12_2.net.minecraft.block.BlockChest.Type.BASIC;
+    }
+
+    /** {@code BlockLiquid.getLevel(world, pos)}: the level of this liquid there, -1 where another material is. */
+    public static int liquidLevel(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        return state.getMaterial() == block.getDefaultState().getMaterial() ? state.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid.LEVEL) : -1;
+    }
 }

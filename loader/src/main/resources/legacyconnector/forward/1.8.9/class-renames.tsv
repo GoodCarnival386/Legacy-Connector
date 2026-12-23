@@ -10,6 +10,7 @@ net/minecraft/block/state/pattern/BlockHelper	net/minecraft/block/state/pattern/
 net/minecraft/block/state/pattern/BlockStateHelper	net/minecraft/block/state/pattern/BlockStateMatcher
 net/minecraft/client/audio/SoundCategory	net/minecraft/util/SoundCategory
 net/minecraft/client/audio/SoundEventAccessorComposite	net/minecraft/client/audio/SoundEventAccessor
+net/minecraft/client/audio/SoundPoolEntry	net/minecraft/client/audio/Sound
 net/minecraft/client/gui/GuiSelectWorld	net/minecraft/client/gui/GuiWorldSelection
 net/minecraft/client/gui/achievement/GuiAchievement	net/minecraft/client/gui/toasts/GuiToast
 net/minecraft/client/network/OldServerPinger	net/minecraft/client/network/ServerPinger
@@ -89,11 +90,15 @@ net/minecraft/client/particle/EntitySuspendFX$Factory	net/minecraft/client/parti
 net/minecraft/client/particle/MobAppearance	net/minecraft/client/particle/ParticleMobAppearance
 net/minecraft/client/particle/MobAppearance$Factory	net/minecraft/client/particle/ParticleMobAppearance$Factory
 net/minecraft/client/renderer/WorldRenderer	net/minecraft/client/renderer/BufferBuilder
+net/minecraft/client/renderer/block/model/ModelBlockDefinition$Variant	net/minecraft/client/renderer/block/model/Variant
+net/minecraft/client/renderer/block/model/ModelBlockDefinition$Variants	net/minecraft/client/renderer/block/model/VariantList
+net/minecraft/client/renderer/entity/ArmorStandRenderer	net/minecraft/client/renderer/entity/RenderArmorStand
 net/minecraft/client/renderer/entity/RenderItem	net/minecraft/client/renderer/RenderItem
 net/minecraft/client/renderer/entity/RendererLivingEntity	net/minecraft/client/renderer/entity/RenderLivingBase
 net/minecraft/client/renderer/tileentity/RenderEnderCrystal	net/minecraft/client/renderer/entity/RenderEnderCrystal
 net/minecraft/client/renderer/tileentity/RenderItemFrame	net/minecraft/client/renderer/entity/RenderItemFrame
 net/minecraft/client/renderer/tileentity/RenderWitherSkull	net/minecraft/client/renderer/entity/RenderWitherSkull
+net/minecraft/client/resources/data/IMetadataSerializer	net/minecraft/client/resources/data/MetadataSerializer
 net/minecraft/client/resources/model/BuiltInModel	net/minecraft/client/renderer/block/model/BuiltInModel
 net/minecraft/client/resources/model/IBakedModel	net/minecraft/client/renderer/block/model/IBakedModel
 net/minecraft/client/resources/model/ModelBakery	net/minecraft/client/renderer/block/model/ModelBakery
