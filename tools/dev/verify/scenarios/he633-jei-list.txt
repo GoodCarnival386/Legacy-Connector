@@ -1,0 +1,13 @@
+# #633 HeroesExpansion 1.12.2 with JEI: JEI's ingredient list holds one injection per power (LucraftCore lists them in its creative tab, told apart by
+# their tag only), as JEI 4 listed them; before, the modern JEI folded all of them into one entry.
+# judge: the shot shows JEI's list filtered to the injections, several entries, each with its own tooltip.
+mods: 1.12.2 LucraftCore-1.12.2
+mods: 1.12.2 HeroesExpansion-1.12.2
+mods: . jei-1.21.1-neoforge-19.76
+mods: . mezz_config-1.21.1-neoforge
+wait 60
+expect ^LIST .*enough=true :: (function(){var r="LIST";mc.executeBlocking(function(){try{var BR=Java.type("net.minecraft.core.registries.BuiltInRegistries"),RL=Java.type("net.minecraft.resources.ResourceLocation");var item=BR.ITEM.get(RL.parse("lucraftcore:injection"));var it=Java.type("mezz.jei.common.Internal").getJeiRuntime().getIngredientManager().getAllItemStacks().iterator();var n=0,tagged=0;while(it.hasNext()){var s=it.next();if(s.getItem()===item){n++;if(!s.getComponentsPatch().isEmpty())tagged++;}}r+=" injections="+n+" withData="+tagged+" enough="+(tagged>=10);}catch(x){r+=" err "+x;}});log.info("HE633 "+r);return r;})()
+expect ^FILTER :: (function(){mc.executeBlocking(function(){Java.type("mezz.jei.common.Internal").getJeiRuntime().getIngredientFilter().setFilterText("injection");});return "FILTER";})()
+inv
+wait 20
+shot he633-jei-list
