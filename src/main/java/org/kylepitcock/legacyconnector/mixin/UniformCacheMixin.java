@@ -41,5 +41,17 @@ public abstract class UniformCacheMixin {
         }
         if (DrawStats.ON) DrawStats.uniform(!skip);
         if (skip) ci.cancel();
+        else if (UniformCache.ON) UniformCache.sending(true);
+    }
+
+    @Inject(method = "upload", at = @At("RETURN"), require = 0)
+    private void legacyconnector$sentNow(CallbackInfo ci) {
+        if (UniformCache.ON) UniformCache.sending(false);
+    }
+
+    /** Another location holds another value. */
+    @Inject(method = "setLocation", at = @At("HEAD"), require = 0)
+    private void legacyconnector$moved(int location, CallbackInfo ci) {
+        legacyconnector$sent = null;
     }
 }
