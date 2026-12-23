@@ -72,6 +72,9 @@ class PutBackHooks1165MixinTest {
         MethodNode old = find(n, "canSustainPlant");
         assertTrue((old.access & Opcodes.ACC_PUBLIC) != 0 && old.desc.endsWith("IPlantable;)Z"), old.desc);
         assertTrue(n.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/PlantSoil1201$Old"));
+        // an override's super call runs this very method, with its hooks, not the override again
+        assertEquals(List.of("lookup", "findSpecial", "invokeExact"), method(n, "legacyconnector$blockSoil").stream()
+                .filter(List.of("lookup", "findSpecial", "invokeExact", "canSustainPlant", "body")::contains).toList());
         ClassNode s = applied(state, "BlockStateSoilLegacy1201Mixin", "net.minecraft.world.level.block.state.BlockState");
         assertEquals("(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;"
                 + "Lnet/minecraft/world/level/block/state/BlockState;)Lnet/neoforged/neoforge/common/util/TriState;", find(s, "canSustainPlant").desc);

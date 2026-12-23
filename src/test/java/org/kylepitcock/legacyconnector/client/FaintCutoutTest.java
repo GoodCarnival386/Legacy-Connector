@@ -9,6 +9,7 @@ import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -19,6 +20,7 @@ import net.minecraft.util.RandomSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.LoadingModList;
+import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -82,11 +84,66 @@ class FaintCutoutTest {
         assertEquals(List.of(FRAME, GLASS), quads(null), "breaking particles and overlays");
     }
 
+    private static List<BakedQuad> faces(RenderType type, boolean mippedMoves, RenderType... own) {
+        return FaintCutout.faces(type, t -> List.of(FRAME, GLASS), () -> ChunkRenderTypeSet.of(own), mippedMoves, quad -> quad == GLASS);
+    }
+
+    /** Sodium cuts the mipped layer at a tenth: its faint faces are drawn in the plain layer, whose limit is a tenth everywhere. */
+    @Test
+    void withSodiumTheMippedLayersGlassMovesToThePlainOne() {
+        RenderType mipped = RenderType.cutoutMipped(), plain = RenderType.cutout();
+        assertEquals(List.of(mipped), FaintCutout.layers(ChunkRenderTypeSet.of(mipped), false).asList());
+        assertEquals(Set.of(plain, mipped), Set.copyOf(FaintCutout.layers(ChunkRenderTypeSet.of(mipped), true).asList()));
+        assertEquals(List.of(RenderType.solid()), FaintCutout.layers(ChunkRenderTypeSet.of(RenderType.solid()), true).asList());
+        assertEquals(List.of(FRAME), faces(mipped, true, mipped), "never a lowered vertex alpha in this layer: without Sodium its limit is a half");
+        List<BakedQuad> moved = faces(plain, true, mipped);
+        assertEquals(1, moved.size());
+        assertEquals(0x33336699, moved.get(0).getVertices()[3]);
+        assertEquals(List.of(FRAME, GLASS), faces(mipped, false, mipped));
+        assertEquals(List.of(FRAME, GLASS), faces(null, true, mipped), "items and breaking particles");
+    }
+
+    @Test
+    void aModelOfBothCutOutLayersKeepsItsFacesWhereTheyAre() {
+        RenderType mipped = RenderType.cutoutMipped(), plain = RenderType.cutout();
+        assertEquals(List.of(FRAME, GLASS), faces(mipped, true, mipped, plain));
+        assertSame(FRAME, faces(plain, true, mipped, plain).get(0));
+        assertEquals(0x33336699, faces(plain, true, mipped, plain).get(1).getVertices()[3]);
+    }
+
+    /** A mod's model that asks another model, or a wrapped one, hands on faces that were raised already. */
+    @Test
+    void aFaceIsRaisedOnce() {
+        BakedQuad once = FaintCutout.raised(GLASS);
+        assertSame(once, FaintCutout.raised(once));
+    }
+
     @Test
     void aBlockRenderersFacesAreAskedForLater() {
         BakedModel empty = (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class},
                 (self, method, args) -> method.getName().equals("getQuads") ? List.of() : null);
         assertFalse(FaintCutout.shows(empty, null, false, new HashMap<>()), "no face, nothing faint");
         assertTrue(FaintCutout.shows(new IsbrhBlockModel(empty, null, 0), null, false, new HashMap<>()), "it has faces only while a chunk is meshed");
+    }
+
+    /** A shim block's layers are known when its model is baked: only those of the cutout layers are looked at. */
+    @Test
+    void onlyCutOutBlocksAreLookedAt() {
+        assertTrue(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.cutout()), false));
+        assertTrue(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutout()), true));
+        assertTrue(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.cutoutMipped()), true));
+        assertFalse(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.cutoutMipped()), false));
+        assertFalse(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.solid(), RenderType.translucent()), true));
+        for (RenderType type : List.of(RenderType.cutout(), RenderType.solid())) {
+            boolean[] asked = {false};
+            BakedModel model = (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class}, (self, method, args) -> {
+                if (method.getName().equals("getRenderTypes")) return ChunkRenderTypeSet.of(type);
+                if (!method.getName().equals("getQuads")) return null;
+                asked[0] = true;
+                return List.of();
+            });
+            FaintCutout.shows(model, null, true, new HashMap<>());
+            assertEquals(type == RenderType.cutout(), asked[0], type.toString());
+        }
     }
 }
