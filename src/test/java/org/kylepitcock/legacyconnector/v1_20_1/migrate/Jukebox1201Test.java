@@ -32,7 +32,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The jukebox's old fields, and what {@code Connection.doSendPacket} was handed. */
 class Jukebox1201Test {
     @BeforeAll
-    static void bootstrap() {
+    static void bootstrap() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), java.util.Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }
