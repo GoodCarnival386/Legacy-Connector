@@ -216,7 +216,12 @@ public final class CoremodSitesMobs {
     }
 
     private static void attributesSetUp(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
-        if (e.loadedFromDisk() || !(e.getEntity() instanceof Mob mob) || !(e.getLevel() instanceof ServerLevel)) return;
+        if (!e.loadedFromDisk() && e.getLevel() instanceof ServerLevel) joined(e.getEntity());
+    }
+
+    /** A new entity in a server level: the attribute hooks that are active for its class. */
+    static void joined(net.minecraft.world.entity.Entity entity) {
+        if (!(entity instanceof Mob mob)) return;
         Object legacy = null;
         for (ForClass f : ATTRIBUTES) {
             if (!f.modern().isInstance(mob) || !f.site().active()) continue;

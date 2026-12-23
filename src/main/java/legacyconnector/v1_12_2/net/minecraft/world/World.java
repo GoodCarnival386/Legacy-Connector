@@ -1987,7 +1987,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (modern == null || modern instanceof net.minecraft.world.entity.player.Player || modern.isAddedToLevel() || modern.isRemoved() || modern.level() != sl) return;
         if (Entity.mcc$get$world(entity) == null) Entity.mcc$set$world(entity, this);
         mcc$entityListKey = Long.MIN_VALUE;
-        if (sl.entityManager.addNewEntityWithoutEvent(modern)) modern.onAddedToLevel();
+        if (!sl.entityManager.addNewEntityWithoutEvent(modern)) return;
+        modern.onAddedToLevel();
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.DimensionPhysics1122.joined(modern, sl);
     }
 
     /**
