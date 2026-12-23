@@ -4,9 +4,6 @@
 
 # --- 1.17 made widget narration abstract (helpers in org/kylepitcock/legacyconnector/v1_16_5/client/gui/Narration1165)
 net/minecraft/client/gui/components/AbstractWidget	updateWidgetNarration	(Lnet/minecraft/client/gui/narration/NarrationElementOutput;)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Narration1165.updateWidgetNarration	-
-# --- 1.21.1's KeyBindsList.Entry.refreshEntry() (1.16's ControlList.Entry had none: its entries updated their buttons while drawing; the method
-# is widened to protected in META-INF/accesstransformer.cfg so a legacy entry in another package can implement it; helper v1_16_5/client/Controls1165)
-net/minecraft/client/gui/screens/options/controls/KeyBindsList$Entry	refreshEntry	()V	org/kylepitcock/legacyconnector/v1_16_5/client/Controls1165.refreshEntry	-
 
 # --- 1.17/1.18 chunk generators: the world's floor and the F3 lines (GeneratorBridge1165; 1.16 worlds started at y 0, showed nothing), and the carving
 # step 1.16's base generator had for a generator that never wrote its own. applyCarvers is also an mc-bridges.tsv row, on purpose: 1.16's was concrete,
@@ -31,3 +28,12 @@ net/minecraft/world/level/EntityGetter	getEntities	(Lnet/minecraft/world/level/e
 net/minecraft/world/level/LevelAccessor	getServer	()Lnet/minecraft/server/MinecraftServer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.server	-
 net/minecraft/server/level/progress/ChunkProgressListener	start	()V	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.nothing	-
 net/minecraft/world/level/block/BucketPickup	getPickupSound	()Ljava/util/Optional;	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.pickupSound	-
+# --- 1.17 made list entries tell the narrator what they are (asked as soon as the narrator is on)
+net/minecraft/client/gui/components/ObjectSelectionList$Entry	getNarration	()Lnet/minecraft/network/chat/Component;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Narration1165.entryNarration	-
+net/minecraft/client/gui/components/ContainerObjectSelectionList$Entry	narratables	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/Narration1165.narratables	-
+# --- 1.17: what the recipe book clears from a mod's own crafting menu; whether a flying animal flies; a mod's own chunk source and level
+net/minecraft/world/inventory/RecipeBookMenu	shouldMoveToInventory	(I)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/AbstractGaps1165.shouldMoveToInventory	-
+net/minecraft/world/entity/animal/FlyingAnimal	isFlying	()Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/AbstractGaps1165.isFlying	-
+net/minecraft/world/level/chunk/ChunkSource	tick	(Ljava/util/function/BooleanSupplier;Z)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/AbstractGaps1165.tickChunkSource	-
+net/minecraft/world/level/chunk/ChunkSource	getLoadedChunksCount	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/AbstractGaps1165.loadedChunks	-
+net/minecraft/world/level/Level	gatherChunkSourceStats	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_16_5/migrate/AbstractGaps1165.chunkSourceStats	-

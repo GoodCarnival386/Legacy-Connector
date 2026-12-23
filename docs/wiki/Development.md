@@ -568,6 +568,8 @@ of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's
 - Scenarios with `server:` or `script:` lines run there too (the server's EULA line is the one of the server smoke job); those with `data:` do not, their archives have
   no public source. A header line `prop: legacyconnector.<name>=<value>` sets a system property for the game (and the server), and such a scenario gets a client of its own.
   Fabric jars go in `mods: fabric-1.20.1 <fragment>` (`client.py` then builds with `-PvanillaClean`, see [Fabric 1.20.1](Fabric-1.20.1.md)), native NeoForge jars in `mods: . <fragment>`.
+- `client.py` ends a start about ten seconds after the log says that mod loading failed ("Cowardly refusing to send event ... to a broken mod state", "Failed to wait for future ..., N errors found"), with the cause
+  logged before it as the result; a crash report written in that time is used instead.
 - `ci_client.py` passes a scenario only when `client.py` says `PASS` and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing
   result or game log fail.
 - Artifacts per job: `client-<first scenario>` (`result.json`, `report.md`, trimmed `log.txt`, 30 days) and `client-shots-<first scenario>` (the screenshots, PNG only, 3 days; only when the run is started with `-f screenshots=true`, because they show mod textures). A PASS says
@@ -1231,6 +1233,9 @@ chain holds every later stage: put a row in the newest stage whose source still 
 (`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them). A row in a too old stage is a gap for the newer sources:
 `python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
 never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
+
+`python3 tools/compat/abstract_gaps.py --jars <dir with 1.14.4.jar ...> --host <neoforge-...-merged.jar> --mods 1.14.4=<jar dir>` lists the other side: abstract methods of 1.21.1 that a class of an older mod lacks
+(an `AbstractMethodError` when the game calls them). Loader passes written in Java (`codec()`, recipe serializers) are not known to it. For both tools a `mc-members.tsv` row does not carry an override; `mc-overrides.tsv` does.
 
 `python3 tools/dev/audit_stage_rows.py` compares the call, field and bridge rows with the member lists of every source version and lists those whose member a later
 version still had (`--apply` moves them up; then run the dedup tool). Run it after adding rows to a stage older than 1.20.1.

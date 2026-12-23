@@ -2966,3 +2966,5 @@ net/minecraft/client/Minecraft	createSearchTrees	()V	org/kylepitcock/legacyconne
 # a mod's own statistic kind: 1.20.3 added the display name (the name 1.20.1 made up from the registered id)
 net/minecraft/stats/StatType	<init>	(Lnet/minecraft/core/Registry;)V	=args	0,org/kylepitcock/legacyconnector/v1_20_1/migrate/StatNames1201.name@	(Lnet/minecraft/core/Registry;Lnet/minecraft/network/chat/Component;)V
 net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)V	Round8Compat	newEnterBlock	-
+# super.init() of a mod's own options screen: nothing up to 1.20.4, a title, an options list and a Done button now
+net/minecraft/client/gui/screens/options/OptionsSubScreen	init	()V@special	OptionsScreens1201	init	(Lnet/minecraft/client/gui/screens/options/OptionsSubScreen;)V
