@@ -6,7 +6,7 @@ package legacyconnector.v1_7_10.net.minecraft.block;
  * Vanilla fire spreading is not ported; mods' fire blocks get the rest of vanilla fire's behaviour (see below).
  */
 public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block {
-    public BlockFire(org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
+    public BlockFire(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
     }
 
@@ -163,7 +163,7 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
     /** {encouragement, flammability} of the block with that legacy id, or null for an empty id. */
     private static int[] mcc$odds(int id) {
         legacyconnector.v1_7_10.net.minecraft.block.Block block = Block.getBlockById(id);
-        net.minecraft.world.level.block.Block modern = block == null ? null : org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block);
+        net.minecraft.world.level.block.Block modern = block == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block);
         if (modern == null || modern == net.minecraft.world.level.block.Blocks.AIR) return null;
         int[] info = FIRE_INFO.get(block);
         if (info != null) return info.clone();
@@ -191,7 +191,7 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
             odds[which] = array[id];
             legacyconnector.v1_7_10.net.minecraft.block.Block block = Block.getBlockById(id);
             self.setFireInfo(block, odds[0], odds[1]);
-            fire.setFlammable(org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block), odds[0], odds[1]);
+            fire.setFlammable(org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block), odds[0], odds[1]);
         }
     }
 

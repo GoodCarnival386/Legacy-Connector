@@ -82,7 +82,7 @@ if (tick == 160) {
     bow.releaseUsing(server.overworld(), sp, 72000 - 30);
     var a = server.overworld().getEntities(sp, sp.getBoundingBox().inflate(6), function (e) { return e instanceof T("net.minecraft.world.entity.projectile.AbstractArrow"); });
     if (a.size() == 0) return "NO ARROW";
-    var w = T("org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(a.get(0));
+    var w = T("org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(a.get(0));
     var s = "arrow " + a.get(0) + " legacy " + w.getClass().getName();
     var c = w.getClass(); while (c.getSimpleName() != "EntityArrow" && c.getSuperclass() != null) c = c.getSuperclass();
     for each (var m in c.getDeclaredMethods()) if (m.getName().indexOf("soMany") >= 0) s += "\n   " + m;

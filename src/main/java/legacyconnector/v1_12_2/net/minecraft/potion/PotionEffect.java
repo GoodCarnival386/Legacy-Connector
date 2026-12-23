@@ -86,7 +86,7 @@ public class PotionEffect implements Comparable<PotionEffect> {
     }
 
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound writeCustomPotionEffectToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
-        tag.setByte("Id", (byte) org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.getID(potion));
+        tag.setByte("Id", (byte) org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.getID(potion));
         tag.setByte("Amplifier", (byte) amplifier);
         tag.setInteger("Duration", duration);
         tag.setBoolean("Ambient", isAmbient);

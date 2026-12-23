@@ -26,7 +26,7 @@ public class BiomeDictionary {
             String wanted = name.toUpperCase(java.util.Locale.ROOT);
             synchronized (BiomeDictionary.class) {
                 for (Type t : values()) if (t.name().equals(wanted)) return t;
-                return org.kylepitcock.legacyconnector.core.LegacyEnums.add(Type.class, wanted, new Class<?>[] {Type[].class}, new Object[] {subTypes});
+                return org.kylebeep.legacyconnector.core.LegacyEnums.add(Type.class, wanted, new Class<?>[] {Type[].class}, new Object[] {subTypes});
             }
         }
     }

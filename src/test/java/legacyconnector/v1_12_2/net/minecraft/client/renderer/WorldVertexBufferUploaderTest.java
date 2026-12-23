@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext;
+import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /** The uploader uses its vertex arrays again for every draw: a draw must neither see nor change what an earlier one left. */
 class WorldVertexBufferUploaderTest {

@@ -22,7 +22,7 @@ public class FolderResourcePack extends AbstractResourcePack {
 
     @Override
     protected boolean hasResourceName(String name) {
-        File file = org.kylepitcock.legacyconnector.core.SafePaths.inside(resourcePackFile, name);
+        File file = org.kylebeep.legacyconnector.core.SafePaths.inside(resourcePackFile, name);
         return file != null && file.isFile();
     }
 

@@ -321,7 +321,7 @@ def main():
     for q in rows("mc-bridges.tsv"):               # super.load(tag) and the like: the bridge rows carry the call too
         covered[q[1]].add(q[0])
     literals = set()                               # members a pass of the loader handles in code (recipe serializers, ...)
-    for f in (TABLES.parents[3] / "java/org/kylepitcock/legacyconnector/loader/transform").glob("*.java"):
+    for f in (TABLES.parents[3] / "java/org/kylebeep/legacyconnector/loader/transform").glob("*.java"):
         literals |= set(re.findall(r'"([a-z]\w{3,})"', f.read_text(encoding="utf-8")))
     bridged = collections.defaultdict(set)
     for f in ("mc-bridges.tsv", "mc-overrides.tsv", "mc-members.tsv"):
@@ -403,10 +403,10 @@ def main():
                         if o not in fnew.classes:
                             T["api-class-covered" if o in api_classes or o in api_owners else "api-class-gone"][o].add(jar)
                     elif o.startswith(MC):
-                        if o not in target.classes and not o.startswith("org/kylepitcock/"):
+                        if o not in target.classes and not o.startswith("org/kylebeep/"):
                             T["mc-class-gone"][o].add(jar)
                     elif not o.startswith(("java/", "javax/", "org/spongepowered/", "org/objectweb/", "org/slf4j", "com/google/", "org/joml/", "it/unimi/", "org/lwjgl",
-                                           "com/mojang/", "org/apache/", "io/netty/", "org/jetbrains/", "org/intellij/", "com/llamalad7/", "org/kylepitcock/")):
+                                           "com/mojang/", "org/apache/", "io/netty/", "org/jetbrains/", "org/intellij/", "com/llamalad7/", "org/kylebeep/")):
                         T["other"]["/".join(o.split("/")[:3 if o.startswith(("com/", "net/", "dev/", "io/", "org/", "me/", "eu/", "team/")) else 2])].add(jar)
                     continue
                 field = kind == "F"
@@ -418,7 +418,7 @@ def main():
                         continue
                     starts = outs
                 fab = [s for s in starts if s.startswith("net/fabricmc/")]
-                mcs = [s for s in starts if s.startswith(MC) or s.startswith("org/kylepitcock/")]
+                mcs = [s for s in starts if s.startswith(MC) or s.startswith("org/kylebeep/")]
                 if fab and (owner not in local or any(fold.find(s, nm, d, field) for s in fab)):
                     s = fab[0]
                     key = f"{s}.{nm}{':' if field else ''}{d}"
@@ -516,13 +516,13 @@ def main():
             targets = [t[1:-1] if t.startswith("L") else t for t in as_list(mix[0].get("value"))]
             targets += [refmap.get(n, {}).get(t, t).replace(".", "/") for t in as_list(mix[0].get("targets"))]
             targets = [conv(t) for t in targets]
-            mcs = [t for t in targets if t.startswith(MC) or t.startswith("org/kylepitcock/")]
+            mcs = [t for t in targets if t.startswith(MC) or t.startswith("org/kylebeep/")]
             for t in targets:
                 if t.startswith(MC):
                     T["mixin-target"][t].add(jar)
                     if t not in target.classes:
                         T["mixin-target-gone"][t].add(jar)
-                elif not t.startswith("org/kylepitcock/"):
+                elif not t.startswith("org/kylebeep/"):
                     T["mixin-target-other"]["/".join(t.split("/")[:4])].add(jar)
             live = [t for t in mcs if t in target.classes]
             if not live:

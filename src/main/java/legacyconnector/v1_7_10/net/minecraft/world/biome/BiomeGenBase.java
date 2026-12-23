@@ -89,20 +89,20 @@ public class BiomeGenBase {
     }
 
     /** The climate of each vanilla biome as the game made it, to tell what a mod changed later (see {@link #mcc$climateChanges}). */
-    private static final org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate[] MCC_CLIMATE_BASE =
-            new org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate[256];
+    private static final org.kylebeep.legacyconnector.core.worldgen.LegacyClimate[] MCC_CLIMATE_BASE =
+            new org.kylebeep.legacyconnector.core.worldgen.LegacyClimate[256];
 
     static {
         for (int i = 0; i < biomeList.length; i++) if (biomeList[i] != null) MCC_CLIMATE_BASE[i] = biomeList[i].mcc$climate();
     }
 
-    private org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate mcc$climate() {
-        return new org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate(temperature, rainfall, enableSnow, enableRain, waterColorMultiplier);
+    private org.kylebeep.legacyconnector.core.worldgen.LegacyClimate mcc$climate() {
+        return new org.kylebeep.legacyconnector.core.worldgen.LegacyClimate(temperature, rainfall, enableSnow, enableRain, waterColorMultiplier);
     }
 
     /** What mods wrote into the climate fields of the game's own biomes ({@code temperature}, {@code setEnableSnow()}, ...), by biome. */
-    public static java.util.Map<BiomeGenBase, org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate.Change> mcc$climateChanges() {
-        var out = new java.util.LinkedHashMap<BiomeGenBase, org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate.Change>();
+    public static java.util.Map<BiomeGenBase, org.kylebeep.legacyconnector.core.worldgen.LegacyClimate.Change> mcc$climateChanges() {
+        var out = new java.util.LinkedHashMap<BiomeGenBase, org.kylebeep.legacyconnector.core.worldgen.LegacyClimate.Change>();
         for (int i = 0; i < biomeList.length; i++) {
             BiomeGenBase b = biomeList[i];
             if (MCC_CLIMATE_BASE[i] == null || b == null || b.mcc$owner != null) continue;
@@ -223,9 +223,9 @@ public class BiomeGenBase {
         String root = caller.getName().contains(".") ? caller.getName().substring(0, caller.getName().indexOf('.')) : "";
         String best = null;
         int bestScore = -1;
-        for (var record : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
+        for (var record : org.kylebeep.legacyconnector.core.LegacyMods.all()) {
             if (record.mainClass == null || record.mainClass.getModule() != module
-                    || !org.kylepitcock.legacyconnector.core.LegacyMods.family(record.version).equals("1.7.10")) continue;
+                    || !org.kylebeep.legacyconnector.core.LegacyMods.family(record.version).equals("1.7.10")) continue;
             // a jar can hold several mods: the one named like the package the biome class sits in (tropicraft.Tropicraft for tropicraft.world.biomes) owns it
             int score = record.mainClass.getSimpleName().equalsIgnoreCase(root) ? 2 : record.mainClass.getName().startsWith(root + ".") ? 1 : 0;
             if (score > bestScore) {
@@ -238,7 +238,7 @@ public class BiomeGenBase {
     }
 
     public BiomeGenBase(int id, boolean register) {
-        var owner = org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
+        var owner = org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710.active();
         this.mcc$owner = mcc$vanillaInit ? null : owner == null ? mcc$ownerByCaller() : owner.record().modernId;
         if (register) id = mcc$resolveIdConflict(id, mcc$owner, getClass());
         this.biomeID = id;
@@ -451,7 +451,7 @@ public class BiomeGenBase {
 
     /** Forge: the grass colour after {@code BiomeEvent.GetGrassColor} handlers. */
     public int getModdedBiomeGrassColor(int original) {
-        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
         var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor(this, original);
         legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.newColor;
@@ -459,7 +459,7 @@ public class BiomeGenBase {
 
     /** Forge: the foliage colour after {@code BiomeEvent.GetFoliageColor} handlers. */
     public int getModdedBiomeFoliageColor(int original) {
-        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
         var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetFoliageColor(this, original);
         legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.newColor;
@@ -467,7 +467,7 @@ public class BiomeGenBase {
 
     /** Forge: the water tint after {@code BiomeEvent.GetWaterColor} handlers. */
     public int getWaterColorMultiplier() {
-        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return waterColorMultiplier;
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return waterColorMultiplier;
         var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor(this, waterColorMultiplier);
         legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.newColor;
@@ -645,7 +645,7 @@ public class BiomeGenBase {
         // mutated vanilla id that a mod's own biome class took over (its Shadow Taiga at 130 and 132 generated as desert and flower forest);
         // a mod class in a base vanilla id (0-39) replaces that vanilla biome and stays it
         if (mcc$owner == null) return false;
-        if (mcc$isUnlisted() || !org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.isVanillaBiomeId(biomeID)) return true;
+        if (mcc$isUnlisted() || !org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.isVanillaBiomeId(biomeID)) return true;
         return biomeID >= 128 && !getClass().getName().startsWith("legacyconnector.");
     }
 
@@ -679,9 +679,9 @@ public class BiomeGenBase {
     public net.minecraft.resources.ResourceLocation mcc$modernId() {
         String name = biomeName == null || biomeName.isBlank() ? "biome_" + biomeID : biomeName;
         var derived = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(mcc$owner == null ? "legacyconnector" : mcc$owner,
-                org.kylepitcock.legacyconnector.core.Ids.normalizePath(name).replace('/', '_'));
+                org.kylebeep.legacyconnector.core.Ids.normalizePath(name).replace('/', '_'));
         if (mcc$owner == null) return derived;
-        return org.kylepitcock.legacyconnector.core.NameMappings.mapped(org.kylepitcock.legacyconnector.core.NameMappings.Kind.BIOME, derived, null,
+        return org.kylebeep.legacyconnector.core.NameMappings.mapped(org.kylebeep.legacyconnector.core.NameMappings.Kind.BIOME, derived, null,
                 biomeID, biomeName);
     }
 

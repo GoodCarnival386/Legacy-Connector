@@ -49,7 +49,7 @@ expect ^blocks 2023 different 0$ :: (function(){var out='not run';server.execute
 shot sonicraft1201-portal-back
 # the packet "game won" with parameter 0, which generated mods send before each travel of their procedures (here the Phantom Ruby and the special stages):
 # the loading screen as in 1.20.1, not the end poem
-expect ^sent$ :: (function(){var out='not run';server.executeBlocking(function(){try{var p=server.getPlayerList().getPlayers().get(0);var K=Java.type('net.minecraft.network.protocol.game.ClientboundGameEventPacket');p.connection.send(Java.type('org.kylepitcock.legacyconnector.core.WinGameReturn').packet(K.WIN_GAME,0));out='sent';}catch(x){out='failed '+x;}});log.info(out);return out;})()
+expect ^sent$ :: (function(){var out='not run';server.executeBlocking(function(){try{var p=server.getPlayerList().getPlayers().get(0);var K=Java.type('net.minecraft.network.protocol.game.ClientboundGameEventPacket');p.connection.send(Java.type('org.kylebeep.legacyconnector.core.WinGameReturn').packet(K.WIN_GAME,0));out='sent';}catch(x){out='failed '+x;}});log.info(out);return out;})()
 expect ^ReceivingLevelScreen$ :: (function(){try{return mc.screen==null?'none':mc.screen.getClass().getSimpleName();}catch(x){return 'failed '+x;}})()
 expect ^closed$ :: (function(){try{mc.setScreen(null);return 'closed';}catch(x){return 'failed '+x;}})()
 logabsent Force-added player with duplicate UUID

@@ -10,21 +10,21 @@ cmd /tp @s 0.5 149 -3.5 0 -10
 wait 40
 expect ^PLACED [1-9]\d*$ :: (function(){return server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var R=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK,E=Java.type('net.minecraft.world.level.block.EntityBlock').class,P=Java.type('net.minecraft.core.BlockPos'),l=server.overworld(),n=0;Java.from(R.stream().toList().toArray()).forEach(function(b){if(n>=40||R.getKey(b).getNamespace()!='galacticraftcore'||!E.isInstance(b))return;try{var at=new P(-10+(n%8)*3,149+Math.floor(n/8)*3,8);if(l.setBlock(at,b.defaultBlockState(),2)&&l.getBlockEntity(at)!=null)n++;}catch(e){log.info('not placed '+R.getKey(b)+' '+e);}});return 'PLACED '+Math.round(n);}catch(e){return 'error '+e;}}})).get();})()
 wait 60
-js Java.type('org.kylepitcock.legacyconnector.core.glsl.UniformCache').setSkipping(false); Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').startView()
+js Java.type('org.kylebeep.legacyconnector.core.glsl.UniformCache').setSkipping(false); Java.type('org.kylebeep.legacyconnector.v1_7_10.client.DrawStats').startView()
 wait 100
-expect ^VIEW blocks-all: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').endView('blocks-all');});return out;})()
-js Java.type('org.kylepitcock.legacyconnector.core.glsl.UniformCache').setSkipping(true); Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').startView()
+expect ^VIEW blocks-all: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylebeep.legacyconnector.v1_7_10.client.DrawStats').endView('blocks-all');});return out;})()
+js Java.type('org.kylebeep.legacyconnector.core.glsl.UniformCache').setSkipping(true); Java.type('org.kylebeep.legacyconnector.v1_7_10.client.DrawStats').startView()
 wait 100
-expect ^VIEW blocks-changed: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').endView('blocks-changed');});return out;})()
-js mc.executeBlocking(function(){Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').view('blocks');}); 'compared'
+expect ^VIEW blocks-changed: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylebeep.legacyconnector.v1_7_10.client.DrawStats').endView('blocks-changed');});return out;})()
+js mc.executeBlocking(function(){Java.type('org.kylebeep.legacyconnector.client.renderoracle.StillFrames').view('blocks');}); 'compared'
 cmd /item replace entity @s armor.head with galacticraftcore:sensor_glasses
 wait 40
-js Java.type('org.kylepitcock.legacyconnector.core.glsl.UniformCache').setSkipping(false); Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').startView()
+js Java.type('org.kylebeep.legacyconnector.core.glsl.UniformCache').setSkipping(false); Java.type('org.kylebeep.legacyconnector.v1_7_10.client.DrawStats').startView()
 wait 100
-expect ^VIEW overlay-all: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').endView('overlay-all');});return out;})()
-js Java.type('org.kylepitcock.legacyconnector.core.glsl.UniformCache').setSkipping(true); Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').startView()
+expect ^VIEW overlay-all: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylebeep.legacyconnector.v1_7_10.client.DrawStats').endView('overlay-all');});return out;})()
+js Java.type('org.kylebeep.legacyconnector.core.glsl.UniformCache').setSkipping(true); Java.type('org.kylebeep.legacyconnector.v1_7_10.client.DrawStats').startView()
 wait 100
-expect ^VIEW overlay-changed: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').endView('overlay-changed');});return out;})()
-js mc.executeBlocking(function(){Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').view('overlay');}); 'compared'
+expect ^VIEW overlay-changed: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylebeep.legacyconnector.v1_7_10.client.DrawStats').endView('overlay-changed');});return out;})()
+js mc.executeBlocking(function(){Java.type('org.kylebeep.legacyconnector.client.renderoracle.StillFrames').view('overlay');}); 'compared'
 # last, so that every view is counted whatever the pictures say
-expect ^PICTURES 2 of 2 same :: Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').summary()
+expect ^PICTURES 2 of 2 same :: Java.type('org.kylebeep.legacyconnector.client.renderoracle.StillFrames').summary()

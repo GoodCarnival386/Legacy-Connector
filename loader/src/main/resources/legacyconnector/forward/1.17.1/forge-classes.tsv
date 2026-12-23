@@ -3,9 +3,9 @@
 # network, registries, server, client, event/server and others; every row is checked against the Forge 40.2.10 class list (the FMLServer*Event
 # classes lost their FML prefix, FMLPlayMessages and FMLHandshake* theirs).
 # Forge 37's Tags.IOptionalNamedTag is a 1.17 named tag: the stage's tag stand-in (Tags1171).
-net/minecraftforge/common/Tags$IOptionalNamedTag	org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171$Named	hand
+net/minecraftforge/common/Tags$IOptionalNamedTag	org/kylebeep/legacyconnector/v1_17_1/migrate/Tag1171$Named	hand
 # Forge 38 began to post the level tick for the client's level; up to 1.17.1 only the server's levels had one.
-net/minecraftforge/event/TickEvent$WorldTickEvent	org/kylepitcock/legacyconnector/v1_17_1/migrate/WorldTick1171	hand
+net/minecraftforge/event/TickEvent$WorldTickEvent	org/kylebeep/legacyconnector/v1_17_1/migrate/WorldTick1171	hand
 net/minecraftforge/fmlclient/ConfigGuiHandler	net/minecraftforge/client/ConfigGuiHandler	hand
 net/minecraftforge/fmlclient/ConfigGuiHandler$ConfigGuiFactory	net/minecraftforge/client/ConfigGuiHandler$ConfigGuiFactory	hand
 net/minecraftforge/fmlclient/gui/GuiUtils	net/minecraftforge/client/gui/GuiUtils	hand
@@ -136,20 +136,20 @@ net/minecraftforge/fmllegacy/hooks/BasicEventHooks	net/minecraftforge/event/Forg
 net/minecraftforge/fmllegacy/packs/ResourcePackLoader	net/minecraftforge/resource/ResourcePackLoader	hand
 net/minecraftforge/fmllegacy/packs/ResourcePackLoader$IPackInfoFinder	net/minecraftforge/resource/ResourcePackLoader$IPackInfoFinder	hand
 # link gaps (tooling lane, 2026-12-18): Forge 37 kept Forge 36's permission API and FML's LogMarkers; the same layer classes as forward/1.16.5
-net/minecraftforge/server/permission/DefaultPermissionLevel	org/kylepitcock/legacyconnector/v1_16_5/permission/DefaultPermissionLevel	hand
-net/minecraftforge/server/permission/IPermissionHandler	org/kylepitcock/legacyconnector/v1_16_5/permission/IPermissionHandler	hand
-net/minecraftforge/server/permission/DefaultPermissionHandler	org/kylepitcock/legacyconnector/v1_16_5/permission/DefaultPermissionHandler	hand
-net/minecraftforge/server/permission/PermissionAPI	org/kylepitcock/legacyconnector/v1_16_5/permission/PermissionAPI	hand
-net/minecraftforge/server/permission/context/IContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/IContext	hand
-net/minecraftforge/server/permission/context/Context	org/kylepitcock/legacyconnector/v1_16_5/permission/context/Context	hand
-net/minecraftforge/server/permission/context/PlayerContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/PlayerContext	hand
-net/minecraftforge/server/permission/context/BlockPosContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/BlockPosContext	hand
-net/minecraftforge/server/permission/context/TargetContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/TargetContext	hand
-net/minecraftforge/server/permission/context/AreaContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/AreaContext	hand
-net/minecraftforge/server/permission/context/WorldContext	org/kylepitcock/legacyconnector/v1_16_5/permission/context/WorldContext	hand
-net/minecraftforge/server/permission/context/ContextKey	org/kylepitcock/legacyconnector/v1_16_5/permission/context/ContextKey	hand
-net/minecraftforge/server/permission/context/ContextKeys	org/kylepitcock/legacyconnector/v1_16_5/permission/context/ContextKeys	hand
-net/minecraftforge/fml/loading/LogMarkers	org/kylepitcock/legacyconnector/v1_16_5/migrate/LogMarkers1165	hand
+net/minecraftforge/server/permission/DefaultPermissionLevel	org/kylebeep/legacyconnector/v1_16_5/permission/DefaultPermissionLevel	hand
+net/minecraftforge/server/permission/IPermissionHandler	org/kylebeep/legacyconnector/v1_16_5/permission/IPermissionHandler	hand
+net/minecraftforge/server/permission/DefaultPermissionHandler	org/kylebeep/legacyconnector/v1_16_5/permission/DefaultPermissionHandler	hand
+net/minecraftforge/server/permission/PermissionAPI	org/kylebeep/legacyconnector/v1_16_5/permission/PermissionAPI	hand
+net/minecraftforge/server/permission/context/IContext	org/kylebeep/legacyconnector/v1_16_5/permission/context/IContext	hand
+net/minecraftforge/server/permission/context/Context	org/kylebeep/legacyconnector/v1_16_5/permission/context/Context	hand
+net/minecraftforge/server/permission/context/PlayerContext	org/kylebeep/legacyconnector/v1_16_5/permission/context/PlayerContext	hand
+net/minecraftforge/server/permission/context/BlockPosContext	org/kylebeep/legacyconnector/v1_16_5/permission/context/BlockPosContext	hand
+net/minecraftforge/server/permission/context/TargetContext	org/kylebeep/legacyconnector/v1_16_5/permission/context/TargetContext	hand
+net/minecraftforge/server/permission/context/AreaContext	org/kylebeep/legacyconnector/v1_16_5/permission/context/AreaContext	hand
+net/minecraftforge/server/permission/context/WorldContext	org/kylebeep/legacyconnector/v1_16_5/permission/context/WorldContext	hand
+net/minecraftforge/server/permission/context/ContextKey	org/kylebeep/legacyconnector/v1_16_5/permission/context/ContextKey	hand
+net/minecraftforge/server/permission/context/ContextKeys	org/kylebeep/legacyconnector/v1_16_5/permission/context/ContextKeys	hand
+net/minecraftforge/fml/loading/LogMarkers	org/kylebeep/legacyconnector/v1_16_5/migrate/LogMarkers1165	hand
 # Forge 37 classes that Forge 38 moved out of fmllegacy/fmlclient or replaced (checked against NeoForge 21.1's classes of the same members)
 net/minecraftforge/fmllegacy/BrandingControl	net/minecraftforge/internal/BrandingControl	hand
 net/minecraftforge/fmllegacy/MavenVersionStringHelper	net/minecraftforge/common/util/MavenVersionStringHelper	hand
@@ -158,30 +158,30 @@ net/minecraftforge/fmlclient/gui/screen/ModListScreen	net/minecraftforge/client/
 net/minecraftforge/fmllegacy/event/lifecycle/FMLModIdMappingEvent	net/minecraftforge/event/RegistryEvent$IdMappingEvent	hand
 net/minecraftforge/fmllegacy/event/lifecycle/FMLModIdMappingEvent$ModRemapping	net/minecraftforge/event/RegistryEvent$IdMappingEvent$ModRemapping	hand
 # GameRegistry.findRegistry(Class), removed in Forge 38: the registry of that entry class (GameRegistry1171)
-net/minecraftforge/fmllegacy/common/registry/GameRegistry	org/kylepitcock/legacyconnector/v1_17_1/migrate/GameRegistry1171	hand
+net/minecraftforge/fmllegacy/common/registry/GameRegistry	org/kylebeep/legacyconnector/v1_17_1/migrate/GameRegistry1171	hand
 # Forge 37 renamed these extension interfaces with the classes they extend (checked against Forge 36.2.42 and 40.3.12; the vanilla classes implement the
 # NeoForge counterparts). The 1.16 effect interface's GUI render hooks moved to the client extensions; its renamed form keeps getCurativeItems.
 net/minecraftforge/common/extensions/IForgeEffect	net/minecraftforge/common/extensions/IForgeMobEffect	hand
 net/minecraftforge/common/extensions/IAbstractRailBlock	net/minecraftforge/common/extensions/IForgeBaseRailBlock	hand
 # what Forge for 1.17.1 still had, whose rows stood in an older stage only (tools/dev/audit_forge_rows.py)
-net/minecraftforge/common/world/StructureSpawnManager	org/kylepitcock/legacyconnector/v1_16_5/world/StructureSpawnManager1165	hand
-net/minecraftforge/event/RegistryEvent$NewRegistry	org/kylepitcock/legacyconnector/v1_16_5/migrate/NewRegistry1165	hand
-net/minecraftforge/resource/IResourceType	org/kylepitcock/legacyconnector/v1_16_5/migrate/ResourceType1165	hand
-net/minecraftforge/resource/VanillaResourceType	org/kylepitcock/legacyconnector/v1_16_5/migrate/VanillaResourceType1165	hand
-net/minecraftforge/resource/ReloadRequirements	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReloadRequirements1165	hand
-net/minecraftforge/common/ForgeTagHandler	org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeTagHandler1165	hand
-net/minecraftforge/client/event/RenderTooltipEvent$Post	org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPost1165	hand
-net/minecraftforge/client/event/RenderTooltipEvent$PostText	org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPostText1165	hand
-net/minecraftforge/client/event/RenderTooltipEvent$PostBackground	org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPostBackground1165	hand
-net/minecraftforge/common/world/ForgeWorldType	org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165	hand
-net/minecraftforge/common/world/ForgeWorldType$IBasicChunkGeneratorFactory	org/kylepitcock/legacyconnector/v1_16_5/migrate/ForgeWorldType1165$IBasicChunkGeneratorFactory	hand
-net/minecraftforge/common/util/ReverseTagWrapper	org/kylepitcock/legacyconnector/v1_16_5/migrate/ReverseTagWrapper1165	hand
+net/minecraftforge/common/world/StructureSpawnManager	org/kylebeep/legacyconnector/v1_16_5/world/StructureSpawnManager1165	hand
+net/minecraftforge/event/RegistryEvent$NewRegistry	org/kylebeep/legacyconnector/v1_16_5/migrate/NewRegistry1165	hand
+net/minecraftforge/resource/IResourceType	org/kylebeep/legacyconnector/v1_16_5/migrate/ResourceType1165	hand
+net/minecraftforge/resource/VanillaResourceType	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaResourceType1165	hand
+net/minecraftforge/resource/ReloadRequirements	org/kylebeep/legacyconnector/v1_16_5/migrate/ReloadRequirements1165	hand
+net/minecraftforge/common/ForgeTagHandler	org/kylebeep/legacyconnector/v1_16_5/migrate/ForgeTagHandler1165	hand
+net/minecraftforge/client/event/RenderTooltipEvent$Post	org/kylebeep/legacyconnector/v1_16_5/client/TooltipPost1165	hand
+net/minecraftforge/client/event/RenderTooltipEvent$PostText	org/kylebeep/legacyconnector/v1_16_5/client/TooltipPostText1165	hand
+net/minecraftforge/client/event/RenderTooltipEvent$PostBackground	org/kylebeep/legacyconnector/v1_16_5/client/TooltipPostBackground1165	hand
+net/minecraftforge/common/world/ForgeWorldType	org/kylebeep/legacyconnector/v1_16_5/migrate/ForgeWorldType1165	hand
+net/minecraftforge/common/world/ForgeWorldType$IBasicChunkGeneratorFactory	org/kylebeep/legacyconnector/v1_16_5/migrate/ForgeWorldType1165$IBasicChunkGeneratorFactory	hand
+net/minecraftforge/common/util/ReverseTagWrapper	org/kylebeep/legacyconnector/v1_16_5/migrate/ReverseTagWrapper1165	hand
 net/minecraftforge/client/event/InputUpdateEvent	net/minecraftforge/client/event/MovementInputUpdateEvent	hand
 net/minecraftforge/client/event/GuiContainerEvent	net/minecraftforge/client/event/ContainerScreenEvent	hand
 net/minecraftforge/client/event/GuiContainerEvent$DrawForeground	net/minecraftforge/client/event/ContainerScreenEvent$DrawForeground	hand
 net/minecraftforge/client/event/GuiContainerEvent$DrawBackground	net/minecraftforge/client/event/ContainerScreenEvent$DrawBackground	hand
 net/minecraftforge/common/BasicTrade	net/minecraftforge/common/BasicItemListing	hand
-net/minecraftforge/client/model/animation/Animation	org/kylepitcock/legacyconnector/v1_16_5/client/Animation1165	hand
-net/minecraftforge/common/model/animation/IAnimationStateMachine	org/kylepitcock/legacyconnector/v1_16_5/client/IAnimationStateMachine1165	hand
+net/minecraftforge/client/model/animation/Animation	org/kylebeep/legacyconnector/v1_16_5/client/Animation1165	hand
+net/minecraftforge/common/model/animation/IAnimationStateMachine	org/kylebeep/legacyconnector/v1_16_5/client/IAnimationStateMachine1165	hand
 net/minecraftforge/common/crafting/StackList	net/minecraftforge/common/crafting/MultiItemValue	hand
-net/minecraftforge/fmllegacy/util/ThreeConsumer	org/kylepitcock/legacyconnector/v1_16_5/migrate/ThreeConsumer1165	hand
+net/minecraftforge/fmllegacy/util/ThreeConsumer	org/kylebeep/legacyconnector/v1_16_5/migrate/ThreeConsumer1165	hand

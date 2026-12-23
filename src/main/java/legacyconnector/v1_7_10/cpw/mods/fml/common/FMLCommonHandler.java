@@ -1,6 +1,6 @@
 package legacyconnector.v1_7_10.cpw.mods.fml.common;
 
-import org.kylepitcock.legacyconnector.core.flags.Flags;
+import org.kylebeep.legacyconnector.core.flags.Flags;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.EventBus;
 import legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side;
 import legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer;
@@ -19,19 +19,19 @@ public class FMLCommonHandler {
     private java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> scheduledServerTicks;
 
     public static java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> mcc$get$scheduledClientTicks(FMLCommonHandler self) {
-        return org.kylepitcock.legacyconnector.v1_6_4.bridge.Ticks164.scheduled(Side.CLIENT);
+        return org.kylebeep.legacyconnector.v1_6_4.bridge.Ticks164.scheduled(Side.CLIENT);
     }
 
     public static void mcc$set$scheduledClientTicks(FMLCommonHandler self, java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> handlers) {
-        org.kylepitcock.legacyconnector.v1_6_4.bridge.Ticks164.setScheduled(Side.CLIENT, handlers);
+        org.kylebeep.legacyconnector.v1_6_4.bridge.Ticks164.setScheduled(Side.CLIENT, handlers);
     }
 
     public static java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> mcc$get$scheduledServerTicks(FMLCommonHandler self) {
-        return org.kylepitcock.legacyconnector.v1_6_4.bridge.Ticks164.scheduled(Side.SERVER);
+        return org.kylebeep.legacyconnector.v1_6_4.bridge.Ticks164.scheduled(Side.SERVER);
     }
 
     public static void mcc$set$scheduledServerTicks(FMLCommonHandler self, java.util.List<legacyconnector.v1_6_4.cpw.mods.fml.common.IScheduledTickHandler> handlers) {
-        org.kylepitcock.legacyconnector.v1_6_4.bridge.Ticks164.setScheduled(Side.SERVER, handlers);
+        org.kylebeep.legacyconnector.v1_6_4.bridge.Ticks164.setScheduled(Side.SERVER, handlers);
     }
 
     private static final FMLCommonHandler INSTANCE = new FMLCommonHandler();
@@ -73,7 +73,7 @@ public class FMLCommonHandler {
         var server = ServerLifecycleHooks.getCurrentServer();
         if (server != null && server.isSameThread()) return Side.SERVER;
         // world generation on a generation worker is the server's work (1.7.10/1.12.2 generated on the server thread)
-        if (org.kylepitcock.legacyconnector.core.ServerWork.active()) {
+        if (org.kylebeep.legacyconnector.core.ServerWork.active()) {
             if (!mcc$toldWorker) {
                 mcc$toldWorker = true;
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Side").info("Effective side SERVER for world generation on {} (was {})", name, getSide());
@@ -96,7 +96,7 @@ public class FMLCommonHandler {
 
     /** A legacy mod giving up must not end the game: it fails (and is disabled) instead. */
     public void exitJava(int exitCode, boolean hardExit) {
-        throw org.kylepitcock.legacyconnector.compat.jdk.JdkCompat.exitRequested(exitCode);
+        throw org.kylebeep.legacyconnector.compat.jdk.JdkCompat.exitRequested(exitCode);
     }
 
     public void raiseException(Throwable exception, String message, boolean stopGame) {
@@ -113,7 +113,7 @@ public class FMLCommonHandler {
     }
 
     public void addModToResourcePack(ModContainer container) {
-        if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_7_10.LegacyModPacks.mcc$addContainer(container);
+        if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.LegacyModPacks.mcc$addContainer(container);
     }
 
     /** FML 2.x {@code getMinecraftRootDirectory()}: the game directory the mods keep their config and data in (the layer's run directory). */
@@ -210,7 +210,7 @@ public class FMLCommonHandler {
             if (mod instanceof String id && id.equalsIgnoreCase(c.getModId())) return c;
             if (mod != null && c.getMod() != null && c.getMod().getClass() == mod.getClass()) return c;
         }
-        return org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710.active();
+        return org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710.active();
     }
 
     public org.apache.logging.log4j.Logger getFMLLogger() {

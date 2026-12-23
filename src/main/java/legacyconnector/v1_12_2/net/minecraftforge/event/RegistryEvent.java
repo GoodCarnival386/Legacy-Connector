@@ -45,7 +45,7 @@ public class RegistryEvent<T extends IForgeRegistryEntry<T>> extends GenericEven
         /** The mappings of the mod handling the event. */
         public com.google.common.collect.ImmutableList<Mapping<T>> getMappings() {
             // FML set the listener's mod before each call; here the event bus makes it the active one
-            var mod = activeMod != null ? activeMod : org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122.active();
+            var mod = activeMod != null ? activeMod : org.kylebeep.legacyconnector.v1_12_2.LegacyModContainer1122.active();
             String id = mod == null ? null : mod.getModId();
             if (id == null) return mappings;
             return com.google.common.collect.ImmutableList.copyOf(mappings.stream().filter(m -> id.equals(m.key.getNamespace())).toList());

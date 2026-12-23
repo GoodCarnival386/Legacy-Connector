@@ -8,7 +8,7 @@ Reports two kinds of problems:
            lib-lambdas, forge-classes, forge-members, forge-call-rewrites; lib-X rows count after mc-X rows), so the earlier row silently
            loses. A generated mc-classes row below a hand row of the same class is skipped by design and not reported. In the other tables
            (and in the 1.4.7-1.6.4 and 1.11.2 tables) only rows repeated word for word are reported.
-  missing  a helper of this repository (org/kylepitcock/..., legacyconnector/...) a row names whose class has no source file under
+  missing  a helper of this repository (org/kylebeep/..., legacyconnector/...) a row names whose class has no source file under
            src/main/java, or whose method name occurs nowhere in that file:
            the stand-in classes of mc-classes, lib-classes and forge-classes, the result helpers and marker interfaces of mc-bridges,
            mc-calls helpers (column 4 + 5; a bare class name is in the stage's helper package), the Class.method tokens of "=args"/"=post:"
@@ -36,9 +36,9 @@ SRC = ROOT / "src/main/java"
 BASELINE = ROOT / "tools/dev/forward-tables-baseline.txt"
 STAGE_PACKAGES = {"1.13.2": "v1_13_2", "1.14.4": "v1_14_4", "1.15.2": "v1_15_2", "1.16.5": "v1_16_5", "1.17.1": "v1_17_1", "1.18.2": "v1_18_2", "1.19.2": "v1_19_2", "1.20.1": "v1_20_1"}
 # stages whose helpers are not in <package>/migrate/ (ForwardStage.helperPackage)
-OWN_PACKAGES = {"fabric-1.20.1": "org/kylepitcock/legacyconnector/fabric/v1_20_1/"}
-D_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/"
-HIERARCHY = "loader/src/main/java/org/kylepitcock/legacyconnector/loader/transform/Mc1201Hierarchy.java"
+OWN_PACKAGES = {"fabric-1.20.1": "org/kylebeep/legacyconnector/fabric/v1_20_1/"}
+D_PACKAGE = "org/kylebeep/legacyconnector/v1_20_1/migrate/"
+HIERARCHY = "loader/src/main/java/org/kylebeep/legacyconnector/loader/transform/Mc1201Hierarchy.java"
 FORGE_API = "legacyconnector/v1_20_1/"
 FORGE_PREFIXES = {"Tail.": "ForgeApiTail1201", "TailClient.": "ForgeApiTailClient1201", "Early.": "Early1201"}
 
@@ -104,7 +104,7 @@ def stand_in_rows(report):
         for name in CLASS_TABLES:
             for line, f in rows(FWD / d / name):
                 cls = f[1] if len(f) >= 2 else ""
-                if not cls.startswith("org/kylepitcock/") or "$" in cls or source(cls) is None:
+                if not cls.startswith("org/kylebeep/") or "$" in cls or source(cls) is None:
                     continue
                 expected = super_class(cls)
                 if known.get(cls) == expected:
@@ -112,7 +112,7 @@ def stand_in_rows(report):
                 # the Java test wants the row of every class of the stage's own package, java/lang/Object too; of the others only one with a super class
                 # to know matters (stack map frames, call rules)
                 tested = (cls.startswith(D_PACKAGE) and name == "mc-classes.tsv" if d == "1.20.1"
-                          else d in STAGE_PACKAGES and d != "1.17.1" and cls.startswith(f"org/kylepitcock/legacyconnector/{STAGE_PACKAGES[d]}/")
+                          else d in STAGE_PACKAGES and d != "1.17.1" and cls.startswith(f"org/kylebeep/legacyconnector/{STAGE_PACKAGES[d]}/")
                           and name != ("forge-classes.tsv" if d == "1.19.2" else "lib-classes.tsv"))
                 if tested or cls in known or cls not in in_code and expected not in ("java/lang/Object", "java/lang/Enum"):
                     report(f"standin\t{cls}", f"{d}/{name}:{line}, add to {d if d in STAGE_PACKAGES else '1.20.1'}/stand-in-supers.tsv: "
@@ -126,7 +126,7 @@ def scan():
         problems.setdefault(pid, where)
 
     def check_helper(table, line, cls, method):
-        if not cls or not method or not cls.startswith(("org/kylepitcock/", "legacyconnector/")):
+        if not cls or not method or not cls.startswith(("org/kylebeep/", "legacyconnector/")):
             return   # a Minecraft, library or JDK class (a row that calls a vanilla static instead): not a helper of this repository
         method = method.split("@")[0]
         if not re.fullmatch(r"[\w$]+", method) or method in ("<init>",):
@@ -139,13 +139,13 @@ def scan():
 
     def check_producer(table, line, cls, method):
         """The helper of a mc-fields row of kind "none" is called without arguments: a static field of that name is not enough."""
-        text = source(cls) if cls and cls.startswith(("org/kylepitcock/", "legacyconnector/")) else None
+        text = source(cls) if cls and cls.startswith(("org/kylebeep/", "legacyconnector/")) else None
         if text is not None and not re.search(r"\bstatic\b[^;={]*?\b" + re.escape(method) + r"\s*\(\s*\)", text):
             report(f"missing\t{table}\t{cls}.{method}()", f"{table}:{line}")
 
     def check_class(table, line, cls):
         """A class of this repository a row names (a stand-in, a marker interface) has a source file."""
-        if cls.startswith(("org/kylepitcock/", "legacyconnector/")) and source(cls) is None:
+        if cls.startswith(("org/kylebeep/", "legacyconnector/")) and source(cls) is None:
             report(f"missing\t{table}\t{cls}", f"{table}:{line}")
 
     def split_token(token, package):
@@ -195,7 +195,7 @@ def scan():
         if not modern:
             continue
 
-        stage_package = OWN_PACKAGES.get(version) or f"org/kylepitcock/legacyconnector/{STAGE_PACKAGES[version]}/migrate/"
+        stage_package = OWN_PACKAGES.get(version) or f"org/kylebeep/legacyconnector/{STAGE_PACKAGES[version]}/migrate/"
         for name in ("mc-calls.tsv", "lib-calls.tsv"):
             table = f"{version}/{name}"
             for line, f in rows(version_dir / name):

@@ -2,7 +2,7 @@ package legacyconnector.v1_12_2.mezz.jei.api;
 
 import com.google.common.collect.ImmutableList;
 
-/** JEI 2 and 3 (Minecraft 1.8.9 to 1.10.2) API: the items of the list. Legacy plugins run on the modern JEI through org.kylepitcock.legacyconnector.compat.jei.Jei1122Bridge. */
+/** JEI 2 and 3 (Minecraft 1.8.9 to 1.10.2) API: the items of the list. Legacy plugins run on the modern JEI through org.kylebeep.legacyconnector.compat.jei.Jei1122Bridge. */
 public interface IItemRegistry {
     ImmutableList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> getItemList();
     ImmutableList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> getFuels();

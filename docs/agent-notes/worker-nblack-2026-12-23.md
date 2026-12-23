@@ -20,4 +20,4 @@ Cause NOT found. `client/CameraWatch` logs the wrong number at the next run (log
 ## Client checks owed
 
 - The reported mod set: join a world, look for `LegacyConnector/Camera` in the log.
-- Probe: `Java.type('org.kylepitcock.legacyconnector.client.CameraWatch').describe()`.
+- Probe: `Java.type('org.kylebeep.legacyconnector.client.CameraWatch').describe()`.

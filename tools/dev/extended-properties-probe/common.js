@@ -22,7 +22,7 @@ function realPlayer(name) {
   server.getPlayerList().placeNewPlayer(conn, sp, cookie);
   return sp;
 }
-function legacy(e) { return T("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge").wrap(e); }
+function legacy(e) { return T("org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge").wrap(e); }
 function lworld(level) { return T("legacyconnector.v1_7_10.net.minecraft.world.World").mcc$wrap(level); }
 function P(label, fn) {
   try { var r = fn(); return label + ": " + (r === undefined ? "ok" : r) + "\n"; }
@@ -34,7 +34,7 @@ function P(label, fn) {
 }
 // lane: "18" or "17"
 var L18 = LANE == "18";
-var BRG = L18 ? T("org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122") : T("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge");
+var BRG = L18 ? T("org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122") : T("org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge");
 var CL = T("java.lang.Thread").currentThread().getContextClassLoader(), JC = T("java.lang.Class");
 var level = server.overworld(), Hand = T("net.minecraft.world.InteractionHand"), IS = T("net.minecraft.world.item.ItemStack"), MI = T("net.minecraft.world.item.Items");
 var RR = T("net.minecraft.world.entity.Entity.RemovalReason"), EID = "paintthis:horse_shearability";

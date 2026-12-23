@@ -3,7 +3,7 @@ package legacyconnector.v1_12_2.net.minecraft.potion;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry;
 
 public class Potion extends IForgeRegistryEntry.Impl<Potion> {
-    public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Potion> REGISTRY = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS, null);
+    public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Potion> REGISTRY = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS, null);
     private final boolean isBadEffect;
 
     private static void mcc$vanilla() {
@@ -16,7 +16,7 @@ public class Potion extends IForgeRegistryEntry.Impl<Potion> {
 
     public static Potion getPotionFromResourceLocation(String location) {
         mcc$vanilla();
-        return org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(location));
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(location));
     }
 
     public static Potion getPotionById(int id) {
@@ -119,7 +119,7 @@ public class Potion extends IForgeRegistryEntry.Impl<Potion> {
 
     /** The modern effect of the same registry name (the vanilla effects), or null for mod potions. */
     public net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> mcc$modern() {
-        var own = org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122.holder(this);
+        var own = org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.holder(this);
         if (own != null) return own;
         var name = getRegistryName();
         if (name == null) return null;
@@ -132,7 +132,7 @@ public class Potion extends IForgeRegistryEntry.Impl<Potion> {
     /** One tick of a lasting effect, when {@link #isReady} says so (vanilla effects tick as their modern ones; a mod potion overrides this). */
     public void performEffect(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity, int amplifier) {
         var modern = mcc$modern();
-        if (modern != null && !(modern.value() instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122.LegacyEffect)
+        if (modern != null && !(modern.value() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.LegacyEffect)
                 && entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l) {
             modern.value().applyEffectTick(l, amplifier);
         }
@@ -141,7 +141,7 @@ public class Potion extends IForgeRegistryEntry.Impl<Potion> {
     /** Whether {@link #performEffect} runs this tick (vanilla effects by their modern intervals; mod potions never unless they override this). */
     public boolean isReady(int duration, int amplifier) {
         var modern = mcc$modern();
-        if (modern != null && !(modern.value() instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122.LegacyEffect)) {
+        if (modern != null && !(modern.value() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.LegacyEffect)) {
             return modern.value().shouldApplyEffectTickThisTick(duration, amplifier);
         }
         return false;
@@ -151,7 +151,7 @@ public class Potion extends IForgeRegistryEntry.Impl<Potion> {
     public void affectEntity(legacyconnector.v1_12_2.net.minecraft.entity.Entity source, legacyconnector.v1_12_2.net.minecraft.entity.Entity indirectSource,
             legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity, int amplifier, double health) {
         var modern = mcc$modern();
-        if (modern != null && !(modern.value() instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Effects1122.LegacyEffect)
+        if (modern != null && !(modern.value() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.LegacyEffect)
                 && entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l) {
             modern.value().applyInstantenousEffect(source == null ? null : source.mcc$entity, indirectSource == null ? null : indirectSource.mcc$entity, l, amplifier, health);
             return;
@@ -230,8 +230,8 @@ public class Potion extends IForgeRegistryEntry.Impl<Potion> {
     protected Potion(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation location, boolean badEffect, int potionColor) {
         this(badEffect, potionColor);
         mcc$pending = true;
-        setRegistryName(org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.ownName(location));
-        org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.register(this);
+        setRegistryName(org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.ownName(location));
+        org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.register(this);
     }
 
     /** 1.8 vanilla: with a numeric id (the layer gives its own; mods read {@code id}). */
