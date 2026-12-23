@@ -7,7 +7,7 @@ import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import org.kylepitcock.legacyconnector.compat.nei.NeiBridge;
 
-/** NEI's public registration API, recorded for the JEI bridge. GUI-overlay registrations are accepted and ignored. */
+/** NEI's public registration API, recorded for the JEI bridge. GUI overlay handlers become JEI recipe transfers. */
 public class API {
     /** An entry of NEI's options screen (none here): accepted and kept nowhere. */
     public static void addOption(legacyconnector.v1_7_10.codechicken.nei.config.Option option) {}
@@ -62,12 +62,15 @@ public class API {
     }
 
     public static void registerGuiOverlay(Class<? extends GuiContainer> gui, String identifier) {
+        registerGuiOverlay(gui, identifier, 5, 11);
     }
 
     public static void registerGuiOverlay(Class<? extends GuiContainer> gui, String identifier, int x, int y) {
+        registerGuiOverlay(gui, identifier, new legacyconnector.v1_7_10.codechicken.nei.OffsetPositioner(x, y));
     }
 
     public static void registerGuiOverlay(Class<? extends GuiContainer> gui, String identifier, IStackPositioner positioner) {
+        legacyconnector.v1_7_10.codechicken.nei.recipe.RecipeInfo.registerGuiOverlay(gui, identifier, positioner);
     }
 
     /** Names the block under the cursor in NEI's highlight tooltip (recorded for {@link ItemInfo#getIdentifierItems}). */
@@ -109,6 +112,7 @@ public class API {
     }
 
     public static void registerGuiOverlayHandler(Class<? extends GuiContainer> gui, IOverlayHandler handler, String identifier) {
+        legacyconnector.v1_7_10.codechicken.nei.recipe.RecipeInfo.registerOverlayHandler(gui, handler, identifier);
     }
 
     public static void registerNEIGuiHandler(INEIGuiHandler handler) {

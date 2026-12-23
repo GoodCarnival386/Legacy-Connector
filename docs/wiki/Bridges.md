@@ -931,6 +931,12 @@ are skipped (their handlers already show them).
 Handlers that list everything only for an id nothing names (NEI reached them through single-item lookups): when the overlay and
 transfer-rectangle ids list nothing, the string constants the handler's `loadCraftingRecipes(String, Object...)` compares against
 are tried (not "item", "liquid", "fluid", "fuel").
+Transfer button: `compat/jei/NeiTransfer` asks the handler a mod registered with `API.registerGuiOverlayHandler(gui, handler, id)` for the open GUI
+and the recipe's overlay id, for the bridged categories and for JEI's crafting recipes (id `crafting`, laid out as NEI's page had them). It runs the mod's own
+`overlayRecipe`; `DefaultOverlayHandler` moves the ingredients by slot clicks (`FastTransferManager`), one craft, or as many as fit with shift. The button is hidden
+where no handler is registered. Not done: NEI's ghost items for a GUI that only has `registerGuiOverlay` (a position and no handler), and EMI (its plugin shows the
+recipes without a transfer).
+
 `-PneiDump` on `runServerSubTest` logs each handler's recipe count, fluid recipes, catalysts and the crafting stations ("NEI DUMP").
 
 ## Creative listing of 1.4.7 to 1.6.4 mods
