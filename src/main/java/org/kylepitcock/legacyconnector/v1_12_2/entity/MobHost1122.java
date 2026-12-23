@@ -945,6 +945,15 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return l != null ? Sounds1122.modern(l.mcc$deathSound()) : super.getDeathSound();
     }
 
+    /** 1.12 {@code getFallSound(height)}: more than 4 blocks is the big fall. A mod's null is silence. */
+    @Override
+    public Fallsounds getFallSounds() {
+        EntityLivingBase l = living();
+        if (l == null) return super.getFallSounds();
+        SoundEvent small = Sounds1122.modern(l.mcc$fallSound(4)), big = Sounds1122.modern(l.mcc$fallSound(5));
+        return new Fallsounds(small == null ? net.minecraft.sounds.SoundEvents.EMPTY : small, big == null ? net.minecraft.sounds.SoundEvents.EMPTY : big);
+    }
+
     @Override
     protected float getSoundVolume() {
         EntityLivingBase l = living();
