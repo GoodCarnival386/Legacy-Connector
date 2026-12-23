@@ -20,6 +20,7 @@ public final class DimensionTravel1201 {
     private DimensionTravel1201() {}
 
     private static final TeleporterTravel1201<Entity, ServerLevel> TRAVEL = new TeleporterTravel1201<>(new Server());
+    private static final TravelEvents1201 EVENTS = new TravelEvents1201();
 
     public static Entity changeDimension(Entity entity, ServerLevel level, ITeleporter teleporter) {
         LegacyPortalInfo same = here(entity);
@@ -27,8 +28,22 @@ public final class DimensionTravel1201 {
         if (!((Object) teleporter instanceof ITeleporter) || !(entity.level() instanceof ServerLevel from)) return entity.changeDimension(transition(level, same));
         LegacyPortalInfo asked = teleporter.getPortalInfo(entity, level, destination -> same);
         DimensionTransition transition = transition(level, asked == null ? same : asked);
-        return TRAVEL.travel(entity, level, () -> entity.changeDimension(transition),
-                reposition -> teleporter.placeEntity(entity, from, level, entity.getYRot(), spawnPortal -> reposition.get()));
+        java.util.List<Runnable> events;
+        Entity placed;
+        EVENTS.begin(entity);
+        try {
+            placed = TRAVEL.travel(entity, level, () -> entity.changeDimension(transition),
+                    reposition -> teleporter.placeEntity(entity, from, level, entity.getYRot(), spawnPortal -> reposition.get()));
+        } finally {
+            events = EVENTS.end();
+        }
+        events.forEach(Runnable::run);
+        return placed;
+    }
+
+    /** Whether the "player changed dimension" event waits for the teleporter that is placing this player ({@link TravelEvents1201}). */
+    public static boolean holdChangedEvent(Entity player, Runnable event) {
+        return EVENTS.hold(player, event);
     }
 
     /** {@code level.addDuringPortalTeleport(player)} and {@code addDuringCommandTeleport(player)}. */

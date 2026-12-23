@@ -87,7 +87,7 @@
     "LivingEntityMobTypeLegacy1201Mixin",
     "EntityPredicateLegacyMobType1201Mixin",
     "IngredientSerializerLegacy1201Mixin",
-    "ServerPlayerExitPortalLegacy1201Mixin",
+    "ServerPlayerExitPortalLegacy1201Mixin", "ServerPlayerTravelEventLegacy1201Mixin",
     "ServerLevelChunkPosLegacy1165Mixin", "EntitySectionCallbackLegacy1165Mixin",
     "BaseContainerCapabilitiesLegacy1201Mixin",
     "FurnaceCapabilitiesLegacy1201Mixin",
