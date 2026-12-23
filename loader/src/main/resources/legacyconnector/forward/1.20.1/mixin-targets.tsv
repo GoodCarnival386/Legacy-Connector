@@ -77,6 +77,8 @@ A	net/minecraft/world/entity/Mob	finalizeSpawn	(Lnet/minecraft/world/level/Serve
 # disconnect(nextScreen, keepResourcePacks) (its clearClientLevel only drops the level when the server reconfigures the connection)
 # (the two-argument one: every way out reaches it; the one-argument disconnect is skipped when leaving a server)
 M	net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/Screen;)V	(Lnet/minecraft/client/gui/screens/Screen;Z)V	0		name=disconnect
+# clearLevel() put up the progress screen and called that one (leaving a server from the pause screen): disconnect() does the same
+M	net/minecraft/client/Minecraft	clearLevel	()V	()V			name=disconnect
 # Forge 1.20.1 VanillaInventoryCodeHooks.getItemHandler(level, x, y, z, side) found the item handler a hopper or dropper works with (block entities only; mods
 # add entities at its Optional.empty()); NeoForge 1.21.1 getItemHandlerAt: same parameters and answer, block capability first, then automation entities
 R	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	getItemHandler	getItemHandlerAt
@@ -790,6 +792,10 @@ W	net/minecraft/world/item/alchemy/Potion	getName	(Ljava/lang/String;)Ljava/lang
 # renderEntityInInventoryFollowsMouse (GuiGraphics first), 1.20.2 gave it the box x1, y1, x2, y2 and a y offset; 1.21.1's renderEntityInInventory is the
 # raw draw of another shape. The old feet point and relative mouse are rebuilt (InventoryEntityTarget1201); name= renames this descriptor only.
 M	net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInventory	(IIIFFLnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V	InventoryEntityTarget1201.centre@1+3,InventoryEntityTarget1201.feet@2+4+5+6+9,5,InventoryEntityTarget1201.towards@1+3+7,InventoryEntityTarget1201.towards@2+4+8,9		name=renderEntityInInventoryFollowsMouse
+# Forge's variant with the angles instead of the mouse, 1.18.2-1.19.2 renderEntityInInventoryRaw(x, y, scale, angleX, angleY, entity) and 1.20.1
+# renderEntityInInventoryFollowsAngle(graphics, x, y, scale, angleX, angleY, entity): the mouse one ends in it, then as now
+M	net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInventoryRaw	(IIIFFLnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V	InventoryEntityTarget1201.centre@1+3,InventoryEntityTarget1201.feet@2+4+5+6+9,5,7,8,9		name=renderEntityInInventoryFollowsAngle
+M	net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInventoryFollowsAngle	(Lnet/minecraft/client/gui/GuiGraphics;IIIFFLnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V	0,InventoryEntityTarget1201.centre@1+3,InventoryEntityTarget1201.feet@2+4+5+6+9,5,7,8,9
 # Forge 1.16's Item.getItemStackTileEntityRenderer() (the item renderer Forge 36 drew a built-in model item with; Forge 37 moved it to the client
 # extensions), put back by LegacyItemStackRendererMixin and asked by the item renderer (ItemRendererLegacyGetterMixin) and 1.16 callers (Client1165)
 E	net/minecraft/world/item/Item	getItemStackTileEntityRenderer	()Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	public

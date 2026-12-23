@@ -1355,8 +1355,8 @@ net/minecraft/commands/arguments/item/ItemInput	<init>	(Lnet/minecraft/core/Hold
 net/minecraft/client/renderer/PostChain	<init>	(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/server/packs/resources/ResourceManager;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lnet/minecraft/resources/ResourceLocation;)V	=	-	(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/server/packs/resources/ResourceProvider;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lnet/minecraft/resources/ResourceLocation;)V
 net/minecraft/client/renderer/PostChain	addPass	(Ljava/lang/String;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/pipeline/RenderTarget;)Lnet/minecraft/client/renderer/PostPass;	=args	0,1,2,false	(Ljava/lang/String;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/pipeline/RenderTarget;Z)Lnet/minecraft/client/renderer/PostPass;
 # --- round 14: connection/world-open calls, ingredient classes, particle sprite
-net/minecraft/client/Minecraft	clearLevel	()V	ConnectionCompat	clearLevel	-
-net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/Screen;)V	=	clearClientLevel
+net/minecraft/client/Minecraft	clearLevel	()V	=	disconnect
+net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/Screen;)V	=	disconnect
 net/minecraft/client/Minecraft	is64Bit	()Z	ConnectionCompat	is64Bit	-
 net/minecraft/client/Minecraft	setConnectedToRealms	(Z)V	ConnectionCompat	setConnectedToRealms	-
 net/minecraft/client/User	getUuid	()Ljava/lang/String;	ConnectionCompat	getUuid	-

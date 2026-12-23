@@ -1104,6 +1104,17 @@ class Mixin1201TargetRemapTest implements Opcodes {
                 "an injection into disconnect(Screen, boolean)");
     }
 
+    /** The one without a screen (the way out of a server) is disconnect(). */
+    @Test
+    void clearLevelWithoutAScreenIsDisconnect_minecraft() {
+        ClassNode n = mixin("m/MinecraftMixin", "net/minecraft/client/Minecraft");
+        handler(n, "onDisconnect", "(" + CI + ")V", "clearLevel()V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null && String.valueOf(selector(m)).equals("disconnect()V")),
+                "an injection into disconnect()");
+    }
+
     /** StructureBlockEntity.loadStructure(level, unlimited, template) is the private placeStructure(level, template), not the public one-argument one. */
     @Test
     void loadStructureIsTheTwoArgumentPlaceStructure_structureBlockEntity() {

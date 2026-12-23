@@ -90,6 +90,28 @@ class CallRewrites1201Test {
         }
     }
 
+    /** Minecraft.clearLevel tore the world down and stopped its server: that is disconnect; clearClientLevel leaves the server and the connection. */
+    @Test
+    void clearLevelIsDisconnect() {
+        for (String desc : new String[] {"()V", "(Lnet/minecraft/client/gui/screens/Screen;)V"}) {
+            MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "leave",
+                    "(Lnet/minecraft/client/Minecraft;" + desc.substring(1), null, null);
+            method.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            if (!desc.equals("()V")) method.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/client/Minecraft", "clearLevel", desc, false);
+            method.instructions.add(call);
+            method.instructions.add(new InsnNode(Opcodes.RETURN));
+
+            ClassNode node = node("example/LeaveButton", method);
+            Mc1201Hierarchy hierarchy = new Mc1201Hierarchy();
+            hierarchy.add(node);
+            Mc1201Migration.apply(node, hierarchy);
+            MethodInsnNode now = (MethodInsnNode) method.instructions.getLast().getPrevious();
+            assertEquals(Opcodes.INVOKEVIRTUAL, now.getOpcode());
+            assertEquals("disconnect" + desc, now.name + now.desc);
+        }
+    }
+
     @Test
     void removedEquipmentSlotLookupCallsCompatibilityHelper() {
         String type = "net/minecraft/world/entity/EquipmentSlot$Type";
