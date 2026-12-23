@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -20,8 +21,18 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -145,8 +156,37 @@ public final class Blocks1132 {
         void getDrops(BlockState state, NonNullList<ItemStack> drops, Level level, BlockPos pos, int fortune);
     }
 
+    /** A 1.13 block class with {@code quantityDropped(state, fortune, world, pos, random)}: the count with fortune. */
+    public interface DropBonus {
+        int func_196251_a(BlockState state, int fortune, Level level, BlockPos pos, Random random);
+    }
+
+    /** 1.13 leaves with {@code getSaplingDropChance(state)}: one in so many. */
+    public interface SaplingChance {
+        int func_196472_i(BlockState state);
+    }
+
+    /** 1.13 leaves with {@code dropApple(world, pos, state, chance)}, which puts its item into the world itself. */
+    public interface AppleDrop {
+        void func_196474_a(Level level, BlockPos pos, BlockState state, int chance);
+    }
+
+    /**
+     * The drops of a 1.13 mod's block that has no loot table, or null when the block is not such a mod's: 1.13 mods ship none, a block dropped itself (or
+     * what its class says) without one.
+     */
+    public static List<ItemStack> withoutTable(Block block, BlockState state, LootParams.Builder params) {
+        var name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+        return org.kylepitcock.legacyconnector.util.LegacyCallers.registeredBy(name.getNamespace()).startsWith("1.13") ? drops(block, state, params, false) : null;
+    }
+
     /** 1.21.1's {@code getDrops(state, params)} of a 1.13 block that decides its drops in code. */
     public static List<ItemStack> drops(Object block, BlockState state, LootParams.Builder params) {
+        return drops(block, state, params, true);
+    }
+
+    /** {@code askTable}: false when the block's loot table is what turned out to be missing. */
+    private static List<ItemStack> drops(Object block, BlockState state, LootParams.Builder params, boolean askTable) {
         ServerLevel level = params.getLevel();
         Vec3 origin = params.getOptionalParameter(LootContextParams.ORIGIN);
         BlockPos pos = origin == null ? BlockPos.ZERO : BlockPos.containing(origin);
@@ -155,9 +195,14 @@ public final class Blocks1132 {
         if (enchantment(level, tool, Enchantments.SILK_TOUCH) > 0 && !state.hasBlockEntity() && isFullCube(state)) {
             return new ArrayList<>(List.of(new ItemStack((Block) block)));
         }
+        // shears took leaves whole (Forge's IShearable, asked when they start on the block)
+        if (block instanceof LeavesBlock leaves && tool != null && tool.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHEARS_DIG)) {
+            return new ArrayList<>(List.of(new ItemStack(leaves)));
+        }
         int fortune = enchantment(level, tool, Enchantments.FORTUNE);
         NonNullList<ItemStack> drops = NonNullList.create();
-        callDrops(block, state, drops, level, pos, fortune);
+        if (askTable) callDrops(block, state, drops, level, pos, fortune);
+        else plainDrops(block, state, drops, level, pos, fortune);
         // dropBlockAsItemWithChance: an explosion left each stack with a chance of 1 / radius
         Float radius = params.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS);
         List<ItemStack> out = new ArrayList<>();
@@ -170,26 +215,82 @@ public final class Blocks1132 {
     /** {@code block.getDrops(state, drops, world, pos, fortune)}. */
     public static void callDrops(Object block, BlockState state, NonNullList<ItemStack> drops, Level level, BlockPos pos, int fortune) {
         if (block instanceof DropList list) list.getDrops(state, drops, level, pos, fortune);
-        else if (!(block instanceof DropItem) && !(block instanceof DropCount) && level instanceof ServerLevel server) {
+        else if (!(block instanceof DropItem) && !(block instanceof DropCount) && !(block instanceof DropBonus) && level instanceof ServerLevel server) {
             drops.addAll(Block.getDrops(state, server, pos, level.getBlockEntity(pos)));   // a block of a later version or the game: its loot table
         } else plainDrops(block, state, drops, level, pos, fortune);
     }
 
     /** {@code super.getDrops(state, drops, world, pos, fortune)}: Forge's own, over the two methods above. */
     public static void plainDrops(Object block, BlockState state, NonNullList<ItemStack> drops, Level level, BlockPos pos, int fortune) {
-        int count = block instanceof DropCount c ? c.func_196264_a(state, Random1182.random(level.random)) : 1;
+        plainDrops(block, state, drops, level, pos, fortune, Random1182.random(level.random));
+    }
+
+    static void plainDrops(Object block, BlockState state, NonNullList<ItemStack> drops, Level level, BlockPos pos, int fortune, Random random) {
+        if (block instanceof LeavesBlock) {
+            int chance = block instanceof SaplingChance s ? s.func_196472_i(state) : superSaplingChance(block, state);
+            if (random.nextInt(Math.max(1, withFortune(chance, fortune, 2, 10))) == 0) {
+                ItemLike sapling = block instanceof DropItem d ? d.func_199769_a(state, level, pos, fortune) : superDropItem(block, state, level, pos, fortune);
+                if (sapling != null) drops.add(new ItemStack(sapling));
+            }
+            if (block instanceof AppleDrop a) a.func_196474_a(level, pos, state, withFortune(200, fortune, 10, 40));
+            return;
+        }
+        int count = dropBonus(block, state, fortune, level, pos, random);
         for (int i = 0; i < count; i++) {
-            ItemLike item = block instanceof DropItem d ? d.func_199769_a(state, level, pos, fortune) : (Block) block;
+            ItemLike item = block instanceof DropItem d ? d.func_199769_a(state, level, pos, fortune) : superDropItem(block, state, level, pos, fortune);
             if (item != null) drops.add(new ItemStack(item));
         }
     }
 
+    /** A leaf's chance (one in so many) after fortune: lowered by {@code step << fortune}, down to {@code least}. */
+    static int withFortune(int chance, int fortune, int step, int least) {
+        return fortune > 0 ? Math.max(least, chance - (step << fortune)) : chance;
+    }
+
+    /** {@code getItemDropped} of the game's own block classes: a sapling from leaves, nothing from the second half of a door, tall plant or bed, else the block. */
     public static ItemLike superDropItem(Object block, BlockState state, Level level, BlockPos pos, int fortune) {
+        if (block instanceof LeavesBlock) return Items.OAK_SAPLING;
+        if (block instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) return Items.AIR;
+        if (block instanceof DoublePlantBlock && state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) return Items.AIR;
+        if (block instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.FOOT) return Items.AIR;
         return (Block) block;
     }
 
+    /** {@code quantityDropped} of the game's own block classes: two from a double slab, none from glass, a sapling from one leaf in twenty. */
     public static int superDropCount(Object block, BlockState state, Random random) {
+        if (block instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.DOUBLE) return 2;
+        if (block instanceof TransparentBlock) return 0;
+        if (block instanceof LeavesBlock) return random.nextInt(20) == 0 ? 1 : 0;
         return 1;
+    }
+
+    /** {@code block.quantityDropped(state, fortune, world, pos, random)}. */
+    public static int dropBonus(Object block, BlockState state, int fortune, Level level, BlockPos pos, Random random) {
+        return block instanceof DropBonus b ? b.func_196251_a(state, fortune, level, pos, random) : superDropBonus(block, state, fortune, level, pos, random);
+    }
+
+    /** The game's own: the plain count, times up to fortune + 1 for an ore that drops something else than itself. */
+    public static int superDropBonus(Object block, BlockState state, int fortune, Level level, BlockPos pos, Random random) {
+        int count = block instanceof DropCount c ? c.func_196264_a(state, random) : superDropCount(block, state, random);
+        if (fortune <= 0 || !(block instanceof DropExperienceBlock ore)) return count;
+        ItemLike item = block instanceof DropItem d ? d.func_199769_a(state, level, pos, fortune) : ore;
+        if (item == null || item.asItem() == ore.asItem()) return count;
+        return count * (Math.max(0, random.nextInt(fortune + 2) - 1) + 1);
+    }
+
+    public static int superSaplingChance(Object block, BlockState state) {
+        return 20;
+    }
+
+    /** Only the game's own oak and dark oak leaves dropped apples. */
+    public static void superApple(Object block, Level level, BlockPos pos, BlockState state, int chance) {}
+
+    /** {@code block.dropBlockAsItemWithChance(state, world, pos, chance, fortune)}: its drops into the world, each with that chance. */
+    public static void dropWithChance(Object block, BlockState state, Level level, BlockPos pos, float chance, int fortune) {
+        if (level.isClientSide) return;
+        NonNullList<ItemStack> drops = NonNullList.create();
+        callDrops(block, state, drops, level, pos, fortune);
+        for (ItemStack stack : drops) if (!stack.isEmpty() && level.random.nextFloat() <= chance) Block.popResource(level, pos, stack);
     }
 
     private static int enchantment(ServerLevel level, ItemStack tool, ResourceKey<Enchantment> key) {

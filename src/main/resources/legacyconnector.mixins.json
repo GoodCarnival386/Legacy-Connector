@@ -480,6 +480,7 @@
     "ItemStackLegacyNbtMixin",
     "ItemStackWaitingEnchantmentsMixin",
     "BlockLootSupplierMixin",
+    "BlockWithoutLootTable1132Mixin",
     "JigsawStructureLegacyVillageMixin",
     "PlaceCommandLegacyStructureMixin", "StructureTemplateSpawnersMixin", "ChunkMapStructureSpacing1165Mixin", "ChunkGeneratorStructureStateAccess", "ChunkStatusTasksLegacyGuardMixin",
     "StructurePlacementAccess",
