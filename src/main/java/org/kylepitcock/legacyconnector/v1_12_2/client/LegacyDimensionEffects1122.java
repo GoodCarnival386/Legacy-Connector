@@ -132,6 +132,20 @@ public final class LegacyDimensionEffects1122 extends DimensionSpecialEffects {
         return vanilla;
     }
 
+    /** The sunrise and sunset glow of a provider that overrides {@code calcSunriseSunsetColors} (null: a world without one). */
+    @Override
+    public float[] getSunriseColor(float timeOfDay, float partialTick) {
+        WorldProvider p = provider();
+        if (p == null || FAILED.contains(p.getClass().getName() + ":calcSunriseSunsetColors")
+                || !overrides(p, "calcSunriseSunsetColors", float.class, float.class)) return super.getSunriseColor(timeOfDay, partialTick);
+        try {
+            return p.calcSunriseSunsetColors(timeOfDay, partialTick);
+        } catch (RuntimeException | LinkageError e) {
+            fail(p, "calcSunriseSunsetColors", e);
+            return super.getSunriseColor(timeOfDay, partialTick);
+        }
+    }
+
     @Override
     public boolean isFoggyAt(int x, int z) {
         WorldProvider p = provider();
