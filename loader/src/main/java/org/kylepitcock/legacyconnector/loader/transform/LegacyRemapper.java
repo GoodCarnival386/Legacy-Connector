@@ -592,6 +592,13 @@ public final class LegacyRemapper extends Remapper {
                 && internalName.startsWith("org/lwjgl/opengl/")) {
             String n = internalName.indexOf('$') < 0 ? internalName : internalName.substring(0, internalName.indexOf('$'));
             if (n.equals("org/lwjgl/opengl/GL32") || n.equals("org/lwjgl/opengl/ARBSync") || n.equals("org/lwjgl/opengl/GLSync")) return true;
+            // LWJGL 2's debug callback objects, and the class LWJGL 3 folded into ARBVertexBufferObject
+            switch (n.substring("org/lwjgl/opengl/".length())) {
+                case "KHRDebug", "KHRDebugCallback", "GL43", "ARBDebugOutput", "ARBDebugOutputCallback", "AMDDebugOutput", "AMDDebugOutputCallback", "ARBBufferObject" -> {
+                    return true;
+                }
+                default -> { }
+            }
         }
         if (version != LegacyVersion.VB1_7_3) return false;
         // Beta GuiAPI uses TWL model/widget types; preserve their hierarchy through the versioned shims.
