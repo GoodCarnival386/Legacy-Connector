@@ -366,6 +366,16 @@ public final class OreDictBridge {
         return out;
     }
 
+    /** Registers an item 1.7.10 did not have under an ore name. */
+    private static void modern(String name, Item item) {
+        try {
+            ItemStack s = ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(item));
+            if (s != null && s.getItem() != null) OreDictionary.registerOre(name, s);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("{} could not be registered as {}", item, name, e);
+        }
+    }
+
     /** The default vanilla entries Forge 1.7.10 registered itself, so legacy lookups during init see vanilla items. */
     public static void registerVanillaDefaults() {
         int w = OreDictionary.WILDCARD_VALUE;
@@ -418,6 +428,13 @@ public final class OreDictBridge {
         reg("blockDiamond", new ItemStack(Blocks.diamond_block));
         reg("blockEmerald", new ItemStack(Blocks.emerald_block));
         reg("blockRedstone", new ItemStack(Blocks.redstone_block));
+        // Copper is a vanilla metal now. Its tags bind long after mods look for ingotCopper while they load, and a mod that found none left its copper
+        // recipes out (a pickaxe's copper cluster could not be smelted, #721); as 1.12.2's dictionary has it (VanillaOres).
+        modern("oreCopper", net.minecraft.world.item.Items.COPPER_ORE);
+        modern("oreCopper", net.minecraft.world.item.Items.DEEPSLATE_COPPER_ORE);
+        if (org.kylebeep.legacyconnector.core.LegacyConfig.rawOresAsOres()) modern("oreCopper", net.minecraft.world.item.Items.RAW_COPPER);
+        modern("ingotCopper", net.minecraft.world.item.Items.COPPER_INGOT);
+        modern("blockCopper", net.minecraft.world.item.Items.COPPER_BLOCK);
         reg("blockLapis", new ItemStack(Blocks.lapis_block));
         reg("blockQuartz", new ItemStack(Blocks.quartz_block));
         reg("blockCoal", new ItemStack(Blocks.coal_block));
