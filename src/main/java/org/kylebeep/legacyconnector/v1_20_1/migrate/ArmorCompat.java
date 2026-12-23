@@ -24,6 +24,23 @@ public final class ArmorCompat {
 
     private ArmorCompat() {}
 
+    private static final Map<ArmorMaterial, ArmorMaterial.Layer> OVERLAYS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * The untinted second texture of a dyeable piece ({@code <name>_layer_1_overlay}): up to 1.20.1 the item being dyeable drew it, for any material; 1.21.1 lists
+     * it in the material, which here is shared with pieces that take no dye. Null for a material of the game, whose layers say it all.
+     */
+    public static ArmorMaterial.Layer overlay(ArmorMaterial material) {
+        LegacyArmorMaterial old = BACK.get(material);
+        return old == null || material.layers().size() != 1 ? null
+                : OVERLAYS.computeIfAbsent(material, m -> new ArmorMaterial.Layer(layerId(name(old)), "_overlay", false));
+    }
+
+    /** Whether Forge's armour texture hooks were asked for this layer with the type "overlay". */
+    public static boolean isOverlay(ArmorMaterial material, ArmorMaterial.Layer layer) {
+        return material.layers().indexOf(layer) > 0 || layer != null && OVERLAYS.get(material) == layer;
+    }
+
     public static Holder<ArmorMaterial> holder(LegacyArmorMaterial material) {
         if (material instanceof LegacyArmorMaterials v) return v.holder;
         return CACHE.computeIfAbsent(material, ArmorCompat::build);

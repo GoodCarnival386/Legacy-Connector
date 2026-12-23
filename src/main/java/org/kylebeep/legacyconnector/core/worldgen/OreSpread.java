@@ -129,6 +129,12 @@ public final class OreSpread {
         return pass != vein;
     }
 
+    /** Whether an ore written past the generation region (legacy coordinates) belongs to another pass than the one with legacy y=0 at {@code shift} (0: the normal pass). */
+    public static boolean farOreOfOtherPass(int x, int y, int z, int shift, int min) {
+        int passes = deepPasses(min);
+        return refuse(true, false, passIndex(shift, min, passes), shift != 0 && shift == min, veinPass(x, y, z, passes));
+    }
+
     /** Forgets the vein being tracked on this thread (start of a pass, tests). */
     public static void reset() {
         ANCHOR.remove();

@@ -30,6 +30,7 @@ public final class NotchNames {
     private org.kylebeep.legacyconnector.loader.synth.LegacyHierarchyData hierarchy;
     private final Map<String, String> fields = new HashMap<>();
     private final Map<String, String> methods = new HashMap<>();
+    private java.util.Set<String> srgNames;
 
     /** The 1.6.4 table. */
     public static NotchNames get() {
@@ -152,6 +153,15 @@ public final class NotchNames {
         if (inner < 0) return null;
         String outer = notchClass(mcp.substring(0, inner));
         return outer == null ? null : outer + mcp.substring(inner);
+    }
+
+    /** Does a game member of this version have this SRG name ({@code func_71857_b}, {@code field_70170_p})? */
+    public synchronized boolean hasSrgName(String name) {
+        if (srgNames == null) {
+            srgNames = new java.util.HashSet<>(fields.values());
+            srgNames.addAll(methods.values());
+        }
+        return srgNames.contains(name);
     }
 
     /** The MCP class name of a notch class name (no package), or null. */

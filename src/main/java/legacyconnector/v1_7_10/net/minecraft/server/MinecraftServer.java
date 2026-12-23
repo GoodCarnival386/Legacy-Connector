@@ -207,9 +207,9 @@ public class MinecraftServer implements ICommandSender, Runnable {
         return mcc$server.getPlayerNames();
     }
 
-    /** The permission level of operators (4: everything). */
+    /** The permission level of operators: {@code op-permission-level} of server.properties (4: everything). */
     public int getOpPermissionLevel() {
-        return 4;
+        return mcc$server == null ? 4 : mcc$server.getOperatorUserPermissionLevel();
     }
 
     public String getServerOwner() {

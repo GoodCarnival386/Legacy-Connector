@@ -348,6 +348,8 @@ gate failed): check the last line, do not chain after a pipe (or use `set -o pip
 
 ## Quick check before a hand-back
 
+`python tools/dev/test_tools.py [name ...]` runs the unit tests of the Python tools (`tools/**/test_*.py`), several at a time; `./gradlew check` runs it too.
+
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
 count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
 It is also the first step of the `check` job on GitHub (a pull request fails on a finding, a push only gets a warning):
@@ -454,7 +456,7 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
   failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached. The placement test puts the level back after
   each item, stops an item after 50,000 blocks (listed as "wrote more than"), and names an item that has not returned after 30 s (`has not returned`). A block that builds something and removes itself counts as placed and is listed apart.
-  Mods hosted in place (1.13.2 to 1.20.1) have a test of their own (`SelfTest1201`, same parts `blocks` and `entities`): one at a time, each block is placed,
+  Mods hosted in place (1.13.2 to 1.20.1) have a test of their own (`SelfTest1201`, same parts `blocks` and `entities`): one at a time, each block is placed on a spot of its own,
   saved, loaded, ticked, right-clicked and broken, each entity made, saved, loaded, spawned and ticked 20 times, with the test calling the ticks, so an
   exception is listed under the block or entity (`IN-PLACE BLOCKS:`, `IN-PLACE ENTITIES:`; metrics `inplace_blocks_*`, `inplace_entities_*`) instead of
   stopping the server. A baseline compares them once it holds them (`--update`).
@@ -1020,7 +1022,7 @@ install it (status `native`). `--all-builds` probes everything in one set anyway
 - A probe proves only that a jar translates and links, never that it works in game. The site ranks it below player reports, maintainer, client
   and startup-test results, and the script never overwrites those. Re-running refreshes earlier probe entries.
 - **Player reports and which entry decides a row** (site data, 2026-12-11). `tools/compat/build_reports.py` (workflow `compat-data.yml`) turns the issues labelled `compatibility`
-  into `docs/data/reports.json`. The status is the issue's LABEL: `status: works|partial|loads|fails|crashes`; without one, an issue closed as completed counts as works ("closed as fixed"),
+  into `docs/data/reports.json`. The status is the issue's LABEL: `status: works|partial|loads|fails|crashes on startup|crashes in game` (`status: crashes` alone: not known when; startup = before the main menu); without one, an issue closed as completed counts as works ("closed as fixed"),
   else the status chosen in the form; closed as duplicate or not planned is left out. The label `awaiting retest` (a fix is released, the reporter has not confirmed) becomes
   `awaiting_retest` and a badge on the row. Name, version and Minecraft version come from the form, else from the `[Compat] <Name> <Version> (<MC>)` title;
   `tools/compat/report_names.py` resolves the name to the one listed for that version (rules in its docstring; special cases in `tools/compat/report-aliases.tsv`), the reporter's text is kept as

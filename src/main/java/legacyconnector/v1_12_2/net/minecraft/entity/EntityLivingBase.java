@@ -118,6 +118,8 @@ public abstract class EntityLivingBase extends Entity {
 
     /** Ticks since the entity last took damage or acted (EntityLiving's despawn timer). */
     protected int idleTime;
+    /** Phantom field: the score a player gets for the kill, {@link #mcc$get$scoreValue}. */
+    @Deprecated
     protected int scoreValue;
     protected float lastDamage;
     protected ItemStack activeItemStack = ItemStack.EMPTY;
@@ -196,6 +198,29 @@ public abstract class EntityLivingBase extends Entity {
         var l = e.mcc$living();
         if (l != null) org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setNoJumpDelay(l, v);
         else e.mcc$local_jumpTicks = v;
+    }
+
+    /** scoreValue: the modern {@code deathScore}, which the modern death awards to the killer. */
+    public static int mcc$get$scoreValue(EntityLivingBase e) {
+        var l = e.mcc$living();
+        return l != null ? org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.deathScore(l) : 0;
+    }
+
+    public static void mcc$set$scoreValue(EntityLivingBase e, int v) {
+        var l = e.mcc$living();
+        if (l != null) org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setDeathScore(l, v);
+    }
+
+    private float mcc$local_attackedAtYaw;
+
+    /** attackedAtYaw: the side the last hit came from, which the hurt camera tilts by (the modern game keeps it for players only). */
+    public static float mcc$get$attackedAtYaw(EntityLivingBase e) {
+        return e.mcc$living() instanceof net.minecraft.world.entity.player.Player p ? p.getHurtDir() : e.mcc$local_attackedAtYaw;
+    }
+
+    public static void mcc$set$attackedAtYaw(EntityLivingBase e, float v) {
+        if (e.mcc$living() instanceof net.minecraft.world.entity.player.Player p) p.hurtDir = v;
+        else e.mcc$local_attackedAtYaw = v;
     }
 
     /** dead: the death was handled (the modern flag). */

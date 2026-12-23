@@ -73,9 +73,9 @@ public class EntityOcelot extends EntityTameable {
         return null;
     }
 
-    /** 1.7.10: a wild one does after two minutes. */
+    /** 1.7.10 and 1.6.4: a wild one does after two minutes; 1.5.2 and older: a wild one of any age. */
     @Override
     protected boolean canDespawn() {
-        return !isTamed() && mcc$get$ticksExisted(this) > 2400;
+        return !isTamed() && (mcc$get$ticksExisted(this) > 2400 || legacyconnector.v1_6_4.net.minecraft.util.Ids.before16(getClass()));
     }
 }

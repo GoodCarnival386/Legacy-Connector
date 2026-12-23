@@ -1034,7 +1034,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private void deferOutsideRegion(net.minecraft.core.BlockPos p, BlockState modernState) {
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion r) || shifted()) return;
         // air too: the corridors a maze generator carves into rock it spilled past the region (Erebus' antlion maze) are air writes
-        if (modernState != null) org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, modernState);
+        if (modernState == null) return;
+        // an ore goes where rock is once the chunk is there: what its generator found was the predicted terrain
+        if (modernState.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) && !modernState.hasBlockEntity())
+            org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.ore(r.getLevel(), p, modernState,
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(r, p));
+        else org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, modernState);
     }
 
     /** Places a modern state (vanilla template blocks keep their properties this way), with the same rules as {@link #setBlockState}. */
@@ -2225,9 +2230,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return live.getEntities(except, bb.mcc$modern(), World::visibleToLegacy);
     }
 
-    /** Item entities whose stack is empty (merged, removed next tick) are not reported: 1.12 never had empty item entities. */
+    /** Item entities whose stack is empty (merged, removed next tick) are not reported: 1.12 never had empty item entities. A mod's own always is. */
     private static boolean visibleToLegacy(net.minecraft.world.entity.Entity e) {
-        return !(e instanceof net.minecraft.world.entity.item.ItemEntity item) || !item.getItem().isEmpty();
+        return e instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 || !(e instanceof net.minecraft.world.entity.item.ItemEntity item) || !item.getItem().isEmpty();
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

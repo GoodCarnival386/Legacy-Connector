@@ -47,6 +47,15 @@ CLINIT = """Exception in thread "main" java.lang.RuntimeException: java.lang.ref
 Caused by: java.lang.NoSuchFieldError: Class net.minecraft.world.item.ItemStack does not have member field 'java.text.NumberFormat FORMAT'
 \tat TRANSFORMER/minecraft@1.21.1/net.minecraft.world.item.ItemStack.<clinit>(ItemStack.java:181)
 """
+SURVIVED = """[13:00:01] [main/ERROR] [mojang/Sheets]: Sheets loaded too early
+java.lang.IllegalStateException: Sheets loaded too early
+\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.client.renderer.Sheets.<clinit>(Sheets.java:227) ~[?:?] {}
+\tat TRANSFORMER/first@1.0/a.Client.init(Client.java:9) ~[?:?] {}
+[13:00:20] [Render thread/ERROR] [minecraft/Minecraft]: Reload failed
+java.util.concurrent.CompletionException: java.lang.NoSuchMethodError: gone
+Caused by: java.lang.NoSuchMethodError: gone
+\tat TRANSFORMER/shared_lib@1.0/b.Loader.load(Loader.java:4) ~[?:?] {}
+"""
 MERGED = """java.lang.RuntimeException: java.lang.NoSuchMethodError: 'int x.Y.z()'
 \tat TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:114) ~[x.jar%23206!/:?] {re:classloading}
 Caused by: java.lang.NoSuchMethodError: 'int x.Y.z()'
@@ -91,6 +100,13 @@ class Drop(unittest.TestCase):
         self.assertEqual(["third-3.0.jar"], list(self.blamed(TICK)))
         self.assertEqual(["third-3.0.jar"], list(self.blamed(ENTRY + TICK)))
         self.assertEqual({}, self.blamed("[11:09:00] [main/ERROR] [x/]: out of memory\n"))
+
+    def test_an_error_the_game_went_on_from_is_not_what_ended_it(self):
+        self.assertEqual({"second-2.0.jar": "last trace with a mod in it: java.lang.NoSuchMethodError: gone"}, self.blamed(SURVIVED))
+        self.assertEqual(["third-3.0.jar"], list(self.blamed(TICK.replace("/ERROR]", "/FATAL]", 1) + SURVIVED)))
+        crash = "---- Minecraft Crash Report ----\n\njava.lang.NullPointerException: tick\n\tat TRANSFORMER/first@1.0/a.B.c(B.java:1)\n"
+        found = fabric_drop.culprits([SURVIVED, crash], fabric_drop.mods(self.mods))
+        self.assertEqual(["first-1.0.jar"], list(found))
 
     def test_a_mixin_that_ends_the_game(self):
         self.assertEqual({"second-2.0.jar": "java.lang.ClassNotFoundException: net.minecraft.client.Minecraft"}, self.blamed(ATTACH))

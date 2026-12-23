@@ -19,11 +19,8 @@ public final class ForgeHooksClient {
 
     /** Forge 1.4.7 {@code getArmorTexture(armor, default)}: the item's own armor texture path when it names one (a {@code getArmorTextureFile} provider), else the default. */
     public static String getArmorTexture(legacyconnector.v1_7_10.net.minecraft.item.ItemStack armor, String defaultTexture) {
-        if (armor != null && armor.getItem() instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.IArmorTextureProvider provider) {
-            String own = provider.getArmorTextureFile(armor);
-            if (own != null) return own;
-        }
-        return defaultTexture;
+        String own = armor == null ? null : legacyconnector.v1_6_4.net.minecraftforge.common.IArmorTextureProvider.mcc$textureOf(armor.getItem(), armor);
+        return own != null ? own : defaultTexture;
     }
 
     /**

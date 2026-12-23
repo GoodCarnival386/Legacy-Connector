@@ -337,6 +337,18 @@ public class Minecraft {
         // the game owns the mouse grab; setIngameFocus/setIngameNotInFocus do the switching
     }
 
+    /** Phantom: ticks until a held right click uses the item again (the modern client's delay; mods write it to hold or speed up the use). */
+    @Deprecated
+    public int rightClickDelayTimer;
+
+    public static int mcc$get$rightClickDelayTimer(Minecraft m) {
+        return org.kylebeep.legacyconnector.v1_7_10.client.RightClickDelay.get();
+    }
+
+    public static void mcc$set$rightClickDelayTimer(Minecraft m, int ticks) {
+        org.kylebeep.legacyconnector.v1_7_10.client.RightClickDelay.set(ticks);
+    }
+
     /**
      * {@code Minecraft.debug}: the frame rate text of the debug screen, "60 fps, 12 chunk updates"; mods read the number in front of it (a map that
      * draws less often at a low rate). The chunk updates are not counted.

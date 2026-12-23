@@ -162,7 +162,15 @@ public final class EventBridge1710 {
         // 1.7.10 had no armor stand: every non-player living entity was a mob, and handlers act on that (a worn jetpack flies its mob)
         if (l instanceof net.minecraft.world.entity.decoration.ArmorStand) return false;
         EntityLivingBase view = (EntityLivingBase) EntityBridge.wrap(l);
-        boolean cancelled = forge().post(new LivingEvent.LivingUpdateEvent(view));
+        // posted before the base update set prevPos; the server placed its players with setPositionAndRotation (prevPos = pos) each tick
+        boolean before = !(l instanceof net.minecraft.server.level.ServerPlayer);
+        if (before) view.mcc$beginEventTick();
+        boolean cancelled;
+        try {
+            cancelled = forge().post(new LivingEvent.LivingUpdateEvent(view));
+        } finally {
+            if (before) view.mcc$endEventTick();
+        }
         view.mcc$syncPreviousEquipment();
         return cancelled;
     }
@@ -180,21 +188,32 @@ public final class EventBridge1710 {
                 (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> OreDictBridge.tagsChanged());
         DimensionHooks1710.register(gameBus);
         // ---- FML bus: ticks
+        gameBus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.dropWaitingTicks());
         gameBus.addListener((ServerTickEvent.Pre e) -> {
-            if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().post(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
+            if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().mcc$postTick(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
         });
         gameBus.addListener((ServerTickEvent.Post e) -> {
-            if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().post(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
+            if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().mcc$postTick(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
         });
         gameBus.addListener((LevelTickEvent.Pre e) -> worldTick(e.getLevel(), TickEvent.Phase.START));
         gameBus.addListener((LevelTickEvent.Post e) -> worldTick(e.getLevel(), TickEvent.Phase.END));
         gameBus.addListener((PlayerTickEvent.Pre e) -> {
-            if (wants(fml(), TickEvent.PlayerTickEvent.class)) fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.START, player(e.getEntity())));
+            if (!wants(fml(), TickEvent.PlayerTickEvent.class)) return;
+            var player = player(e.getEntity());
+            // before EntityPlayer.onUpdate: prevPos is still the previous tick's start (on the server the player was just placed, prevPos = pos)
+            boolean before = e.getEntity().level().isClientSide();
+            if (before) player.mcc$beginEventTick();
+            try {
+                fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.START, player));
+            } finally {
+                if (before) player.mcc$endEventTick();
+            }
         });
         gameBus.addListener((PlayerTickEvent.Post e) -> armorTick(e.getEntity()));
         gameBus.addListener((PlayerTickEvent.Post e) -> specialArmorDisplay(e.getEntity()));
         gameBus.addListener((PlayerTickEvent.Post e) -> {
             if (wants(fml(), TickEvent.PlayerTickEvent.class)) fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player(e.getEntity())));
+            if (e.getEntity().level().isClientSide() && EntityBridge.existing(e.getEntity()) instanceof EntityPlayer p) p.mcc$endTick();
         });
 
         // ---- Forge bus: player data files (Thaumcraft keeps research in <uuid>.thaum next to the player's .dat)
@@ -695,6 +714,12 @@ public final class EventBridge1710 {
         gameBus.addListener((EntityTickEvent.Pre e) -> {
             if (!(e.getEntity() instanceof LivingEntity l) || l instanceof net.minecraft.world.entity.player.Player) return;
             if (livingUpdate(l)) e.setCanceled(true);
+        });
+        gameBus.addListener((EntityTickEvent.Post e) -> {
+            // the next LivingUpdateEvent's prevPos (hosts and client players remember their own; no view is made here)
+            if (!(e.getEntity() instanceof LivingEntity) || e.getEntity() instanceof net.minecraft.world.entity.player.Player
+                    || !wants(forge(), LivingEvent.LivingUpdateEvent.class)) return;
+            if (EntityBridge.existing(e.getEntity()) instanceof EntityLivingBase view && !view.mcc$hosted()) view.mcc$endTick();
         });
         gameBus.addListener((LivingIncomingDamageEvent e) -> {
             boolean attack = wants(forge(), LivingAttackEvent.class);
@@ -1605,7 +1630,7 @@ public final class EventBridge1710 {
         // WorldServer without checking the side (Galacticraft's TickHandlerServer).
         if (level.isClientSide) return;
         if (wants(fml(), TickEvent.WorldTickEvent.class)) {
-            fml().post(new TickEvent.WorldTickEvent(Side.SERVER, phase, World.mcc$wrap(level)));
+            fml().mcc$postTick(new TickEvent.WorldTickEvent(Side.SERVER, phase, World.mcc$wrap(level)));
         }
     }
 

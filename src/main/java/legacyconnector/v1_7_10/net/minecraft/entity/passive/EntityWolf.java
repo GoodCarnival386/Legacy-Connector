@@ -120,9 +120,12 @@ public class EntityWolf extends EntityTameable {
         return 1.0F;
     }
 
-    /** 1.7.10: a wild one does after two minutes. */
+    /** 1.7.10 and 1.6.4: a wild one does after two minutes. 1.5.2: an angry one that is not tame; 1.4.7 and 1.2.5: an angry one. */
     @Override
     protected boolean canDespawn() {
+        if (legacyconnector.v1_6_4.net.minecraft.util.Ids.before16(getClass())) {
+            return isAngry() && !("1.5.2".equals(legacyconnector.v1_6_4.net.minecraft.util.Ids.versionOf(getClass())) && isTamed());
+        }
         return !isTamed() && mcc$get$ticksExisted(this) > 2400;
     }
 }

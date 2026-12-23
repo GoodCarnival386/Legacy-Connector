@@ -10,6 +10,9 @@ they are changed like any mod's recipes:
   `ic2:shaped/macerator` or `legacytest:shaped/minecraft/diamond`. 1.12.2 recipes keep their registry name
   (`<mod>:<name>_code`); 1.12.2 smelting is `legacyconnector:smelting_1122/<output item>`. A file at the same path in a world
   data pack replaces the recipe; `{"neoforge:conditions":[{"type":"neoforge:false"}]}` removes it.
+- **1.12.2 ingredients:** ore names become tags, a list of ore names, items and stacks with NBT keeps every part (a plain list, or
+  `neoforge:compound` when a part has NBT), and an ingredient class of the mod's own is asked itself (`legacyconnector:legacy_ingredient`, which
+  names the legacy recipe and slot; its `stacks` are only what recipe viewers show). A stack with NBT takes any stack that has at least that NBT.
 - **KubeJS:** `event.remove({id: 'ic2:shaped/macerator'})`, `event.remove({mod: 'ic2'})`, `event.replaceInput(...)` and so on
   work as for modern mods.
 - **MineTweaker 3 (1.7.10):** the legacy jar loads and runs its `scripts/*.zs` against the legacy recipe lists;

@@ -168,6 +168,18 @@ public class GameSettings {
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && modern() != null) modern().hideGui = v;
     }
 
+    /** Phantom: the cinematic camera switch (F8; scopes and vehicles turn it on). */
+    @Deprecated
+    public boolean smoothCamera;
+
+    public static boolean mcc$get$smoothCamera(GameSettings s) {
+        return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && modern() != null && modern().smoothCamera;
+    }
+
+    public static void mcc$set$smoothCamera(GameSettings s, boolean v) {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && modern() != null) modern().smoothCamera = v;
+    }
+
     /** Phantom: whether the F3 overlay is on. */
     @Deprecated
     public boolean showDebugInfo;

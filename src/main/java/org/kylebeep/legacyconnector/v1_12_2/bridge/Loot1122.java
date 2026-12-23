@@ -100,23 +100,33 @@ public final class Loot1122 {
 
     /** A modern condition testing legacy conditions. */
     public static LootItemCondition condition(LootCondition[] conditions) {
-        return new LootItemCondition() {
-            @Override
-            public net.minecraft.world.level.storage.loot.predicates.LootItemConditionType getType() {
-                return net.minecraft.world.level.storage.loot.predicates.LootItemConditions.ALL_OF;
-            }
+        return new LegacyConditions(conditions);
+    }
 
-            @Override
-            public boolean test(LootContext context) {
-                try {
-                    return LootConditionManager.testAllConditions(conditions, random(context),
-                            legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootContext.mcc$of(context));
-                } catch (RuntimeException | LinkageError e) {
-                    failed(e);
-                    return false;
-                }
+    /**
+     * The legacy conditions a modern condition of a pool stands for: the mod's own objects when it is a translated one, else a view of it. A mod that
+     * runs its tables itself asks a pool's conditions for their class.
+     */
+    public static List<LootCondition> conditionViews(LootItemCondition modern) {
+        return modern instanceof LegacyConditions translated ? java.util.Arrays.asList(translated.conditions) : List.of(new NativeLootCondition1122(modern));
+    }
+
+    private record LegacyConditions(LootCondition[] conditions) implements LootItemCondition {
+        @Override
+        public net.minecraft.world.level.storage.loot.predicates.LootItemConditionType getType() {
+            return net.minecraft.world.level.storage.loot.predicates.LootItemConditions.ALL_OF;
+        }
+
+        @Override
+        public boolean test(LootContext context) {
+            try {
+                return LootConditionManager.testAllConditions(conditions, random(context),
+                        legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootContext.mcc$of(context));
+            } catch (RuntimeException | LinkageError e) {
+                failed(e);
+                return false;
             }
-        };
+        }
     }
 
     /** The modern pool of a pool a mod built. */

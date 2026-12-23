@@ -19,6 +19,7 @@ class Worldgen1182Test {
                 """).getAsJsonObject();
         assertEquals(1, Worldgen1182.convert(f));
         JsonObject c = f.getAsJsonObject("config");
+        assertEquals("legacyconnector:disk_1182", f.get("type").getAsString(), "the disk that asks for water");
         assertFalse(c.has("targets"));
         assertEquals("minecraft:mycelium", c.getAsJsonObject("state_provider").getAsJsonObject("fallback").getAsJsonObject("state").get("Name").getAsString());
         assertEquals(0, c.getAsJsonObject("state_provider").getAsJsonArray("rules").size());
@@ -67,6 +68,22 @@ class Worldgen1182Test {
                 """).getAsJsonObject();
         Worldgen1182.convert(clay);
         assertEquals(0, clay.getAsJsonObject("config").getAsJsonObject("state_provider").getAsJsonArray("rules").size());
+    }
+
+    /** 1.18.2's ice patch had the same configuration; a disk of 1.19 and later keeps the game's feature. */
+    @Test
+    void anIcePatchKeepsItsOwnFeatureAndANewDiskTheGames() {
+        JsonObject ice = JsonParser.parseString("""
+                {"type": "minecraft:ice_patch", "config": {"state": {"Name": "minecraft:packed_ice"}, "radius": 2, "half_height": 1, "targets": [{"Name": "minecraft:dirt"}]}}
+                """).getAsJsonObject();
+        assertEquals(1, Worldgen1182.convert(ice));
+        assertEquals("legacyconnector:ice_patch_1171", ice.get("type").getAsString());
+        assertTrue(ice.getAsJsonObject("config").has("state_provider"));
+        JsonObject now = JsonParser.parseString("""
+                {"type": "minecraft:disk", "config": {"state_provider": {}, "target": {}, "radius": 2, "half_height": 1}}
+                """).getAsJsonObject();
+        assertEquals(0, Worldgen1182.convert(now));
+        assertEquals("minecraft:disk", now.get("type").getAsString());
     }
 
     @Test

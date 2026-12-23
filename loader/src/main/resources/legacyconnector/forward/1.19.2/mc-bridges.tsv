@@ -161,3 +161,6 @@ net/minecraft/world/entity/Entity	rideableUnderWater	()Z	dismountsUnderwater	()Z
 net/minecraft/world/level/block/FlowerBlock	getSuspiciousStewEffect	()Lnet/minecraft/world/effect/MobEffect;	getSuspiciousStewEffect	()Lnet/minecraft/world/effect/MobEffect;	-	mark:org/kylebeep/legacyconnector/v1_20_1/migrate/FlowerEffects1201$OldStewEffect	-
 # whether a player can respawn in the block: 1.20 asks with the state
 net/minecraft/world/level/block/Block	isPossibleToRespawnInThis	()Z	isPossibleToRespawnInThis	(Lnet/minecraft/world/level/block/state/BlockState;)Z	-	-	-
+# a pressure plate played its own click until 1.19.2 (PlateSounds1192Mixin calls the marked overrides)
+net/minecraft/world/level/block/BasePressurePlateBlock	playOnSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	playOnSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	-	mark:org/kylebeep/legacyconnector/v1_19_2/migrate/PlateSounds1192$On	-
+net/minecraft/world/level/block/BasePressurePlateBlock	playOffSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	playOffSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	-	mark:org/kylebeep/legacyconnector/v1_19_2/migrate/PlateSounds1192$Off	-

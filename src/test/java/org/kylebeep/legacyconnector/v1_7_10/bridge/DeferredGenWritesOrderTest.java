@@ -63,6 +63,20 @@ class DeferredGenWritesOrderTest {
         assertEquals(MIDDLE, world.get(List.of(5, 40, 7)));
     }
 
+    /** An ore whose generator saw rock in the predicted terrain stays out of the air that is really there (a cliff, a cave). */
+    @Test
+    void anOreOfPredictedRockNeedsRock() {
+        net.minecraft.core.registries.BuiltInRegistries.BLOCK.bindTags(Map.of(
+                net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD, List.of(Blocks.STONE.builtInRegistryHolder(), Blocks.DEEPSLATE.builtInRegistryHolder()),
+                net.minecraft.tags.BlockTags.BASE_STONE_NETHER, List.of(Blocks.NETHERRACK.builtInRegistryHolder())));
+        int ore = Block.getId(PART) | DeferredGenWrites.INTO_ROCK;
+        assertEquals(PART, DeferredGenWrites.stateOf(ore), "the mark is no part of the block");
+        for (var rock : List.of(Blocks.STONE, Blocks.DEEPSLATE, Blocks.NETHERRACK)) assertEquals(true, DeferredGenWrites.fits(ore, rock::defaultBlockState));
+        for (var other : List.of(Blocks.AIR, Blocks.DIRT, Blocks.BIRCH_LEAVES)) assertEquals(false, DeferredGenWrites.fits(ore, other::defaultBlockState));
+        assertEquals(true, DeferredGenWrites.fits(Block.getId(PART), Blocks.AIR::defaultBlockState), "any other block is placed as written");
+        assertEquals(true, DeferredGenWrites.fits(-1 - 4, Blocks.AIR::defaultBlockState), "so is a metadata change");
+    }
+
     @Test
     void everyOtherWriteKeepsItsOrderAndNoneIsLost() {
         PackedChunkWrites writes = new PackedChunkWrites();

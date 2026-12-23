@@ -38,6 +38,12 @@ public final class Despawners1710 {
 
     public static class Wolf extends EntityWolf {
         public boolean tamed;
+        public boolean angry;
+
+        @Override
+        public boolean isAngry() {
+            return angry;
+        }
 
         private Wolf() {
             super((legacyconnector.v1_7_10.net.minecraft.world.World) null);

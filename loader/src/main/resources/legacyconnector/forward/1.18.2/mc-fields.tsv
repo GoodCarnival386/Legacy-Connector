@@ -118,3 +118,5 @@ net/minecraft/server/MinecraftServer	USERID_CACHE_FILE	Ljava/io/File;	-	none	org
 net/minecraft/world/level/levelgen/feature/Feature	ICE_PATCH	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/IcePatchFeature1171.field
 # the numbered cat types and the textures mods add to them
 net/minecraft/world/entity/animal/Cat	TEXTURE_BY_TYPE	Ljava/util/Map;	-	none	org/kylebeep/legacyconnector/v1_18_2/migrate/CatTypes1182.textures
+# 1.18.2's disk placed nothing outside water; 1.19 moved the check to the placement of the game's own disks
+net/minecraft/world/level/levelgen/feature/Feature	DISK	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/DiskReplaceFeature1182.field

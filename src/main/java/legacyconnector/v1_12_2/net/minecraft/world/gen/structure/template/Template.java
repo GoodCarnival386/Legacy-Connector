@@ -560,7 +560,9 @@ public class Template {
             net.minecraft.nbt.CompoundTag tag = compound.mcc$modern().copy();
             if (!tag.contains("DataVersion")) tag.putInt("DataVersion", 1343);
             int version = tag.getInt("DataVersion");
-            var fixed = net.minecraft.util.datafix.DataFixTypes.STRUCTURE.updateToCurrentVersion(net.minecraft.util.datafix.DataFixers.getDataFixer(), tag, version);
+            var fixed = org.kylebeep.legacyconnector.core.flatten.FixerGuard.run("a structure of 1.12.2",
+                    () -> net.minecraft.util.datafix.DataFixTypes.STRUCTURE.updateToCurrentVersion(net.minecraft.util.datafix.DataFixers.getDataFixer(), tag, version), () -> null);
+            if (fixed == null) return null;
             var list = fixed.getList("palette", 10);
             if (list.size() != count) return null;
             List<net.minecraft.world.level.block.state.BlockState> out = new ArrayList<>();

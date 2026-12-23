@@ -82,6 +82,10 @@ public class World implements IBlockAccess {
     private static final legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage CLIENT_STORAGE =
             new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage((net.minecraft.world.level.storage.DimensionDataStorage) null);
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(CLIENT_STORAGE::mcc$forget);
+    }
+
     private static legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage storage(ServerLevel level) {
         if (level == null) return CLIENT_STORAGE;
         var data = level.getDataStorage();
@@ -1075,14 +1079,30 @@ public class World implements IBlockAccess {
         // run's, and the repeat replaced the filled chests by empty ones (Advanced Lightsabers' Sith tomb). Only plain full blocks that are
         // ores are queued by it: any other full block a generator spills past its region (a cloud in the sky) was queued again by every
         // shifted run, each copy a fixed distance lower and cut off at the region's edge.
-        if (shiftedPass() && (state == null || state.isAir() || state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock
-                || !state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || !mcc$oreLike(state))) return;
-        Runnable write = state != null ? () -> org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state, meta != -2)
+        boolean ore = state != null && !state.isAir() && !(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock)
+                && state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && mcc$oreLike(state);
+        if (shiftedPass() && !ore) return;
+        BlockState there = ore ? mcc$farGenState(p.getX(), p.getY() - deepShift(), p.getZ()) : null;
+        // A vein is kept by one pass past the region too, as inside it ({@link #mcc$splitDrops}): every pass queued it, up to four more copies of each,
+        // at heights where its generator had put nothing.
+        if (there != null && mcc$farOreOfOtherPass(p, state, there)) return;
+        // a wall of bricks is rock as well: it stands in a cave too, only an ore needs the rock its generator saw
+        Runnable write = there != null && (shiftedPass() || state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) ? () -> org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.ore(r.getLevel(), p, state, there)
+                : state != null ? () -> org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state, meta != -2)
                 : () -> org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.meta(r.getLevel(), p, meta);
         // part of what the generator run builds (a locatable legacy structure, LegacyGeneratorStructures)
         org.kylebeep.legacyconnector.core.worldgen.LegacyGeneratorStructures.observeDeferred(r, p, state);
         // held with the generator run until it returns (DeferredGenWrites.beginRun); a call InPlaceStructureGuard undoes drops them
         write.run();
+    }
+
+    /** Whether an ore written past the region belongs to another pass of its generator (shifted mode); a deep pass keeps it only where rock is. */
+    private boolean mcc$farOreOfOtherPass(BlockPos p, BlockState state, BlockState there) {
+        boolean deep = shiftedPass();
+        // the normal pass is the only one that builds structures: a wall set into rock looks like an ore of a mod that tags none, so only a tagged ore is refused here
+        if (!deep && (MCC_ORE_SPLIT.get() != 2 || !state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES))) return false;
+        if (!there.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) return deep;
+        return org.kylebeep.legacyconnector.core.worldgen.OreSpread.farOreOfOtherPass(p.getX(), p.getY() - deepShift(), p.getZ(), deep ? deepShift() : 0, lvl().getMinBuildHeight());
     }
 
     /** An ore as the shifted pass keeps it: tagged as one ({@code c:ores}), or a legacy block of rock (1.7.10 ores are; mods do not all tag theirs). */
@@ -1566,6 +1586,10 @@ public class World implements IBlockAccess {
     }
 
     public boolean blockExists(int x, int y, int z) {
+        // 1.7.10 had a chunk with its terrain or none. A generation region also names chunks up to eight away that hold nothing yet: a generator that spreads
+        // block by block until the next chunk is missing (a sheet of stone along the rock faces) went on there over the predicted terrain, which has no
+        // surface, caves or reshaping of a mod, and its blocks stood in the air and the water once the real terrain was made.
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.madeForPopulation(region, x >> 4, z >> 4);
         return mcc$hasChunkAt(pos(x, y, z));
     }
 
@@ -2890,6 +2914,34 @@ public class World implements IBlockAccess {
     public static void mcc$set$rainingStrength(World e, float v) {
         Level l = e.mcc$levelObject();
         if (l != null) l.rainLevel = v;
+    }
+
+    /** Phantom field: {@link #rainingStrength} a tick ago. */
+    @Deprecated
+    public float prevRainingStrength;
+
+    public static float mcc$get$prevRainingStrength(World e) {
+        Level l = e.mcc$levelObject();
+        return l == null ? 0.0F : l.oRainLevel;
+    }
+
+    public static void mcc$set$prevRainingStrength(World e, float v) {
+        Level l = e.mcc$levelObject();
+        if (l != null) l.oRainLevel = v;
+    }
+
+    /** Phantom field: {@link #thunderingStrength} a tick ago. */
+    @Deprecated
+    public float prevThunderingStrength;
+
+    public static float mcc$get$prevThunderingStrength(World e) {
+        Level l = e.mcc$levelObject();
+        return l == null ? 0.0F : l.oThunderLevel;
+    }
+
+    public static void mcc$set$prevThunderingStrength(World e, float v) {
+        Level l = e.mcc$levelObject();
+        if (l != null) l.oThunderLevel = v;
     }
 
     /** Phantom field: how far the thunderstorm has come up. */

@@ -40,4 +40,13 @@ class ViewGuardTest {
             for (float z = 0; view.intersectAab(-8, -8, z - 8, 8, 8, z + 8) != FrustumIntersection.INSIDE; z -= 4) assertTrue(++steps < CameraWatch.MAX_STEPS);
         }
     }
+
+    @Test
+    void theFrameBeforeTheFirstTickSeesWithTheSetting() {
+        int before = ViewGuard.broken();
+        org.junit.jupiter.api.Assertions.assertEquals(77.0, ViewGuard.fov(0.0, 77.0, 0F, 0F));
+        org.junit.jupiter.api.Assertions.assertEquals(before, ViewGuard.broken());
+        org.junit.jupiter.api.Assertions.assertEquals(77.0, ViewGuard.fov(Double.NaN, 77.0, Float.NaN, 1F));
+        org.junit.jupiter.api.Assertions.assertEquals(before + 1, ViewGuard.broken());
+    }
 }

@@ -386,12 +386,12 @@ class ScopedRetarget1201Test {
         mixin.name = "example/LeashMixin";
         AnnotationNode leash = inject("tickLeash()V",
                 "Lnet/minecraft/world/entity/ai/goal/GoalSelector;enableControlFlag(Lnet/minecraft/world/entity/ai/goal/Goal$Flag;)V");
-        assertTrue(InjectionRepair.scopedInject(leash, mixin, handler, List.of("net/minecraft/world/entity/PathfinderMob"), null, "test", new InjectionRepair.Counts()));
+        assertTrue(InjectionRepair.scopedInject(leash, mixin, handler, List.of("net/minecraft/world/entity/PathfinderMob"), null, "test", new InjectionRepair.Counts(), false));
         assertEquals(List.of("closeRangeLeashBehaviour(Lnet/minecraft/world/entity/Entity;)V"), value(leash, "method"));
         // the loom's row is for the value read there: containerChanged runs once per change, renderBg every frame
         AnnotationNode loom = inject("containerChanged()V", "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;");
         assertFalse(InjectionRepair.scopedInject(loom, mixin, handler, List.of("net/minecraft/client/gui/screens/inventory/LoomScreen"), null, "test",
-                new InjectionRepair.Counts()));
+                new InjectionRepair.Counts(), false));
         assertEquals(List.of("containerChanged()V"), value(loom, "method"));
     }
 }

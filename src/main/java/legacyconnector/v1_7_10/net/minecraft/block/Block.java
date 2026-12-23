@@ -383,7 +383,16 @@ public class Block {
     }
 
     public String getTextureName() {
-        return this.textureName == null ? "MISSING_ICON_BLOCK_" + getIdFromBlock(this) + "_" + this.unlocalizedName : this.textureName;
+        if (this.textureName != null) return this.textureName;
+        String classOwn = mcc$vanilla != null || textureName != null ? null : org.kylebeep.legacyconnector.v1_7_10.Assets1710.classTexture152(this);
+        return classOwn != null ? classOwn : mcc$ownTextureName();
+    }
+
+    /** The texture named after the block itself. */
+    private String mcc$ownTextureName() {
+        if (this.textureName != null) return this.textureName;
+        String own = mcc$vanilla != null ? null : org.kylebeep.legacyconnector.v1_7_10.Assets1710.defaultIcon152(this, this.unlocalizedName, true);
+        return own != null ? own : "MISSING_ICON_BLOCK_" + getIdFromBlock(this) + "_" + this.unlocalizedName;
     }
 
     public String getItemIconName() {
@@ -1061,7 +1070,9 @@ public class Block {
     }
 
     public void registerBlockIcons(IIconRegister register) {
-        this.blockIcon = register.registerIcon(getTextureName());
+        // (a 1.5.2 block of a class with fixed textures still had this one after its own name; a mod may override getTextureName)
+        boolean fixed = mcc$vanilla == null && textureName == null && org.kylebeep.legacyconnector.v1_7_10.Assets1710.classTexture152(this) != null;
+        this.blockIcon = register.registerIcon(fixed ? mcc$ownTextureName() : getTextureName());
     }
 
     /** 1.7.10: a side shows unless it is flush with the block's cell and the neighbour (at x, y, z) is an opaque cube. */

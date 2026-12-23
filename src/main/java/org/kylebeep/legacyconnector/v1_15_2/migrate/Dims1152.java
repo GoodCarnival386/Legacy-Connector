@@ -46,16 +46,16 @@ public final class Dims1152 {
         return type == null ? Level.OVERWORLD : type.key();
     }
 
-    /** {@code entity.changeDimension(DimensionType)} (1.15; 1.16 takes the target level). */
+    /** {@code entity.changeDimension(DimensionType)} (1.15; 1.16 takes the target level): through the game's own teleporter. */
     public static Entity changeDimension(Entity entity, LegacyDimensionType1152 type) {
         ServerLevel target = target(entity, type);
-        return target == null ? null : org.kylebeep.legacyconnector.v1_20_1.migrate.ApiCompat.changeDimension(entity, target, null);
+        return target == null ? null : Travel1152.changeDimension(entity, target, null);
     }
 
-    /** {@code entity.changeDimension(DimensionType, ITeleporter)} of Forge 1.15: the Forge 1.16 form with the target level. */
+    /** {@code entity.changeDimension(DimensionType, ITeleporter)} of Forge 26 to 31 ({@link Travel1152}). */
     public static Entity changeDimension(Entity entity, LegacyDimensionType1152 type, legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter teleporter) {
         ServerLevel target = target(entity, type);
-        return target == null ? null : org.kylebeep.legacyconnector.v1_20_1.migrate.ApiCompat.changeDimension(entity, target, teleporter);
+        return target == null ? null : Travel1152.changeDimension(entity, target, teleporter);
     }
 
     private static ServerLevel target(Entity entity, LegacyDimensionType1152 type) {

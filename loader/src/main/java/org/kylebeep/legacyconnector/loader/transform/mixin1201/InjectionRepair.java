@@ -1127,7 +1127,7 @@ public final class InjectionRepair {
         return false;
     }
 
-    private static boolean scopedInject(AnnotationNode a, ClassNode node, MethodNode handler, List<String> hosts, String hint, String id, Counts counts,
+    static boolean scopedInject(AnnotationNode a, ClassNode node, MethodNode handler, List<String> hosts, String hint, String id, Counts counts,
             boolean capturesLocals) {
         List<Object> methods = stringList(a, "method");
         if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;

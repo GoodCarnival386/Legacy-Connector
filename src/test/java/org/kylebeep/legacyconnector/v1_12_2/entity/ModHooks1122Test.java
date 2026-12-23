@@ -47,7 +47,7 @@ class ModHooks1122Test {
     @Test
     void fireAndLavaGoThroughTheModsHooks() throws ReflectiveOperationException {
         var types = VanillaRegistries.createLookup().lookupOrThrow(Registries.DAMAGE_TYPE);
-        for (Class<?> hostClass : List.of(EntityHost1122.class, ProjectileHost1122.class, MobHost1122.class)) {
+        for (Class<?> hostClass : List.of(EntityHost1122.class, ProjectileHost1122.class, ItemHost1122.class, MobHost1122.class)) {
             var host = (Entity) unsafe.allocateInstance(hostClass);
             var legacy = new OwnHooks.FireProof(host);
             put(host, hostClass, "legacy", legacy);

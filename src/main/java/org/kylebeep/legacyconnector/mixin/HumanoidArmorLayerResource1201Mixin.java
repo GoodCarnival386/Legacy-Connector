@@ -9,6 +9,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.ArmorCompat;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyArmorResource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,7 +24,7 @@ public abstract class HumanoidArmorLayerResource1201Mixin {
     private ResourceLocation legacyconnector$ownTexture(Entity entity, ItemStack armor, ArmorMaterial.Layer layer, boolean innerModel, EquipmentSlot slot,
             Operation<ResourceLocation> original) {
         if (this instanceof LegacyArmorResource own) {
-            boolean overlay = armor.getItem() instanceof ArmorItem item && item.getMaterial().value().layers().indexOf(layer) > 0;
+            boolean overlay = armor.getItem() instanceof ArmorItem item && ArmorCompat.isOverlay(item.getMaterial().value(), layer);
             ResourceLocation texture = own.getArmorResource(entity, armor, slot, overlay ? "overlay" : null);
             if (texture != null) return texture;
         }

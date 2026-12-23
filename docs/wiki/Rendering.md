@@ -89,6 +89,12 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
 - **Empty slot icons:** a legacy slot's `getBackgroundIconIndex()` (armor outlines from `ItemArmor.func_94602_b`, a mod slot's own icon) is drawn by
   the modern slot as its no-item icon (`LegacySlot.getNoItemIcon`, the icon's sprite on the block atlas). A slot whose icon lives on a texture of
   the mod's own (`setBackgroundIconTexture` to a plain PNG) shows none.
+- **Packs mods add at run time (1.7.10 family, 1.12.2 family):** `Minecraft.defaultResourcePacks` and FML's `resourcePackList` are one list, as in the
+  original. On the client it holds the pack of every loaded mod before preInit (mods search it, or walk each jar's open zip); those packs are not served
+  from there, since the mods' files are in the game translated. Packs a mod adds are served by `legacyconnector_runtime_packs_1710`/`_1122`: above the mods'
+  files, below the player's packs (`GeneratedPackOrder`, whatever options.txt says). Coremod hooks in `refreshResources` are asked at each resource load: packs
+  added behind the default ones join those, packs added right before the list is loaded (`RESOURCE_PACKS_FORCED`) win over everything
+  (`legacyconnector_forced_packs_*`, present only when such a hook is listed).
 - **Resource pack files by name:** `AbstractResourcePack.getInputStreamByName` on a player's pack reads `assets/<domain>/...` through the
   modern pack; a name modern locations reject (capital letters, a class-path folder such as a mod's HUD font) is read from the pack's own folder
   or zip entry, and a missing one is the usual `FileNotFoundException`, as on 1.7.10.
@@ -357,8 +363,9 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   (JER's ore distribution graphs plot their curves as `glPointSize(1.3)` points). Not covered: points through a mod's own GLSL program
   (user-attribute path), round (`GL_POINT_SMOOTH`) points, and 1.16.5+ code calling LWJGL 3 directly.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
-- *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes stay two-sided). A
-  render context starts with culling off, as the emulation always drew both sides; an item drawn by an `IItemRenderer` or a block handler
+- *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes in screens, in the world they
+  stay two-sided; lines and points are never culled). A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render
+  context starts with it off, as the emulation always drew both sides; an item drawn by an `IItemRenderer` or a block handler
   starts with 1.7.10's state (on in slots, first person, dropped and framed; in third person and on the head only for blocks of render pass 1).
 - *Lighting off*: with `GL_LIGHTING` off in the world, model boxes (`ModelRenderer`) take the same normal as raw geometry (straight up, or
   the slot's normal for an item), which the entity shader lights fully. With their face normals the shader darkened the faces turned away

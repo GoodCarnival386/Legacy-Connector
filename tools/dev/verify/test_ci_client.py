@@ -125,7 +125,11 @@ class Pins(unittest.TestCase):
         self.assertRegex(text, r"shots/\*\.png\n.*\n +retention-days: 3\n")
         self.assertNotIn("actions/cache", text)
         self.assertNotRegex(text, r"(?m)^\s*(?:schedule|push|pull_request\w*):")
-        self.assertEqual(1, text.count("${{ inputs."))
+        # the one free text goes through the environment; the yes/no inputs only choose the machine and the steps, never part of a command
+        uses = [line.strip() for line in text.splitlines() if "${{" in line and "inputs." in line]
+        free = [u for u in uses if not re.match(r"(if|runs-on): \$\{\{ !?inputs\.(macos|screenshots)\b", u)]
+        self.assertEqual(1, len(free), free)
+        self.assertRegex(free[0], r"^[A-Z_]+: \$\{\{ inputs\.scenarios \}\}$")
         for run in re.findall(r"(?m)^ +run: (?:\|\n((?: {10}.*\n)+)|(.*))", text):
             self.assertNotIn("${{", "".join(run))
 

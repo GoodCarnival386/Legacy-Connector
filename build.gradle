@@ -640,13 +640,20 @@ def checkRuntimeResources = tasks.register('checkRuntimeResources', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_runtime_resources.py'] : ['python3', 'tools/dev/check_runtime_resources.py']
 }
 tasks.named('check') { dependsOn checkRuntimeResources }
-// LegacyProjectileHost and LegacyItemHost are generated from LegacyEntityHost (tools/dev/gen_projectile_host.py): the copies must be current
+// LegacyProjectileHost, LegacyItemHost and ItemHost1122 are generated from LegacyEntityHost and EntityHost1122 (tools/dev/gen_projectile_host.py): the copies must be current
 def checkProjectileHost = tasks.register('checkProjectileHost', Exec) {
     outputs.upToDateWhen { false }
     def isWin = System.getProperty('os.name').toLowerCase().contains('win')
     commandLine isWin ? ['python', 'tools/dev/gen_projectile_host.py', '--check'] : ['python3', 'tools/dev/gen_projectile_host.py', '--check']
 }
 tasks.named('check') { dependsOn checkProjectileHost }
+// the unit tests of the Python tools: no build, no game
+def checkTools = tasks.register('checkTools', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/test_tools.py'] : ['python3', 'tools/dev/test_tools.py']
+}
+tasks.named('check') { dependsOn checkTools }
 sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/shimIndex'))
 tasks.named('processResources') {
     dependsOn generateShimIndex

@@ -906,6 +906,12 @@ public final class ClientEvents1122 {
     private static legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderItemFrame itemFrameRenderer;
 
     private static void onItemInFrame(net.neoforged.neoforge.client.event.RenderItemInFrameEvent e) {
+        boolean map = MapDrawing1122.turnFrame(e);
+        postItemInFrame(e);
+        if (map && !e.isCanceled()) MapDrawing1122.inFrame(e);
+    }
+
+    private static void postItemInFrame(net.neoforged.neoforge.client.event.RenderItemInFrameEvent e) {
         if (!wants(legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderItemInFrameEvent.class)) return;
         if (!(EntityBridge1122.wrap(e.getItemFrameEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItemFrame frame)) return;
         if (itemFrameRenderer == null) itemFrameRenderer = new legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderItemFrame(legacyMc().getRenderManager(),

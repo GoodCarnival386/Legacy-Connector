@@ -715,15 +715,21 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     }
                 }
                 // legacy mods distributed as a folder (MCHeli): packed into a jar, the legacy container's source stays the folder
-                for (Path[] packed : DirectoryMods.pack(dir, gameDir.resolve(".legacyconnector").resolve("dirmods"))) {
-                    if (!seenNames.add(packed[0].getFileName().toString().toLowerCase())) continue;
+                for (DirectoryMods.Packed packed : DirectoryMods.pack(dir, gameDir.resolve(".legacyconnector").resolve("dirmods"))) {
+                    if (!seenNames.add(packed.jar().getFileName().toString().toLowerCase())) continue;
                     try {
-                        LegacyJar jar = LegacyJarInspector.inspect(packed[0]);
+                        LegacyJar jar = LegacyJarInspector.inspect(packed.jar());
                         if (jar == null) continue;
-                        jar.sourceDir = packed[1];
+                        jar.sourceDir = packed.folder();
+                        if (packed.folder() == null) {
+                            String text = DirectoryMods.unpackedText(packed);
+                            LOG.warn("Legacy Connector: {}", text);
+                            pipeline.addIssue(ModLoadingIssue.warning("{0}", "Legacy Connector: " + text));
+                            jar.notes.add(text);
+                        }
                         legacy.add(jar);
                     } catch (IOException | RuntimeException e) {
-                        LOG.debug("Legacy Connector: could not inspect {}", packed[1], e);
+                        LOG.debug("Legacy Connector: could not inspect {}", packed.jar(), e);
                     }
                 }
             }
@@ -2537,6 +2543,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static void translationSwitches(MessageDigest md, LegacyJar jar) {
         StringBuilder sb = new StringBuilder();
         if (jar.sourceVersion != null && jar.sourceVersion != jar.version) sb.append("|source=").append(jar.sourceVersion);
+        if (jar.neighbour != null) sb.append("|names=").append(jar.neighbour);
         if (!Mc125Jars.enabled()) sb.append("|mc125=off");
         if (!Mc132Jars.enabled()) sb.append("|mc132=off");
         if (!McEarlyJars.Era.V1_1.enabled()) sb.append("|mc11=off");

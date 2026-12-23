@@ -745,6 +745,7 @@ public class ModLoader {
     private static final class Ticks implements ITickHandler {
         private static final Ticks SERVER = new Ticks(Side.SERVER);
         private static final Ticks CLIENT = new Ticks(Side.CLIENT);
+        private static final java.util.Set<Class<?>> FAILED_HOOKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
         private static boolean serverRegistered;
         private static boolean clientRegistered;
 
@@ -814,7 +815,14 @@ public class ModLoader {
             try {
                 if (side == Side.SERVER) {
                     MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
-                    game.run(true, m -> m.onTickInGame(server));
+                    game.runInTurns(m -> {
+                        try {
+                            return m.onTickInGame(server);
+                        } catch (RuntimeException | LinkageError e) {
+                            if (FAILED_HOOKS.add(m.getClass())) LOG.warning("The ModLoader tick hook of " + m.getClass().getName() + " failed (logged once): " + e);
+                            return true;
+                        }
+                    });
                 } else {
                     Minecraft mc = Minecraft.getMinecraft();
                     float partial = tickData.length > 0 && tickData[0] instanceof Float f ? f : 0F;

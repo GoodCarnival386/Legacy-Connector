@@ -56,6 +56,14 @@ public final class Model1144 {
         Parts1165.addBox(part, x, y, z, w, h, d, grow, mirror);
     }
 
+    /** {@code part.compiled}: whether the part's display list was made. A part is drawn from its boxes every time, so there is never one to make. */
+    public static boolean compiled(ModelPart part) {
+        return true;
+    }
+
+    /** {@code part.compiled = false} after changing the boxes (an energy bar that fills): the next draw shows the new boxes anyway. */
+    public static void setCompiled(ModelPart part, boolean compiled) {}
+
     /** {@code part.mirror()}: the boxes added after it are mirrored. */
     public static ModelPart mirror(ModelPart part) {
         Parts1165.setMirror(part, true);

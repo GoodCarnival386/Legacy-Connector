@@ -121,3 +121,8 @@ net/minecraft/world/level/Level	setMapData	(Lnet/minecraft/world/level/saveddata
 net/minecraft/world/entity/Entity	isMovementNoisy	()Z	getMovementEmission	()Lnet/minecraft/world/entity/Entity$MovementEmission;	-	org/kylebeep/legacyconnector/v1_16_5/migrate/Entities1165.movement	-
 # a block entity drops what it cached of its block state (1.17: setBlockState; BlockEntityCache1165Mixin calls the marked override)
 net/minecraft/world/level/block/entity/BlockEntity	clearCache	()V	clearCache	()V	-	mark:org/kylebeep/legacyconnector/v1_16_5/migrate/CachedState1165	-
+# a structure turned the block entities it placed (TemplateTurn1165Mixin calls the marked overrides)
+net/minecraft/world/level/block/entity/BlockEntity	mirror	(Lnet/minecraft/world/level/block/Mirror;)V	mirror	(Lnet/minecraft/world/level/block/Mirror;)V	-	mark:org/kylebeep/legacyconnector/v1_16_5/migrate/Turned1165$Mirrors	-
+net/minecraft/world/level/block/entity/BlockEntity	rotate	(Lnet/minecraft/world/level/block/Rotation;)V	rotate	(Lnet/minecraft/world/level/block/Rotation;)V	-	mark:org/kylebeep/legacyconnector/v1_16_5/migrate/Turned1165$Rotates	-
+# up to 1.14 a chunk told a block entity its position after its level (BlockEntitySetPosition1144Mixin calls the marked override of those mods only)
+net/minecraft/world/level/block/entity/BlockEntity	setPosition	(Lnet/minecraft/core/BlockPos;)V	setPosition	(Lnet/minecraft/core/BlockPos;)V	-	mark:org/kylebeep/legacyconnector/v1_14_4/migrate/Placed1144	-

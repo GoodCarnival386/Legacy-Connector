@@ -33,6 +33,8 @@ import verify  # noqa: E402
 import world_compare  # noqa: E402
 
 LINE_CHARS, FRAMES, SCRIPT_LINES, TEST_LINES, LOG_BYTES, AFTER, HITS = 300, 12, 200, 40, 2 << 20, 5, 40
+DUMP_FRAMES = 60  # of each thread of a hang report (StuckThreads): the frames that say why are below the JDK's waiting ones
+THREAD = re.compile(r"^  \S.* \[(?:NEW|RUNNABLE|BLOCKED|WAITING|TIMED_WAITING|TERMINATED)\]$")
 STAMPED = re.compile(r"^\[[^\]]{4,40}\] \[")
 WANTED = re.compile(r"/(?:ERROR|FATAL)\]|Legacy ?Connector|Legacy mods|Legacy content|Legacy \d|\d content registered|SELF TEST|SUMMARY|SILENT FAILURE|"
                     r"SERVERSCRIPT|SOLIDITY|BEHAVIOUR TEST|REAL LEVEL GUARD|item placement|Loading \d+ legacy|\bDone \(|Test autostop|All dimensions are saved")
@@ -66,14 +68,17 @@ def wrong_picks(doc, folder):
 
 def trim(text):
     """The lines worth publishing: the layer's own, errors, and the first frames of each trace. What a mod prints over several lines is dropped."""
-    out, frames, size, script, test = [], 0, 0, 0, 0
+    out, frames, size, script, test, limit = [], 0, 0, 0, 0, FRAMES
     for line in text.splitlines():
         if STAMPED.match(line):
             # (Sinytra Connector lists the failing mixins on the lines after)
+            limit = FRAMES
             frames, script = 0, SCRIPT_LINES if "SERVERSCRIPT" in line else 40 if "incompatible Fabric mod" in line else 0
             test = TEST_LINES if "LegacyConnector/" in line and "SELF TEST" in line else 0
             if not WANTED.search(line):
                 continue
+        elif THREAD.match(line):
+            frames, limit = 0, DUMP_FRAMES
         elif script:  # a server script's result goes on over several lines; the scripts are ours
             script -= 1
         elif test and line.startswith("  "):  # our self tests name each block, item or dimension with a problem on a line of its own
@@ -82,7 +87,7 @@ def trim(text):
             frames = 0
         elif re.match(r"^\s+at [\w.$/<>@%+-]+\(", line):
             frames += 1
-            if frames > FRAMES:
+            if frames > limit:
                 continue
         else:
             continue
