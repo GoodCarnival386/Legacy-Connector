@@ -147,6 +147,11 @@ class FailureTest(unittest.TestCase):
         m = verify.launch_metrics([(dict(ok, **{"discovery_failed": 1}), "", ""), (ok, log, report)])
         self.assertIn("launch 1: legacy mod discovery failed", verify.compare(None, m)[1])
 
+    def test_no_mod_is_a_problem_unless_the_suite_wants_none(self):
+        ok = {"server_done": 1, "reached_selftest": 1}
+        self.assertEqual(["launch 1: no legacy mod at all"], verify.launch_metrics([(ok, "", ""), (ok, "", "")])["launch_problems"])
+        self.assertEqual([], verify.launch_metrics([(ok, "", ""), (ok, "", "")], "  no mods on purpose\n")["launch_problems"])
+
     def test_a_jar_left_in_mods_is_a_launch_problem(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "1.12.2"))
