@@ -193,6 +193,8 @@
     "ItemEntityHookModern1122Mixin",
     "ServerGamePacketListenerHookModern1122Mixin",
     "ServerPacketListenerPayload1201Mixin",
+    "PlayerPostHurtEffectsLegacy1201Mixin",
+    "ServerPlayerFudgeSpawnLegacy1201Mixin",
     "EntityLeashingPlayer1201Mixin",
     "EntityLegacyLeashTick1201Mixin",
     "RegistrationEventsAccess",
