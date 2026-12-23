@@ -4,7 +4,7 @@ The lane: a Fabric mod of an old version goes intermediary 1.20.1 -> Mojang 1.20
 (`forward/fabric-1.20.1`) -> intermediary 1.21.1 -> Sinytra Connector with Forgified Fabric API. This page says which mods that reaches and what they need.
 
 **Measured** here means: counted from Modrinth's API or from the class files on 2026-12-23. Nothing on this page was translated, loaded or played. What is an
-estimate is called one. Tools: `tools/compat/fabric_only_mods.py` (which mods), `tools/compat/fabric_needs.py` (what they need).
+estimate is called one. Tools: `tools/compat/fabric_only_mods.py` (which mods), `tools/compat/fabric_needs.py` (what they need). Sections 1 to 4 are the state before any row was written; section 5 says what is done.
 
 ## 1. What the lane is worth
 
@@ -207,3 +207,31 @@ name, 93 are gone without a row (4.3 %) and 231 (10.7 %) have a row. A third of 
 
 Estimate (not a measurement): groups 1 to 5 close the Fabric API gap of most of the 53 jars, because outside data generation they contain nearly every shared name. Mods
 built on Porting Lib or Create Fabric (6 jars) stay out of reach longest.
+
+## 5. Done so far (2026-12-23)
+
+Groups 1 to 4 of the list have rows in `forward/fabric-1.20.1/` and helpers in `org/kylepitcock/legacyconnector/fabric/v1_20_1/`. **Nothing of it ran in a game**; measured
+offline with the tools above and `TranslateFabric`:
+
+| | before | after |
+|---|---|---|
+| Symbols without a counterpart, 108 jars translated as one set (these 92 and the 16 of the local corpus) | 165 | 145 |
+| Networking alone (group 1) | | 154 |
+| with item and block settings (group 2) | | 147 |
+| with loot events and callbacks (groups 3 and 4) | | 145 |
+| The 16 local jars alone | 30 | 18 |
+| Jars of the 90 with an open Fabric API name (a changed callback counts here, but is not a missing symbol above) | 53 | 25 |
+| Jars of the 90 without any open name in Fabric API, Minecraft and mixins (data generation counts for Fabric API) | 35 | 54 |
+
+What each does, and its limits:
+
+- **Networking by channel id** (`FabricNetworking`, `FabricClientNetworking`): messages travel as the layer's raw payload (channel id and bytes, the one the Forge lane uses for
+  unowned channels), so an id needs no registration before connecting. Receivers run on the game thread, not the network thread. `canSend(id)` says whether the other
+  side has Legacy Connector, not whether it listens to that id; `getSendable` and the channel events do not list these ids. A client's message over 64 KiB is dropped (1.20.1: 32 KiB).
+- **Item settings**: `FabricItemSettings` is a stand-in over `Item.Properties`; the slot provider and damage handler get their old parameters.
+  An item's own `getAttributeModifiers(stack, slot)` (no mod of the sample has one) has no row.
+- **Loot table events**: the dropped parameters come back as the resources of the running load and an empty loot data manager.
+- **Callbacks**: tooltip, HUD, `WorldRenderContext.tickDelta`, login query start, `ModifyItemAttributeModifiersCallback` (through NeoForge's event).
+  `WorldRenderContext.limitTime` and `RegistryEntryRemovedCallback` have no counterpart and stay reported gaps.
+
+`tools/compat/fabric_api_delta.py` lists the whole difference between the two APIs, used by a mod or not (`--open`: without a row, `--shapes`: callbacks only).

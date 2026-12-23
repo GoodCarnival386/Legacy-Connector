@@ -7,7 +7,8 @@ usage: fabric_needs.py <jar-dir> --work <dir> [--out report.txt] [--json out.jso
 fabric-api.jar (Fabric API for 1.20.1), ffapi.jar (Forgified Fabric API for 1.21.1).
 
 Reads class files only and runs nothing. Every name goes intermediary -> Mojang 1.20.1 -> the class renames of forward/1.20.1/mc-classes.tsv, then:
-- a Fabric API or loader reference is looked up in the Forgified jar (class, then member with its descriptor along the hierarchy);
+- a Fabric API or loader reference is looked up in the Forgified jar (class, then member with its descriptor along the hierarchy); a gone one that
+  forward/fabric-1.20.1 has a row for is "covered";
 - a Minecraft reference is looked up in the 1.21.1 member index of the tables, then in the rows of mc-calls/mc-fields/mc-members/... ("covered" = a row
   of that name, or a bridge row for a super call, whose owner lies on the class's 1.20.1 hierarchy; whether the row's helper does the right thing is not checked);
 - overrides: a mod method with an intermediary name whose Minecraft method 1.21.1 lacks, unless mc-bridges/mc-overrides/... name it;
@@ -23,6 +24,7 @@ from forward_delta_mojang import Mojang, map_desc, parse_class  # noqa: E402
 [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (sys.stdout, sys.stderr) if hasattr(_s, "reconfigure")]
 TABLES = pathlib.Path(__file__).resolve().parents[2] / "loader/src/main/resources/legacyconnector/forward/1.20.1"
 ID = re.compile(r"^(?:method|field|comp)_\d+$")
+STAGE = TABLES.parent / "fabric-1.20.1"       # the rows for Fabric API itself
 MC = ("net/minecraft/", "com/mojang/blaze3d/", "com/mojang/math/", "com/mojang/realmsclient/")
 
 
@@ -211,8 +213,8 @@ def rename(names, new):
     return rename(names[:cut], new) + names[cut:] if cut > 0 else names
 
 
-def rows(name):
-    p = TABLES / name
+def rows(name, folder=None):
+    p = (folder or TABLES) / name
     if not p.exists():
         return []
     return [l.split("\t") for l in p.read_text(encoding="utf-8-sig").splitlines() if l and l[0] != "#"]
@@ -303,6 +305,14 @@ def main():
                         target.fields[q[0]].add((m, ""))
     typed = any(d for s in target.fields.values() for _, d in s)
 
+    api_classes = {q[0]: q[1] for q in rows("mc-classes.tsv", STAGE)}
+    api_rows = {(q[0], q[1], q[2].split("@")[0]) for f in ("mc-calls.tsv", "mc-bridges.tsv", "lib-lambdas.tsv", "mc-members.tsv") for q in rows(f, STAGE)}
+
+    def api_covered(owner, name, desc):
+        """A row of the Fabric stage for a gone member of the API (or the stand-in of its whole class)."""
+        final = re.sub(r"L([^;]+);", lambda m: "L" + api_classes.get(m.group(1), m.group(1)) + ";", desc)
+        return owner in api_classes or (owner, name, final) in api_rows or (owner, name, "*") in api_rows
+
     covered = collections.defaultdict(set)     # member name -> owners with a row
     for f in ("mc-calls.tsv", "mc-fields.tsv", "mc-members.tsv"):
         for q in rows(f):
@@ -390,7 +400,7 @@ def main():
                     elif o.startswith("net/fabricmc/fabric/"):
                         T["api-class"][o].add(jar)
                         if o not in fnew.classes:
-                            T["api-class-gone"][o].add(jar)
+                            T["api-class-covered" if o in api_classes else "api-class-gone"][o].add(jar)
                     elif o.startswith(MC):
                         if o not in target.classes and not o.startswith("org/kylepitcock/"):
                             T["mc-class-gone"][o].add(jar)
@@ -422,7 +432,7 @@ def main():
                     T["api-member"][key].add(jar)
                     r = fnew.find(s, nm, d, field) if s in fnew.classes else "class"
                     if r != "ok":
-                        T["api-member-gone"][key + ("" if r is None else "  [class gone]" if r == "class" else "  [other shape]")].add(jar)
+                        T["api-member-covered" if api_covered(s, nm, d) else "api-member-gone"][key + ("" if r is None else "  [class gone]" if r == "class" else "  [other shape]")].add(jar)
                     continue
                 if not mcs:
                     continue
@@ -455,7 +465,7 @@ def main():
                     for s in fabric:
                         if (nm, d) in {x for k in fold.up(s) if k.startswith("net/fabricmc/") for x in fold.methods.get(k, ())} \
                                 and (s not in fnew.classes or fnew.find(s, nm, d, False) != "ok"):
-                            T["api-override-gone"][f"{s}.{nm}{d}"].add(jar)
+                            T["api-override-covered" if api_covered(s, nm, d) else "api-override-gone"][f"{s}.{nm}{d}"].add(jar)
                 if not ID.match(m[0]) or m[0] not in names.id:
                     continue
                 for s in outs:
@@ -477,7 +487,7 @@ def main():
                 s, nm, d = conv(iface), member(name), dconv(desc)
                 if s.startswith("net/fabricmc/fabric/"):
                     if s not in fnew.classes or fnew.find(s, nm, d, False) != "ok":
-                        T["api-lambda-gone"][f"{s}.{nm}{d}" + ("" if s in fnew.classes else "  [class gone]")].add(jar)
+                        T["api-lambda-covered" if api_covered(s, nm, d) else "api-lambda-gone"][f"{s}.{nm}{d}" + ("" if s in fnew.classes else "  [class gone]")].add(jar)
                 elif s.startswith(MC) and s in target.classes and target.find(s, nm, d, False) != "ok" and old.find(s, nm, d, False) == "ok":
                     up = set(old.up(s) + target.up(s))
                     T["lambda-covered" if (bridged[nm] | covered[nm]) & up else "lambda-gone"][f"{s}.{nm}{d}"].add(jar)
