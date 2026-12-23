@@ -259,9 +259,9 @@ public class EntityZombie extends EntityMob {
         }
     }
 
-    /** 1.7.10: not while it is being cured. */
+    /** 1.7.10 and 1.6.4: not while it is being cured; 1.5.2 and older had no such rule. */
     @Override
     protected boolean canDespawn() {
-        return !isConverting();
+        return !isConverting() || legacyconnector.v1_6_4.net.minecraft.util.Ids.before16(getClass());
     }
 }
