@@ -33,7 +33,8 @@ OUT = os.path.join(ROOT, "build", "ci-client")
 GROUPS = ("default", "new")
 PER_CLIENT, MAX_JOBS = 6, 60
 RUN_TIMEOUT = 3600  # seconds for all scenarios of the call, the client's start included; the workflow's own limit lies above it
-SEEN = re.compile(r"^  expect line (\d+) -> (.*)$", re.M)
+SEEN = re.compile(r"^  (?:server)?expect line (\d+) -> (.*)$", re.M)
+EXPECTS = ("expect", "serverexpect")
 SECTION = re.compile(r"^--- steps of (\S+)$", re.M)
 
 
@@ -53,9 +54,9 @@ def problems(name, sc):
     out = suite_jars.bad_entries(name, doc)
     if doc["missing"] or sorted(e["line"] for e in doc["jars"]) != sorted(map(list, sc.mods)):
         out.append("%s: the scenario's mods changed since its jars were pinned (suite_jars.py pin-client)" % name)
-    if sc.server is not None or sc.scripts or sc.data:
-        out.append("%s: scenarios with a server, scripts or data are not part of the pilot" % name)
-    if not any(st.kind == "expect" for st in sc.steps):
+    if sc.data:
+        out.append("%s: its data archive has no pinned source" % name)
+    if not any(st.kind in EXPECTS for st in sc.steps):
         out.append("%s: no expect line, nothing here could judge it" % name)
     return out
 
@@ -117,7 +118,7 @@ def judge(name, sc, code, output, results, log):
     if not log.strip():
         out.append("no game log")
     seen = {int(n): answer for n, answer in SEEN.findall(sections(output).get(name, ""))}
-    rows = [(st.no, st.pattern, seen.get(st.no)) for st in sc.steps if st.kind == "expect"]
+    rows = [(st.no, st.pattern, seen.get(st.no)) for st in sc.steps if st.kind in EXPECTS]
     out += ["expect line %d got no matching answer" % no for no, _, answer in rows if answer is None]
     if not rows:
         out.append("no expect line")
@@ -180,6 +181,9 @@ def main(argv):
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         print("no DISPLAY: start this under xvfb-run", file=sys.stderr)
         return 2
+    if any(sc.server is not None for sc in scs.values()) and os.environ.get("MINECRAFT_EULA") != "true":  # client.py writes its server's eula.txt
+        print("Read https://aka.ms/MinecraftEULA and set MINECRAFT_EULA=true if you accept it.", file=sys.stderr)
+        return 2
     return run(names, scs)
 
 
@@ -201,7 +205,8 @@ def run(names, scs):
     work = os.path.join(ROOT, "build", "devtools", "verify-client")
     results, printed = os.path.join(work, "report.txt"), os.path.join(work, "ci-output.txt")
     games = [os.path.join(ROOT, "run-verify-client", n) for n in names]
-    for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, "crash-reports") for g in games]:
+    servers = [os.path.join(ROOT, "run-verify-client", n + "-server") for n in names if scs[n].server is not None]
+    for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, "crash-reports") for g in games + servers]:
         shutil.rmtree(old, ignore_errors=True) if os.path.isdir(old) else os.path.exists(old) and os.remove(old)
     os.makedirs(work, exist_ok=True)
     with open(printed, "w", encoding="utf-8") as f:
@@ -214,11 +219,16 @@ def run(names, scs):
                 client.kill_client(g)
     read = ci_suite.read
     output, answers = read(printed), read(results)
-    crashes = [c for g in games for c in sorted(glob.glob(os.path.join(g, "crash-reports", "*.txt")))]
+    crashes = [c for g in games + servers for c in sorted(glob.glob(os.path.join(g, "crash-reports", "*.txt")))]
     summary, rows_out, logs = "", [], {}
     for n, g in zip(names, games):
         log = read(os.path.join(work, n, "latest.log")) or read(os.path.join(g, "logs", "latest.log"))
         logs.setdefault(log, []).append(n)
+        if scs[n].server is not None:
+            server_log = read(os.path.join(work, n, "server-latest.log"))
+            logs.setdefault(server_log, []).append(n + ", its server")
+            if not server_log.strip():
+                answers = "\n".join(l for l in answers.splitlines() if l.split()[:1] != [n])  # no log of its server: no result
         bad, rows = judge(n, scs[n], code, output, answers, log)
         notes = ["%d screenshot(s), uploaded only on request (input screenshots)" % publish_shots(n, os.path.join(work, n), os.path.join(OUT, "shots"))]
         notes += [m.group(0) for m in re.finditer(r"=== \d+ legacy mod\(s\) failed to load[^\n]*", log)][:1]
