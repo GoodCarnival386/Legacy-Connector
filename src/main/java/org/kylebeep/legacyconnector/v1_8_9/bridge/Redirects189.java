@@ -112,6 +112,7 @@ public final class Redirects189 {
 
     // ------------------------------------------------------------------ fields that became methods or objects
 
+    /** The legacy entity's equals is the identity of the modern one: the server's and the client's entity of one id have a watcher each. */
     private static final java.util.Map<Entity, DataWatcher> WATCHERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** {@code entity.dataWatcher}: one facade per entity over its data manager. */

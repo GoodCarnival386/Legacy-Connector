@@ -17,12 +17,19 @@ public class DataWatcher {
     /** Key id of the mod's id 0. */
     public static final int BASE = 100;
 
-    private final Entity owner;
+    /** Weak: the watcher is the value of a map whose weak key is this entity ({@code Redirects189.WATCHERS}); held strongly, no entity was ever freed. */
+    private final java.lang.ref.WeakReference<Entity> owner;
     private final Map<Integer, DataParameter<Object>> keys = new HashMap<>();
     private final Map<Integer, Class<?>> kinds = new HashMap<>();
 
     public DataWatcher(Entity owner) {
-        this.owner = owner;
+        this.owner = new java.lang.ref.WeakReference<>(owner);
+    }
+
+    /** The entity's values, or null when the game and the mod have let go of it. */
+    private EntityDataManager data() {
+        Entity entity = owner.get();
+        return entity == null ? null : entity.getDataManager();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -48,7 +55,8 @@ public class DataWatcher {
         DataParameter<Object> key = new DataParameter<>(BASE + id, serializer);
         keys.put(id, key);
         kinds.put(id, value instanceof Short ? Short.class : value.getClass());
-        owner.getDataManager().register(key, stored(value));
+        EntityDataManager data = data();
+        if (data != null) data.register(key, stored(value));
     }
 
     /** A value of a kind (0 byte, 1 short, 2 int, 3 float, 4 string, 5 stack, 6 position) that is not known yet. */
@@ -69,12 +77,14 @@ public class DataWatcher {
         DataParameter<Object> key = keys.get(id);
         if (key == null) return;
         if (value == null && ItemStack.class == kinds.get(id)) value = ItemStack.EMPTY;
-        owner.getDataManager().set(key, stored(value));
+        EntityDataManager data = data();
+        if (data != null) data.set(key, stored(value));
     }
 
     private synchronized Object value(int id) {
         DataParameter<Object> key = keys.get(id);
-        return key == null ? null : owner.getDataManager().get(key);
+        EntityDataManager data = key == null ? null : data();
+        return data == null ? null : data.get(key);
     }
 
     public byte getWatchableObjectByte(int id) {
