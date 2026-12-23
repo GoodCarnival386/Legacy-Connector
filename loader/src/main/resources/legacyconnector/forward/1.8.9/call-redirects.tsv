@@ -32,3 +32,10 @@ static	net/minecraftforge/event/ForgeEventFactory	onBucketUse	(L{S}net/minecraft
 static	net/minecraftforge/fml/common/registry/GameRegistry	registerItem	(L{S}net/minecraft/item/Item;Ljava/lang/String;Ljava/lang/String;)L{S}net/minecraft/item/Item;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	registerItem
 # --- FluidUtil: 1.8.9's one helper worked on the tank interface that names a side
 static	net/minecraftforge/fluids/FluidUtil	interactWithTank	(L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/entity/player/EntityPlayer;L{S}net/minecraftforge/fluids/IFluidHandler;L{S}net/minecraft/util/EnumFacing;)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	interactWithTank
+virtual	*	doRenderEntity	(L{S}net/minecraft/entity/Entity;DDDFFZ)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	doRenderEntity
+virtual	*	windowClick	(IIIIL{S}net/minecraft/entity/player/EntityPlayer;)L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	windowClick
+virtual	*	renderSkull	(FFFL{S}net/minecraft/util/EnumFacing;FILcom/mojang/authlib/GameProfile;I)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	renderSkull
+virtual	*	colorMultiplier	(L{S}net/minecraft/world/IBlockAccess;L{S}net/minecraft/util/math/BlockPos;)I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	colorMultiplier
+virtual	*	addCrashSectionCallable	(Ljava/lang/String;Ljava/util/concurrent/Callable;)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	addCrashSectionCallable
+static	net/minecraft/client/renderer/RenderGlobal	drawSelectionBoundingBox	(L{S}net/minecraft/util/math/AxisAlignedBB;)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	drawSelectionBoundingBox
+static	net/minecraft/client/renderer/RenderGlobal	drawOutlinedBoundingBox	(L{S}net/minecraft/util/math/AxisAlignedBB;IIII)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	drawOutlinedBoundingBox

@@ -3,6 +3,10 @@
 M	net/minecraft/entity/player/EntityPlayer	getCurrentEquippedItem	()Lnet/minecraft/item/ItemStack;	getHeldItemMainhand
 M	net/minecraft/entity/player/EntityPlayer	getHeldItem	()Lnet/minecraft/item/ItemStack;	getHeldItemMainhand
 M	net/minecraft/world/WorldProvider	getDimensionId	()I	getDimension
+# 1.9 gave the two box methods of Block each other's SRG id: func_180640_a was getCollisionBoundingBox in 1.8 and is getSelectedBoundingBox since, func_180646_a the
+# other way round. The names of the chain are 1.12.2's, so the 1.8 shapes get their own names back (a jar with MCP names has them already).
+M	net/minecraft/block/Block	getSelectedBoundingBox	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/util/math/AxisAlignedBB;	getCollisionBoundingBox
+M	net/minecraft/block/Block	getCollisionBoundingBox	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/AxisAlignedBB;	getSelectedBoundingBox
 # fields of 1.8.9 that are methods, objects or computed in 1.12
 G	net/minecraft/entity/Entity	dataWatcher	Lnet/minecraft/entity/DataWatcher;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	dataWatcher	(Lnet/minecraft/entity/Entity;)Lnet/minecraft/entity/DataWatcher;
 G	net/minecraftforge/event/entity/player/PlayerInteractEvent	action	Lnet/minecraftforge/event/entity/player/PlayerInteractEvent$Action;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	interactAction	(Lnet/minecraftforge/event/entity/player/PlayerInteractEvent;)Lnet/minecraftforge/event/entity/player/PlayerInteractEvent$Action;
@@ -355,3 +359,15 @@ G	net/minecraft/stats/StatList	timesTalkedToVillagerStat	Lnet/minecraft/stats/St
 G	net/minecraft/stats/StatList	timesTradedWithVillagerStat	Lnet/minecraft/stats/StatBase;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/StatList	TRADED_WITH_VILLAGER
 G	net/minecraftforge/client/model/obj/OBJLoader	instance	Lnet/minecraftforge/client/model/obj/OBJLoader;	sfield	legacyconnector/v1_12_2/net/minecraftforge/client/model/obj/OBJLoader	INSTANCE
 M	net/minecraft/entity/item/EntityMinecart	getMinecartType	()Lnet/minecraft/entity/item/EntityMinecart$Type;	getType
+# the string named entity registry (the live views of the 1.9 row)
+G	net/minecraft/entity/EntityList	stringToClassMapping	Ljava/util/Map;	sfield	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	NAME_TO_CLASS
+G	net/minecraft/entity/EntityList	classToStringMapping	Ljava/util/Map;	sfield	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	CLASS_TO_NAME
+M	net/minecraft/network/NetHandlerPlayServer	kickPlayerFromServer	(Ljava/lang/String;)V	disconnect
+M	net/minecraft/entity/player/EntityPlayer	isBlocking	()Z	isActiveItemStackBlocking
+# 1.9 replaced the arm flags of the biped model by arm poses
+G	net/minecraft/client/model/ModelBiped	aimedBow	Z	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	aimedBow	(Lnet/minecraft/client/model/ModelBiped;)Z
+S	net/minecraft/client/model/ModelBiped	aimedBow	Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	setAimedBow	(Lnet/minecraft/client/model/ModelBiped;Z)V
+G	net/minecraft/client/model/ModelBiped	heldItemRight	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	heldItemRight	(Lnet/minecraft/client/model/ModelBiped;)I
+S	net/minecraft/client/model/ModelBiped	heldItemRight	I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	setHeldItemRight	(Lnet/minecraft/client/model/ModelBiped;I)V
+G	net/minecraft/client/model/ModelBiped	heldItemLeft	I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	heldItemLeft	(Lnet/minecraft/client/model/ModelBiped;)I
+S	net/minecraft/client/model/ModelBiped	heldItemLeft	I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	setHeldItemLeft	(Lnet/minecraft/client/model/ModelBiped;I)V

@@ -245,6 +245,6 @@ public final class BlockAccessView implements IBlockAccess {
     public boolean isSideSolid(int x, int y, int z, ForgeDirection side, boolean defaultValue) {
         BlockPos p = at(x, y, z);
         var d = side.mcc$modern();
-        return d == null ? defaultValue : getter.getBlockState(p).isFaceSturdy(getter, p, d);
+        return d == null ? defaultValue : org.kylepitcock.legacyconnector.core.SolidFaces.isSideSolid(getter.getBlockState(p), getter, p, d);
     }
 }

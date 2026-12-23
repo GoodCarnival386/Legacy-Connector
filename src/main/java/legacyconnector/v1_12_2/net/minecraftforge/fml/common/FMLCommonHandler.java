@@ -183,6 +183,12 @@ public class FMLCommonHandler {
         bus().post(new legacyconnector.v1_12_2.net.minecraftforge.fml.common.gameevent.PlayerEvent.ItemPickupEvent(player, item, clone));
     }
 
+    /** The form up to 1.11, without the stack as it was before the pickup. */
+    public void firePlayerItemPickupEvent(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+            legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item) {
+        firePlayerItemPickupEvent(player, item, item.getItem());
+    }
+
     /** The client's language code (en_us on a server). */
     public String getCurrentLanguage() {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return "en_us";

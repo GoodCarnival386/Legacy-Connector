@@ -185,4 +185,60 @@ class BridgeMethodsStatelessTest implements Opcodes {
         assertEquals(0, BridgeMethods.apply(n, h, LegacyVersion.V1_8_9));
         assertEquals(1, n.methods.size());
     }
+
+    @Test
+    void aSideTheModCallsSolidIsAskedWithTheState() {
+        Hierarchy h = hierarchy();
+        String old = "(" + l(ACCESS) + l(POS) + l(P + "util/EnumFacing") + ")Z", now = "(" + l(STATE) + old.substring(1);
+        ClassNode n = mod(h, BLOCK, "isSideSolid", old);
+        assertEquals(1, BridgeMethods.apply(n, h, LegacyVersion.V1_8_9));
+        assertEquals(List.of(INVOKEVIRTUAL + " isSideSolid" + old), ops(find(n, "isSideSolid", now)));
+    }
+
+    /** The rows every version before 1.12 shares: a list draws its rows, a text field sees the click. */
+    @Test
+    void whatOneTwelveChangedIsBridgedForEveryOlderVersion() {
+        String gui = P + "client/gui/GuiSlot", field = P + "client/gui/GuiTextField";
+        for (LegacyVersion v : List.of(LegacyVersion.V1_8_9, LegacyVersion.V1_9_4, LegacyVersion.V1_10_2, LegacyVersion.V1_11_2)) {
+            Map<String, ClassInfo> shim = new HashMap<>();
+            for (String c : List.of(gui, field, STACK)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
+            shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
+            Hierarchy h = new Hierarchy(new ShimIndex(shim), null, Map.of(), v);
+            ClassNode list = mod(h, gui, "drawSlot", "(IIIIII)V");
+            assertEquals(1, BridgeMethods.apply(list, h, v), v.id());
+            assertEquals(List.of(INVOKEVIRTUAL + " drawSlot(IIIIII)V"), ops(find(list, "drawSlot", "(IIIIIIF)V")));
+            ClassNode box = mod(h, field, "mouseClicked", "(III)V", new VarInsnNode(ALOAD, 0), new VarInsnNode(ILOAD, 1), new VarInsnNode(ILOAD, 2), new VarInsnNode(ILOAD, 3),
+                    new MethodInsnNode(INVOKESPECIAL, field, "mouseClicked", "(III)V", false));
+            assertEquals(2, BridgeMethods.apply(box, h, v), v.id());
+            assertEquals(List.of(INVOKESPECIAL + " mouseClicked(III)Z"), ops(find(box, "mouseClicked", "(III)V")));
+            assertNotNull(find(box, "mouseClicked", "(III)Z"));
+        }
+    }
+
+    @Test
+    void aWorldListenerHearsBlockChangesAndSounds() {
+        String listener = P + "world/IWorldEventListener", category = P + "util/SoundCategory";
+        Map<String, ClassInfo> shim = new HashMap<>();
+        for (String c : List.of(WORLD, POS, STATE, PLAYER, SOUND, category)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
+        shim.put(listener, new ClassInfo(listener, "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
+        shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
+        Hierarchy h = new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_8_9);
+        ClassNode n = new ClassNode();
+        n.version = V1_8;
+        n.access = ACC_PUBLIC;
+        n.name = "mod/Listener";
+        n.superName = "java/lang/Object";
+        n.interfaces.add(listener);
+        for (String[] m : new String[][] {{"markBlockForUpdate", "(" + l(POS) + ")V"}, {"playSound", "(Ljava/lang/String;DDDFF)V"}}) {
+            MethodNode node = new MethodNode(ACC_PUBLIC, m[0], m[1], null, null);
+            node.instructions.add(new InsnNode(RETURN));
+            n.methods.add(node);
+        }
+        h.addLocal(ClassInfo.of(n));
+        assertEquals(2, BridgeMethods.apply(n, h, LegacyVersion.V1_8_9));
+        assertEquals(List.of(INVOKEVIRTUAL + " markBlockForUpdate(" + l(POS) + ")V"),
+                ops(find(n, "notifyBlockUpdate", "(" + l(WORLD) + l(POS) + l(STATE) + l(STATE) + "I)V")));
+        assertEquals(List.of(INVOKESTATIC + " soundName(Ljava/lang/Object;)Ljava/lang/Object;", INVOKEVIRTUAL + " playSound(Ljava/lang/String;DDDFF)V"),
+                ops(find(n, "playSoundToAllNearExcept", "(" + l(PLAYER) + l(SOUND) + l(category) + "DDDFF)V")));
+    }
 }

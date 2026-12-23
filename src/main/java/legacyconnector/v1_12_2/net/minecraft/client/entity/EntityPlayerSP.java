@@ -43,6 +43,12 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         if (component != null) mcc$player().displayClientMessage(component.mcc$modern(), false);
     }
 
+    /** The software name the server announced ("vanilla", "forge", a proxy's), null until it has. */
+    public String getServerBrand() {
+        var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+        return connection == null ? null : connection.serverBrand();
+    }
+
     // ------------------------------------------------------------------ area R2b: the local player's client side
 
     /** Phantom: the connection to the server. */
