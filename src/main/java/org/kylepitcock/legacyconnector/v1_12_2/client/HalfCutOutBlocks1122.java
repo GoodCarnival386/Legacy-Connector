@@ -32,7 +32,7 @@ import org.kylepitcock.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122;
  * the old limit, and the layer does not blend, so nothing else shows it. The {@code cutout_mipped} type is no way out: it cuts at 0.5 in the game, but
  * at 0.1 with Sodium. Models a mod wrote in code are left alone.</p>
  */
-final class HalfCutOutBlocks1122 {
+public final class HalfCutOutBlocks1122 {
     /** The highest alpha the modern cut-out type drops, and the highest the legacy one dropped. */
     private static final int DROPPED_NOW = 25, DROPPED_THEN = 127;
 
@@ -104,6 +104,19 @@ final class HalfCutOutBlocks1122 {
         return new BakedQuad(data, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion());
     }
 
+    /** Whether the model already has the old limit on its faces. */
+    public static boolean raises(BakedModel model) {
+        return model instanceof View;
+    }
+
+    /** The faces as the layer {@code type} draws them: those of {@code half} raised in the plain cut-out layer, all others as they are. */
+    public static List<BakedQuad> raised(List<BakedQuad> quads, RenderType type, Predicate<BakedQuad> half) {
+        if (type != RenderType.cutout() || quads.isEmpty()) return quads;
+        List<BakedQuad> out = new ArrayList<>(quads.size());
+        for (BakedQuad quad : quads) out.add(half.test(quad) ? raised(quad) : quad);
+        return out;
+    }
+
     /** The model with the old limit on its cut-out faces. */
     static final class View extends BakedModelWrapper<BakedModel> {
         private final Predicate<BakedQuad> half;
@@ -115,11 +128,7 @@ final class HalfCutOutBlocks1122 {
 
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
-            List<BakedQuad> quads = super.getQuads(state, side, rand, data, type);
-            if (type != RenderType.cutout() || quads.isEmpty()) return quads;
-            List<BakedQuad> out = new ArrayList<>(quads.size());
-            for (BakedQuad quad : quads) out.add(half.test(quad) ? raised(quad) : quad);
-            return out;
+            return raised(super.getQuads(state, side, rand, data, type), type, half);
         }
     }
 }

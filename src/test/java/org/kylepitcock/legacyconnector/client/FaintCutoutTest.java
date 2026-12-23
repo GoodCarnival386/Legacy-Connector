@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Which cut out blocks are drawn in the mipped layer: those with a texel their own version discarded and the plain cutout layer now keeps. */
+/** Which cut out blocks get the old alpha limit: those with a texel their own version discarded and the plain cutout layer now keeps. */
 class FaintCutoutTest {
     @Test void whiteStainedGlassIsFaintAndClearGlassIsNot() {
         assertTrue(FaintCutout.faint(2, 2, (x, y) -> x == 1 ? 0x66FFFFFF : 0xA3FFFFFF), "the oven window of #705: alpha 102 and 163");

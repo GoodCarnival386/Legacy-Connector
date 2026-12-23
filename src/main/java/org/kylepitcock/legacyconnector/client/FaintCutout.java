@@ -3,7 +3,9 @@ package org.kylepitcock.legacyconnector.client;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
+import java.util.function.Predicate;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -17,7 +19,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -25,15 +26,16 @@ import org.kylepitcock.legacyconnector.core.LegacyModRecord;
 import org.kylepitcock.legacyconnector.core.LegacyMods;
 import org.kylepitcock.legacyconnector.util.LegacyCallers;
 import org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block;
+import org.kylepitcock.legacyconnector.v1_12_2.client.HalfCutOutBlocks1122;
 import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 
 /**
  * Faint texels of cut out blocks. From 1.7 to 1.16 the game discarded a cut out block's texels up to half opacity; since 1.17 only the mipped cutout
  * layer does, and the plain one keeps everything above a tenth. A window of white stained glass (opacity 0.4) in a cut out block was a hole with a few
- * specks and became a white plate. The models of those versions' blocks that show such a texel are drawn in the mipped layer.
+ * specks and became a white plate. The models of those versions' blocks that show such a texel get the old limit on those faces.
  */
 public final class FaintCutout {
-    /** The plain cutout layer discards up to this alpha, the mipped one up to {@link #HALF}. */
+    /** The plain cutout layer discards up to this alpha, the old game up to {@link #HALF}. */
     private static final int KEPT = 25;
     private static final int HALF = 127;
 
@@ -60,7 +62,9 @@ public final class FaintCutout {
 
     private static void wrap(Map<ModelResourceLocation, BakedModel> models) {
         if (LegacyMods.isEmpty()) return;
-        Map<TextureAtlasSprite, Boolean> sprites = new IdentityHashMap<>();
+        Map<TextureAtlasSprite, Boolean> sprites = new ConcurrentHashMap<>(); // asked again while chunks are meshed
+        Predicate<BakedQuad> faint = quad -> quad.getSprite() != null && sprites.computeIfAbsent(quad.getSprite(),
+                s -> faint(s.contents().width(), s.contents().height(), (x, y) -> s.getPixelRGBA(0, x, y)));
         Map<BakedModel, BakedModel> done = new IdentityHashMap<>();
         for (Block block : BuiltInRegistries.BLOCK) {
             if (!halfAlpha(block)) continue;
@@ -69,10 +73,11 @@ public final class FaintCutout {
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
                 ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
                 BakedModel model = models.get(key);
-                if (model == null || model instanceof HalfAlpha) continue;
+                // raised twice, a face would fall under the limit with all its texels
+                if (model == null || model instanceof HalfAlpha || HalfCutOutBlocks1122.raises(model)) continue;
                 BakedModel now = done.get(model);
                 if (now == null) {
-                    now = shows(model, state, layerKnown, sprites) ? new HalfAlpha(model) : model;
+                    now = shows(model, state, layerKnown, faint) ? new HalfAlpha(model, faint) : model;
                     done.put(model, now);
                 }
                 if (now != model) models.put(key, now);
@@ -80,15 +85,14 @@ public final class FaintCutout {
         }
     }
 
-    private static boolean shows(BakedModel model, BlockState state, boolean layerKnown, Map<TextureAtlasSprite, Boolean> sprites) {
+    private static boolean shows(BakedModel model, BlockState state, boolean layerKnown, Predicate<BakedQuad> faint) {
         try {
             RandomSource random = RandomSource.create(42);
-            if (layerKnown && !swaps(model.getRenderTypes(state, random, ModelData.EMPTY))) return false;
+            if (layerKnown && !model.getRenderTypes(state, random, ModelData.EMPTY).contains(RenderType.cutout())) return false;
             for (int i = -1; i < 6; i++) {
                 random.setSeed(42);
                 for (BakedQuad quad : model.getQuads(state, i < 0 ? null : Direction.from3DDataValue(i), random, ModelData.EMPTY, null)) {
-                    TextureAtlasSprite sprite = quad.getSprite();
-                    if (sprite != null && sprites.computeIfAbsent(sprite, s -> faint(s.contents().width(), s.contents().height(), (x, y) -> s.getPixelRGBA(0, x, y)))) return true;
+                    if (faint.test(quad)) return true;
                 }
             }
         } catch (RuntimeException | LinkageError e) {
@@ -97,7 +101,7 @@ public final class FaintCutout {
         return false;
     }
 
-    /** Whether any texel is discarded by the mipped layer only. {@code pixels}: x, y to a colour with its alpha in the top byte. */
+    /** Whether any texel is one the old limit discarded and the plain cutout layer keeps. {@code pixels}: x, y to a colour with its alpha in the top byte. */
     static boolean faint(int width, int height, IntBinaryOperator pixels) {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
@@ -108,31 +112,21 @@ public final class FaintCutout {
         return false;
     }
 
-    /** A model that draws in both cutout layers tells them apart itself. */
-    private static boolean swaps(ChunkRenderTypeSet types) {
-        return types.contains(RenderType.cutout()) && !types.contains(RenderType.cutoutMipped());
-    }
-
-    /** The model, its cutout layer drawn as the mipped one; the model itself is still asked for its cutout quads. */
+    /**
+     * The model, the faces with faint texels raised to the old limit in the plain cutout layer (see {@link HalfCutOutBlocks1122}). Not drawn in the mipped
+     * layer instead: that one cuts at a tenth too with Sodium.
+     */
     static final class HalfAlpha extends BakedModelWrapper<BakedModel> {
-        private volatile boolean swapped;
+        private final Predicate<BakedQuad> faint;
 
-        HalfAlpha(BakedModel model) {
+        HalfAlpha(BakedModel model, Predicate<BakedQuad> faint) {
             super(model);
-        }
-
-        @Override
-        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
-            ChunkRenderTypeSet types = super.getRenderTypes(state, random, data);
-            if (!swaps(types)) return types;
-            swapped = true;
-            List<RenderType> out = types.asList().stream().map(t -> t == RenderType.cutout() ? RenderType.cutoutMipped() : t).toList();
-            return ChunkRenderTypeSet.of(out);
+            this.faint = faint;
         }
 
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data, RenderType type) {
-            return super.getQuads(state, side, random, data, swapped && type == RenderType.cutoutMipped() ? RenderType.cutout() : type);
+            return HalfCutOutBlocks1122.raised(super.getQuads(state, side, random, data, type), type, faint);
         }
     }
 }

@@ -64,6 +64,14 @@ class HalfCutOutBlocks1122Test {
         assertTrue(128 / 255F * (alpha / 255F) >= 0.1F, "and what is above it drawn");
     }
 
+    /** Two listeners look for such faces; raised by both, a face would lose its opaque texels as well. */
+    @Test
+    void aModelThatHasTheLimitSaysSo() {
+        BakedModel base = (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class}, (self, method, args) -> null);
+        assertFalse(HalfCutOutBlocks1122.raises(base));
+        assertTrue(HalfCutOutBlocks1122.raises(new HalfCutOutBlocks1122.View(base, quad -> true)));
+    }
+
     @Test
     void onlyTheGlassOfTheCutOutTypeChanges() {
         var cutOut = quads(RenderType.cutout());
