@@ -23,7 +23,7 @@ A mod that relied on air for an unknown block name on 1.12.2 now gets null, as i
 
 ```checks
 check: a weapon mod's own sweep (1.12.2)
-command: mkdir -p run-subtest/mods/1.12.2 && cp "C:/Users/Kyleb/IdeaProjects/Legacy-Connector/test-mods-audit/1.12.2/SpartanWeaponry-1.12.2-1.6.1.jar" run-subtest/mods/1.12.2/ && LIBS=lib bash tools/dev/run-server-script.sh mod-sweep-1122 200 100 --fresh
+command: mkdir -p run-subtest/mods/1.12.2 && cp "C:/Users/Kyleb/IdeaProjects/Legacy-Connector/test-mods-audit/1.12.2/SpartanWeaponry-1.12.2-1.6.1.jar" run-subtest/mods/1.12.2/ && LIBS=lib bash tools/dev/run-server-script.sh mod-sweep-1122 400 100 --fresh
 expect-log: standing: target [\d.]+ OK, beside [\d.]+ OK
 expect-log: fire aspect: target [\d.]+ OK, beside [\d.]+ OK, burning true OK
 expect-log: END sweep
