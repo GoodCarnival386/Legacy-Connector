@@ -766,6 +766,8 @@ final class Mixin1201 {
         if (nested > 0) st.repair.notes.add("Mixin " + node.name + ": " + nested + " string target(s) naming a nested class with a dot read as the nested class (as Mixin does through the refmap)");
         List<String> targets = targets(mixin);
         if (targets.size() == 1) {
+            int unread = org.kylebeep.legacyconnector.loader.transform.mixin1201.UnreadArguments1201.apply(node, targets.get(0));
+            if (unread > 0) st.repair.notes.add("Mixin " + node.name + ": " + unread + " hook(s) into the native 1.21.1 build of " + targets.get(0) + " take the callback alone (the arguments they never read changed)");
             // static invokers of the old target's members stand in before the class moves (their rows are keyed by the old target)
             // (only a class with injectors can move: a pure accessor class of an owner with a moved method takes the usual path)
             if (org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0)) != null && hasInjector(node)) {
