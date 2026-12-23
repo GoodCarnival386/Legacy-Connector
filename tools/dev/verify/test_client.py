@@ -431,6 +431,17 @@ class JarTest(unittest.TestCase):
             self.assertEqual(self.find("forestry", [d], "1.4.7"), (old, ""))
             self.assertEqual(self.find("forestry", [d], "1.12.2"), (new, ""))
 
+    def test_a_version_the_line_spells_out_is_the_mods_own(self):
+        """CodeChickenCore-1.5.2.jar is a 1.7.10 jar: a 1.7.10 line that writes the number takes it, one that does not leaves it to 1.5.2; its folder still counts."""
+        with tempfile.TemporaryDirectory() as d:
+            jar, = self.jars(d, "jars/CodeChickenCore-1.5.2.jar")
+            self.assertEqual(self.find("CodeChickenCore-1.5.2", [d], "1.7.10")[0], jar)
+            self.assertIsNone(self.find("CodeChickenCore", [d], "1.7.10")[0])
+            self.assertEqual(self.find("CodeChickenCore-1.5.2", [d], "1.5.2")[0], jar)
+        with tempfile.TemporaryDirectory() as d:
+            self.jars(d, "1.5.2/CodeChickenCore-1.5.2.jar")
+            self.assertIsNone(self.find("CodeChickenCore-1.5.2", [d], "1.7.10")[0])
+
     def test_underscore_and_hyphen_folder_spellings(self):
         """A folder named 1_2_5 or 1-4-7 marks its jars like 1.2.5 and 1.4.7 (a 1.4.7 line never takes the 1.2.5 build); a folder name that only
         contains a version-like run (test-mods-1122) marks nothing."""
