@@ -258,4 +258,14 @@ class MissingMembers1152Test implements Opcodes {
                 {"getCloudColor", "(F)" + vec, "cloudColor"}, {"getCloudColorBody", "(F)" + vec, "cloudColorBody"}};
         for (String[] c : calls) goesTo(call("1.14.4", INVOKEVIRTUAL, level, c[0], c[1]), env + c[2] + "(");
     }
+
+    @Test
+    void aModsOwnHopper() {
+        String hooks = "net/neoforged/neoforge/items/VanillaInventoryCodeHooks", helper = LC + "v1_15_2/migrate/HopperHooks1152.";
+        for (String version : new String[] {"1.14.4", "1.15.2"}) {
+            goesTo(call(version, INVOKESTATIC, hooks, "extractHook", "(Lnet/minecraft/world/level/block/entity/Hopper;)Ljava/lang/Boolean;"), helper + "extractHook(Lnet/minecraft/world/level/block/entity/Hopper;)");
+            goesTo(call(version, INVOKESTATIC, hooks, "getItemHandler", "(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/core/Direction;)"
+                    + "Llegacyconnector/v1_20_1/net/minecraftforge/common/util/LazyOptional;"), helper + "getItemHandler(Lnet/minecraft/world/level/Level;DDD");
+        }
+    }
 }
