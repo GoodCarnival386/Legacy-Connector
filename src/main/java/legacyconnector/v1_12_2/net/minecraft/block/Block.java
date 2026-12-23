@@ -854,7 +854,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         int count = quantityDropped(state, fortune, rand);
         for (int i = 0; i < count; i++) {
             legacyconnector.v1_12_2.net.minecraft.item.Item item = getItemDropped(state, rand, fortune);
-            if (item != null && item != legacyconnector.v1_12_2.net.minecraft.init.Items.AIR) out.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item, 1, damageDropped(state)));
+            if (item != null && item != legacyconnector.v1_12_2.net.minecraft.init.Items.AIR) {
+                var drop = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item, 1, damageDropped(state));
+                drop.mcc$shownAsOre = mcc$modern instanceof net.minecraft.world.level.block.Block b && org.kylebeep.legacyconnector.core.OldOreDrops.droppedItself(b);
+                out.add(drop);
+            }
         }
         return out;
     }
@@ -891,7 +895,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         double dy = world.rand.nextFloat() * 0.5F + 0.25D;
         double dz = world.rand.nextFloat() * 0.5F + 0.25D;
         var entity = org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(level, pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz,
-                org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack));
+                org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.dropped(stack));
         entity.setDefaultPickUpDelay();
         world.mcc$access().addFreshEntity(entity); // the region while a chunk generates
     }

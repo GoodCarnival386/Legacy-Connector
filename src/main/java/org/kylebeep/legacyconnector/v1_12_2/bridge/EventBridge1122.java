@@ -531,11 +531,10 @@ public final class EventBridge1122 {
         var level = e.getLevel();
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops = new java.util.ArrayList<>();
         // iron and gold ore dropped themselves in this version: shown so, and the raw metal again if no handler touches it
-        java.util.Set<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> shownAsOre = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (var entity : e.getDrops()) {
             var old = org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(e.getState(), entity.getItem());
             var shown = Stacks1122.fromModern(old != null ? old : entity.getItem());
-            if (old != null) shownAsOre.add(shown);
+            if (old != null) shown.mcc$shownAsOre = true;
             drops.add(shown);
         }
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> before = new java.util.ArrayList<>();
@@ -562,8 +561,7 @@ public final class EventBridge1122 {
         var at = e.getPos();
         for (var stack : drops) {
             if (stack == null || stack.isEmpty() || level.random.nextFloat() > event.getDropChance()) continue;
-            var modern = Stacks1122.toModern(stack);
-            if (shownAsOre.contains(stack)) modern = org.kylebeep.legacyconnector.core.OldOreDrops.asNow(modern);
+            var modern = Stacks1122.dropped(stack);
             var item = new net.minecraft.world.entity.item.ItemEntity(level, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, modern);
             item.setDefaultPickUpDelay();
             e.getDrops().add(item);

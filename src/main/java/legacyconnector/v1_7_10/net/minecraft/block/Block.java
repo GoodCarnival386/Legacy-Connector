@@ -1619,7 +1619,10 @@ public class Block {
                     var before = asBefore ? org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(state, drop) : null;
                     ItemStack legacy = ItemStack.mcc$wrap(before != null ? before : drop);
                     // an empty loot roll wraps to null; legacy callers iterate the list without checks (IC2's explosions)
-                    if (legacy != null && legacy.getItem() != null) ret.add(legacy);
+                    if (legacy != null && legacy.getItem() != null) {
+                        legacy.mcc$shownAsOre = before != null;
+                        ret.add(legacy);
+                    }
                 }
                 return ret;
             } catch (RuntimeException | LinkageError e) {
