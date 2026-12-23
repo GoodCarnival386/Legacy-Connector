@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import legacyconnector.v1_7_10.codechicken.nei.PositionedStack;
 import legacyconnector.v1_7_10.codechicken.nei.api.IConfigureNEI;
+import legacyconnector.v1_7_10.codechicken.nei.api.ItemInfo;
 import legacyconnector.v1_7_10.codechicken.nei.recipe.ICraftingHandler;
 import legacyconnector.v1_7_10.codechicken.nei.recipe.IUsageHandler;
 import legacyconnector.v1_7_10.codechicken.nei.recipe.TemplateRecipeHandler;
@@ -56,7 +57,6 @@ public final class NeiBridge {
         return handler instanceof Owned o && o.mcc$ownerClass() != null ? o.mcc$ownerClass() : handler.getClass();
     }
     private static final List<IUsageHandler> USAGE = new ArrayList<>();
-    private static final List<ItemStack> HIDDEN = new ArrayList<>();
     private static boolean configsLoaded;
 
     /**
@@ -118,6 +118,41 @@ public final class NeiBridge {
             }
         }
         return false;
+    }
+
+    /** The recipe viewer in place of NEI's overlay; set by the viewer's plugin while its runtime is up, null otherwise. */
+    public static volatile NeiViewer viewer;
+
+    /** The recipe ids whose objects are the things looked up; every other id names a kind of recipe. */
+    private static final java.util.Set<String> OBJECT_IDS = java.util.Set.of("item", "liquid", "fluid");
+
+    /**
+     * NEI's {@code openRecipeGui(id, objects)} with its id. A machine's transfer area asks for a kind of recipe ("smelting", a mod's own id): NEI
+     * asked every handler and showed those that had recipes for it, here their categories open. An id nobody answers falls back to its objects.
+     */
+    public static boolean openLookup(boolean usage, String id, Object[] legacyObjects) {
+        NeiViewer shown = viewer;
+        if (shown != null && id != null && !OBJECT_IDS.contains(id)) {
+            List<TemplateRecipeHandler> found = new ArrayList<>();
+            Object[] objects = legacyObjects == null ? new Object[0] : legacyObjects;
+            for (TemplateRecipeHandler handler : usage ? usageHandlers() : templateHandlers()) {
+                try {
+                    if ((usage ? handler.getUsageHandler(id, objects).numRecipes() : handler.getRecipeHandler(id, objects).numRecipes()) > 0) found.add(handler);
+                } catch (RuntimeException | LinkageError e) {
+                    LOG.debug("NEI handler {} failed to look up {}: {}", handler.getClass().getName(), id, e.toString());
+                }
+            }
+            String vanilla = usage ? "fuel".equals(id) ? "smelting" : null
+                    : java.util.Set.of("crafting", "smelting", "fuel", "brewing").contains(id) ? id : null;
+            if ((vanilla != null || !found.isEmpty()) && shown.open(found, vanilla, PROBING.get())) return true;
+        }
+        return openLookup(usage, legacyObjects);
+    }
+
+    private static synchronized List<TemplateRecipeHandler> usageHandlers() {
+        List<TemplateRecipeHandler> out = new ArrayList<>();
+        for (IUsageHandler h : USAGE) if (h instanceof TemplateRecipeHandler t) out.add(t);
+        return out;
     }
 
     private static final ThreadLocal<Boolean> PROBING = ThreadLocal.withInitial(() -> false);
@@ -279,16 +314,21 @@ public final class NeiBridge {
         return out;
     }
 
-    private static boolean hidden(legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer gui, int x, int y, int cell) {
+    /** Whether a GUI handler wants the item panel kept off the rectangle. */
+    public static boolean hidesPanel(legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer gui, int x, int y, int w, int h) {
         for (var handler : GUI_HANDLERS) {
             try {
-                if (handler.hideItemPanelSlot(gui, x, y, cell, cell)) return true;
+                if (handler.hideItemPanelSlot(gui, x, y, w, h)) return true;
             } catch (RuntimeException | LinkageError e) {
                 GUI_HANDLERS.remove(handler);
                 LOG.warn("NEI GUI handler {} failed: {}", handler.getClass().getName(), e.toString());
             }
         }
         return false;
+    }
+
+    private static boolean hidden(legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer gui, int x, int y, int cell) {
+        return hidesPanel(gui, x, y, cell, cell);
     }
 
     public static synchronized void registerCraftingHandler(ICraftingHandler handler) {
@@ -306,8 +346,22 @@ public final class NeiBridge {
         if (stack != null && !stack.isEmpty()) HIDDEN_MODERN.add(stack.copy());
     }
 
-    public static synchronized void hide(ItemStack stack) {
-        if (stack != null) HIDDEN.add(stack);
+    public static void hide(ItemStack stack) {
+        ItemInfo.hiddenItems.add(stack);
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean HIDDEN_CHANGED = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** The hidden stacks changed: the viewer, when it is up, follows once for all the changes made until the game's next turn. */
+    public static void hiddenChanged() {
+        if (viewer == null) return; // it reads the list when it comes up
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || !HIDDEN_CHANGED.compareAndSet(false, true)) return;
+        mc.tell(() -> {
+            HIDDEN_CHANGED.set(false);
+            NeiViewer shown = viewer;
+            if (shown != null) shown.refreshHidden();
+        });
     }
 
     /** Stacks NEI plugins added to the item list, and the items whose listed stacks they chose themselves. */
@@ -352,6 +406,7 @@ public final class NeiBridge {
         List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
         for (ItemStack s : LISTED) addModern(out, s);
         for (List<ItemStack> stacks : LISTED_ONLY.values()) for (ItemStack s : stacks) addModern(out, s);
+        for (ItemStack s : ItemInfo.itemVariants.values()) if (s != null) addModern(out, s);
         return out;
     }
 
@@ -449,7 +504,9 @@ public final class NeiBridge {
                     if (!IConfigureNEI.class.isAssignableFrom(cls)) continue;
                     var ctor = cls.getDeclaredConstructor();
                     ctor.setAccessible(true);
-                    ((IConfigureNEI) ctor.newInstance()).loadConfig();
+                    IConfigureNEI plugin = (IConfigureNEI) ctor.newInstance();
+                    plugin.loadConfig();
+                    legacyconnector.v1_7_10.codechicken.nei.NEIModContainer.plugins.add(plugin);
                     n++;
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                     LOG.warn("NEI plugin {} failed: {}", name, e.toString());
@@ -464,7 +521,7 @@ public final class NeiBridge {
         org.kylebeep.legacyconnector.compat.mods.appliedenergistics.AppliedEnergisticsNei.register();
         LegacyCraftingManagers.register();
         discoverUnregistered(loader);
-        LOG.info("Ran {} NEI plugin(s): {} recipe handler(s), {} hidden item(s)", n, CRAFTING.size(), HIDDEN.size());
+        LOG.info("Ran {} NEI plugin(s): {} recipe handler(s), {} hidden item(s)", n, CRAFTING.size(), ItemInfo.hiddenItems.size());
     }
 
     /**
@@ -610,8 +667,10 @@ public final class NeiBridge {
         for (var s : HIDDEN_MODERN) out.add(s.copy());
         // subtypes their items stopped listing after init (not NEI's, but hidden the same way)
         out.addAll(org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.droppedVariantStacks());
-        for (ItemStack s : HIDDEN) {
+        for (ItemStack s : ItemInfo.hiddenItems.keys()) {
             try {
+                // "every tag" is the stack without one: a tag of its own would only match itself
+                if (legacyconnector.v1_7_10.codechicken.nei.ItemStackMap.isWildcard(s.getTagCompound())) s = new ItemStack(s.getItem(), 1, s.getItemDamage());
                 net.minecraft.world.item.ItemStack m = s.mcc$modern();
                 if (!m.isEmpty()) out.add(m.copy());
             } catch (RuntimeException e) {

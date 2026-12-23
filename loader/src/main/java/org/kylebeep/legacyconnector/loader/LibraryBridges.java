@@ -69,6 +69,8 @@ public final class LibraryBridges {
             new Bridge("theoneprobe", "mcjty/theoneprobe/", "jade", "theoneprobe1122", LegacyVersion.V1_12_2),
             // NEI recipe handlers and hidden items are shown through JEI.
             new Bridge("NotEnoughItems", "codechicken/nei/", "jei", "nei"),
+            // The 1.12.2 jar has the mod id "nei": without this row it loaded beside JEI, with an item panel of its own.
+            new Bridge("nei", "codechicken/nei/", "jei", "nei"),
             // JEI 4 (1.12.2) plugins run on the modern JEI: their categories, recipes, catalysts and click areas become modern ones (the 1.12.2 shim's
             // mezz.jei.api, runtime compat/jei/Jei1122Bridge). JEI's API packages share names with the modern JEI's, so the legacy ones are relocated.
             // A JEI 1.12.2 jar itself (mod id "jei") is not loaded.

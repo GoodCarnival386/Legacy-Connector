@@ -91,6 +91,12 @@ class BridgeHostsTest {
     }
 
     @Test
+    void theSameLibraryUnderItsLaterModIdIsReplacedToo() throws IOException {
+        assertNotNull(bridgeOf(jar(LegacyVersion.V1_7_10, null, "NotEnoughItems", null, "codechicken/nei/NEIActions")));
+        assertNotNull(bridgeOf(jar(LegacyVersion.V1_12_2, null, "nei", null, "codechicken/nei/NEIActions")));
+    }
+
+    @Test
     void anEarlierLibraryOfTheSameIdAndAnotherApiIsNotReplaced() throws IOException {
         assertNotNull(bridgeOf(jar(LegacyVersion.V1_12_2, null, "crafttweaker", null, "crafttweaker/CraftTweakerAPI")));
         assertNull(bridgeOf(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_11_2, "crafttweaker", null, "minetweaker/MineTweakerAPI", "minetweaker/A")));

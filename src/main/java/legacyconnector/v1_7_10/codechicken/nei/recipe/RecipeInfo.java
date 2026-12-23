@@ -18,6 +18,8 @@ public class RecipeInfo {
 
     public static void registerGuiOverlay(Class<? extends GuiContainer> gui, String ident, legacyconnector.v1_7_10.codechicken.nei.api.IStackPositioner positioner) {
         positionerMap.computeIfAbsent(gui, k -> new HashMap<>()).put(ident, positioner);
+        // the first overlay of a GUI also says where its recipe area is, unless the mod said so itself
+        if (positioner instanceof legacyconnector.v1_7_10.codechicken.nei.OffsetPositioner p && !offsets.containsKey(gui)) setGuiOffset(gui, p.offsetx, p.offsety);
     }
 
     public static legacyconnector.v1_7_10.codechicken.nei.api.IStackPositioner getStackPositioner(GuiContainer gui, String ident) {

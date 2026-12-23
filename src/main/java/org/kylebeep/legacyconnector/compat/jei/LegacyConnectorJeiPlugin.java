@@ -315,11 +315,9 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         }
         List<net.minecraft.world.item.ItemStack> listed = NeiBridge.listedItems();
         if (!listed.isEmpty()) runtime.getIngredientManager().addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, listed);
-        List<net.minecraft.world.item.ItemStack> hidden = NeiBridge.hiddenItems();
-        hidden = new ArrayList<>(hidden);
-        hidden.replaceAll(ListedSubtypes::hidingAnyDamage);
-        hidden.addAll(unnamedTechnicalItems());
-        if (!hidden.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
+        JeiViewer viewer = new JeiViewer(runtime, this::shownCategory, unnamedTechnicalItems());
+        viewer.refreshHidden();
+        NeiBridge.viewer = viewer;
     }
 
     /**
@@ -355,6 +353,14 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
     public void onRuntimeUnavailable() {
         jeiRuntime = null;
         NeiBridge.lookupOpener = null;
+        NeiBridge.viewer = null;
+    }
+
+    /** The JEI category that lists the handler's recipes, null when it has none to list. */
+    private RecipeType<?> shownCategory(TemplateRecipeHandler handler) {
+        String key = NeiBridge.keyName(handler);
+        for (Category c : categories) if (!c.recipes.isEmpty() && NeiBridge.keyName(c.handler).equals(key)) return c.type;
+        return null;
     }
 
     /** NEI's {@code openRecipeGui}: JEI's recipes (output focus) or uses (input focus) of an item or fluid stack. */

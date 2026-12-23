@@ -7,6 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import org.kylebeep.legacyconnector.compat.nei.TransferAreas;
 import org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu;
 
 /**
@@ -138,9 +139,10 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
 
     /** NEI's tooltip order: the screen's own lines for the pointer, else the stack's tooltip as the screen changes it. True when drawn. */
     private boolean modTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        if (tooltipFailed || !(customTooltip || customItemTooltip)) return false;
+        if (tooltipFailed || !(customTooltip || customItemTooltip || TransferAreas.has(legacy))) return false;
         try {
             java.util.List<?> lines = customTooltip ? legacy.handleTooltip(mouseX, mouseY, new java.util.ArrayList<>()) : null;
+            if (lines == null || lines.isEmpty()) lines = TransferAreas.tooltip(legacy, mouseX, mouseY);
             if ((lines == null || lines.isEmpty()) && customItemTooltip && menu.getCarried().isEmpty() && hoveredSlot != null && hoveredSlot.hasItem()) {
                 var stack = hoveredSlot.getItem();
                 java.util.List<String> plain = getTooltipFromContainerItem(stack).stream().map(Component::getString).toList();
@@ -255,7 +257,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
                 HostSlotClicks.during(menu.containerId, onButton[0] ? HostSlotClicks.none() : clickedSlot(x, y, button),
                         () -> legacy.mcc$mouseClicked((int) x, (int) y, button));
             });
-            if (onButton[0]) return true;
+            if (legacy.mcc$takeAreaClick() || onButton[0]) return true;
         }
         return super.mouseClicked(x, y, button);
     }
@@ -274,9 +276,14 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
      */
     @Override
     protected void slotClicked(net.minecraft.world.inventory.Slot slot, int slotId, int button, net.minecraft.world.inventory.ClickType type) {
-        if (customSlotClick && !failed && type.ordinal() <= net.minecraft.world.inventory.ClickType.THROW.ordinal()) {
+        // NEI's slot click handlers see the click before the GUI does; the last of them hands it to the GUI's own handleMouseClick
+        boolean hooked = legacy != null && legacyconnector.v1_7_10.codechicken.nei.guihook.GuiContainerManager.mcc$hasSlotClickHandlers();
+        if ((customSlotClick || hooked) && !failed && type.ordinal() <= net.minecraft.world.inventory.ClickType.THROW.ordinal()) {
             var legacySlot = slot instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacySlot ls ? ls.legacy() : null;
-            failed = !ScreenGuard.run(this, () -> legacy.mcc$handleMouseClick(legacySlot, slotId, button, type.ordinal()));
+            failed = !ScreenGuard.run(this, () -> {
+                if (hooked) legacyconnector.v1_7_10.codechicken.nei.guihook.GuiContainerManager.getManager(legacy).handleMouseClick(legacySlot, slotId, button, type.ordinal());
+                else legacy.mcc$handleMouseClick(legacySlot, slotId, button, type.ordinal());
+            });
             if (!failed) return;
         }
         super.slotClicked(slot, slotId, button, type);
@@ -328,6 +335,8 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
                 if (!failed && this.minecraft != null && this.minecraft.options.keyInventory.matches(key, scanCode)) return true;
             }
         }
+        // a GUI with keys of its own gets them through GuiContainer.keyTyped, which asks the transfer areas itself
+        if (!customKeys && legacy != null && !failed && TransferAreas.key(legacy, LegacyKeys.toLegacy(key))) return true;
         return super.keyPressed(key, scanCode, modifiers);
     }
 
