@@ -203,4 +203,55 @@ class MovedHooks1182Test implements Opcodes {
         assertNotNull(injector(h));
         assertEquals(List.of("getFeature"), calls(h));
     }
+
+    private static final String BAKERY = "net/minecraft/client/resources/model/ModelBakery", MODELS = "Lnet/minecraft/client/resources/model/";
+
+    /** A hook in uploadTextures ran right before the top-level models were baked: bakeModels, at the same read of them. */
+    @Test
+    void theHookBeforeTheModelsAreBakedFollows() {
+        ClassNode n = mixin(BAKERY);
+        handler(n, "(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/util/profiling/ProfilerFiller;" + CIR + ")V", INJECT, "uploadTextures",
+                at("FIELD", "L" + BAKERY + ";topLevelModels:Ljava/util/Map;"));
+        MethodNode m = moved(n);
+        assertEquals("(" + MODELS + "ModelBakery$TextureGetter;" + CI + ")V", m.desc);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("bakeModels"));
+    }
+
+    /** cacheAndQueueDependencies took each state's and item's model: registerModel, with the location as the old class. */
+    @Test
+    void theHookOfEachTopLevelModelFollows() {
+        ClassNode n = mixin(BAKERY);
+        handler(n, "(Lnet/minecraft/resources/ResourceLocation;" + MODELS + "UnbakedModel;" + CI + ")V", INJECT, "cacheAndQueueDependencies", at("HEAD", null));
+        MethodNode m = moved(n);
+        assertEquals("(" + MODELS + "ModelResourceLocation;" + MODELS + "UnbakedModel;" + CI + ")V", m.desc);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("registerModel"));
+    }
+
+    /** A hook that opens the world itself, without the experimental-settings question: its shadow of doLoadLevel goes to the layer's own opening. */
+    @Test
+    void openingAWorldWithoutTheQuestionFollows() {
+        String flows = "net/minecraft/client/gui/screens/worldselection/WorldOpenFlows", screen = "Lnet/minecraft/client/gui/screens/Screen;", old = "(" + screen + "Ljava/lang/String;ZZ)V";
+        ClassNode n = mixin(flows);
+        n.access |= ACC_ABSTRACT;
+        MethodNode shadow = new MethodNode(ACC_PROTECTED | ACC_ABSTRACT, "doLoadLevel", old, null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(shadow);
+        MethodNode h = handler(n, "(" + screen + "Ljava/lang/String;" + CI + ")V", INJECT, "loadLevel", at("HEAD", null));
+        org.objectweb.asm.tree.InsnList call = new org.objectweb.asm.tree.InsnList();
+        call.add(new VarInsnNode(ALOAD, 0));
+        call.add(new VarInsnNode(ALOAD, 1));
+        call.add(new VarInsnNode(ALOAD, 2));
+        call.add(new InsnNode(ICONST_0));
+        call.add(new InsnNode(ICONST_0));
+        call.add(new MethodInsnNode(INVOKEVIRTUAL, n.name, "doLoadLevel", old, false));
+        h.instructions.insert(call);
+        h.maxStack = 5;
+        MethodNode m = moved(n);
+        assertEquals("(Ljava/lang/String;Ljava/lang/Runnable;" + CI + ")V", m.desc);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("openWorld"));
+        List<String> calls = new ArrayList<>();
+        for (MethodNode x : n.methods) for (AbstractInsnNode in : x.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.owner.substring(mi.owner.lastIndexOf('/') + 1) + "." + mi.name);
+        assertTrue(calls.contains("ConnectionCompat.doLoadLevel"), calls.toString());
+        assertTrue(!calls.contains("HookMixin.doLoadLevel"), calls.toString());
+    }
 }

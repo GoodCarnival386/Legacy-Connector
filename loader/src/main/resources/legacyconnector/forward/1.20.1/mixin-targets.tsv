@@ -1185,3 +1185,14 @@ M	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderToolt
 W	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderTooltip	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/item/ItemStack;II)V	net/minecraft/client/gui/GuiGraphics	renderTooltip	(Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;II)V	this,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.poseOf@0,4,5,6		in=renderTooltip
 # the player's input tick also takes the sneaking speed (1.20+)
 W	net/minecraft/client/player/Input	tick	(Z)V	net/minecraft/client/player/Input	tick	(ZF)V	0,1	MixinTargetCompat.inputTick@2
+# ModelBakery.cacheAndQueueDependencies(location, model) took every block state and item model in 1.20.1; 1.21.1 hands them to registerModel(location, model)
+# with their dependencies loaded (a grass library wraps the models there and cancels; what it puts in the cache is baked, promoteLegacyLocations)
+R	net/minecraft/client/resources/model/ModelBakery	cacheAndQueueDependencies	registerModel
+M	net/minecraft/client/resources/model/ModelBakery	cacheAndQueueDependencies	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelLocationCompat.legacy@0,1
+# until 1.19.2 ModelBakery.uploadTextures(textures, profiler) uploaded the atlases and then baked the top-level models; the upload is the atlases' own
+# reload now and the bakery bakes in bakeModels (fence libraries add their diagonal parts to the models right before)
+R	net/minecraft/client/resources/model/ModelBakery	uploadTextures	bakeModels
+M	net/minecraft/client/resources/model/ModelBakery	uploadTextures	(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/util/profiling/ProfilerFiller;)Lnet/minecraft/client/resources/model/AtlasSet;	(Lnet/minecraft/client/resources/model/ModelBakery$TextureGetter;)V	MixinTargetClientCompat.textureManager@,MixinTargetClientCompat.profiler@	Lnet/minecraft/client/resources/model/AtlasSet;
+# 1.19 to 1.20.1 WorldOpenFlows.loadLevel(lastScreen, levelId) is openWorld(levelId, onFail), called while that screen is still open
+R	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	openWorld
+M	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;)V	(Ljava/lang/String;Ljava/lang/Runnable;)V	MixinTargetClientCompat.openScreen@,0

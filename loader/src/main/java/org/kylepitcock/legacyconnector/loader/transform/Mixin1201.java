@@ -2920,6 +2920,10 @@ final class Mixin1201 {
                 notes.add("Mixin " + node.name + ": shadow field " + f.name + " (retyped in 1.21.1) goes through the migration helpers");
                 continue;
             }
+            if (shadowOfReplacedClass(node, f, target, h)) {
+                notes.add("Mixin " + node.name + ": shadow field " + shadowName + " (" + was + ") is read as 1.21.1's " + Type.getType(f.desc).getClassName());
+                continue;
+            }
             Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
             if (dropConstructorOnlyShadow(f, u, node.name)) {
                 goneFields.add(f);
@@ -3267,6 +3271,40 @@ final class Mixin1201 {
             m.instructions.insertBefore(fi, l);
             m.instructions.remove(fi);
         }
+        return true;
+    }
+
+    /**
+     * A {@code @Shadow} field of a game class that mods get a stand-in for, where the stand-in extends that class (AbstractSkeleton.meleeGoal, a
+     * {@code MeleeAttackGoal}): the target's own field holds the game's object, which is no stand-in. When the mixin only reads it, and only as what the
+     * game's class is too ({@link #usesOnlyAs}), the shadow and its reads take the field's real type. Returns whether it did (nothing changed otherwise).
+     */
+    static boolean shadowOfReplacedClass(ClassNode node, FieldNode f, String target, Mc1201Hierarchy h) {
+        if (!f.desc.startsWith("Lorg/kylepitcock/legacyconnector/") && !f.desc.startsWith("Llegacyconnector/")) return false;
+        McMembers1201.Members own = McMembers1201.get(target);
+        String prefix = f.name + ":", now = own == null ? null : own.fields().stream().filter(x -> x.startsWith(prefix)).findFirst().map(x -> x.substring(prefix.length())).orElse(null);
+        if (now == null || !now.startsWith("L")) return false;
+        String type = now.substring(1, now.length() - 1);
+        if (!h.isSubclassOf(f.desc.substring(1, f.desc.length() - 1), type)) return false;
+        List<org.objectweb.asm.tree.FieldInsnNode> reads = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            Set<org.objectweb.asm.tree.AbstractInsnNode> from = new HashSet<>();
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
+                if (fi.getOpcode() != org.objectweb.asm.Opcodes.GETFIELD && fi.getOpcode() != org.objectweb.asm.Opcodes.GETSTATIC) return false;
+                from.add(fi);
+                reads.add(fi);
+            }
+            if (from.isEmpty()) continue;
+            try {
+                if (!usesOnlyAs(m, new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.SourceInterpreter()).analyze(node.name, m), from, type, h)) return false;
+            } catch (org.objectweb.asm.tree.analysis.AnalyzerException | RuntimeException e) {
+                return false;
+            }
+        }
+        for (org.objectweb.asm.tree.FieldInsnNode fi : reads) fi.desc = now;
+        f.desc = now;
+        f.signature = null;
         return true;
     }
 

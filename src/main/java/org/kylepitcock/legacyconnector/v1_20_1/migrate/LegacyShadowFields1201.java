@@ -28,4 +28,9 @@ public final class LegacyShadowFields1201 {
     public static LegacyMapDecorationType mapDecoration(ExplorationMapFunction function) {
         return LegacyMapDecorationType.of((Holder<MapDecorationType>) DECORATION.get(function));
     }
+
+    /** {@code ExplorationMapFunction.DEFAULT_DECORATION} as the old enum constant. */
+    public static LegacyMapDecorationType defaultDecoration() {
+        return LegacyMapDecorationType.of(ExplorationMapFunction.DEFAULT_DECORATION);
+    }
 }

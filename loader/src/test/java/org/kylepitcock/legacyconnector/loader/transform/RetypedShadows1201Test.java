@@ -54,8 +54,40 @@ class RetypedShadows1201Test {
         assertEquals("RemovedCalls1201.inOpenWater", read(NM + "advancements/critereon/FishingHookPredicate", "inOpenWater", "Z", "1.20.1", false));
         assertEquals("Jukebox1201.items", read(NM + "world/level/block/entity/JukeboxBlockEntity", "items", "Lnet/minecraft/core/NonNullList;", "1.20.1", false));
         assertEquals("Jukebox1201.isPlaying", read(NM + "world/level/block/entity/JukeboxBlockEntity", "isPlaying", "Z", "1.20.1", false));
+        String font = "Lnet/minecraft/client/gui/Font;", graphics = NM + "client/gui/GuiGraphics";
+        assertEquals("MixinTargetClientCompat.screenFont", read(graphics, "font", font, "1.18.2", false));
+        assertEquals("MixinTargetClientCompat.tooltipFont", read(graphics, "tooltipFont", font, "1.18.2", false));
+        for (String source : List.of("1.18.2", "1.20.1")) assertEquals("LegacyShadowFields1201.defaultDecoration",
+                read(NM + "world/level/storage/loot/functions/ExplorationMapFunction", "DEFAULT_DECORATION", MARKER, source, true));
         // an mc-fields row: a static field whose value a helper without arguments answers
         assertEquals("ClientGaps1192.selectedTabIndex", read(NM + "client/gui/screens/inventory/CreativeModeInventoryScreen", "selectedTab", "I", "1.19.2", true));
+    }
+
+    /** AbstractSkeleton.meleeGoal is the game's own goal, not the stand-in mods extend: a hook that only hands it to the goal selector keeps working. */
+    @Test
+    void aShadowTypedAsAStandInReadsTheGamesFieldWhenItIsOnlyUsedAsThat() {
+        String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal", goal = "L" + NM + "world/entity/ai/goal/MeleeAttackGoal;";
+        String selector = NM + "world/entity/ai/goal/GoalSelector", skeleton = NM + "world/entity/monster/AbstractSkeleton";
+        for (boolean asStandIn : new boolean[] {false, true}) {
+            ClassNode n = new ClassNode();
+            n.name = "mod/SkeletonMixin";
+            FieldNode f = new FieldNode(Opcodes.ACC_PRIVATE, "meleeGoal", "L" + standIn + ";", null, null);
+            n.fields.add(f);
+            MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "(L" + selector + ";)V", null, null);
+            m.maxLocals = 2;
+            m.maxStack = 2;
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            FieldInsnNode read = new FieldInsnNode(Opcodes.GETFIELD, n.name, "meleeGoal", f.desc);
+            m.instructions.add(read);
+            m.instructions.add(asStandIn ? new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/Goals", "add", "(L" + selector + ";L" + standIn + ";)V", false)
+                    : new MethodInsnNode(Opcodes.INVOKEVIRTUAL, selector, "removeGoal", "(L" + NM + "world/entity/ai/goal/Goal;)V", false));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            n.methods.add(m);
+            assertEquals(!asStandIn, Mixin1201.shadowOfReplacedClass(n, f, skeleton, new Mc1201Hierarchy()));
+            assertEquals(asStandIn ? "L" + standIn + ";" : goal, f.desc);
+            assertEquals(f.desc, read.desc);
+        }
     }
 
     private static MethodNode shadow(ClassNode n, String name, String desc) {
