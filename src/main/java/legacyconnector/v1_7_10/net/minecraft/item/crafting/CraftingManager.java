@@ -231,6 +231,10 @@ public class CraftingManager {
      * remover pattern: {@code remove(i--)} loops, iterators, {@code removeIf}): 1.7.10's list shrank, and a loop that removes by index and steps
      * back revisited the same entry forever when it stayed (TConstruct 1.6.4's recipe remover hung in preInit). The recipe leaves the game too
      * (VanillaRecipes1710.remove: the generated pack disables it). A vanilla entry cannot be replaced.
+     * The mods' recipes keep their positions: 1.7.10's vanilla part never changed, and mods remember a recipe by its index
+     * ({@code getRecipeList().size() - 1} after adding it; a research book looked its pages up that way and showed the recipe before, #721). The
+     * vanilla views do change when a world loads (its data packs, modern mods' recipes), so what does not fit into the part in front of the mods'
+     * recipes follows after them, and missing ones leave a recipe that makes nothing.
      * It is an {@code ArrayList}, as 1.7.10's was: mods cast it (Enchiridion's recipe pages: {@code (ArrayList) getRecipeList()}; a
      * ClassCastException there closed the book as it opened). Its elements are a copy of both sides, refreshed by {@link #sync} whenever
      * {@code getRecipeList()} is called and either side changed; every change made through it is applied to the mods' list as well.
@@ -240,7 +244,10 @@ public class CraftingManager {
         private final RecipeList backing;
         private List<IRecipe> vanilla = List.of();
         private int backingMods = -1;
-        private int vanillaSize;
+        /** Vanilla views in front of the mods' recipes: as many as the first sync had, less those removed since; -1 before it. */
+        private int vanillaSize = -1;
+        /** Vanilla views after the mods' recipes. */
+        private int tail;
         /** Vanilla views mods removed: left out of every later refresh. */
         private final java.util.Set<Object> dropped = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
@@ -249,12 +256,18 @@ public class CraftingManager {
         }
 
         void sync(List<IRecipe> current) {
-            if (current == vanilla && backingMods == backing.mcc$mods() && size() == vanillaSize + backing.size()) return;
+            if (current == vanilla && backingMods == backing.mcc$mods() && size() == modsEnd() + tail) return;
             vanilla = current;
+            List<Object> views = new ArrayList<>(current.size());
+            for (Object o : current) if (!dropped.contains(o)) views.add(o);
+            if (vanillaSize < 0) vanillaSize = views.size();
+            int front = Math.min(vanillaSize, views.size());
             super.clear();
-            for (Object o : current) if (!dropped.contains(o)) super.add(o);
-            vanillaSize = size();
+            super.addAll(views.subList(0, front));
+            for (int i = front; i < vanillaSize; i++) super.add(new NoRecipe());
             super.addAll(backing);
+            super.addAll(views.subList(front, views.size()));
+            tail = views.size() - front;
             backingMods = backing.mcc$mods();
         }
 
@@ -263,22 +276,28 @@ public class CraftingManager {
         }
 
         private boolean isVanilla(int index) {
-            return index >= 0 && index < vanillaSize;
+            return index >= 0 && index < vanillaSize || index >= modsEnd();
+        }
+
+        /** The position after the last recipe of the mods. */
+        private int modsEnd() {
+            return vanillaSize + backing.size();
         }
 
         @Override
         public boolean add(Object o) {
+            int at = modsEnd();
             backing.add(o);
-            super.add(o);
+            super.add(at, o);
             synced();
             return true;
         }
 
         @Override
         public void add(int index, Object o) {
-            int at = Math.max(vanillaSize, index);
+            int at = Math.min(Math.max(vanillaSize, index), modsEnd());
             backing.add(at - vanillaSize, o);
-            super.add(Math.min(at, size()), o);
+            super.add(at, o);
             synced();
         }
 
@@ -299,7 +318,9 @@ public class CraftingManager {
         public Object remove(int index) {
             if (isVanilla(index)) {
                 Object o = super.remove(index);
-                vanillaSize--;
+                if (index < vanillaSize) vanillaSize--;
+                else tail--;
+                if (o instanceof NoRecipe) return o;
                 dropped.add(o);
                 droppedVanilla(o);
                 return o;
@@ -365,7 +386,7 @@ public class CraftingManager {
 
         @Override
         public void replaceAll(java.util.function.UnaryOperator op) {
-            for (int i = vanillaSize; i < size(); i++) set(i, op.apply(get(i)));
+            for (int i = vanillaSize; i < modsEnd(); i++) set(i, op.apply(get(i)));
         }
 
         /** The cursor steps back after a removal, as ArrayList's does; a remove() that removed nothing moves on. */
@@ -406,6 +427,29 @@ public class CraftingManager {
         public void sort(java.util.Comparator c) {
             // the order of 1.7.10's list was the order of registration; sorting it only reorders the copy
             super.sort(c);
+        }
+    }
+
+    /** Holds the place of a vanilla recipe that is gone (see {@link WithVanilla}). Vanilla's own special recipes answered no output either. */
+    private static final class NoRecipe implements IRecipe {
+        @Override
+        public boolean matches(InventoryCrafting inv, World world) {
+            return false;
+        }
+
+        @Override
+        public ItemStack getCraftingResult(InventoryCrafting inv) {
+            return null;
+        }
+
+        @Override
+        public int getRecipeSize() {
+            return 0;
+        }
+
+        @Override
+        public ItemStack getRecipeOutput() {
+            return null;
         }
     }
 
