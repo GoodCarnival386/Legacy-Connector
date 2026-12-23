@@ -70,7 +70,7 @@ public final class LegacyFont1710 extends Font {
     @Override
     public int drawInBatch(FormattedCharSequence text, float x, float y, int color, boolean dropShadow, Matrix4f matrix, MultiBufferSource buffer,
             DisplayMode mode, int backgroundColor, int light) {
-        Integer end = draw(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyFont1122.legacyText(text), x, y, color, dropShadow, matrix, buffer, light);
+        Integer end = draw(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyFont1122.legacyText(text, false), x, y, color, dropShadow, matrix, buffer, light);
         return end != null ? end : super.drawInBatch(text, x, y, color, dropShadow, matrix, buffer, mode, backgroundColor, light);
     }
 
@@ -95,12 +95,12 @@ public final class LegacyFont1710 extends Font {
 
     @Override
     public int width(FormattedText text) {
-        return measure(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyFont1122.legacyText(text));
+        return measure(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyFont1122.legacyText(text, false));
     }
 
     @Override
     public int width(FormattedCharSequence text) {
-        return measure(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyFont1122.legacyText(text));
+        return measure(org.kylepitcock.legacyconnector.v1_12_2.client.LegacyFont1122.legacyText(text, false));
     }
 
     private int measure(String text) {
