@@ -57,6 +57,15 @@ class Jukebox1201Test {
         assertTrue(jukebox.getTheItem().isEmpty());
     }
 
+    /** The handshake listener has no getConnection; null there ended the connection of a mod's hook on every received packet. */
+    @Test
+    void everyListenerTellsItsConnection() {
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var handshake = new net.minecraft.server.network.MemoryServerHandshakePacketListenerImpl(null, connection);
+        assertSame(connection, org.kylepitcock.legacyconnector.v1_19_2.migrate.ProbeGaps1192.connection(handshake));
+        assertNull(org.kylepitcock.legacyconnector.v1_19_2.migrate.ProbeGaps1192.connection(null));
+    }
+
     @Test
     void aPacketsProtocolIsItsPackage() {
         assertEquals(ConnectionProtocol.PLAY, SentPackets1201.protocol(new ServerboundSwingPacket(InteractionHand.MAIN_HAND)));

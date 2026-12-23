@@ -58,21 +58,39 @@ public final class ProbeGaps1192 {
         return packet.shouldKeep(ClientboundRespawnPacket.KEEP_ATTRIBUTE_MODIFIERS);
     }
 
-    /** The public no-argument {@code getConnection()} of a listener class (both 1.21.1 base classes declare one), or null. */
+    /**
+     * The public no-argument {@code getConnection()} of a listener class (both 1.21.1 base classes declare one), else its field of that type: the
+     * handshake, login and status listeners keep theirs private. Null without either.
+     */
     private static final ClassValue<MethodHandle> CONNECTION = new ClassValue<>() {
         @Override
         protected MethodHandle computeValue(Class<?> type) {
             try {
                 return MethodHandles.publicLookup().findVirtual(type, "getConnection", MethodType.methodType(Connection.class));
             } catch (ReflectiveOperationException | RuntimeException e) {
-                return null;
+                return field(type);
             }
+        }
+
+        private static MethodHandle field(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    if (f.getType() != Connection.class || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    try {
+                        f.setAccessible(true);
+                        return MethodHandles.lookup().unreflectGetter(f);
+                    } catch (ReflectiveOperationException | RuntimeException e) {
+                        return null;
+                    }
+                }
+            }
+            return null;
         }
     };
 
     /**
-     * {@code PacketListener.getConnection()}: 1.20.2 moved it from the interface to the client and server base classes; a listener without one answers
-     * null.
+     * {@code PacketListener.getConnection()}: 1.20.2 moved it from the interface to the client and server base classes; the other listeners' own
+     * connection is read (a hook on every received packet asks the handshake's too, and null would end the connection).
      */
     @Nullable
     public static Connection connection(PacketListener listener) {
