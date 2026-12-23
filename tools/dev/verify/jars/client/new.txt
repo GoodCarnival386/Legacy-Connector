@@ -35,3 +35,4 @@ fabric1201-blocks-e
 fabric1201-blocks-f
 fisk1710-suits
 biomancy1201-bioforge
+portalmod1165-place
