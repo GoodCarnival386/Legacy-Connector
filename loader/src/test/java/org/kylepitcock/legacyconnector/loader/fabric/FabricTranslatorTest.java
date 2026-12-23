@@ -567,6 +567,39 @@ class FabricTranslatorTest {
                 bytes("{\"id\":\"" + id + "\",\"version\":\"1\",\"depends\":{\"minecraft\":\"1.20.1\"}}")));
     }
 
+    /** A library for 1.21.1 in Fabric's own form: intermediary names, the mixin in a nested jar, its members in an interface. */
+    @Test
+    void whatAnInstalledFabricModAddsThroughAnInterfaceIsKnownInMojangsNames(@TempDir Path temp) throws Exception {
+        ClassWriter api = new ClassWriter(0);
+        api.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, "lib/Api", null, "java/lang/Object", null);
+        api.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "standingOn", "(Lnet/minecraft/class_2248;)Z", null, null).visitEnd();
+        api.visitEnd();
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "lib/mixin/EntityMixin", null, "java/lang/Object", new String[] {"lib/Api"});
+        var a = w.visitAnnotation(MIXIN + "Mixin;", false).visitArray("value");
+        a.visit(null, org.objectweb.asm.Type.getObjectType("net/minecraft/class_1297"));
+        a.visitEnd();
+        w.visitEnd();
+        byte[] inner = FabricTranslator.zip(Map.of("lib/Api.class", api.toByteArray(), "lib/mixin/EntityMixin.class", w.toByteArray()));
+        Path jar = temp.resolve("lib.jar"), connector = temp.resolve("connector.jar");
+        Files.write(jar, FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"lib\"}"), "META-INF/jars/inner.jar", inner)));
+        Files.write(connector, FabricTranslator.zip(Map.of("mappings/mappings.tiny", bytes("v1\tofficial\tintermediary\tmojang\n"
+                + "CLASS\ta\tnet/minecraft/class_2248\tnet/minecraft/world/level/block/Block\nCLASS\td\tnet/minecraft/class_1297\tnet/minecraft/world/entity/Entity\n"
+                + "METHOD\td\t()V\ta\tmethod_5773\ttick\nFIELD\td\tI\tb\tfield_1\tx\nFIELD\td\tLa;\tb\tfield_1\ty\n"))));
+        FabricNameTable host = FabricNameTable.installed(connector);
+        assertEquals("tick", host.member("method_5773", "()V"));
+        assertEquals("y", host.member("field_1", "Lnet/minecraft/class_2248;"), "an id of two members, told apart by the descriptor");
+        FabricNames names = new FabricNames(host);
+        try {
+            org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(List.of(jar), names::renameClass);
+            var added = FabricLane.mixinAdditions(List.of(jar)).get("lib/mixin/EntityMixin");
+            assertEquals(List.of("net/minecraft/world/entity/Entity"), added.mixinTargets);
+            assertEquals(java.util.Set.of("standingOn(Lnet/minecraft/world/level/block/Block;)Z"), added.mixinMethods);
+        } finally {
+            org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(List.of());
+        }
+    }
+
     private static FabricLane launch(Path mods, int translated) throws Exception {
         System.clearProperty(FabricLane.CONNECTOR_LOCATIONS);
         FabricLane lane = new FabricLane(table());

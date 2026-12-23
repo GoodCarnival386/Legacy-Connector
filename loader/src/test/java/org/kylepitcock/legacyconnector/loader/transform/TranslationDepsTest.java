@@ -105,16 +105,17 @@ class TranslationDepsTest {
         return c;
     }
 
-    @Test void whatOtherMixinsAddIsAskedPerTarget() throws Exception {
+    @Test void whatOtherMixinsAddIsAskedPerMember() throws Exception {
         Map<String, ClassInfo> set = new HashMap<>(Map.of("m/A", mixin("m/A", "game/Level", "a()V"), "m/B", mixin("m/B", "game/Item", "b()V")));
         TranslationDeps deps = new TranslationDeps((kind, q) -> kind + "!");
         deps.during(() -> {
-            assertEquals(Map.of("m/A", java.util.Set.of("a()V")), PeerMixins.of(deps.peers(set)).mixinsOn("game/Level"));
-            assertEquals(Map.of(), PeerMixins.of(deps.peers(set)).mixinsOn("game/Other"));
+            assertEquals(java.util.Set.of("m/A"), PeerMixins.of(deps.peers(set)).adding("game/Level", "a()V"));
+            assertEquals(java.util.Set.of(), PeerMixins.of(deps.peers(set)).adding("game/Level", "b()V"));
+            assertEquals(java.util.Set.of(), PeerMixins.of(deps.peers(set)).adding("game/Other", null));
             return null;
         });
         assertFalse(deps.whole(), "asked by name, not read by walking the set");
-        assertEquals(Map.of("mixin-adds\tgame/Level", "mixin-adds!", "mixin-adds\tgame/Other", "mixin-adds!"), deps.answers());
+        assertEquals(Map.of("mixin-adds\tgame/Level a()V", "mixin-adds!", "mixin-adds\tgame/Level b()V", "mixin-adds!", "mixin-adds\tgame/Other", "mixin-adds!"), deps.answers());
     }
 
     @Test void whatTheScanOfAPeerAskedBelongsToWhoeverLooksItUp() throws Exception {

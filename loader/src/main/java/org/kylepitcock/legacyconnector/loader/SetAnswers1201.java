@@ -30,7 +30,7 @@ import org.slf4j.LoggerFactory;
  * <li>{@code peer} (a class of another jar): the jars that hold the name, in the order of the set, each by its content, source version and dropped
  *     classes, which is all a scan reads of a jar. Where several hold it, also the count {@link PeerClasses} picks one of them by. What the scan asked
  *     the native mods is recorded with it ({@code ClassInfo.asked}). A jar that could not be read is part of every answer about the jars.</li>
- * <li>{@code mixin-adds} (what the other jars' mixins add to a class): every mixin class that targets it, and the methods it adds; where several jars hold the mixin class, its
+ * <li>{@code mixin-adds} (what the other jars' mixins add to a class): asked per member: every mixin class that adds it there; where several jars hold the mixin class, its
  *     {@code peer} answer too, which says whose copy counts.</li>
  * <li>{@code native-info}, {@code native-declared}: supertypes, members and their access of the native class, all that {@code NativeClasses1201.Info} holds;
  *     {@code native-overwrites}: the whole list for the class; the other {@code native-} kinds, {@code loaded-mod}, {@code hosted-version},
@@ -58,7 +58,8 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
     private final Path cache;
     private final String build;
     private final Runnable heartbeat;
-    private Map<String, String> peers, mixins;
+    private Map<String, String> peers;
+    private Map<String, Map<String, List<Set<String>>>> mixins;
     /** The jars that could not be read, per kind of reading, with their stamps: part of every answer that needed it, as what they hold is not known. */
     private final Map<String, java.util.TreeSet<String>> unreadable = new HashMap<>();
     private RuntimeProviders1201.Index providers;
@@ -92,7 +93,7 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
     public String answer(String kind, String question) {
         return switch (kind) {
             case "peer" -> peer(question) + unread(NAMES);
-            case "mixin-adds" -> mixinIndex().getOrDefault(question, "-") + unread(NAMES) + unread(MIXINS);
+            case "mixin-adds" -> mixinAdds(question) + unread(NAMES) + unread(MIXINS);
             default -> launch(kind, question);
         };
     }
@@ -183,18 +184,29 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
         unreadable.computeIfAbsent(what, k -> new java.util.TreeSet<>()).add(jar.fileName() + " " + stamp);
     }
 
-    private synchronized Map<String, String> mixinIndex() {
+    /** The mixin classes that add the member of the question ({@link PeerMixins#question}) to its class. */
+    private synchronized String mixinAdds(String question) {
+        int at = question.indexOf(' ');
+        String target = at < 0 ? question : question.substring(0, at), member = at < 0 ? null : question.substring(at + 1);
+        List<String> out = new ArrayList<>();
+        mixinIndex().getOrDefault(target, Map.of()).forEach((mixin, copies) -> {
+            if (member == null || copies.stream().anyMatch(c -> c.contains(member))) out.add(mixin + choice(peer(mixin)));
+        });
+        String answer = String.join(",", out);
+        return answer.isEmpty() ? "-" : answer.length() > 200 ? TranslationDeps.digest(answer) : answer;
+    }
+
+    /** Target class to the mixin classes on it, each with what its copies in the jars of the set add. */
+    private Map<String, Map<String, List<Set<String>>>> mixinIndex() {
         if (mixins == null) {
-            Map<String, StringBuilder> by = new HashMap<>();
+            Map<String, Map<String, List<Set<String>>>> by = new HashMap<>();
             for (List<String> facts : apart(() -> facts(MIXINS, transformer::mixinFacts1201))) {
                 for (String line : facts) {
                     String[] f = line.split("\t");
-                    by.computeIfAbsent(f[1], k -> new StringBuilder()).append(f[0]).append('=').append(f[2]).append(choice(peer(f[0]))).append('\n');
+                    by.computeIfAbsent(f[1], k -> new java.util.TreeMap<>()).computeIfAbsent(f[0], k -> new ArrayList<>(1)).add(Set.of(f[2].split(",")));
                 }
             }
-            Map<String, String> out = new HashMap<>();
-            by.forEach((k, v) -> out.put(k, TranslationDeps.digest(v.toString())));
-            mixins = out;
+            mixins = by;
         }
         return mixins;
     }

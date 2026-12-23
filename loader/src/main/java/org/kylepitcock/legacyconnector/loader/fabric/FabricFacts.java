@@ -24,9 +24,9 @@ import org.kylepitcock.legacyconnector.loader.transform.TranslationDeps;
  * same answers, which this gives without opening the jars.
  */
 final class FabricFacts {
-    private static final String HEADER = "legacyconnector fabric facts 2";
+    private static final String HEADER = "legacyconnector fabric facts 3";
     final Map<String, String> classes = new TreeMap<>();
-    /** Per target class: the mixin class and what it adds. */
+    /** Per target class: {@code mixin=method,method...}, what each mixin class adds. */
     final Map<String, TreeSet<String>> added = new TreeMap<>();
 
     /** @param stamp what stands for the content of every class (the jar's digest), or null: each class stands for itself */
@@ -34,7 +34,7 @@ final class FabricFacts {
         FabricFacts f = new FabricFacts();
         for (ClassInfo c : infos) {
             f.classes.put(c.name, stamp != null ? stamp : TranslationDeps.digest(content(c)));
-            if (!c.mixinMethods.isEmpty()) for (String t : c.mixinTargets) f.added.computeIfAbsent(t, k -> new TreeSet<>()).add(c.name + "=" + TranslationDeps.digest(String.join(",", new TreeSet<>(c.mixinMethods))));
+            if (!c.mixinMethods.isEmpty()) for (String t : c.mixinTargets) f.added.computeIfAbsent(t, k -> new TreeSet<>()).add(c.name + "=" + String.join(",", new TreeSet<>(c.mixinMethods)));
         }
         return f;
     }
@@ -80,8 +80,18 @@ final class FabricFacts {
             case "peer" -> set.forEach(f -> {
                 if (f.classes.containsKey(question)) out.add(f.classes.get(question));
             });
-            case "mixin-adds" -> set.forEach(f -> f.added.getOrDefault(question, new TreeSet<>()).forEach(
-                    m -> out.add(m + org.kylepitcock.legacyconnector.loader.SetAnswers1201.choice(answer(set, "peer", m.substring(0, m.indexOf('=')))))));
+            case "mixin-adds" -> {
+                int at = question.indexOf(' ');
+                String target = at < 0 ? question : question.substring(0, at), member = at < 0 ? null : question.substring(at + 1);
+                for (FabricFacts f : set) {
+                    for (String m : f.added.getOrDefault(target, new TreeSet<>())) {
+                        int eq = m.indexOf('=');
+                        if (member != null && !("," + m.substring(eq + 1) + ",").contains("," + member + ",")) continue;
+                        String mixin = m.substring(0, eq);
+                        out.add(mixin + org.kylepitcock.legacyconnector.loader.SetAnswers1201.choice(answer(set, "peer", mixin)));
+                    }
+                }
+            }
             default -> {
                 return null;
             }
@@ -104,9 +114,9 @@ final class FabricFacts {
         }
 
         @Override
-        public Map<String, Set<String>> mixinsOn(String target) {
-            asked("mixin-adds", target);
-            return PeerMixins.of(all).mixinsOn(target);
+        public Set<String> adding(String target, String member) {
+            asked("mixin-adds", PeerMixins.question(target, member));
+            return PeerMixins.of(all).adding(target, member);
         }
 
         @Override

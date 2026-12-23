@@ -108,6 +108,11 @@ public final class FabricMetadata {
         json.add("jars", kept);
     }
 
+    /** Ids of the mods this one cannot do without. */
+    Set<String> depends() {
+        return json.has("depends") && json.get("depends").isJsonObject() ? json.getAsJsonObject("depends").keySet() : Set.of();
+    }
+
     /** Names of the mixin config files. */
     Set<String> mixins() {
         Set<String> out = new LinkedHashSet<>();
