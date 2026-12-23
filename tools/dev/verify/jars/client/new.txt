@@ -5,3 +5,4 @@ he633-portal
 he633-portal-nether
 he633-sprint
 lucraft634-size
+sonicraft1201-portal
