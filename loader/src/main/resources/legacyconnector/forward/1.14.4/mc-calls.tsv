@@ -461,3 +461,13 @@ net/minecraft/world/level/block/state/BlockState	getLightColor	(Lnet/minecraft/w
 org/kylepitcock/legacyconnector/v1_16_5/migrate/MemoryTracker1165	genLists	(I)I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	genLists	(I)I
 org/kylepitcock/legacyconnector/v1_16_5/migrate/MemoryTracker1165	releaseLists	(II)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	deleteLists	(II)V
 org/kylepitcock/legacyconnector/v1_16_5/migrate/MemoryTracker1165	releaseList	(I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gl1144	deleteList	(I)V
+# the sky a common level could be asked for; 1.15 moved it to the client level (Forge's ...Body: the same without the dimension) (Env1144)
+net/minecraft/world/level/Level	getSkyDarken	(F)F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	skyBrightness	(Lnet/minecraft/world/level/Level;F)F
+net/minecraft/world/level/Level	getSunBrightnessBody	(F)F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	skyBrightness	(Lnet/minecraft/world/level/Level;F)F
+net/minecraft/world/level/Level	getStarBrightness	(F)F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	starBrightness	(Lnet/minecraft/world/level/Level;F)F
+net/minecraft/world/level/Level	getStarBrightnessBody	(F)F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	starBrightness	(Lnet/minecraft/world/level/Level;F)F
+net/minecraft/world/level/Level	getSkyColor	(Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	skyColor	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;
+net/minecraft/world/level/Level	getSkyColorBody	(Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	skyColor	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;
+net/minecraft/world/level/Level	getCloudColor	(F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	cloudColor	(Lnet/minecraft/world/level/Level;F)Lnet/minecraft/world/phys/Vec3;
+net/minecraft/world/level/Level	getCloudColorBody	(F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	cloudColor	(Lnet/minecraft/world/level/Level;F)Lnet/minecraft/world/phys/Vec3;
+net/minecraft/world/level/Level	getSkyFlashTime	()I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	skyFlashTime	(Lnet/minecraft/world/level/Level;)I
