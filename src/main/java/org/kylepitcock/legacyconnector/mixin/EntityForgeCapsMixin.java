@@ -46,6 +46,12 @@ public abstract class EntityForgeCapsMixin implements Caps1201.Holder1201, ICapa
         legacyconnector$tickOff = !value;
     }
 
+    /** Forge's {@code remove} (killed, discarded; not a chunk's unload) invalidated the entity's capabilities: a mod's own class runs its override. */
+    @Inject(method = "remove", at = @At("RETURN"))
+    private void legacyconnector$invalidateCaps(Entity.RemovalReason reason, CallbackInfo ci) {
+        org.kylepitcock.legacyconnector.v1_20_1.migrate.CapsLifecycle1201.removed(this);
+    }
+
     @Inject(method = "saveWithoutId", at = @At("RETURN"))
     private void legacyconnector$saveCaps(CompoundTag tag, CallbackInfoReturnable<CompoundTag> cir) {
         EntityTickSwitch1201.save(this, cir.getReturnValue());
