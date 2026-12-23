@@ -2864,3 +2864,8 @@ net/minecraft/world/scores/Objective	<init>	(Lnet/minecraft/world/scores/Scorebo
 net/minecraft/client/gui/screens/advancements/AdvancementWidgetType	getIndex	()I	=	ordinal	-
 # Player.checkMovementStatistics is ServerPlayer's since 1.21
 net/minecraft/world/entity/player/Player	checkMovementStatistics	(DDD)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/OldMembers1152	checkMovementStatistics	(Lnet/minecraft/world/entity/player/Player;DDD)V
+# the loading stage of a mod (NeoForge keeps none), a cure added to an effect, whether a food is meat
+net/neoforged/fml/ModContainer	getCurrentState	()Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	currentState	(Lnet/neoforged/fml/ModContainer;)Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;
+net/minecraft/world/effect/MobEffectInstance	addCurativeItem	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	addCurativeItem	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/food/FoodProperties	$get$isMeat	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/RoundCompat	isMeat	(Lnet/minecraft/world/food/FoodProperties;)Z
+net/minecraft/world/food/FoodProperties	$set$isMeat	(Z)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	setMeat	(Lnet/minecraft/world/food/FoodProperties;Z)V
