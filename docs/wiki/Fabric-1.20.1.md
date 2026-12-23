@@ -51,7 +51,8 @@ without opening them. When an answer changed, all jars are read and only those c
 The lane passes the ids of the translated mods to the runtime (`legacyconnector.fabric1201.mods`). They start the 1.20.1 runtime (`Forge1201Runtime.needed`: payload
 types, data components, enchantments, item modifiers) also when no Forge mod is there, and count where a mod's data, shaders and recipes are read leniently
 (`contentModIds`). They are not in `modIds()`: load guard, `@ObjectHolder`, config screens, quarantine and the addon API's list are for Forge mod containers.
-Nested mods are not listed. Not run in a game.
+Nested mods are not listed. Not run in a game. The client scenarios `fabric1201-start` (with a Forge mod of 1.20.1 beside it) and `fabric1201-start-alone` are the first
+start: Connector, Forgified Fabric API and Windchimes from Modrinth (Development, "Client scenarios on GitHub's runners", group `new`).
 
 ## Why the jar stays in Mojang names
 
