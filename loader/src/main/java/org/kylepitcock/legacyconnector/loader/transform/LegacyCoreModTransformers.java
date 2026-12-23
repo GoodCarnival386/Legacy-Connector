@@ -44,7 +44,8 @@ public final class LegacyCoreModTransformers {
     /** @param afterDeobf its plugin sorts after FML's deobfuscation (sorting index above 1000): it saw Minecraft's classes in SRG names */
     /** {@code mc}: the Minecraft version of the jar the transformer comes from (one class loader serves 1.6.4, 1.5.2 and 1.4.7 jars). */
     /** {@code srgSource}: the source version of a coremod hosted as 1.12.2 that names its targets by SRG id ({@link SourceCoremodNames}); null for every other one. {@code from132}: of a 1.3.2 jar ({@link Notch132View}). */
-    private record Transformer(String name, Object instance, boolean afterDeobf, String mc, Path owner, LegacyVersion srgSource, boolean from132) {}
+    /** {@code mcpSource}: the source version of a 1.8.9 to 1.11.2 coremod that names them otherwise and is told it runs in a development environment. */
+    private record Transformer(String name, Object instance, boolean afterDeobf, String mc, Path owner, LegacyVersion srgSource, LegacyVersion mcpSource, boolean from132) {}
 
     /** In-memory observations of actual transformer calls, not proof of cache contents or mixin application. */
     public record TransformEvidence(Path owner, Path targetOwner, String transformer, String className, String inputSha256,
@@ -332,11 +333,13 @@ public final class LegacyCoreModTransformers {
             record Loaded(String jar, List<Transformer> transformers) {}
             List<Loaded> loaded = new ArrayList<>();
             Map<LegacyJar, LegacyVersion> srgSources = new java.util.IdentityHashMap<>();
+            Map<LegacyJar, LegacyVersion> mcpSources = new java.util.IdentityHashMap<>();
             Map<LegacyJar, SourceCoremodNames.Kind> kinds = new java.util.IdentityHashMap<>();
             for (LegacyJar jar : coremods) {
                 SourceCoremodNames.Kind kind = SourceCoremodNames.kind(jar);
                 kinds.put(jar, kind);
                 if (kind == SourceCoremodNames.Kind.SRG_ID) srgSources.put(jar, jar.sourceVersion);
+                else if (jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122()) mcpSources.put(jar, jar.sourceVersion);
             }
             for (Plugin p : plugins) {
                 LegacyJar jar = p.jar();
@@ -362,7 +365,7 @@ public final class LegacyCoreModTransformers {
                             try { instance = Class.forName(transformerName, true, lcl).getDeclaredConstructor().newInstance(); }
                             finally { bootstrapTarget.invoke(lcl, (Object) null); }
                             if (transformerType.isInstance(instance)) {
-                                created.add(new Transformer(transformerName, instance, p.index() > 1000, jar.version.id(), jar.path, srgSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
+                                created.add(new Transformer(transformerName, instance, p.index() > 1000, jar.version.id(), jar.path, srgSources.get(jar), mcpSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
                                 bootstrapAdd.invoke(lcl, instance);
                             }
                         } catch (Throwable e) {
@@ -447,7 +450,7 @@ public final class LegacyCoreModTransformers {
                                 try {
                                     Object instance = Class.forName(name, true, lcl).getDeclaredConstructor().newInstance();
                                     if (transformerType.isInstance(instance) && out.stream().noneMatch(o -> o.name().equals(name))) {
-                                        out.add(new Transformer(name, instance, false, jar.version.id(), jar.path, srgSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
+                                        out.add(new Transformer(name, instance, false, jar.version.id(), jar.path, srgSources.get(jar), mcpSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
                                         owners.put(name, jar.fileName());
                                     }
                                 } catch (Throwable e) {
@@ -802,6 +805,45 @@ public final class LegacyCoreModTransformers {
         return true;
     }
 
+    /**
+     * Shows a source version's coremod the class under that version's names ({@link SourceCoremodView}): its class names and SRG ids, or its MCP names when it
+     * was told that it runs in a development environment. Of the latter only patches that add to the class are taken: 1.8.9's Render Player API renames and
+     * wraps methods, which keeps the way it had (only the members it adds).
+     *
+     * @return the patched class in 1.12.2's SRG names, or null when it changed nothing or its patch cannot be used
+     */
+    private byte[] throughOldNames(Transformer t, String name, String transformedName, byte[] bytes) throws ReflectiveOperationException {
+        boolean mcp = t.srgSource == null;
+        LegacyVersion source = mcp ? t.mcpSource : t.srgSource;
+        String internal = transformedName.replace('.', '/');
+        SourceCoremodView view = SourceCoremodView.of(source, internal, bytes, mcp);
+        for (String shown : view.names) {
+            String as = shown.replace('/', '.');
+            byte[] next;
+            CoremodLogQuiet.enter();
+            try {
+                next = (byte[]) transform.invoke(t.instance, mcp || name.equals(transformedName) ? as : name, as, view.bytes.clone());
+            } finally {
+                CoremodLogQuiet.exit();
+            }
+            if (next == null || java.util.Arrays.equals(next, view.bytes) || !changedStructure(view.bytes, next)) continue;
+            next = view.back(next);
+            Transformer named = mcp ? new Transformer(t.name, t.instance, t.afterDeobf, t.mc, t.owner, source, null, false) : t;
+            if (writesOwnNotch(named, transformedName, bytes, next)) return null;
+            if (!mcp) next = deobfNotch(internal, next, t.mc); // names from FML's remapper
+            next = SourceCoremodNames.renamed(source, bytes, next);
+            return mcp && !SourceCoremodView.onlyAdds(bytes, next) ? null : next;
+        }
+        return null;
+    }
+
+    /** The transformers of {@code mc} jars that are source coremods shown the MCP names of their Minecraft version. */
+    Map<String, String> mcpSources(String mc) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Transformer t : transformers) if (t.mcpSource != null && t.mc.equals(mc)) out.put(t.name, t.mcpSource.id());
+        return out;
+    }
+
     /** The transformers of {@code mc} jars that are source coremods naming their targets by SRG id, with their Minecraft version. */
     Map<String, String> srgSources(String mc) {
         Map<String, String> out = new LinkedHashMap<>();
@@ -833,6 +875,11 @@ public final class LegacyCoreModTransformers {
                     applyTo132(t, name, bytes, out);
                     continue;
                 }
+                if (!notchBytes && (t.srgSource != null || t.mcpSource != null && (t.afterDeobf || name.equals(transformedName)))) {
+                    byte[] made = throughOldNames(t, name, transformedName, bytes);
+                    if (made != null) out.accept(t.name, made);
+                    if (made != null || t.srgSource != null) continue;
+                }
                 byte[] next;
                 CoremodLogQuiet.enter();
                 try {
@@ -841,11 +888,6 @@ public final class LegacyCoreModTransformers {
                     CoremodLogQuiet.exit();
                 }
                 if (next != null && !java.util.Arrays.equals(next, bytes) && changedStructure(bytes, next)) {
-                    if (t.srgSource != null) {
-                        if (writesOwnNotch(t, transformedName, bytes, next)) continue;
-                        if (!notchBytes) next = deobfNotch(transformedName.replace('.', '/'), next, mc); // names from FML's remapper
-                        next = SourceCoremodNames.renamed(t.srgSource, bytes, next);
-                    }
                     out.accept(t.name, next);
                 }
             } catch (Throwable e) {
