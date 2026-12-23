@@ -56,6 +56,33 @@ public final class Client1165 {
             }
         }
         extensionsRegistered = true;
+        makeEarly(isters.keySet());
+    }
+
+    /**
+     * Forge 36 made an item's renderer with the item, so what its constructor registers (a model or a resource listener of the mod's own loader) was
+     * there for the first resource load. This event comes before that load, with the renderers' dispatchers in place; a renderer first made when the
+     * item is drawn missed it and drew missing models. One that cannot be made yet is made when it is drawn.
+     */
+    private static void makeEarly(java.util.Set<Item> items) {
+        for (Item item : items) {
+            Supplier<Callable<?>> ister = Isters1165.of(item);
+            if (ister == null) continue;
+            Throwable failed = keepIfMade(OWN, item, () -> (BlockEntityWithoutLevelRenderer) ister.get().call());
+            if (failed != null) LOG.debug("The item renderer of {} is made when it is drawn, not now: {}", item, failed.toString());
+        }
+    }
+
+    /** Puts what {@code make} answers into {@code made} unless the key has a value; a failure or null leaves the key out, and the failure is answered. */
+    static <K, V> Throwable keepIfMade(java.util.Map<K, java.util.Optional<V>> made, K key, Callable<? extends V> make) {
+        if (made.containsKey(key)) return null;
+        try {
+            V value = make.call();
+            if (value != null) made.putIfAbsent(key, java.util.Optional.of(value));
+            return null;
+        } catch (Exception | LinkageError e) {
+            return e;
+        }
     }
 
     /** Whether NeoForge's client extensions event ran: a renderer given later goes into its map ({@link #rendererChanged}). */
