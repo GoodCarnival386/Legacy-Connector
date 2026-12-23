@@ -104,6 +104,11 @@ public final class BlockEntity1165 {
         return version != null && (version.startsWith("1.14") || version.startsWith("1.15") || version.startsWith("1.16"));
     }
 
+    /** Whether the version is 1.13.2 to 1.16.5: its chunks left without a word to {@code setRemoved}. */
+    static boolean upTo1165(String version) {
+        return version != null && (version.startsWith("1.13") || askedOnTick(version));
+    }
+
     /** Per block entity class: whether it comes from a mod written for 1.13.2 to 1.16.5. */
     private static final ClassValue<Boolean> WRITTEN_UP_TO_1165 = new ClassValue<>() {
         @Override
