@@ -893,7 +893,14 @@ public final class Forge1201Transformer {
         if (!nestedJars.isEmpty()) {
             Set<String> own = new HashSet<>();
             for (var info : out) own.add(info.name);
-            for (var info : nestedPeers(nestedJars).values()) if (own.add(info.name)) out.add(info);
+            // which nested jars count depends on the installed native mods: whoever uses one of their classes depends on that
+            Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested = new LinkedHashMap<>();
+            Map<String, String> asked = TranslationDeps.asked(() -> nested.putAll(nestedPeers(nestedJars)));
+            for (var info : nested.values()) {
+                if (!own.add(info.name)) continue;
+                info.asked = asked;
+                out.add(info);
+            }
         }
         return out;
     }
@@ -917,7 +924,8 @@ public final class Forge1201Transformer {
         System.arraycopy(ifaces, 0, info.originalSupers, 1, ifaces.length);
         for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
         for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
-        if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node)) mixins.accept(node, info);
+        if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node))
+            info.asked = TranslationDeps.asked(() -> mixins.accept(node, info));
         if (Mixin1201.isMixin(node)) {
             info.mixinTargets = SoftLink1201.mixinTargets(node);
             java.util.Set<String> added = new java.util.HashSet<>();
@@ -952,7 +960,7 @@ public final class Forge1201Transformer {
      * NeoForge are asked of the set (each a recorded question of the per-jar cache).
      */
     static void peerStandIns(List<ClassNode> nodes, Set<String> own, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers, Mixin1201.Stats st) {
-        if (peers == null || peers.isEmpty()) return;
+        if (peers == null) return; // not isEmpty(): that would be a question about the whole set
         Set<String> asked = new HashSet<>();
         for (ClassNode c : nodes) for (MethodNode m : c.methods) {
             if (m.instructions == null) continue;
@@ -1057,13 +1065,27 @@ public final class Forge1201Transformer {
     }
 
     /** The peers of the set with the classes of the jar's nested jars in front (those are not asked of the set: the jar's own cache key covers them). */
-    private static final class LayeredPeers extends java.util.AbstractMap<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> {
+    private static final class LayeredPeers extends java.util.AbstractMap<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> implements PeerMixins {
         private final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested;
         private final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> set;
 
         LayeredPeers(Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> set) {
             this.nested = nested;
             this.set = set == null ? Map.of() : set;
+            this.nestedMixins = new HashMap<>();
+            for (var c : nested.values()) for (String t : c.mixinTargets) nestedMixins.computeIfAbsent(t, k -> new HashMap<>()).put(c.name, c.mixinMethods);
+        }
+
+        private final Map<String, Map<String, Set<String>>> nestedMixins;
+
+        @Override
+        public Map<String, Set<String>> mixinsOn(String target) {
+            Map<String, Set<String>> out = new HashMap<>(PeerMixins.of(set).mixinsOn(target));
+            out.keySet().removeAll(nested.keySet());
+            nestedMixins.getOrDefault(target, Map.of()).forEach((c, methods) -> {
+                if (!methods.isEmpty()) out.put(c, methods);
+            });
+            return out;
         }
 
         @Override
@@ -1165,6 +1187,21 @@ public final class Forge1201Transformer {
         }
         List<String> out = new ArrayList<>(runtimeProviderFacts(classes));
         for (Map<String, byte[]> nested : nestedClassBytes(other)) out.addAll(runtimeProviderFacts(nested));
+        return out;
+    }
+
+    /**
+     * The mixin classes of the jar (nested jars included, as {@link #scan} adds them) and what they add: {@code class TAB target TAB digest of the methods}.
+     * Kept beside the translation cache, so that a launch answers {@link PeerMixins} questions without reading every class.
+     */
+    public List<String> mixinFacts(LegacyJar jar) throws IOException {
+        List<String> out = new ArrayList<>();
+        for (var c : scan(jar)) {
+            if (c.mixinMethods.isEmpty()) continue;
+            String methods = TranslationDeps.digest(String.join(",", new java.util.TreeSet<>(c.mixinMethods)));
+            for (String t : new java.util.TreeSet<>(c.mixinTargets)) out.add(c.name + "\t" + t + "\t" + methods);
+        }
+        java.util.Collections.sort(out);
         return out;
     }
 
@@ -2684,7 +2721,13 @@ public final class Forge1201Transformer {
      */
     private int muteMixinsBesideNative(Map<String, byte[]> resources, Map<String, byte[]> classes) {
         Set<String> installed = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
-        if (ownIds.stream().noneMatch(installed::contains)) return 0;
+        boolean besideNative = false;
+        for (String id : ownIds) {
+            boolean nativeBuild = installed.contains(id);
+            if (TranslationDeps.active()) TranslationDeps.record("native-modid", id, () -> String.valueOf(nativeBuild));
+            besideNative |= nativeBuild;
+        }
+        if (!besideNative) return 0;
         int muted = 0;
         for (var e : resources.entrySet()) {
             String n = e.getKey();

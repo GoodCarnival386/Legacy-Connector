@@ -50,6 +50,7 @@ public final class ScreenEvents1122 {
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onRenderPre);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onRenderPost);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onBackground);
+        org.kylepitcock.legacyconnector.core.client.ContainerBackgrounds.listen(ScreenEvents1122::backgroundDrawn);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onMousePressed);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onMousePressedPost);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onMouseReleased);
@@ -581,10 +582,19 @@ public final class ScreenEvents1122 {
     }
 
     private static void onBackground(ScreenEvent.BackgroundRendered e) {
-        if (legacyHost(e.getScreen()) || !wants(GuiScreenEvent.BackgroundDrawnEvent.class)) return;
-        RenderContext.beginGui(e.getGuiGraphics());
+        backgroundDrawn(e.getScreen(), e.getGuiGraphics());
+    }
+
+    /**
+     * Forge 1.12 posted this from GuiScreen.drawWorldBackground, for the inventory and every other container too; for those it comes from
+     * {@code ContainerBackgrounds}. Item lists drawn beside screens (JEI 4) work out on it which part of the window the screen in front of
+     * them needs: without it the creative inventory kept the gap left for the screen shown before.
+     */
+    private static void backgroundDrawn(Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {
+        if (legacyHost(screen) || !wants(GuiScreenEvent.BackgroundDrawnEvent.class)) return;
+        RenderContext.beginGui(graphics);
         try {
-            post(new GuiScreenEvent.BackgroundDrawnEvent(legacyOf(e.getScreen())));
+            post(new GuiScreenEvent.BackgroundDrawnEvent(legacyOf(screen)));
         } finally {
             RenderContext.end();
         }
