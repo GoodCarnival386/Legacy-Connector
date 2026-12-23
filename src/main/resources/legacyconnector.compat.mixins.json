@@ -42,6 +42,7 @@
     "SodiumSliceSkyLightMixin",
     "SodiumOcclusionSideMixin",
     "SodiumSectionDirtyMixin",
+    "SodiumDistanceRangeMixin",
     "SodiumExpFogMixin",
     "SodiumReplacedPolygonsMixin",
     "IrisExpFogMixin",
