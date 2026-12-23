@@ -29,6 +29,7 @@ import org.kylebeep.legacyconnector.loader.LegacyJar;
 import org.kylebeep.legacyconnector.loader.LegacyModDecl;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.fabric.compat.FabricAsmEnums;
+import org.kylebeep.legacyconnector.loader.fabric.compat.FabricPluginMarks;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
 import org.kylebeep.legacyconnector.loader.shim.ShimIndex;
 import org.kylebeep.legacyconnector.loader.transform.Forge1201Transformer;
@@ -310,6 +311,7 @@ public final class FabricTranslator {
             unit.notes.addAll(dropped);
             result.report.addAll(dropped);
             if (u.meta != null) mixinConfigs(u.meta, out);
+            if (u.meta != null) FabricPluginMarks.apply(u.meta.json, out);
             manifest(out);
         }
         for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorCode.fit(FabricAsmEnums.fit(e.getKey(), e.getValue())));
