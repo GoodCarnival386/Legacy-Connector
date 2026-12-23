@@ -12,7 +12,7 @@ public abstract class ConfigTagParent {
     public final Map<String, ConfigTag> children = new LinkedHashMap<>();
     public String comment;
     public boolean brace = true;
-    public boolean newlinemode = true;
+    public int newlinemode = 1;
 
     /** The child tag with the name (created, also through dots in the name, when missing). */
     public ConfigTag getTag(String tagname) {
@@ -35,15 +35,25 @@ public abstract class ConfigTagParent {
         return getTag(tagname, false) != null;
     }
 
-    public void removeTag(String tagname) {
+    /** Whether there was such a tag (CodeChickenCore's coremod drops an old option this way). */
+    public boolean removeTag(String tagname) {
         int dot = tagname.indexOf('.');
         if (dot < 0) {
-            children.remove(tagname);
-        } else {
-            ConfigTag sub = children.get(tagname.substring(0, dot));
-            if (sub != null) sub.removeTag(tagname.substring(dot + 1));
+            if (children.remove(tagname) == null) return false;
+            saveConfig();
+            return true;
         }
+        ConfigTag sub = children.get(tagname.substring(0, dot));
+        return sub != null && sub.removeTag(tagname.substring(dot + 1));
     }
+
+    /** The child tags by name. */
+    public Map<String, ConfigTag> childTagMap() {
+        return children;
+    }
+
+    /** Writes the file the tag belongs to. */
+    public abstract void saveConfig();
 
     public List<ConfigTag> getSortedTagList() {
         List<ConfigTag> list = new ArrayList<>(children.values());
@@ -65,7 +75,8 @@ public abstract class ConfigTagParent {
         return this;
     }
 
-    public ConfigTagParent setNewLineMode(boolean mode) {
+    /** Where a written file gets empty lines; the layer writes none. */
+    public ConfigTagParent setNewLineMode(int mode) {
         newlinemode = mode;
         return this;
     }
