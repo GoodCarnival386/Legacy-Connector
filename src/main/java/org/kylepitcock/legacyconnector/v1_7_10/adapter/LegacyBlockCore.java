@@ -159,6 +159,8 @@ public final class LegacyBlockCore {
         final boolean pickBlock;
         final boolean fireSource;
         final boolean entityDestroy;
+        /** 1.4.7 to 1.6.4: the mod overrides {@code canDragonDestroy(world, x, y, z)}. */
+        final boolean dragonDestroy;
         /** The mod overrides {@code Block.canHarvestBlock(player, meta)}: it decides itself whether the drop needs a tool (IC2's cables: always). */
         final boolean customCanHarvest;
         /** The mod overrides harvestBlock (drops twice with an axe, awards stats...): its code runs instead of the plain drop. */
@@ -221,6 +223,7 @@ public final class LegacyBlockCore {
                             legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class);
             this.entityDestroy = overrides(legacy, "canEntityDestroy", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class);
+            this.dragonDestroy = overrides(legacy, "canDragonDestroy", World.class, int.class, int.class, int.class);
             this.customCanHarvest = overrides(legacy, "canHarvestBlock", EntityPlayer.class, int.class);
             this.customHarvest = overrides(legacy, "harvestBlock", World.class, EntityPlayer.class, int.class, int.class, int.class, int.class);
             this.customRemoval = overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class)
@@ -233,7 +236,8 @@ public final class LegacyBlockCore {
             this.redstoneConnect = overrides(legacy, "canConnectRedstone", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, int.class);
             this.explosionResistance = overrides(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, World.class, int.class,
-                    int.class, int.class, double.class, double.class, double.class);
+                    int.class, int.class, double.class, double.class, double.class)
+                    || legacy instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance;
             this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
             this.expDrop = overrides(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
             this.customRotate = overrides(legacy, "rotateBlock", World.class, int.class, int.class, int.class,
@@ -2034,8 +2038,11 @@ public final class LegacyBlockCore {
 
     @HostOverride
     public boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
-        if (!bound.entityDestroy) return host.mcc$super$canEntityDestroy(state, level, pos, entity);
+        boolean dragon = bound.dragonDestroy && level instanceof Level && entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+        if (!bound.entityDestroy && !dragon) return host.mcc$super$canEntityDestroy(state, level, pos, entity);
         try {
+            if (dragon && !legacy.canDragonDestroy(World.mcc$wrap((Level) level), pos.getX(), pos.getY(), pos.getZ())) return false;
+            if (!bound.entityDestroy) return true;
             return legacy.canEntityDestroy(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ(), EntityBridge.wrap(entity));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("canEntityDestroy", legacy, e, null);
