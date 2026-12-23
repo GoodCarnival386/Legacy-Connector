@@ -509,7 +509,7 @@ public final class InjectionRepair {
                         changed = true;
                     }
                     case DEAD -> {
-                        String cover = TargetRemap.covered(eff.target, null, handler);
+                        String cover = TargetRemap.covered(eff.target, null, handler, node);
                         if (cover != null) {
                             counts.covered++;
                             counts.notes.add("Mixin " + id + ": injection into " + sel + " removed, covered by 1.21.1 (" + cover + ")");
