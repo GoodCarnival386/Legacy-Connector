@@ -657,8 +657,9 @@ public final class Legacy1122BlockCore {
         boolean done;
         AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(player, h);
         try {
-            done = legacy.onBlockActivated(world(level), pos(pos), state(state, level, pos), p, hand == InteractionHand.OFF_HAND ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND,
-                    EnumFacing.mcc$of(hit.getDirection()), (float) (h.x - pos.getX()), (float) (h.y - pos.getY()), (float) (h.z - pos.getZ()));
+            done = org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.click(player, () -> legacy.onBlockActivated(world(level), pos(pos), state(state, level, pos), p,
+                    hand == InteractionHand.OFF_HAND ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND, EnumFacing.mcc$of(hit.getDirection()), (float) (h.x - pos.getX()),
+                    (float) (h.y - pos.getY()), (float) (h.z - pos.getZ())));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("useItemOn", legacy, e, null);
             failure("onBlockActivated", e);

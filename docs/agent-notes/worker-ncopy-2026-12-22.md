@@ -217,3 +217,43 @@ Checks owed (nothing here ran in a game):
 
 Left: 1.14 and 1.15 `getSpawnPosInChunk` and `getValidSpawnPosition` of a mod's dimension (Futurepack, Tropicraft, The Midnight) are not asked, nor is `mayRespawn`
 for a player without a bed. The Midnight's `isSkyColored` (1.14.4). `isSkyColored` true, the default, had a darker plane in 1.12.2: not drawn, those worlds keep the modern look.
+
+# Seventh round: reads of unloaded chunks, respawning, drops (branch b21-ncopy7)
+
+Places where the layer runs a mod's code (or its own copy of an old method) on the server thread with a position that may be unloaded. The old game loaded
+the chunk in all of them. "Scope" is `LegacySearches.action`: a read loads the chunk, within the bounds of the kind of action, never on a generating thread.
+
+| Place | 1.12.2 (hosts 1.8.9 on) | 1.7.10 (hosts 1.6.4 and older) | Beta |
+| --- | --- | --- | --- |
+| Teleporter placing a traveller | only 5 x 5 chunks were loaded; now a scope of 400 chunks or 30 s | had its scope (no bound) | had its scope |
+| Command | read air; now 64 chunks or 5 s | had it | no commands of mods |
+| Packet of a player | read air; now 64 chunks or 5 s | had it | not checked |
+| Right click with an item or on a block, item used up | read air; now 16 chunks or 2 s, real players only | same; long ray traces still stop at loaded chunks | not changed |
+| Respawn without a bed, first join (`getRandomizedSpawnPoint`) | never asked; now asked in a scope | same | has its own respawn |
+| Bed search | reads the modern level, which loads | same | same |
+| First spawn (`canCoordinateBeSpawn`) | round 6 | round 6 | no such search |
+| `getTopSolidOrLiquidBlock` | loads | loads in a scope | - |
+| Structure search | round 6 | round 6 | none |
+| Villages, sieges, village golems | near players or on the modern level: loaded | same | none |
+| Mob spawners | the modern spawner | same | same |
+| Map items | the modern map's scan | same | same |
+| World, player, entity and tile entity ticks, events | left alone on purpose: a load per tick froze servers (SRParasites, LOTR) | same | same |
+
+1.13.2 to 1.20.1 mods hold the real level, whose reads load; not affected. While the server thread waits for a chunk the scope is lifted, so chunk events do not
+load in turn. A kind of action that runs out of chunks is logged once ("read more unloaded chunks than it may load").
+
+| Other fixes | Lanes |
+| --- | --- |
+| Respawn in a mod's dimension: `mayRespawn`, `getRespawnDimension`, `getValidSpawnPosition` (`ModDimensions1152`). `getSpawnPosInChunk` was only asked for the overworld's first spawn: nothing to do | 1.13.2 to 1.15.2 |
+| `World.getSpawnPoint` asks a provider that overrides it; `getRandomizedSpawnPoint` is asked by `ServerPlayer.adjustSpawnLocation` | 1.7.10, 1.12.2 |
+| The plain stand-in provider's `canRespawnHere` (true) no longer keeps players in dimensions of modern or 1.13+ mods | 1.7.10, 1.12.2 listeners |
+| Blocks without a loot table drop by their class; leaves, ore counts with fortune, `dropApple`, `dropBlockAsItemWithChance` (`Blocks1132`) | 1.13.2 |
+| A block's own `dropBlockAsItemWithChance`; 0.3 in explosions with drop decay | Beta; its leaves were right |
+| `Entity.burn(amount)`: call rows moved to 1.16.5. Its game has the method and no caller, so its fire does not ask an override | 1.16.5 |
+
+Nothing of this has run in a game. Checks owed: a teleporter of a 1.12.2 mod into an unvisited dimension and back (finds its portal, how long it takes); a
+waypoint or `/tp`-like command far away; death without a bed in a 1.12.2, a 1.14.4 (Tropicraft) and a modern mod's dimension; a skyblock map with a provider of
+its own; breaking blocks and leaves of a 1.13.2 mod; IndustrialCraft's rubber wood in Beta.
+
+Left: `WorldProvider.setSpawnPoint` overrides and `getSpawnCoordinate` are not asked; a 1.13.2 leaf that names no sapling drops an oak's, from memory of the
+old rules; no 1.13.2 jar is here to try. Tests: `LegacyActionsTest`, `PlayerSpot1152Test`, `BlockDrops1132Test`, `BlockHarvestBaselineB173Test`, `EntityMembers1152Test`.

@@ -743,7 +743,7 @@ public class World implements IBlockAccess {
         if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread() && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) {
             // inside a teleporter's placeInPortal: 1.7.10 loaded (and generated) the chunk a block read touched, which is how a portal search
             // finds the portal of a dimension nobody has visited yet (Thaumcraft's Outer Lands entrance, found by scanning 128 blocks around)
-            sl.getChunk(x >> 4, z >> 4);
+            mcc$loadNow(sl, x >> 4, z >> 4);
             return false;
         }
         return true;
@@ -783,6 +783,30 @@ public class World implements IBlockAccess {
         } finally {
             if (before == null) MCC_LOAD_ON_READ.remove();
             else MCC_LOAD_ON_READ.set(before);
+        }
+    }
+
+    /** A click of a real player on the server: reads load chunks as in {@link #mcc$loadingReads}, but only a few (a teleporting item's destination). */
+    public static <T> T mcc$click(net.minecraft.world.entity.player.Player player, java.util.function.Supplier<T> work) {
+        if (!org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.isClick(player)) return work.get();
+        return org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.click(player, () -> {
+            java.util.concurrent.atomic.AtomicReference<T> answer = new java.util.concurrent.atomic.AtomicReference<>();
+            mcc$loadingReads(() -> answer.set(work.get()));
+            return answer.get();
+        });
+    }
+
+    /**
+     * Loads a chunk a read of one explicit action asked for. The scope is lifted while the server thread waits for it: what runs in between (chunk
+     * events, scheduled tasks) must not load chunks in turn.
+     */
+    private static net.minecraft.world.level.chunk.LevelChunk mcc$loadNow(ServerLevel sl, int cx, int cz) {
+        Boolean before = MCC_LOAD_ON_READ.get();
+        MCC_LOAD_ON_READ.remove();
+        try {
+            return sl.getChunk(cx, cz);
+        } finally {
+            if (before != null) MCC_LOAD_ON_READ.set(before);
         }
     }
 
@@ -2287,7 +2311,7 @@ public class World implements IBlockAccess {
 
     /** A chunk nobody has loaded, read on the server thread: loaded now inside one explicit action ({@link #mcc$mayLoadChunks}), else null. */
     private static net.minecraft.world.level.chunk.ChunkAccess mcc$loadCold(net.minecraft.server.level.ServerLevel sl, int cx, int cz) {
-        return mcc$mayLoadChunks(sl) && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) ? sl.getChunk(cx, cz) : null;
+        return mcc$mayLoadChunks(sl) && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) ? mcc$loadNow(sl, cx, cz) : null;
     }
 
     public boolean chunkExists(int cx, int cz) {
@@ -2353,8 +2377,10 @@ public class World implements IBlockAccess {
      */
     public legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition rayTraceBlocks(legacyconnector.v1_7_10.net.minecraft.util.Vec3 start,
             legacyconnector.v1_7_10.net.minecraft.util.Vec3 end, boolean liquids, boolean ignoreNoBoundingBox, boolean returnLastUncollidable) {
-        // per-tick traces (HEE's Compendium every player tick) must not load and wait for chunks; an explicit action may (see unloaded)
-        net.minecraft.world.level.BlockGetter view = lvl() instanceof ServerLevel sl && !(MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread())
+        // per-tick traces (HEE's Compendium every player tick) must not load and wait for chunks; an explicit action may (see unloaded), but not a
+        // click: a wand's long trace would load all the land it passes
+        net.minecraft.world.level.BlockGetter view = lvl() instanceof ServerLevel sl && !(MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread()
+                && !org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.inAction())
                 ? new org.kylepitcock.legacyconnector.v1_7_10.adapter.ReadyChunksView(sl) : lvl();
         var hit = view.clip(new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(),
                 ignoreNoBoundingBox ? net.minecraft.world.level.ClipContext.Block.COLLIDER : net.minecraft.world.level.ClipContext.Block.OUTLINE,
@@ -2747,8 +2773,23 @@ public class World implements IBlockAccess {
         return worldInfo;
     }
 
+    private boolean mcc$askingSpawn;
+
     public ChunkCoordinates getSpawnPoint() {
         Level level = mcc$levelObject();
+        if (level != null && !mcc$askingSpawn) {
+            // Forge asked the world provider; a mod's may keep a spawn point of its own for its dimension
+            WorldProvider p = mcc$get$provider(this);
+            if (p != null && p.worldObj != null && org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "getSpawnPoint")) {
+                mcc$askingSpawn = true;
+                try {
+                    ChunkCoordinates own = p.getSpawnPoint();
+                    if (own != null) return own;
+                } finally {
+                    mcc$askingSpawn = false;
+                }
+            }
+        }
         BlockPos spawn = level == null ? BlockPos.ZERO : level.getSharedSpawnPos();
         return new ChunkCoordinates(spawn.getX(), spawn.getY(), spawn.getZ());
     }

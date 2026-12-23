@@ -84,6 +84,10 @@ class EntityMembers1152Test {
     void burningAndFallSounds() {
         String fire = "org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152", fall = "org/kylepitcock/legacyconnector/v1_17_1/migrate/FallSounds1171";
         for (String source : List.of("1.13.2", "1.14.4", "1.15.2")) marked(source, fire + "$Burns", "burn", "(I)V", "Fire1152.superBurn");
+        // 1.16.5's fire hurt the entity itself: a mod's own calls find the override, the fire does not
+        ClassNode later = marked("1.16.5", fire + "$OwnBurn", "burn", "(I)V", "Fire1152.superBurn");
+        assertTrue(!later.interfaces.contains(fire + "$Burns"), later.interfaces.toString());
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5")) assertEquals(List.of("Fire1152.burn"), call(source, ENTITY + "Mob", "burn", "(I)V"), source);
         String height = "(I)L" + MC + "sounds/SoundEvent;";
         for (String source : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1")) {
             ClassNode node = marked(source, fall + "$FallSound", "getFallDamageSound", height, "FallSounds1171.superSound");

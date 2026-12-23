@@ -79,6 +79,28 @@ public final class LegacyCallers {
         return v != null ? v : writtenFor(value.getClass());
     }
 
+    private static final java.util.Map<String, String> REGISTERED_BY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The Minecraft version the translated mod that owns a registry namespace was hosted from ({@code sourceVersion} of its provenance file), else the
+     * empty string: for a plain game object ({@code new Block(...)}) whose class tells nothing. Read once per namespace, after the mods are loaded.
+     */
+    public static String registeredBy(String namespace) {
+        return REGISTERED_BY.computeIfAbsent(namespace, id -> {
+            var mods = net.neoforged.fml.ModList.get();
+            var file = mods == null ? null : mods.getModFileById(id);
+            if (file == null) return "";
+            var path = file.getFile().findResource("META-INF/legacyconnector/provenance.json");
+            if (path == null || !java.nio.file.Files.isRegularFile(path)) return "";
+            try (var in = java.nio.file.Files.newBufferedReader(path)) {
+                var o = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+                return o.has("sourceVersion") ? o.get("sourceVersion").getAsString() : "";
+            } catch (java.io.IOException | RuntimeException e) {
+                return "";
+            }
+        });
+    }
+
     private static final java.util.Map<Module, String> WRITTEN_FOR = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**

@@ -680,10 +680,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /**
      * A server level that has not loaded the chunk: 1.12 read such blocks as air, while the modern level would load the chunk and
-     * wait for it (a deadlock when asked from another thread or while the chunk unloads).
+     * wait for it (a deadlock when asked from another thread or while the chunk unloads). Inside one explicit action the chunk is loaded.
      */
     private boolean unloaded(net.minecraft.core.BlockPos p) {
-        return acc() instanceof ServerLevel sl && !sl.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4);
+        if (!(acc() instanceof ServerLevel sl)) return false;
+        mcc$loadForAction(sl, p.getX() >> 4, p.getZ() >> 4);
+        return !sl.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4);
+    }
+
+    /**
+     * Loads the chunk when legacy code runs for one explicit action (a command, a player's packet or click, a teleporter: {@code LegacySearches.action}),
+     * where 1.12 loaded what it read; never on a thread that generates. Everything run every tick keeps reading without waiting.
+     */
+    public static void mcc$loadForAction(ServerLevel sl, int cx, int cz) {
+        if (!org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.inAction() || !mcc$notGenerating()) return;
+        if (sl.getChunkSource().getChunkNow(cx, cz) == null) org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.loadForAction(sl, cx, cz);
     }
 
     /** A block read off the server thread: only a chunk that is fully loaded right now is read. Null on the server thread. */
@@ -2828,8 +2839,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return mcc$get$provider(this).isNether() ? 128 : getHeight();
     }
 
+    private boolean mcc$askingSpawn;
+
+    /** 1.12.2 asked the world provider; a mod's may keep a spawn point of its own for its dimension. */
     public BlockPos getSpawnPoint() {
         if (level == null) return new BlockPos(0, 64, 0);
+        if (!mcc$askingSpawn) {
+            WorldProvider p = mcc$get$provider(this);
+            if (p != null && p.world != null && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(p.getClass(), "getSpawnPoint")) {
+                mcc$askingSpawn = true;
+                try {
+                    BlockPos own = p.getSpawnPoint();
+                    if (own != null) return own;
+                } finally {
+                    mcc$askingSpawn = false;
+                }
+            }
+        }
         return BlockPos.mcc$of(level.getSharedSpawnPos());
     }
 

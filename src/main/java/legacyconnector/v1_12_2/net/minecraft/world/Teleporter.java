@@ -64,6 +64,12 @@ public class Teleporter implements legacyconnector.v1_12_2.net.minecraftforge.co
         }
     }
 
+    /** Lets a teleporter place an arrived traveller: what it reads around the arrival is loaded, as far as 1.12's portal search looked (128 blocks). */
+    public static void mcc$place(legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter, World world, Entity entity, float yaw) {
+        org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.action(org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.Action.ARRIVAL,
+                () -> teleporter.placeEntity(world, entity, yaw));
+    }
+
     /** Forge's ITeleporter hook. */
     @Override
     public void placeEntity(World world, Entity entity, float yaw) {
