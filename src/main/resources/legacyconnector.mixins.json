@@ -125,6 +125,7 @@
     "MinecraftServerLevelAliasMixin",
     "MinecraftServerSpawnTypes1122Mixin",
     "ServerLevelChunkWeather1122Mixin",
+    "ServerPlayerSpawnFuzzLegacyMixin",
     "AdvancementAnnouncementAchievementMixin",
     "InventoryAdvancementHook1122Mixin",
     "LegacyCriterionListeners1122Mixin",

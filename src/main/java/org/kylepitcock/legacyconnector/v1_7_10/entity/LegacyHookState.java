@@ -15,6 +15,23 @@ final class LegacyHookState {
         boolean apply(float distance, float multiplier, DamageSource source);
     }
 
+    /**
+     * The fire an entity stands in burns it through its own {@code dealFireDamage} (1.7.10's moveEntity called it; fire-proof items and vehicles leave
+     * it empty); true when the mod has one and it was asked.
+     */
+    static boolean ownFireDamage(Entity legacy, DamageSource source, float amount) {
+        if (!source.is(net.minecraft.world.damagesource.DamageTypes.IN_FIRE) || !LegacyHosts.overrides(legacy.getClass(), "dealFireDamage", int.class)) return false;
+        legacy.dealFireDamage(Math.max(1, Math.round(amount)));
+        return true;
+    }
+
+    /** The lava an entity touches burns it through its own {@code setOnFireFromLava}; true when the mod has one and it was asked. */
+    static boolean ownLavaDamage(Entity legacy) {
+        if (legacy == null || !LegacyHosts.overrides(legacy.getClass(), "setOnFireFromLava")) return false;
+        legacy.setOnFireFromLava();
+        return true;
+    }
+
     boolean inFall;
     private float fallMultiplier = 1.0F;
     private DamageSource fallSource;

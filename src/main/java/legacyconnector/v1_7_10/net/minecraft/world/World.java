@@ -3174,8 +3174,14 @@ public class World implements IBlockAccess {
         return n;
     }
 
-    /** Sets whether hostile and peaceful mobs spawn naturally in this world. */
+    /** Sets whether hostile and peaceful mobs spawn naturally in this world; the provider decides, as in Forge. */
     public void setAllowedSpawnTypes(boolean hostile, boolean peaceful) {
+        WorldProvider p = mcc$get$provider(this);
+        if (p != null && p.worldObj != null) p.setAllowedSpawnTypes(hostile, peaceful);
+        else mcc$applySpawnTypes(hostile, peaceful);
+    }
+
+    public void mcc$applySpawnTypes(boolean hostile, boolean peaceful) {
         Level level = mcc$fullLevel();
         if (level != null) level.setSpawnSettings(hostile, peaceful);
     }

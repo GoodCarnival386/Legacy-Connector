@@ -319,6 +319,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (legacy == null) return super.hurt(source, amount);
+        if (LegacyHookState.ownFireDamage(legacy, source, amount)) return false;
         boolean hit = legacy.attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
         // /kill: 1.7.10's command killed only its sender, so mods filter damage without expecting it; the modern command reaches every
         // entity through this damage type, which vanilla lets past invulnerability. A mob whose own filter refused it dies the vanilla way.
@@ -326,6 +327,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             return super.hurt(source, amount);
         }
         return hit;
+    }
+
+    @Override
+    public void lavaHurt() {
+        if (!LegacyHookState.ownLavaDamage(legacy)) super.lavaHurt();
     }
 
     @Override

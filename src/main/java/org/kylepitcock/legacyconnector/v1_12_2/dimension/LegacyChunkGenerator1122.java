@@ -287,6 +287,59 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         return legacy();
     }
 
+    private static final ThreadLocal<Boolean> LOCATING = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /** The mod generator's own answer to {@code getNearestStructurePos}; null when it has none, or asks the game itself while it answers. */
+    public legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos mcc$nearestStructure(World world, String name,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, boolean findUnexplored) {
+        if (LOCATING.get() || name == null || pos == null) return null;
+        IChunkGenerator generator = legacy();
+        if (generator == null) return null;
+        LOCATING.set(Boolean.TRUE);
+        try {
+            return generator.getNearestStructurePos(world, name, pos, findUnexplored);
+        } catch (RuntimeException | LinkageError e) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy getNearestStructurePos", generator, e);
+            return null;
+        } finally {
+            LOCATING.set(Boolean.FALSE);
+        }
+    }
+
+    /**
+     * Eyes of ender, explorer maps and {@code /locate} for vanilla structures: 1.12.2 asked the dimension's generator by name ("Stronghold", "Village"...). What the mod's
+     * generator does not find is looked for by the modern game, like every other structure.
+     */
+    @Override
+    public com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> findNearestMapStructure(
+            net.minecraft.server.level.ServerLevel level, net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> structures, BlockPos pos,
+            int radius, boolean skipKnown) {
+        if (LOCATING.get()) return super.findNearestMapStructure(level, structures, pos, radius, skipKnown);
+        java.util.Map<String, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> byName = new java.util.LinkedHashMap<>();
+        for (var holder : structures) {
+            String name = holder.unwrapKey().map(k -> org.kylepitcock.legacyconnector.v1_12_2.bridge.Structures1122.nameOf(k.location())).orElse(null);
+            if (name != null) byName.putIfAbsent(name, holder);
+        }
+        com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> best = null;
+        if (!byName.isEmpty()) {
+            World world = WorldBridge1122.wrap(level);
+            var from = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos);
+            for (var entry : byName.entrySet()) {
+                var at = mcc$nearestStructure(world, entry.getKey(), from, skipKnown);
+                if (at != null && (best == null || at.mcc$modern().distSqr(pos) < best.getFirst().distSqr(pos))) {
+                    best = com.mojang.datafixers.util.Pair.of(at.mcc$modern(), entry.getValue());
+                }
+            }
+        }
+        if (best == null) return super.findNearestMapStructure(level, structures, pos, radius, skipKnown);
+        var others = structures.stream().filter(h -> h.unwrapKey().map(k -> org.kylepitcock.legacyconnector.v1_12_2.bridge.Structures1122.nameOf(k.location())).isEmpty()).toList();
+        if (!others.isEmpty()) {
+            var other = super.findNearestMapStructure(level, net.minecraft.core.HolderSet.direct(others), pos, radius, skipKnown);
+            if (other != null && other.getFirst().distSqr(pos) < best.getFirst().distSqr(pos)) best = other;
+        }
+        return best;
+    }
+
     /** The mod's chunk generator (created once, from the provider of the dimension's level). */
     private synchronized IChunkGenerator legacy() {
         if (legacy == null && !failed) {
