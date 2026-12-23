@@ -138,6 +138,17 @@ class LocalCaptureFramesTest {
         assertTrue(LocalCaptureFrames.capturing(mixin).contains(LocalCaptureFrames.ANY), "a pattern can match any method");
     }
 
+    /** What the game shows the plugin: MixinExtras has moved the injector into its wrapper and the parameters' annotations beside it. */
+    @Test
+    void aHandlerMixinExtrasHasWrappedIsStillRead() {
+        ClassNode mixin = new ClassNode();
+        MethodNode local = handler(mixin, "ModifyArg", "method", List.of("tick"));
+        LegacyHookTargetsTest.wrap(local, "Lcom/llamalad7/mixinextras/sugar/Local;");
+        MethodNode shared = handler(mixin, "Inject", "method", List.of("render"));
+        LegacyHookTargetsTest.wrap(shared, "Lcom/llamalad7/mixinextras/sugar/Share;");
+        assertEquals(java.util.Set.of("tick"), LocalCaptureFrames.capturing(mixin), "@Share reads no local of the method");
+    }
+
     @Test
     void methodsThatWereNotSelectedKeepTheirFrames() throws Exception {
         ClassNode owner = graphics();

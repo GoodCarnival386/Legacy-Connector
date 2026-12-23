@@ -106,13 +106,10 @@ public final class LegacyHookTargets {
     static void record(String target, ClassNode mixin) {
         if (mixin == null || mixin.methods == null) return;
         for (MethodNode m : mixin.methods) {
-            for (List<AnnotationNode> list : List.of(m.visibleAnnotations == null ? List.<AnnotationNode>of() : m.visibleAnnotations,
-                    m.invisibleAnnotations == null ? List.<AnnotationNode>of() : m.invisibleAnnotations)) {
-                for (AnnotationNode a : list) {
-                    if (a.desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")) hook(target, mixin.name, m.name + m.desc);
-                    Object methods = value(a, "method");
-                    if (methods instanceof List<?> l) for (Object s : l) if (s instanceof String sel) hook(target, mixin.name, bare(sel));
-                }
+            for (AnnotationNode a : HandlerAnnotations.of(m)) {
+                if (a.desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")) hook(target, mixin.name, m.name + m.desc);
+                Object methods = value(a, "method");
+                if (methods instanceof List<?> l) for (Object s : l) if (s instanceof String sel) hook(target, mixin.name, bare(sel));
             }
         }
     }

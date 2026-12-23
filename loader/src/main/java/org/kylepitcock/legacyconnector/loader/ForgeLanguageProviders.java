@@ -28,7 +28,7 @@ public final class ForgeLanguageProviders {
                     try (InputStream in = zip.getInputStream(e)) {
                         if (langProviderManifest(budget.read(in))) return true;
                     }
-                } else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
+                } else if (org.kylepitcock.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(n)) {
                     try (InputStream in = zip.getInputStream(e)) {
                         if (nestedLanguageProvider(budget.read(in), 1, budget)) return true;
                     }
@@ -46,7 +46,7 @@ public final class ForgeLanguageProviders {
             for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
                 String n = e.getName();
                 if (n.equals("META-INF/MANIFEST.MF") && langProviderManifest(budget.read(zin))) return true;
-                if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar") && nestedLanguageProvider(budget.read(zin), depth + 1, budget)) return true;
+                if (org.kylepitcock.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(n) && nestedLanguageProvider(budget.read(zin), depth + 1, budget)) return true;
             }
         } catch (IOException | RuntimeException e) {
             return false;

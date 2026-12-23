@@ -582,7 +582,7 @@ public final class LibraryBridges {
 
     /** The mods a native jar carries in {@code META-INF/jarjar/}: FML loads them too. */
     private static void nestedModIds(ZipFile zip, Set<String> ids) throws IOException {
-        for (ZipEntry nested : zip.stream().filter(n -> n.getName().startsWith("META-INF/jarjar/") && n.getName().endsWith(".jar")).toList()) {
+        for (ZipEntry nested : zip.stream().filter(n -> org.kylepitcock.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(n.getName())).toList()) {
             try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(zip.getInputStream(nested))) {
                 for (ZipEntry n; (n = in.getNextEntry()) != null;) {
                     if (!n.getName().equals("META-INF/neoforge.mods.toml")) continue;

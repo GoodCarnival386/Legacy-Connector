@@ -4033,7 +4033,10 @@ final class Mixin1201 {
             "org/kylepitcock/legacyconnector/v1_20_1/migrate/ModelMapView1201",
             // a 1.20.1 ModelResourceLocation is the layer's legacy subclass of ResourceLocation in translated code
             "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation; Lnet/minecraft/client/resources/model/ModelResourceLocation;",
-            "org/kylepitcock/legacyconnector/v1_20_1/migrate/ModelMapView1201");
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/ModelMapView1201",
+            // the player renderers by the skin model's name
+            "Ljava/lang/String; Lnet/minecraft/client/resources/PlayerSkin$Model;",
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/SkinMapView1201");
 
     private static volatile java.util.Map<String, String> mapKeys;
 

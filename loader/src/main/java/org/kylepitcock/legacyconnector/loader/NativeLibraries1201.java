@@ -230,7 +230,7 @@ public final class NativeLibraries1201 {
                 for (var en = zip.entries(); en.hasMoreElements();) {
                     ZipEntry ze = en.nextElement();
                     String n = ze.getName();
-                    if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) {
+                    if (org.kylepitcock.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(n)) {
                         roots.addAll(classRoots(zip, ze));
                         continue;
                     }
@@ -282,7 +282,7 @@ public final class NativeLibraries1201 {
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
             for (var en = zip.entries(); en.hasMoreElements();) {
                 ZipEntry ze = en.nextElement();
-                if (!ze.getName().startsWith("META-INF/jarjar/") || !ze.getName().endsWith(".jar")) continue;
+                if (!org.kylepitcock.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(ze.getName())) continue;
                 Set<String> ids = new java.util.HashSet<>();
                 Set<String> roots = new java.util.TreeSet<>();
                 try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(zip.getInputStream(ze))) {
