@@ -64,6 +64,7 @@ class HostSuperCalls1122Test {
         set(net.minecraft.world.entity.Entity.class, "passengers", host, ImmutableList.of());
         var legacy = new CallingEntity(host);
         set(EntityHost1122.class, "legacy", host, legacy);
+        legacy.mcc$markHosted(); // as when it spawns
         EntityBridge1122.bind(legacy, host);
         return legacy;
     }
