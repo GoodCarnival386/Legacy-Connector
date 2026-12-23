@@ -50,6 +50,8 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
     }
     private CompoundTag pending;
     private boolean failed;
+    /** The chunk unloads: 1.12.2 told the tile entity only {@code onChunkUnload}, {@code invalidate} meant that it left the world for good. */
+    private boolean chunkUnloading;
 
     public Legacy1122BlockEntity(BlockPos pos, BlockState state) {
         super(TileEntityBridge1122.type(), pos, state);
@@ -244,7 +246,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
     public void setRemoved() {
         CLIENT_HOSTS.remove(level, this);
         if (hosted != null) hosted.removed();
-        if (legacy != null) {
+        if (legacy != null && !chunkUnloading) {
             try {
                 legacy.invalidate();
             } catch (RuntimeException | LinkageError e) {
@@ -271,6 +273,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     @Override
     public void onChunkUnloaded() {
+        chunkUnloading = true;
         CLIENT_HOSTS.remove(level, this);
         super.onChunkUnloaded();
         if (hosted != null) hosted.chunkUnloaded();
