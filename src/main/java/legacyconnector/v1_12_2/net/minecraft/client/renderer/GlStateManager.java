@@ -41,7 +41,7 @@ public class GlStateManager {
 
     static {
         for (int i = 0; i < 8; ++i) lightState[i] = new BooleanState(16384 + i);
-        for (int i = 0; i < 8; ++i) textureState[i] = new TextureState(i == 0);
+        for (int i = 0; i < 8; ++i) textureState[i] = new TextureState();
     }
 
     public static void pushAttrib() {
@@ -360,8 +360,8 @@ public class GlStateManager {
     }
 
     /**
-     * The emulation tracks texturing for the default unit only: switching texturing on the lightmap unit (code that brackets a
-     * draw with lightmap off/on) must not turn the main texture off.
+     * GL_TEXTURE_2D of the active unit: the main texture on the default unit, the lightmap on the lightmap unit (code that brackets a draw
+     * with lightmap off/on: full bright), see RenderContext.setUnitTexture2d.
      */
     public static void enableTexture2D() {
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.op("GSM.enableTexture2D");
@@ -745,16 +745,9 @@ public class GlStateManager {
     public static class BooleanState {
         public final int capability;
         public boolean currentState;
-        /** Texture units other than the default one: texturing there must not switch off the emulated main texture. */
-        private final boolean applies;
 
         public BooleanState(int capabilityIn) {
-            this(capabilityIn, true);
-        }
-
-        BooleanState(int capabilityIn, boolean applies) {
             capability = capabilityIn;
-            this.applies = applies;
         }
 
         public void setDisabled() {
@@ -767,7 +760,6 @@ public class GlStateManager {
 
         public void setState(boolean state) {
             currentState = state;
-            if (!applies) return;
             if (state) GL11.glEnable(capability);
             else GL11.glDisable(capability);
         }
@@ -891,11 +883,7 @@ public class GlStateManager {
         public int textureName;
 
         public TextureState() {
-            this(true);
-        }
-
-        TextureState(boolean defaultUnit) {
-            texture2DState = new BooleanState(3553, defaultUnit);
+            texture2DState = new BooleanState(3553);
         }
     }
 

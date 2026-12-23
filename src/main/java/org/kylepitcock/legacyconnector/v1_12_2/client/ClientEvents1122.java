@@ -486,6 +486,7 @@ public final class ClientEvents1122 {
         var pose = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
         pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        RenderContext.disableLightmap(); // as 1.12 had it here (EntityRenderer.disableLightmap after the particles, lighting off after the last entities)
         try {
             org.kylepitcock.legacyconnector.client.WorldLastDepth.draw(() -> {
                 try {
@@ -525,6 +526,7 @@ public final class ClientEvents1122 {
         // a handler that reads the render position (staticPlayerX/Y/Z, viewerPos) is in that frame too
         setCamera(new net.minecraft.world.phys.Vec3(cam.x + feet[0], cam.y + feet[1], cam.z + feet[2]));
         RenderContext.beginWorld(pose, e.getMultiBufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        RenderContext.disableLightmap(); // 1.12 switched both off right before the outline
         try {
             if (post(legacy, "block highlight")) e.setCanceled(true);
         } finally {

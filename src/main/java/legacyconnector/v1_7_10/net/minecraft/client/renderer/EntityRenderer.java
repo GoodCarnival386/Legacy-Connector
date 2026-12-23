@@ -1,5 +1,7 @@
 package legacyconnector.v1_7_10.net.minecraft.client.renderer;
 
+import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
+
 /** 1.7.10's world renderer object: mods set a couple of its debug fields; rendering itself is the modern game's. */
 public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManagerReloadListener {
     /** 3D anaglyph mode (gone from the modern game: always off). */
@@ -143,16 +145,36 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         if (pose != null && mc.options.bobView().get()) mc.gameRenderer.bobView(pose, partialTicks);
     }
 
+    /** The lightmap unit's GL_TEXTURE_2D off, the default unit selected again: what is drawn next takes no light (full bright). The same calls from 1.2.5 to 1.7.10. */
     public void disableLightmap(double partialTicks) {
+        OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
+    /**
+     * The lightmap on the second texture unit, switched on: what is drawn next takes its brightness again. As 1.7.10's, it leaves the current colour white,
+     * the model-view matrix selected and the default unit active. Two of its calls are the emulation's own: the unit's texture matrix (scale 1/256, translate 8)
+     * is built into how lightmap coordinates are packed and read ({@code OpenGlHelper.setLightmapTextureCoords}, {@code GlslTranslator}), and the lightmap is the
+     * modern game's, which sets the linear filter itself whenever it binds it. Binding 0 stands for it: a texture a mod left on the unit is dropped.
+     */
     public void enableLightmap(double partialTicks) {
+        OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        GL11.glMatrixMode(5888); // GL_MODELVIEW
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
+    /** {@link #disableLightmap} by its SRG name. */
     public void func_78483_a(double partialTicks) {
+        disableLightmap(partialTicks);
     }
 
+    /** {@link #enableLightmap} by its SRG name. */
     public void func_78463_b(double partialTicks) {
+        enableLightmap(partialTicks);
     }
 
     public void setupOverlayRendering() {

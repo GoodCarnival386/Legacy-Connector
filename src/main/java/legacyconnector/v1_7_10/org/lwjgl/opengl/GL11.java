@@ -453,6 +453,7 @@ public class GL11 extends GL11Guard {
             return;
         }
         if (!coreTexParameter(pname)) return;
+        if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D && mcc$gameTextureOnUnit()) return;
         int param = coreTexParameterValue(pname, legacyParam);
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
             var tex = RenderContext.bindCurrentTextureToGl();
@@ -473,6 +474,7 @@ public class GL11 extends GL11Guard {
             return;
         }
         if (!coreTexParameter(pname)) return;
+        if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D && mcc$gameTextureOnUnit()) return;
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
             RenderContext.bindCurrentTextureToGl();
             if (mcc$askTexParameter() && org.lwjgl.opengl.GL11.glGetTexParameterf(target, pname) != param) {
@@ -492,6 +494,14 @@ public class GL11 extends GL11Guard {
         if (!mcc$askTexParameter() || org.lwjgl.opengl.GL11.glGetTexParameteri(target, pname) == param) return;
         RenderContext.mcc$beforeTargetChange();
         RenderContext.bindCurrentTextureToGl(); // drawing the batch bound other textures: the parameter is the legacy texture's
+    }
+
+    /**
+     * Whether the active unit is another than the main one and holds no texture of a mod: the game's lightmap, whose filter the game sets itself. The real GL
+     * unit stays 0, so a parameter meant for the lightmap (enableLightmap's linear filter) would change the texture bound there, the block atlas for one.
+     */
+    private static boolean mcc$gameTextureOnUnit() {
+        return !RenderContext.onDefaultTextureUnit() && RenderContext.unitTexture(RenderContext.activeUnit()) == 0;
     }
 
     /** Whether the parameter in force matters: only a batch waiting to be drawn has to come before the change, and the query can wait for the driver. */
