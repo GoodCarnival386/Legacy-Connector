@@ -1169,7 +1169,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public void readFromNBT(NBTTagCompound tag) {
         if (mcc$entity != null) {
-            var modernTag = tag.mcc$modern().copy();
+            // converted here, so that load passes this very tag on (the host's callback is known by it)
+            var modernTag = org.kylepitcock.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag.mcc$modern().copy());
+            if (modernTag.contains("attributes")) modernTag.remove("Attributes");
             boolean emptyName = tag.hasKey("CustomName", 8) && tag.getString("CustomName").isEmpty();
             if (emptyName) {
                 modernTag.remove("CustomName");
@@ -1703,7 +1705,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void setVelocity(double x, double y, double z) {
         var m = mcc$entity;
         if (m != null) {
-            m.lerpMotion(x, y, z);
+            // the host's lerpMotion calls a mod's override of this method, whose super call ends here: the vanilla part, not the host again
+            var host = mcc$host();
+            if (host != null) host.mcc$superLerpMotion(x, y, z);
+            else m.lerpMotion(x, y, z);
         } else {
             mcc$local_motionX = x;
             mcc$local_motionY = y;
@@ -2516,7 +2521,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public Entity getControllingPassenger() {
         var m = mcc$entity;
-        return m == null ? null : EntityBridge1122.wrap(m.getControllingPassenger());
+        if (m == null) return null;
+        var host = mcc$host(); // a mod's override asking super: the host would ask the override again
+        return EntityBridge1122.wrap(host != null ? host.mcc$superControllingPassenger() : m.getControllingPassenger());
     }
 
     public boolean canPassengerSteer() {
@@ -2648,7 +2655,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Forge: the stack picking this entity gives (middle click), or empty. */
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getPickedResult(legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult target) {
         if (mcc$entity == null) return legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
-        var picked = mcc$entity.getPickResult();
+        var host = mcc$host(); // a mod's override asking super: the host would ask the override again
+        var picked = host != null ? host.mcc$superPickResult() : mcc$entity.getPickResult();
         return picked == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(picked);
     }
 
@@ -2765,19 +2773,25 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     private Entity mcc$travelAndPlace(int dimension, legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
         float yaw = mcc$get$rotationYaw(this);
-        Entity moved = changeDimension(dimension);
-        if (moved != null && teleporter != null && !teleporter.isVanilla()) {
-            var mm = moved.mcc$modern();
-            try {
-                if (mm != null) legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(mm.level(), mm.getX(), mm.getZ());
-                teleporter.placeEntity(mcc$get$world(moved), moved, yaw);
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Teleporter {} failed to place {}: {}", teleporter.getClass().getName(),
-                        moved, e.toString());
-            }
-            org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122.syncPosition(mm);
-        }
-        return moved;
+        var m = mcc$modern();
+        if (teleporter == null || teleporter.isVanilla() || m == null || !(m.level() instanceof net.minecraft.server.level.ServerLevel from)) return changeDimension(dimension);
+        var target = EntityBridge1122.level(from.getServer(), dimension);
+        Entity[] moved = new Entity[1];
+        // a player whose travel was refused is answered too (Forge returned the player), and is not placed
+        org.kylepitcock.legacyconnector.core.LegacyTravel.<net.minecraft.world.entity.Entity, net.minecraft.world.level.Level>go(target,
+                net.minecraft.world.entity.Entity::level, () -> {
+                    moved[0] = changeDimension(dimension);
+                    return moved[0] == null ? null : moved[0].mcc$modern();
+                }, mm -> {
+                    try {
+                        legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(mm.level(), mm.getX(), mm.getZ());
+                        legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, mcc$get$world(moved[0]), moved[0], yaw);
+                    } catch (RuntimeException | LinkageError e) {
+                        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Teleporter {} failed to place {}: {}", teleporter.getClass().getName(),
+                                moved[0], e.toString());
+                    }
+                }, org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122::syncPosition);
+        return moved[0];
     }
 
     /** How much this entity, as the exploder, lets a block resist (the block's own resistance). */

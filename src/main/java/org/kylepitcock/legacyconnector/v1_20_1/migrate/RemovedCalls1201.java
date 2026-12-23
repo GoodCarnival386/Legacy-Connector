@@ -117,6 +117,11 @@ public final class RemovedCalls1201 {
         return content == null ? 0 : content.pages().size();
     }
 
+    /** The boolean {@code FishingHookPredicate.inOpenWater}, which was false in {@code ANY}. */
+    public static boolean inOpenWater(net.minecraft.advancements.critereon.FishingHookPredicate predicate) {
+        return predicate.inOpenWater().orElse(false);
+    }
+
     /** {@code AbstractHorse.isWearingArmor()Z}: horse armor is body armor. */
     public static boolean isWearingArmor(AbstractHorse horse) {
         return horse.isWearingBodyArmor();

@@ -652,6 +652,7 @@ public final class Gap1201 {
         nestedChosen.clear();
         Map<String, String[]> best = new HashMap<>();   // group:artifact -> {version, jar!entry}
         for (Path m : mods) {
+            if (nativeReplaced(m)) continue; // left out of the index with everything it nests: its copy must not be the one chosen for the other mods
             try (ZipFile zip = new ZipFile(m.toFile())) {
                 ZipEntry meta = zip.getEntry("META-INF/jarjar/metadata.json");
                 if (meta == null) continue;
@@ -737,6 +738,40 @@ public final class Gap1201 {
             out.add(m);
         }
         return out;
+    }
+
+    private static final String LANGUAGE_SERVICE = "META-INF/services/net.minecraftforge.forgespi.language.IModLanguageProvider";
+
+    /**
+     * A left-out language provider jar (Scalable Cats Force) carries the language's library (scala/..., cats/...), which its native build brings for the
+     * mods written in it: those classes count as present. The provider's own API does not (the top two folders of its service class: the native build may
+     * have changed it), and a class something loaded already has stays that one. A provider that nests its parts (Kotlin for Forge) is not read.
+     */
+    private static void indexProviderLibraries(Path provider, Map<String, Cls> own, Set<String> host) {
+        Set<String> providerRoots = new HashSet<>();
+        Map<String, Cls> all = new HashMap<>();
+        try (ZipFile zip = new ZipFile(provider.toFile())) {
+            ZipEntry service = zip.getEntry(LANGUAGE_SERVICE);
+            if (service == null) return;
+            for (String line : new String(zip.getInputStream(service).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                String[] parts = line.replaceFirst("#.*", "").strip().split("\\.");
+                if (parts.length > 2) providerRoots.add(parts[0] + "/" + parts[1] + "/");
+            }
+            if (providerRoots.isEmpty()) return;
+            index(provider, all);
+        } catch (IOException | RuntimeException e) {
+            return; // unreadable: nothing known to be provided
+        }
+        all.forEach((name, c) -> {
+            if (!host.contains(name) && providerRoots.stream().noneMatch(name::startsWith)) own.putIfAbsent(name, c);
+        });
+    }
+
+    /** The class names {@link #indexProviderLibraries} counts as present beside the classes the game has: the tool's own test. */
+    static Set<String> providerLibraryClasses(Path provider, Set<String> host) {
+        Map<String, Cls> own = new HashMap<>();
+        indexProviderLibraries(provider, own, host);
+        return new TreeSet<>(own.keySet());
     }
 
     static List<Path> dropEngineMods(List<Path> mods) {
@@ -940,6 +975,7 @@ public final class Gap1201 {
         mods = dropEngineMods(mods);
         mods = dropOlderDuplicates(mods);
         mods = dropNativeWins(mods);
+        List<Path> providers = mods.stream().filter(org.kylepitcock.legacyconnector.loader.ForgeLanguageProviders::isProvider).toList();
         mods = dropNotLegacy(mods);
         // the class headers of the jars as written: the translator empties data generators and drops their interfaces, so whether a class is one is read here
         originalSupers = classHeaders(mods);
@@ -973,6 +1009,7 @@ public final class Gap1201 {
         }
         nestedMode = 0;
         indexingSet = false;
+        for (Path p : providers) indexProviderLibraries(p, own, target.keySet());
         // the mods' own members must be renamed like the references to them (descriptors with moved classes, SRG names of overrides)
         List<Cls> indexed = new ArrayList<>(own.values());
         versions.values().forEach(v -> indexed.addAll(v.values()));

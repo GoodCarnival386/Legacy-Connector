@@ -73,4 +73,9 @@ public final class Processors1165 {
     private static StructureTemplatePool pool(ResourceKey<StructureTemplatePool> key) {
         return WorldgenData1165.vanilla().lookupOrThrow(Registries.TEMPLATE_POOL).getOrThrow(key).value();
     }
+
+    /** {@code ProcessorRule.outputTag}: the tag the rule gives the block entity, null for none (a {@code RuleBlockEntityModifier} since 1.20). */
+    public static net.minecraft.nbt.CompoundTag outputTag(ProcessorRule rule) {
+        return rule.getOutputTag(net.minecraft.util.RandomSource.create(), null);
+    }
 }

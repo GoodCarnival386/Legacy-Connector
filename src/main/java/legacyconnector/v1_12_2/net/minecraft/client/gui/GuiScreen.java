@@ -97,8 +97,9 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         var gui = RenderContext.gui();
         if (gui == null || textLines == null || textLines.isEmpty()) return;
         List<net.minecraft.network.chat.Component> lines = new ArrayList<>();
-        for (Object o : textLines) lines.add(net.minecraft.network.chat.Component.literal(String.valueOf(o)));
-        gui.renderComponentTooltip(net.minecraft.client.Minecraft.getInstance().font, lines, x, y);
+        for (Object o : textLines) lines.add(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.legacyText(String.valueOf(o)));
+        var own = org.kylepitcock.legacyconnector.v1_12_2.client.LegacyFont1122.of(font);
+        gui.renderComponentTooltip(own != null ? own : net.minecraft.client.Minecraft.getInstance().font, lines, x, y);
     }
 
     /** Draws the hover of a chat component (its text, item or entity tooltip) at the mouse, as a modern screen does. */

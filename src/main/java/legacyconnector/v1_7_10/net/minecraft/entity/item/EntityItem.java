@@ -159,8 +159,20 @@ public class EntityItem extends Entity {
         // a modern item entity whose stack emptied (picked up or merged, removed at the end of the tick) is still in the
         // entity lists; in 1.7.10 it kept its item with size 0, so loops over item entities never got null (Aether's
         // world tick threw every tick); a detached empty stack keeps them safe and changes nothing
+        if (stack == null && mcc$pickedUp != null) return mcc$pickedUp;
         if (stack == null) return new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone, 0);
         return stack;
+    }
+
+    /** The stack a player took whole, counted down to 0. */
+    private ItemStack mcc$pickedUp;
+
+    /**
+     * A player picked the item up: 1.7.10 told the mods with the entity's stack counted down to what was left, usually 0, and the stack still knew its
+     * item. A modern stack of 0 does not, so the entity keeps a copy of what it was for them.
+     */
+    public void mcc$pickedUp(net.minecraft.world.item.ItemStack original) {
+        if (mcc$item().getItem().isEmpty()) mcc$pickedUp = ItemStack.mcc$emptied(original);
     }
 
     public void setEntityItemStack(ItemStack stack) {

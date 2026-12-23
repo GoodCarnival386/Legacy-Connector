@@ -3,7 +3,6 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.screens.ConnectScreen;
-import net.minecraft.client.gui.screens.ProgressScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
 import net.minecraft.client.multiplayer.ServerData;
@@ -16,11 +15,6 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
  */
 public final class ConnectionCompat {
     private ConnectionCompat() {}
-
-    /** {@code Minecraft.clearLevel()}: the old no-argument overload showed the progress screen while the level is torn down. */
-    public static void clearLevel(Minecraft mc) {
-        mc.clearClientLevel(new ProgressScreen(true));
-    }
 
     /** {@code Minecraft.is64Bit()}: the JVM's data model (the field of the same answer was dropped). */
     public static boolean is64Bit(Minecraft mc) {

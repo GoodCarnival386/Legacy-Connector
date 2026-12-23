@@ -2796,7 +2796,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         byte[] whole = runtime.sha256();
         String hash = HexFormat.of().formatHex(whole).substring(0, 16);
         Path target = cacheDir.resolve("legacyconnector-runtime-" + hash + ".jar");
-        if (!Files.exists(target)) runtime.extract(target);
+        if (!Files.exists(target)) {
+            long started = System.nanoTime();
+            runtime.extract(target);
+            // tools/dev/packaged-smoke.sh reads this line
+            LOG.info("Legacy Connector: runtime unpacked in {} ms ({})", (System.nanoTime() - started) / 1_000_000,
+                    runtime.readDirectly() ? "read from the jar" : "read through the class loader");
+        }
         // like a development run: the key holds what translation reads of the runtime (RuntimeReads), not the whole jar, so a new
         // build whose shim index and coremod-visible classes are unchanged keeps every translation (each build used to re-translate all)
         embeddedRuntime = true;

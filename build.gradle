@@ -1176,6 +1176,18 @@ standIns.each { si ->
         startParameter.projectProperties = [legacyApiJar: project.tasks.named('apiJar').get().archiveFile.get().asFile.absolutePath]
     }
 }
+// The mods players must install next to the bundle (required dependencies in neoforge.mods.toml), as the build resolves them:
+// tools/dev/packaged-smoke.sh puts them into its server. Never bundled.
+configurations {
+    requiredMods { transitive = false; canBeConsumed = false; canBeResolved = true }
+}
+dependencies {
+    requiredMods "com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}"
+}
+tasks.register('syncRequiredMods', Sync) {
+    from configurations.requiredMods
+    into layout.buildDirectory.dir('required-mods')
+}
 def syncStandIns = tasks.register('syncStandIns') {
     dependsOn standIns.collect { "buildStandIn_${it.provides}" }
     // the built stand-in jars are the inputs: without them the copy counted as up to date and the bundle kept a stale stand-in

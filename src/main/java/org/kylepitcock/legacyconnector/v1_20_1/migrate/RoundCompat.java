@@ -374,9 +374,6 @@ public final class RoundCompat {
                 "block.legacyconnector.banner." + path);
     }
 
-    /** The 1.20.1 names of the rarities declared to NeoForge's enum extender (their constant names there are {@code <MODID>_<NAME>}). */
-    private static final java.util.Map<net.minecraft.world.item.Rarity, String> LEGACY_RARITY_NAMES = new java.util.concurrent.ConcurrentHashMap<>();
-
     /**
      * {@code Rarity.create(name, color)}: the constant the jar declared to NeoForge's enum extender (see {@link EnumBind}), given Forge's colour and
      * style (the text colour); a rarity whose name was not a constant falls back to the nearest vanilla one, reported.
@@ -386,7 +383,7 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "color", color);
             EnumBind.set(declared, "styleModifier", (java.util.function.UnaryOperator<net.minecraft.network.chat.Style>) style -> style.withColor(color));
-            LEGACY_RARITY_NAMES.put(declared, legacyRarityName(name));
+            LegacyRarityNames.put(declared, legacyRarityName(name));
             return declared;
         }
         return EnumBind.undeclared(net.minecraft.world.item.Rarity.class, name, nearestRarity(color));
@@ -479,7 +476,7 @@ public final class RoundCompat {
 
     /** {@code rarity.name()} / {@code toString()}: a declared rarity answers its 1.20.1 name, which mods build registry names from. */
     public static String rarityName(net.minecraft.world.item.Rarity rarity) {
-        String legacy = LEGACY_RARITY_NAMES.get(rarity);
+        String legacy = LegacyRarityNames.get(rarity);
         return legacy != null ? legacy : rarity.name();
     }
 
@@ -794,7 +791,7 @@ public final class RoundCompat {
         if (declared != null) {
             EnumBind.set(declared, "color", net.minecraft.ChatFormatting.BLACK);
             EnumBind.set(declared, "styleModifier", modifier);
-            LEGACY_RARITY_NAMES.put(declared, legacyRarityName(name));
+            LegacyRarityNames.put(declared, legacyRarityName(name));
             return declared;
         }
         net.minecraft.network.chat.TextColor color = modifier.apply(net.minecraft.network.chat.Style.EMPTY).getColor();

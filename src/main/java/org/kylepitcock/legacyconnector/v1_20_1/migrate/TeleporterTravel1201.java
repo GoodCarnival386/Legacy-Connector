@@ -26,6 +26,9 @@ final class TeleporterTravel1201<E, L> {
         /** The 1.21.1 move of a player to the place it has now; null when it is refused. */
         E move(E player, L to);
 
+        /** What puts a player back where it is now, after a refused travel whose teleporter has moved it all the same. */
+        Runnable putBack(E entity);
+
         /** The plain add of the game. */
         void add(L level, E player);
 
@@ -84,13 +87,17 @@ final class TeleporterTravel1201<E, L> {
      * @param placeEntity the teleporter's {@code placeEntity}; it is handed the reposition function
      */
     E travel(E entity, L to, Supplier<E> reposition, Placement<E> placeEntity) {
-        Travel travel = new Travel(entity, game.level(entity), to, current.get());
+        L start = game.level(entity);
+        Travel travel = new Travel(entity, start, to, current.get());
+        Runnable putBack = game.putBack(entity);
         current.set(travel);
         try {
             E placed = placeEntity.place(() -> travel.once(reposition));
             return finish(travel, placed);
         } finally {
             restoreLevel(travel);
+            // Forge asked before it called placeEntity; a generated teleporter goes on to teleport the player it could not add
+            if (travel.refused && travel.from == start && game.level(entity) == start) putBack.run();
             if (travel.outer == null) current.remove();
             else current.set(travel.outer);
             if (travel.done && !travel.refused) {

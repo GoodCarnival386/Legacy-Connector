@@ -331,30 +331,44 @@ public final class ClientGui1122 {
 
     /** A stack's tooltip lines with formatting codes, as 1.12's {@code getTooltip} gave them (advanced lines when F3+H is on). */
     public static List<String> tooltipLines(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return new ArrayList<>();
+        return tooltipLines(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack));
+    }
+
+    static List<String> tooltipLines(net.minecraft.world.item.ItemStack modern) {
         List<String> out = new ArrayList<>();
-        if (stack == null || stack.isEmpty()) return out;
         var mc = Minecraft.getInstance();
-        var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
         var flag = mc.options.advancedItemTooltips ? net.minecraft.world.item.TooltipFlag.Default.ADVANCED : net.minecraft.world.item.TooltipFlag.Default.NORMAL;
         var context = mc.level == null ? net.minecraft.world.item.Item.TooltipContext.EMPTY : net.minecraft.world.item.Item.TooltipContext.of(mc.level);
-        for (var line : modern.getTooltipLines(context, mc.player, flag)) out.add(legacyText(line));
+        // an item of a 1.12 mod wrote its own colours as marker characters (PrivateUseColors): they go back into the string as it wrote them
+        boolean own = modern.getItem() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Item
+                || modern.getItem() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockItem;
+        for (var line : modern.getTooltipLines(context, mc.player, flag)) out.add(legacyText(line, own));
         return out;
     }
 
     /** A component as a string with {@code §} formatting codes. */
     public static String legacyText(net.minecraft.network.chat.Component component) {
+        return legacyText(component, false);
+    }
+
+    /** {@link #legacyText(net.minecraft.network.chat.Component)}; with {@code markers} a colour that has no code is written as three marker characters. */
+    private static String legacyText(net.minecraft.network.chat.Component component, boolean markers) {
         StringBuilder sb = new StringBuilder();
         component.visit((style, text) -> {
             if (text.isEmpty()) return java.util.Optional.empty();
             sb.append('§').append('r');
             if (style.getColor() != null) {
                 int rgb = style.getColor().getValue();
+                boolean named = false;
                 for (var f : net.minecraft.ChatFormatting.values()) {
                     if (f.isColor() && f.getColor() != null && f.getColor() == rgb) {
                         sb.append('§').append(f.getChar());
+                        named = true;
                         break;
                     }
                 }
+                if (markers && !named) sb.append(org.kylepitcock.legacyconnector.core.PrivateUseColors.encode(rgb));
             }
             if (style.isObfuscated()) sb.append("§k");
             if (style.isBold()) sb.append("§l");

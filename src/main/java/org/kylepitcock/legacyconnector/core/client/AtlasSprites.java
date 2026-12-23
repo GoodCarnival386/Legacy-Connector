@@ -91,7 +91,8 @@ public final class AtlasSprites {
             if (here == null) return null;
             TextureAtlasSprite edge = null;
             for (TextureAtlasSprite s : here) {
-                if (u > s.getU0() && u < s.getU1() && v > s.getV0() && v < s.getV1()) return s;
+                // a point on a border shows the texel after it (a face drawn from the corner of its icon)
+                if (u >= s.getU0() && u < s.getU1() && v >= s.getV0() && v < s.getV1()) return s;
                 if (edge == null && u >= s.getU0() && u <= s.getU1() && v >= s.getV0() && v <= s.getV1()) edge = s;
             }
             return edge;

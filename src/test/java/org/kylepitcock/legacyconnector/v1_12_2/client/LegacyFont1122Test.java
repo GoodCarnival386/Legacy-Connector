@@ -54,7 +54,17 @@ class LegacyFont1122Test {
     @Test
     void stylesBecomeLegacyCodes() {
         Component text = Component.literal("a").append(Component.literal("b").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
-        assertEquals("a§r§c§lb", LegacyFont1122.legacyText(text.getVisualOrderText()));
-        assertEquals("a§r§c§lb", LegacyFont1122.legacyText((net.minecraft.network.chat.FormattedText) text));
+        assertEquals("a§r§c§lb", org.kylepitcock.legacyconnector.core.FontRuns.text(text.getVisualOrderText()));
+        assertEquals("a§r§c§lb", org.kylepitcock.legacyconnector.core.FontRuns.text((net.minecraft.network.chat.FormattedText) text));
+    }
+
+    @Test
+    void aRunsOwnColourReachesEachCharacter() {
+        RecordingRenderer font = new RecordingRenderer();
+        Component line = Component.literal("a").append(Component.literal("b").withColor(0xFF8000));
+        int pen = 0;
+        for (var run : org.kylepitcock.legacyconnector.core.FontRuns.of(line.getVisualOrderText())) pen = font.drawString(run.text(), pen, 0, run.color(-1), false);
+        assertEquals(List.of("a:255,255,255", "b:255,128,0"), font.drawn);
+        assertEquals(12, pen);
     }
 }

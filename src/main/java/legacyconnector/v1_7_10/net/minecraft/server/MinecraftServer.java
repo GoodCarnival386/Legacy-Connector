@@ -347,6 +347,10 @@ public class MinecraftServer implements ICommandSender, Runnable {
     }
 
     /** The profiles of the players online. */
+    public com.mojang.authlib.GameProfile[] getGameProfiles() {
+        return getOnlinePlayerProfiles();
+    }
+
     public com.mojang.authlib.GameProfile[] getOnlinePlayerProfiles() {
         if (mcc$server == null || mcc$server.getPlayerList() == null) return new com.mojang.authlib.GameProfile[0];
         return mcc$server.getPlayerList().getPlayers().stream().map(net.minecraft.world.entity.player.Player::getGameProfile).toArray(com.mojang.authlib.GameProfile[]::new);

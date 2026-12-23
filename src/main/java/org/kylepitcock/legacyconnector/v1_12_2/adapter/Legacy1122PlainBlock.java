@@ -483,6 +483,12 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
+    protected float getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getShadeBrightness(state, level, pos) : c.getShadeBrightness(state, level, pos);
+    }
+
+    @Override
     protected int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         Legacy1122BlockCore c = core;
         return c == null ? super.getLightBlock(state, level, pos) : c.getLightBlock(state, level, pos);
@@ -827,6 +833,11 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public boolean mcc$super$hasDynamicLightEmission(BlockState state) {
         return super.hasDynamicLightEmission(state);
+    }
+
+    @Override
+    public float mcc$super$getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return super.getShadeBrightness(state, level, pos);
     }
 
     @Override

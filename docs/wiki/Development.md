@@ -345,7 +345,8 @@ gate failed): check the last line, do not chain after a pipe (or use `set -o pip
 ## Quick check before a hand-back
 
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
-count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects:
+count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
+It is also the first step of the `check` job on GitHub (a pull request fails on a finding, a push only gets a warning):
 
 | Name in the output | What it finds | Fails in the gate |
 |---|---|---|
@@ -354,9 +355,12 @@ count) and reports in 10 to 20 seconds, without Gradle, what a javac of the chan
 | `standin` | a stand-in without an entry in `Mc1201Hierarchy.STAND_IN_SUPERS` | `StandInSupers1201Test` |
 | `switches` | the switch page differs from the registries (it prints the line expected) | `SwitchRegistryTest` |
 | `members` | a test names a field or method its class no longer declares | that test |
+| `lambda` | a lambda or method reference for one of our interfaces that had one abstract method and now has none or several, in any file | the compile step |
 | `access` | a test class overrides a shim method that the build widens to public | `compileTestJava` |
 | `removed` | a shim member listed in `shim-members.txt.gz` is gone or has other types | `check_shim_members.py` |
 | `duplicate` | the same method twice in a class, after a merge | `compileJava` |
+
+It lists the unchanged tests that use a class whose declarations changed (`compile too`): compile those with the changed files.
 
 It also runs the scripts of `check` that need no build (forward tables, mod names, block and projectile hosts, mixin targets and wrap types, layer
 priority, name lists, runtime resources); a script it had to leave out is printed as `skipped`. It reads the sources with `tools/dev/javasource.py`, which
@@ -372,6 +376,17 @@ It needs no legacy mod jars. On failure, the workflow uploads the Gradle log, se
 To run the same check locally with JDK 21, review the [Minecraft EULA](https://aka.ms/MinecraftEULA) and, if you accept it, run
 `MINECRAFT_EULA=true bash tools/dev/server-smoke.sh`. Each run keeps its world and logs in a fresh directory under
 `build/devtools/server-smoke/`. Use the regression suites below to verify individual legacy mods.
+
+## Packaged jar smoke test
+
+Development runs load the loader and the runtime from the build folders. `MINECRAFT_EULA=true bash tools/dev/packaged-smoke.sh` (Linux or macOS;
+job **Packaged Jar Smoke Test** of the `Check` workflow) tests the jar players get: it builds `bundleJar`, installs the NeoForge server of
+`gradle.properties` with the official installer into a new folder under `build/devtools/packaged-smoke/`, and starts and stops it three times: with an
+empty `.legacyconnector` folder, again with what the first start kept, and with the jar in a game folder named with a space, a `#` and an accented letter.
+The repository's own 1.7.10 fixture mod (`testmods`) is in `mods`, so a legacy jar is translated by the packaged loader too.
+It fails when the server does not come up or save, on a crash report, when the unpacked runtime is missing, not loaded or unpacked again on
+the second start, when the fixture mod does not load, and on errors of the loader. It prints the start times and the unpacking time. `SMOKE_JAR=<jar>` tests a jar built before.
+TerraBlender, the required dependency, is installed next to it from the jar Gradle resolves for the build (task `syncRequiredMods`).
 
 ## Dimension tour (would the watchdog have fired?)
 
@@ -868,6 +883,8 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
 When the folder holds several builds of one mod, only the newest is probed and the others are listed as "left out": in one mod set their classes would
 answer for each other, and a mod would be rated by a field its other build lacks. A fork with the same classes under another name (JEI and Had Enough
 Items) is a mod of its own: its newest build is rated in a further pass, in the same set without the archive it clashes with, and gets its own entry.
+In the first pass the project with the most classes stands, because the other mods of the set link against it (a fork counts its versions its own way,
+3.3 of a fork is not newer than 1.0.27 of the mod), and a server archive only when there is no other. Two mods that merely bundle one library stay both.
 Such a pass translates only the forks (`checkLegacyMod -PcheckRate=<file with one jar path per line>`), and the output says how many passes ran.
 An old library the layer replaces by a modern mod (JEI 4, Waila, Baubles) has no link result; its record names that mod (`bridge`) and the site says to
 install it (status `native`). `--all-builds` probes everything in one set anyway;

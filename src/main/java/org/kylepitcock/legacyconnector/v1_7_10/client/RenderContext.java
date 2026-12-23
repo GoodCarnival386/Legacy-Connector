@@ -676,6 +676,14 @@ public final class RenderContext {
         s.gl.save(part);
     }
 
+    /** The sheets items and blocks are drawn into, solid ones first, each with its glint after it. */
+    private static final java.util.function.Supplier<java.util.List<RenderType>> FIXED_SHEETS = com.google.common.base.Suppliers.memoize(() -> java.util.List.of(
+            net.minecraft.client.renderer.Sheets.solidBlockSheet(), net.minecraft.client.renderer.Sheets.cutoutBlockSheet(),
+            net.minecraft.client.renderer.Sheets.bannerSheet(), net.minecraft.client.renderer.Sheets.shieldSheet(),
+            net.minecraft.client.renderer.Sheets.chestSheet(), net.minecraft.client.renderer.Sheets.translucentItemSheet(),
+            net.minecraft.client.renderer.Sheets.translucentCullBlockSheet(), RenderType.armorEntityGlint(), RenderType.glint(),
+            RenderType.glintTranslucent(), RenderType.entityGlint(), RenderType.entityGlintDirect()))::get;
+
     /**
      * Draws what the world's shared buffer still holds before a real GL state change that render types do not set themselves. A modern
      * block entity or entity batch stays pending until another render type is asked for; asked for by legacy code (a block highlight's lines
@@ -688,10 +696,15 @@ public final class RenderContext {
         if (source != null) {
             s.drawBuffer = null;
             s.lineBuffer = null;
-            source.endLastBatch();
-            // the item sheet is one of the source's fixed buffers, which endLastBatch never ends: 1.12 item renderers draw their models into it,
-            // and an item drawn inside a legacy stencil pass came out later, outside it (the items reflected by The Betweenlands' Beam Origin)
-            source.endBatch(net.minecraft.client.renderer.Sheets.translucentItemSheet());
+            // The block, item, shield, chest and glint sheets have buffers of their own, which endLastBatch never ends: an item or block drawn
+            // inside a legacy stencil pass came out later, outside it (the sword, stone and glass held before a mod's mirror). endBatch() ends the
+            // shared one and then all of those, in the game's order. A subclass (a shader pack's source) has its own idea of endBatch().
+            if (source.getClass() == MultiBufferSource.BufferSource.class) {
+                source.endBatch();
+            } else {
+                source.endLastBatch();
+                for (var sheet : FIXED_SHEETS.get()) source.endBatch(sheet);
+            }
         }
     }
 

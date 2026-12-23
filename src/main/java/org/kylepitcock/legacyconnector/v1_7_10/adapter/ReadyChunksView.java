@@ -18,13 +18,18 @@ import net.minecraft.world.level.material.Fluids;
  */
 public final class ReadyChunksView implements BlockGetter {
     private final ServerLevel level;
+    /** Whether a chunk that is not loaded is loaded for the trace: inside an explicit action, as far as that may load. */
+    private final boolean loads;
 
-    public ReadyChunksView(ServerLevel level) {
+    public ReadyChunksView(ServerLevel level, boolean loads) {
         this.level = level;
+        this.loads = loads;
     }
 
     private boolean ready(BlockPos pos) {
-        return legacyconnector.v1_7_10.net.minecraft.world.World.mcc$chunkReady(level, pos.getX() >> 4, pos.getZ() >> 4);
+        int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
+        return loads ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$readyOrLoaded(level, cx, cz)
+                : legacyconnector.v1_7_10.net.minecraft.world.World.mcc$chunkReady(level, cx, cz);
     }
 
     @Override

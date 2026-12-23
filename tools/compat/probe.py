@@ -78,11 +78,24 @@ def class_names(jar):
     return frozenset([n for n in names if n.endswith(".class")] + ["modid:" + i.lower() for i in ids[:1]] + ["modname:" + norm(t) for t in titles[:1] if norm(t)])
 
 
+SERVER_BUILD = re.compile(r"(?:(?<![a-z])server|Server|(?<![a-z])bukkit|Bukkit|(?<![a-z])mcpc|MCPC)(?![a-z])")
+
+
+def server_build(name):
+    """A build for the server alone (1.2.5 mods came as two archives), by its file name."""
+    return SERVER_BUILD.search(name) is not None
+
+
+def file_letters(name):
+    """The letters a file name starts with, without client/server and the loader's name."""
+    stem = re.match(r"[^0-9]*", re.sub(r"^\[[^\]]*\]", "", SERVER_BUILD.sub("", pathlib.PurePath(name).stem))).group()
+    return re.sub(r"client|(mc|forge|v|universal)$", "", norm(stem))
+
+
 def project(name, tags):
     """What an archive is called: its mod's name and the letters its file name starts with. Two builds of one project share one of them; a fork that
     kept the mod id (Had Enough Items and JEI) shares neither."""
-    stem = re.match(r"[^0-9]*", re.sub(r"^\[[^\]]*\]", "", pathlib.PurePath(name).stem.lower())).group()
-    letters = re.sub(r"(mc|forge|v|universal)$", "", norm(stem))
+    letters = file_letters(name)
     return {t for t in tags if t.startswith("modname:")} | ({"file:" + letters} if letters else set())
 
 
@@ -99,7 +112,9 @@ def split_builds(classes, mc=""):
     A further pass is (its archives, those of them to rate): the newest build of a project that is left out because of another project's archive (a fork
     under the same mod id) is a mod of its own, so it is rated in the same set with the archives it clashes with taken out.
     Two archives are builds of one mod when they declare the same mod id and share classes, or when most classes of the larger one are in the
-    other under the same names. Classes that three or more different mods carry are a bundled library and do not count. In one mod set only one
+    other under the same names and they are one project (two mods that bundle one big library share most classes too). The newest of a project's
+    archives stands; between projects (a fork counts its versions its own way) the one with the most classes, because the other mods of the set link
+    against it; a server build only when there is no other. Classes that three or more different mods carry are a bundled library and do not count. In one mod set only one
     of them can answer for a class, so the others would be rated by foreign code (fields and lambdas "missing" in a mod's own classes)."""
     def family(a):   # the mod id, else the letters the file name starts with
         return next((c for c in classes[a] if c.startswith("modid:")), None) or re.match(r"[^0-9]*", pathlib.PurePath(a).name.lower()).group()
@@ -112,9 +127,13 @@ def split_builds(classes, mc=""):
 
     def twins(a, b, n):   # n: how many names the two share
         ids = {c for c in classes[a] if c.startswith("modid:")}
-        return n >= 5 and bool(ids & classes[b] or n * 2 > max(len(classes[a]), len(classes[b])))
+        return n >= 5 and bool(ids & classes[b] or n * 2 > max(len(classes[a]), len(classes[b])) and projects[a] & projects[b])
+    order = {a: (not server_build(pathlib.PurePath(a).name), build_key(a, mc), str(a)) for a in classes}
+    size = {}   # file letters -> the classes of the newest archive with them
+    for a in sorted(classes, key=order.get):
+        size[file_letters(a)] = len(classes[a])
     kept, older, holders, clashes, forks = [], {}, {}, {}, []
-    for a in sorted(classes, key=lambda a: (build_key(a, mc), str(a)), reverse=True):
+    for a in sorted(classes, key=lambda a: (order[a][0], size[file_letters(a)], order[a]), reverse=True):
         own, shared = classes[a], {}
         for c in own:
             for other in holders.get(c, ()):
@@ -354,7 +373,8 @@ def annotate_mod_defects(rec, table=None):
 def dotted(kind, sym):
     """A gap report symbol (internal names, descriptors) as the dotted name probe.py classifies by prefix."""
     if kind != "class":
-        sym = re.split(r"[(:]", sym, 1)[0]
+        name, mark, final = sym.partition("<final")   # a final method the jar overrides, a final class it extends: the reason stays readable
+        sym = re.split(r"[(:]", name, maxsplit=1)[0] + mark + final
     return sym.replace("/", ".")
 
 
@@ -501,7 +521,10 @@ SHIM_PREFIXES = ("legacyconnector.v1_", "net.minecraft.", "net.minecraftforge.",
 
 
 def cause(missing):
-    """gap_shim (needs old Minecraft/Forge functionality), gap_mod (another mod's API) or gap_lib (removed Java/library code)."""
+    """gap_shim (needs old Minecraft/Forge functionality), gap_mod (another mod's API) or gap_lib (removed Java/library code).
+    A class the game cannot define (it overrides a final method or extends a final class, whoever owns that) is the layer's to look at, not missing code."""
+    if any("<final" in m for m in missing):
+        return "gap_shim"
     if any(m.startswith(SHIM_PREFIXES) for m in missing):
         return "gap_shim"
     if any(not m.startswith(LIB_PREFIXES) for m in missing):
@@ -643,7 +666,10 @@ def note_links(rec, layer):
         return f"{base}{rec.get('reason') or GAP_TEXT['gap_version']}."
     miss = ", ".join(rec.get("missing", [])[:5])
     more = f" (+{rec['unresolved'] - 5} more)" if rec.get("unresolved", 0) > 5 else ""
-    text = f"{base}{GAP_TEXT.get(k, 'has missing pieces')}: {miss}{more}."
+    reason = GAP_TEXT.get(k, "has missing pieces")
+    if rec.get("missing") and all("<final" in m for m in rec["missing"]):
+        reason = "has a class the game refuses to load, because it changes something declared final"
+    text = f"{base}{reason}: {miss}{more}."
     if rec.get("loadPath"):   # 1.20.1: unresolved references that run while the game loads (static initializers, constructors, registration, setup events)
         text += f" {rec['loadPath']} of them sit on the load path and stop the mod from loading: {', '.join(rec.get('loadPathSymbols', []))}."
     return text + unresolved_notes(rec)

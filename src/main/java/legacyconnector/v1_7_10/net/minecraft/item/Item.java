@@ -410,6 +410,11 @@ public class Item {
         return null;
     }
 
+    /** Forge: draws over the view of a player who wears the item on the head, in first person. */
+    public void renderHelmetOverlay(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player,
+            legacyconnector.v1_7_10.net.minecraft.client.gui.ScaledResolution resolution, float partialTicks, boolean hasScreen, int mouseX, int mouseY) {
+    }
+
     public boolean isValidArmor(ItemStack stack, int armorType, legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
         if (this instanceof ItemArmor armor) return armor.armorType == armorType;
         // vanilla's two blocks for the head

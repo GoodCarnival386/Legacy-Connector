@@ -300,9 +300,9 @@ public final class FunctionConverter1201 {
         Matcher attributes = ATTRIBUTE_ENTRY.matcher(source);
         StringBuffer out = new StringBuffer();
         while (attributes.find()) {
-            String name = attributes.group(1).trim();
-            String id = name.startsWith("generic.") ? "minecraft:" + name
-                    : resourceId(name);
+            String name = attributes.group(1).trim().replaceAll("^([\"'])(.*)\\1$", "$2");
+            if (name.equals("forge:step_height_addition")) continue; // no attribute of the game: dropped when the entity is loaded (OldEntityTags)
+            String id = resourceId(DataConverter1201.mapAttributeId(name));
             String value = "attributes:[{id:\"" + id + "\",base:" + attributes.group(2) + "}]";
             attributes.appendReplacement(out, Matcher.quoteReplacement(value));
         }

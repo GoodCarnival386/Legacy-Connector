@@ -889,6 +889,22 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
     }
 
+    /** Up to 1.19.4 a hook of the dragon fight's saveData() added its keys to the returned tag; 1.21.1 returns a record, which the hook cannot cast. */
+    @Test
+    void injectIntoTheDragonFightsSaveGetsTheTag() {
+        for (String selector : List.of("saveData", "saveData()Lnet/minecraft/nbt/CompoundTag;")) {
+            ClassNode n = mixin("m/FightMixin", "net/minecraft/world/level/dimension/end/EndDragonFight");
+            MethodNode h = handler(n, "onSave", "(" + CIR + ")V", selector);
+            h.signature = "(" + CIR.substring(0, CIR.length() - 1) + "<Lnet/minecraft/nbt/CompoundTag;>;)V";
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, selector + " " + st.repair.notes);
+            MethodNode w = find(n, "onSave$mcc1201");
+            assertNotNull(w, selector + " " + st.repair.notes);
+            assertEquals(1, calls(w, "savedTag"));
+            assertEquals(1, calls(w, "savedData"));
+        }
+    }
+
     @Test
     void injectIntoTheSplitBlockUseFollowsUseItemOn() {
         // 1.20.1 BlockStateBase.use(level, player, hand, hit) -> 1.21.1 useItemOn(stack, level, player, hand, hit): the call made at the same point of a
@@ -1086,6 +1102,17 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
         assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null && String.valueOf(selector(m)).equals("disconnect(" + screen + "Z)V")),
                 "an injection into disconnect(Screen, boolean)");
+    }
+
+    /** The one without a screen (the way out of a server) is disconnect(). */
+    @Test
+    void clearLevelWithoutAScreenIsDisconnect_minecraft() {
+        ClassNode n = mixin("m/MinecraftMixin", "net/minecraft/client/Minecraft");
+        handler(n, "onDisconnect", "(" + CI + ")V", "clearLevel()V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped);
+        assertTrue(n.methods.stream().anyMatch(m -> m.invisibleAnnotations != null && String.valueOf(selector(m)).equals("disconnect()V")),
+                "an injection into disconnect()");
     }
 
     /** StructureBlockEntity.loadStructure(level, unlimited, template) is the private placeStructure(level, template), not the public one-argument one. */
@@ -1542,6 +1569,23 @@ class Mixin1201TargetRemapTest implements Opcodes {
         mv.values.addAll(List.of("index", 21));
         assertEquals(0, run(n).repair.dropped);
         assertEquals(22, mv.values.get(mv.values.indexOf("index") + 1));
+
+        // 1.18.2 had the state in slot 22 already; a handler that also takes the level gets it from the wrapper
+        n = mixin("m/TemplateMixin", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate");
+        var = handler(n, "state", "(" + state + NM + "world/level/ServerLevelAccessor;)" + state, place);
+        var.instructions.clear();
+        var.instructions.add(new VarInsnNode(ALOAD, 1));
+        var.instructions.add(new InsnNode(ARETURN));
+        atCall(var, "ModifyVariable", NM + "world/level/levelgen/structure/templatesystem/StructureTemplate$StructureBlockInfo;nbt:" + tag);
+        var.invisibleAnnotations.get(0).values = new ArrayList<>(var.invisibleAnnotations.get(0).values);
+        var.invisibleAnnotations.get(0).values.addAll(List.of("index", 22));
+        st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+        MethodNode wrapped = n.methods.stream().filter(m -> m.name.startsWith("state$")).findFirst().orElseThrow();
+        assertTrue(wrapped.desc.startsWith("(" + state + NM + "world/level/ServerLevelAccessor;"), wrapped.desc);
+        mv = wrapped.invisibleAnnotations.get(0);
+        assertEquals(22, mv.values.get(mv.values.indexOf("index") + 1));
+        assertTrue(flat(mv).contains("util/RandomSource;I)Z"), flat(mv));
 
         n = mixin("m/SaplingMixin", "net/minecraft/world/level/block/SaplingBlock");
         String grow = level + pos + state + NM + "util/RandomSource;"; // Random1182Pass ran before

@@ -25,6 +25,7 @@ class Mixin1201MovedCallsTest implements Opcodes {
     private static final String ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
     private static final String VALUE = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
     private static final String CI = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+    private static final String CIR = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
     private static final String POSE = "Lcom/mojang/blaze3d/vertex/PoseStack;";
     private static final String GRAPHICS = "Lnet/minecraft/client/gui/GuiGraphics;";
     private static final String COMPONENT = "Lnet/minecraft/network/chat/Component;";
@@ -180,6 +181,117 @@ class Mixin1201MovedCallsTest implements Opcodes {
         h = hook(n, 0, "loaded", "(Lnet/minecraft/nbt/CompoundTag;" + CI + ")V", INJECT, "<init>(Lnet/minecraft/nbt/NbtCompound;)V", "RETURN", null);
         run(n);
         assertEquals("lc$loaded" + tag, selector(h));
+    }
+
+    /** The dragon fight was made from a tag up to 1.19.4 and from a record since: hooks of that constructor run on the put-back method, with the tag. */
+    @Test
+    void aDragonFightReadFromItsTagKeepsItsHook() {
+        String args = "(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/nbt/CompoundTag;";
+        for (String selector : List.of("<init>", "<init>" + args + ")V")) {
+            ClassNode n = mixin("net/minecraft/world/level/dimension/end/EndDragonFight");
+            MethodNode h = hook(n, 0, "loaded", args + CI + ")V", INJECT, selector, "RETURN", null);
+            run(n);
+            assertEquals("lc$loaded" + args + ")V", selector(h));
+        }
+    }
+
+    /** DecoratedPotPatterns.getResourceKey(item) is getPatternFromItem(item), by name alone and with a refmap's descriptor. */
+    @Test
+    void aSherdsPatternIsAskedUnderItsNewName() {
+        String desc = "(Lnet/minecraft/world/item/Item;)Lnet/minecraft/resources/ResourceKey;";
+        for (String selector : List.of("getResourceKey", "getResourceKey" + desc)) {
+            ClassNode n = mixin("net/minecraft/world/level/block/entity/DecoratedPotPatterns");
+            MethodNode h = hook(n, ACC_STATIC, "sherd", "(Lnet/minecraft/world/item/Item;" + CIR + ")V", INJECT, selector, "HEAD", null);
+            run(n);
+            assertTrue(selector(h).startsWith("getPatternFromItem"), selector(h));
+        }
+    }
+
+    /** WrittenBookItem.getPageCount was the lectern's question; the lectern counts the pages itself. */
+    @Test
+    void aBooksPageCountIsTheLecterns() {
+        String desc = "(Lnet/minecraft/world/item/ItemStack;)I";
+        ClassNode n = mixin("net/minecraft/world/item/WrittenBookItem");
+        MethodNode h = hook(n, ACC_STATIC, "pages", "(Lnet/minecraft/world/item/ItemStack;" + CIR + ")V", INJECT, "getPageCount" + desc, "HEAD", null);
+        run(n);
+        assertTrue(selector(h).startsWith("getPageCount"), selector(h));
+        AnnotationNode mixin = n.invisibleAnnotations.get(0);
+        assertEquals("[Lnet/minecraft/world/level/block/entity/LecternBlockEntity;]", String.valueOf(mixin.values.get(mixin.values.indexOf("value") + 1)));
+    }
+
+    @Test
+    void aConnectionsEndIsToldWithItsDetails() {
+        ClassNode n = mixin("net/minecraft/network/Connection");
+        MethodNode h = hook(n, 0, "left", "(" + CI + ")V", INJECT, "handleDisconnection()V", "INVOKE", "Lnet/minecraft/network/PacketListener;onDisconnect(" + COMPONENT + ")V");
+        run(n);
+        assertEquals("Lnet/minecraft/network/PacketListener;onDisconnect(Lnet/minecraft/network/DisconnectionDetails;)V", at(h, "target"));
+    }
+
+    /** ServerPlayer.updateOptions takes the settings; the handler gets the packet it read them from. */
+    @Test
+    void aPlayersSettingsComeInTheirPacket() {
+        String packet = "Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;";
+        ClassNode n = mixin("net/minecraft/server/level/ServerPlayer");
+        hook(n, 0, "options", "(" + packet + CI + ")V", INJECT, "updateOptions(" + packet + ")V", "TAIL", null);
+        run(n);
+        MethodNode w = n.methods.stream().filter(m -> m.name.startsWith("options$")).findFirst().orElseThrow();
+        assertEquals("(Lnet/minecraft/server/level/ClientInformation;" + CI + ")V", w.desc);
+        assertEquals(List.of("packet", "options"), calls(w));
+    }
+
+    /** 1.18.2's static load(tag) answers the map: 1.16's void load(tag) is another method, with a row of its own. */
+    @Test
+    void aMapsStaticLoadIsNotTakenForTheOldInstanceOne() {
+        String tag = "Lnet/minecraft/nbt/CompoundTag;", map = "Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;";
+        for (String selector : List.of("load", "load(" + tag + ")" + map)) {
+            ClassNode n = mixin("net/minecraft/world/level/saveddata/maps/MapItemSavedData");
+            hook(n, ACC_STATIC, "loaded", "(" + tag + CIR + ")V", INJECT, selector, "RETURN", null);
+            run(n);
+            for (MethodNode m : n.methods) for (List<AnnotationNode> all : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations))
+                if (all != null) for (AnnotationNode a : all) assertTrue(!String.valueOf(a.values).contains("lc$load"), selector + " " + m.name + a.values);
+        }
+        ClassNode n = mixin("net/minecraft/world/level/saveddata/maps/MapItemSavedData");
+        hook(n, 0, "loaded", "(" + tag + CI + ")V", INJECT, "load", "RETURN", null);
+        run(n);
+        MethodNode old = n.methods.stream().filter(m -> m.name.startsWith("loaded$")).findFirst().orElseThrow();
+        assertTrue(selector(old).startsWith("lc$load"), selector(old));
+    }
+
+    @Test
+    void theWanderingTradersSpawnKeepsItsHook() {
+        String level = "Lnet/minecraft/server/level/ServerLevel;", pos = "Lnet/minecraft/core/BlockPos;", reason = "Lnet/minecraft/world/entity/MobSpawnType;";
+        ClassNode n = mixin("net/minecraft/world/entity/npc/WanderingTraderSpawner");
+        MethodNode h = hook(n, 0, "trader", "(" + level + CIR + ")V", INJECT, "spawn", "INVOKE", "Lnet/minecraft/world/entity/EntityType;spawn(" + level
+                + "Lnet/minecraft/nbt/CompoundTag;" + COMPONENT + "Lnet/minecraft/world/entity/player/Player;" + pos + reason + "ZZ)Lnet/minecraft/world/entity/Entity;");
+        run(n);
+        assertEquals("Lnet/minecraft/world/entity/EntityType;spawn(" + level + pos + reason + ")Lnet/minecraft/world/entity/Entity;", at(h, "target"));
+    }
+
+    /** 1.19.2 and 1.18.2 (netty's listener) shapes of Connection.doSendPacket. */
+    @Test
+    void aSentPacketComesWithItsProtocol() {
+        String packet = "Lnet/minecraft/network/protocol/Packet;", protocol = "Lnet/minecraft/network/ConnectionProtocol;", now = "Lnet/minecraft/network/PacketSendListener;";
+        for (String listener : List.of(now, "Lio/netty/util/concurrent/GenericFutureListener;")) {
+            String old = packet + listener + protocol + protocol;
+            ClassNode n = mixin("net/minecraft/network/Connection");
+            hook(n, 0, "sent", "(" + old + CI + ")V", INJECT, "doSendPacket(" + old + ")V", "HEAD", null);
+            run(n);
+            MethodNode w = n.methods.stream().filter(m -> m.name.startsWith("sent$")).findFirst().orElseThrow();
+            assertEquals("(" + packet + now + "Z" + CI + ")V", w.desc);
+            assertEquals(listener.equals(now) ? List.of("protocol", "protocol", "sent") : List.of("futureListener", "protocol", "protocol", "sent"), calls(w));
+        }
+    }
+
+    @Test
+    void aJukeboxsTickRunsOnTheInstance() {
+        String args = "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;";
+        for (String selector : List.of("tick", "tick" + args + ")V")) {
+            ClassNode n = mixin("net/minecraft/world/level/block/entity/JukeboxBlockEntity");
+            MethodNode h = hook(n, 0, "turn", args + CI + ")V", INJECT, selector, "TAIL", null);
+            run(n);
+            MethodNode at = n.methods.stream().filter(m -> m.name.startsWith("turn$")).findFirst().orElse(h);
+            assertEquals("lc$tick" + args + ")V", selector(at));
+        }
     }
 
     /** Only a registry's entry class comes out of a holder; no overload takes another type, so the hook is left out and not run with the wrong value. */

@@ -21,7 +21,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -55,7 +54,6 @@ import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.dimension.end.EndDragonFight;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.level.storage.WorldData;
@@ -119,10 +117,7 @@ public final class LinkGaps1192 {
 
     /** {@code WorldData.endDragonFightData()}: the fight's data in its 1.19.2 NBT form (1.21.1 keeps the record). */
     public static CompoundTag endDragonFightData(WorldData data) {
-        EndDragonFight.Data fight = data.endDragonFightData();
-        if (fight == null) return new CompoundTag();
-        return EndDragonFight.Data.CODEC.encodeStart(NbtOps.INSTANCE, fight).result()
-                .filter(CompoundTag.class::isInstance).map(CompoundTag.class::cast).orElseGet(CompoundTag::new);
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.DragonFightNbt1201.toTag(data.endDragonFightData());
     }
 
     /** {@code PlainVillagePools.bootstrap()} and the other village pools: 1.19.2 registered the vanilla pools in code; 1.21.1 loads them as data. */
