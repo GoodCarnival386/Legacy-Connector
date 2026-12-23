@@ -82,6 +82,18 @@ public final class Gui1165 {
         drawContinuousTexturedBox(pose, x, y, u, v, width, height, textureWidth, textureHeight, border, border, border, border, zLevel);
     }
 
+    /**
+     * 1.16's protected {@code Screen.addButton(widget)} for a mod's {@code @Invoker} of it (a button on the inventory): as that method did, into the lists
+     * of what is drawn and of what is clicked. {@code addRenderableWidget} is protected and cannot be called from here.
+     */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.client.gui.components.AbstractWidget addButton(net.minecraft.client.gui.screens.Screen screen,
+            net.minecraft.client.gui.components.AbstractWidget widget) {
+        screen.renderables.add(widget);
+        ((List<net.minecraft.client.gui.components.events.GuiEventListener>) screen.children()).add(widget);
+        return widget;
+    }
+
     /** Forge's bordered box: the four corners, the borders and the filler repeated over the inside, from the texture last bound. */
     public static void drawContinuousTexturedBox(PoseStack pose, int x, int y, int u, int v, int width, int height, int textureWidth, int textureHeight,
             int topBorder, int bottomBorder, int leftBorder, int rightBorder, float zLevel) {
