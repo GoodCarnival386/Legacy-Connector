@@ -34,6 +34,7 @@ batches1122-galacticraft
 fabric1201-blocks-e
 fabric1201-blocks-f
 fabric1201-blocks-veil
+fabric1192-blocks-a
 fisk1710-suits
 biomancy1201-bioforge
 geckolib1122-mob
