@@ -89,6 +89,12 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
 - **Empty slot icons:** a legacy slot's `getBackgroundIconIndex()` (armor outlines from `ItemArmor.func_94602_b`, a mod slot's own icon) is drawn by
   the modern slot as its no-item icon (`LegacySlot.getNoItemIcon`, the icon's sprite on the block atlas). A slot whose icon lives on a texture of
   the mod's own (`setBackgroundIconTexture` to a plain PNG) shows none.
+- **Packs mods add at run time (1.7.10 family, 1.12.2 family):** `Minecraft.defaultResourcePacks` and FML's `resourcePackList` are one list, as in the
+  original. On the client it holds the pack of every loaded mod before preInit (mods search it, or walk each jar's open zip); those packs are not served
+  from there, since the mods' files are in the game translated. Packs a mod adds are served by `legacyconnector_runtime_packs_1710`/`_1122`: above the mods'
+  files, below the player's packs (`GeneratedPackOrder`, whatever options.txt says). Coremod hooks in `refreshResources` are asked at each resource load: packs
+  added behind the default ones join those, packs added right before the list is loaded (`RESOURCE_PACKS_FORCED`) win over everything
+  (`legacyconnector_forced_packs_*`, present only when such a hook is listed).
 - **Resource pack files by name:** `AbstractResourcePack.getInputStreamByName` on a player's pack reads `assets/<domain>/...` through the
   modern pack; a name modern locations reject (capital letters, a class-path folder such as a mod's HUD font) is read from the pack's own folder
   or zip entry, and a missing one is the usual `FileNotFoundException`, as on 1.7.10.

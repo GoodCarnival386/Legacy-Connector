@@ -69,6 +69,11 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         }
     }
 
+    /** Takes packs out of every domain (hooks answer their packs anew at each reload). */
+    public void mcc$remove(java.util.Collection<IResourcePack> packs) {
+        if (!packs.isEmpty()) for (FallbackResourceManager m : domainResourceManagers.values()) m.mcc$remove(packs);
+    }
+
     /** Lists a mod's own pack in its domains' stacks, as 1.12's reload did; the stacks' lookups skip it (the game serves those files). */
     public void mcc$addModPack(IResourcePack pack) {
         if (pack == null) return;
