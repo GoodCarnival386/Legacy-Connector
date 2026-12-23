@@ -20,6 +20,12 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext;
  * skeleton or horse it is) in the form the game's spawner makes the mob from. A mod's own mob gets the data as it is and reads it itself.
  */
 public final class SpawnerEntities1710 {
+    /** A dropped item, a rocket, what a horse wears. */
+    private static final String[] STACKS = {"Item", "FireworksItem", "SaddleItem", "ArmorItem"};
+
+    /** By the number 1.7.10 gave them; the game's data fixer makes the same of them. */
+    private static final String[] PROFESSIONS = {"farmer", "librarian", "cleric", "armorer", "butcher", "nitwit"};
+
     private SpawnerEntities1710() {}
 
     /** The entity as the modern spawn data names it: its id and its data. */
@@ -52,6 +58,20 @@ public final class SpawnerEntities1710 {
             out.put("HandDropChances", hands);
             out.put("ArmorDropChances", armour);
             out.remove("DropChances");
+        }
+        for (String key : STACKS) if (out.contains(key, Tag.TAG_COMPOUND)) out.put(key, item(out.getCompound(key)));
+        if (type == EntityType.TNT && out.contains("Fuse")) {
+            out.put("fuse", out.get("Fuse"));
+            out.remove("Fuse");
+        }
+        if (type == EntityType.VILLAGER && out.contains("Profession", Tag.TAG_ANY_NUMERIC)) {
+            int job = out.getInt("Profession");
+            CompoundTag data = new CompoundTag();
+            data.putString("profession", "minecraft:" + (job < 0 || job >= PROFESSIONS.length ? "none" : PROFESSIONS[job]));
+            data.putString("type", "minecraft:plains");
+            data.putInt("level", 1);
+            out.put("VillagerData", data);
+            out.remove("Profession");
         }
         list(out, "Attributes", "attributes", SpawnerEntities1710::attribute);
         list(out, "ActiveEffects", "active_effects", SpawnerEntities1710::effect);

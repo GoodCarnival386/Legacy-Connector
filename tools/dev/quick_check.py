@@ -9,6 +9,9 @@ Exit code 1 and one line per problem. Checks (the test or task that would fail):
   phantom   code reads or writes a shim field that exists only through its mcc$get$/mcc$set$ accessors (generateShimIndex)
   clinit    a helper class of the forward tables touches a Minecraft class in its static initialiser (HelperStaticInitTest)
   standin   a 1.20.1 class rename's stand-in is missing in Mc1201Hierarchy.STAND_IN_SUPERS (StandInSupers1201Test)
+  targets   a stand-in's members and its rows in forward/1.20.1/stand-in-mixin-targets.tsv differ (StandInMixinTargets1201Test); it prints the rows
+  helper    a forward table row gives a helper that does not exist, public and static, with that descriptor; a stage 3 row of forward/1.19.2 gives no
+            descriptor (Client1192HelpersTest)
   switches  docs/wiki/Diagnostic-Switches.md does not match the switch registries, or a property is read outside them (SwitchRegistryTest)
   members   a test's getDeclaredField/getDeclaredMethod names a member its class does not have
   access    a test class overrides a shim method with weaker access than public: the build widens the shim
@@ -22,6 +25,7 @@ compile those together with the changed files.
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import collections, functools, glob, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
+from check_forward_tables import STAGE_PACKAGES
 from check_shim_members import read_snapshot
 from javasource import IDENT, KEYWORDS, PRIMITIVES, ROOT, ROOTS, Repo, Source, Type, Walker
 
@@ -31,7 +35,7 @@ MIGRATE = LAYER + "v1_20_1/migrate/"
 FLAGS = ["src/main/java/" + LAYER + "core/flags/Flags.java", "src/main/java/" + LAYER + "compat/CompatFlags.java", "loader/src/main/java/" + LAYER + "loader/LoaderFlags.java"]
 SWITCH_PAGE = "docs/wiki/Diagnostic-Switches.md"
 SCRIPTS = ["check_forward_tables.py", "check_mod_specific.py", "check_mixin_wrap_types.py", "check_layer_priority.py", "check_name_lists.py",
-           "check_runtime_resources.py", "gen_block_hosts.py --check", "gen_projectile_host.py --check", "check_mixin_targets.py --any"]
+           "check_runtime_resources.py --before-build", "gen_block_hosts.py --check", "gen_projectile_host.py --check", "check_mixin_targets.py --any"]
 ALWAYS_EARLY = {"net/minecraft/resources/ResourceLocation", "net/minecraft/resources/ResourceKey", "net/minecraft/core/registries/Registries"}
 repo = Repo()
 problems = []
@@ -139,6 +143,112 @@ def standins():
                 table.add(p[1][len(MIGRATE):]); report("standin", path, 0, f"STAND_IN_SUPERS has no entry for {p[1][len(MIGRATE):]} (extends {'.'.join(ty.extends[0])})")
 
 
+# --- members of the stand-ins a mixin may apply to (StandInMixinTargets1201Test)
+JAVA_LANG = {"Object", "String", "Class", "Enum", "Iterable", "Runnable", "Throwable", "Exception", "RuntimeException", "Comparable", "CharSequence", "Number", "Integer", "Long", "Short",
+             "Byte", "Character", "Boolean", "Float", "Double", "Void", "Record", "ClassLoader", "Thread", "StringBuilder", "Error"}
+
+
+def descriptor(ty, t):
+    """The descriptor of a source type; a type parameter gives Object, its usual erasure."""
+    words, dims = t
+    code = next((c for c, w in CODES.items() if words == [w]), None)
+    name = ty.src.resolve(words, ty) or ("java/lang/" + words[0] if words[0] in JAVA_LANG else "java/lang/Object")
+    return "[" * dims + (code or f"L{name};")
+
+
+def compiled_members(ty):
+    """(row text, name, simple types, erased) of what the compiler writes for a type's declared members, synthetic ones left out."""
+    outer = [([simple(ty.outer.name)], 0)] if ty.outer and "static" not in ty.mods else []
+    fields = [(n, f.type) for n, f in ty.fields.items()]
+    methods = [(m.name, [p for p, _ in m.params], m.type or (["void"], 0), m.generic) for m in ty.methods]
+    has = lambda name, n: any(m[0] == name and len(m[1]) == n for m in methods)
+    if ty.kind == "record":
+        canonical = [f.type for f in ty.fields.values() if "static" not in f.mods]
+        if not any(m[0] == "<init>" and (not m[1] or [str(p) for p in m[1]] == [str(p) for p in canonical]) for m in methods): methods.append(("<init>", canonical, (["void"], 0), set()))
+        else: methods = [(n, canonical if n == "<init>" and not p and canonical else p, r, g) for n, p, r, g in methods]  # a compact constructor
+        # an accessor written out is declared once
+        methods = [m for i, m in enumerate(methods) if m[1] or m[0] not in [x[0] for x in methods[i + 1:] if not x[1]]]
+        for n, ps, r in (("toString", [], "String"), ("hashCode", [], "int"), ("equals", [(["Object"], 0)], "boolean")):
+            if not has(n, len(ps)): methods.append((n, ps, ([r], 0), set()))
+    elif ty.kind != "interface" and not any(m[0] == "<init>" for m in methods): methods.append(("<init>", [], (["void"], 0), set()))
+    if ty.kind == "enum":
+        methods = [(n, [(["String"], 0), (["int"], 0)] + p if n == "<init>" else p, r, g) for n, p, r, g in methods]
+        methods += [("values", [], ([simple(ty.name)], 1), set()), ("valueOf", [(["String"], 0)], ([simple(ty.name)], 0), set())]
+    generic, o = set(), ty
+    while o: generic |= o.params; o = o.outer
+    for n, t in fields: yield f"{n}:{descriptor(ty, t)}", n + ":", [t], generic
+    for n, ps, r, g in methods:
+        ps = outer + ps if n == "<init>" else ps
+        yield f"{n}({''.join(descriptor(ty, p) for p in ps)}){descriptor(ty, r)}", n + "(", ps + [r], generic | set(g)
+
+
+def mixin_targets():
+    path = FORWARD + "/1.20.1/stand-in-mixin-targets.tsv"
+    rows = collections.defaultdict(dict)
+    for i, line in enumerate(read(path).splitlines(), 1):
+        if line.strip() and not line.startswith("#"): c = line.split("\t"); rows[c[0]][c[1]] = i
+    for name, listed in rows.items():
+        ty, left = repo.load(name), dict(listed)
+        if not ty: report("targets", path, min(listed.values()), f"no class {name}"); continue
+        for text, key, types, generic in compiled_members(ty):
+            hit = next((r for r in left if r.startswith(key) and len(types_of(r[len(key) - 1:])) == len(types)
+                        and all(h[1] == w[1] and (simple(h[0][-1]) == w[0] or h[0][-1] in generic) for h, w in zip(types, types_of(r[len(key) - 1:])))), None)
+            if hit: del left[hit]
+            else: report("targets", path, 0, f"add the row  {name}\t{text}")
+        for r, line in left.items(): report("targets", path, line, f"{simple(name)} does not declare {r}: remove the row")
+
+
+# --- helpers the forward tables name with a descriptor (Client1192HelpersTest)
+def table_helpers():
+    """(table, line, helper class, method, descriptor or None, whether stage 3 of 1.19.2) for the rows that say which descriptor is called."""
+    arguments = lambda desc: ["".join(x) for x in re.findall(r"(\[*)(L[^;]+;|[IJSBCZFD])", desc[1:desc.index(")")])]
+    for p in sorted(glob.glob(os.path.join(ROOT, FORWARD, "*", "mc-*.tsv"))):
+        path, table = os.path.relpath(p, ROOT).replace("\\", "/"), os.path.basename(p)
+        if table not in ("mc-calls.tsv", "mc-bridges.tsv", "mc-fields.tsv"): continue
+        version, client = path.split("/")[-2], False
+        # a class without a package: the calls of the stages from 1.15.2 on have a helper package of their own, the rest means the 1.20.1 one
+        own = STAGE_PACKAGES.get(version) if table == "mc-calls.tsv" else None
+        full = lambda h: h if "/" in h else f"{LAYER}{own}/migrate/{h}" if own else MIGRATE + h
+        for i, line in enumerate(read(path).splitlines(), 1):
+            if "/1.19.2/" in path and re.match(r"# stage [34]:", line): client = line.startswith("# stage 3:")
+            if not line.strip() or line.startswith("#"): continue
+            f = line.split("\t")
+            if table == "mc-fields.tsv":
+                if len(f) > 5 and f[4] == "none": yield (path, i, *full(f[5]).rsplit(".", 1), "()" + f[2], client)
+            elif table == "mc-bridges.tsv":
+                if not client or f[5] == "-": continue
+                old, now = arguments(f[2]), arguments(f[4])
+                for k, token in enumerate(f[5].split(",")):
+                    if "@" in token and k < len(old):
+                        h, _, a = token.partition("@")
+                        yield (path, i, *full(h).rsplit(".", 1), f"({'Ljava/lang/Object;' if a == 'this' else now[int(a)]}){old[k]}", client)
+            elif len(f) > 4 and f[3].startswith("=args"):
+                if not client: continue
+                old, now = arguments(f[2]), arguments(f[5])
+                for k, token in enumerate(f[4].split(",")):
+                    if "@" in token and k < len(now):
+                        h, _, a = token.partition("@")
+                        yield (path, i, *full(h).rsplit(".", 1), f"({''.join(old[int(x)] for x in a.split('+') if x)}){now[k]}", client)
+            elif len(f) > 4 and not f[3].startswith("="):
+                desc = f[5] if len(f) > 5 and f[5].startswith("(") else None
+                if desc or client: yield path, i, full(f[3]), f[4].split("@")[0], desc, client
+
+
+def helper_rows():
+    for path, line, owner, name, desc, client in table_helpers():
+        if not owner.startswith((LAYER, "legacyconnector/")): continue  # a call on the game or a library
+        ty = repo.load(owner)
+        if not ty: report("helper", path, line, f"no class {owner}"); continue
+        found = [m for m in ty.methods if m.name == name]
+        if desc is None:
+            # an instance helper of the row takes the receiver first: print what the class declares, the author picks the overload
+            report("helper", path, line, f"a stage 3 row gives the helper descriptor: {' or '.join(sorted(r for r, k, _, _ in compiled_members(ty) if k == name + '(')) or 'and there is no method ' + name}")
+        else:
+            mods = declares(ty, ("M", name, desc, True))
+            if mods is None: report("helper", path, line, f"{simple(owner)} has no static {name}{desc}" + (f" (it has {', '.join(sorted(r for r, k, _, _ in compiled_members(ty) if k == name + '('))})" if found else ""))
+            elif "public" not in mods and ty.kind != "interface": report("helper", path, line, f"{simple(owner)}.{name}{desc} is not public")
+
+
 # --- the switch page (SwitchRegistryTest)
 def switches(changed):
     rows = {}
@@ -241,7 +351,7 @@ def declares(ty, member):
     want, constants = types_of(desc), ty.kind == "interface"
     outer_params, o = set(), ty
     while o: outer_params |= o.params; o = o.outer
-    same = lambda have, wanted, generic: len(have) == len(wanted) and all(h[1] == w[1] and (h[0][-1] == w[0] or h[0][-1] in generic) for h, w in zip(have, wanted))
+    same = lambda have, wanted, generic: len(have) == len(wanted) and all(h[1] == w[1] and (simple(h[0][-1]) == w[0] or h[0][-1] in generic) for h, w in zip(have, wanted))
     if kind == "F":
         f = ty.fields.get(name)
         return f.mods if f and same([f.type], want, outer_params) and static == ("static" in f.mods) else None
@@ -491,7 +601,7 @@ def main():
         runs = [pool.submit(script, s) for s in SCRIPTS]
         for p in main_changed + readers:
             if p.startswith("src/main/"): phantom(p)
-        removed(diff, base); clinit(set(main_changed)); standins(); switches(changed)
+        removed(diff, base); clinit(set(main_changed)); standins(); mixin_targets(); helper_rows(); switches(changed)
         for p in tests: members(repo.source(p)); access(repo.source(p))
         for p in changed: duplicates(repo.source(p))
         compile_too = {}

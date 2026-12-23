@@ -286,6 +286,15 @@ Checked: small javac runs and unit tests. Not run: Gradle, a server, a client.
 - **Open, found for the pose questions**: `RenderWorldLastEvent` of 1.13.2 and 1.14.4 had the camera's rotation in GL and no pose stack. Both reach `RenderLevelLast1182`, whose pose such a mod does not
   know, and the model view holds no rotation then. The same is so for the stages `AFTER_SKY`, `AFTER_SOLID_BLOCKS` and the two cut-out ones, which 1.21.1 posts before the level turns the model view.
 
+## Round 14: the fork up to d21d7f113c
+
+- **What a chunk's unload tells a block entity**, by Forge's patches (`World`, `TileEntity`, `LevelChunk`): 1.7.10 and 1.12.2 `onChunkUnload` alone; 1.13.2 to 1.16.5 `onChunkUnloaded` alone (1.16.5's own
+  body also runs `invalidateCaps`); 1.17.1 to 1.20.1 `onChunkUnloaded`, then `setRemoved`, as 1.21.1. So the fork's change is right for 1.12.2 to 1.16.5, 1.7.10 did it already, and 1.17.1 and newer must stay.
+  A mod of the first group lets go of its network in `onChunkUnload(ed)` and of its chunk ticket in `invalidate`/`remove`: a ticket now outlives the unload and the server's stop, as it did.
+- **Corrected in the merge**: the unload rule asked `upTo1165`, which round 13 had turned into `askedOnTick` (without 1.13.2). Both exist now.
+- **Fixed: `invalidateCaps`** of mods' block entities was never called (`CapsLifecycle1201`). Entities' `invalidateCaps` still is not (Forge called it when an entity was removed).
+- **Left as it is**: the stack a hook in `addEatEffect` gets is the one in use, so it is empty when a mod calls `eat` itself. Beta's unload was not compared with the game's code.
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
@@ -333,6 +342,9 @@ Round 12, client scenarios: `securitycraft1122-watched-chunks` and `securitycraf
 
 Round 13, client scenarios: `atum723`, `betweenlands316-items`, `faint1165`, `faintcrops705`, `furniture705` (also with a shader pack), `ie1165-reinforced-crate`, `mcwfurniture1165-drawer`,
 `create1182-outlines`, `moved-hooks1201-jukebox`, `sent-packet1182`, `sent-packet1192`, `dragonfight-own-keys1182`, `dragonfight-own-keys1192`. By hand: a 1.13.2 machine with a game block entity runs.
+
+Round 14, client scenarios: `lootjs1182`, `lootjs1192`, `connected-glass1201` (none was run yet). By hand: Immersive Engineering 1.16.5 wires across a chunk border after walking away and back, and leaving
+such a world with C2ME; a 1.12.2 chunk loader still loads after a restart; a 1.20.1 pipe beside a machine that is broken.
 
 ```checks
 check: item-data-round

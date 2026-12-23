@@ -12,12 +12,12 @@ import java.nio.file.StandardCopyOption;
  * states are not trusted). The largest real mod jar seen is about 390 MB (Pixelmon 1.12.2), and that is a whole mod: an inner jar may be 1 GiB and
  * everything unpacked from one archive 2 GiB.
  */
-final class ArchiveBudget {
+public final class ArchiveBudget {
     static final long MAX_ENTRY = 1L << 30;
     static final long MAX_ARCHIVE = 2L << 30;
 
     /** An entry or an archive is larger than the limit. */
-    static final class LimitException extends IOException {
+    public static final class LimitException extends IOException {
         LimitException(String message) {
             super(message);
         }
@@ -27,11 +27,11 @@ final class ArchiveBudget {
     private final long maxArchive;
     private long total;
 
-    ArchiveBudget() {
+    public ArchiveBudget() {
         this(MAX_ENTRY, MAX_ARCHIVE);
     }
 
-    ArchiveBudget(long maxEntry, long maxArchive) {
+    public ArchiveBudget(long maxEntry, long maxArchive) {
         this.maxEntry = maxEntry;
         this.maxArchive = maxArchive;
     }
@@ -50,8 +50,15 @@ final class ArchiveBudget {
         return entry;
     }
 
+    /** One entry's bytes, within the limits. */
+    public byte[] read(InputStream in) throws IOException {
+        var out = new java.io.ByteArrayOutputStream();
+        copy(in, out);
+        return out.toByteArray();
+    }
+
     /** Copies one entry to {@code target}: written under a temporary name in the same folder and moved, so a half-written file never has the name. */
-    void copyTo(InputStream in, Path target) throws IOException {
+    public void copyTo(InputStream in, Path target) throws IOException {
         Path tmp = Files.createTempFile(target.toAbsolutePath().getParent(), "unpack-", ".tmp");
         try {
             try (OutputStream out = Files.newOutputStream(tmp)) {

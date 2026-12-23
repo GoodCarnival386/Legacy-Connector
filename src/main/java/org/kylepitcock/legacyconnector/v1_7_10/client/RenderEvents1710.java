@@ -25,6 +25,7 @@ public final class RenderEvents1710 {
     private RenderEvents1710() {}
 
     public static void register() {
+        org.kylepitcock.legacyconnector.client.WorldLastDepth.listens(() -> MinecraftForge.EVENT_BUS.mcc$hasListeners(RenderWorldLastEvent.class));
         NeoForge.EVENT_BUS.addListener(RenderEvents1710::onStage);
         NeoForge.EVENT_BUS.addListener(RenderEvents1710::onHighlight);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) ->
@@ -109,16 +110,18 @@ public final class RenderEvents1710 {
         if (origin != cam) pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         RenderContext.disableLightmap();
-        try {
-            MinecraftForge.EVENT_BUS.post(new RenderWorldLastEvent(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().renderGlobal,
-                    e.getPartialTick().getGameTimeDeltaPartialTick(false)));
-        } catch (RuntimeException | LinkageError ex) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("A RenderWorldLastEvent handler failed: {}", ex.toString());
-        } finally {
-            RenderContext.end();
-            buffers.endBatch();
-            unpinEye();
-        }
+        org.kylepitcock.legacyconnector.client.WorldLastDepth.draw(() -> {
+            try {
+                MinecraftForge.EVENT_BUS.post(new RenderWorldLastEvent(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().renderGlobal,
+                        e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+            } catch (RuntimeException | LinkageError ex) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("A RenderWorldLastEvent handler failed: {}", ex.toString());
+            } finally {
+                RenderContext.end();
+                buffers.endBatch();
+                unpinEye();
+            }
+        });
     }
 
     /**

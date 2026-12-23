@@ -1,0 +1,335 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.AnnotationNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/** Hooks of 1.18.2 to 1.20.1 mods whose method or call 1.21.1 gave another shape, each run through the whole proof against the 1.21.1 member index. */
+class MovedHooks1182Test implements Opcodes {
+    private static final String CI = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+    private static final String CIR = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+    private static final String OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+    private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
+    private static final String MODIFY_VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
+    private static final String GRAPHICS = "Lnet/minecraft/client/gui/GuiGraphics;";
+    private static final String POSE = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+    private static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
+    private static final String SCREEN = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
+
+    private static ClassNode mixin(String target) {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = "mod/HookMixin";
+        n.superName = "java/lang/Object";
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        a.values = new ArrayList<>(List.of("value", new ArrayList<Object>(List.of(Type.getObjectType(target)))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(a));
+        return n;
+    }
+
+    /** A handler that reads all its arguments, so none can be cut. */
+    private static MethodNode handler(ClassNode n, String desc, String injector, String selector, AnnotationNode at, Object... extra) {
+        MethodNode m = new MethodNode(ACC_PRIVATE, "hook", desc, null, null);
+        int slot = 1;
+        for (Type t : Type.getArgumentTypes(desc)) {
+            m.instructions.add(new VarInsnNode(t.getOpcode(ILOAD), slot));
+            m.instructions.add(new InsnNode(t.getSize() == 2 ? POP2 : POP));
+            slot += t.getSize();
+        }
+        Type ret = Type.getReturnType(desc);
+        if (ret.getSort() != Type.VOID) m.instructions.add(new VarInsnNode(ret.getOpcode(ILOAD), 1));
+        m.instructions.add(new InsnNode(ret.getOpcode(IRETURN)));
+        m.maxLocals = slot;
+        m.maxStack = 2;
+        AnnotationNode a = new AnnotationNode(injector);
+        a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(selector)), "at", injector.equals(INJECT) ? new ArrayList<Object>(List.of(at)) : at));
+        a.values.addAll(List.of(extra));
+        m.visibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(m);
+        return m;
+    }
+
+    private static AnnotationNode at(String value, String target) {
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", value));
+        if (target != null) at.values.addAll(List.of("target", target));
+        return at;
+    }
+
+    /** Runs the proof; nothing may be dropped. The method that carries the injector afterwards. */
+    private static MethodNode moved(ClassNode n) {
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        for (MethodNode m : n.methods) if (injector(m) != null) return m;
+        throw new AssertionError("no injector left: " + st.repair.notes);
+    }
+
+    private static AnnotationNode injector(MethodNode m) {
+        for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (l != null) for (AnnotationNode a : l) if (a.desc.contains("/injection/") || a.desc.contains("/injector/")) return a;
+        }
+        return null;
+    }
+
+    private static Object value(AnnotationNode a, String key) {
+        int i = a.values.indexOf(key);
+        return i < 0 ? null : a.values.get(i + 1);
+    }
+
+    private static String selector(MethodNode m) {
+        return String.valueOf(((List<?>) value(injector(m), "method")).get(0));
+    }
+
+    private static List<String> calls(MethodNode m) {
+        List<String> out = new ArrayList<>();
+        for (AbstractInsnNode i : m.instructions) if (i instanceof MethodInsnNode mi) out.add(mi.name);
+        return out;
+    }
+
+    @Test
+    void theHotbarSlotHookGetsThePartialTickOfBothOldShapes() {
+        String tail = "Lnet/minecraft/world/entity/player/Player;" + STACK + "I";
+        for (String[] c : new String[][] {{""}, {GRAPHICS}}) {
+            ClassNode n = mixin("net/minecraft/client/gui/Gui");
+            handler(n, "(" + c[0] + "IIF" + tail + CI + ")V", INJECT, "renderSlot(" + c[0] + "IIF" + tail + ")V", at("HEAD", null));
+            MethodNode w = moved(n);
+            assertEquals("renderSlot(" + GRAPHICS + "IILnet/minecraft/client/DeltaTracker;" + tail + ")V", selector(w));
+            assertEquals(List.of("partialTick", "hook"), calls(w));
+        }
+    }
+
+    @Test
+    void theLootModifierHookOfAPlainListFollows() {
+        String id = "Lnet/minecraft/resources/ResourceLocation;", ctx = "Lnet/minecraft/world/level/storage/loot/LootContext;";
+        ClassNode n = mixin("net/neoforged/neoforge/common/CommonHooks");
+        MethodNode h = handler(n, "(" + id + "Ljava/util/List;" + ctx + CIR + ")V", INJECT, "modifyLoot(" + id + "Ljava/util/List;" + ctx + ")Ljava/util/List;", at("RETURN", null));
+        h.access |= ACC_STATIC;
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(ALOAD, 1));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
+        MethodNode w = moved(n);
+        String list = "Lit/unimi/dsi/fastutil/objects/ObjectArrayList;";
+        assertEquals("modifyLoot(" + id + list + ctx + ")" + list, selector(w));
+        assertTrue((w.access & ACC_STATIC) != 0);
+    }
+
+    @Test
+    void aVariableIndexAtTheHeadNamesAParameter() {
+        // the alpha of a model part's and a cube's draw, variable 8 of the old methods: a channel of the packed colour now
+        String vc = "Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        for (String[] c : new String[][] {{"net/minecraft/client/model/geom/ModelPart", "render", POSE},
+                {"net/minecraft/client/model/geom/ModelPart$Cube", "compile", "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;"}}) {
+            ClassNode n = mixin(c[0]);
+            handler(n, "(F)F", MODIFY_VARIABLE, c[1] + "(" + c[2] + vc + "IIFFFF)V", at("HEAD", null), "index", 8);
+            MethodNode w = moved(n);
+            assertEquals("(I)I", w.desc);
+            assertEquals(c[1] + "(" + c[2] + vc + "III)V", selector(w));
+            assertEquals(List.of("colorAlpha", "hook", "withAlpha"), calls(w));
+            assertEquals(2, value(injector(w), "ordinal"), "the third int is the colour");
+        }
+    }
+
+    @Test
+    void aVariableIndexOfAKeptParameterFollowsIt() {
+        // renderClouds(PoseStack, Matrix4f, float, double x3) gained a matrix before the float: the first double is variable 4, now 5
+        ClassNode n = mixin("net/minecraft/client/renderer/LevelRenderer");
+        MethodNode h = handler(n, "(D)D", MODIFY_VARIABLE, "renderClouds(" + POSE + "Lorg/joml/Matrix4f;FDDD)V", at("HEAD", null), "index", 4);
+        assertEquals(h, moved(n));
+        assertEquals("renderClouds(" + POSE + "Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V", selector(h));
+        assertEquals(5, value(injector(h), "index"));
+    }
+
+    @Test
+    void theContainerScreensOwnTooltipCallIsTheGraphicsObjects() {
+        String old = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderTooltip(" + POSE + STACK + "II)V";
+        ClassNode n = mixin(SCREEN);
+        handler(n, "(L" + SCREEN + ";" + POSE + STACK + "II)V", "Lorg/spongepowered/asm/mixin/injection/Redirect;", "renderTooltip(" + POSE + "II)V", at("INVOKE", old));
+        MethodNode w = moved(n);
+        assertEquals("renderTooltip(" + GRAPHICS + "II)V", selector(w));
+        String args = "Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;" + STACK + "II";
+        assertEquals("(" + GRAPHICS + args + ")V", w.desc);
+        assertEquals(GRAPHICS + "renderTooltip(" + args + ")V", value((AnnotationNode) value(injector(w), "at"), "target"));
+        boolean self = false;
+        for (AbstractInsnNode i : w.instructions) self |= i instanceof TypeInsnNode t && t.desc.equals(SCREEN) && i.getPrevious() instanceof VarInsnNode v && v.var == 0;
+        assertTrue(self, "the handler gets the screen it is mixed into");
+        assertEquals(List.of("poseOf", "hook"), calls(w));
+    }
+
+    @Test
+    void theInputTickKeepsTheSneakingSpeed() {
+        String input = "Lnet/minecraft/client/player/Input;";
+        ClassNode n = mixin("net/minecraft/client/player/LocalPlayer");
+        handler(n, "(" + input + "Z" + OPERATION + ")V", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "aiStep()V", at("INVOKE", input + "tick(Z)V"));
+        MethodNode w = moved(n);
+        assertEquals("(" + input + "ZF" + OPERATION + ")V", w.desc);
+        assertEquals(List.of("inputTick", "hook"), calls(w));
+    }
+
+    @Test
+    void aStructureStartsFeatureShadowReadsTheStructure() {
+        String start = "net/minecraft/world/level/levelgen/structure/StructureStart";
+        String feature = "Lorg/kylepitcock/legacyconnector/v1_18_2/world/structure/ConfiguredStructureFeature1182;";
+        ClassNode n = mixin(start);
+        FieldNode f = new FieldNode(ACC_PRIVATE, "feature", feature, null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode h = handler(n, "(" + CI + ")V", INJECT, "placeInChunk", at("HEAD", null));
+        h.instructions.insert(new InsnNode(POP));
+        h.instructions.insert(new FieldInsnNode(GETFIELD, n.name, "feature", feature));
+        h.instructions.insert(new VarInsnNode(ALOAD, 0));
+        List<String> notes = new ArrayList<>();
+        Mixin1201.removeUnusedMissingShadows(n, List.of(start), new Mc1201Hierarchy(), notes, Mc1201Tables.forSource("1.18.2"));
+        assertTrue(n.fields.isEmpty() && n.methods.contains(h), String.valueOf(notes));
+        assertNotNull(injector(h));
+        assertEquals(List.of("getFeature"), calls(h));
+    }
+
+    private static final String BAKERY = "net/minecraft/client/resources/model/ModelBakery", MODELS = "Lnet/minecraft/client/resources/model/";
+
+    /** A hook in uploadTextures ran right before the top-level models were baked: bakeModels, at the same read of them. */
+    @Test
+    void theHookBeforeTheModelsAreBakedFollows() {
+        ClassNode n = mixin(BAKERY);
+        handler(n, "(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/util/profiling/ProfilerFiller;" + CIR + ")V", INJECT, "uploadTextures",
+                at("FIELD", "L" + BAKERY + ";topLevelModels:Ljava/util/Map;"));
+        MethodNode m = moved(n);
+        assertEquals("(" + MODELS + "ModelBakery$TextureGetter;" + CI + ")V", m.desc);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("bakeModels"));
+    }
+
+    /** cacheAndQueueDependencies took each state's and item's model: registerModel, with the location as the old class. */
+    @Test
+    void theHookOfEachTopLevelModelFollows() {
+        ClassNode n = mixin(BAKERY);
+        handler(n, "(Lnet/minecraft/resources/ResourceLocation;" + MODELS + "UnbakedModel;" + CI + ")V", INJECT, "cacheAndQueueDependencies", at("HEAD", null));
+        MethodNode m = moved(n);
+        assertEquals("(" + MODELS + "ModelResourceLocation;" + MODELS + "UnbakedModel;" + CI + ")V", m.desc);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("registerModel"));
+    }
+
+    /** A hook that opens the world itself, without the experimental-settings question: its shadow of doLoadLevel goes to the layer's own opening. */
+    @Test
+    void openingAWorldWithoutTheQuestionFollows() {
+        String flows = "net/minecraft/client/gui/screens/worldselection/WorldOpenFlows", screen = "Lnet/minecraft/client/gui/screens/Screen;", old = "(" + screen + "Ljava/lang/String;ZZ)V";
+        ClassNode n = mixin(flows);
+        n.access |= ACC_ABSTRACT;
+        MethodNode shadow = new MethodNode(ACC_PROTECTED | ACC_ABSTRACT, "doLoadLevel", old, null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(shadow);
+        MethodNode h = handler(n, "(" + screen + "Ljava/lang/String;" + CI + ")V", INJECT, "loadLevel", at("HEAD", null));
+        org.objectweb.asm.tree.InsnList call = new org.objectweb.asm.tree.InsnList();
+        call.add(new VarInsnNode(ALOAD, 0));
+        call.add(new VarInsnNode(ALOAD, 1));
+        call.add(new VarInsnNode(ALOAD, 2));
+        call.add(new InsnNode(ICONST_0));
+        call.add(new InsnNode(ICONST_0));
+        call.add(new MethodInsnNode(INVOKEVIRTUAL, n.name, "doLoadLevel", old, false));
+        h.instructions.insert(call);
+        h.maxStack = 5;
+        MethodNode m = moved(n);
+        assertEquals("(Ljava/lang/String;Ljava/lang/Runnable;" + CI + ")V", m.desc);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("openWorld"));
+        List<String> calls = new ArrayList<>();
+        for (MethodNode x : n.methods) for (AbstractInsnNode in : x.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.owner.substring(mi.owner.lastIndexOf('/') + 1) + "." + mi.name);
+        assertTrue(calls.contains("ConnectionCompat.doLoadLevel"), calls.toString());
+        assertTrue(!calls.contains("HookMixin.doLoadLevel"), calls.toString());
+    }
+
+    private static final String WORLD = "Lnet/minecraft/world/", LEVEL = WORLD + "level/Level;";
+
+    /** Puts {@code @Local} (argsOnly or not) on parameters from {@code first} on. */
+    @SuppressWarnings("unchecked")
+    private static void locals(MethodNode m, int first, Object[]... values) {
+        m.invisibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[Type.getArgumentTypes(m.desc).length];
+        for (int i = 0; i < values.length; i++) {
+            AnnotationNode a = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Local;");
+            if (values[i].length > 0) a.values = new ArrayList<>(List.of(values[i]));
+            m.invisibleParameterAnnotations[first + i] = new ArrayList<>(List.of(a));
+        }
+    }
+
+    @Test
+    void theEffectsOfFoodHookGetsTheEatenStack() {
+        ClassNode n = mixin("net/minecraft/world/entity/LivingEntity");
+        handler(n, "(" + STACK + LEVEL + WORLD + "entity/LivingEntity;" + CI + ")V", INJECT, "addEatEffect", at("HEAD", null));
+        MethodNode m = moved(n);
+        assertEquals("(" + WORLD + "food/FoodProperties;" + CI + ")V", m.desc);
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name);
+        assertEquals(List.of("eatenStack", "levelOf", "living", "hook"), calls);
+    }
+
+    @Test
+    void theHookOfTheFirstModelFollowsWithItsLocation() {
+        String location = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;";
+        ClassNode n = mixin("net/minecraft/client/resources/model/ModelBakery");
+        handler(n, "(" + location + CI + ")V", INJECT, "loadTopLevel", at("HEAD", null));
+        MethodNode m = moved(n);
+        assertEquals("(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;" + CI + ")V", m.desc);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("registerModel"));
+    }
+
+    @Test
+    void aPointAtAMobsExplosionFollowsTheKindOfExplosion() {
+        ClassNode n = mixin("net/minecraft/world/entity/projectile/LargeFireball");
+        handler(n, "(" + WORLD + "phys/HitResult;" + CI + ")V", INJECT, "onHit", at("INVOKE",
+                LEVEL + "explode(" + WORLD + "entity/Entity;DDDFZ" + WORLD + "level/Explosion$BlockInteraction;)" + WORLD + "level/Explosion;"));
+        assertTrue(String.valueOf(((AnnotationNode) ((List<?>) value(injector(moved(n)), "at")).get(0)).values).contains("Level$ExplosionInteraction;"));
+    }
+
+    @Test
+    void theWrapperOfTheChatsDrawingFollows() {
+        String chat = "net/minecraft/client/gui/components/ChatComponent";
+        ClassNode n = mixin(chat);
+        AnnotationNode a = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("render"))));
+        MethodNode h = handler(n, "(" + GRAPHICS + "III" + OPERATION + ")V", INJECT, "render", at("HEAD", null));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        assertEquals("(" + GRAPHICS + "IIIZ" + OPERATION + ")V", moved(n).desc);
+    }
+
+    /** A cauldron's click hook reads the click through @Local parameters: 1.21.1's method has each of them once, and the held stack as a parameter. */
+    @Test
+    void aReturnValueHookWithLocalsKeepsThem() {
+        String result = WORLD + "InteractionResult;", tail = WORLD + "level/block/state/BlockState;" + LEVEL + "Lnet/minecraft/core/BlockPos;" + WORLD + "entity/player/Player;" + WORLD + "InteractionHand;" + STACK;
+        ClassNode n = mixin("net/minecraft/world/level/block/AbstractCauldronBlock");
+        MethodNode h = handler(n, "(" + result + tail + ")" + result, "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;", "use", at("RETURN", null));
+        h.visibleAnnotations.get(0).values.set(3, new ArrayList<Object>(List.of(at("RETURN", null))));
+        Object[] argsOnly = {"argsOnly", true};
+        locals(h, 1, argsOnly, argsOnly, argsOnly, argsOnly, argsOnly, new Object[0]);
+        MethodNode m = moved(n);
+        assertEquals("(" + WORLD + "ItemInteractionResult;" + tail + ")" + WORLD + "ItemInteractionResult;", m.desc);
+        for (int p = 1; p <= 6; p++) assertEquals(1, m.invisibleParameterAnnotations[p].size(), "the wrapper has the @Local of parameter " + p);
+        assertTrue(String.valueOf(value(injector(m), "method")).contains("useItemOn"));
+    }
+
+    @Test
+    void theFillingOfABrewedBottleFollows() {
+        String potion = WORLD + "item/alchemy/Potion;";
+        ClassNode n = mixin("net/minecraft/world/item/alchemy/PotionBrewing");
+        handler(n, "(" + STACK + potion + OPERATION + ")" + STACK, "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "mix",
+                at("INVOKE", "Lnet/minecraft/world/item/alchemy/PotionUtils;setPotion(" + STACK + potion + ")" + STACK));
+        MethodNode m = moved(n);
+        assertEquals("(" + WORLD + "item/Item;Lnet/minecraft/core/Holder;" + OPERATION + ")" + STACK, m.desc);
+    }
+}

@@ -1705,7 +1705,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void setVelocity(double x, double y, double z) {
         var m = mcc$entity;
         if (m != null) {
-            m.lerpMotion(x, y, z);
+            // the host's lerpMotion calls a mod's override of this method, whose super call ends here: the vanilla part, not the host again
+            var host = mcc$host();
+            if (host != null) host.mcc$superLerpMotion(x, y, z);
+            else m.lerpMotion(x, y, z);
         } else {
             mcc$local_motionX = x;
             mcc$local_motionY = y;
@@ -2518,7 +2521,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public Entity getControllingPassenger() {
         var m = mcc$entity;
-        return m == null ? null : EntityBridge1122.wrap(m.getControllingPassenger());
+        if (m == null) return null;
+        var host = mcc$host(); // a mod's override asking super: the host would ask the override again
+        return EntityBridge1122.wrap(host != null ? host.mcc$superControllingPassenger() : m.getControllingPassenger());
     }
 
     public boolean canPassengerSteer() {
@@ -2650,7 +2655,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Forge: the stack picking this entity gives (middle click), or empty. */
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getPickedResult(legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult target) {
         if (mcc$entity == null) return legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
-        var picked = mcc$entity.getPickResult();
+        var host = mcc$host(); // a mod's override asking super: the host would ask the override again
+        var picked = host != null ? host.mcc$superPickResult() : mcc$entity.getPickResult();
         return picked == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(picked);
     }
 

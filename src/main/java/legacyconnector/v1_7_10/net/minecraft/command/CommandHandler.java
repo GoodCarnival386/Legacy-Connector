@@ -49,6 +49,7 @@ public class CommandHandler implements ICommandManager {
         String line = command.startsWith("/") ? command.substring(1) : command;
         String[] parts = line.trim().split(" +");
         ICommand c = commands.get(parts[0]);
+        if (c == null && mcc$server != null) return org.kylepitcock.legacyconnector.v1_7_10.bridge.OldCommands1710.run(mcc$server, sender, line.trim()); // the game's or another mod's
         if (c == null || !c.canCommandSenderUseCommand(sender)) return 0;
         String[] args = new String[parts.length - 1];
         System.arraycopy(parts, 1, args, 0, args.length);

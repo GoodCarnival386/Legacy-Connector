@@ -75,6 +75,9 @@ public final class OwnHooks {
     /** Decides about mobs, lightning and snow. */
     public static class DryProvider extends legacyconnector.v1_12_2.net.minecraft.world.WorldProvider {
         @Override
+        public void setSpawnPoint(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {}
+
+        @Override
         public legacyconnector.v1_12_2.net.minecraft.world.DimensionType getDimensionType() {
             return legacyconnector.v1_12_2.net.minecraft.world.DimensionType.OVERWORLD;
         }

@@ -75,7 +75,7 @@ public final class Client1165 {
         }
     }
 
-    /** The client extensions of a 1.16 item: its own renderer (asked each time, so a later one counts), its own armor model, its helmet overlay and its own font. */
+    /** The client extensions of a 1.16 item: its own renderer (asked each time, so a later one counts), its own armor model, helmet overlay and font. */
     private static IClientItemExtensions extensions(Item item, java.lang.reflect.Method armorModel, java.lang.reflect.Method overlay,
             java.lang.reflect.Method font) {
         return new IClientItemExtensions() {

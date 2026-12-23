@@ -257,3 +257,32 @@ its own; breaking blocks and leaves of a 1.13.2 mod; IndustrialCraft's rubber wo
 
 Left: `WorldProvider.setSpawnPoint` overrides and `getSpawnCoordinate` are not asked; a 1.13.2 leaf that names no sapling drops an oak's, from memory of the
 old rules; no 1.13.2 jar is here to try. Tests: `LegacyActionsTest`, `PlayerSpot1152Test`, `BlockDrops1132Test`, `BlockHarvestBaselineB173Test`, `EntityMembers1152Test`.
+
+# Eighth round: one budget for each player, the End's entrance (branch b21-ncopy8)
+
+`core/worldgen/PlayerLoads`: every packet, click and command had its own bound (seventh round), so a client that sends them in a row kept the server loading.
+
+| Asked by | What it may load |
+| --- | --- |
+| Packets, clicks and commands of one player (commands: who is no operator) | together 64 chunks in any 10 s, besides the bound of each |
+| Teleporters those set off | together 1400 chunks in any 60 s, besides 700 chunks or 30 s each |
+| A command of an operator, the console, a command block | 1.12.2: 64 chunks or 5 s each; 1.7.10: no bound, as before |
+| A portal somebody walks into, the spawn place of a joining or respawning player | the bound of its kind only; not counted for the player |
+
+An action inside a player's action (a command that a packet runs) counts for the player. The window goes when the player leaves; a used-up one is logged once per
+stay. 1.7.10: packets, other players' commands and teleporters had no bound and have those of the table now; ray traces in them load within the bound and read
+stone behind it, and what runs while a chunk is awaited no longer counts as the action. A teleporter's 400 chunks became 700: Twilight Forest's looks 200 blocks
+around. 1.13.2 to 1.20.1 have no such scope (mods read the real level, as in their own game, without a limit); Beta only has it for portals.
+
+| Other fixes | Lanes |
+| --- | --- |
+| `World.setSpawnPoint` / `setSpawnLocation` ask a provider that overrides `setSpawnPoint`. No mod in the local jars does, except a stand-in world | 1.7.10, 1.12.2 |
+| Who goes to dimension 1 from elsewhere arrives where its provider says (`getSpawnCoordinate`, `getEntrancePortalLocation`: 100, 50, 0) and the game's own teleporter builds the platform there. The coordinates were kept, which is mostly over the void. A mod's teleporter still places the traveller itself | 1.7.10, 1.12.2; 1.13.2 with a mod's teleporter; 1.14.4 to 1.20.1 had it |
+| The old game asked for that place in dimension 1 only, so the overrides of other dimensions (AE2's storage cells, Extra Utilities' Underdark) need nothing | - |
+
+`Entity.changeDimension(1, teleporter)` of 1.12.2 builds the platform also when the teleporter is a mod's. The modern End portal still uses 100, 50, 0 when a mod
+replaced the End's provider. The old rules of the End's entrance are from memory of the old game.
+
+Nothing of this has run in a game. Checks owed: a waypoint teleport (1.7.10 and 1.12.2) as the first thing after joining; a mod's item or command that leads to
+the End, with and without a teleporter of its own; Twilight Forest's portal in both versions; a long scan command as an operator. Tests: `PlayerLoadsTest`,
+`LegacyActionsTest`, `ProviderHooks1122Test`.

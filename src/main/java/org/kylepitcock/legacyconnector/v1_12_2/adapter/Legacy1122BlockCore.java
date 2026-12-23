@@ -1947,6 +1947,21 @@ public final class Legacy1122BlockCore {
                 || overrides(block, "getLightValue", A, P) || overrides(block, "getLightValue");
     }
 
+    /**
+     * How much the block darkens the smooth light of the faces beside it: 1.12's {@code getAmbientOcclusionLightValue}, 0.2 for a normal cube and 1 for any
+     * other block. The game's own answer goes by the collision shape asked without a world, a full cube for a block whose boxes only a world tells
+     * (stairs): the slabs beside a mod's stairs were almost black.
+     */
+    @HostOverride
+    protected float getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        try {
+            return legacy.getAmbientOcclusionLightValue(state(state));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getShadeBrightness", legacy, e, null);
+            return host.mcc$super$getShadeBrightness(state, level, pos);
+        }
+    }
+
     @HostOverride
     protected int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         if (!lightOpacity) return host.mcc$super$getLightBlock(state, level, pos);

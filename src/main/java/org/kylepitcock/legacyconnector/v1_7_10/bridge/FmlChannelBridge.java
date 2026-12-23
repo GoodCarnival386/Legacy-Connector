@@ -141,7 +141,7 @@ public final class FmlChannelBridge {
                 server ? EntityPlayerMP.mcc$get$playerNetServerHandler((EntityPlayerMP) EntityBridge.wrap(context.player())) : NetHandlerPlayClient.INSTANCE,
                 dispatcher);
         // a player's packet is one explicit action: server-side handlers' reads load chunks as in 1.7.10 (World.MCC_LOAD_ON_READ)
-        context.enqueueWork(server ? () -> legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(delivery) : delivery);
+        context.enqueueWork(server ? () -> legacyconnector.v1_7_10.net.minecraft.world.World.mcc$request(context.player(), delivery) : delivery);
     }
 
     /** Feeds raw bytes into a side's pipeline (also used for tile entity description packets). */

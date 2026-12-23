@@ -86,6 +86,36 @@ public final class Blocks1132 {
         return Block.isShapeFullBlock(state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
     }
 
+    /** A 1.13 block class with {@code isFullCube(state)}. */
+    public interface FullCube {
+        boolean func_149686_d(BlockState state);
+    }
+
+    /** A 1.13 block class with {@code getAmbientOcclusionLightValue(state)}. */
+    public interface LightValue {
+        float func_185485_f(BlockState state);
+    }
+
+    /** 1.21.1's {@code getShadeBrightness} of a 1.13 block that answers one of the two: the game's own goes by the collision shape and asks neither. */
+    public static float shade(Object block, BlockState state, BlockGetter level, BlockPos pos) {
+        return block instanceof LightValue own ? own.func_185485_f(state) : superShade(block, state);
+    }
+
+    /** {@code super.getAmbientOcclusionLightValue(state)}: 1.13's {@code Block} darkened smooth light beside full cubes of a material that blocks movement. */
+    @SuppressWarnings("deprecation")
+    public static float superShade(Object block, BlockState state) {
+        return state.blocksMotion() && (block instanceof FullCube own ? own.func_149686_d(state) : superFullCube(block, state)) ? 0.2F : 1.0F;
+    }
+
+    /** {@code state.getAmbientOcclusionLightValue()}. */
+    public static float shade(BlockState state) {
+        return state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+    }
+
+    public static float shade(Object block, BlockState state) {
+        return shade(state);
+    }
+
     /** A 1.13 block class with {@code getBlockFaceShape(world, state, pos, side)}. */
     public interface FaceShape {
         BlockFaceShape1132 func_193383_a(BlockGetter level, BlockState state, BlockPos pos, Direction side);

@@ -6,11 +6,15 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
+import org.kylepitcock.legacyconnector.client.WorldLastDepth;
+import org.kylepitcock.legacyconnector.v1_20_1.ZombieAid1201;
 
 /**
  * Forge 28's {@code RenderWorldLastEvent}. It had no pose: the camera's rotation was in the GL model-view, where handlers drew with
  * {@code GlStateManager}. When 1.21.1's last stage comes the model-view is empty, so what they drew stood still in front of north, whatever way the player
  * looked. The event is posted with the rotation in the model-view. From 1.15 on the event has a pose ({@code RenderLevelLast1182}) and the model-view was empty.
+ * <p>1.13.2 and 1.14.4 drew the translucent blocks with {@code depthMask(false)}, so handlers drew against the depth without them
+ * ({@link WorldLastDepth}); 1.15's translucent render type writes depth, as today's does.
  */
 public class RenderWorldLast1144 extends Event {
     private final LevelRenderer context;
@@ -31,7 +35,13 @@ public class RenderWorldLast1144 extends Event {
 
     /** Called at the end of the level ({@code AFTER_LEVEL}). */
     public static void post(RenderLevelStageEvent e, float partialTicks) {
-        turned(e.getModelViewMatrix(), () -> NeoForge.EVENT_BUS.post(new RenderWorldLast1144(e.getLevelRenderer(), partialTicks)));
+        if (!heard()) return;
+        WorldLastDepth.draw(() -> turned(e.getModelViewMatrix(), () -> NeoForge.EVENT_BUS.post(new RenderWorldLast1144(e.getLevelRenderer(), partialTicks))));
+    }
+
+    /** Whether a mod listens to the event (without one nothing is posted and no depth is copied). */
+    public static boolean heard() {
+        return ZombieAid1201.Listeners.any(NeoForge.EVENT_BUS, RenderWorldLast1144.class);
     }
 
     static void turned(Matrix4f rotation, Runnable draw) {

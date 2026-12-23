@@ -187,6 +187,16 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
             }
         }
     }
+    /**
+     * Beta's smooth light had no factor of its own: it averaged the brightness of the blocks around, read from the light inside each. A block that
+     * lets no light in (stairs of a mod too, whose opacity is 255) was black there, unless it shone; every other one was as bright as the air.
+     */
+    @Override protected float getShadeBrightness(BlockState state,BlockGetter level,BlockPos pos) {
+        return legacy==null?super.getShadeBrightness(state,level,pos):shade(Block.BLOCKS_LIGHT_OPACITY[legacy.id],Block.BLOCKS_LIGHT_LUMINANCE[legacy.id]);
+    }
+    static float shade(int opacity,int luminance) {
+        return opacity>=15&&luminance<=0?0.2F:1.0F;
+    }
     @Override protected int getLightBlock(BlockState state,BlockGetter level,BlockPos pos) {
         // Beta's opacity table is independent of the opaque-cube flag (glass and leaves may absorb one level).
         return legacy==null?super.getLightBlock(state,level,pos):Math.clamp(Block.BLOCKS_LIGHT_OPACITY[legacy.id],0,15);

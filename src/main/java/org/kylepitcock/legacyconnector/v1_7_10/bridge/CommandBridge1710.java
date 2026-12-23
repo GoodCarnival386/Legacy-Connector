@@ -191,7 +191,10 @@ public final class CommandBridge1710 {
             lock.lock();
             try {
                 // a command is one explicit action: its reads load chunks as in 1.7.10 (a /tp-like command reads the far surface)
-                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> command.processCommand(sender, args));
+                // (an operator's as many as it wants, another player's within what packets may)
+                var asker = org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.asker(ctx.getSource());
+                if (asker == null) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> command.processCommand(sender, args));
+                else legacyconnector.v1_7_10.net.minecraft.world.World.mcc$request(asker, () -> command.processCommand(sender, args));
             } finally {
                 lock.unlock();
             }

@@ -48,7 +48,7 @@ public final class ZombieAid1201 {
      * Whether a bus has a listener for any of the given event classes. NeoForge's bus does not say; its per-class listener lists are read once by
      * reflection. When that fails (a changed bus), the answer is yes: posting an event nothing native can name changes nothing for native mods.
      */
-    static final class Listeners {
+    public static final class Listeners {
         private static final Field LISTS = field();
 
         private Listeners() {}
@@ -63,7 +63,7 @@ public final class ZombieAid1201 {
             }
         }
 
-        static boolean any(IEventBus bus, Class<?>... types) {
+        public static boolean any(IEventBus bus, Class<?>... types) {
             if (LISTS == null) return true;
             try {
                 Object lists = LISTS.get(bus);

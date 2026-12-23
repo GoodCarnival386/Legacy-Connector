@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  */
 public final class FunctionConverter1201 {
     private static final Pattern LEGACY_PARTICLE =
-            Pattern.compile("\\bparticle\\s+(minecraft:dust|dust|block|item)(?=\\s)");
+            Pattern.compile("\\bparticle\\s+(minecraft:dust|dust|(?:minecraft:)?block|(?:minecraft:)?item)(?=\\s)");
     private static final Pattern EMPTY_STACK =
             Pattern.compile("\\{id:[\\\"']?([a-zA-Z0-9_./:-]+)[\\\"']?,Count:0(?:b)?\\}");
     private static final Pattern STACK_WITH_CUSTOM_MODEL_DATA =
@@ -85,6 +85,7 @@ public final class FunctionConverter1201 {
         if (command == null || command.isEmpty()) return command;
         String result = command.replaceAll("(?<![a-zA-Z0-9_./-])minecraft:grass(?![a-zA-Z0-9_./-])", "minecraft:short_grass");
         result = convertParticle(result);
+        result = convertTaggedStacks(result);
         result = convertItemStacks(result);
         result = convertEntityNbt(result);
         result = convertEnchantedItemArgument(result);
@@ -123,6 +124,49 @@ public final class FunctionConverter1201 {
         return out.toString();
     }
 
+    private static final Pattern TAGGED_STACK =
+            Pattern.compile("\\{id:[\"']?([a-zA-Z0-9_./:-]+)[\"']?,(?:Count:(\\d+)[bBsSlL]?,)?tag:(?=\\{)");
+    private static final Pattern COUNT_AFTER = Pattern.compile("(?:,Count:(\\d+)[bBsSlL]?)?\\}");
+
+    /** A stack with a tag in entity or block data ({@code {id:x,Count:1b,tag:{...}}}): its tag becomes components as an item argument's does. */
+    private static String convertTaggedStacks(String command) {
+        Matcher m = TAGGED_STACK.matcher(command);
+        StringBuilder out = new StringBuilder();
+        int from = 0;
+        while (m.find(from)) {
+            int close = matchingBrace(command, m.end());
+            if (close < 0) break;
+            Matcher end = COUNT_AFTER.matcher(command).region(close + 1, command.length());
+            String now = null;
+            if (end.lookingAt()) {
+                try {
+                    String id = resourceId(m.group(1)), count = m.group(2) != null ? m.group(2) : end.group(1); // a selector's nbt may name none
+                    JsonObject components = ItemComponents1201.toComponents(id, Snbt1201.parseCompound(command.substring(m.end(), close + 1)));
+                    if (components != null) now = "{id:\"" + id + "\"" + (count == null ? "" : ",count:" + count) + ",components:" + componentMap(components) + "}";
+                } catch (RuntimeException e) {
+                    now = null; // as it was: the fields the other steps know
+                }
+            }
+            int next = now == null ? m.end() : end.end();
+            out.append(command, from, m.start()).append(now == null ? command.substring(m.start(), next) : now);
+            from = next;
+        }
+        return out.append(command.substring(from)).toString();
+    }
+
+    private static String componentMap(JsonObject components) {
+        StringBuilder b = new StringBuilder("{");
+        for (var e : components.entrySet()) {
+            if (b.length() > 1) b.append(',');
+            b.append(quote(e.getKey())).append(':').append(componentValue(e));
+        }
+        return b.append('}').toString();
+    }
+
+    private static String componentValue(Map.Entry<String, JsonElement> e) {
+        return e.getKey().equals("minecraft:custom_data") && e.getValue().isJsonPrimitive() ? e.getValue().getAsString() : snbt(e.getValue());
+    }
+
     private static int matchingBrace(String s, int open) {
         int depth = 0;
         boolean quoted = false;
@@ -149,9 +193,7 @@ public final class FunctionConverter1201 {
         StringBuilder b = new StringBuilder("[");
         for (var e : components.entrySet()) {
             if (b.length() > 1) b.append(',');
-            b.append(e.getKey()).append('=');
-            if (e.getKey().equals("minecraft:custom_data") && e.getValue().isJsonPrimitive()) b.append(e.getValue().getAsString());
-            else b.append(snbt(e.getValue()));
+            b.append(e.getKey()).append('=').append(componentValue(e));
         }
         return b.append(']').toString();
     }
@@ -205,7 +247,7 @@ public final class FunctionConverter1201 {
                     + particleDouble(args[1]) + "," + particleDouble(args[2])
                     + "],scale:" + particleDouble(args[3]) + "}";
             consumed = 4;
-        } else if (kind.equals("block")) {
+        } else if (kind.endsWith("block")) {
             if (args.length < 1) throw new IllegalStateException("Incomplete legacy block particle command: " + command);
             modernType = "minecraft:block{block_state:\"" + resourceId(args[0]) + "\"}";
             consumed = 1;
