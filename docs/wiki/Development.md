@@ -886,7 +886,8 @@ install it (status `native`). `--all-builds` probes everything in one set anyway
     surveys a folder.
   - **Since 2026-12-21 `native` is no longer a kind of new runs**: a mod with a native NeoForge 1.21.1 build is rated by its own link result like every
     other mod (the maintainer wants the 1.16.5-1.20.1 numbers to cover every jar) and only carries the `nativeUrl` hint; only the libraries the layer itself skips for
-    their native build are still counted as `native`. Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
+    their native build are still counted as `native`, and so is an old library the layer replaces by a modern mod (NEI, JEI 4, Waila, Baubles, The One Probe,
+    Patchouli; `bridge` in its record names the mod to install). Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
     describes the lookup, which is unchanged, and the old status.
   - Packages several jars of the set ship (a fork beside the original mod, two mods shading two versions of a library): every jar is linked against its
     OWN copy, because the set is a download and no pack. What a game with both jars would break is listed beside the rating, never in it
