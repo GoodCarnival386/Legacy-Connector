@@ -2862,6 +2862,11 @@ net/minecraft/world/scores/Objective	<init>	(Lnet/minecraft/world/scores/Scorebo
 
 # 1.20.2 replaced the row of the widget texture by sprites: OBTAINED 0, UNOBTAINED 1
 net/minecraft/client/gui/screens/advancements/AdvancementWidgetType	getIndex	()I	=	ordinal	-
+# Player.checkMovementStatistics is ServerPlayer's since 1.21
+net/minecraft/world/entity/player/Player	checkMovementStatistics	(DDD)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/OldMembers1152	checkMovementStatistics	(Lnet/minecraft/world/entity/player/Player;DDD)V
+# the loading stage of a mod (NeoForge keeps none), a cure added to an effect
+net/neoforged/fml/ModContainer	getCurrentState	()Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	currentState	(Lnet/neoforged/fml/ModContainer;)Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;
+net/minecraft/world/effect/MobEffectInstance	addCurativeItem	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	addCurativeItem	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/item/ItemStack;)V
 # a mod sorts the sections' translucent quads for its own view: the quads and packs behind its accessors, and the rain's tick count (SectionQuads1201)
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection	$get$transparencyState	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder$SortState;	SectionQuads1201	transparencyState	-
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher	$get$freeBuffers	()Ljava/util/Queue;	SectionQuads1201	freeBuffers	-
