@@ -153,9 +153,12 @@ public final class LegacyProgramShader extends ShaderInstance {
     private void sendValues() {
         for (Map.Entry<Integer, LegacyPrograms.Val> e : program.values.entrySet()) {
             LegacyPrograms.Val v = e.getValue();
-            if (sent.put(e.getKey(), v) == v) continue;
+            if (sent.get(e.getKey()) == v) continue;
             int loc = real(v.name);
-            if (loc < 0) continue;
+            if (loc < 0) {
+                sent.put(e.getKey(), v);
+                continue;
+            }
             switch (v.kind) {
                 case 0 -> {
                     switch (v.n) {
@@ -186,6 +189,7 @@ public final class LegacyProgramShader extends ShaderInstance {
                     }
                 }
             }
+            sent.put(e.getKey(), v); // only now: an upload that failed is tried again
         }
     }
 
@@ -269,6 +273,7 @@ public final class LegacyProgramShader extends ShaderInstance {
             sentLights = revision;
             return;
         }
+        sentLights = -1; // the program holds the game's lights from here on
         org.joml.Vector3f[] dirs = shaderLights();
         LegacyFixedState.gameLighting(dirs == null || dirs[0] == null ? null : new float[] {dirs[0].x, dirs[0].y, dirs[0].z},
                 dirs == null || dirs[1] == null ? null : new float[] {dirs[1].x, dirs[1].y, dirs[1].z}, RenderSystem.getModelViewMatrix())

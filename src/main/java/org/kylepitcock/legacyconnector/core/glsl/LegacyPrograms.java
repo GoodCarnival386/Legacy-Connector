@@ -127,7 +127,9 @@ public final class LegacyPrograms {
             return usable && !failedLater;
         }
 
-        synchronized int locationFor(String name) {
+        synchronized int locationFor(String asked) {
+            // GL gives an array and its first element one location
+            String name = asked.endsWith("[0]") ? asked.substring(0, asked.length() - 3) : asked;
             Integer l = locations.get(name);
             if (l != null) return l;
             int loc = locationNames.size();

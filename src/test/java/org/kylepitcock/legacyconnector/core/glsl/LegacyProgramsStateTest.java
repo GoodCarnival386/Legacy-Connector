@@ -60,6 +60,16 @@ class LegacyProgramsStateTest {
     }
 
     @Test
+    void anArrayAndItsFirstElementAreOneLocation() {
+        int id = program(shader("uniform float arr[2];\nvoid main() { gl_FragColor = vec4(arr[0] + arr[1]); }\n"));
+        int whole = LegacyPrograms.uniformLocation(id, "arr");
+        assertTrue(whole >= 0);
+        assertEquals(whole, LegacyPrograms.uniformLocation(id, "arr[0]"));
+        assertTrue(LegacyPrograms.uniformLocation(id, "arr[1]") != whole);
+        LegacyPrograms.deleteProgram(id);
+    }
+
+    @Test
     void aDeletedShaderStaysOnlyWhileAProgramHoldsIt() {
         int s = shader(FRAGMENT);
         int first = program(s), second = program(s);
