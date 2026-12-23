@@ -215,6 +215,7 @@ public final class CheckJar {
                     records.add(r);
                 }
             }
+            LegacyVersion.setHostedRoots(LibraryBridges.hostedRoots(jars, bridges));
         }
         // required dependencies that are not in the set (a jar that FML would not have started)
         Map<LegacyJar, List<String>> missingDeps = new java.util.LinkedHashMap<>();

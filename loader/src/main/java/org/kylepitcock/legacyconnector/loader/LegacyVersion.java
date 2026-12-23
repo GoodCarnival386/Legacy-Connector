@@ -293,6 +293,31 @@ public enum LegacyVersion {
 
     public static void setBridgedRoots(List<String> roots) {
         bridgedRoots = List.copyOf(roots);
+        hostedRoots = java.util.Map.of();
+    }
+
+    /** Per source version, the bridged API packages whose own library of that version is hosted ({@link LibraryBridges#hostedRoots}): its jars link to that library, not to the shim. */
+    private static volatile java.util.Map<LegacyVersion, List<String>> hostedRoots = java.util.Map.of();
+
+    /** Call after {@link #setBridgedRoots}, which clears them. */
+    public static void setHostedRoots(java.util.Map<LegacyVersion, List<String>> roots) {
+        hostedRoots = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(roots));
+    }
+
+    /** The {@link #setHostedRoots} of a jar's {@link LegacyJar#sourceVersion} (empty for null). */
+    public static List<String> hostedRoots(LegacyVersion source) {
+        return source == null ? List.of() : hostedRoots.getOrDefault(source, List.of());
+    }
+
+    /** The hosted roots as part of a translation's key (a jar switched off or on changes them without changing the jars). */
+    static String hostedRootsKey() {
+        return hostedRoots.toString();
+    }
+
+    /** {@link #isRelocatedRoot(String)} for a name in a jar of the source version {@code source} (null: a jar hosted as what it is). */
+    public static boolean isRelocatedRoot(String internalName, LegacyVersion source) {
+        for (String root : hostedRoots(source)) if (matchesRoot(internalName, root)) return false;
+        return isRelocatedRoot(internalName);
     }
 
     public static boolean isRelocatedRoot(String internalName) {

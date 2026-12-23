@@ -600,6 +600,46 @@ public final class LibraryBridges {
         return bridgedBy(jar, active);
     }
 
+    /**
+     * The API packages that stay the library's own for the jars of a source version, although a bridge offers that API: a ModLoader build of the
+     * library ({@code mod_<id>}, Minecraft 1.0 to 1.3.2) is loaded. No bridge replaces such a build (it has another id, and the API the shim
+     * re-implements is a later one of other classes and signatures), so its classes and the mods written for it keep linking to each other. Before,
+     * the classes the shim has a namesake of were dropped from the jar and the rest of its code called the later API. Jars of every other version
+     * link to the bridge as before. {@code loading}: the jars that are loaded (not replaced, not skipped).
+     */
+    public static java.util.Map<LegacyVersion, List<String>> hostedRoots(List<LegacyJar> loading, List<Bridge> active) {
+        java.util.Map<LegacyVersion, List<String>> out = new java.util.TreeMap<>();
+        for (LegacyJar jar : loading) {
+            if (jar.sourceVersion == null || !jar.sourceVersion.isNotchSource()) continue;
+            for (LegacyModDecl m : jar.mods) {
+                List<String> roots = active.stream().filter(b -> b.legacyModId != null && ("mod_" + b.legacyModId).equalsIgnoreCase(m.legacyId)).map(Bridge::apiRoot).toList();
+                // a mod that only shares the name: it has none of the API
+                if (roots.isEmpty() || classPackages(jar).stream().noneMatch(p -> roots.stream().anyMatch((p + "/")::startsWith))) continue;
+                List<String> kept = out.computeIfAbsent(jar.sourceVersion, v -> new ArrayList<>());
+                for (String root : roots) if (!kept.contains(root)) kept.add(root);
+                String note = m.legacyId + " keeps its own API: the bridge to the modern mod re-implements a later one, so Minecraft " + jar.sourceVersion.id()
+                        + " mods link to this jar and nothing of theirs reaches the modern mod";
+                if (!jar.notes.contains(note)) jar.notes.add(note);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The packages of a jar that move with a clash of a hosted library ({@link #hostedRoots}) and its modern successor: every one below the top folder
+     * of the API when the modern jars define one of them. Moving only the shared ones took the library apart: an API class that works out the name of
+     * another of its classes from its own package (the item lookup by name) no longer found it.
+     */
+    static Set<String> movedWhole(Set<String> packages, List<String> roots, Set<String> modern) {
+        Set<String> out = new HashSet<>();
+        for (String root : roots) {
+            String top = root.substring(0, root.indexOf('/') + 1);
+            Set<String> below = packages.stream().filter(p -> (p + "/").startsWith(top)).collect(java.util.stream.Collectors.toSet());
+            if (below.stream().anyMatch(modern::contains)) out.addAll(below);
+        }
+        return out;
+    }
+
     /** The active bridge (an outdated library mapped onto its modern equivalent: JEI, Patchouli, Curios...) that replaces this jar, if any. */
     public static Bridge bridgedBy(LegacyJar jar, List<Bridge> active) {
         for (Bridge b : active) {

@@ -960,6 +960,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             List<LegacyJar> loading = legacy.stream()
                     .filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList();
             transformer.accessTransformers(org.kylepitcock.legacyconnector.loader.transform.LegacyAccessTransformers.of(loading));
+            // a ModLoader build of a bridged library that is loaded: the mods of its version link to it, not to the bridge's later API
+            LegacyVersion.setHostedRoots(LibraryBridges.hostedRoots(loading, bridges));
             // The runtime wires the Forge 1.20.1 facades (events, capabilities, networking) for translated
             // mods and translated Forge 1.20.1 mods nested in their Jar-in-Jar archives.
             Set<String> forge1201Mods = new java.util.LinkedHashSet<>();
@@ -1855,7 +1857,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     }
 
     /** The class packages that jars of more than one legacy version define (see {@link CrossVersionPackages}). */
-    private static org.kylepitcock.legacyconnector.loader.transform.CrossVersionPackages crossVersionPackages(List<LegacyJar> jars, List<LegacyJar> allLegacy, List<Path> modernDirs) {
+    static org.kylepitcock.legacyconnector.loader.transform.CrossVersionPackages crossVersionPackages(List<LegacyJar> jars, List<LegacyJar> allLegacy, List<Path> modernDirs) {
         var out = new org.kylepitcock.legacyconnector.loader.transform.CrossVersionPackages();
         Set<Path> legacyPaths = new HashSet<>();
         for (LegacyJar j : allLegacy) {
@@ -1869,7 +1871,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     String n = en.nextElement().getName();
                     if (!n.endsWith(".class") || n.startsWith("META-INF/") || n.lastIndexOf('/') <= 0) continue;
                     String name = n.substring(0, n.length() - ".class".length());
-                    if (LegacyVersion.isRelocatedRoot(name)) continue; // Minecraft, Forge and bridged APIs go to each version's shim anyway
+                    if (LegacyVersion.isRelocatedRoot(name, jar.sourceVersion)) continue; // Minecraft, Forge and bridged APIs go to each version's shim anyway
                     if (org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer.isProvidedLibrary(name)) continue; // the game's copy serves it (lang3, Guava...): never relocated
                     out.add(jar.version, name);
                 }
@@ -1880,6 +1882,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         // modern mods' packages, as internal names (the scan reports a.b.c)
         Set<String> modern = new HashSet<>();
         for (String pkg : BundledLibraries.scanProviders(modernDirs, legacyPaths).keySet()) modern.add(pkg.replace('.', '/'));
+        Set<String> whole = new HashSet<>();
+        for (LegacyJar jar : jars) {
+            List<String> roots = LegacyVersion.hostedRoots(jar.sourceVersion);
+            if (!roots.isEmpty()) whole.addAll(LibraryBridges.movedWhole(LibraryBridges.classPackages(jar), roots, modern));
+        }
+        modern.addAll(whole);
         out.modern(modern, Set.of()); // @Mod class packages move too: the entrypoint follows (LegacyJarTransformer.relocateBundled)
         return out.done();
     }
@@ -1947,7 +1955,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
         // the relocations depend on the other versions' jars, the FML ids on the modern mods
         byte[] shared = (crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + "|" + SideBySide.current().fingerprint()
-                + "|fallbackLibs=" + org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|modernLibs=" + modernLibs.fingerprint()).getBytes(StandardCharsets.UTF_8);
+                + "|fallbackLibs=" + org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|modernLibs=" + modernLibs.fingerprint() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()).getBytes(StandardCharsets.UTF_8);
         digests.forEach((v, md) -> md.update(shared));
         // the in-place lane reads the supertypes of native libraries' classes, so a library update re-translates those jars
         byte[] natives = org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.fingerprint().getBytes(StandardCharsets.UTF_8);

@@ -99,6 +99,18 @@ public final class LegacyRemapper extends Remapper {
         this.members = table == null || table.isEmpty() ? null : table;
     }
 
+    /** The jar's {@link org.kylepitcock.legacyconnector.loader.LegacyJar#sourceVersion}, null for a jar hosted as what it is. */
+    private LegacyVersion source;
+
+    public void source(LegacyVersion source) {
+        this.source = source;
+    }
+
+    /** {@link LegacyVersion#isRelocatedRoot(String, LegacyVersion)} for the jar's own source version. */
+    boolean relocatedRoot(String internalName) {
+        return LegacyVersion.isRelocatedRoot(internalName, source);
+    }
+
     /** Names owned by this legacy jar set take precedence over an optional shim with the same binary name. */
     public void localClasses(java.util.Collection<String> classes) {
         this.localClasses = java.util.Set.copyOf(classes);
@@ -504,7 +516,7 @@ public final class LegacyRemapper extends Remapper {
         if (!localClasses.contains(internalName) && shim != null && shim.contains(version.shimPrefix() + internalName)) {
             return version.shimPrefix() + internalName;
         }
-        if (LegacyVersion.isRelocatedRoot(internalName) || relocatedForVersion(internalName)) return relocate(internalName);
+        if (relocatedRoot(internalName) || relocatedForVersion(internalName)) return relocate(internalName);
         if (version == LegacyVersion.V1_12_2) {
             String sideBySide = org.kylepitcock.legacyconnector.loader.SideBySide.current().mapClass(version, internalName);
             if (sideBySide != null) return sideBySide;
@@ -743,7 +755,7 @@ public final class LegacyRemapper extends Remapper {
         // A package the legacy version had, named without a trailing separator ("net.minecraft.client.audio", compared with
         // getClass().getName()): its classes are the shim's, so it goes where the trailing-separator form below goes, not to the
         // synthesized API as if it were a class.
-        if (LegacyVersion.isRelocatedRoot(internal + "/")
+        if (relocatedRoot(internal + "/")
                 && org.kylepitcock.legacyconnector.loader.synth.LegacyHierarchyData.forVersion(version).isPackageOnly(internal)) {
             String pkg = version.linkPrefix() + internal;
             return dotted ? pkg.replace('/', '.') : pkg;
@@ -751,7 +763,7 @@ public final class LegacyRemapper extends Remapper {
         String mapped = mapStringClass(internal);
         if (mapped.equals(internal)) {
             // Prefix checks such as name.startsWith("net.minecraft.") are relocated as well.
-            if (internal.endsWith("/") && LegacyVersion.isRelocatedRoot(internal)) mapped = version.linkPrefix() + internal;
+            if (internal.endsWith("/") && relocatedRoot(internal)) mapped = version.linkPrefix() + internal;
             else return s;
         }
         return dotted ? mapped.replace('/', '.') : mapped;
@@ -793,7 +805,7 @@ public final class LegacyRemapper extends Remapper {
     private String mapStringClass(String internal) {
         // Strings only create synthetic classes the legacy version really had (reflection on Forge internals);
         // Class.forName probes for APIs that never existed there (e.g. ModLoader) must keep failing.
-        recording = shim != null && LegacyVersion.isRelocatedRoot(internal)
+        recording = shim != null && relocatedRoot(internal)
                 && org.kylepitcock.legacyconnector.loader.synth.LegacyHierarchyData.forVersion(version).get(internal) != null;
         mappingString = true;
         try {

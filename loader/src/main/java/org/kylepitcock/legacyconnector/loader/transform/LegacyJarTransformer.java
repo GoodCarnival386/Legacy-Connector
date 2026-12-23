@@ -152,6 +152,7 @@ public final class LegacyJarTransformer {
     private LegacyRemapper remapperFor(LegacyVersion version, LegacyVersion source, SynthDemand demand) {
         boolean from1112 = source != null && source.isSourceOn1122() && version == LegacyVersion.V1_12_2;
         LegacyRemapper remapper = new LegacyRemapper(version, McpMappings.forVersion(from1112 ? source : version), shim, demand);
+        remapper.source(source);
         if (from1112) {
             remapper.sourceRenames(org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.forVersion(source));
             remapper.sourceMembers(org.kylepitcock.legacyconnector.loader.mapping.ForwardMembers.forVersion(source));
@@ -459,7 +460,7 @@ public final class LegacyJarTransformer {
                 for (LegacyModDecl mod : jar.mods) if (name.equals(mod.mainClass)) mod.mainClass = privateRoot + "root/" + name;
                 continue;
             }
-            if (!LegacyVersion.isRelocatedRoot(name) && !remapper.relocatedForVersion(name)) continue;
+            if (!remapper.relocatedRoot(name) && !remapper.relocatedForVersion(name)) continue;
             String forwarded = org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.map(jar.version, name);
             if (shim.contains(jar.version.linkPrefix() + forwarded)
                     || (jar.version.forward() != null && shim.contains(jar.version.shimPrefix() + forwarded))) {
@@ -479,7 +480,7 @@ public final class LegacyJarTransformer {
         }
         // A mod whose own classes live under a relocated root (Engender: net.minecraft.AgeOfMinecraft.*) moved with them.
         for (LegacyModDecl mod : jar.mods) {
-            if (mod.mainClass != null && classes.containsKey(mod.mainClass) && LegacyVersion.isRelocatedRoot(mod.mainClass)) {
+            if (mod.mainClass != null && classes.containsKey(mod.mainClass) && remapper.relocatedRoot(mod.mainClass)) {
                 mod.mainClass = privateRoot + mod.mainClass;
             }
         }
@@ -497,7 +498,7 @@ public final class LegacyJarTransformer {
             if (owner.startsWith(privateRoot) || !classes.containsKey(owner)) continue;
             String moved;
             if (owner.indexOf('/') < 0) moved = privateRoot + "root/" + owner;
-            else if (LegacyVersion.isRelocatedRoot(owner)) moved = privateRoot + owner;
+            else if (remapper.relocatedRoot(owner)) moved = privateRoot + owner;
             else moved = crossVersion.map(jar.version, owner);
             if (moved != null) sp[0] = moved.replace('/', '.');
         }
