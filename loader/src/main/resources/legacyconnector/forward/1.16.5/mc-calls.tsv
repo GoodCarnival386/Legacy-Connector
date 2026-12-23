@@ -3062,3 +3062,6 @@ net/minecraft/server/level/ServerPlayer	initMenu	()V	org/kylepitcock/legacyconne
 net/minecraft/server/level/ServerPlayer	sendTexturePack	(Ljava/lang/String;Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	sendTexturePack	(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/String;Ljava/lang/String;)V
 com/mojang/blaze3d/platform/GlStateManager	_colorMaterial	(II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
 com/mojang/blaze3d/platform/GlStateManager	_texEnv	(III)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Render1165	none	-
+# ChunkMap.TrackedEntity.seenBy held the players until 1.16 and holds their connections since 1.17, with the same erased type (Mixin1201.REKEYED_FIELDS)
+net/minecraft/server/level/ChunkMap$TrackedEntity	$get$seenBy	()Ljava/util/Set;	org/kylepitcock/legacyconnector/v1_16_5/migrate/TrackedPlayers1165	seenBy
+net/minecraft/server/level/ChunkMap$TrackedEntity	$set$seenBy	(Ljava/util/Set;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/TrackedPlayers1165	setSeenBy

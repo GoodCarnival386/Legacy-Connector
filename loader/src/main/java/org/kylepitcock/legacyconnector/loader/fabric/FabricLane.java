@@ -42,6 +42,7 @@ public final class FabricLane {
     /** {@code mods/fabric-1.20.1/}: Connector reads {@code mods/} itself only, so it never sees the untranslated jars here. */
     public static final String FOLDER = "fabric-1.20.1";
     public static final String CONFIG_KEY = "versions.fabric1201";
+    static final String LEAVE_OUT_KEY = CONFIG_KEY + ".leaveOutFailed";
     /** Connector's own setting: files or folders with more Fabric mods, separated by commas. */
     static final String CONNECTOR_LOCATIONS = "connector.additionalModLocations";
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
@@ -50,7 +51,7 @@ public final class FabricLane {
     static final long MAX_TEXT = 64L << 20;
     private static final long MAX_CLASS = 16L << 20, MAX_CLASSES = 512L << 20;
 
-    private static volatile boolean configured;
+    private static volatile boolean configured, leaveOutFailed = true;
     private Set<String> hostNames;
 
     /** Lines for the report: jars not loaded, and what became of the others. */
@@ -73,6 +74,7 @@ public final class FabricLane {
 
     public static void configure(Properties config) {
         configured = "true".equalsIgnoreCase(config.getProperty(CONFIG_KEY, "").trim());
+        leaveOutFailed = !"false".equalsIgnoreCase(config.getProperty(LEAVE_OUT_KEY, "").trim());
     }
 
     /** The system property when set, else the config key; default false (the lane has not run in a game yet). */
@@ -221,6 +223,8 @@ public final class FabricLane {
             for (Path jar : jars) refuse(jar, "a Fabric mod: install " + need + " for Minecraft 1.21.1 to load it");
             return;
         }
+        if (leaveOutFailed) failedStarts(cacheDir.toAbsolutePath().getParent(), nativeMods, buildId);
+        if (jars.isEmpty()) return;
         Path work = null;
         try (GameCode game = GameCode.installed()) {
             Path root = Files.createDirectories(cacheDir.resolve("fabric"));
@@ -304,6 +308,30 @@ public final class FabricLane {
         } finally {
             if (work != null) ToolTemp.deleteTree(work);
         }
+    }
+
+    /** Takes the jars out that ended the last start, and has this one's failures noted when the game closes. */
+    private void failedStarts(Path dir, List<Path> nativeMods, String buildId) {
+        String installed;
+        try {
+            List<Path> all = new ArrayList<>(nativeMods);
+            all.addAll(jars);
+            installed = stamp(all);
+        } catch (IOException e) {
+            installed = "-";
+        }
+        FailedStarts failed = new FailedStarts(dir, buildId, installed);
+        Map<Path, String> ids = new LinkedHashMap<>();
+        for (Path jar : List.copyOf(jars)) {
+            FabricMetadata meta = FabricMetadata.of(jar);
+            String id = meta == null ? "" : meta.id(), why = failed.reason(jar, id);
+            if (why == null) ids.put(jar, id);
+            else {
+                jars.remove(jar);
+                refuse(jar, why);
+            }
+        }
+        failed.watch(ids);
     }
 
     private static Path work(Path cacheDir) throws IOException {

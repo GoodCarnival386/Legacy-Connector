@@ -514,6 +514,8 @@
     "perf.LevelChunkStaticTickerMixin",
     "LevelChunkLegacyTicker1165Mixin",
     "LevelChunkUnload1165Mixin",
+    "LevelBlockEntityJoinsMixin",
+    "LevelChunkBlockEntityJoinsMixin",
     "LevelChunkTickerAccess",
     "FurnaceCookTime1165Mixin",
     "MapItemCustomData1165Mixin",

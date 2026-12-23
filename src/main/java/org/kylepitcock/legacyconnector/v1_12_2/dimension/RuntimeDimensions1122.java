@@ -60,6 +60,11 @@ public final class RuntimeDimensions1122 {
         }
     };
 
+    static {
+        // a dimension that could not be made in one world may work in the next (its mod's data is the world's)
+        org.kylepitcock.legacyconnector.core.WorldStateReset.onServerStopped(FAILED::clear);
+    }
+
     private RuntimeDimensions1122() {}
 
     /** The generic dimension type runtime levels use (with the 1.12.2 effects: the 1.7.10 ones would ask a bare 1.7.10 provider). */
@@ -76,6 +81,7 @@ public final class RuntimeDimensions1122 {
         if (!DimensionManager.isDimensionRegistered(id)) return null;
         var type = DimensionManager.getProviderType(id);
         if (type == null || type.mcc$providerClass() == null) return null;
+        FormerKeys1122.of(id); // a world of an older version: its folder is moved before the level opens it
         try {
             ServerLevel level = create(server, id, key, type.mcc$providerClass());
             LOG.info("Created the level of 1.12.2 mod dimension {} ({}) while the server runs", id, type.mcc$providerClass().getName());

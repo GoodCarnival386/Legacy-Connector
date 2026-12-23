@@ -9,15 +9,25 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FrameNode;
+import org.objectweb.asm.tree.IincInsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.LocalVariableNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.ParameterNode;
 import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 /**
  * What Sinytra Connector's mixin step cannot take, off a translated mixin class:
@@ -27,15 +37,22 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * being located, when no mod class can be loaded, and stops the whole launch.</li>
  * <li>An injector whose place 1.21.1 does not have: the method is there, but neither Mojang's nor NeoForge's code of it makes the call, field access or
  * construction the {@code @At} names. It would do nothing in the game either; Connector counts it as a failing mixin and stops the first start with a list
- * (its mixin safeguard). A place that only NeoForge's patch moved is left alone: finding it is what Connector's adapter is for.</li>
+ * (its mixin safeguard).</li>
+ * <li>A place that only Mojang's code still has: finding what NeoForge's patch made of it is what Connector's adapter is for, so the injector stays. It is
+ * marked as not required, because where the adapter finds nothing the mod goes without that one injection instead of the game without its start; the report names
+ * it. A redirect among them loses the parameters it never reads.</li>
+ * <li>Handlers whose local variable table lacks parameters (compiled without it, or parameters the translation added): the adapter counts by that table.</li>
  * </ul>
  */
 final class ConnectorMixins {
     private static final String AT = "Lorg/spongepowered/asm/mixin/injection/At;";
     private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
+    private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
+    private static final String VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
     private static final String SURROGATE = "Lorg/spongepowered/asm/mixin/injection/Surrogate;";
     private static final Pattern METHOD = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\(.*)?$");
     private static final Pattern MEMBER = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\([^*]*|:[^*]+)?$");
+    private static final Pattern CONSTRUCTION = Pattern.compile("^(\\([^)]*\\))L([A-Za-z0-9_$/]+);$");
     private static final Pattern CLASS = Pattern.compile("^(?:L([A-Za-z0-9_$/]+);|([A-Za-z0-9_$/]+))$");
 
     private ConnectorMixins() {}
@@ -44,7 +61,7 @@ final class ConnectorMixins {
         String raw = new String(data, StandardCharsets.ISO_8859_1);
         if (!raw.contains("Lorg/spongepowered/asm/mixin/") && !raw.contains("Lcom/llamalad7/mixinextras/")) return data;
         ClassNode node = new ClassNode();
-        new ClassReader(data).accept(node, 0);
+        new ClassReader(data).accept(node, ClassReader.EXPAND_FRAMES);
         int[] removed = {0};
         dropRemap(node.visibleAnnotations, removed);
         dropRemap(node.invisibleAnnotations, removed);
@@ -61,11 +78,20 @@ final class ConnectorMixins {
             List<AnnotationNode> out = new ArrayList<>();
             for (AnnotationNode a : m.visibleAnnotations) {
                 if (!FabricNames.mixinAnnotation(a.desc)) continue;
-                String why = ownPoint(a, own) ? "its injection point is a class of the mod, which Sinytra Connector cannot load while it adapts mixins"
-                        : game.known() ? noPlace(a, targets, game) : null;
-                if (why == null) continue;
+                boolean ownPoint = ownPoint(a, own);
+                Fit fit = ownPoint || !game.known() ? Fit.HERE : fitOf(a, a.desc.equals(VARIABLE) ? Type.getArgumentTypes(m.desc) : null, targets, game);
+                if (fit == Fit.MOVED) {
+                    set(a, "require", 0);
+                    dropUnread(node, m, a);
+                    removed[0]++;
+                    notes.add("Mixin " + node.name + "." + m.name + ": NeoForge's code does not have its place, " + placeName(a)
+                            + "; it has no effect when Sinytra Connector finds no other");
+                }
+                if (!ownPoint && fit != Fit.NOWHERE) continue;
                 out.add(a);
-                notes.add("Mixin " + node.name + "." + m.name + ": injection dropped, " + why);
+                notes.add("Mixin " + node.name + "." + m.name + ": injection dropped, " + (ownPoint
+                        ? "its injection point is a class of the mod, which Sinytra Connector cannot load while it adapts mixins"
+                        : "nothing in 1.21.1 matches " + placeName(a)));
             }
             if (out.isEmpty()) continue;
             removed[0]++;
@@ -81,6 +107,9 @@ final class ConnectorMixins {
         for (MethodNode m : node.methods) if (dropped.contains(m.name) && !has(m, SURROGATE) && m.visibleAnnotations != null
                 && m.visibleAnnotations.stream().anyMatch(a -> FabricNames.mixinAnnotation(a.desc))) dropped.remove(m.name);
         if (!dropped.isEmpty()) node.methods.removeIf(m -> dropped.contains(m.name) && has(m, SURROGATE));
+        for (MethodNode m : node.methods) {
+            if (m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> FabricNames.mixinAnnotation(a.desc)) && nameParameters(node, m)) removed[0]++;
+        }
         if (removed[0] == 0) return data;
         ClassWriter w = new ClassWriter(0);
         node.accept(w);
@@ -105,46 +134,74 @@ final class ConnectorMixins {
         return out;
     }
 
-    /** Why the injector applies nowhere in 1.21.1, or null when it does or when that cannot be told. */
-    private static String noPlace(AnnotationNode injector, List<String> targets, GameCode game) {
+    private enum Fit { HERE, MOVED, NOWHERE }
+
+    /** Where 1.21.1 has the injector's places: HERE also when that cannot be told, MOVED when only Mojang's code has them, NOWHERE when neither code does. */
+    private static Fit fitOf(AnnotationNode injector, Type[] variable, List<String> targets, GameCode game) {
         List<?> methods = list(value(injector, "method")), ats = list(value(injector, "at"));
-        if (methods.isEmpty() || ats.isEmpty()) return null;
-        String missing = null;
+        if (methods.isEmpty() || ats.isEmpty()) return Fit.HERE;
+        boolean mojang = false;
         for (Object at : ats) {
-            if (!(at instanceof AnnotationNode a) || !a.desc.equals(AT) || !(value(a, "target") instanceof String target)) return null;
+            if (!(at instanceof AnnotationNode a) || !a.desc.equals(AT)) return Fit.HERE;
             boolean looked = false;
             for (Object selector : methods) {
                 Matcher m = METHOD.matcher(String.valueOf(selector));
-                if (!m.matches()) return null;
+                if (!m.matches()) return Fit.HERE;
                 for (String owner : m.group(1) != null ? List.of(m.group(1)) : targets) {
-                    for (ClassNode c : new ClassNode[] {game.clean(owner), game.host(owner)}) {
-                        if (c == null) return null;
+                    ClassNode clean = game.clean(owner), host = game.host(owner);
+                    for (ClassNode c : new ClassNode[] {clean, host}) {
+                        if (c == null) return Fit.HERE;
                         boolean found = false;
                         for (MethodNode code : c.methods) {
                             if (!code.name.equals(m.group(2)) || m.group(3) != null && !code.desc.equals(m.group(3))) continue;
                             found = true;
-                            Boolean there = place(a, target, code);
-                            if (there == null || there) return null;
+                            Boolean there = place(a, variable == null || variable.length == 0 ? null : variable[0], code);
+                            if (there == null || there && c == host) return Fit.HERE;
+                            mojang |= there;
                         }
                         // a method that is not there is not this rule's: Mixin and Connector pass over it
-                        if (!found) return null;
+                        if (!found) return Fit.HERE;
                         looked = true;
                     }
                 }
             }
-            if (!looked) return null;
-            missing = "nothing in " + methods.get(0) + " of 1.21.1 matches " + target;
+            if (!looked) return Fit.HERE;
         }
-        return missing;
+        return mojang ? Fit.MOVED : Fit.NOWHERE;
     }
 
-    /** Whether the code has the injection point; null when the kind of point or its target is not one this reads. */
-    private static Boolean place(AnnotationNode at, String target, MethodNode code) {
+    /** The injector's first place, for the report. */
+    private static String placeName(AnnotationNode injector) {
+        AnnotationNode at = (AnnotationNode) list(value(injector, "at")).get(0);
+        Object target = value(at, "target");
+        return (target != null ? target : value(at, "value") + " " + list(value(at, "args"))) + " in " + list(value(injector, "method")).get(0);
+    }
+
+    /**
+     * Whether the code has the injection point; null when the kind of point or its target is not one this reads.
+     *
+     * @param variable the type of the local variable the injector changes, null for the other injectors
+     */
+    private static Boolean place(AnnotationNode at, Type variable, MethodNode code) {
         String kind = String.valueOf(value(at, "value"));
         int colon = kind.indexOf(':');
         if (colon >= 0) kind = kind.substring(0, colon);
         Object ordinal = value(at, "ordinal");
         int skip = ordinal instanceof Integer i && i > 0 ? i : 0;
+        if (kind.equals("CONSTANT")) {
+            Object constant = constant(list(value(at, "args")));
+            if (constant == null) return null;
+            for (AbstractInsnNode in : code.instructions) if (constant.equals(pushed(in)) && skip-- == 0) return true;
+            return false;
+        }
+        if (kind.equals("STORE") || kind.equals("LOAD")) {
+            // the kind of variable is all the code tells: a method without any double in a local variable has no place to change one
+            if (variable == null) return null;
+            int op = variable.getOpcode(kind.equals("STORE") ? Opcodes.ISTORE : Opcodes.ILOAD);
+            for (AbstractInsnNode in : code.instructions) if (in.getOpcode() == op) return true;
+            return false;
+        }
+        if (!(value(at, "target") instanceof String target)) return null;
         target = target.replace(" ", "");
         switch (kind) {
             case "INVOKE", "INVOKE_ASSIGN", "INVOKE_STRING", "FIELD" -> {
@@ -161,6 +218,14 @@ final class ConnectorMixins {
                 return false;
             }
             case "NEW" -> {
+                Matcher made = CONSTRUCTION.matcher(target);
+                if (made.matches()) {
+                    for (AbstractInsnNode in : code.instructions) {
+                        if (in instanceof MethodInsnNode c && c.name.equals("<init>") && c.owner.equals(made.group(2)) && c.desc.equals(made.group(1) + "V")
+                                && skip-- == 0) return true;
+                    }
+                    return false;
+                }
                 Matcher m = CLASS.matcher(target);
                 if (!m.matches()) return null;
                 String type = m.group(1) != null ? m.group(1) : m.group(2);
@@ -173,6 +238,127 @@ final class ConnectorMixins {
                 return null;
             }
         }
+    }
+
+    /** The number or text of a CONSTANT point with that one argument; null for the others (zero as an int may also stand for a comparison). */
+    private static Object constant(List<?> args) {
+        if (args.size() != 1) return null;
+        String[] arg = String.valueOf(args.get(0)).split("=", 2);
+        if (arg.length != 2) return null;
+        try {
+            return switch (arg[0]) {
+                case "floatValue" -> Float.valueOf(arg[1].trim());
+                case "doubleValue" -> Double.valueOf(arg[1].trim());
+                case "longValue" -> Long.valueOf(arg[1].trim().replaceAll("[lL]$", ""));
+                case "intValue" -> Integer.parseInt(arg[1].trim()) == 0 ? null : Integer.valueOf(arg[1].trim());
+                case "stringValue" -> arg[1];
+                default -> null;
+            };
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Object pushed(AbstractInsnNode in) {
+        int op = in.getOpcode();
+        if (in instanceof LdcInsnNode l) return l.cst;
+        if (in instanceof IntInsnNode i && op != Opcodes.NEWARRAY) return i.operand;
+        if (op >= Opcodes.ICONST_M1 && op <= Opcodes.ICONST_5) return op - Opcodes.ICONST_0;
+        if (op == Opcodes.LCONST_0 || op == Opcodes.LCONST_1) return (long) (op - Opcodes.LCONST_0);
+        if (op >= Opcodes.FCONST_0 && op <= Opcodes.FCONST_2) return (float) (op - Opcodes.FCONST_0);
+        if (op == Opcodes.DCONST_0 || op == Opcodes.DCONST_1) return (double) (op - Opcodes.DCONST_0);
+        return null;
+    }
+
+    /**
+     * The parameters of the target method a redirect takes along behind the call's own and never reads, off its end (Mixin lets a handler take as many as it wants).
+     * Connector's adapter fits such a handler to another call by removing and adding parameters one by one and loses count when there are many.
+     */
+    private static boolean dropUnread(ClassNode node, MethodNode m, AnnotationNode injector) {
+        if (!injector.desc.equals(REDIRECT) || m.instructions.size() == 0 || called(node, m)) return false;
+        List<?> ats = list(value(injector, "at"));
+        if (ats.size() != 1 || !"INVOKE".equals(value((AnnotationNode) ats.get(0), "value"))
+                || !(value((AnnotationNode) ats.get(0), "target") instanceof String target) || target.indexOf('(') < 0) return false;
+        Type[] args = Type.getArgumentTypes(m.desc);
+        // the call's arguments and its instance; one more than needed when the call is static
+        int keep = Type.getArgumentTypes(target.substring(target.indexOf('(')).replace(" ", "")).length + 1;
+        for (List<AnnotationNode>[] as : java.util.Arrays.asList(m.visibleParameterAnnotations, m.invisibleParameterAnnotations)) {
+            if (as == null) continue;
+            if (as.length != args.length) return false;
+            for (int i = 0; i < as.length; i++) if (as[i] != null && !as[i].isEmpty()) keep = Math.max(keep, i + 1);
+        }
+        int self = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        int[] slot = new int[args.length + 1];
+        slot[0] = self;
+        for (int i = 0; i < args.length; i++) slot[i + 1] = slot[i] + args[i].getSize();
+        for (AbstractInsnNode in : m.instructions) {
+            int var = in instanceof VarInsnNode v ? v.var : in instanceof IincInsnNode i ? i.var : -1;
+            for (int i = keep; i < args.length; i++) if (var >= slot[i] && var < slot[i + 1]) keep = i + 1;
+        }
+        if (keep >= args.length) return false;
+        int from = slot[keep], end = slot[args.length], gone = end - from, last = keep;
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof VarInsnNode v && v.var >= end) v.var -= gone;
+            else if (in instanceof IincInsnNode i && i.var >= end) i.var -= gone;
+            else if (in instanceof FrameNode f && f.local != null && f.local.size() > self + keep) {
+                f.local = new ArrayList<>(f.local);
+                f.local.subList(self + keep, Math.min(self + args.length, f.local.size())).clear();
+            }
+        }
+        if (m.localVariables != null) {
+            m.localVariables.removeIf(v -> v.index >= from && v.index < end);
+            for (LocalVariableNode v : m.localVariables) if (v.index >= end) v.index -= gone;
+        }
+        m.visibleLocalVariableAnnotations = null;
+        m.invisibleLocalVariableAnnotations = null;
+        if (m.parameters != null) m.parameters = m.parameters.size() == args.length ? new ArrayList<>(m.parameters.subList(0, last)) : null;
+        if (m.visibleParameterAnnotations != null) m.visibleParameterAnnotations = java.util.Arrays.copyOf(m.visibleParameterAnnotations, last);
+        if (m.invisibleParameterAnnotations != null) m.invisibleParameterAnnotations = java.util.Arrays.copyOf(m.invisibleParameterAnnotations, last);
+        m.visibleAnnotableParameterCount = 0;
+        m.invisibleAnnotableParameterCount = 0;
+        m.maxLocals -= gone;
+        m.signature = null;
+        m.desc = Type.getMethodDescriptor(Type.getReturnType(m.desc), java.util.Arrays.copyOf(args, last));
+        return true;
+    }
+
+    private static boolean called(ClassNode node, MethodNode handler) {
+        for (MethodNode m : node.methods) for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof MethodInsnNode c && c.owner.equals(node.name) && c.name.equals(handler.name) && c.desc.equals(handler.desc)) return true;
+            if (in instanceof InvokeDynamicInsnNode d) for (Object o : d.bsmArgs) {
+                if (o instanceof Handle h && h.getOwner().equals(node.name) && h.getName().equals(handler.name) && h.getDesc().equals(handler.desc)) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * An entry in the handler's local variable table for its instance and every parameter, and one per parameter in its {@code MethodParameters}: Connector's
+     * adapter counts parameters by the first and edits the second without asking whether it is there.
+     */
+    private static boolean nameParameters(ClassNode node, MethodNode m) {
+        if (m.instructions.size() == 0) return false;
+        Type[] args = Type.getArgumentTypes(m.desc);
+        boolean listed = m.parameters != null && m.parameters.size() == args.length || m.parameters == null && args.length == 0;
+        if (!listed) {
+            m.parameters = new ArrayList<>();
+            for (int i = 0; i < args.length; i++) m.parameters.add(new ParameterNode("lc$arg" + i, 0));
+        }
+        Set<Integer> known = new HashSet<>();
+        if (m.localVariables != null) for (LocalVariableNode v : m.localVariables) known.add(v.index);
+        List<LocalVariableNode> add = new ArrayList<>();
+        LabelNode start = new LabelNode(), end = new LabelNode();
+        int slot = 0;
+        if ((m.access & Opcodes.ACC_STATIC) == 0 && !known.contains(slot++)) add.add(new LocalVariableNode("this", "L" + node.name + ";", null, start, end, 0));
+        for (int i = 0; i < args.length; slot += args[i++].getSize()) {
+            if (!known.contains(slot)) add.add(new LocalVariableNode("lc$arg" + i, args[i].getDescriptor(), null, start, end, slot));
+        }
+        if (add.isEmpty()) return !listed;
+        m.instructions.insert(start);
+        m.instructions.add(end);
+        if (m.localVariables == null) m.localVariables = new ArrayList<>();
+        m.localVariables.addAll(add);
+        return true;
     }
 
     private static boolean matches(Matcher want, String desc, String owner, String name, String is) {
@@ -191,6 +377,15 @@ final class ConnectorMixins {
     private static Object value(AnnotationNode a, String key) {
         for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) return a.values.get(i + 1);
         return null;
+    }
+
+    private static void set(AnnotationNode a, String key, Object v) {
+        for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) {
+            a.values.set(i + 1, v);
+            return;
+        }
+        a.values.add(key);
+        a.values.add(v);
     }
 
     private static List<?> list(Object v) {

@@ -2265,11 +2265,12 @@ final class Mixin1201 {
      */
     /**
      * Fields whose erased type 1.21.1 kept while the type arguments changed: Forge 1.20.1 patched the colour handler maps to be keyed by registry delegates
-     * ({@code Map<Holder.Reference<Block>, BlockColor>}), NeoForge 1.21.1 keys them by the block or item. Their accessors go to the {@code $get$} row like a
-     * retyped field's (a holder-keyed view).
+     * ({@code Map<Holder.Reference<Block>, BlockColor>}), NeoForge 1.21.1 keys them by the block or item; {@code TrackedEntity.seenBy} held players until
+     * 1.16 and holds their connections since. Their accessors and shadows go to the {@code $get$} / {@code $set$} rows like a retyped field's (a
+     * converting view); a jar of a version without such a row keeps the field.
      */
     static final java.util.Set<String> REKEYED_FIELDS = java.util.Set.of("net/minecraft/client/color/block/BlockColors.blockColors",
-            "net/minecraft/client/color/item/ItemColors.itemColors");
+            "net/minecraft/client/color/item/ItemColors.itemColors", "net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy");
 
     /**
      * A mixin that adds a mod interface to a Minecraft class, where 1.21.1 gives that class an interface (NeoForge's extension interfaces) with a default
@@ -2926,6 +2927,11 @@ final class Mixin1201 {
         Set<MethodNode> stubbed = new java.util.LinkedHashSet<>();
         List<String> missing = new java.util.ArrayList<>();   // the shadows named in the notes, so a dropped injector says which member it lacked
         for (FieldNode f : node.fields) {
+            if (REKEYED_FIELDS.contains(target + "." + f.name) && plainShadow(f.invisibleAnnotations, f.visibleAnnotations) && rerouteShadowedField(node, f, target, t)) {
+                goneFields.add(f);
+                notes.add("Mixin " + node.name + ": shadow field " + f.name + " (other elements in 1.21.1) goes through the migration helpers");
+                continue;
+            }
             if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
             String was = Type.getType(f.desc).getClassName();
             if (rerouteOuterShadow(node, f, target, h)) {

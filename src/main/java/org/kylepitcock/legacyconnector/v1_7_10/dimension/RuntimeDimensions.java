@@ -62,6 +62,11 @@ public final class RuntimeDimensions {
         }
     };
 
+    static {
+        // a dimension that could not be made in one world may work in the next (its mod's data is the world's)
+        org.kylepitcock.legacyconnector.core.WorldStateReset.onServerStopped(FAILED::clear);
+    }
+
     private RuntimeDimensions() {}
 
     /**
