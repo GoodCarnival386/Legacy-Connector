@@ -344,7 +344,9 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
     static int neighborId(net.minecraft.world.level.block.Block reportedSource,BlockState current) {
         // Modern setBlock reports the OLD block to its neighbours; Beta reported the newly placed id.
         // Keep explicit removal-source notifications (notably power sources) when the cell is now empty.
-        return BlocksB173.legacyId(current.isAir()?reportedSource.defaultBlockState():current);
+        int id=BlocksB173.legacyId(current.isAir()?reportedSource.defaultBlockState():current);
+        // a liquid that reaches a cell notified its neighbours as the flowing block; it became the still one without a word when it settled
+        return (id==9||id==11)&&!current.getFluidState().isEmpty()&&!current.getFluidState().isSource()?id-1:id;
     }
 
     @Override
