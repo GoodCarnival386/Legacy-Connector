@@ -139,7 +139,7 @@ public final class Model1144 {
         if (t != null) pose.translate(t[0], t[1], t[2]);
         float unit = scale * 16.0F;
         if (unit != 1.0F) pose.scale(unit, unit, unit);
-        drawn.render(pose, builder, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+        drawn.render(pose, builder, 0xF000F0, OverlayTexture.NO_OVERLAY, Render1144.layerColor());
         DisplayLists1165.tesselatorEnd(tesselator);
     }
 
@@ -258,7 +258,7 @@ public final class Model1144 {
             Tesselator tesselator = Tesselator.getInstance();
             CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
             Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
-            h.invoke(new PoseStack(), (com.mojang.blaze3d.vertex.VertexConsumer) builder, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+            h.invoke(new PoseStack(), (com.mojang.blaze3d.vertex.VertexConsumer) builder, 0xF000F0, OverlayTexture.NO_OVERLAY, Render1144.layerColor());
             DisplayLists1165.tesselatorEnd(tesselator);
         } catch (Throwable t) {
             throw new IllegalStateException("super.render of " + caller.getName(), t);
@@ -292,7 +292,7 @@ public final class Model1144 {
         Tesselator tesselator = Tesselator.getInstance();
         CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
         Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
-        model.renderToBuffer(new PoseStack(), builder, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+        model.renderToBuffer(new PoseStack(), builder, 0xF000F0, OverlayTexture.NO_OVERLAY, Render1144.layerColor());
         DisplayLists1165.tesselatorEnd(tesselator);
     }
 

@@ -255,22 +255,47 @@ public final class Render1144 {
         void render(net.minecraft.world.entity.Entity entity, float limbSwing, float limbSwingAmount, float partialTicks, float age, float headYaw, float headPitch, float scale);
     }
 
+    /** A 1.14.4 layer that says whether it turns red with a hurt entity ({@code colorsOnDamage()}). */
+    public interface DamageLayer {
+        boolean colorsOnDamage();
+    }
+
+    /**
+     * The red of a hurt entity as a vertex colour: 1.14 mixed three tenths of red into the texture, which a colour does exactly for green and blue (the
+     * immediate draws have no overlay texture).
+     */
+    private static final int HURT = 0xFFFFB2B2;
+
+    private static int layerColor = -1;
+
+    /** The vertex colour of a model drawn at once: white, or the red of the hurt entity whose layer draws now. */
+    static int layerColor() {
+        return layerColor;
+    }
+
+    private static int colorOf(Object layer, net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.LivingEntity living && (living.hurtTime > 0 || living.deathTime > 0)
+                && layer instanceof DamageLayer own && own.colorsOnDamage() ? HURT : -1;
+    }
+
     /** The 1.21.1 {@code render(pose, buffers, light, entity, 6 floats)} of a 1.14.4 layer: the old method with the layer's pose on the model-view. */
     public static void layerRender(Object layer, PoseStack pose, MultiBufferSource buffers, int light, net.minecraft.world.entity.Entity entity, float limbSwing,
             float limbSwingAmount, float partialTicks, float age, float headYaw, float headPitch) {
         if (!(layer instanceof OldLayer old)) return;
         EntityPass pass = ENTITY_PASS.get();
-        int before = Render1144.light;
+        int before = Render1144.light, colorBefore = layerColor;
         Render1144.light = light;
         Render1165.pushMatrix();
         try {
             // inside a 1.14.4 renderer the model-view already holds that renderer's pose; the layer's pose includes it
             if (pass != null) Render1165.multMatrix(new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).invert().mul(pass.base()));
             Render1165.multMatrix(pose.last().pose());
+            layerColor = colorOf(layer, entity);
             old.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, Model1144.SCALE);
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(layer.getClass().getName())) LOG.error("1.14.4 render layer {} failed (logged once)", layer.getClass().getName(), e);
         } finally {
+            layerColor = colorBefore;
             Render1144.light = before;
             Render1165.popMatrix();
         }
