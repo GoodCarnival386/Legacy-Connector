@@ -531,7 +531,11 @@ public abstract class EntityLivingBase extends Entity {
 
     public static void mcc$set$maxHurtResistantTime(EntityLivingBase e, int v) {
         LivingEntity l = e.mcc$living();
-        if (l == null) return;
+        if (l != null) mcc$setHurtWindow(l, v);
+    }
+
+    /** Also the 1.7.10 shim's: one hurt test of the game serves both. */
+    public static void mcc$setHurtWindow(LivingEntity l, int v) {
         if (v == 20) MAX_HURT_RESISTANT.remove(l);
         else MAX_HURT_RESISTANT.put(l, Math.max(0, v));
     }

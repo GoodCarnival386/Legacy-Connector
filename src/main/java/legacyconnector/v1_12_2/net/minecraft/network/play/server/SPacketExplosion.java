@@ -92,6 +92,8 @@ public class SPacketExplosion implements Packet<INetHandlerPlayClient> {
                 new net.minecraft.world.phys.Vec3(motionX, motionY, motionZ),
                 blocks.isEmpty() ? net.minecraft.world.level.Explosion.BlockInteraction.KEEP : net.minecraft.world.level.Explosion.BlockInteraction.DESTROY,
                 net.minecraft.core.particles.ParticleTypes.EXPLOSION, large ? net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER
-                        : net.minecraft.core.particles.ParticleTypes.EXPLOSION, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE);
+                        : net.minecraft.core.particles.ParticleTypes.EXPLOSION,
+                // silent, as it was: the server's doExplosionB plays the sound
+                net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.EMPTY));
     }
 }

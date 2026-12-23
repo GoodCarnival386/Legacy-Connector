@@ -791,6 +791,42 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    /** Phantom field: the chunk (section) the entity is in. */
+    @Deprecated
+    public int chunkCoordX;
+
+    public static int mcc$get$chunkCoordX(Entity e) {
+        return net.minecraft.util.Mth.floor(mcc$get$posX(e)) >> 4;
+    }
+
+    public static void mcc$set$chunkCoordX(Entity e, int v) {
+        // follows the position
+    }
+
+    /** Phantom field: the chunk (section) the entity is in. */
+    @Deprecated
+    public int chunkCoordY;
+
+    public static int mcc$get$chunkCoordY(Entity e) {
+        return net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.floor(mcc$get$posY(e)) >> 4, 0, 15);
+    }
+
+    public static void mcc$set$chunkCoordY(Entity e, int v) {
+        // follows the position
+    }
+
+    /** Phantom field: the chunk (section) the entity is in. */
+    @Deprecated
+    public int chunkCoordZ;
+
+    public static int mcc$get$chunkCoordZ(Entity e) {
+        return net.minecraft.util.Mth.floor(mcc$get$posZ(e)) >> 4;
+    }
+
+    public static void mcc$set$chunkCoordZ(Entity e, int v) {
+        // follows the position
+    }
+
     public static int mcc$get$ticksExisted(Entity e) {
         var m = e.mcc$entity;
         return m != null ? m.tickCount : e.mcc$local_ticksExisted;

@@ -1578,7 +1578,9 @@ public class World implements IBlockAccess {
     /** Client-only lookup in its own class: a dedicated server must never load the client classes. */
     private static final class ClientServers {
         static net.minecraft.server.MinecraftServer integrated() {
-            return net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+            var server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+            // the client lets go of the server before it stops, and that is when mods save
+            return server != null ? server : net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         }
     }
 
@@ -2645,6 +2647,48 @@ public class World implements IBlockAccess {
     public boolean canLightningStrikeAt(int x, int y, int z) {
         Level level = mcc$liveLevel();
         return level != null && level.isRainingAt(pos(x, y, z));
+    }
+
+    /** Phantom field: how far the rain has come up. */
+    @Deprecated
+    public float rainingStrength;
+
+    public static float mcc$get$rainingStrength(World e) {
+        Level l = e.mcc$levelObject();
+        return l == null ? 0.0F : l.rainLevel;
+    }
+
+    public static void mcc$set$rainingStrength(World e, float v) {
+        Level l = e.mcc$levelObject();
+        if (l != null) l.rainLevel = v;
+    }
+
+    /** Phantom field: how far the thunderstorm has come up. */
+    @Deprecated
+    public float thunderingStrength;
+
+    public static float mcc$get$thunderingStrength(World e) {
+        Level l = e.mcc$levelObject();
+        return l == null ? 0.0F : l.thunderLevel;
+    }
+
+    public static void mcc$set$thunderingStrength(World e, float v) {
+        Level l = e.mcc$levelObject();
+        if (l != null) l.thunderLevel = v;
+    }
+
+    /** Phantom field: ticks the sky is lit by lightning (a client world's; mods set 2 to flash it). */
+    @Deprecated
+    public int lastLightningBolt;
+
+    public static int mcc$get$lastLightningBolt(World e) {
+        Level l = e.mcc$levelObject();
+        return l == null || !l.isClientSide ? 0 : org.kylepitcock.legacyconnector.v1_7_10.client.SkyFlash1710.get(l);
+    }
+
+    public static void mcc$set$lastLightningBolt(World e, int v) {
+        Level l = e.mcc$levelObject();
+        if (l != null) l.setSkyFlashTime(v);
     }
 
     public float getRainStrength(float partial) {

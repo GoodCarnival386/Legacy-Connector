@@ -296,14 +296,14 @@ public class ModLoader {
         if (org.kylepitcock.legacyconnector.v1_6_4.bridge.Mc125Host.active()) {
             Ticks.ensureClient();
             org.kylepitcock.legacyconnector.v1_6_4.bridge.ModKeys125.add(new org.kylepitcock.legacyconnector.v1_6_4.bridge.ModKeys125.Key(
-                    () -> mod.keyboardEvent(key), allowRepeat, () -> org.kylepitcock.legacyconnector.v1_6_4.bridge.ModKeys125.rawDown(key)));
+                    () -> org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks125.during(mod, () -> mod.keyboardEvent(key)), allowRepeat, () -> org.kylepitcock.legacyconnector.v1_6_4.bridge.ModKeys125.rawDown(key)));
         }
         legacyconnector.v1_6_4.cpw.mods.fml.client.registry.KeyBindingRegistry.registerKeyBinding(
                 new legacyconnector.v1_6_4.cpw.mods.fml.client.registry.KeyBindingRegistry.KeyHandler(
                         new legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding[] {key}, new boolean[] {allowRepeat}) {
                     @Override
                     public void keyDown(EnumSet<TickType> types, legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding kb, boolean tickEnd, boolean isRepeat) {
-                        if (tickEnd) mod.keyboardEvent(kb);
+                        if (tickEnd) org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks125.during(mod, () -> mod.keyboardEvent(kb));
                     }
 
                     @Override
@@ -410,7 +410,8 @@ public class ModLoader {
     public static void openGUI(EntityPlayer player, GuiScreen gui) {
         if (FMLCommonHandler.instance().getSide() != Side.CLIENT) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || Minecraft.mcc$get$thePlayer(mc) != player) return;
+        if (mc == null || Minecraft.mcc$get$thePlayer(mc) != player
+                && !org.kylepitcock.legacyconnector.v1_6_4.bridge.SingleWorldGuis.isLocal(player, gui)) return;
         mc.displayGuiScreen(gui);
     }
 
@@ -781,10 +782,10 @@ public class ModLoader {
                     World world = Minecraft.mcc$get$theWorld(mc);
                     long now = world != null ? world.getTotalWorldTime() : 0L; // 1.2.5 world time advanced every tick; the modern day time stops with doDaylightCycle off
                     boolean changed = now != clock;
-                    if (world != null) game.run(changed, m -> m.onTickInGame(partial, mc));
+                    if (world != null) game.run(changed, m -> org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks125.during(m, () -> m.onTickInGame(partial, mc)));
                     GuiScreen screen = Minecraft.mcc$get$currentScreen(mc);
                     // ModLoader skips a useClock GUI hook only when the clock is unchanged AND a world exists (on the title screen it runs every frame)
-                    if (screen != null) gui.run(changed || world == null, m -> m.onTickInGUI(partial, mc, screen));
+                    if (screen != null) gui.run(changed || world == null, m -> org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks125.during(m, () -> m.onTickInGUI(partial, mc, screen)));
                     mcc$checkPacks();
                     org.kylepitcock.legacyconnector.v1_6_4.bridge.ModKeys125.poll(screen != null);
                     clock = now;

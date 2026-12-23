@@ -73,11 +73,13 @@ library a server does not have, and Sneaky Pipes on the missing BuildCraft.
   With a place: onUpdate, onLivingUpdate, updateRidden, moveEntity, moveEntityWithHeading, attackEntityFrom, isSneaking, isSprinting, isEntityInsideOpaqueBlock, getEyeHeight, jump,
   isOnLadder, updateEntityActionState, canTriggerWalking, pushOutOfBlocks, getBrightnessForRender (1.0 and 1.1: getEntityBrightnessForRender), and on the server player addExhaustion and
   addMovementStat, each with its `before` and `after` form; `renderSpecials` of the renderer. An add-on that overrides something else is named in the log line of its registration.
-  Without a place: what the server decides now (heal, death, sleeping, mining speed, the player's saved data: Aether's accessories are not saved), getBrightness, isInWater,
+  The add-on's own data (`writeEntityToNBT`/`readEntityFromNBT`, Aether's accessories) is kept with the server's player, `getCurrentPlayerStrVsBlock` sets the mining speed, and an
+  add-on stays through a change of dimension (`bridge/PlayerHookData`, 2026-12-22).
+  Without a place: what the server decides now (heal, death, sleeping), getBrightness, isInWater,
   isInsideOfMaterial, getDistanceSq, setPosition, and everything that replaces how the player itself is drawn or posed (`ModelPlayerAPI`, `renderPlayer`, `rotatePlayer`, the first-person
   hand). Registering with a sorting object is not supported. A mod that calls such a method on the player itself gets the game's answer, not the add-on's.
 - `Minecraft.setWorld(world, message, player)` moves the player on the integrated server, to the dimension the world's provider is registered for. The dimensions of ShockAhPI's client-side
-  table (`DimensionBase`, separate or bundled) are registered on the server and its portals go there and back (`transform/DimensionTables`, `PortalDimensions`). Its `Teleporter` classes are not
-  run: the player arrives at a safe spot at the same coordinates and no return portal is built. On a remote server the portal does nothing but log that.
+  table (`DimensionBase`, separate or bundled) are registered on the server and its portals go there and back (`transform/DimensionTables`, `PortalDimensions`). Its `Teleporter` classes run
+  there (2026-12-22, unseen in a client), so the mod builds the portal at the other end; without one the player arrives at a safe spot at the same coordinates. On a remote server the portal does nothing but log that.
 - A copy of the sound manager a mod puts into `Minecraft.sndManager` is not used: the modern engine plays the sounds, music the copy adds is missing.
 - No client test: rendering, GUIs and key binds are unchecked.

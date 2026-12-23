@@ -424,6 +424,8 @@ public class Block {
     }
 
     public float getExplosionResistance(Entity entity, World world, int x, int y, int z, double ex, double ey, double ez) {
+        // Forge 1.x to 3.x's interface for blocks that decide by the place or the exploder
+        if (this instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance special) return special.getSpecialExplosionResistance(world, x, y, z, ex, ey, ez, entity);
         return getExplosionResistance(entity);
     }
 

@@ -261,7 +261,8 @@ members neither way (it patches mod classes) is told the truth as before.
 
 **1.3.2** jars are hosted as 1.4.7, and their coremods know obfuscated names only (`agu` is BlockMobSpawner in 1.3.2, IntCache in 1.4.7). `Notch132View` shows
 them 1.4.7's classes under 1.3.2's names, from the join table that also renames the jars, and renames the result back. What the table does not have carries the
-prefix `mcc147$`. Not covered: classes of 1.4.7 mods are still shown to a 1.3.2 coremod under 1.4.7's names, and the other way round. 1.2.5 and older had
+prefix `mcc147$`. In a set with jars of both versions the mods' classes are shown the same way (2026-12-22): a 1.4.7 mod's class to a 1.3.2 coremod in 1.3.2's names, a
+1.3.2 mod's class to a 1.4.7 coremod in 1.4.7's, and back. Not covered: classes of 1.2.5 and older mods are shown to both as they are. 1.2.5 and older had
 no coremods (FML brought them with 1.3). Checked with made-up coremods only.
 
 ## What cannot be replayed
