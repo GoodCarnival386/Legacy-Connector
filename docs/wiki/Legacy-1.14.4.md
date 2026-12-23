@@ -309,8 +309,25 @@ Methods a mod overrides that a later version dropped load and link, and were sil
 | `RenderLayer.colorsOnDamage()` | 1.13.2, 1.14.4 | models a layer draws at once are tinted while the entity is hurt; the red is a vertex colour, slightly darker than 1.14's on dark textures |
 | `ModelPart.render(scale)` | 1.13.2, 1.14.4 | a part that draws itself runs its own method, with the pose on the model-view and the entity's texture bound (`Model1144.inPass`) |
 | `SaplingBlock.advanceTree(level, ...)` | 1.13.2, 1.14.4 | bridge to the `ServerLevel` form |
+| `BlockEntity.setPosition(pos)` | 1.13.2, 1.14.4 | called after `setLevel` (`BlockEntitySetPosition1144Mixin`): Double Slabs, Tesseract, Vampirism's tent, a music box set themselves up there |
+| `BlockEntity.mirror`, `rotate` | 1.13.2 to 1.16.5 | a structure template asks them after loading the block entity (`TemplateTurn1165Mixin`) |
+| `EditBox.moveCursorTo(pos)` | 1.13.2 to 1.20.1 | bridge to `moveCursorTo(pos, select)`; `select` is the box's `shiftPressed` while the override runs (`EditBoxShift1201`) |
+| `Mob.canBeControlledByRider()` | 1.13.2 to 1.18.2 | a mob that names a player as its controller but refuses the reins walks by itself again (`RiderControl1182`); it stood still before |
+| `playOnSound`, `playOffSound` of a pressure plate | 1.13.2 to 1.19.2 | asked in place of the block set's click (`PlateSounds1192Mixin`): silent wool plates |
+| `getColor(stack)` of dyeable armour | 1.13.2 to 1.20.1 | the worn piece is drawn in it, with the `_overlay` texture over it (`HumanoidArmorLayerDyed1201Mixin`); it was drawn undyed |
+| `ModelPart.compiled` | 1.13.2, 1.14.4 | writes are accepted (Iron Jetpacks' energy bar); a part is drawn from its boxes every time |
 
-Not run in a game. `EditBox.moveCursorTo(int)` overrides are still ignored.
+Not run in a game.
+
+**Journeys between dimensions (2026-12-23).** `changeDimension(type)` and a teleporter that keeps the default placement end where 1.14 and 1.15 put them (`Travel1152`): coordinates
+times the two dimensions' movement factors (Nether 8:1, a mod's own), 16 blocks inside the world border; the End's entrance; the world's spawn for an entity leaving the End; a nether
+portal near the place when the teleporter asks for one. A traveller that came through no portal arrives at the scaled place without one (the original threw an exception). 1.16.5 to
+1.20.1 hand the same entry point to `getPortalInfo` as its default, and null means that the entity stays. Not run in a game.
+
+**Packs and resource managers (2026-12-23).** A mod's own pack with 1.13/1.14's `getResources(type, path, depth, filter)` (every namespace at once) is listed (`Packs1144`); a mod's own
+resource manager of 1.13 to 1.18.2 answers `getResourceStack`, `listResources` and `listResourceStacks`; one of 1.13 to 1.15 has no packs to list. Not run in a game.
+
+**Open:** `Block.hasCustomBreakingProgress` and `PortalForcer.createPortal` overrides are still not asked.
 
 **Depth test (2026-12-23).** 1.14 kept the depth test on while entities, block entities, items and the end of the world were drawn; since 1.15 each render type switches it off after its
 draw. What 1.13.2 and 1.14.4 mods draw through GL was therefore seen through walls (Botania's mana spreader). `WorldGl1144` switches it on around every old render method and the

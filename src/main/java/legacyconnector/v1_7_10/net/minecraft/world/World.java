@@ -2916,6 +2916,34 @@ public class World implements IBlockAccess {
         if (l != null) l.rainLevel = v;
     }
 
+    /** Phantom field: {@link #rainingStrength} a tick ago. */
+    @Deprecated
+    public float prevRainingStrength;
+
+    public static float mcc$get$prevRainingStrength(World e) {
+        Level l = e.mcc$levelObject();
+        return l == null ? 0.0F : l.oRainLevel;
+    }
+
+    public static void mcc$set$prevRainingStrength(World e, float v) {
+        Level l = e.mcc$levelObject();
+        if (l != null) l.oRainLevel = v;
+    }
+
+    /** Phantom field: {@link #thunderingStrength} a tick ago. */
+    @Deprecated
+    public float prevThunderingStrength;
+
+    public static float mcc$get$prevThunderingStrength(World e) {
+        Level l = e.mcc$levelObject();
+        return l == null ? 0.0F : l.oThunderLevel;
+    }
+
+    public static void mcc$set$prevThunderingStrength(World e, float v) {
+        Level l = e.mcc$levelObject();
+        if (l != null) l.oThunderLevel = v;
+    }
+
     /** Phantom field: how far the thunderstorm has come up. */
     @Deprecated
     public float thunderingStrength;

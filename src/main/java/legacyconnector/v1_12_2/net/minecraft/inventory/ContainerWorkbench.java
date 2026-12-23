@@ -14,6 +14,13 @@ public class ContainerWorkbench extends Container {
     private final BlockPos pos;
     private final EntityPlayer player;
 
+    /** A view of an open modern crafting table: its slots, grid and result are the view's. */
+    protected ContainerWorkbench(World worldIn, BlockPos posIn) {
+        this.world = worldIn;
+        this.pos = posIn;
+        this.player = null;
+    }
+
     public ContainerWorkbench(InventoryPlayer playerInventory, World worldIn, BlockPos posIn) {
         this.world = worldIn;
         this.pos = posIn;

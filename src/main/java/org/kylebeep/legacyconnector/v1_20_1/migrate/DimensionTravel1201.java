@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import java.util.function.Function;
 import legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,17 +24,47 @@ public final class DimensionTravel1201 {
     private static final TravelEvents1201 EVENTS = new TravelEvents1201();
 
     public static Entity changeDimension(Entity entity, ServerLevel level, ITeleporter teleporter) {
-        LegacyPortalInfo same = here(entity);
         // the game's own PortalForcer, an ITeleporter to Forge and none here (a mod's subclass is one, ForcerTeleporter1201Pass): the vanilla move
-        if (!((Object) teleporter instanceof ITeleporter) || !(entity.level() instanceof ServerLevel from)) return entity.changeDimension(transition(level, same));
-        LegacyPortalInfo asked = teleporter.getPortalInfo(entity, level, destination -> same);
-        DimensionTransition transition = transition(level, asked == null ? same : asked);
+        if (!((Object) teleporter instanceof ITeleporter)) return changeDimension(entity, level);
+        if (!(entity.level() instanceof ServerLevel from)) return null;
+        LegacyPortalInfo asked = teleporter.getPortalInfo(entity, level, destination -> entryPoint(entity, from, destination));
+        if (asked == null) return null; // Forge: "return null to abort teleporting"
+        return travel(entity, from, level, teleporter, spawnPortal -> transition(level, asked));
+    }
+
+    /** {@code entity.changeDimension(level)}: the journey through the game's own teleporter; null when it knows no place there for the entity. */
+    public static Entity changeDimension(Entity entity, ServerLevel level) {
+        if (!(entity.level() instanceof ServerLevel from)) return null;
+        DimensionTransition vanilla = MixinTargetCompat.entryPoint(entity, from, level, true);
+        if (vanilla.newLevel() == level) return entity.changeDimension(vanilla);
+        // the credits: the player has left the level already
+        return entity instanceof ServerPlayer player && player.wonGame ? player : null;
+    }
+
+    /** The game's own entry point, which a teleporter's {@code getPortalInfo} is handed as a function; null when there is none. */
+    private static LegacyPortalInfo entryPoint(Entity entity, ServerLevel from, ServerLevel to) {
+        DimensionTransition t = MixinTargetCompat.entryPoint(entity, from, to, false);
+        return t.newLevel() == to ? new LegacyPortalInfo(t.pos(), t.speed(), t.yRot(), t.xRot()) : null;
+    }
+
+    /**
+     * A journey a mod's teleporter places.
+     *
+     * @param arrival where {@code repositionEntity.apply(spawnPortal)} puts the traveller, null when it stays; asked once, and only when the teleporter calls it
+     */
+    public static Entity travel(Entity entity, ServerLevel from, ServerLevel level, ITeleporter teleporter, Function<Boolean, DimensionTransition> arrival) {
         java.util.List<Runnable> events;
         Entity placed;
+        boolean[] portal = new boolean[1];
         EVENTS.begin(entity);
         try {
-            placed = TRAVEL.travel(entity, level, () -> entity.changeDimension(transition),
-                    reposition -> teleporter.placeEntity(entity, from, level, entity.getYRot(), spawnPortal -> reposition.get()));
+            placed = TRAVEL.travel(entity, level, () -> {
+                DimensionTransition transition = arrival.apply(portal[0]);
+                return transition == null ? null : entity.changeDimension(transition);
+            }, reposition -> teleporter.placeEntity(entity, from, level, entity.getYRot(), spawnPortal -> {
+                portal[0] = Boolean.TRUE.equals(spawnPortal);
+                return reposition.get();
+            }));
         } finally {
             events = EVENTS.end();
         }

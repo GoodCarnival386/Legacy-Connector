@@ -218,13 +218,12 @@ public final class EventBridge1122 {
         if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent.class)) return false;
         var entity = living(le);
         if (entity == null) return false;
-        // a hosted entity's host sets prevPos around its own update; a view answers the previous tick's start position during the event
-        boolean view = !entity.mcc$hosted();
-        if (view) entity.mcc$beginEventTick();
+        // posted before the base update set prevPos: the event sees the previous tick's start position
+        entity.mcc$beginEventTick();
         try {
             return post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent(entity));
         } finally {
-            if (view) entity.mcc$endEventTick();
+            entity.mcc$endEventTick();
         }
     }
 
@@ -598,7 +597,16 @@ public final class EventBridge1122 {
     private static void playerTick(net.minecraft.world.entity.player.Player p, TickEvent.Phase phase) {
         if (!wants(TickEvent.PlayerTickEvent.class)) return;
         EntityPlayer player = player(p);
-        if (player != null) post(new TickEvent.PlayerTickEvent(phase, player));
+        if (player == null) return;
+        // START came before EntityPlayer.onUpdate, so prevPos was still the previous tick's start; the server had just placed its player (prevPos = pos)
+        boolean before = phase == TickEvent.Phase.START && p.level().isClientSide();
+        if (before) player.mcc$beginEventTick();
+        try {
+            post(new TickEvent.PlayerTickEvent(phase, player));
+        } finally {
+            if (before) player.mcc$endEventTick();
+            else if (p.level().isClientSide()) player.mcc$endTick();
+        }
     }
 
     /**

@@ -354,6 +354,7 @@ public abstract class Entity implements ICommandSender {
     // Bridges for the host (legacy protected methods, overridden by mods with protected access).
 
     public final void mcc$readEntityFromNBT(NBTTagCompound tag) {
+        if (mcc$entity != null) mcc$rememberPrev(mcc$entity.getX(), mcc$entity.getY(), mcc$entity.getZ()); // readFromNBT set prevPos too
         // The modern tag holds CustomName as a JSON text component; 1.7.10 mods read it as the plain name (Witchery's broom).
         net.minecraft.nbt.CompoundTag modern = tag.mcc$modern();
         if (modern.contains("CustomName", 8) && mcc$entity != null) {
@@ -576,15 +577,59 @@ public abstract class Entity implements ICommandSender {
         else e.mcc$local_prevDistanceWalkedModified = v;
     }
 
+    /*
+     * 1.7.10 set prevPos inside the base onEntityUpdate. Everything before it in a tick saw the start position of the previous tick, so
+     * |pos - prevPos| was the last tick's move: the START of PlayerTickEvent, LivingUpdateEvent and an onUpdate override before its super
+     * call. The modern level sets xo = x before the tick, so all of these saw an entity that never moves. The old value is remembered at
+     * the end of each tick (modern coordinates) and answered until the base update runs.
+     */
+    private double mcc$tickPrevX, mcc$tickPrevY, mcc$tickPrevZ;
+    private boolean mcc$beforeBase;
+    /** Whether mcc$tickPrev* hold a position yet. */
+    private boolean mcc$tickPrevKnown;
+
+    /** Before an event that 1.7.10 posted ahead of the base update; nothing changes until one tick has been remembered. */
+    public final void mcc$beginEventTick() {
+        mcc$beforeBase = mcc$entity != null && mcc$tickPrevKnown;
+    }
+
+    /** After such an event: prevPos reads the modern xo again. */
+    public final void mcc$endEventTick() {
+        mcc$beforeBase = false;
+    }
+
+    /** The host calls this before the legacy onUpdate. An entity just placed with setPosition on the server had prevPos 0 in 1.7.10. */
+    public final void mcc$beginTick() {
+        var m = mcc$entity;
+        if (m == null) return;
+        if (!mcc$tickPrevKnown && m.level().isClientSide()) mcc$rememberPrev(m.xo, m.yo, m.zo); // the spawn packet set prevPos too
+        mcc$beforeBase = true;
+    }
+
+    /** After a tick: its start position is what the next tick reads as prevPos before the base update. */
+    public final void mcc$endTick() {
+        mcc$beforeBase = false;
+        var m = mcc$entity;
+        if (m != null) mcc$rememberPrev(m.xo, m.yo, m.zo);
+    }
+
+    private void mcc$rememberPrev(double x, double y, double z) {
+        mcc$tickPrevX = x;
+        mcc$tickPrevY = y;
+        mcc$tickPrevZ = z;
+        mcc$tickPrevKnown = true;
+    }
+
     public static double mcc$get$prevPosX(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.xo : e.mcc$local_prevPosX;
+        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevX : m.xo) : e.mcc$local_prevPosX;
     }
 
     public static void mcc$set$prevPosX(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
             m.xo = v;
+            e.mcc$tickPrevX = v;
         } else {
             e.mcc$local_prevPosX = v;
         }
@@ -592,13 +637,13 @@ public abstract class Entity implements ICommandSender {
 
     public static double mcc$get$prevPosY(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.yo + e.mcc$yShift() : e.mcc$local_prevPosY;
+        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevY : m.yo) + e.mcc$yShift() : e.mcc$local_prevPosY;
     }
 
     public static void mcc$set$prevPosY(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
-            m.yo = v - e.mcc$yShift();
+            e.mcc$tickPrevY = m.yo = v - e.mcc$yShift();
         } else {
             e.mcc$local_prevPosY = v;
         }
@@ -606,13 +651,14 @@ public abstract class Entity implements ICommandSender {
 
     public static double mcc$get$prevPosZ(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.zo : e.mcc$local_prevPosZ;
+        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevZ : m.zo) : e.mcc$local_prevPosZ;
     }
 
     public static void mcc$set$prevPosZ(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
             m.zo = v;
+            e.mcc$tickPrevZ = v;
         } else {
             e.mcc$local_prevPosZ = v;
         }
@@ -1390,6 +1436,7 @@ public abstract class Entity implements ICommandSender {
         if (mcc$entity != null) {
             mcc$placeShift();
             mcc$entity.moveTo(x, y, z, yaw, pitch);
+            mcc$rememberPrev(x, y, z); // 1.7.10 set prevPos with the position here
         } else {
             setPosition(x, y + mcc$yShift(), z);
             mcc$set$rotationYaw(this, yaw);
@@ -1399,8 +1446,11 @@ public abstract class Entity implements ICommandSender {
 
     /** Unlike {@link #setLocationAndAngles}, {@code y} is the legacy posY. */
     public void setPositionAndRotation(double x, double y, double z, float yaw, float pitch) {
-        if (mcc$entity != null) mcc$entity.moveTo(x, y - mcc$placeShift(), z, yaw, pitch);
-        else {
+        if (mcc$entity != null) {
+            double feet = y - mcc$placeShift();
+            mcc$entity.moveTo(x, feet, z, yaw, pitch);
+            mcc$rememberPrev(x, feet, z);
+        } else {
             setPosition(x, y, z);
             mcc$set$rotationYaw(this, yaw);
             mcc$set$rotationPitch(this, pitch);
@@ -1507,7 +1557,54 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    /** Caught in a web: the next move is slowed to a quarter (a twentieth up and down) and the fall ends, by the modern game's own means. */
     public void setInWeb() {
+        if (mcc$entity != null) mcc$entity.makeStuckInBlock(net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), MCC_WEB);
+        else mcc$local_isInWeb = true;
+    }
+
+    private static final net.minecraft.world.phys.Vec3 MCC_WEB = new net.minecraft.world.phys.Vec3(0.25D, 0.05D, 0.25D);
+
+    /** Phantom field: whether a web slows the next move, the modern entity's {@code stuckSpeedMultiplier} (mods clear it to walk through webs). */
+    @Deprecated
+    protected boolean isInWeb;
+    private boolean mcc$local_isInWeb;
+
+    public static boolean mcc$get$isInWeb(Entity e) {
+        return e.mcc$entity != null ? org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.stuck(e.mcc$entity) : e.mcc$local_isInWeb;
+    }
+
+    public static void mcc$set$isInWeb(Entity e, boolean v) {
+        e.mcc$local_isInWeb = v;
+        if (e.mcc$entity != null) org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setStuck(e.mcc$entity, v ? MCC_WEB : net.minecraft.world.phys.Vec3.ZERO);
+    }
+
+    /** Phantom field: whether nothing but the void and creative players hurts the entity (the modern {@code Invulnerable} flag). */
+    @Deprecated
+    protected boolean invulnerable;
+    private boolean mcc$local_invulnerable;
+
+    public static boolean mcc$get$invulnerable(Entity e) {
+        return e.mcc$entity != null ? e.mcc$entity.isInvulnerable() : e.mcc$local_invulnerable;
+    }
+
+    public static void mcc$set$invulnerable(Entity e, boolean v) {
+        e.mcc$local_invulnerable = v;
+        if (e.mcc$entity != null) e.mcc$entity.setInvulnerable(v);
+    }
+
+    /** Phantom field: the distance walked that steps are counted by, the modern {@code moveDist}. */
+    @Deprecated
+    public float distanceWalkedOnStepModified;
+    private float mcc$local_distanceWalkedOnStepModified;
+
+    public static float mcc$get$distanceWalkedOnStepModified(Entity e) {
+        return e.mcc$entity != null ? e.mcc$entity.moveDist : e.mcc$local_distanceWalkedOnStepModified;
+    }
+
+    public static void mcc$set$distanceWalkedOnStepModified(Entity e, float v) {
+        if (e.mcc$entity != null) e.mcc$entity.moveDist = v;
+        else e.mcc$local_distanceWalkedOnStepModified = v;
     }
 
     public float getShadowSize() {
@@ -1569,6 +1666,7 @@ public abstract class Entity implements ICommandSender {
         return true;
     }
 
+    /** Ticks before the entity can use a portal again: 900 in 1.7.10 (the modern game's 300 came later), 10 for players. */
     public int getPortalCooldown() {
         return 900;
     }
@@ -1911,6 +2009,7 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void onEntityUpdate() {
+        mcc$beforeBase = false; // here 1.7.10 set prevPos
         var host = mcc$host();
         if (host != null) host.mcc$superBaseTick();
     }
