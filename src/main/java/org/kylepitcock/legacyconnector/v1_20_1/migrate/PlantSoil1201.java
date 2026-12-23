@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.TriState;
+import org.kylepitcock.legacyconnector.mixinplugin.LegacyHookTargets;
 
 /**
  * Up to 1.20.1 Forge patched {@code canSustainPlant(state, level, pos, facing, plantable)} into {@code Block}, and a mod's mixin there let a plant stand on a
@@ -20,6 +21,28 @@ public final class PlantSoil1201 {
     /** The put-back method of one block, with every hook on it. */
     public interface Old {
         boolean canSustainPlant(BlockState state, BlockGetter level, BlockPos pos, Direction facing, IPlantable plantable);
+
+        /** {@code Block}'s own method of the above, with every hook on it, for a block that overrides it: what the override's {@code super} call runs. */
+        default boolean legacyconnector$blockSoil(BlockState state, BlockGetter level, BlockPos pos, Direction facing, IPlantable plantable) {
+            return body(state, level, pos, facing, plantable);
+        }
+    }
+
+    /** 0 not asked yet, 1 nobody hooks the method, 2 a translated mixin does. */
+    private static byte path;
+
+    /** Whether a translated mixin hooks the put-back; decided once, when the first plant asks. */
+    public static boolean hooked() {
+        byte p = path;
+        if (p == 0) path = p = LegacyHookTargets.hooked("net/minecraft/world/level/block/Block", "canSustainPlant",
+                "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;"
+                        + "Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z") ? (byte) 2 : (byte) 1;
+        return p == 2;
+    }
+
+    /** {@code super.canSustainPlant(...)} of a mod's block below Minecraft's {@code Block}: the hooks see that block too, as they did in Forge. */
+    public static boolean superCall(Object block, BlockState state, BlockGetter level, BlockPos pos, Direction facing, IPlantable plantable) {
+        return hooked() && block instanceof Old old ? old.legacyconnector$blockSoil(state, level, pos, facing, plantable) : body(state, level, pos, facing, plantable);
     }
 
     /** What the put-back's own body answered while a question goes through it. */
