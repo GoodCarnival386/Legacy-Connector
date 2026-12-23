@@ -214,4 +214,32 @@ class TrackedPlayers1165Test implements Opcodes {
         }
         return true;
     }
+
+    /**
+     * The library that puts Fabric's API on Forge 1.20.1 shadows the block colour map by delegate and looks blocks up with it; 1.21.1's map has the blocks
+     * as keys, so the read is of the view that takes delegates.
+     */
+    @Test
+    void aShadowedColourMapIsReadByDelegate() {
+        for (String[] colours : new String[][] {{"net/minecraft/client/color/block/BlockColors", "blockColors", "blockColorsByHolder"},
+                {"net/minecraft/client/color/item/ItemColors", "itemColors", "itemColorsByHolder"}}) {
+            ClassNode n = mixin(ACC_PUBLIC | ACC_ABSTRACT);
+            n.invisibleAnnotations.get(0).values = new ArrayList<>(List.of("value", new ArrayList<Object>(List.of(org.objectweb.asm.Type.getObjectType(colours[0])))));
+            FieldNode f = new FieldNode(ACC_PRIVATE, colours[1], "Ljava/util/Map;", null, null);
+            f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+            n.fields.add(f);
+            MethodNode m = new MethodNode(ACC_PUBLIC, "get", "(Ljava/lang/Object;)Ljava/lang/Object;", null, null);
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new FieldInsnNode(GETFIELD, n.name, colours[1], "Ljava/util/Map;"));
+            m.instructions.add(new VarInsnNode(ALOAD, 1));
+            m.instructions.add(new MethodInsnNode(INVOKEINTERFACE, "java/util/Map", "get", "(Ljava/lang/Object;)Ljava/lang/Object;", true));
+            m.instructions.add(new InsnNode(ARETURN));
+            m.maxStack = m.maxLocals = 2;
+            n.methods.add(m);
+            Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.20.1"), new Mixin1201.Stats());
+            assertEquals(1, accesses(n).size());
+            assertTrue(accesses(n).get(0).contains("ClientCompat." + colours[2] + "(L" + colours[0] + ";)"), accesses(n).get(0));
+            assertTrue(n.fields.isEmpty());
+        }
+    }
 }
