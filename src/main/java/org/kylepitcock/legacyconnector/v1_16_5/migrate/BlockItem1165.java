@@ -136,13 +136,19 @@ public final class BlockItem1165 {
 
     /**
      * 1.16's static {@code BubbleColumnBlock.growColumn(level, pos, dragDown)}: a column block at a still water source (1.17 grows the whole column
-     * from the block below with {@code updateColumn}); the column's own updates carry it upwards, as in 1.16.
+     * from the block below with {@code updateColumn}). 1.16's column block grew the next one above it when it was placed ({@code onPlace}, which a chunk calls
+     * for a server's level only, not for a generation region), pulling the same way; 1.21.1's does not, so the rest of the column is placed here.
      */
     public static void growColumn(LevelAccessor level, BlockPos pos, boolean dragDown) {
+        boolean onPlace = level instanceof Level && !level.isClientSide();
+        BlockState column = Blocks.BUBBLE_COLUMN.defaultBlockState().setValue(BubbleColumnBlock.DRAG_DOWN, dragDown);
+        while (columnCanExistIn(level, pos) && level.setBlock(pos, column, 2) && onPlace) pos = pos.above();
+    }
+
+    /** 1.16's {@code BubbleColumnBlock.canExistIn(level, pos)}. */
+    private static boolean columnCanExistIn(LevelAccessor level, BlockPos pos) {
         FluidState fluid = level.getFluidState(pos);
-        if (level.getBlockState(pos).is(Blocks.WATER) && fluid.getAmount() >= 8 && fluid.isSource()) {
-            level.setBlock(pos, Blocks.BUBBLE_COLUMN.defaultBlockState().setValue(BubbleColumnBlock.DRAG_DOWN, dragDown), 2);
-        }
+        return level.getBlockState(pos).is(Blocks.WATER) && fluid.getAmount() >= 8 && fluid.isSource();
     }
 
     /** 1.16's {@code door.setOpen(level, state, pos, open)}: 1.19 added the entity that opened it (none: a mod's machine or redstone logic). */

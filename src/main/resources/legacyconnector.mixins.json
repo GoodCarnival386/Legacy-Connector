@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "JukeboxOtherItemStop1201Mixin",
     "ForgeSerializable1201Mixin",
     "ServerPlayerGameModeStartBreak1201Mixin",
     "ExplosionSourceAccess1152",
@@ -621,7 +622,7 @@
     "ClientPayloadHandlerClientFactory1201Mixin",
     "PanoramaRenderer1201Mixin",
     "LogoEdition1201Mixin",
-    "LegacyJukeboxStreaming1201Mixin",
+    "LegacyJukeboxStreaming1201Mixin", "LegacyLevelEvents1201Mixin",
     "PanoramaRendererAccessor", "PlayerTabOverlayAccessor",
     "ScreenMenuBackground1201Mixin",
     "MenuSeparators1201Mixin",

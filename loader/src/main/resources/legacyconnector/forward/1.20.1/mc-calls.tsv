@@ -2896,6 +2896,12 @@ net/minecraft/client/renderer/GameRenderer	$get$tick	()I	SectionQuads1201	tick	-
 net/minecraft/advancements/CriteriaTriggers	getCriterion	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/CriterionTrigger;	RemovedMembers1201	criterion	-
 net/minecraft/network/syncher/EntityDataSerializer	simpleId	(Lnet/minecraft/core/IdMap;)Lnet/minecraft/network/syncher/EntityDataSerializer;	RemovedMembers1201	simpleId	-
 net/minecraft/world/level/block/entity/JukeboxBlockEntity	isRecordPlaying	()Z	RemovedMembers1201	isRecordPlaying	-
+# the jukebox of 1.20 and 1.20.1 started, stopped and dropped its record itself (stopPlaying was private: mods widen it)
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	startPlaying	()V	LevelEvents1201	startPlaying	-
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	stopPlaying	()V	LevelEvents1201	stopPlaying	-
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	popOutRecord	()V	=	popOutTheItem	-
+# up to 1.20.1 growth particles showed over every block that is not air; 1.21.1 asks the block (BonemealableBlock) and shows none over the others
+net/minecraft/world/item/BoneMealItem	addGrowthParticles	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V	LevelEvents1201	addGrowthParticles	-
 net/minecraft/world/entity/Crackiness$Level	byFraction	(F)Lnet/minecraft/world/entity/Crackiness$Level;	RemovedMembers1201	golemCrackiness	-
 net/minecraft/server/level/ServerPlayerGameMode	removeBlock	(Lnet/minecraft/core/BlockPos;Z)Z	RemovedMembers1201	removeBlock	-
 net/minecraft/world/entity/TamableAnimal	reassessTameGoals	()V	RemovedMembers1201	reassessTameGoals	-
