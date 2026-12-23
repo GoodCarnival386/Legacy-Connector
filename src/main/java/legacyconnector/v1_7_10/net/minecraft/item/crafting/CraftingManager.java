@@ -232,23 +232,24 @@ public class CraftingManager {
      * remover pattern: {@code remove(i--)} loops, iterators, {@code removeIf}): 1.7.10's list shrank, and a loop that removes by index and steps
      * back revisited the same entry forever when it stayed (TConstruct 1.6.4's recipe remover hung in preInit). The recipe leaves the game too
      * (VanillaRecipes1710.remove: the generated pack disables it). A vanilla entry cannot be replaced.
-     * The mods' recipes keep their positions: 1.7.10's vanilla part never changed, and mods remember a recipe by its index
+     * Every entry keeps its position, as 1.7.10's vanilla part never changed: mods remember a recipe by its index
      * ({@code getRecipeList().size() - 1} after adding it; a research book looked its pages up that way and showed the recipe before, #721). The
-     * vanilla views do change when a world loads (its data packs, modern mods' recipes), so what does not fit into the part in front of the mods'
-     * recipes follows after them, and missing ones leave a recipe that makes nothing.
+     * vanilla views do change when a world loads (its data packs, modern mods' recipes): they are put into the places views had before, those
+     * without a place follow at the end, and a place without a view holds a recipe that makes nothing. What is added later comes after all of it.
      * It is an {@code ArrayList}, as 1.7.10's was: mods cast it (Enchiridion's recipe pages: {@code (ArrayList) getRecipeList()}; a
-     * ClassCastException there closed the book as it opened). Its elements are a copy of both sides, refreshed by {@link #sync} whenever
-     * {@code getRecipeList()} is called and either side changed; every change made through it is applied to the mods' list as well.
+     * ClassCastException there closed the book as it opened). Its elements are a copy of both sides; every change made through it is applied to the
+     * mods' list as well, and every read first takes over what was registered another way ({@code GameRegistry}, the ore recipes): 1.7.10 had one list, and
+     * mods keep the one they got. As there, a walk that registers a recipe ends in a ConcurrentModificationException.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static final class WithVanilla extends ArrayList<Object> {
         private final RecipeList backing;
         private List<IRecipe> vanilla = List.of();
         private int backingMods = -1;
-        /** Vanilla views in front of the mods' recipes: as many as the first sync had, less those removed since; -1 before it. */
+        /** For each entry whether it is a mod's recipe (the n-th of them is the n-th of {@link #backing}); the others are views. */
+        private final ArrayList<Boolean> ofMods = new ArrayList<>();
+        /** Views in front of the mods' recipes: as many as the first sync had, less those removed since; -1 before it. */
         private int vanillaSize = -1;
-        /** Vanilla views after the mods' recipes. */
-        private int tail;
         /** Vanilla views mods removed: left out of every later refresh. */
         private final java.util.Set<Object> dropped = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
@@ -257,18 +258,42 @@ public class CraftingManager {
         }
 
         void sync(List<IRecipe> current) {
-            if (current == vanilla && backingMods == backing.mcc$mods() && size() == modsEnd() + tail) return;
+            if (current == vanilla && backingMods == backing.mcc$mods()) return;
+            List<Object> views = new ArrayList<>();
+            if (current != vanilla || vanillaSize < 0) {
+                for (Object o : current) if (!dropped.contains(o)) views.add(o);
+            } else {
+                for (int i = 0; i < ofMods.size(); i++) if (!ofMods.get(i)) views.add(super.get(i)); // in the order the mod may have given them
+            }
+            if (vanillaSize < 0) {
+                vanillaSize = views.size();
+                for (int i = 0; i < vanillaSize; i++) ofMods.add(false);
+            }
             vanilla = current;
-            List<Object> views = new ArrayList<>(current.size());
-            for (Object o : current) if (!dropped.contains(o)) views.add(o);
-            if (vanillaSize < 0) vanillaSize = views.size();
-            int front = Math.min(vanillaSize, views.size());
+            List<Object> all = new ArrayList<>(views.size() + backing.size());
+            List<Boolean> kinds = new ArrayList<>(views.size() + backing.size());
+            int view = 0, mod = 0;
+            for (boolean ofMod : ofMods) {
+                if (ofMod && mod == backing.size()) continue;
+                all.add(ofMod ? backing.get(mod++) : view < views.size() ? views.get(view++) : new NoRecipe());
+                kinds.add(ofMod);
+            }
+            while (view < views.size()) {
+                all.add(views.get(view++));
+                kinds.add(false);
+            }
+            while (mod < backing.size()) {
+                all.add(backing.get(mod++));
+                kinds.add(true);
+            }
+            while (all.size() > vanillaSize && all.get(all.size() - 1) instanceof NoRecipe) { // nothing after it needs the place
+                all.remove(all.size() - 1);
+                kinds.remove(kinds.size() - 1);
+            }
+            ofMods.clear();
+            ofMods.addAll(kinds);
             super.clear();
-            super.addAll(views.subList(0, front));
-            for (int i = front; i < vanillaSize; i++) super.add(new NoRecipe());
-            super.addAll(backing);
-            super.addAll(views.subList(front, views.size()));
-            tail = views.size() - front;
+            super.addAll(all);
             backingMods = backing.mcc$mods();
         }
 
@@ -276,39 +301,35 @@ public class CraftingManager {
             backingMods = backing.mcc$mods();
         }
 
-        /**
-         * Before a change through this list: a mod may keep the list it got, register recipes another way ({@code GameRegistry}, the ore recipes) and
-         * go on adding to the kept one, which was live in 1.7.10 (Applied Energistics of 1.6.4 stopped in postInit: its position was past the copy's end).
-         */
+        /** Takes over what was registered another way since (Applied Energistics of 1.6.4 stopped in postInit: its position was past the copy's end). */
         private void fresh() {
             if (backingMods != backing.mcc$mods()) sync(vanilla);
         }
 
-        /** {@link #fresh} for a change at an index: the entry the mod sees there now, wherever the refresh puts it. */
+        /** {@link #fresh} for a change at an index: the entry the mod saw there last, wherever the refresh puts it. */
         private int fresh(int index) {
             if (backingMods == backing.mcc$mods()) return index;
-            Object o = get(index);
+            Object o = index >= 0 && index < super.size() ? super.get(index) : null;
             fresh();
-            if (index < size() && get(index) == o) return index;
-            for (int i = 0; i < size(); i++) if (get(i) == o) return i;
+            if (o == null || index < super.size() && super.get(index) == o) return index;
+            for (int i = 0; i < super.size(); i++) if (super.get(i) == o) return i;
             return index;
         }
 
-        private boolean isVanilla(int index) {
-            return index >= 0 && index < vanillaSize || index >= modsEnd();
-        }
-
-        /** The position after the last recipe of the mods. */
-        private int modsEnd() {
-            return vanillaSize + backing.size();
+        /** The place in the mods' list of the entry at {@code index}: how many mods' recipes stand before it. */
+        private int inBacking(int index) {
+            if (index >= ofMods.size()) return backing.size();
+            int n = 0;
+            for (int i = 0; i < index; i++) if (ofMods.get(i)) n++;
+            return n;
         }
 
         @Override
         public boolean add(Object o) {
             fresh();
-            int at = modsEnd();
             backing.add(o);
-            super.add(at, o);
+            super.add(o);
+            ofMods.add(true);
             synced();
             return true;
         }
@@ -316,40 +337,41 @@ public class CraftingManager {
         @Override
         public void add(int index, Object o) {
             fresh();
-            int at = Math.min(Math.max(vanillaSize, index), modsEnd());
-            backing.add(at - vanillaSize, o);
+            int at = Math.min(Math.max(vanillaSize, index), super.size());
+            backing.add(inBacking(at), o);
             super.add(at, o);
+            ofMods.add(at, true);
             synced();
         }
 
         @Override
         public boolean addAll(Collection c) {
-            for (Object o : c) add(o);
+            for (Object o : c.toArray()) add(o);
             return !c.isEmpty();
         }
 
         @Override
         public boolean addAll(int index, Collection c) {
             int at = Math.max(vanillaSize, index);
-            for (Object o : c) add(at++, o);
+            for (Object o : c.toArray()) add(at++, o);
             return !c.isEmpty();
         }
 
         @Override
         public Object remove(int index) {
             index = fresh(index);
-            if (isVanilla(index)) {
-                Object o = super.remove(index);
-                if (index < vanillaSize) vanillaSize--;
-                else tail--;
-                if (o instanceof NoRecipe) return o;
-                dropped.add(o);
-                droppedVanilla(o);
-                return o;
-            }
             Object o = super.remove(index);
-            backing.remove(index - vanillaSize);
-            synced();
+            int at = inBacking(index);
+            if (ofMods.remove(index)) {
+                backing.remove(at);
+                synced();
+            } else {
+                if (index < vanillaSize) vanillaSize--;
+                if (!(o instanceof NoRecipe)) {
+                    dropped.add(o);
+                    droppedVanilla(o);
+                }
+            }
             return o;
         }
 
@@ -364,8 +386,8 @@ public class CraftingManager {
         @Override
         public Object set(int index, Object o) {
             index = fresh(index);
-            if (isVanilla(index)) return get(index);
-            backing.set(index - vanillaSize, o);
+            if (!ofMods.get(index)) return super.get(index);
+            backing.set(inBacking(index), o);
             Object old = super.set(index, o);
             synced();
             return old;
@@ -409,12 +431,108 @@ public class CraftingManager {
 
         @Override
         public void replaceAll(java.util.function.UnaryOperator op) {
-            for (int i = vanillaSize; i < modsEnd(); i++) set(i, op.apply(get(i)));
+            for (int i = 0; i < size(); i++) if (ofMods.get(i)) set(i, op.apply(get(i)));
+        }
+
+        // the reads: ArrayList's own look at its elements directly
+
+        @Override
+        public int size() {
+            fresh();
+            return super.size();
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return size() == 0;
+        }
+
+        @Override
+        public Object get(int index) {
+            fresh();
+            return super.get(index);
+        }
+
+        @Override
+        public int indexOf(Object o) {
+            fresh();
+            return super.indexOf(o);
+        }
+
+        @Override
+        public int lastIndexOf(Object o) {
+            fresh();
+            return super.lastIndexOf(o);
+        }
+
+        @Override
+        public boolean contains(Object o) {
+            return indexOf(o) >= 0;
+        }
+
+        @Override
+        public Object[] toArray() {
+            fresh();
+            return super.toArray();
+        }
+
+        @Override
+        public Object[] toArray(Object[] a) {
+            fresh();
+            return super.toArray(a);
+        }
+
+        @Override
+        public void forEach(java.util.function.Consumer action) {
+            fresh();
+            super.forEach(action);
+        }
+
+        @Override
+        public java.util.Spliterator<Object> spliterator() {
+            fresh();
+            return super.spliterator();
+        }
+
+        @Override
+        public java.util.ListIterator<Object> listIterator(int index) {
+            fresh();
+            return super.listIterator(index);
+        }
+
+        @Override
+        public java.util.ListIterator<Object> listIterator() {
+            return listIterator(0);
+        }
+
+        @Override
+        public List<Object> subList(int from, int to) {
+            fresh();
+            return super.subList(from, to);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            fresh();
+            return super.equals(o);
+        }
+
+        @Override
+        public int hashCode() {
+            fresh();
+            return super.hashCode();
+        }
+
+        /** A copy is a plain list: what a mod does to it stays there. */
+        @Override
+        public Object clone() {
+            return new ArrayList<>(this);
         }
 
         /** The cursor steps back after a removal, as ArrayList's does; a remove() that removed nothing moves on. */
         @Override
         public java.util.Iterator<Object> iterator() {
+            fresh();
             return new java.util.Iterator<>() {
                 private int cursor;
                 private int last = -1;
@@ -422,11 +540,12 @@ public class CraftingManager {
 
                 @Override
                 public boolean hasNext() {
-                    return cursor < size();
+                    return cursor != size();
                 }
 
                 @Override
                 public Object next() {
+                    fresh();
                     if (modCount != expected) throw new java.util.ConcurrentModificationException();
                     if (cursor >= size()) throw new java.util.NoSuchElementException();
                     last = cursor;
@@ -436,6 +555,7 @@ public class CraftingManager {
                 @Override
                 public void remove() {
                     if (last < 0) throw new IllegalStateException();
+                    fresh();
                     if (modCount != expected) throw new java.util.ConcurrentModificationException();
                     int before = size();
                     WithVanilla.this.remove(last);
@@ -446,10 +566,20 @@ public class CraftingManager {
             };
         }
 
+        /** The mods' list takes the new order of its recipes too, so that later changes by position meet the right one. */
         @Override
         public void sort(java.util.Comparator c) {
-            // the order of 1.7.10's list was the order of registration; sorting it only reorders the copy
+            fresh();
+            java.util.Set<Object> mods = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            mods.addAll(backing);
             super.sort(c);
+            int n = 0;
+            for (int i = 0; i < super.size(); i++) {
+                boolean ofMod = mods.contains(super.get(i));
+                ofMods.set(i, ofMod);
+                if (ofMod) backing.set(n++, super.get(i));
+            }
+            synced();
         }
     }
 

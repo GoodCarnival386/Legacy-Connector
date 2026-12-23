@@ -92,14 +92,61 @@ class RecipeListRemovalTest {
         sync(list, List.of(recipe("a"), recipe("b"), recipe("c"), recipe("d")));
         assertEquals(List.of("a", "b", "wand", "tools", "table", "c", "d"), list.stream().map(Object::toString).toList());
         list.add("late");
-        assertEquals("late", list.get(5));
-        list.remove(list.size() - 1);
-        assertEquals(List.of("a", "b", "wand", "tools", "table", "late", "c"), list.stream().map(Object::toString).toList());
+        assertEquals("late", list.get(list.size() - 1), "added while a world runs: still the last one");
+        list.remove(6);
+        assertEquals(List.of("a", "b", "wand", "tools", "table", "c", "late"), list.stream().map(Object::toString).toList());
 
         sync(list, List.of(recipe("a")));
         assertEquals("wand", list.get(2));
         assertEquals("table", list.get(4));
-        assertEquals(6, list.size());
+        assertEquals("late", list.get(6), "the recipe that is gone leaves its place");
+        list.remove(6);
+        sync(list, List.of(recipe("a"), recipe("b")));
+        assertEquals(List.of("a", "b", "wand", "tools", "table"), list.stream().map(Object::toString).toList());
+    }
+
+    /** The old game had one list: every way to read a kept one shows what was registered since. */
+    @Test
+    void aKeptListShowsWhatWasRegisteredAnotherWay() throws Exception {
+        List<List<Object>> both = lists(List.of(recipe("a")), "wand");
+        List<Object> kept = both.get(0), registered = both.get(1);
+        registered.add("ore1");
+        assertEquals(3, kept.size());
+        registered.add("ore2");
+        assertEquals("ore2", kept.get(3));
+        registered.add("ore3");
+        assertTrue(kept.contains("ore3"));
+        registered.add("ore4");
+        assertEquals(6, kept.toArray().length);
+        registered.add("ore5");
+        assertEquals(7, kept.stream().count());
+        registered.add("ore6");
+        List<Object> walked = new ArrayList<>();
+        for (Object o : kept) walked.add(o);
+        assertEquals(8, walked.size());
+        registered.add("ore7");
+        var back = kept.listIterator(kept.size());
+        assertEquals("ore7", back.previous());
+
+        // an index loop that registers while it runs meets the new ones, a walk fails as it did in the old game
+        int seen = 0;
+        for (int i = 0; i < kept.size(); i++, seen++) if (kept.get(i).equals("ore7")) registered.add("ore8");
+        assertEquals(10, seen);
+        org.junit.jupiter.api.Assertions.assertThrows(java.util.ConcurrentModificationException.class, () -> {
+            for (Object o : kept) registered.add("again");
+        });
+    }
+
+    @Test
+    void sortingKeepsBothListsInStep() throws Exception {
+        List<List<Object>> both = lists(List.of(recipe("m")), "z", "b");
+        List<Object> list = both.get(0);
+        list.sort(java.util.Comparator.comparing(Object::toString));
+        assertEquals(List.of("b", "z"), both.get(1));
+        list.remove("z");
+        assertEquals(List.of("b"), both.get(1));
+        both.get(1).add("c");
+        assertEquals(List.of("b", "m", "c"), list.stream().map(Object::toString).toList());
     }
 
     /** Applied Energistics of 1.6.4 keeps the list, registers recipes through GameRegistry in between and goes on adding to the kept list. */
