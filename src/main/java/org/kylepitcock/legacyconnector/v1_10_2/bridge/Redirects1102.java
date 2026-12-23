@@ -118,6 +118,15 @@ public final class Redirects1102 {
         handler.mcc$stacks(stacks == null ? null : nonNullList(stacks));
     }
 
+    /** {@code furnace.furnaceItemStacks}, an {@code ItemStack[]} up to 1.10.2. */
+    public static ItemStack[] furnaceStacks(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace furnace) {
+        return stackArray(furnace.mcc$stacks());
+    }
+
+    public static ItemStack[] mcc$live$furnaceStacks(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace furnace) {
+        return liveArray(furnace.mcc$stacks());
+    }
+
     /** {@code container.getInventory()}: a new list of the slots' stacks, null for an empty slot; the caller may change it, also to null. */
     public static List<ItemStack> containerInventory(legacyconnector.v1_12_2.net.minecraft.inventory.Container container) {
         List<ItemStack> list = new java.util.ArrayList<>();
@@ -475,5 +484,28 @@ public final class Redirects1102 {
     public static boolean tryPlaceFluid(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack fluid, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         if (fluid == null || fluid.amount <= 0) return false;
         return legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryPlaceFluid(player, world, pos, new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidTank(fluid.copy(), fluid.amount), fluid);
+    }
+
+    /**
+     * {@code player.interact(entity, stack, hand)}: the click was made with the stack passed, 1.12's {@code interactOn} takes the held one. A stack that is not
+     * the held one is in the hand for the call; what the entity put there instead (a filled bucket) stays. Unlike 1.10.2, listeners see the passed stack as the held one,
+     * a passed stack that is used up leaves the held one in the hand, and in creative its count is restored too.
+     */
+    public static legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult interact(Object player, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, ItemStack stack, EnumHand hand) {
+        EntityPlayer p = (EntityPlayer) player;
+        ItemStack held = p.getHeldItem(hand), used = in(stack);
+        if (used == held || used.isEmpty() && held.isEmpty()) return p.interactOn(entity, hand);
+        p.setHeldItem(hand, used);
+        try {
+            return p.interactOn(entity, hand);
+        } finally {
+            ItemStack after = p.getHeldItem(hand);
+            if (after == used || after.isEmpty()) p.setHeldItem(hand, held);
+        }
+    }
+
+    /** The name function of an {@code ItemMultiTexture}, a Guava one up to 1.10.2. */
+    public static legacyconnector.v1_12_2.net.minecraft.item.ItemMultiTexture.Mapper mapper(com.google.common.base.Function<ItemStack, String> names) {
+        return stack -> names.apply(stack);
     }
 }

@@ -457,6 +457,12 @@ public final class BridgeMethods {
             il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, from.getInternalName(), "ordinal", "()I", false));
             return true;
         }
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.ARRAY && from.getInternalName().equals("java/util/List")
+                && to.getInternalName().equals("[L" + h.relocate("net/minecraft/item/ItemStack") + ";")) {   // up to 1.10 a container's whole content was an array (null for an empty slot)
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS194, "listToStacks", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
+            return true;
+        }
         if (from.getSort() == Type.ARRAY && to.getSort() == Type.OBJECT && from.getInternalName().startsWith("[L" + h.relocate("net/minecraft/item/ItemStack") + ";")
                 && to.getInternalName().equals(h.relocate("net/minecraft/util/NonNullList"))) {   // 1.9/1.10 IRecipe.getRemainingItems answered an array (null for an empty slot)
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS194, "remainingToList", "(Ljava/lang/Object;)Ljava/lang/Object;", false));

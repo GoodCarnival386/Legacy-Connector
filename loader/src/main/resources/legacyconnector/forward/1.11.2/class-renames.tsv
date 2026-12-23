@@ -29,3 +29,6 @@ net/minecraftforge/client/model/IRetexturableModel	net/minecraftforge/client/mod
 net/minecraftforge/client/model/IModelCustomData	net/minecraftforge/client/model/IModel
 net/minecraftforge/client/model/IModelSimpleProperties	net/minecraftforge/client/model/IModel
 net/minecraftforge/client/model/IModelUVLock	net/minecraftforge/client/model/IModel
+# JEI merged the two wrappers of shapeless recipes in its builds for 1.12 (JEI 4.5.1 for 1.11.2 has both)
+mezz/jei/plugins/vanilla/crafting/ShapelessRecipesWrapper	mezz/jei/plugins/vanilla/crafting/ShapelessRecipeWrapper
+mezz/jei/plugins/vanilla/crafting/ShapelessOreRecipeWrapper	mezz/jei/plugins/vanilla/crafting/ShapelessRecipeWrapper

@@ -2241,9 +2241,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return false;
     }
 
+    /** The click at a point of the entity, relative to it: an entity of the game answers for itself (an armour stand takes or gives the piece there). */
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult applyPlayerInteraction(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
             Vec3d vec, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
-        return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
+        if (mcc$entity == null || mcc$host() != null || player == null || player.mcc$player() == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
+        var r = mcc$entity.interactAt(player.mcc$player(), new net.minecraft.world.phys.Vec3(vec.x, vec.y, vec.z),
+                hand == legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+        return r.consumesAction() ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS
+                : r == net.minecraft.world.InteractionResult.FAIL ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL
+                : legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
     }
 
     /** The landing after a fall: living entities take damage. Hosts route the modern causeFallDamage here. */

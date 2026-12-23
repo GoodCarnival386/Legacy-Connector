@@ -53,4 +53,14 @@ class HandlerStacks1102Test {
         assertTrue(h.getStackInSlot(0).isEmpty());
         assertSame(stick, h.getStackInSlot(1));
     }
+
+    /** {@code TileEntityFurnace.furnaceItemStacks}, an array up to 1.10.2 too. */
+    @Test
+    void aWriteToAFurnacesArrayReachesItsSlot() {
+        var furnace = new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace();
+        ItemStack stick = stick();
+        assertNull(Redirects1102.furnaceStacks(furnace)[1]);
+        Redirects1102.mcc$storeSlot(Redirects1102.mcc$live$furnaceStacks(furnace), 1, stick);
+        assertSame(stick, furnace.getStackInSlot(1));
+    }
 }

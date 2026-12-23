@@ -29,6 +29,7 @@ getType	()Lnet/minecraft/entity/passive/HorseType;	func_184781_cZ EntityHorse
 getWorldVec3Pool	()Lnet/minecraft/util/Vec3Pool;	root:IBlockAccess ChunkCache,IBlockAccess,World
 getZombieType	()Lnet/minecraft/entity/monster/ZombieType;	func_189777_di EntityZombie
 hasAchievement	(Lnet/minecraft/stats/Achievement;)Z	func_189102_a EntityPlayer,EntityPlayerMP
+interact	(Lnet/minecraft/entity/Entity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/EnumHand;)Lnet/minecraft/util/EnumActionResult;	func_184822_a EntityPlayer
 isElder	()Z	func_175461_cl EntityGuardian
 isShowAdvancedItemTooltips	()Z	forge: ItemTooltipEvent
 isVillager	()Z	func_190154_b ZombieType; func_82231_m EntityZombie	Redirects1102.isZombieVillager asks a ZombieType itself

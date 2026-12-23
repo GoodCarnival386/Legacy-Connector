@@ -82,7 +82,7 @@ public final class SlotArrayWrites {
         return switch (c.owner) {
             case INVENTORY_1710 -> c.name.equals("mcc$get$mainInventory") || c.name.equals("mcc$get$armorInventory");
             case REDIRECTS_1102 -> c.name.equals("mainInventory") || c.name.equals("armorInventory") || c.name.equals("offHandInventory")
-                    || c.name.equals("handlerStacks");
+                    || c.name.equals("handlerStacks") || c.name.equals("furnaceStacks");
             default -> false;
         };
     }

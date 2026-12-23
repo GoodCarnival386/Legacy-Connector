@@ -138,4 +138,10 @@ class StackAndHopper1102Test {
         assertEquals(2, hopper.getStackInSlot(0).getCount());
         assertEquals(8, hopper.writeToNBT(new NBTTagCompound()).getInteger("TransferCooldown"));
     }
+
+    /** The names of an {@code ItemMultiTexture}'s subtypes, a Guava function up to 1.10.2. */
+    @Test
+    void aFunctionNamesTheSubtypes() {
+        assertEquals("n1", Redirects1102.mapper(s -> "n" + s.getCount()).apply(new ItemStack(stick(), 1, 0)));
+    }
 }
