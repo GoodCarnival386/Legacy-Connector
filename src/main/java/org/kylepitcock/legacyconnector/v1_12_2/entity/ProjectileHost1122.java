@@ -284,6 +284,21 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
     }
 
     @Override
+    public void mcc$superLerpMotion(double x, double y, double z) {
+        super.lerpMotion(x, y, z);
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack mcc$superPickResult() {
+        return super.getPickResult();
+    }
+
+    @Override
+    public net.minecraft.world.entity.LivingEntity mcc$superControllingPassenger() {
+        return super.getControllingPassenger();
+    }
+
+    @Override
     public void mcc$superLerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
         super.lerpTo(x, y, z, yaw, pitch, steps);
     }

@@ -31,6 +31,13 @@ public abstract class LevelRendererSecondViewMixin {
         if (SecondWorldView.drawingWholeView()) ci.cancel();
     }
 
+    /** The depth legacy RenderWorldLastEvent handlers are drawn against ({@link org.kylepitcock.legacyconnector.client.WorldLastDepth}). */
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+            args = "ldc=translucent"), require = 0)
+    private void legacyconnector$depthBeforeTranslucent(CallbackInfo ci) {
+        org.kylepitcock.legacyconnector.client.WorldLastDepth.beforeTranslucent();
+    }
+
     /** Every changed section reaches the legacy renderers that keep render chunks of their own ({@link SecondWorldView#sectionDirty}). */
     @Inject(method = "setSectionDirty(IIIZ)V", at = @At("TAIL"), require = 0)
     private void legacyconnector$sectionDirty(int x, int y, int z, boolean immediate, CallbackInfo ci) {

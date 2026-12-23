@@ -184,9 +184,9 @@ public interface Legacy1122BlockHostBase {
 
     boolean mcc$super$hasDynamicLightEmission(BlockState state);
 
-    int mcc$super$getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos);
-
     float mcc$super$getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos);
+
+    int mcc$super$getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos);
 
     float mcc$super$getFriction(BlockState state, LevelReader level, BlockPos pos, Entity entity);
 

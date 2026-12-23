@@ -40,4 +40,4 @@ expect within 20 ^DRAETON [1-9] :: (function(){var n=0;mc.level.entitiesForRende
 wait 60
 shot betweenlands316-looks-draeton
 logabsent StackOverflowError
-logabsent LevelRendererTranslucentDepthMixin.*(failed|error)
+logabsent LevelRendererSecondViewMixin.*(failed|error)

@@ -1273,6 +1273,21 @@ tags other mods read (`tags.common.enabled`, default on; names checked against N
 Mod fluids are never put in `minecraft:water`/`lava` by this (1.12.2 does that for fluids of the water/lava material, see "1.12.2 fluids"). Tag files from
 several writers are merged (`core/tags/TagFiles`). Dump the membership on a headless server with `tools/dev/server-scripts/common-tags-dump.js`.
 
+## Commands old mods run from code
+
+A quest reward, a machine or a "lucky" block runs a line through the old command manager (`getCommandManager().executeCommand(sender, line)`). The commands of
+the mods themselves are found there as before. Every other name (`summon`, `give`, `time`, `say`, a command of a modern mod) goes to the game's own dispatcher with
+the sender's world, position, permission and messages; until 2026-12-23 such a line did nothing. The line is first put into the present form
+(`core/commands/OldCommandLine`, the names by `OldCommands1710` / `OldCommands1122`): entity names and data tags of `summon` (`Riding` becomes
+`Passengers`), damage and tags of `give`, metadata or `property=value` and sign text of `setblock`/`fill`, effect, game mode and difficulty numbers, `xp`,
+seconds of `weather`, the old `execute ... detect` and selector arguments. A line in the present form passes unchanged. Lines of 1.12.2 function files take the
+same way.
+
+Not translated: what a player types, a line a client mod sends as chat (JEI's `/give`), text in a command block, the data tag `setblock` gives a mod's own block.
+
+For 1.14.4 to 1.20.1 the lines are in the class files: `CommandLines1201Pass` runs the constants of a method that runs a command through the converter of function files
+(`FunctionConverter1201`): item tags, particle options, stacks and effects in entity data. Lines put together at run time keep what the converter does not see whole.
+
 ## Legacy commands and permission nodes as NeoForge permissions
 
 Each legacy command (1.7.10 `ICommand`, 1.12.2 `ICommand`) and each 1.12.2 `PermissionAPI.registerNode` node is also a NeoForge `PermissionNode<Boolean>`
@@ -1380,7 +1395,12 @@ Mod models and blockstates name vanilla textures the 1.12 way (`blocks/planks_oa
 `loader/src/main/resources/legacyconnector/resource/vanilla-texture-renames.tsv` (about 420 rows, block and item names kept apart); the runtime
 `VanillaTextures1122` reads a copy that `build.gradle` puts into the mod jar. The table comes from the MIT-licensed Retromod project (see
 `THIRD_PARTY_NOTICES.md`) and every row is checked against the 1.21.1 client jar: the new texture exists and the old one is gone. Vanilla model
-parents that were renamed live in `LegacyResourceConverter.MODEL_RENAMES`. Ore dictionary names map to common tags in `OreDictBridge` (`SPECIAL`
+parents that were renamed live in `LegacyResourceConverter.MODEL_RENAMES` (also the names both versions have for different things: `item/melon` was
+the slice). Every other vanilla model of 1.8.9 to 1.20.1 that 1.21.1 lacks under its name (1024) gets a file under the old name:
+`vanilla-model-names.tsv` in the same folder, made by `tools/compat/vanilla_model_names.py` from the game's own model lists, says which parent and textures.
+`VanillaModelShims` writes the ones a jar's blockstates and models name (in-place versions too: `DataConverter1201`) and builds the shapes 1.21.1 has no model
+for (1.8's one model per set of connections: fences, panes, bars, fire, redstone, tripwire); `Assets1122` writes the table's rows into the generated pack for names
+made in code (1.8.9 to 1.12.2), except the connection shapes. Ore dictionary names map to common tags in `OreDictBridge` (`SPECIAL`
 for exact names, prefixes such as `ingot` for the rest).
 
 ## Energy per version

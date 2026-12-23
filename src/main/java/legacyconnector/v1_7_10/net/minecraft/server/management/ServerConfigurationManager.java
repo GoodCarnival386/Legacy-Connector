@@ -99,9 +99,11 @@ public class ServerConfigurationManager {
         if (target == null) return;
         var sp = player.mcc$serverPlayer();
         var from = sp.serverLevel();
-        double x = sp.getX(), z = sp.getZ();
+        // the coordinates stay, but the End has an entrance
+        var entrance = EntityBridge.endEntrance(from, target);
+        double x = entrance == null ? sp.getX() : entrance.getX() + 0.5D, z = entrance == null ? sp.getZ() : entrance.getZ() + 0.5D;
         // 1.7.10 had no positions below 0, and teleporters search a mod dimension's column for ground without a lower bound
-        double y = target.dimension().location().getNamespace().equals("minecraft") ? sp.getY() : Math.max(sp.getY(), 1.0);
+        double y = entrance != null ? entrance.getY() : target.dimension().location().getNamespace().equals("minecraft") ? sp.getY() : Math.max(sp.getY(), 1.0);
         float yaw = sp.getYRot();
         // FML posted PlayerChangedDimensionEvent at the end of the transfer, after the teleporter placed the player: handlers that send
         // the player elsewhere (back out of a dimension) must not be undone by the placement that follows
@@ -144,7 +146,9 @@ public class ServerConfigurationManager {
     /** Runs the teleporter with block reads loading the chunks they touch (1.7.10 generated them on demand: portal searches scan 128 blocks). */
     private static void mcc$place(legacyconnector.v1_7_10.net.minecraft.world.Teleporter teleporter,
             legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, double x, double y, double z, float yaw) {
-        legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> teleporter.placeInPortal(entity, x, y, z, yaw));
+        org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.action(
+                org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.Action.ARRIVAL, () ->
+                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> teleporter.placeInPortal(entity, x, y, z, yaw)));
     }
 
     /**
@@ -264,12 +268,14 @@ public class ServerConfigurationManager {
         if (entity == null || to == null || !(to.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel target)) return;
         var m = entity.mcc$entity;
         if (m == null) return;
-        double x = m.getX(), y = m.getY(), z = m.getZ();
+        var entrance = EntityBridge.endEntrance(m.level(), target);
+        var at = entrance == null ? m.position() : entrance.getBottomCenter();
+        double x = at.x, y = at.y, z = at.z;
         float yaw = m.getYRot();
         org.kylepitcock.legacyconnector.core.LegacyTravel.<net.minecraft.world.entity.Entity, net.minecraft.world.level.Level>go(target,
                 net.minecraft.world.entity.Entity::level, () -> {
             if (m instanceof net.minecraft.server.level.ServerPlayer sp) return org.kylepitcock.legacyconnector.core.LegacyTravel.move(sp, target, x, y, z);
-            return m.level() == target ? m : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(),
+            return m.level() == target ? m : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, at,
                     m.getDeltaMovement(), yaw, m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
         }, teleporter == null ? null : there -> {
             var moved = there == m ? entity : EntityBridge.wrap(there);

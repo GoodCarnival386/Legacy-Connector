@@ -63,6 +63,14 @@ class ChunkUnload1165Test {
         assertTrue(be.isRemoved(), "the game stops ticking it and drops its capabilities");
     }
 
+    /** 1.13.2 is one of them, though its ticks asked no type ({@code askedOnTick}). */
+    @Test
+    void theVersionsWhoseChunksOnlyToldTheUnload() {
+        for (String v : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5")) assertTrue(BlockEntity1165.upTo1165(v), v);
+        for (String v : List.of("1.17.1", "1.18.2", "1.19.2", "1.20.1", "")) assertEquals(false, BlockEntity1165.upTo1165(v), v);
+        assertEquals(false, BlockEntity1165.upTo1165(null));
+    }
+
     @Test
     void everyOtherBlockEntityIsRemovedAsTheGameDoes() {
         Connector be = new Connector();

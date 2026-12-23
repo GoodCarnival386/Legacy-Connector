@@ -483,6 +483,76 @@ class MovedHooks1182Test implements Opcodes {
         assertEquals(List.of("poseMatrix", "poseNormal", "hook"), calls(w));
     }
 
+    private static String point(MethodNode m) {
+        Object at = value(injector(m), "at");
+        return String.valueOf(value((AnnotationNode) (at instanceof List<?> l ? l.get(0) : at), "target"));
+    }
+
+    /** Hooks at a call that 1.21.1 still declares, but makes from another method or not at all: they used to be kept as they were and found nothing. */
+    @Test
+    void hooksAtACallTheMethodNoLongerMakesFollow() {
+        String hit = "(Lnet/minecraft/world/phys/HitResult;)";
+        for (String c : List.of("AbstractArrow", "AbstractHurtingProjectile", "ThrowableProjectile")) {
+            String owner = "net/minecraft/world/entity/projectile/" + c;
+            ClassNode n = mixin(owner);
+            handler(n, "(" + CI + ")V", INJECT, "tick()V", at("INVOKE", "L" + owner + ";onHit" + hit + "V"));
+            assertEquals("L" + owner + ";hitTargetOrDeflectSelf" + hit + "Lnet/minecraft/world/entity/projectile/ProjectileDeflection;", point(moved(n)));
+        }
+        ClassNode orb = mixin("net/minecraft/world/entity/ExperienceOrb");
+        handler(orb, "(" + CI + ")V", INJECT, "scanForEntities()V", at("INVOKE_ASSIGN",
+                "Lnet/minecraft/world/level/Level;getNearestPlayer(Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/entity/player/Player;"));
+        assertTrue(point(moved(orb)).contains("XpOrbTargetingEvent;getFollowingPlayer()"));
+        ClassNode boot = mixin("net/minecraft/server/Bootstrap");
+        handler(boot, "(" + CI + ")V", INJECT, "bootStrap()V", at("INVOKE", "Lnet/minecraft/core/Registry;freezeBuiltins()V")).access |= ACC_STATIC;
+        assertEquals("Lnet/minecraft/core/registries/BuiltInRegistries;bootStrap()V", point(moved(boot)));
+    }
+
+    /** Polytone's colours of the level's number and of the hovered slot. */
+    @Test
+    void drawingThatHasItsOwnMethodNowIsHookedThere() {
+        ClassNode gui = mixin("net/minecraft/client/gui/Gui");
+        handler(gui, "(I)I", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "renderExperienceBar(" + GRAPHICS + "I)V",
+                at("INVOKE", GRAPHICS + "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I"), "index", 4);
+        MethodNode w = moved(gui);
+        assertEquals("renderExperienceLevel(" + GRAPHICS + "Lnet/minecraft/client/DeltaTracker;)V", selector(w));
+        String screen = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
+        ClassNode slots = mixin(screen);
+        handler(slots, "(" + GRAPHICS + "IIII)Z", "Lcom/llamalad7/mixinextras/injector/WrapWithCondition;", "render(" + GRAPHICS + "IIF)V",
+                at("INVOKE", "L" + screen + ";renderSlotHighlight(" + GRAPHICS + "IIII)V"));
+        assertEquals("renderSlotHighlight(" + GRAPHICS + "Lnet/minecraft/world/inventory/Slot;IIF)V", selector(moved(slots)));
+    }
+
+    /** Quark's enchantment checks of the anvil and its filter of mended items. */
+    @Test
+    void enchantmentQuestionsAskedOfTheItemNowAreWrapped() {
+        // annotations keep the old class name, the code has the layer's class for it by then
+        String enchantment = "Lnet/minecraft/world/item/enchantment/Enchantment;", standIn = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;";
+        ClassNode anvil = mixin("net/minecraft/world/inventory/AnvilMenu");
+        handler(anvil, "(" + standIn + STACK + OPERATION + ")Z", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "createResult()V",
+                at("INVOKE", enchantment + "canEnchant(" + STACK + ")Z"));
+        MethodNode w = moved(anvil);
+        assertEquals(STACK + "supportsEnchantment(Lnet/minecraft/core/Holder;)Z", point(w));
+        assertTrue(calls(w).containsAll(List.of("enchantmentOf", "canEnchant", "hook")), calls(w).toString());
+        String filter = "Ljava/util/function/Predicate;";
+        ClassNode orb = mixin("net/minecraft/world/entity/ExperienceOrb");
+        handler(orb, "(" + filter + ")" + filter, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "repairPlayerItems", at("INVOKE",
+                "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getRandomItemWith(" + enchantment + "Lnet/minecraft/world/entity/LivingEntity;" + filter
+                        + ")Ljava/util/Map$Entry;"));
+        assertTrue(point(moved(orb)).contains("getRandomItemWith(Lnet/minecraft/core/component/DataComponentType;"));
+    }
+
+    /** Shoulder Surfing's redirect of the camera's step back, with setup's own arguments after the call's. */
+    @Test
+    void theCamerasMoveIsRedirectedWithDoubles() {
+        String camera = "Lnet/minecraft/client/Camera;", setup = "Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF";
+        ClassNode n = mixin("net/minecraft/client/Camera");
+        handler(n, "(" + camera + "DDD" + setup + ")V", "Lorg/spongepowered/asm/mixin/injection/Redirect;", "setup(" + setup + ")V",
+                at("INVOKE", camera + "move(DDD)V"));
+        MethodNode w = moved(n);
+        assertEquals(camera + "move(FFF)V", point(w));
+        assertEquals("(" + camera + "FFF" + setup + ")V", w.desc);
+    }
+
     private static void returnsTrue(MethodNode m) {
         AbstractInsnNode load = m.instructions.getLast().getPrevious();
         m.instructions.set(load, new InsnNode(ICONST_1));

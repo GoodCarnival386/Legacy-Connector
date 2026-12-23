@@ -208,7 +208,14 @@ public final class CallShape1201 {
         // arguments of the injected method the handler takes after the operands (MixinExtras, or a @Redirect's captured arguments): passed on unchanged
         List<Type> trailing = List.of(ha).subList(expected, ha.length);
         if (!trailing.isEmpty() && (condition || !row.params().isEmpty())) return false;
-        for (int i = 0; i < oldOps.size(); i++) if (!ha[i].equals(oldOps.get(i))) return false;
+        for (int i = 0; i < oldOps.size(); i++) {
+            if (ha[i].equals(oldOps.get(i))) continue;
+            // the annotation names the old class, the handler takes the layer's class for it (Enchantment: LegacyEnchantment)
+            String standIn = oldOps.get(i).getSort() != Type.OBJECT ? null
+                    : org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.classOf(oldOps.get(i).getInternalName());
+            if (standIn == null || !ha[i].equals(Type.getObjectType(standIn))) return false;
+            oldOps.set(i, ha[i]);
+        }
         if (wrapOp && !ha[oldOps.size()].getInternalName().equals(OPERATION)) return false;
         if (wrapOp && row.operation() == null) return false;
         // a void call 1.21.1 made fluent (it answers its receiver): a redirect's wrapper returns the receiver after the handler ran

@@ -362,6 +362,8 @@ item	fireball	fire_charge
 item	fireworks	firework_rocket
 item	fireworks_charge	firework_star
 item	fireworks_charge_overlay	firework_star_overlay
+item	boat	oak_boat
+item	fish_clownfish_raw	tropical_fish
 item	fish_cod_cooked	cooked_cod
 item	fish_cod_raw	cod
 item	fish_pufferfish_raw	pufferfish

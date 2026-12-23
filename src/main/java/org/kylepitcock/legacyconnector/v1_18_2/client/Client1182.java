@@ -99,6 +99,7 @@ public final class Client1182 {
         layerBus.addListener(org.kylepitcock.legacyconnector.v1_18_2.client.model.ModelLoaderRegistry1182::registerListeners);
         layerBus.addListener((ModelEvent.RegisterAdditional e) -> ForgeModelBakery.during(e, () -> {}));
         NeoForge.EVENT_BUS.addListener(Client1182::onRenderLevelStage);
+        org.kylepitcock.legacyconnector.client.WorldLastDepth.listens(org.kylepitcock.legacyconnector.v1_14_4.client.RenderWorldLast1144::heard);
         // the stitch event runs when an atlas reads its definition (after the model reload registered the geometry loaders and posted
         // ModelRegistryEvent, and after client setup), not while the generated pack is built
         GeneratedPack.addLateAtlasSprites(ATLAS_DEFINITIONS, definition -> lateStitch(modIds, definition));

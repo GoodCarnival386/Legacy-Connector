@@ -384,7 +384,7 @@ public final class ItemCallbacks1122 {
         int damageBefore = held.getDamageValue();
         var snapshot = held.copy();
         try {
-            var r = legacy.onItemRightClick(world(level), p, hand(hand));
+            var r = org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.click(player, () -> legacy.onItemRightClick(world(level), p, hand(hand)));
             if (r == null) return InteractionResultHolder.pass(held);
             net.minecraft.world.item.ItemStack out = held;
             // the held stack handed back stays the modern stack in the hand (its changes written to it), not a converted copy of it
@@ -430,9 +430,9 @@ public final class ItemCallbacks1122 {
         var snapshot = heldBefore.copy();
         AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(context.getPlayer(), hit);
         try {
-            return org.kylepitcock.legacyconnector.v1_12_2.bridge.FailedClick1122.answered(result(call.call(p, world(level), BlockPos.mcc$of(pos),
-                    hand(context.getHand()), EnumFacing.mcc$of(context.getClickedFace()),
-                    (float) (hit.x - pos.getX()), (float) (hit.y - pos.getY()), (float) (hit.z - pos.getZ())), level), level.isClientSide);
+            return org.kylepitcock.legacyconnector.v1_12_2.bridge.FailedClick1122.answered(result(org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.click(context.getPlayer(),
+                    () -> call.call(p, world(level), BlockPos.mcc$of(pos), hand(context.getHand()), EnumFacing.mcc$of(context.getClickedFace()),
+                            (float) (hit.x - pos.getX()), (float) (hit.y - pos.getY()), (float) (hit.z - pos.getZ()))), level), level.isClientSide);
         } catch (RuntimeException | LinkageError e) {
             failure(name, e);
             return InteractionResult.PASS;
@@ -501,7 +501,8 @@ public final class ItemCallbacks1122 {
 
     net.minecraft.world.item.ItemStack useFinish(net.minecraft.world.item.ItemStack stack, Level level, LivingEntity entity) {
         try {
-            ItemStack out = legacy.onItemUseFinish(Stacks1122.view(stack), world(level), living(entity));
+            ItemStack out = org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.click(entity instanceof Player user ? user : null,
+                    () -> legacy.onItemUseFinish(Stacks1122.view(stack), world(level), living(entity)));
             return out == null ? stack : Stacks1122.toModernLive(out);
         } catch (RuntimeException | LinkageError e) {
             failure("onItemUseFinish", e);

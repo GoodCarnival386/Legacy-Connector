@@ -1,0 +1,480 @@
+package org.kylepitcock.legacyconnector.loader.fabric;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import org.kylepitcock.legacyconnector.loader.ArchiveBudget;
+import org.kylepitcock.legacyconnector.loader.ArchivePaths;
+import org.kylepitcock.legacyconnector.loader.LibraryBridges;
+import org.kylepitcock.legacyconnector.loader.LoaderFlags;
+import org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator;
+import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
+import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
+import org.kylepitcock.legacyconnector.loader.tools.ToolTemp;
+import org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201;
+import org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201;
+import org.kylepitcock.legacyconnector.loader.transform.TranslationDeps;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Fabric mods of Minecraft 1.20.1 in the game (docs/wiki/Fabric-1.20.1.md; off unless {@code versions.fabric1201=true}). The jars of
+ * {@code mods/fabric-1.20.1/} are translated into the cache and handed to Sinytra Connector through its {@code connector.additionalModLocations} setting,
+ * which it reads after every mod locator has run, so in the same launch. Connector and Forgified Fabric API are the player's to install.
+ */
+public final class FabricLane {
+    /** {@code mods/fabric-1.20.1/}: Connector reads {@code mods/} itself only, so it never sees the untranslated jars here. */
+    public static final String FOLDER = "fabric-1.20.1";
+    public static final String CONFIG_KEY = "versions.fabric1201";
+    /** Connector's own setting: files or folders with more Fabric mods, separated by commas. */
+    static final String CONNECTOR_LOCATIONS = "connector.additionalModLocations";
+    private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
+
+    /** Limits for what is only looked at: a text file, a class, the classes of one jar. */
+    static final long MAX_TEXT = 64L << 20;
+    private static final long MAX_CLASS = 16L << 20, MAX_CLASSES = 512L << 20;
+
+    private static volatile boolean configured;
+    private Set<String> hostNames;
+
+    /** Lines for the report: jars not loaded, and what became of the others. */
+    public final List<String> notLoaded = new ArrayList<>(), loaded = new ArrayList<>();
+    private final List<Path> jars = new ArrayList<>();
+    private final FabricNameTable table;
+    private boolean connector;
+    private Path fabricApi, connectorJar;
+    /** How many of the jars the last {@link #run} translated (the others came from the cache). */
+    int translated;
+
+    public FabricLane() {
+        this(null);
+    }
+
+    /** @param table the name table instead of the packed one (tests) */
+    FabricLane(FabricNameTable table) {
+        this.table = table;
+    }
+
+    public static void configure(Properties config) {
+        configured = "true".equalsIgnoreCase(config.getProperty(CONFIG_KEY, "").trim());
+    }
+
+    /** The system property when set, else the config key; default false (the lane has not run in a game yet). */
+    public static boolean enabled() {
+        String prop = LoaderFlags.FABRIC1201.get();
+        return prop != null && !prop.isBlank() && !"unset".equals(prop) ? Boolean.parseBoolean(prop.trim()) : configured;
+    }
+
+    /** What the report adds for a Fabric jar the lane would take if it were on; empty for any other. */
+    public static String hint(Path jar) {
+        FabricMetadata meta = enabled() ? null : FabricMetadata.of(jar);
+        return meta != null && meta.for1201(false) ? "; " + CONFIG_KEY + "=true turns on the experimental translation of Fabric 1.20.1 mods" : "";
+    }
+
+    /**
+     * Finds the lane's jars, before the scan of the legacy jars and before Connector looks into {@code mods/}: a Fabric 1.20.1 jar there is moved into the
+     * lane's folder ({@code sort}, {@code legacy.autoSortMods}).
+     */
+    public void collect(Path modsDir, boolean sort) {
+        if (!enabled()) return;
+        List<Path> open = new ArrayList<>(); // jars for 1.20.1 that admit 1.21.1 too
+        Map<String, String> installed = new HashMap<>(); // mod id to the file in mods/ the game or Connector loads it from
+        for (Path jar : archives(modsDir)) {
+            try (ZipFile zip = new ZipFile(jar.toFile())) {
+                if (text(zip, "META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator").contains("org.sinytra.connector")) {
+                    connector = true;
+                    connectorJar = jar;
+                }
+                String toml = text(zip, "META-INF/neoforge.mods.toml");
+                if (toml.contains("\"fabric_api\"") && toml.contains("Forgified Fabric API")) fabricApi = jar;
+                for (var m = MOD_ID.matcher(toml); m.find(); ) installed.put(key(m.group(1)), jar.getFileName().toString());
+                // a jar with a Forge or NeoForge part is that lane's
+                if (!toml.isEmpty() || zip.getEntry("META-INF/mods.toml") != null) continue;
+            } catch (IOException | RuntimeException e) {
+                continue; // an unreadable archive is reported by the scan
+            }
+            FabricMetadata meta = FabricMetadata.of(jar);
+            if (meta == null) continue;
+            if (!meta.for1201(false)) {
+                if (meta.openRange()) open.add(jar);
+                installed.put(key(meta.id()), jar.getFileName().toString());
+                continue;
+            }
+            Path target = modsDir.resolve(FOLDER).resolve(jar.getFileName());
+            String why = !sort ? "legacy.autoSortMods=false" : Files.exists(target) ? "a file of that name is already there" : null;
+            if (why == null) {
+                try {
+                    Files.createDirectories(target.getParent());
+                    Files.move(jar, target);
+                    LOG.info("Legacy Connector: moved {} (a Fabric mod for Minecraft 1.20.1) into mods/{}/", jar.getFileName(), FOLDER);
+                    continue;
+                } catch (IOException | RuntimeException e) {
+                    why = e.toString();
+                }
+            }
+            refuse(jar, "a Fabric mod for Minecraft 1.20.1 is translated from mods/" + FOLDER + "/ only; move it there yourself (" + why + ")");
+        }
+        for (Path jar : open) olderNames(jar);
+        Map<String, Path> byId = new HashMap<>();
+        for (Path jar : archives(modsDir.resolve(FOLDER))) {
+            FabricMetadata meta = FabricMetadata.of(jar);
+            if (meta == null) refuse(jar, "no fabric.mod.json that can be read");
+            else if (!meta.for1201(true)) refuse(jar, "its fabric.mod.json is for another Minecraft version than 1.20.1");
+            else if (key(meta.id()).equals("fabric_api") || key(meta.id()).equals("fabric")) {
+                refuse(jar, "Fabric API for Minecraft 1.20.1; Forgified Fabric API for 1.21.1 takes its place");
+            } else if (installed.containsKey(key(meta.id()))) refuse(jar, "the mod is installed for Minecraft 1.21.1 (" + installed.get(key(meta.id())) + "), which is used");
+            else {
+                Path other = byId.get(key(meta.id()));
+                if (other != null) {
+                    // two downloads of one mod: the newer one, like the duplicate rule of the other versions
+                    boolean newer = FabricVersions.compare(meta.version(), FabricMetadata.of(other).version()) > 0;
+                    refuse(newer ? other : jar, "the same mod as " + (newer ? jar : other).getFileName() + ", which is used");
+                    if (!newer) continue;
+                    jars.remove(other);
+                }
+                byId.put(key(meta.id()), jar);
+                jars.add(jar);
+            }
+        }
+    }
+
+    private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("\\b(?:class|method|field)_[0-9]+\\b");
+
+    /**
+     * A jar that says it runs on 1.20.1 and on 1.21.1 ({@code >=1.20}) is Connector's. When its code names things of 1.20.1 that 1.21.1 does not have, by the
+     * list in Connector's own jar, the report says where to put it instead.
+     */
+    private void olderNames(Path jar) {
+        if (connectorJar == null) return;
+        try {
+            if (hostNames == null) {
+                hostNames = new HashSet<>();
+                try (ZipFile zip = new ZipFile(connectorJar.toFile())) {
+                    for (var m = NAME.matcher(text(zip, "mappings/mappings.tiny")); m.find(); ) hostNames.add(m.group());
+                }
+            }
+            if (hostNames.isEmpty()) return;
+            Set<String> gone = new TreeSet<>();
+            ArchiveBudget budget = new ArchiveBudget(MAX_CLASS, MAX_CLASSES);
+            try (ZipFile zip = new ZipFile(jar.toFile())) {
+                for (var en = zip.entries(); en.hasMoreElements(); ) {
+                    ZipEntry e = en.nextElement();
+                    if (!e.getName().endsWith(".class")) continue;
+                    try (InputStream in = zip.getInputStream(e)) {
+                        for (var m = NAME.matcher(new String(budget.read(in), StandardCharsets.ISO_8859_1)); m.find(); ) if (!hostNames.contains(m.group())) gone.add(m.group());
+                    }
+                }
+            }
+            if (gone.isEmpty()) return;
+            String line = jar.getFileName() + ": left to Sinytra Connector, because it says it runs on Minecraft 1.21.1 too, but it uses " + gone.size()
+                    + " names of 1.20.1 that 1.21.1 does not have; if it does not work, move it into mods/" + FOLDER + "/";
+            LOG.warn("Legacy Connector: {}", line);
+            loaded.add(line);
+        } catch (IOException | RuntimeException e) {
+            LOG.debug("Legacy Connector: could not look for the names {} uses", jar.getFileName(), e);
+        }
+    }
+
+    /** One jar of the set and its cache folder: the translated jar, {@code deps.txt} (written last), {@code facts.txt}, {@code report.txt}. */
+    private record Entry(Path jar, String digest, Path dir) {
+        Path output() {
+            return dir.resolve("mods").resolve(jar.getFileName().toString());
+        }
+
+        Path facts() {
+            return dir.resolve("facts.txt");
+        }
+
+        Path deps() {
+            return dir.resolve("deps.txt");
+        }
+
+        Path report() {
+            return dir.resolve("report.txt");
+        }
+    }
+
+    /**
+     * Translates the collected jars (or takes them from the cache) and tells Connector where they are. Never throws: a failure is a report line. A jar is
+     * translated again when it, this build or an answer it got about the other jars and the native mods changed ({@link TranslationDeps}).
+     */
+    public void run(Path cacheDir, ShimIndex shim, List<Path> nativeMods, String buildId) {
+        if (jars.isEmpty()) return;
+        if (!connector || fabricApi == null) {
+            String need = connector ? "Forgified Fabric API" : fabricApi != null ? "Sinytra Connector" : "Sinytra Connector and Forgified Fabric API";
+            for (Path jar : jars) refuse(jar, "a Fabric mod: install " + need + " for Minecraft 1.21.1 to load it");
+            return;
+        }
+        Path work = null;
+        try (GameCode game = GameCode.installed()) {
+            Path root = Files.createDirectories(cacheDir.resolve("fabric"));
+            Set<Path> used = new HashSet<>();
+            // the modules of Fabric API, and what the native mods' mixins add: kept until one of those jars changes
+            Path api = root.resolve("api-" + stamp(List.of(fabricApi)));
+            used.add(api);
+            List<Path> natives = new ArrayList<>(nativeMods);
+            natives.addAll(unpackedApi(api));
+            NativeClasses1201.setJars(natives); // the scan of the legacy jars sets its own list again after this
+            Path nativeFactsFile = root.resolve("native-" + stamp(natives) + ".txt");
+            used.add(nativeFactsFile);
+            Map<String, ClassInfo> platform = null;
+            FabricFacts nativeFacts = FabricFacts.read(nativeFactsFile);
+            if (nativeFacts == null) {
+                platform = mixinAdditions(natives);
+                nativeFacts = FabricFacts.of(platform.values(), null);
+                nativeFacts.write(nativeFactsFile);
+            }
+
+            List<Entry> entries = new ArrayList<>();
+            for (Path jar : jars) {
+                String digest = digest(jar);
+                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + game.id() + "|" + jar.getFileName() + "|" + digest));
+                used.add(dir);
+                entries.add(new Entry(jar, digest, dir));
+            }
+            Map<Entry, FabricFacts> facts = new LinkedHashMap<>();
+            for (Entry e : entries) facts.put(e, FabricFacts.read(e.facts()));
+            FabricTranslator translator = null;
+            if (facts.containsValue(null)) {
+                if (platform == null) platform = mixinAdditions(natives);
+                translator = translator(shim, work = work(cacheDir), platform, game, entries, facts);
+                for (Entry e : entries) {
+                    if (facts.get(e) != null) continue;
+                    facts.put(e, translator.facts(e.jar, e.digest));
+                    Files.createDirectories(e.dir);
+                    facts.get(e).write(e.facts());
+                }
+            }
+            List<FabricFacts> set = new ArrayList<>(facts.values());
+            set.add(nativeFacts);
+            TranslationDeps.Answers answers = (kind, q) -> answer(set, kind, q);
+            byte[] whole = hash(entries.stream().map(Entry::digest).sorted().toList() + stamp(natives)).getBytes(StandardCharsets.UTF_8);
+            List<Entry> stale = new ArrayList<>();
+            for (Entry e : entries) {
+                String changed = Files.exists(e.output()) ? TranslationDeps.mismatch(e.deps(), answers, whole) : "(not translated yet)";
+                if (changed == null) continue;
+                if (Files.exists(e.output())) LOG.info("Legacy Connector: {} is translated again: what it used of the other mods changed ({})", e.jar.getFileName(), changed);
+                stale.add(e);
+            }
+            if (!stale.isEmpty() && translator == null) {
+                if (platform == null) platform = mixinAdditions(natives);
+                translator = translator(shim, work = work(cacheDir), platform, game, entries, facts);
+            }
+            translated = stale.size();
+            for (Entry e : entries) {
+                if (stale.contains(e) && !translate(translator, e, answers, whole)) continue;
+                loaded.add(e.jar.getFileName() + ": translated for Minecraft 1.21.1, loaded by Sinytra Connector (experimental)");
+                for (String line : Files.readAllLines(e.report())) loaded.add("  " + line);
+                String before = System.getProperty(CONNECTOR_LOCATIONS);
+                // the folder, not the file: the setting is split at commas, which a jar's name may hold
+                System.setProperty(CONNECTOR_LOCATIONS, (before == null || before.isBlank() ? "" : before + ",") + e.output().getParent().toAbsolutePath());
+            }
+            clear(root, used);
+            LOG.info("Legacy Connector: {} Fabric 1.20.1 mods for Sinytra Connector, {} of them translated now", entries.size(), translated);
+        } catch (IOException | RuntimeException | LinkageError e) {
+            LOG.error("Legacy Connector: could not translate the Fabric mods of mods/{}/", FOLDER, e);
+            for (Path jar : jars) {
+                String name = jar.getFileName() + ": ";
+                if (java.util.stream.Stream.concat(loaded.stream(), notLoaded.stream()).noneMatch(l -> l.startsWith(name))) notLoaded.add(name + "could not be translated (" + e + ")");
+            }
+        } finally {
+            if (work != null) ToolTemp.deleteTree(work);
+        }
+    }
+
+    private static Path work(Path cacheDir) throws IOException {
+        return Files.createTempDirectory(cacheDir, "fabric-work");
+    }
+
+    /** The set, read; a jar that cannot be read is taken out of it with a report line. */
+    private FabricTranslator translator(ShimIndex shim, Path work, Map<String, ClassInfo> platform, GameCode game, List<Entry> entries, Map<Entry, FabricFacts> facts) {
+        FabricTranslator translator = new FabricTranslator(shim, work, table != null ? table : FabricNameTable.get("1.20.1")).platform(platform).game(game);
+        for (var it = entries.iterator(); it.hasNext(); ) {
+            Entry e = it.next();
+            try {
+                translator.add(e.jar);
+            } catch (IOException | RuntimeException ex) {
+                LOG.error("Legacy Connector: could not read the Fabric mod {}", e.jar.getFileName(), ex);
+                notLoaded.add(e.jar.getFileName() + ": could not be read (" + ex + ")");
+                facts.remove(e);
+                it.remove();
+            }
+        }
+        return translator;
+    }
+
+    /** False when the jar cannot be translated: it stays out, and the next launch tries again. */
+    private boolean translate(FabricTranslator translator, Entry e, TranslationDeps.Answers answers, byte[] whole) throws IOException {
+        Files.deleteIfExists(e.deps());
+        TranslationDeps deps = new TranslationDeps(answers);
+        FabricTranslator.Result r = translator.translate(e.jar, e.output().getParent(), deps, answers);
+        if (r.failure != null) {
+            LOG.error("Legacy Connector: could not translate the Fabric mod {}", r.file, r.failure);
+            notLoaded.add(r.file + ": could not be translated (" + r.failure + ")");
+            return false;
+        }
+        Files.write(e.report(), r.report);
+        deps.write(e.deps(), whole);
+        return true;
+    }
+
+    /** The answers of this launch to a translation's recorded questions (the locator's switch for the 1.20.1 lane, on this set). */
+    private static String answer(List<FabricFacts> set, String kind, String q) {
+        return switch (kind) {
+            case "peer", "mixin-adds" -> FabricFacts.answer(set, kind, q);
+            case "loaded-mod" -> String.valueOf(ModMetadataGenerator.loadedAnswer(q));
+            case "hosted-version" -> ModMetadataGenerator.hostedVersionAnswer(q);
+            case "native-modid" -> String.valueOf(LibraryBridges.installedModernIds().contains(q));
+            case "native-assets" -> LibraryBridges.nativeAssetsAnswer(q);
+            case "runtime-provider" -> RuntimeProviders1201.answer(q);
+            default -> NativeClasses1201.answer(kind, q);
+        };
+    }
+
+    /** The developer switches that change a translation. */
+    private static String switches() {
+        StringBuilder sb = new StringBuilder();
+        for (LoaderFlags f : LoaderFlags.values()) {
+            if (f.category() != LoaderFlags.Category.COMPAT && f.category() != LoaderFlags.Category.WORKAROUND && f.category() != LoaderFlags.Category.DEBUG) continue;
+            if (f.type() != LoaderFlags.Type.PATH && f != LoaderFlags.FABRIC1201 && f.nonDefaultValue() != null) sb.append(f.property()).append('=').append(f.nonDefaultValue()).append(' ');
+        }
+        return sb.toString();
+    }
+
+    private List<Path> unpackedApi(Path dir) throws IOException {
+        Path done = dir.resolve("done.txt");
+        if (!Files.exists(done)) {
+            ToolTemp.deleteTree(dir);
+            modules(fabricApi, Files.createDirectories(dir));
+            Files.writeString(done, "");
+        }
+        return archives(dir);
+    }
+
+    /** The modules of Fabric API (nested jars), unpacked: the translation reads their classes. */
+    public static List<Path> modules(Path api, Path dir) throws IOException {
+        List<Path> out = new ArrayList<>();
+        ArchiveBudget budget = new ArchiveBudget();
+        try (ZipFile zip = new ZipFile(api.toFile())) {
+            for (var en = zip.entries(); en.hasMoreElements(); ) {
+                ZipEntry e = en.nextElement();
+                if (!e.getName().endsWith(".jar")) continue;
+                Path target = ArchivePaths.child(dir, ArchivePaths.plainArchiveName(e.getName()));
+                if (target == null) continue;
+                try (InputStream in = zip.getInputStream(e)) {
+                    budget.copyTo(in, target);
+                }
+                out.add(target);
+            }
+        }
+        return out;
+    }
+
+    /** The mixin classes of the installed native mods: what they add to Minecraft classes (Fabric API's injected interfaces) links for a translated mod. */
+    public static Map<String, ClassInfo> mixinAdditions(List<Path> natives) {
+        Map<String, ClassInfo> out = new HashMap<>();
+        for (Path jar : natives) {
+            try (ZipFile zip = new ZipFile(jar.toFile())) {
+                for (var en = zip.entries(); en.hasMoreElements(); ) {
+                    ZipEntry e = en.nextElement();
+                    if (!e.getName().endsWith(".class") || !e.getName().toLowerCase(java.util.Locale.ROOT).contains("mixin")) continue;
+                    try (InputStream in = zip.getInputStream(e)) {
+                        ClassInfo info = org.kylepitcock.legacyconnector.loader.transform.SoftLink1201.mixinInfo(in.readAllBytes());
+                        if (info != null) out.putIfAbsent(info.name, info);
+                    }
+                }
+            } catch (IOException | RuntimeException e) {
+                // an unreadable native jar is FML's to report
+            }
+        }
+        return out;
+    }
+
+    private static final java.util.regex.Pattern MOD_ID = java.util.regex.Pattern.compile("(?ms)^\\s*\\[\\[mods]]\\s*$(?:(?!^\\s*\\[).)*?^\\s*modId\\s*=\\s*[\"']([^\"']+)[\"']");
+
+    /** Fabric's {@code my-mod} is {@code my_mod} on NeoForge. */
+    private static String key(String id) {
+        return id.replace('-', '_');
+    }
+
+    private void refuse(Path jar, String why) {
+        LOG.warn("Legacy Connector: {} is not loaded: {}", jar.getFileName(), why);
+        notLoaded.add(jar.getFileName() + ": " + why);
+    }
+
+    private static String hash(String text) {
+        return HexFormat.of().formatHex(sha256().digest(text.getBytes(StandardCharsets.UTF_8)), 0, 12);
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String digest(Path jar) throws IOException {
+        MessageDigest md = sha256();
+        byte[] buffer = new byte[1 << 16];
+        try (InputStream in = Files.newInputStream(jar)) {
+            for (int n; (n = in.read(buffer)) >= 0; ) md.update(buffer, 0, n);
+        }
+        return HexFormat.of().formatHex(md.digest(), 0, 12);
+    }
+
+    /** Names, sizes and times of jars this lane does not translate. */
+    private static String stamp(List<Path> files) throws IOException {
+        List<String> all = new ArrayList<>();
+        for (Path jar : files) all.add(jar.getFileName() + ":" + Files.size(jar) + ":" + Files.getLastModifiedTime(jar).toMillis());
+        all.sort(null);
+        return hash(all.toString());
+    }
+
+    /** What no jar of this launch uses. */
+    private static void clear(Path root, Set<Path> used) throws IOException {
+        try (Stream<Path> old = Files.list(root)) {
+            for (Path p : old.toList()) {
+                if (used.contains(p)) continue;
+                if (Files.isDirectory(p)) ToolTemp.deleteTree(p);
+                else Files.deleteIfExists(p);
+            }
+        }
+    }
+
+    private static List<Path> archives(Path dir) {
+        if (!Files.isDirectory(dir)) return List.of();
+        try (Stream<Path> files = Files.list(dir)) {
+            return files.filter(f -> f.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".jar") && Files.isRegularFile(f))
+                    .sorted(Comparator.comparing(f -> f.getFileName().toString().toLowerCase(java.util.Locale.ROOT))).toList();
+        } catch (IOException e) {
+            return List.of();
+        }
+    }
+
+    private static String text(ZipFile zip, String entry) throws IOException {
+        ZipEntry e = zip.getEntry(entry);
+        if (e == null) return "";
+        try (InputStream in = zip.getInputStream(e)) {
+            return new String(new ArchiveBudget(MAX_TEXT, MAX_TEXT).read(in), StandardCharsets.UTF_8);
+        }
+    }
+}

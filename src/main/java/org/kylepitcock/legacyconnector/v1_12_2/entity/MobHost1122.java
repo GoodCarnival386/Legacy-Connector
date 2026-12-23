@@ -676,6 +676,21 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     @Override
+    public void mcc$superLerpMotion(double x, double y, double z) {
+        super.lerpMotion(x, y, z);
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack mcc$superPickResult() {
+        return super.getPickResult();
+    }
+
+    @Override
+    public net.minecraft.world.entity.LivingEntity mcc$superControllingPassenger() {
+        return super.getControllingPassenger();
+    }
+
+    @Override
     public void mcc$superLerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
         super.lerpTo(x, y, z, yaw, pitch, steps);
     }

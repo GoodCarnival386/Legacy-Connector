@@ -309,11 +309,13 @@ public class PlayerList {
 
     private static void mcc$transfer(EntityPlayerMP player, net.minecraft.server.level.ServerPlayer sp, net.minecraft.server.level.ServerLevel target,
             legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
+        var entrance = org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.endEntrance(sp.serverLevel(), target);
+        var at = entrance == null ? sp.position() : entrance.getBottomCenter();
         LegacyTravel.go(target, net.minecraft.server.level.ServerPlayer::serverLevel,
-                () -> target == sp.serverLevel() ? sp : LegacyTravel.move(sp, target, sp.getX(), sp.getY(), sp.getZ()), teleporter == null ? null : there -> {
+                () -> target == sp.serverLevel() ? sp : LegacyTravel.move(sp, target, at.x, at.y, at.z), teleporter == null ? null : there -> {
             if (org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer ws) ws.mcc$rememberTeleporter(teleporter);
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, sp.getX(), sp.getZ());
-            teleporter.placeEntity(org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target), player, sp.getYRot());
+            legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target), player, sp.getYRot());
         }, org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122::syncPosition);
     }
 
@@ -331,12 +333,13 @@ public class PlayerList {
         if (entityIn == null || toWorldIn == null || !(toWorldIn.mcc$level() instanceof net.minecraft.server.level.ServerLevel target)) return;
         var m = entityIn.mcc$modern();
         if (m == null) return;
+        var entrance = org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.endEntrance(m.level(), target);
         org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122.run(() -> LegacyTravel.<net.minecraft.world.entity.Entity, net.minecraft.world.level.Level>go(target,
                 net.minecraft.world.entity.Entity::level, () -> m.level() == target ? m
-                    : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(), m.getDeltaMovement(), m.getYRot(),
+                    : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, entrance == null ? m.position() : entrance.getBottomCenter(), m.getDeltaMovement(), m.getYRot(),
                             m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)), teleporter == null ? null : arrived -> {
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, arrived.getX(), arrived.getZ());
-            teleporter.placeEntity(toWorldIn, arrived == m ? entityIn : org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(arrived),
+            legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, toWorldIn, arrived == m ? entityIn : org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(arrived),
                     arrived.getYRot());
         }, org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122::syncPosition));
     }

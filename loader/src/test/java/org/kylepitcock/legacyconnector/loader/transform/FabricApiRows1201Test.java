@@ -1,0 +1,117 @@
+package org.kylepitcock.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/** The rows of {@code forward/fabric-1.20.1}: Fabric API callbacks and calls of a 1.20.1 mod in the shape of the 1.21.1 API. */
+class FabricApiRows1201Test {
+    private static final String HELPERS = "org/kylepitcock/legacyconnector/fabric/v1_20_1/";
+    private static final Mc1201Tables OWN = Mc1201Tables.load(ForwardStage.F_1201);
+    private static final Mc1201Tables CHAIN = Mc1201Tables.forSource("fabric-1.20.1");
+    private static final Handle METAFACTORY = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+            "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
+                    + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+
+    private static ClassNode cls(String... interfaces) {
+        ClassNode n = new ClassNode();
+        n.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "my/mod/Main", null, "java/lang/Object", interfaces);
+        return n;
+    }
+
+    private static MethodNode method(ClassNode n, int access, String name, String desc) {
+        MethodNode m = new MethodNode(access, name, desc, null, null);
+        n.methods.add(m);
+        return m;
+    }
+
+    private static void migrate(ClassNode n) {
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, CHAIN);
+    }
+
+    private static void body(MethodNode m) {
+        Type r = Type.getReturnType(m.desc);
+        if (r.getSort() == Type.OBJECT) m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        else if (r.getSort() != Type.VOID) m.instructions.add(new InsnNode(Opcodes.ICONST_0));
+        m.instructions.add(new InsnNode(r.getOpcode(Opcodes.IRETURN)));
+    }
+
+    private static boolean calls(MethodNode m, String owner, String name) {
+        for (AbstractInsnNode i : m.instructions) if (i instanceof MethodInsnNode c && c.owner.equals(owner) && c.name.equals(name)) return true;
+        return false;
+    }
+
+    @Test
+    void everyLambdaRowGivesTheNewShape() {
+        assertFalse(OWN.lambdas.isEmpty());
+        for (String[] row : OWN.lambdas.values()) {
+            ClassNode n = cls();
+            body(method(n, Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "listener", row[2]));
+            MethodNode init = method(n, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "init", "()L" + row[0] + ";");
+            var lambda = new InvokeDynamicInsnNode(row[1], "()L" + row[0] + ";", METAFACTORY, Type.getMethodType(row[2]),
+                    new Handle(Opcodes.H_INVOKESTATIC, n.name, "listener", row[2], false), Type.getMethodType(row[2]));
+            init.instructions.add(lambda);
+            init.instructions.add(new InsnNode(Opcodes.ARETURN));
+            migrate(n);
+            assertEquals(Type.getMethodType(row[3]), lambda.bsmArgs[0], row[0]);
+            Handle adapter = (Handle) lambda.bsmArgs[1];
+            MethodNode made = n.methods.stream().filter(m -> m.name.equals(adapter.getName()) && m.desc.equals(adapter.getDesc())).findFirst().orElse(null);
+            assertNotNull(made, row[0]);
+            assertTrue(calls(made, n.name, "listener"), row[0]);
+        }
+    }
+
+    @Test
+    void aClassImplementingACallbackGetsTheNewMethod() {
+        int interfaces = 0;
+        for (Mc1201Tables.Bridge b : OWN.bridges) {
+            if (!b.owner().startsWith("net/fabricmc/")) continue;
+            interfaces++;
+            ClassNode n = cls(b.owner());
+            body(method(n, Opcodes.ACC_PUBLIC, b.oldName(), b.oldDesc()));
+            migrate(n);
+            MethodNode made = n.methods.stream().filter(m -> m.name.equals(b.newName()) && m.desc.equals(b.newDesc())).findFirst().orElse(null);
+            assertNotNull(made, b.owner());
+            assertTrue(calls(made, n.name, b.oldName()), b.owner());
+        }
+        assertEquals(OWN.lambdas.size(), interfaces, "a callback is implemented by lambdas and by classes: a row in both tables");
+    }
+
+    @Test
+    void aMessageByChannelIdGoesThroughTheHelper() {
+        String api = "net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking";
+        String send = "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)V";
+        ClassNode n = cls();
+        MethodNode m = method(n, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "tell", send);
+        for (int i = 0; i < 3; i++) m.instructions.add(new VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, api, "send", send, false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        migrate(n);
+        assertTrue(calls(m, HELPERS + "FabricNetworking", "send"));
+        assertFalse(calls(m, api, "send"));
+    }
+
+    @Test
+    void theStageKeepsItsClassNamesForAnOlderOneInFront() {
+        for (String target : OWN.classes.values()) assertTrue(target.startsWith(HELPERS), target);
+        assertEquals(HELPERS + "ServerChannelHandler",
+                CHAIN.classes.get("net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$PlayChannelHandler"));
+        assertEquals(List.of("fabric-1.20.1", "1.20.1"), ForwardStage.chainFrom("fabric-1.20.1").stream().map(ForwardStage::source).toList());
+    }
+}

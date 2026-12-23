@@ -38,6 +38,7 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         this.shape = shapeOf(legacy);
         this.ownHarvest = overrides(legacy, "afterBreak", World.class, legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity.class,
                 int.class, int.class, int.class, int.class);
+        this.ownDrops = overrides(legacy, "dropStacks", World.class, int.class, int.class, int.class, int.class, float.class);
         registerDefaultState(stateDefinition.any().setValue(META, 0));
     }
 
@@ -186,6 +187,16 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
             }
         }
     }
+    /**
+     * Beta's smooth light had no factor of its own: it averaged the brightness of the blocks around, read from the light inside each. A block that
+     * lets no light in (stairs of a mod too, whose opacity is 255) was black there, unless it shone; every other one was as bright as the air.
+     */
+    @Override protected float getShadeBrightness(BlockState state,BlockGetter level,BlockPos pos) {
+        return legacy==null?super.getShadeBrightness(state,level,pos):shade(Block.BLOCKS_LIGHT_OPACITY[legacy.id],Block.BLOCKS_LIGHT_LUMINANCE[legacy.id]);
+    }
+    static float shade(int opacity,int luminance) {
+        return opacity>=15&&luminance<=0?0.2F:1.0F;
+    }
     @Override protected int getLightBlock(BlockState state,BlockGetter level,BlockPos pos) {
         // Beta's opacity table is independent of the opaque-cube flag (glass and leaves may absorb one level).
         return legacy==null?super.getLightBlock(state,level,pos):Math.clamp(Block.BLOCKS_LIGHT_OPACITY[legacy.id],0,15);
@@ -265,6 +276,7 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
 
     private static final ThreadLocal<int[]> PLACED_SIDE = new ThreadLocal<>();
     private final boolean ownHarvest;
+    private final boolean ownDrops;
 
     private boolean ownHarvest() {
         return ownHarvest;
@@ -615,13 +627,25 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         }
     }
 
+    /**
+     * What the block drops: b1.7.3's {@code dropBlockAsItemWithChance}, a mod's own when it has one (IndustrialCraft's resin beside the rubber wood, a
+     * plant that drops nothing). An explosion left each stack with a chance of 0.3.
+     */
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         int meta = state.getValue(META);
+        float chance = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS) == null ? 1.0F : 0.3F;
+        var origin = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN);
+        if (ownDrops && origin != null) {
+            BlockPos pos = BlockPos.containing(origin);
+            World w = view(params.getLevel());
+            return World.mcc$collectDrops(() -> call("dropBlockAsItemWithChance", () -> legacy.dropStacks(w, pos.getX(), pos.getY(), pos.getZ(), meta, chance)));
+        }
         List<ItemStack> out = new ArrayList<>(1);
         try {
             int count = legacy.getDroppedItemCount(RANDOM);
             for (int i = 0; i < count; i++) {
+                if (chance < 1.0F && RANDOM.nextFloat() > chance) continue;
                 int id = legacy.getDroppedItemId(meta, RANDOM);
                 if (id <= 0) continue;
                 ItemStack stack = StacksB173.toModern(id, 1, legacy.getDroppedItemMeta(meta));

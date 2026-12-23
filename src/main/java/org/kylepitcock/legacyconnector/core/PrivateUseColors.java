@@ -27,7 +27,7 @@ public final class PrivateUseColors {
     /** True when the text has a colour triple (three channel characters in a row). */
     public static boolean has(String text) {
         for (int i = 0; i + 2 < text.length(); i++) {
-            if (at(text, i)) return true;
+            if (channel(text.charAt(i)) && channel(text.charAt(i + 1)) && channel(text.charAt(i + 2))) return true;
         }
         return false;
     }
@@ -38,19 +38,9 @@ public final class PrivateUseColors {
         return false;
     }
 
-    /** True when a colour triple starts at {@code i}. */
-    public static boolean at(String text, int i) {
-        return i + 2 < text.length() && channel(text.charAt(i)) && channel(text.charAt(i + 1)) && channel(text.charAt(i + 2));
-    }
-
-    /** The colour (0xRRGGBB) of the triple at {@code i}. */
-    public static int rgb(String text, int i) {
-        return (text.charAt(i) & 0xFF) << 16 | (text.charAt(i + 1) & 0xFF) << 8 | text.charAt(i + 2) & 0xFF;
-    }
-
-    /** A colour as its triple. */
+    /** A colour as its three characters. */
     public static String encode(int rgb) {
-        return new String(new char[] {(char) (BASE | rgb >> 16 & 0xFF), (char) (BASE | rgb >> 8 & 0xFF), (char) (BASE | rgb & 0xFF)});
+        return "" + (char) (BASE + (rgb >> 16 & 0xFF)) + (char) (BASE + (rgb >> 8 & 0xFF)) + (char) (BASE + (rgb & 0xFF));
     }
 
     /** The text without its channel characters, which have no width. */
@@ -69,9 +59,10 @@ public final class PrivateUseColors {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (channel(c)) {
-                if (at(text, i)) {
+                if (i + 2 < text.length() && channel(text.charAt(i + 1)) && channel(text.charAt(i + 2))) {
                     flush(root, run, style);
-                    style = style.withColor(TextColor.fromRgb(rgb(text, i)));
+                    int rgb = ((c & 0xFF) << 16) | ((text.charAt(i + 1) & 0xFF) << 8) | (text.charAt(i + 2) & 0xFF);
+                    style = style.withColor(TextColor.fromRgb(rgb));
                     i += 2;
                 }
                 continue;

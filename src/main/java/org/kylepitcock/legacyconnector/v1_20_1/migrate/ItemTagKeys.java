@@ -552,7 +552,7 @@ final class ItemTagKeys {
     }
 
     /** A UUID as an int array (1.16 on), as a string, or as the {@code Most}/{@code Least} pair of 1.15.2 and older. */
-    private static java.util.UUID uuid(CompoundTag c, String key) {
+    static java.util.UUID uuid(CompoundTag c, String key) {
         if (c.hasUUID(key)) return c.getUUID(key);
         if (c.contains(key + "Most", Tag.TAG_ANY_NUMERIC) && c.contains(key + "Least", Tag.TAG_ANY_NUMERIC))
             return new java.util.UUID(c.getLong(key + "Most"), c.getLong(key + "Least"));

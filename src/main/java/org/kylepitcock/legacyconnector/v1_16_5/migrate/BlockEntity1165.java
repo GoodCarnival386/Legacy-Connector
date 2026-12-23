@@ -104,9 +104,9 @@ public final class BlockEntity1165 {
         return version != null && (version.startsWith("1.14") || version.startsWith("1.15") || version.startsWith("1.16"));
     }
 
-    /** Whether the version is 1.13.2 to 1.16.5: its chunks left without a word to {@code setRemoved}. */
+    /** Whether the version's chunks told their block entities only {@code onChunkUnloaded} when they unloaded: 1.13.2 to 1.16.5, unlike {@link #askedOnTick}. */
     static boolean upTo1165(String version) {
-        return version != null && (version.startsWith("1.13") || askedOnTick(version));
+        return askedOnTick(version) || version != null && version.startsWith("1.13");
     }
 
     /** Per block entity class: whether it comes from a mod written for 1.13.2 to 1.16.5. */

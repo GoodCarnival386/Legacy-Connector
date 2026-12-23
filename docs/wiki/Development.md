@@ -353,14 +353,21 @@ It is also the first step of the `check` job on GitHub (a pull request fails on 
 | `phantom` | layer code uses a shim field that exists only as `mcc$get$`/`mcc$set$` | `generateShimIndex` |
 | `clinit` | a helper of the forward tables touches a Minecraft class in its static initialiser | `HelperStaticInitTest` |
 | `standin` | a stand-in without an entry in `Mc1201Hierarchy.STAND_IN_SUPERS` | `StandInSupers1201Test` |
+| `targets` | the rows of `forward/1.20.1/stand-in-mixin-targets.tsv` are not the members its stand-ins declare (it prints the rows to add) | `StandInMixinTargets1201Test` |
+| `helper` | a forward table row gives a helper that does not exist as a public static method with that descriptor, or a stage 3 row of `forward/1.19.2` gives no descriptor (it prints the one declared) | `Client1192HelpersTest` |
 | `switches` | the switch page differs from the registries (it prints the line expected) | `SwitchRegistryTest` |
 | `members` | a test names a field or method its class no longer declares | that test |
+| `lambda` | a lambda or method reference for one of our interfaces that had one abstract method and now has none or several, in any file | the compile step |
 | `access` | a test class overrides a shim method that the build widens to public | `compileTestJava` |
 | `removed` | a shim member listed in `shim-members.txt.gz` is gone or has other types | `check_shim_members.py` |
 | `duplicate` | the same method twice in a class, after a merge | `compileJava` |
 
+It lists the unchanged tests that use a class whose declarations changed (`compile too`): compile those with the changed files.
+
 It also runs the scripts of `check` that need no build (forward tables, mod names, block and projectile hosts, mixin targets and wrap types, layer
-priority, name lists, runtime resources); a script it had to leave out is printed as `skipped`. It reads the sources with `tools/dev/javasource.py`, which
+priority, name lists, runtime resources); a script it had to leave out is printed as `skipped`. The runtime resources
+check counts a file as present when `processResources` will bring it with a folder it copies whole (read from `build.gradle`), because `build/resources/main`
+of a worktree can be older than the sources; the gate's own run still wants the copied file. It reads the sources with `tools/dev/javasource.py`, which
 is not a compiler: an expression it cannot type (an untyped lambda parameter, a generic result) is left out. So `ok` does not replace the gate.
 `--all` reads every file (about a minute; `removed` still compares changed files only).
 
@@ -1053,7 +1060,8 @@ $env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: expo
   `@At` target name against the NeoForge merged jar plus the layer's classes (`-PcheckIndex=<jars and class dirs, comma list or @file>` overrides). The transformer has already
   renamed the annotation strings and removed the mixins it proved dead; the check adds its drop counts (`META-INF/legacyconnector/mixin-dropped.txt` of each translated jar) and,
   for every name that does not resolve, whether the jar's refmap maps it to a name that does ("refmap would resolve": 1.16 mods written with MCP names carry those names in the
-  annotations). Names only, not descriptors: a resolved name can still miss its overload. The report ends with `@JAR`/`@MISS` lines that `tools/compat/mixin_check_summary.py`
+  annotations). Names only, not descriptors: a resolved name can still miss its overload. An `@At` call or field that exists, but that the hooked 1.21.1 method does not
+  use, is listed apart and as a `@NOCALL` line (Mixin finds no point there; calls the layer's own mixins add to that method also show up). The report ends with `@JAR`/`@MISS` lines that `tools/compat/mixin_check_summary.py`
   turns into the table on the estimate pages. Tests: `Mixin1201TriageTest`, `python -I tools/compat/test_mixin_check_summary.py`. For untranslated 1.20.1 jars use
   `mixinSurvey1201` (runs the target proof itself).
 

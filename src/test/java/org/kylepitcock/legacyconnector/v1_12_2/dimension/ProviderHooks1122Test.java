@@ -22,6 +22,13 @@ class ProviderHooks1122Test {
     }
 
     @Test
+    void aProviderThatKeepsItsSpawnPointIsAsked() {
+        var pos = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class;
+        assertTrue(org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(OwnHooks.DryProvider.class, "setSpawnPoint", pos));
+        assertFalse(org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(WorldProviderSurface.class, "setSpawnPoint", pos));
+    }
+
+    @Test
     void theOldStructureNamesAreFound() {
         java.util.function.Function<String, String> name =
                 id -> org.kylepitcock.legacyconnector.v1_12_2.bridge.Structures1122.nameOf(net.minecraft.resources.ResourceLocation.parse(id));

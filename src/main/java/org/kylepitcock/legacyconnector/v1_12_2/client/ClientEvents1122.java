@@ -67,6 +67,7 @@ public final class ClientEvents1122 {
 
     public static void register() {
         var bus = NeoForge.EVENT_BUS;
+        org.kylepitcock.legacyconnector.client.WorldLastDepth.listens(() -> wants(RenderWorldLastEvent.class));
         bus.addListener(ClientEvents1122::onHudPre);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ClientEvents1122::onHudPost);
         bus.addListener(ClientEvents1122::onLayerPre);
@@ -486,15 +487,17 @@ public final class ClientEvents1122 {
         pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         try {
-            RenderShift1122.worldLast = true;
-            org.kylepitcock.legacyconnector.client.WorldLastDepth.run(() -> {
-                post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
-                buffers.endBatch(); // on the depth its handlers saw
+            org.kylepitcock.legacyconnector.client.WorldLastDepth.draw(() -> {
+                try {
+                    RenderShift1122.worldLast = true;
+                    post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
+                } finally {
+                    RenderShift1122.worldLast = false;
+                    RenderContext.end();
+                    buffers.endBatch();
+                }
             });
         } finally {
-            RenderShift1122.worldLast = false;
-            RenderContext.end();
-            buffers.endBatch();
             setCamera(cam);
             Particle.interpPosX = saved[0];
             Particle.interpPosY = saved[1];
@@ -1023,10 +1026,8 @@ public final class ClientEvents1122 {
     /** The tooltip's lines as 1.12 formatted strings. */
     private static List<String> tooltipLines(net.minecraft.world.item.ItemStack stack) {
         List<String> out = new ArrayList<>();
-        Minecraft mc = Minecraft.getInstance();
         try {
-            var flag = mc.options.advancedItemTooltips ? net.minecraft.world.item.TooltipFlag.Default.ADVANCED : net.minecraft.world.item.TooltipFlag.Default.NORMAL;
-            for (var line : stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc.level), mc.player, flag)) out.add(ClientGui1122.legacyText(line));
+            out.addAll(ClientGui1122.tooltipLines(stack));
         } catch (RuntimeException | LinkageError e) {
             // a tooltip that fails to build has no lines here
         }

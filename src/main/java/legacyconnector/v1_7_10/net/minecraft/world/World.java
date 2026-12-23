@@ -743,7 +743,7 @@ public class World implements IBlockAccess {
         if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread() && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) {
             // inside a teleporter's placeInPortal: 1.7.10 loaded (and generated) the chunk a block read touched, which is how a portal search
             // finds the portal of a dimension nobody has visited yet (Thaumcraft's Outer Lands entrance, found by scanning 128 blocks around)
-            sl.getChunk(x >> 4, z >> 4);
+            mcc$loadNow(sl, x >> 4, z >> 4);
             return false;
         }
         return true;
@@ -783,6 +783,36 @@ public class World implements IBlockAccess {
         } finally {
             if (before == null) MCC_LOAD_ON_READ.remove();
             else MCC_LOAD_ON_READ.set(before);
+        }
+    }
+
+    /** A packet or command of a player: reads load chunks as in {@link #mcc$loadingReads}, within what one player may have loaded in a while. */
+    public static void mcc$request(net.minecraft.world.entity.player.Player player, Runnable work) {
+        org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.request(player, () -> mcc$loadingReads(work));
+    }
+
+    /** A click of a real player on the server: reads load chunks as in {@link #mcc$loadingReads}, but only a few (a teleporting item's destination). */
+    public static <T> T mcc$click(net.minecraft.world.entity.player.Player player, java.util.function.Supplier<T> work) {
+        if (!org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.isClick(player)) return work.get();
+        return org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.click(player, () -> {
+            java.util.concurrent.atomic.AtomicReference<T> answer = new java.util.concurrent.atomic.AtomicReference<>();
+            mcc$loadingReads(() -> answer.set(work.get()));
+            return answer.get();
+        });
+    }
+
+    /**
+     * Loads a chunk a read of one explicit action asked for. The scope is lifted while the server thread waits for it: what runs in between (chunk
+     * events, scheduled tasks) must not load chunks in turn.
+     */
+    private static net.minecraft.world.level.chunk.LevelChunk mcc$loadNow(ServerLevel sl, int cx, int cz) {
+        Boolean before = MCC_LOAD_ON_READ.get();
+        MCC_LOAD_ON_READ.remove();
+        try {
+            org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.suspended(() -> sl.getChunk(cx, cz));
+            return sl.getChunk(cx, cz);
+        } finally {
+            if (before != null) MCC_LOAD_ON_READ.set(before);
         }
     }
 
@@ -1034,7 +1064,11 @@ public class World implements IBlockAccess {
 
     /** The flags of a block change; while {@link #editingBlocks} is set no neighbour hears of it (nor checks its own shape). */
     private int mcc$flags(int flags) {
-        return editingBlocks ? flags & ~net.minecraft.world.level.block.Block.UPDATE_NEIGHBORS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE : flags;
+        return mcc$flags(flags, editingBlocks);
+    }
+
+    static int mcc$flags(int flags, boolean editing) {
+        return editing ? flags & ~net.minecraft.world.level.block.Block.UPDATE_NEIGHBORS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE : flags;
     }
 
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
@@ -1136,16 +1170,24 @@ public class World implements IBlockAccess {
     private static final java.util.Map<Class<?>, Boolean> GENERATED_ON_ADDED = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<Class<?>> FAILED_GENERATED_ADDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /**
-     * A mod block whose write waited for its chunk and is placed while that chunk generates: its {@code onBlockAdded}, as in {@code setBlock}. A furnace,
-     * dispenser or chest that only inherits the game's turns itself when its direction comes from the walls.
-     */
-    public static void mcc$deferredBlockAdded(LevelAccessor region, BlockPos p, BlockState placed, boolean fromWalls) {
-        Block block = BlockBridge.rawLegacyBlock(placed);
-        if (block == null || block.mcc$vanilla != null) return;
-        if (!fromWalls && (block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFurnace
-                || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest)) return;
+    /** A mod's furnace, dispenser or chest whose write waited for its chunk and is placed while that chunk generates: turned as in {@code setBlock}. False for any other block. */
+    public static boolean mcc$deferredFrontAdded(LevelAccessor region, BlockPos p, BlockState placed) {
+        Block block = placed.hasBlockEntity() ? BlockBridge.rawLegacyBlock(placed) : null;
+        if (block == null || block.mcc$vanilla != null || !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFurnace
+                || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest)) return false;
         mcc$wrap(region).mcc$generatedBlockAdded(block, p.getX(), p.getY(), p.getZ());
+        return true;
+    }
+
+    /** Whether the block's class has an {@code onBlockAdded} of its own (a mod's, or a Forge fluid's). */
+    public static boolean mcc$ownBlockAdded(Block block) {
+        return GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
+                || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(block, "onBlockAdded", World.class, int.class, int.class, int.class));
+    }
+
+    /** The own {@code onBlockAdded} of a mod block whose write waited for its chunk and was placed through that chunk's generation region. */
+    public static void mcc$deferredAdded(LevelAccessor region, BlockPos p, Block block) {
+        if (mcc$ownBlockAdded(block)) mcc$wrap(region).mcc$generatedBlockAdded(block, p.getX(), p.getY(), p.getZ());
     }
 
     /**
@@ -1154,8 +1196,7 @@ public class World implements IBlockAccess {
      * calls nothing, so it runs here for fluids and for mod blocks that have their own.
      */
     private void mcc$generatedBlockAdded(Block block, int x, int y, int z) {
-        boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
-                || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(block, "onBlockAdded", World.class, int.class, int.class, int.class));
+        boolean own = mcc$ownBlockAdded(block);
         // mod torches and rails inherit theirs from the game's classes: a torch without a direction finds its wall, a rail its neighbours
         // a furnace, dispenser or chest faces away from the walls
         if (!own && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase)
@@ -2289,9 +2330,14 @@ public class World implements IBlockAccess {
         return MCC_LOAD_ON_READ.get() == Boolean.TRUE;
     }
 
+    /** Whether a chunk can be read: it is ready, or this explicit action may load it and has done so. */
+    public static boolean mcc$readyOrLoaded(net.minecraft.server.level.ServerLevel sl, int cx, int cz) {
+        return mcc$chunkReady(sl, cx, cz) || mcc$loadCold(sl, cx, cz) != null;
+    }
+
     /** A chunk nobody has loaded, read on the server thread: loaded now inside one explicit action ({@link #mcc$mayLoadChunks}), else null. */
     private static net.minecraft.world.level.chunk.ChunkAccess mcc$loadCold(net.minecraft.server.level.ServerLevel sl, int cx, int cz) {
-        return mcc$mayLoadChunks(sl) && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) ? sl.getChunk(cx, cz) : null;
+        return mcc$mayLoadChunks(sl) && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) ? mcc$loadNow(sl, cx, cz) : null;
     }
 
     public boolean chunkExists(int cx, int cz) {
@@ -2357,9 +2403,10 @@ public class World implements IBlockAccess {
      */
     public legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition rayTraceBlocks(legacyconnector.v1_7_10.net.minecraft.util.Vec3 start,
             legacyconnector.v1_7_10.net.minecraft.util.Vec3 end, boolean liquids, boolean ignoreNoBoundingBox, boolean returnLastUncollidable) {
-        // per-tick traces (HEE's Compendium every player tick) must not load and wait for chunks; an explicit action may (see unloaded)
-        net.minecraft.world.level.BlockGetter view = lvl() instanceof ServerLevel sl && !(MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread())
-                ? new org.kylepitcock.legacyconnector.v1_7_10.adapter.ReadyChunksView(sl) : lvl();
+        // per-tick traces (HEE's Compendium every player tick) must not load and wait for chunks; an explicit action may (see unloaded), within its
+        // bounds, but not a click: a wand's long trace would load all the land it passes
+        net.minecraft.world.level.BlockGetter view = lvl() instanceof ServerLevel sl ? new org.kylepitcock.legacyconnector.v1_7_10.adapter.ReadyChunksView(sl,
+                mcc$mayLoadChunks(sl) && !org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.inClick()) : lvl();
         var hit = view.clip(new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(),
                 ignoreNoBoundingBox ? net.minecraft.world.level.ClipContext.Block.COLLIDER : net.minecraft.world.level.ClipContext.Block.OUTLINE,
                 liquids ? net.minecraft.world.level.ClipContext.Fluid.ANY : net.minecraft.world.level.ClipContext.Fluid.NONE,
@@ -2751,8 +2798,23 @@ public class World implements IBlockAccess {
         return worldInfo;
     }
 
+    private boolean mcc$askingSpawn;
+
     public ChunkCoordinates getSpawnPoint() {
         Level level = mcc$levelObject();
+        if (level != null && !mcc$askingSpawn) {
+            // Forge asked the world provider; a mod's may keep a spawn point of its own for its dimension
+            WorldProvider p = mcc$get$provider(this);
+            if (p != null && p.worldObj != null && org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "getSpawnPoint")) {
+                mcc$askingSpawn = true;
+                try {
+                    ChunkCoordinates own = p.getSpawnPoint();
+                    if (own != null) return own;
+                } finally {
+                    mcc$askingSpawn = false;
+                }
+            }
+        }
         BlockPos spawn = level == null ? BlockPos.ZERO : level.getSharedSpawnPos();
         return new ChunkCoordinates(spawn.getX(), spawn.getY(), spawn.getZ());
     }
@@ -3262,6 +3324,17 @@ public class World implements IBlockAccess {
     }
 
     public void setSpawnLocation(int x, int y, int z) {
+        WorldProvider p = mcc$levelObject() == null || mcc$askingSpawn ? null : mcc$get$provider(this);
+        if (p != null && p.worldObj != null
+                && org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "setSpawnPoint", int.class, int.class, int.class)) {
+            mcc$askingSpawn = true;
+            try {
+                p.setSpawnPoint(x, y, z); // a mod's provider keeps the spawn point of its dimension itself
+            } finally {
+                mcc$askingSpawn = false;
+            }
+            return;
+        }
         if (mcc$levelObject() instanceof ServerLevel s) s.setDefaultSpawnPos(new BlockPos(x, y, z), 0.0F);
     }
 

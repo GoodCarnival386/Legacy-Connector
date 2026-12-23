@@ -157,7 +157,8 @@ final class StructureNbtConverter1201 {
             String value = in.readUTF();
             // Vanilla generic.* names are handled by Minecraft's template DataFixer; only Forge's namespace is outside that mapping.
             if (!value.startsWith("forge:")) return;
-            String migrated = DataConverter1201.mapAttributeId(value);
+            // Forge's was added to the step height, the game's is the height: under NeoForge's old name the template's data fixer takes it out
+            String migrated = value.equals("forge:step_height_addition") ? "neoforge:step_height" : DataConverter1201.mapAttributeId(value);
             if (migrated.equals(value)) return;
             int end = in.pos;
             ByteArrayOutputStream encoded = new ByteArrayOutputStream();

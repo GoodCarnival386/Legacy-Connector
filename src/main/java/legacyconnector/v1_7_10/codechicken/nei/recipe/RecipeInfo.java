@@ -13,7 +13,7 @@ public class RecipeInfo {
         overlayMap.computeIfAbsent(gui, k -> new HashMap<>()).put(ident, handler);
     }
 
-    /** NEI 1.4.7 / 1.5.2: where a GUI class's overlay puts the ghost ingredients (recorded; JEI draws its own transfer). */
+    /** NEI 1.4.7 / 1.5.2: where a GUI class's overlay puts the ghost ingredients (shown by {@code GhostRecipes} when the mod has no overlay handler). */
     public static final Map<Class<?>, Map<String, legacyconnector.v1_7_10.codechicken.nei.api.IStackPositioner>> positionerMap = new HashMap<>();
 
     public static void registerGuiOverlay(Class<? extends GuiContainer> gui, String ident, legacyconnector.v1_7_10.codechicken.nei.api.IStackPositioner positioner) {

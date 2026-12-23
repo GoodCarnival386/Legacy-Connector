@@ -44,6 +44,8 @@ public final class DimensionHooks1122 {
             if (died.dimension() == Level.OVERWORLD || !(WorldBridge1122.wrap(died) instanceof WorldServer ws)) return;
             WorldProvider provider = World.mcc$get$provider(ws);
             if (provider == null) return;
+            // another version's or a modern mod's dimension: the plain provider standing in for it has no say
+            if (org.kylepitcock.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(died.dimension().location()) == null && provider.getClass().getName().startsWith("legacyconnector.")) return;
             ServerLevel target = died;
             if (!provider.canRespawnHere()) {
                 var player = EntityBridge1122.wrap(sp);
@@ -52,9 +54,12 @@ public final class DimensionHooks1122 {
                 if (target == null) return;
             }
             if (target == original.newLevel()) return;
-            var pos = target.getSharedSpawnPos();
-            target.getChunk(pos);
-            var spot = target.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos);
+            var spot = LegacySpawn1122.playerSpot(target, sp);
+            if (spot == null) {
+                var pos = target.getSharedSpawnPos();
+                target.getChunk(pos);
+                spot = target.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos);
+            }
             e.setDimensionTransition(new DimensionTransition(target, Vec3.atBottomCenterOf(spot), Vec3.ZERO, target.getSharedSpawnAngle(), 0.0F,
                     original.missingRespawnBlock(), original.postDimensionTransition()));
         } catch (Throwable t) {

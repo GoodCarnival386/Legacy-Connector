@@ -217,11 +217,7 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     /** A boat's first passenger steers it (the client of a steering player moves the boat); a mod's vehicle names its own steering rider. */
     @Override
     public net.minecraft.world.entity.LivingEntity getControllingPassenger() {
-        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat
-                && getFirstPassenger() instanceof net.minecraft.world.entity.LivingEntity rider) {
-            return rider;
-        }
-        return HostForwards1122.controller(legacy, super.getControllingPassenger());
+        return HostForwards1122.controller(legacy, mcc$superControllingPassenger());
     }
 
     @Override
@@ -307,6 +303,25 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
         if (legacy != null && HookState1122.customLerp(legacy)) legacy.setPositionAndRotationDirect(x, y, z, yaw, pitch, steps, false);
         else super.lerpTo(x, y, z, yaw, pitch, steps);
+    }
+
+    @Override
+    public void mcc$superLerpMotion(double x, double y, double z) {
+        super.lerpMotion(x, y, z);
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack mcc$superPickResult() {
+        return super.getPickResult();
+    }
+
+    @Override
+    public net.minecraft.world.entity.LivingEntity mcc$superControllingPassenger() {
+        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat
+                && getFirstPassenger() instanceof net.minecraft.world.entity.LivingEntity rider) {
+            return rider;
+        }
+        return super.getControllingPassenger();
     }
 
     @Override

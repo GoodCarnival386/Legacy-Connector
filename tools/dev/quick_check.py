@@ -9,19 +9,26 @@ Exit code 1 and one line per problem. Checks (the test or task that would fail):
   phantom   code reads or writes a shim field that exists only through its mcc$get$/mcc$set$ accessors (generateShimIndex)
   clinit    a helper class of the forward tables touches a Minecraft class in its static initialiser (HelperStaticInitTest)
   standin   a 1.20.1 class rename's stand-in is missing in Mc1201Hierarchy.STAND_IN_SUPERS (StandInSupers1201Test)
+  targets   a stand-in's members and its rows in forward/1.20.1/stand-in-mixin-targets.tsv differ (StandInMixinTargets1201Test); it prints the rows
+  helper    a forward table row gives a helper that does not exist, public and static, with that descriptor; a stage 3 row of forward/1.19.2 gives no
+            descriptor (Client1192HelpersTest)
   switches  docs/wiki/Diagnostic-Switches.md does not match the switch registries, or a property is read outside them (SwitchRegistryTest)
   members   a test's getDeclaredField/getDeclaredMethod names a member its class does not have
   access    a test class overrides a shim method with weaker access than public: the build widens the shim
   removed   a member of the hand-written shim that tools/dev/shim-members.txt.gz lists is gone, or has other types (check_shim_members.py)
   duplicate the same method twice in a class (merges)
   boot      a test starts the game's registries without a list of mods: it fails when it is the first of a run, and the later ones with it
+  lambda    a lambda or method reference for an interface of ours that had one abstract method and now has none or several (javac of a file nobody changed)
 and the scripts of ./gradlew check that need no build. It reads sources (javasource.py): a type it cannot tell is skipped, so "ok" is not the gate.
+It also lists the unchanged tests that use a class whose declarations changed (a member gone or with other types or modifiers, a new abstract method):
+compile those together with the changed files.
 """
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import collections, functools, glob, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
+from check_forward_tables import STAGE_PACKAGES
 from check_shim_members import read_snapshot
-from javasource import IDENT, PRIMITIVES, ROOT, ROOTS, Repo, Source, Type, Walker
+from javasource import IDENT, KEYWORDS, PRIMITIVES, ROOT, ROOTS, Repo, Source, Type, Walker
 
 FORWARD = "loader/src/main/resources/legacyconnector/forward"
 LAYER = "org/kylepitcock/legacyconnector/"
@@ -29,7 +36,7 @@ MIGRATE = LAYER + "v1_20_1/migrate/"
 FLAGS = ["src/main/java/" + LAYER + "core/flags/Flags.java", "src/main/java/" + LAYER + "compat/CompatFlags.java", "loader/src/main/java/" + LAYER + "loader/LoaderFlags.java"]
 SWITCH_PAGE = "docs/wiki/Diagnostic-Switches.md"
 SCRIPTS = ["check_forward_tables.py", "check_mod_specific.py", "check_mixin_wrap_types.py", "check_layer_priority.py", "check_name_lists.py",
-           "check_runtime_resources.py", "gen_block_hosts.py --check", "gen_projectile_host.py --check", "check_mixin_targets.py --any"]
+           "check_runtime_resources.py --before-build", "gen_block_hosts.py --check", "gen_projectile_host.py --check", "check_mixin_targets.py --any"]
 ALWAYS_EARLY = {"net/minecraft/resources/ResourceLocation", "net/minecraft/resources/ResourceKey", "net/minecraft/core/registries/Registries"}
 repo = Repo()
 problems = []
@@ -137,6 +144,112 @@ def standins():
                 table.add(p[1][len(MIGRATE):]); report("standin", path, 0, f"STAND_IN_SUPERS has no entry for {p[1][len(MIGRATE):]} (extends {'.'.join(ty.extends[0])})")
 
 
+# --- members of the stand-ins a mixin may apply to (StandInMixinTargets1201Test)
+JAVA_LANG = {"Object", "String", "Class", "Enum", "Iterable", "Runnable", "Throwable", "Exception", "RuntimeException", "Comparable", "CharSequence", "Number", "Integer", "Long", "Short",
+             "Byte", "Character", "Boolean", "Float", "Double", "Void", "Record", "ClassLoader", "Thread", "StringBuilder", "Error"}
+
+
+def descriptor(ty, t):
+    """The descriptor of a source type; a type parameter gives Object, its usual erasure."""
+    words, dims = t
+    code = next((c for c, w in CODES.items() if words == [w]), None)
+    name = ty.src.resolve(words, ty) or ("java/lang/" + words[0] if words[0] in JAVA_LANG else "java/lang/Object")
+    return "[" * dims + (code or f"L{name};")
+
+
+def compiled_members(ty):
+    """(row text, name, simple types, erased) of what the compiler writes for a type's declared members, synthetic ones left out."""
+    outer = [([simple(ty.outer.name)], 0)] if ty.outer and "static" not in ty.mods else []
+    fields = [(n, f.type) for n, f in ty.fields.items()]
+    methods = [(m.name, [p for p, _ in m.params], m.type or (["void"], 0), m.generic) for m in ty.methods]
+    has = lambda name, n: any(m[0] == name and len(m[1]) == n for m in methods)
+    if ty.kind == "record":
+        canonical = [f.type for f in ty.fields.values() if "static" not in f.mods]
+        if not any(m[0] == "<init>" and (not m[1] or [str(p) for p in m[1]] == [str(p) for p in canonical]) for m in methods): methods.append(("<init>", canonical, (["void"], 0), set()))
+        else: methods = [(n, canonical if n == "<init>" and not p and canonical else p, r, g) for n, p, r, g in methods]  # a compact constructor
+        # an accessor written out is declared once
+        methods = [m for i, m in enumerate(methods) if m[1] or m[0] not in [x[0] for x in methods[i + 1:] if not x[1]]]
+        for n, ps, r in (("toString", [], "String"), ("hashCode", [], "int"), ("equals", [(["Object"], 0)], "boolean")):
+            if not has(n, len(ps)): methods.append((n, ps, ([r], 0), set()))
+    elif ty.kind != "interface" and not any(m[0] == "<init>" for m in methods): methods.append(("<init>", [], (["void"], 0), set()))
+    if ty.kind == "enum":
+        methods = [(n, [(["String"], 0), (["int"], 0)] + p if n == "<init>" else p, r, g) for n, p, r, g in methods]
+        methods += [("values", [], ([simple(ty.name)], 1), set()), ("valueOf", [(["String"], 0)], ([simple(ty.name)], 0), set())]
+    generic, o = set(), ty
+    while o: generic |= o.params; o = o.outer
+    for n, t in fields: yield f"{n}:{descriptor(ty, t)}", n + ":", [t], generic
+    for n, ps, r, g in methods:
+        ps = outer + ps if n == "<init>" else ps
+        yield f"{n}({''.join(descriptor(ty, p) for p in ps)}){descriptor(ty, r)}", n + "(", ps + [r], generic | set(g)
+
+
+def mixin_targets():
+    path = FORWARD + "/1.20.1/stand-in-mixin-targets.tsv"
+    rows = collections.defaultdict(dict)
+    for i, line in enumerate(read(path).splitlines(), 1):
+        if line.strip() and not line.startswith("#"): c = line.split("\t"); rows[c[0]][c[1]] = i
+    for name, listed in rows.items():
+        ty, left = repo.load(name), dict(listed)
+        if not ty: report("targets", path, min(listed.values()), f"no class {name}"); continue
+        for text, key, types, generic in compiled_members(ty):
+            hit = next((r for r in left if r.startswith(key) and len(types_of(r[len(key) - 1:])) == len(types)
+                        and all(h[1] == w[1] and (simple(h[0][-1]) == w[0] or h[0][-1] in generic) for h, w in zip(types, types_of(r[len(key) - 1:])))), None)
+            if hit: del left[hit]
+            else: report("targets", path, 0, f"add the row  {name}\t{text}")
+        for r, line in left.items(): report("targets", path, line, f"{simple(name)} does not declare {r}: remove the row")
+
+
+# --- helpers the forward tables name with a descriptor (Client1192HelpersTest)
+def table_helpers():
+    """(table, line, helper class, method, descriptor or None, whether stage 3 of 1.19.2) for the rows that say which descriptor is called."""
+    arguments = lambda desc: ["".join(x) for x in re.findall(r"(\[*)(L[^;]+;|[IJSBCZFD])", desc[1:desc.index(")")])]
+    for p in sorted(glob.glob(os.path.join(ROOT, FORWARD, "*", "mc-*.tsv"))):
+        path, table = os.path.relpath(p, ROOT).replace("\\", "/"), os.path.basename(p)
+        if table not in ("mc-calls.tsv", "mc-bridges.tsv", "mc-fields.tsv"): continue
+        version, client = path.split("/")[-2], False
+        # a class without a package: the calls of the stages from 1.15.2 on have a helper package of their own, the rest means the 1.20.1 one
+        own = STAGE_PACKAGES.get(version) if table == "mc-calls.tsv" else None
+        full = lambda h: h if "/" in h else f"{LAYER}{own}/migrate/{h}" if own else MIGRATE + h
+        for i, line in enumerate(read(path).splitlines(), 1):
+            if "/1.19.2/" in path and re.match(r"# stage [34]:", line): client = line.startswith("# stage 3:")
+            if not line.strip() or line.startswith("#"): continue
+            f = line.split("\t")
+            if table == "mc-fields.tsv":
+                if len(f) > 5 and f[4] == "none": yield (path, i, *full(f[5]).rsplit(".", 1), "()" + f[2], client)
+            elif table == "mc-bridges.tsv":
+                if not client or f[5] == "-": continue
+                old, now = arguments(f[2]), arguments(f[4])
+                for k, token in enumerate(f[5].split(",")):
+                    if "@" in token and k < len(old):
+                        h, _, a = token.partition("@")
+                        yield (path, i, *full(h).rsplit(".", 1), f"({'Ljava/lang/Object;' if a == 'this' else now[int(a)]}){old[k]}", client)
+            elif len(f) > 4 and f[3].startswith("=args"):
+                if not client: continue
+                old, now = arguments(f[2]), arguments(f[5])
+                for k, token in enumerate(f[4].split(",")):
+                    if "@" in token and k < len(now):
+                        h, _, a = token.partition("@")
+                        yield (path, i, *full(h).rsplit(".", 1), f"({''.join(old[int(x)] for x in a.split('+') if x)}){now[k]}", client)
+            elif len(f) > 4 and not f[3].startswith("="):
+                desc = f[5] if len(f) > 5 and f[5].startswith("(") else None
+                if desc or client: yield path, i, full(f[3]), f[4].split("@")[0], desc, client
+
+
+def helper_rows():
+    for path, line, owner, name, desc, client in table_helpers():
+        if not owner.startswith((LAYER, "legacyconnector/")): continue  # a call on the game or a library
+        ty = repo.load(owner)
+        if not ty: report("helper", path, line, f"no class {owner}"); continue
+        found = [m for m in ty.methods if m.name == name]
+        if desc is None:
+            # an instance helper of the row takes the receiver first: print what the class declares, the author picks the overload
+            report("helper", path, line, f"a stage 3 row gives the helper descriptor: {' or '.join(sorted(r for r, k, _, _ in compiled_members(ty) if k == name + '(')) or 'and there is no method ' + name}")
+        else:
+            mods = declares(ty, ("M", name, desc, True))
+            if mods is None: report("helper", path, line, f"{simple(owner)} has no static {name}{desc}" + (f" (it has {', '.join(sorted(r for r, k, _, _ in compiled_members(ty) if k == name + '('))})" if found else ""))
+            elif "public" not in mods and ty.kind != "interface": report("helper", path, line, f"{simple(owner)}.{name}{desc} is not public")
+
+
 # --- the switch page (SwitchRegistryTest)
 def switches(changed):
     rows = {}
@@ -239,7 +352,7 @@ def declares(ty, member):
     want, constants = types_of(desc), ty.kind == "interface"
     outer_params, o = set(), ty
     while o: outer_params |= o.params; o = o.outer
-    same = lambda have, wanted, generic: len(have) == len(wanted) and all(h[1] == w[1] and (h[0][-1] == w[0] or h[0][-1] in generic) for h, w in zip(have, wanted))
+    same = lambda have, wanted, generic: len(have) == len(wanted) and all(h[1] == w[1] and (simple(h[0][-1]) == w[0] or h[0][-1] in generic) for h, w in zip(have, wanted))
     if kind == "F":
         f = ty.fields.get(name)
         return f.mods if f and same([f.type], want, outer_params) and static == ("static" in f.mods) else None
@@ -293,6 +406,142 @@ def duplicates(src):
             key = (m.name, str([(src.resolve(p, ty) or ".".join(p[0]), p[1]) for p, _ in m.params]))
             if key in seen: report("duplicate", src.path, src.line(m.pos), f"{m.name} is declared again (first in line {src.line(seen[key])})")
             seen[key] = m.pos
+
+
+# --- users of a changed class in files nobody changed
+def is_abstract(ty, m): return "abstract" in m.mods or ty.kind == "interface" and m.body is None and not m.mods & {"static", "private", "default"}
+
+
+def declarations(ty):
+    sig = lambda t: (t[0][-1], t[1]) if t else None
+    out = {("type", ty.kind, sig(ty.extends), tuple(map(sig, ty.implements)), frozenset(ty.mods & {"final", "abstract", "static", "private"}))}
+    out |= {("field", n, sig(f.type), frozenset(f.mods - {"volatile", "transient"})) for n, f in ty.fields.items()}
+    return out | {("method", m.name, sig(m.type), tuple(sig(p) for p, _ in m.params), frozenset(m.mods - {"synchronized", "native", "default", "abstract"}), is_abstract(ty, m)) for m in ty.methods}
+
+
+def redeclared(diff, base):
+    """The top-level classes of changed main sources that lost or changed a declaration, or have a new abstract method: internal name -> path."""
+    out = {}
+    for path in diff:
+        if not path.endswith(".java") or "/test/" in path or not path.startswith(tuple(ROOTS)): continue
+        old = at_base(path, base)
+        if not old: continue
+        now = {t.name: declarations(t) for t in repo.source(path).all} if os.path.isfile(os.path.join(ROOT, path)) else {}
+        was = {t.name: declarations(t) for t in old.all}
+        if any(was[n] - now.get(n, set()) or any(d[0] == "method" and d[-1] for d in now[n] - was[n]) for n in was): out[path.split("/java/", 1)[1][:-5]] = path
+    return out
+
+
+def users(tests, names):
+    """The test files that can mean one of these top-level classes: they say its simple name and import it, share its package or write it out."""
+    by_simple = collections.defaultdict(list)
+    for n in names: by_simple[simple(n)].append(n)
+    out = {}
+    for p in tests:
+        text = read(p); words = set(re.findall(r"\w+", text))
+        package = re.search(r"^package\s+([\w.]+)", text, re.M)
+        used = [n for s in words & by_simple.keys() for n in by_simple[s] for dotted, pack in [(n.replace("/", "."), n.rpartition("/")[0].replace("/", "."))]
+                if package and package.group(1) == pack or dotted in text or f"import {pack}.*;" in text]
+        if used: out[p] = sorted(map(simple, used))
+    return out
+
+
+def abstract_methods(ty, types):
+    """The abstract methods an interface leaves to a lambda, or None when a super type has no source; types(name) gives a type."""
+    left, bodies, todo, seen = set(), set(), [ty], set()
+    while todo:
+        t = todo.pop(0)
+        if t.name in seen: continue
+        seen.add(t.name)
+        if len(t.supers()) != len(t.implements): return None
+        for m in t.methods:
+            key = (m.name, len(m.params))
+            if is_abstract(t, m): left |= {key} - bodies
+            elif "static" not in m.mods: bodies.add(key)
+        for s in t.supers():
+            up = types(s)
+            if up is None: return None
+            todo.append(up)
+    return left - {("equals", 1), ("hashCode", 0), ("toString", 0)}
+
+
+def no_longer_functional(java, diff, base):
+    """Interfaces, changed or below a changed one, that a lambda could be before and cannot be now."""
+    def before(name):
+        path = repo.path(name)
+        old = at_base(path, base) if path in diff else None
+        return next((t for t in old.all if t.name == name), None) if old else repo.load(name)
+    touched = set()
+    for path in diff:
+        if not path.endswith(".java") or "/test/" in path or not path.startswith(tuple(ROOTS)) or not os.path.isfile(os.path.join(ROOT, path)): continue
+        for ty in repo.source(path).all:
+            was = before(ty.name) if ty.kind == "interface" else None
+            if was and {d for d in declarations(was) if d[0] == "type" or d[-1] is True} != {d for d in declarations(ty) if d[0] == "type" or d[-1] is True}: touched.add(ty.name)
+    if not touched: return set()
+    names = re.compile(r"\binterface\s+\w+[^{]*\b(%s)\b" % "|".join(sorted({simple(n) for n in touched})))
+    below = {ty.name for p in java if names.search(read(p)) for ty in repo.source(p).all if ty.kind == "interface" and touched & repo.all_supers(ty.name)}
+    lost = set()
+    for n in touched | below:
+        was, now = before(n), abstract_methods(repo.load(n), repo.load)
+        had = abstract_methods(was, before) if was else None
+        if had is not None and now is not None and len(had) == 1 and len(now) != 1: lost.add(n)
+    return lost
+
+
+def lambdas(src, lost):
+    """Lambdas and method references whose target is one of these interfaces: a declared variable, a cast, a returned value, an argument."""
+    t, sites = src.tok, []
+    for i, x in enumerate(t):
+        if x == "->": sites.append((src.match.get(i - 1, i - 1) if t[i - 1] == ")" else i - 1, i))
+        elif x == ":" and t[i + 1] == ":" or x == "::":
+            k = i
+            while t[k - 1] in (".", ")", "]", "new", "this", "super") or IDENT.match(t[k - 1]) and t[k - 1] not in KEYWORDS: k = src.match[k - 1] if t[k - 1] in (")", "]") else k - 1
+            sites.append((k, i))
+    if not sites: return
+    calls = {}
+    for ty in src.all:
+        def on(kind, owner, member, i): calls[i] = owner if kind in ("call", "new") else calls.get(i)
+        for m in ty.methods:
+            if m.body: Walker(ty, on).walk(*m.body, m.params)
+        for f in ty.fields.values():
+            if f.init: Walker(ty, on).walk(*f.init)
+        for _, a, b in ty.blocks: Walker(ty, on).walk(a, b)
+    openers = sorted(k for k, v in src.match.items() if k < v)
+    for s, at in sites:
+        around = [k for k in openers if k < s <= src.match[k]]
+        ty = next((x for x in reversed(src.all) if any(m.body and m.body[0] <= s < m.body[1] for m in x.methods) or any(f.init and f.init[0] <= s < f.init[1] for f in x.fields.values())), src.all[0])
+        prev, target = t[s - 1], None
+        if prev == "=" and IDENT.match(t[s - 2]):
+            k = s - 2
+            if t[k - 1] == ">":
+                depth, k = 1, k - 2
+                while depth and k > 0: depth += (t[k] == ">") - (t[k] == "<"); k -= 1
+                k += 1
+            while t[k - 1] == "." or IDENT.match(t[k - 1]) and t[k - 1] not in KEYWORDS: k -= 1
+            n, j = src.name_at(k)
+            if n and j == s - 2 and not n[1]: target = src.resolve(n, ty)
+            elif k == s - 2 or t[k - 1] == "this":
+                f = repo.field(ty.name, t[s - 2]); target = f and f[0].src.resolve(f[1].type, f[0])
+        elif prev == ")" and (n := src.name_at(src.match[s - 1] + 1))[0] and n[1] == s - 1: target = src.resolve(n[0], ty)
+        elif prev == "return":
+            m = min((m for x in src.all for m in x.methods if m.body and m.body[0] <= s < m.body[1]), key=lambda m: m.body[1] - m.body[0], default=None)
+            inner = [k for k in around if m and k >= m.body[0]]
+            if m and m.type and not m.type[1] and not any(t[k] == "{" and (t[k - 1] == "->" or t[k - 1] == ")" and t[src.match[k - 1] - 1] not in ("if", "while", "for", "switch", "catch", "synchronized", "try")) for k in inner): target = src.resolve(m.type, ty)
+        elif prev in ("(", ",") and around and t[around[-1]] == "(" and IDENT.match(t[around[-1] - 1]):
+            p, index, k = around[-1], 0, around[-1] + 1
+            while k < s:
+                k = src.initialiser_end_or_close(k) + 1; index += k <= s
+            made = next((k for k in range(p - 1, max(p - 12, 0), -1) if t[k] == "new" or not (t[k] == "." or IDENT.match(t[k]))), 0)
+            name, owner = ("<init>", calls.get(made)) if t[made] == "new" else (t[p - 1], calls.get(p - 1) if t[p - 2] == "." else None)
+            argc = Walker(ty, None).count(p)
+            owners = [owner] if owner else [] if t[p - 2] == "." or name == "<init>" else [x.name for x in src.all if x is ty or ty.name.startswith(x.name + "$")]
+            for o in owners:
+                found = {(x.src.resolve(m.params[index][0], x), m.params[index][0][1]) for x in filter(None, [repo.load(o)] + ([] if name == "<init>" else [repo.load(u) for u in repo.all_supers(o)]))
+                         for m in x.methods if m.name == name and len(m.params) == argc and index < argc}
+                if found: target = next(iter(found))[0] if len(found) == 1 and not next(iter(found))[1] else None; break
+        if target in lost:
+            left = abstract_methods(repo.load(target), repo.load)
+            report("lambda", src.path, src.line(at), f"{simple(target)} is no functional interface any more ({'no abstract method' if not left else 'abstract: ' + ', '.join(sorted(n for n, _ in left))}): write a class")
 
 
 def game_jar():
@@ -360,13 +609,23 @@ def main():
         runs = [pool.submit(script, s) for s in SCRIPTS]
         for p in main_changed + readers:
             if p.startswith("src/main/"): phantom(p)
-        removed(diff, base); clinit(set(main_changed)); standins(); switches(changed)
+        removed(diff, base); clinit(set(main_changed)); standins(); mixin_targets(); helper_rows(); switches(changed)
         for p in tests: members(repo.source(p)); access(repo.source(p)); boots(p)
         for p in changed: duplicates(repo.source(p))
+        compile_too = {}
+        if not everything:
+            compile_too = users([p for p in java if "/test/" in p and p not in diff], redeclared(diff, base))
+            lost = no_longer_functional(java, diff, base)
+            word = re.compile(r"\b(%s)\b" % "|".join(sorted(map(simple, lost)))) if lost else None
+            for p in java if lost else ():
+                if word.search(read(p)): lambdas(repo.source(p), lost)
         for r in runs:
             cmd, code, out = r.result()
             if code is None: print(f"skipped: {cmd}: {out}")
             elif code: problems.append(f"{cmd}: exit {code}\n    " + "\n    ".join(out.splitlines()[-12:]))
+    if compile_too:
+        print(f"compile too: {len(compile_too)} unchanged test file(s) use a class whose declarations changed")
+        for p, names in sorted(compile_too.items()): print(f"  {p}  ({', '.join(names)})")
     for p in problems: print(p)
     print(f"quick_check: {'%d problem(s)' % len(problems) if problems else 'ok'} ({len(changed)} changed Java files since {base[:10]}, {len(tests)} tests read, {time.time() - started:.0f} s)")
     return 1 if problems else 0
