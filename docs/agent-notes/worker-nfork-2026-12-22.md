@@ -354,6 +354,21 @@ Read for correctness:
 - **Waiting mods** (807fe59073): one worker more per waiting one, given back in `finally`, under one lock; a mod that requires another in a circle is still ended by the time limit.
 - **Hooks asked twice** (d877866012): `onBlockStartBreak` once per side, as Forge did; the 1.12.2 question (`StartBreak1122`) looks at hosted items, this one at translated classes. Cures, render box and `canEquip` had only stubs before, which are gone.
 
+## Round 18
+
+- **A pose's own matrix given to `VertexBuffer.drawWithShader`** between the entities and the weather, in block entity and entity renderers and in the first person hand: 1.20.1's held the camera's rotation, here only
+  RenderSystem does. `PoseDraw1201Pass` + `LevelPose1201`, all in-place versions from 1.17.1 (1.16.5's `VertexBuffer.draw(matrix, mode)` always multiplied RenderSystem's in, `Vertex1165.draw`). Of the local jars The
+  Midnight Lurker and The Cosmic Spokespersons do it at `AFTER_PARTICLES`; Goetic Legacy and The Silence multiply RenderSystem's in themselves and were right.
+- **The poses of cloud hooks and of `renderLevel` hooks** held the rotation while RenderSystem did too: what such a hook drew through a buffer source was turned twice. They get the pose without it now
+  (`LevelPose1201.pose`; a changed `renderLevel` pose goes back complete). A 1.18.2 to 1.20.1 `renderSky` hook got an empty pose, so its sky stood still; it gets the rotation.
+- **Hooks without a pose stack**: `renderClouds(FDDD)` of 1.13.2 and 1.14.4, `renderCrosshair()` and its `blit` up to 1.15.2, `prepareToStitch` (MCP `stitch`) of 1.14.4 with its `Iterable`. No jar here has one.
+- **Structure of a start in 1.16.5 and 1.17.1**: not affected. Their queries name the structure and the start answers that one (`StructureStart1171.of`).
+- **`SignEditScreen` hook of 1.16.5**: left. The texture came from `SignRenderer.getMaterial(Block)`, 1.21.1 asks by wood type; none of the 700 jars of 1.14.4 to 1.16.5 here hooks it.
+- **Chat hooks of 1.16.5**: scenario `konkrete1165-chatline` (Konkrete's `LocalPlayer.chat` mixin; group `new`).
+- **Tinkers add-ons that read `TinkerCommons`** (looked up, not changed): Construct's Armory (`matMendingMoss`, `matReinforcement`, `matCreativeModifier`, `blockGlow`, `bacon`), PlusTiC (`matSlimeBallBlood`), Shadows of
+  Greg (`blockClearGlass`), Tinkers' `TinkerSmeltery.searedBlock` in Construct's Armory and Future MC. The item fields are `EMPTY`, the block fields null (`ToolStandIns1122.modifiers`). They need the items of
+  Tinkers 1.7.10 (or the native Tinkers) once those are registered, so in `bindFluidHolders`, not where the fields are filled now.
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,

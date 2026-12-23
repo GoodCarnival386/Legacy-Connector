@@ -518,6 +518,8 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
 `.github/workflows/suites.yml` (Actions > **Regression suites** > Run workflow; started by hand only) runs suites as one job each. Input `suites`: names
 separated by spaces or commas; `default` is `tools/dev/verify/jars/default.txt`, `owed` is every `owed-*` suite (small sets without a baseline that answer
 owed checks of the notes, partly with other builds or mods than the note names: each file's header says what differs and what it does not cover).
+This workflow and the client one build through `tools/dev/verify/ci_build.py`: a repository that answers 429 or 5xx, or not at all, is asked again
+after a pause (at most 4 tries); a compile error, a missing artifact and everything the suite or scenario itself finds are never retried.
 
 - **Jars** come from Modrinth at run time, each as the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, SHA-512). They are
   never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and

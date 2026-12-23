@@ -420,6 +420,7 @@ public final class Round6Compat {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").warn("{} recipe(s) handed to the recipe manager without an id were left out (first: {})", dropped, first);
         }
         manager.replaceRecipes(holders);
+        LegacyRecipeMaps.keepEmptyTypes(manager, map);
     }
 
     /**

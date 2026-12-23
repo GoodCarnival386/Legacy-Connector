@@ -5,6 +5,7 @@ he633-portal
 he633-portal-nether
 he633-sprint
 lucraft634-size
+sonicraft1201-portal
 fabric1201-start
 fabric1201-start-alone
 infinitevoid1201-portal
@@ -56,3 +57,4 @@ plustic1122-arrows-on-1710
 plustic1122-lasergun-on-1710
 plustic1122-tools-on-1710
 plustic1122-thrown-server-on-1710
+konkrete1165-chatline

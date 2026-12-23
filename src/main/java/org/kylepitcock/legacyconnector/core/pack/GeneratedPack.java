@@ -295,7 +295,7 @@ public final class GeneratedPack implements PackResources {
 
     public static void onAddPackFinders(AddPackFindersEvent event) {
         PackType type = event.getPackType();
-        String id = type == PackType.SERVER_DATA ? "legacyconnector_legacy_data" : "legacyconnector_legacy_assets";
+        String id = type == PackType.SERVER_DATA ? "legacyconnector_legacy_data" : GeneratedPackOrder.ASSETS;
         addPack(event, id, "Legacy Connector: legacy mod content", type, false, Pack.Position.TOP);
         if (type == PackType.CLIENT_RESOURCES) LegacyRuntimePacks1122.onAddPackFinders(event);
         if (type == PackType.SERVER_DATA) addPack(event, "legacyconnector_legacy_recipes", "Legacy Connector: legacy mod recipes", type, true, Pack.Position.BOTTOM);
