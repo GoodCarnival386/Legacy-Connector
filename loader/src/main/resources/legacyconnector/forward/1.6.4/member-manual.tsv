@@ -216,6 +216,8 @@ F	net/minecraft/entity/EntityHanging	xPosition	field_146063_b
 F	net/minecraft/entity/EntityHanging	yPosition	field_146064_c
 F	net/minecraft/entity/EntityHanging	zPosition	field_146062_d
 F	net/minecraft/client/gui/inventory/GuiContainer	field_94076_q	dragSplitting
+# the slots a held stack is dragged over (a set made with the screen); 1.7.10 gave it a new id
+F	net/minecraft/client/gui/inventory/GuiContainer	field_94077_p	dragSplittingSlots
 M	net/minecraft/client/renderer/RenderBlocks	renderBlockFluids	(Lnet/minecraft/block/Block;III)Z	renderBlockLiquid
 M	net/minecraft/tileentity/TileEntityPiston	getProgress	(F)F	func_145860_a
 M	net/minecraft/tileentity/TileEntityPiston	getOffsetX	(F)F	func_145865_b

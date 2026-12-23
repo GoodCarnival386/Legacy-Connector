@@ -417,6 +417,12 @@ public class ModLoader {
         if (handler != null && packet != null) handler.addToSendQueue(packet);
     }
 
+    /** Sends a packet from the server to the player of this connection. */
+    public static void serverSendPacket(legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer handler,
+            legacyconnector.v1_7_10.net.minecraft.network.Packet packet) {
+        if (handler != null) legacyconnector.v1_6_4.cpw.mods.fml.common.network.PacketDispatcher.sendPacketToPlayer(packet, handler.playerEntity);
+    }
+
     // information
 
     public static List<BaseMod> getLoadedMods() {

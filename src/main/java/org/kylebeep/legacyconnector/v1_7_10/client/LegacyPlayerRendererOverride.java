@@ -67,6 +67,19 @@ public final class LegacyPlayerRendererOverride {
      * game draws the player).
      */
     public static boolean drawBound(RenderPlayer renderer, Player player, float partial, PoseStack pose, MultiBufferSource buffers, int light, double[] at) {
+        return drawBound(renderer, player, partial, pose, buffers, light, at, false);
+    }
+
+    /**
+     * Draws a player for add-ons of the 1.3 to 1.4.7 player renderer hook API that take over a step of the drawing ({@code RenderPlayerHooks}): through the legacy
+     * renderer when they gave it a model of their own, for their additions only while it has the stock one (see the class comment).
+     */
+    public static boolean drawHooked(RenderPlayer renderer, Player player, float partial, PoseStack pose, MultiBufferSource buffers, int light, double[] at) {
+        return drawBound(renderer, player, partial, pose, buffers, light, at, renderer.mcc$stockModel());
+    }
+
+    private static boolean drawBound(RenderPlayer renderer, Player player, float partial, PoseStack pose, MultiBufferSource buffers, int light, double[] at,
+            boolean additions) {
         if (at.length < 4 || at[3] == 0 || boundFailures >= MAX_FAILURES) return false;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer legacy)) return false;
         var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
@@ -78,12 +91,14 @@ public final class LegacyPlayerRendererOverride {
         RenderContext.beginWorld(pose, buffers, light, net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(player, 0.0F));
         int previousPass = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$swapRenderPass(0);
         try {
+            RenderPlayer.mcc$additionsOnly = additions;
             renderer.doRender(legacy, at[0], at[1] + legacy.yOffset, at[2], Mth.lerp(partial, player.yRotO, player.getYRot()), partial);
-            return true;
+            return !additions;
         } catch (RuntimeException | LinkageError e) {
             if (boundFailures++ < 2) LoggerFactory.getLogger("LegacyConnector/Render").warn("Drawing a player with the model parts a mod bound failed; the modern player is drawn", e);
             return false;
         } finally {
+            RenderPlayer.mcc$additionsOnly = false;
             legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(previousPass);
             RenderContext.end();
             pose.popPose();

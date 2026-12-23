@@ -18,7 +18,10 @@ public class MinecraftForgeClient {
         ForgeClientEvents.highlight(handler);
     }
 
-    public static void registerRenderContextHandler(String texture, int subid, IRenderContextHandler handler) {}
+    public static void registerRenderContextHandler(String texture, int subid, IRenderContextHandler handler) {
+        legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$renderContext(texture, subid,
+                handler == null ? null : handler::beforeRenderContext, handler == null ? null : handler::afterRenderContext);
+    }
 
     public static void registerTextureLoadHandler(ITextureLoadHandler handler) {}
 
@@ -39,7 +42,7 @@ public class MinecraftForgeClient {
     }
 
     public static void bindTexture(String texture, int subid) {
-        bindTexture(texture);
+        legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.bindTexture(texture, subid);
     }
 
     /** Back to the game's block sheet: renderers draw vanilla tiles after a mod sheet (RedPower's gate torches took the gate sheet). */

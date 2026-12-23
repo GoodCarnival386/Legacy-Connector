@@ -39,4 +39,12 @@ public final class ForgeHooksClient {
             String defaultTexture, int slot, int layer, String type) {
         return legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.getArmorTexture(entity, armor, defaultTexture, slot, type);
     }
+
+    /** Forge 1.4.7 and 1.5.2 {@code renderEquippedItem(renderer, blocks, entity, stack)}: a held item, always of the type {@code EQUIPPED} (1.6 added the first person type). */
+    public static void renderEquippedItem(legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer customRenderer,
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks renderBlocks, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity,
+            legacyconnector.v1_7_10.net.minecraft.item.ItemStack item) {
+        legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.renderEquippedItem(
+                legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED, customRenderer, renderBlocks, entity, item);
+    }
 }

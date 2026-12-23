@@ -1450,7 +1450,10 @@ public final class EventBridge1710 {
                     viewerShiftY = 0;
                 }
             }
-            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Pre.class)) return;
+            // add-ons of the old player renderer hook API draw through the legacy renderer too
+            boolean hooked = org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active()
+                    && org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.drawsPlayers(legacyRenderPlayer());
+            if (!hooked && !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Pre.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player)) return;
             float partial = e.getPartialTick();
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), partial);
@@ -1470,9 +1473,12 @@ public final class EventBridge1710 {
                     return;
                 }
                 var renderer = legacyRenderPlayer();
-                if (legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$partsReplaced(renderer.modelBipedMain)
-                        && org.kylebeep.legacyconnector.v1_7_10.client.LegacyPlayerRendererOverride.drawBound(renderer, e.getEntity(), partial,
-                                e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at)) {
+                boolean drawn = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$partsReplaced(renderer.modelBipedMain)
+                        ? org.kylebeep.legacyconnector.v1_7_10.client.LegacyPlayerRendererOverride.drawBound(renderer, e.getEntity(), partial,
+                                e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at)
+                        : hooked && org.kylebeep.legacyconnector.v1_7_10.client.LegacyPlayerRendererOverride.drawHooked(renderer, e.getEntity(), partial,
+                                e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at);
+                if (drawn) {
                     // a handler bound its own model parts: 1.7.10 drew the player through them; the modern post event will not come, so it is posted here
                     e.setCanceled(true);
                     postInWorld(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post(player, renderer, partial, x, y, z),

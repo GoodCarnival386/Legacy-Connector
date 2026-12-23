@@ -14,4 +14,13 @@ public final class ChatLine {
     public static String mcc$get$lineString(legacyconnector.v1_7_10.net.minecraft.client.gui.ChatLine self) {
         return getChatLineString(self);
     }
+
+    /** 1.2.5's age of the line in ticks (0 when new). */
+    public static int mcc$get$mcc125$age(legacyconnector.v1_7_10.net.minecraft.client.gui.ChatLine self) {
+        return self.mcc$age();
+    }
+
+    public static void mcc$set$mcc125$age(legacyconnector.v1_7_10.net.minecraft.client.gui.ChatLine self, int age) {
+        self.mcc$age(age);
+    }
 }

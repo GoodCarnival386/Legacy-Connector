@@ -177,6 +177,43 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         enableLightmap(partialTicks);
     }
 
+    /** The offsets of the rain and snow curtains around the camera, 32 x 32 columns ({@code z << 5 | x}, 16 is the camera's own); null until it rains the first time. */
+    public float[] rainXCoords;
+    public float[] rainYCoords;
+
+    /**
+     * Draws the rain and snow around the camera. A mod's subclass overrides this to draw rain of its own or adds to it; the call to here is the point where the modern game
+     * draws its weather (see {@code LegacyRendererOverrides.rain}).
+     */
+    protected void renderRainSnow(float partialTicks) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null && level.getRainLevel(partialTicks) > 0.0F && (rainXCoords == null || rainYCoords == null)) {
+            float[][] offsets = mcc$rainOffsetTable();
+            rainXCoords = offsets[0];
+            rainYCoords = offsets[1];
+        }
+        org.kylebeep.legacyconnector.v1_7_10.client.LegacyRendererOverrides.yieldToModernRain();
+    }
+
+    /** The layer's way in to the overridable {@link #renderRainSnow}. */
+    public final void mcc$renderRainSnow(float partialTicks) {
+        renderRainSnow(partialTicks);
+    }
+
+    /** 1.7.10's table: each column's distance from the camera turned by a quarter and brought to length 1 (the camera's own column divides 0 by 0, as it did). */
+    static float[][] mcc$rainOffsetTable() {
+        float[] xs = new float[1024], ys = new float[1024];
+        for (int row = 0; row < 32; row++) {
+            for (int column = 0; column < 32; column++) {
+                float x = column - 16, z = row - 16;
+                float length = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.sqrt_float(x * x + z * z);
+                xs[row << 5 | column] = -z / length;
+                ys[row << 5 | column] = x / length;
+            }
+        }
+        return new float[][] {xs, ys};
+    }
+
     public void setupOverlayRendering() {
     }
 

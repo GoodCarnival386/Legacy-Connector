@@ -846,6 +846,7 @@
     "EffectScreenHidden1165Mixin",
     "LivingRenderPoseHookMixin1710",
     "GameRendererLegacyFrameMixin1710",
+    "LevelRendererLegacyRainMixin1710",
     "ItemRendererPerspectiveDrawMixin1122",
     "ItemRendererSlotLightMixin",
     "ItemRendererHolderMixin1710",

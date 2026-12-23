@@ -41,4 +41,12 @@ public final class EntityLivingBase {
     public static int healthOf(float health) {
         return health <= 0 ? 0 : (int) Math.ceil(health);
     }
+
+    /**
+     * {@code EntityLiving.getEntitySenses()}: 1.4.7 and 1.5.2 kept a line of sight cache on every living entity, the player too (1.6 moved it to the mobs).
+     * The player's was cleared only by the mob AI it does not run, so its first answer stayed for good there; here each question is asked anew.
+     */
+    public static legacyconnector.v1_7_10.net.minecraft.entity.ai.EntitySenses getEntitySenses(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase self) {
+        return new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntitySenses(self);
+    }
 }

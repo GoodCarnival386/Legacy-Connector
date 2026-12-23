@@ -320,6 +320,11 @@ public abstract class RendererLivingEntity extends Render {
     /** The entity last drawn here whose name tag a RenderLivingEvent.Specials.Pre handler took over (render thread only). */
     private static EntityLivingBase mcc$tagHidden;
 
+    /** Whether a handler hid the name tag in the draw of the entity that is under way (for the player renderer that draws its own). */
+    static boolean mcc$isTagHidden(EntityLivingBase entity) {
+        return mcc$tagHidden != null && mcc$tagHidden == entity;
+    }
+
     /** RenderLivingEvent.Specials.Pre, and Post unless it was cancelled; returns whether it was. */
     static boolean mcc$postSpecials(RendererLivingEntity renderer, EntityLivingBase entity, double x, double y, double z) {
         var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
