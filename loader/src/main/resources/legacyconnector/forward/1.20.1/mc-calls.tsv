@@ -2961,3 +2961,6 @@ net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	$get$sl
 net/minecraft/server/level/ServerPlayer	updateOptions	(Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	updateOptions	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V
 net/minecraft/advancements/Criterion	<init>	()V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Leftovers1152	criterion	()Lnet/minecraft/advancements/Criterion;
 net/minecraft/client/Minecraft	createSearchTrees	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	createSearchTrees	(Lnet/minecraft/client/Minecraft;)V
+# a mod's own statistic kind: 1.20.3 added the display name (the name 1.20.1 made up from the registered id)
+net/minecraft/stats/StatType	<init>	(Lnet/minecraft/core/Registry;)V	=args	0,org/kylepitcock/legacyconnector/v1_20_1/migrate/StatNames1201.name@	(Lnet/minecraft/core/Registry;Lnet/minecraft/network/chat/Component;)V
+net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)V	Round8Compat	newEnterBlock	-

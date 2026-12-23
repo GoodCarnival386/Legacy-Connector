@@ -1654,8 +1654,10 @@ public final class Mc1201Migration {
             boolean ctor = tag == Opcodes.H_NEWINVOKESPECIAL;
             boolean special = tag == Opcodes.H_INVOKESPECIAL;
             String override = ctor || tag == Opcodes.H_INVOKESTATIC ? null : renamedOverride(hd.getOwner(), hd.getName(), hd.getDesc(), h, t);
-            if (override == null && !ctor && h.isMod(hd.getOwner()) && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD) {
-                // pack::getName through a class of the mod: the member row of the game type above it, as for a direct call (rewriteBody)
+            if (override == null && !ctor && (h.isMinecraft(hd.getOwner())
+                    || (h.isMod(hd.getOwner()) && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD))) {
+                // pack::getName through a class of the mod, FluidTags::getCollection of the game itself (a row whose descriptor holds a class a later stage
+                // renames matches only now, after the class names changed): the member row of the game type, as for a direct call (rewriteBody)
                 for (String ancestor : h.minecraftAncestors(hd.getOwner())) {
                     String renamed = t.renamedMember(ancestor, hd.getName(), hd.getDesc());
                     if (renamed.equals(hd.getName())) continue;
