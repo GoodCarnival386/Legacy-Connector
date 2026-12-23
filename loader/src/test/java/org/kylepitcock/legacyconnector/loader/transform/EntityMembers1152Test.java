@@ -134,4 +134,36 @@ class EntityMembers1152Test {
             assertEquals(List.of("Attributes.GRAVITY", "NeoForgeMod.NAMETAG_DISTANCE"), fields, source);
         }
     }
+
+    /** One call on its own class, not through a subclass. */
+    private static void plain(String to, int opcode, String owner, String name, String desc) {
+        for (String source : OLD) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+            m.instructions.add(new MethodInsnNode(opcode, owner, name, desc, opcode == Opcodes.INVOKEINTERFACE));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            migrate(source, "java/lang/Object", m);
+            assertEquals(List.of("LevelMembers1152." + to), calls(m), source + " " + owner + "." + name);
+        }
+    }
+
+    @Test
+    void positionsLevelsAndData() {
+        String dynamic = "(Lcom/mojang/serialization/Dynamic;)", ops = "(Lcom/mojang/serialization/DynamicOps;)Ljava/lang/Object;";
+        plain("blockPos", Opcodes.INVOKESTATIC, MC + "core/BlockPos", "deserialize", dynamic + "Lnet/minecraft/core/BlockPos;");
+        plain("serialize", Opcodes.INVOKEVIRTUAL, MC + "core/BlockPos", "serialize", ops);
+        plain("globalPos", Opcodes.INVOKESTATIC, MC + "core/GlobalPos", "of", dynamic + "Lnet/minecraft/core/GlobalPos;");
+        plain("serialize", Opcodes.INVOKEVIRTUAL, MC + "core/GlobalPos", "serialize", ops);
+        String level = MC + "world/level/", collisions = "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Ljava/util/stream/Stream;";
+        String player = "(DDD)Lnet/minecraft/world/entity/player/Player;";
+        for (String owner : List.of("LevelAccessor", "LevelReader")) plain("collisions", Opcodes.INVOKEINTERFACE, level + owner, "getCollisions", collisions);
+        plain("nearestPlayerIgnoreY", Opcodes.INVOKEINTERFACE, level + "LevelAccessor", "getNearestPlayerIgnoreY", player);
+        for (String owner : List.of(level + "Level", MC + "server/level/ServerLevel")) {
+            plain("collisions", Opcodes.INVOKEVIRTUAL, owner, "getCollisions", collisions);
+            plain("nearestPlayerIgnoreY", Opcodes.INVOKEVIRTUAL, owner, "getNearestPlayerIgnoreY", player);
+        }
+        plain("clearWeatherTime", Opcodes.INVOKEVIRTUAL, level + "storage/LevelData", "getClearWeatherTime", "()I");
+        plain("removeUuid", Opcodes.INVOKEVIRTUAL, MC + "nbt/CompoundTag", "removeUUID", "(Ljava/lang/String;)V");
+        plain("plantName", Opcodes.INVOKEVIRTUAL, "legacyconnector/v1_20_1/net/minecraftforge/common/PlantType", "name", "()Ljava/lang/String;");
+        rows("LevelMembers1152.distanceToSqr", level + "block/entity/BlockEntity", "distanceToSqr", "(DDD)D");
+    }
 }
