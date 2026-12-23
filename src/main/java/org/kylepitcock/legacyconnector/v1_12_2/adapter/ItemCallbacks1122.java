@@ -196,6 +196,19 @@ public final class ItemCallbacks1122 {
         }
     }
 
+    /** Forge's Item.canDisableShield (an axe by default): whether a blow with the item knocks the target's shield down for a while. */
+    boolean disablesShield(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack shield, net.minecraft.world.entity.LivingEntity holder,
+            net.minecraft.world.entity.LivingEntity attacker) {
+        try {
+            return legacy.canDisableShield(Stacks1122.fromModern(stack), Stacks1122.fromModern(shield),
+                    EntityBridge1122.wrap(holder) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase h ? h : null,
+                    EntityBridge1122.wrap(attacker) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase a ? a : null);
+        } catch (RuntimeException | LinkageError e) {
+            failure("canDisableShield", e);
+            return legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemAxe;
+        }
+    }
+
     boolean repairable(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack candidate) {
         try {
             return legacy.getIsRepairable(Stacks1122.fromModern(stack), Stacks1122.fromModern(candidate));
