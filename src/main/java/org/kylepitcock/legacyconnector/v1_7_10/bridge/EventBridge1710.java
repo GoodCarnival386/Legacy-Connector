@@ -652,7 +652,7 @@ public final class EventBridge1710 {
             if (!(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP)) return;
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp ? sp : null, e.getFovModifier());
             forge().post(legacy);
-            e.setNewFovModifier(legacy.newfov);
+            if (Float.isFinite(legacy.newfov)) e.setNewFovModifier(legacy.newfov);
         });
         // a mod dimension's generator belongs to the level that loads with it (two levels of one id: the named key and the old dim_<id>),
         // bound before the mods' WorldEvent.Load

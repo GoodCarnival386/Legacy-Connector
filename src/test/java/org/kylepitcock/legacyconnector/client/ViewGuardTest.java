@@ -37,7 +37,7 @@ class ViewGuardTest {
             assertTrue(ViewGuard.usable(own));
             var view = new FrustumIntersection(own);
             int steps = 0;
-            for (float z = 0; view.intersectAab(-8, -8, z - 8, 8, 8, z + 8) != FrustumIntersection.INSIDE; z -= 4) assertTrue(++steps < ViewGuard.MAX_STEPS);
+            for (float z = 0; view.intersectAab(-8, -8, z - 8, 8, 8, z + 8) != FrustumIntersection.INSIDE; z -= 4) assertTrue(++steps < CameraWatch.MAX_STEPS);
         }
     }
 }

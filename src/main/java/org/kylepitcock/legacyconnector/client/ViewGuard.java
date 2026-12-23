@@ -9,16 +9,14 @@ import org.slf4j.LoggerFactory;
 /**
  * The numbers a frame is seen through, after every mod's hook had its say: the field of view, the projection and the camera's rotation. One that is not
  * a number (or a projection that flattens everything) draws a black picture without any message, and 1.18+ then never leaves
- * {@code Frustum.offsetToFullyIncludeCameraCube}, which steps back until the camera's cube is in view; the old game had no such loop. The game's own value
+ * {@code Frustum.offsetToFullyIncludeCameraCube} ({@link CameraWatch} ends that search and tells every number); the old game had no such loop. The game's own value
  * stands in for a broken one, and the log says once per kind what was wrong and with which inputs. Good values pass unchanged.
  */
 public final class ViewGuard {
     private ViewGuard() {}
 
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/ViewGuard");
-    /** Steps of four blocks the game may take back before the view counts as one the cube never gets into. */
-    public static final int MAX_STEPS = 4096;
-    private static boolean fovTold, projectionTold, rotationTold, frustumTold;
+    private static boolean fovTold, projectionTold, rotationTold;
     private static int broken;
 
     /** Broken values replaced so far (client scenarios). */
@@ -81,11 +79,20 @@ public final class ViewGuard {
         return Float.isFinite(angle) ? angle : 0.0F;
     }
 
-    /** The camera's cube did not come into view after {@link #MAX_STEPS} steps back. */
-    public static void endless(double x, double y, double z) {
+    private static boolean bobTold;
+
+    /** The walk bob of a player: a movement that was no number stays in it, while the position is mended by the server. */
+    public static void walkBob(net.minecraft.world.entity.player.Player player) {
+        if (Float.isFinite(player.bob) && Float.isFinite(player.oBob) && Float.isFinite(player.walkDist) && Float.isFinite(player.walkDistO)) return;
         broken++;
-        if (frustumTold) return;
-        frustumTold = true;
-        LOG.warn("The view never holds the camera's own place, the game would search it for ever: camera now at {}, {}, {}", x, y, z);
+        if (!bobTold) {
+            bobTold = true;
+            LOG.warn("The walk bob of the view is no number: bob {} after {}, walked {} after {}, movement {}. It starts anew", player.bob, player.oBob, player.walkDist,
+                    player.walkDistO, player.getDeltaMovement());
+        }
+        player.bob = angle(player.bob);
+        player.oBob = angle(player.oBob);
+        player.walkDist = angle(player.walkDist);
+        player.walkDistO = angle(player.walkDistO);
     }
 }
