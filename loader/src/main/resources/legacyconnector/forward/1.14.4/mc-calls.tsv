@@ -507,3 +507,6 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	isColorDisab
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$xo	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	xo	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)D
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$yo	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	yo	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)D
 org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$zo	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	zo	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)D
+# private fields by their number in the class
+net/neoforged/fml/util/ObfuscationReflectionHelper	getPrivateValue	(Ljava/lang/Class;Ljava/lang/Object;I)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_14_4/migrate/IndexedFields1144	getPrivateValue	-
+net/neoforged/fml/util/ObfuscationReflectionHelper	setPrivateValue	(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/Object;I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/IndexedFields1144	setPrivateValue	-
