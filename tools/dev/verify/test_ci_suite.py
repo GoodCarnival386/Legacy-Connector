@@ -1,0 +1,104 @@
+"""python -m unittest test_ci_suite (in tools/dev/verify): the suites on GitHub's runners, without downloads, Gradle or a server."""
+import io
+import os
+import re
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ci_suite  # noqa: E402
+import suite_jars  # noqa: E402
+
+GOOD = {"server_done": 1, "reached_selftest": 1, "crash_reports": 0, "mods_failed": 0, "blocks_ok": 100}
+SAVED = "[x] All dimensions are saved\n"
+FULL = {"jars": [], "missing": []}
+PART = {"jars": [], "missing": [{"line": ["1.7.10", "Foo"], "file": "Foo-1.jar", "why": "not on Modrinth"}]}
+
+
+def verdict(metrics=GOOD, doc=FULL, exits=("0",), baseline=None, checks=(), log=SAVED, **entry):
+    return ci_suite.judge("s", doc, dict({"metrics": metrics}, **entry), list(exits), baseline or {}, list(checks), log)
+
+
+class Judge(unittest.TestCase):
+    def test_a_good_run(self):
+        self.assertEqual("PASS", verdict()[0])
+        self.assertEqual("PASS", verdict(baseline={"s": GOOD})[0])
+
+    def test_never_a_pass(self):
+        for bad in (dict(exits=["1"]), dict(exits=["139"]), dict(exits=[]), dict(log=""), dict(note="timed out after 5s"), dict(metrics=dict(GOOD, crash_reports=1)),
+                    dict(metrics=dict(GOOD, server_done=0)), dict(metrics=dict(GOOD, reached_selftest=0)), dict(metrics=dict(GOOD, launcher_fatal=1)),
+                    dict(metrics=dict(GOOD, out_of_memory=1)), dict(metrics={}), dict(metrics=dict(GOOD, mods_failed=1)), dict(metrics=dict(GOOD, launches=2))):
+            self.assertEqual("FAIL", verdict(**bad)[0], bad)
+            if "mods_failed" not in str(bad) or not bad["metrics"].get("mods_failed"):
+                self.assertEqual("FAIL", verdict(doc=PART, **bad)[0], bad)
+        # a baseline that holds a crash does not allow one here
+        self.assertEqual("FAIL", verdict(metrics=dict(GOOD, crash_reports=1), baseline={"s": dict(GOOD, crash_reports=1)})[0])
+        self.assertEqual("FAIL", ci_suite.judge("s", FULL, None, ["0"], {}, [], SAVED)[0])
+        self.assertEqual("FAIL", ci_suite.judge("s", FULL, {"skipped": "Foo"}, [], {}, [], SAVED)[0])
+
+    def test_a_missing_jar_is_named_and_nothing_is_compared(self):
+        base = {"s": dict(GOOD, blocks_ok=500)}
+        self.assertEqual("FAIL", verdict(baseline=base)[0])
+        status, problems, notes, _ = verdict(doc=PART, baseline=base)
+        self.assertEqual(("NOT COMPARED", []), (status, problems))
+        self.assertIn("Foo-1.jar", notes[0])
+
+    def test_owed_checks(self):
+        check = {"note": "n.md", "check": "c", "suite": "s", "expect-log": ["terrain ready"]}
+        self.assertEqual("FAIL", verdict(checks=[check])[0])
+        self.assertEqual("PASS", verdict(checks=[check], log=SAVED + "terrain ready\n")[0])
+        self.assertEqual("NOT RUN", verdict(doc=PART, checks=[check])[3][0][2])
+
+
+class Published(unittest.TestCase):
+    def test_the_log_keeps_the_layers_lines_and_no_text_of_a_mod(self):
+        frames = "".join("\tat mod.A.b(A.java:%d)\n" % i for i in range(40))
+        text = ci_suite.trim("[22Dec2026 20:00:00.000] [main/INFO] [somemod/]: my recipes\n{\"secret\": \"file content\"}\n"
+                                    "[22Dec2026 20:00:00.000] [main/INFO] [LegacyConnector/]: BLOCK SELF TEST: 1 placed\n"
+                                    "[22Dec2026 20:00:00.000] [main/ERROR] [somemod/]: broken " + "x" * 900 + "\njava.lang.Error: boom\n" + frames)
+        self.assertNotIn("recipes", text)
+        self.assertNotIn("secret", text)
+        self.assertIn("BLOCK SELF TEST", text)
+        self.assertEqual(ci_suite.FRAMES, text.count("\tat "))
+        self.assertLessEqual(max(map(len, text.splitlines())), ci_suite.LINE_CHARS)
+
+    def test_the_workflow_uploads_three_text_files_and_pastes_no_input(self):
+        with open(os.path.join(ci_suite.ROOT, ".github", "workflows", "suites.yml"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(3, len(re.findall(r"^ +build/ci/\$\{\{ matrix\.suite \}\}/(?:metrics\.json|report\.md|log\.txt)$", text, re.M)))
+        self.assertNotIn("actions/cache", text)
+        self.assertNotRegex(text, r"(?m)^\s*(?:schedule|push|pull_request\w*):")
+        for run in re.findall(r"(?m)^ +run: (?:\|\n((?: {10}.*\n)+)|(.*))", text):
+            self.assertNotIn("${{", "".join(run))
+
+
+class Manifests(unittest.TestCase):
+    def test_they_match_the_suites(self):
+        self.assertEqual([], [p for s in suite_jars.known() for p in suite_jars.problems(s)])
+
+    def test_the_default_suites_are_complete(self):
+        for s in suite_jars.default_suites():
+            self.assertEqual([], suite_jars.manifest(s)["missing"], s)
+
+    def test_only_known_names_pass(self):
+        self.assertEqual(["mc189", "mc194"], suite_jars.chosen(" mc189, mc194\nmc189 "))
+        self.assertEqual(suite_jars.default_suites(), suite_jars.chosen(""))
+        for bad in ("nosuch", "../mc189", "mc189;id", "$(id)", "mc189\"}", "-x", "default.txt"):
+            with self.assertRaises(ValueError):
+                suite_jars.chosen(bad)
+
+    def test_another_file_is_refused(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(suite_jars, "request", lambda url, data=None: io.BytesIO(b"other bytes")):
+            with self.assertRaises(ValueError):
+                suite_jars.fetch("mc189", d)
+            self.assertEqual([], [f for _, _, files in os.walk(d) for f in files])
+
+    def test_the_suite_copy_names_the_exact_files(self):
+        doc = {"jars": [{"line": ["1.7.10", "Foo"], "file": "Foo-1.7.10-2.jar"}], "missing": [{"line": ["1.7.10", "Bar"]}]}
+        self.assertEqual("# launches: 2\n1.7.10 Foo-1.7.10-2.jar\n", ci_suite.suite_copy("# launches: 2\n1.7.10 Foo\n1.7.10 Bar\n", doc))
+
+
+if __name__ == "__main__":
+    unittest.main()
