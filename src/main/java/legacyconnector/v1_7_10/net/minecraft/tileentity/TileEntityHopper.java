@@ -97,11 +97,13 @@ public class TileEntityHopper extends TileEntity implements IHopper {
 
     @Override
     public boolean hasCustomInventoryName() {
+        if (mcc$hopper != null) field_145902_i = org.kylebeep.legacyconnector.core.TileNames.get(mcc$hopper);
         return field_145902_i != null && !field_145902_i.isEmpty();
     }
 
     public void func_145886_a(String name) {
         this.field_145902_i = name;
+        org.kylebeep.legacyconnector.core.TileNames.set(mcc$hopper, name);
     }
 
     @Override
@@ -153,7 +155,7 @@ public class TileEntityHopper extends TileEntity implements IHopper {
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         if (mcc$hopper != null) {
-            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.read(this, tag);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.read(this, mcc$hopper, tag);
             if (tag.hasKey("TransferCooldown")) setTransferCooldown(tag.getInteger("TransferCooldown"));
             return;
         }
