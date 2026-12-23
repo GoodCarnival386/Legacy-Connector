@@ -51,4 +51,9 @@ public final class RenderPlayer {
     public static void setShadowSizeField(legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer self, float size) {
         self.mcc$setShadowSize(size);
     }
+
+    /** 1.0 to 1.2.5 {@code renderRightHand()} (the loader names it {@code mcc125$<Feather name>}): the bare right arm of first person, which later versions draw for a player. */
+    public static void mcc125$renderRightHand(legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer self) {
+        self.renderFirstPersonArm(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft()));
+    }
 }

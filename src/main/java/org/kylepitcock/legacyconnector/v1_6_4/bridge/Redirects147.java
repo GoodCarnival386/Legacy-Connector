@@ -320,4 +320,54 @@ public final class Redirects147 {
     public static void setPrevHealth(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase e, int value) {
         legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase.mcc$set$prevHealth(e, value);
     }
+
+    /** 1.5.2 {@code BlockFluid.func_94424_b(name)}: the still and flowing icon of water and lava ({@code water}, {@code water_flow}, {@code lava}, {@code lava_flow}), null for another name. */
+    public static legacyconnector.v1_7_10.net.minecraft.util.IIcon liquidIcon(String name) {
+        String modern = liquidIconName(name);
+        return modern == null ? null : legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid.getLiquidIcon(modern);
+    }
+
+    static String liquidIconName(String name) {
+        if (name == null) return null;
+        return switch (name) {
+            case "water" -> "water_still";
+            case "lava" -> "lava_still";
+            case "water_flow", "lava_flow" -> name;
+            default -> null;
+        };
+    }
+
+    /** 1.5.2 {@code BlockRedstoneWire.func_94409_b(name)}: the wire's icons by texture name ({@code redstoneDust_cross}, {@code _line} and their overlays), null for another name. */
+    public static legacyconnector.v1_7_10.net.minecraft.util.IIcon redstoneWireIcon(String name) {
+        return name == null || !name.startsWith("redstoneDust_") ? null
+                : legacyconnector.v1_7_10.net.minecraft.block.BlockRedstoneWire.getRedstoneWireIcon(name.substring("redstoneDust_".length()));
+    }
+
+    /** The same asked of any block view ({@code IBlockAccess}: a chunk cache, a mod's own copy of an area). */
+    public static boolean isBlockProvidingPowerTo(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess access, int x, int y, int z, int side) {
+        return access.isBlockProvidingPowerTo(x, y, z, side) > 0;
+    }
+
+    /** 1.4.7 {@code RailLogic.getAdjacentTrackCount(logic)}: how many of the four neighbours are rails. */
+    public static int adjacentTrackCount(legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase.Rail rail) {
+        return rail.countAdjacentRails();
+    }
+
+    /** 1.4.7 {@code renderBlocks.renderBlockFire(block, x, y, z)}: flames with the block's own texture; 1.5 takes the fire block only. */
+    public static boolean renderBlockFire(legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks rb, legacyconnector.v1_7_10.net.minecraft.block.Block block,
+            int x, int y, int z) {
+        if (block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFire fire) return rb.renderBlockFire(fire, x, y, z);
+        legacyconnector.v1_7_10.net.minecraft.util.IIcon override = rb.overrideBlockTexture;
+        if (override == null) rb.overrideBlockTexture = block.getBlockTextureFromSide(0);
+        try {
+            return rb.renderBlockFire(legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire, x, y, z);
+        } finally {
+            rb.overrideBlockTexture = override;
+        }
+    }
+
+    /** 1.4.7 {@code EntityLiving.AIMoveSpeed}: the speed the mob's last AI move set, whichever AI it runs. */
+    public static float aiMoveSpeed(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
+        return entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living ? living.getSpeed() : 0.0F;
+    }
 }
