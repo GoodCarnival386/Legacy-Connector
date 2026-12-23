@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: "Scenario names (spaces or commas), or the groups 'default', 'new' (tools/dev/verify/jars/client/<group>.txt), 'all'"
+        description: "Scenario names (spaces or commas), or the groups 'default', 'new' (tools/dev/verify/jars/client/<group>.txt), or a Minecraft version (all its scenarios)"
         default: "default"
         type: string
       screenshots:
@@ -76,7 +76,7 @@ jobs:
       - name: Build the client this commit makes
         run: |
           chmod +x gradlew
-          ./gradlew writeScreenshotTestLaunch --console=plain
+          python3 tools/dev/verify/ci_build.py writeScreenshotTestLaunch
 
       - name: Run the scenarios
         env:

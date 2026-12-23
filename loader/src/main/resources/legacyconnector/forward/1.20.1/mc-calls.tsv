@@ -282,7 +282,7 @@ net/minecraft/world/level/block/Block	getLootTable	()Lnet/minecraft/resources/Re
 net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	create	(Lnet/minecraft/world/level/block/entity/BlockEntity;Ljava/util/function/Function;)Lnet/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket;	ApiCompat	blockEntityPacket	-
 net/minecraft/world/level/block/entity/BlockEntity	invalidateCaps	()V	ApiCompat	invalidateCaps	-
 net/minecraft/world/level/block/entity/BlockEntity	reviveCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
-net/minecraft/world/entity/Entity	invalidateCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
+net/minecraft/world/entity/Entity	invalidateCaps	()V	ApiCompat	invalidateEntityCaps	(Ljava/lang/Object;)V
 net/minecraft/world/entity/Entity	reviveCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
 net/neoforged/neoforge/common/CommonHooks	getBurnTime	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/crafting/RecipeType;)I	ApiCompat	getBurnTime	-
 net/neoforged/neoforge/common/CommonHooks	onCropsGrowPre	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z	ApiCompat	onCropsGrowPre	-
@@ -379,12 +379,13 @@ net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/world/level/ItemLike;I
 # Ingredient.of(items) made each stack with that constructor: a null item is left out as in 1.20.1, not a failure
 net/minecraft/world/item/crafting/Ingredient	of	([Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/crafting/Ingredient;	MiddleCompat	ingredientOf
 net/minecraft/world/item/ItemStack	getAllEnchantments	()Ljava/util/Map;	MiddleCompat	getAllEnchantments
-net/minecraft/world/item/ItemStack	onBlockStartBreak	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z	MiddleCompat	onBlockStartBreak
+net/minecraft/world/item/ItemStack	onBlockStartBreak	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z	StartBreak1201	stack	-
 net/minecraft/world/item/ItemStack	getShareTag	()Lnet/minecraft/nbt/CompoundTag;	MiddleCompat	stackShareTag
 net/minecraft/world/item/ItemStack	readShareTag	(Lnet/minecraft/nbt/CompoundTag;)V	MiddleCompat	readShareTag
 net/minecraft/world/item/ItemStack	areShareTagsEqual	(Lnet/minecraft/world/item/ItemStack;)Z	MiddleCompat	areShareTagsEqual
 net/minecraft/world/item/ItemStack	canEquip	(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/Entity;)Z	MiddleCompat	stackCanEquip
-net/minecraft/world/item/Item	onBlockStartBreak	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z	MiddleCompat	itemOnBlockStartBreak
+net/minecraft/world/item/Item	onBlockStartBreak	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z@virtual	StartBreak1201	item	-
+net/minecraft/world/item/Item	onBlockStartBreak	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z@special	StartBreak1201	goesOn	-
 net/minecraft/world/item/Item	getShareTag	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/CompoundTag;	MiddleCompat	getShareTag
 net/minecraft/world/item/Item	shouldOverrideMultiplayerNbt	()Z	MiddleCompat	shouldOverrideMultiplayerNbt
 net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V	MiddleCompat	verifyTagAfterLoad
@@ -419,7 +420,7 @@ net/minecraft/world/entity/Entity	getHandSlots	()Ljava/lang/Iterable;	MiddleComp
 net/minecraft/world/entity/Entity	getArmorSlots	()Ljava/lang/Iterable;	MiddleCompat	getArmorSlots
 net/minecraft/world/entity/Entity	setItemSlot	(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)V	MiddleCompat	setItemSlot
 net/minecraft/world/entity/Entity	getFeetBlockState	()Lnet/minecraft/world/level/block/state/BlockState;	MiddleCompat	getFeetBlockState
-net/minecraft/world/entity/LivingEntity	curePotionEffects	(Lnet/minecraft/world/item/ItemStack;)Z	MiddleCompat	curePotionEffects
+net/minecraft/world/entity/LivingEntity	curePotionEffects	(Lnet/minecraft/world/item/ItemStack;)Z	Cures1201	cureEffects	-
 net/minecraft/world/entity/LivingEntity	removeEffectNoUpdate	(Lnet/minecraft/world/effect/MobEffect;)Lnet/minecraft/world/effect/MobEffectInstance;	MiddleCompat	removeEffectNoUpdate
 net/minecraft/world/entity/player/Player	disableShield	(Z)V	MiddleCompat	disableShield
 net/minecraft/world/entity/player/Player	startAutoSpinAttack	(I)V	MiddleCompat	startAutoSpinAttack
@@ -432,7 +433,8 @@ net/minecraft/world/level/block/entity/BlockEntity	serializeNBT	()Lnet/minecraft
 net/minecraft/world/level/block/entity/BlockEntity	deserializeNBT	(Lnet/minecraft/nbt/CompoundTag;)V	MiddleCompat	deserializeNBT
 net/minecraft/world/level/block/entity/BlockEntity	loadStatic	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/block/entity/BlockEntity;	MiddleCompat	loadStatic
 net/minecraft/world/level/block/entity/BlockEntity	saveToItem	(Lnet/minecraft/world/item/ItemStack;)V	MiddleCompat	saveToItem
-net/minecraft/world/level/block/entity/BlockEntity	getRenderBoundingBox	()Lnet/minecraft/world/phys/AABB;	MiddleCompat	getRenderBoundingBox
+net/minecraft/world/level/block/entity/BlockEntity	getRenderBoundingBox	()Lnet/minecraft/world/phys/AABB;@virtual	RenderBox1201	of	-
+net/minecraft/world/level/block/entity/BlockEntity	getRenderBoundingBox	()Lnet/minecraft/world/phys/AABB;@special	RenderBox1201	standard	-
 net/minecraft/util/GsonHelper	getAsItem	(Lcom/google/gson/JsonObject;Ljava/lang/String;)Lnet/minecraft/world/item/Item;	MiddleCompat	getAsItem
 net/minecraft/util/StringUtil	formatTickDuration	(I)Ljava/lang/String;	MiddleCompat	formatTickDuration
 net/minecraft/world/effect/MobEffectInstance	<init>	(Lnet/minecraft/world/effect/MobEffect;)V	MiddleCompat	newEffect
@@ -849,7 +851,7 @@ net/minecraft/nbt/NbtAccounter	<init>	(J)V	Round4Compat	newNbtAccounter
 net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/Entity;I)V	Round4Compat	newAddEntityPacket
 net/minecraft/world/level/BaseSpawner	getOrCreateDisplayEntity	(Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/entity/Entity;	=args	0,2	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/entity/Entity;
 net/minecraft/world/item/CrossbowItem	getChargeDuration	(Lnet/minecraft/world/item/ItemStack;)I	Round4Compat	crossbowChargeDuration
-net/minecraft/world/effect/MobEffectInstance	isCurativeItem	(Lnet/minecraft/world/item/ItemStack;)Z	Round4Compat	isCurativeItem
+net/minecraft/world/effect/MobEffectInstance	isCurativeItem	(Lnet/minecraft/world/item/ItemStack;)Z	Cures1201	isCurative	-
 net/minecraft/world/level/block/LecternBlock	tryPlaceBook	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/item/ItemStack;)Z	Round4Compat	tryPlaceBook
 net/minecraft/world/item/Item	canApplyAtEnchantingTable	(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)Z	Round4Compat	itemCanApplyAtEnchantingTable
 net/minecraft/world/item/Item	canApplyAtEnchantingTable	(Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)Z@special	Round4Compat	superCanApplyAtEnchantingTable	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)Z
@@ -999,8 +1001,9 @@ net/minecraft/world/food/FoodData	eat	(Lnet/minecraft/world/item/Item;Lnet/minec
 net/minecraft/resources/ResourceLocation	of	(Ljava/lang/String;C)Lnet/minecraft/resources/ResourceLocation;	Round6Compat	locationOf
 net/minecraft/world/entity/animal/horse/Horse	getArmor	()Lnet/minecraft/world/item/ItemStack;	Round6Compat	horseArmor
 net/minecraft/world/item/CrossbowItem	setCharged	(Lnet/minecraft/world/item/ItemStack;Z)V	Round6Compat	setCrossbowCharged	-
-net/minecraft/world/effect/MobEffectInstance	getCurativeItems	()Ljava/util/List;	Round6Compat	curativeItems	(Ljava/lang/Object;)Ljava/util/List;
-net/minecraft/world/effect/MobEffect	getCurativeItems	()Ljava/util/List;	Round6Compat	curativeItems	(Ljava/lang/Object;)Ljava/util/List;
+net/minecraft/world/effect/MobEffectInstance	getCurativeItems	()Ljava/util/List;	Cures1201	items	-
+net/minecraft/world/effect/MobEffect	getCurativeItems	()Ljava/util/List;@virtual	Cures1201	ofEffect	-
+net/minecraft/world/effect/MobEffect	getCurativeItems	()Ljava/util/List;@special	Cures1201	milk	-
 net/minecraft/world/entity/projectile/Arrow	setEffectsFromItem	(Lnet/minecraft/world/item/ItemStack;)V	Round6Compat	arrowEffectsFromItem
 net/minecraft/world/level/block/ChiseledBookShelfBlock	getHitSlot	(Lnet/minecraft/world/phys/Vec2;)I	Round6Compat	bookshelfHitSlot	-
 net/minecraft/world/item/trading/MerchantOffers	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	Round6Compat	merchantOffersFromTag	-
@@ -1280,7 +1283,7 @@ net/minecraft/server/level/ServerChunkCache	getChunkFuture	(IILnet/minecraft/wor
 net/minecraft/client/renderer/blockentity/BeaconRenderer	renderBeaconBeam	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/resources/ResourceLocation;FFJII[FFF)V	Round11ClientCompat	beaconBeam	-
 net/minecraft/advancements/critereon/StatePropertiesPredicate$Builder	build	()Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;	Round11Compat	statePropertiesBuild	-
 net/minecraft/advancements/critereon/BlockPredicate$Builder	setProperties	(Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)Lnet/minecraft/advancements/critereon/BlockPredicate$Builder;	Round11Compat	blockPredicateProperties	-
-net/minecraft/world/effect/MobEffectInstance	setCurativeItems	(Ljava/util/List;)V	Round11Compat	setCurativeItems	-
+net/minecraft/world/effect/MobEffectInstance	setCurativeItems	(Ljava/util/List;)V	Cures1201	set	-
 net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Round11Compat	containerLootTable	-
 net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity	$set$lootTable	(Lnet/minecraft/resources/ResourceLocation;)V	Round11Compat	setContainerLootTable	-
 net/minecraft/network/syncher/SynchedEntityData$DataValue	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	Round11Compat	dataValueWrite	-
@@ -2293,6 +2296,8 @@ net/minecraft/world/item/Item	$set$isFireResistant	(Z)V	ItemComponentFields1201	
 net/minecraft/world/item/Item	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	ItemComponentFields1201	setRarity	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Rarity;)V
 net/minecraft/world/item/Item	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	ItemComponentFields1201	setFoodProperties	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/food/FoodProperties;)V
 net/minecraft/world/entity/ai/sensing/TemptingSensor	$get$temptations	()Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PredicateIngredient1201	temptations	(Lnet/minecraft/world/entity/ai/sensing/TemptingSensor;)Lnet/minecraft/world/item/crafting/Ingredient;
+net/minecraft/client/multiplayer/PlayerInfo	$get$pendingTextures	()Z	Round15ClientCompat	pendingTextures	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Z
+net/minecraft/client/multiplayer/PlayerInfo	$set$pendingTextures	(Z)V	Round15ClientCompat	setPendingTextures	(Lnet/minecraft/client/multiplayer/PlayerInfo;Z)V
 net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/Map;	Round15ClientCompat	playerTextureLocations	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Ljava/util/Map;
 # mods' accessors of fields 1.21.1 retyped: Mob.lootTable (a resource key) and AbstractCauldronBlock.interactions (a named record around the item map)
 net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	mobLootTable	(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;
@@ -2601,6 +2606,8 @@ com/mojang/blaze3d/vertex/MeshData	isEmpty	()Z	MixinTargetCompat	meshIsEmpty	-
 # the same empty mesh read, as 1.20.1's end() handed it out: no bytes, no vertices, nothing to release (Flywheel copies every buffer it ends)
 com/mojang/blaze3d/vertex/MeshData	drawState	()Lcom/mojang/blaze3d/vertex/MeshData$DrawState;	MixinTargetCompat	meshDrawState	-
 com/mojang/blaze3d/vertex/MeshData	close	()V	MixinTargetCompat	meshClose	-
+# and uploaded: the vertex buffer holds nothing to draw afterwards
+com/mojang/blaze3d/vertex/VertexBuffer	upload	(Lcom/mojang/blaze3d/vertex/MeshData;)V	MixinTargetCompat	uploadMesh	-
 # a shader's blend mode (1.21.1 shaders hold none; the 1.20.1 entry is kept per shader by Blend1201) and the write that marks it as applied
 net/minecraft/client/renderer/ShaderInstance	$get$blend	()Lcom/mojang/blaze3d/shaders/BlendMode;	Blend1201	shaderBlend	-
 com/mojang/blaze3d/shaders/BlendMode	$put$lastApplied	(Lcom/mojang/blaze3d/shaders/BlendMode;)V	Blend1201	setLastApplied	-
@@ -2872,7 +2879,7 @@ net/minecraft/client/gui/screens/advancements/AdvancementWidgetType	getIndex	()I
 net/minecraft/world/entity/player/Player	checkMovementStatistics	(DDD)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/OldMembers1152	checkMovementStatistics	(Lnet/minecraft/world/entity/player/Player;DDD)V
 # the loading stage of a mod (NeoForge keeps none), a cure added to an effect
 net/neoforged/fml/ModContainer	getCurrentState	()Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	currentState	(Lnet/neoforged/fml/ModContainer;)Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;
-net/minecraft/world/effect/MobEffectInstance	addCurativeItem	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	addCurativeItem	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/effect/MobEffectInstance	addCurativeItem	(Lnet/minecraft/world/item/ItemStack;)V	Cures1201	add	-
 # a mod sorts the sections' translucent quads for its own view: the quads and packs behind its accessors, and the rain's tick count (SectionQuads1201)
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection	$get$transparencyState	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder$SortState;	SectionQuads1201	transparencyState	-
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher	$get$freeBuffers	()Ljava/util/Queue;	SectionQuads1201	freeBuffers	-
@@ -2916,6 +2923,8 @@ net/minecraft/world/food/FoodProperties	$set$isMeat	(Z)V	org/kylepitcock/legacyc
 # Forge's food of a stack, with the meat flag of its item (cooked mutton and salmon, cooked rabbit and bread share one food object); not super calls
 net/minecraft/world/item/ItemStack	getFoodProperties	(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;
 net/minecraft/world/item/Item	getFoodProperties	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;@virtual	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;
+# Forge's plants told their state (IPlantable)
+net/minecraft/world/level/block/BushBlock	getPlant	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_20_1/migrate/MiddleCompat	getPlant	(Lnet/minecraft/world/level/block/BushBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
 # the client settings packet of 1.20.1 held the settings itself; 1.21.1 holds one ClientInformation
 net/minecraft/network/protocol/common/ServerboundClientInformationPacket	language	()Ljava/lang/String;	ClientInformation1201	language
 net/minecraft/network/protocol/common/ServerboundClientInformationPacket	viewDistance	()I	ClientInformation1201	viewDistance
@@ -2938,3 +2947,11 @@ net/minecraft/client/gui/GuiGraphics	$get$tooltipFont	()Lnet/minecraft/client/gu
 # its private second step, which mods shadow to open a world without the experimental-settings question (WorldOpenFlowsLoadLegacy1201Mixin)
 net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	doLoadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;ZZ)V	ConnectionCompat	doLoadLevel	-
 net/minecraft/client/resources/model/ModelBakery	$get$blockStateResources	()Ljava/util/Map;	ModelBakeryCompat	blockStateResources	(Lnet/minecraft/client/resources/model/ModelBakery;)Ljava/util/Map;
+# the event "game won" with parameter 0: back from the End without the credits, which 1.21.1 shows for every such packet (generated mods send it before each travel)
+net/minecraft/network/protocol/game/ClientboundGameEventPacket	<init>	(Lnet/minecraft/network/protocol/game/ClientboundGameEventPacket$Type;F)V	org/kylepitcock/legacyconnector/core/WinGameReturn	packet	-
+# the creative slot packet's slot was an int
+net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	$get$slotNum	()I	PacketCompat1201	creativeSlot
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/server/level/ServerPlayer	updateOptions	(Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	updateOptions	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V
+net/minecraft/advancements/Criterion	<init>	()V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Leftovers1152	criterion	()Lnet/minecraft/advancements/Criterion;
+net/minecraft/client/Minecraft	createSearchTrees	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	createSearchTrees	(Lnet/minecraft/client/Minecraft;)V

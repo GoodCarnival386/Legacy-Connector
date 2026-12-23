@@ -256,4 +256,13 @@ public final class Gui1152 {
     public static Font font(net.minecraft.client.gui.font.FontManager manager, net.minecraft.resources.ResourceLocation id) {
         return net.minecraft.client.Minecraft.getInstance().font;
     }
+
+    /** {@code new AbstractWidget(x, y, text)}: 200 by 20. */
+    public static int widgetWidth() {
+        return 200;
+    }
+
+    public static int widgetHeight() {
+        return 20;
+    }
 }

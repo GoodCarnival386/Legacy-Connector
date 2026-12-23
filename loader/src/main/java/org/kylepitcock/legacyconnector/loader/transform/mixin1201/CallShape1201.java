@@ -54,6 +54,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <p>
  * A {@code @ModifyArg} whose old argument is only a part of a new one (a colour channel of the packed colour) needs the flag {@code argN=Helper.method}
  * (N: the old call's argument index, as {@code index} names it; {@code (newArg, answer) -> newArg}); without it such a hook does not follow the call.
+ * With it the argument may also have another type, which the operand's helper makes the old one from (1.19.2's {@code RepositorySource} array).
  * <p>
  * The flag {@code oldStatic}: the old call was a static one, its operands are its arguments alone. The flag {@code ordinal=N}: only the Nth call of the
  * new target in the method stands for the old one (1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(entity)} is the second
@@ -207,7 +208,14 @@ public final class CallShape1201 {
         // arguments of the injected method the handler takes after the operands (MixinExtras, or a @Redirect's captured arguments): passed on unchanged
         List<Type> trailing = List.of(ha).subList(expected, ha.length);
         if (!trailing.isEmpty() && (condition || !row.params().isEmpty())) return false;
-        for (int i = 0; i < oldOps.size(); i++) if (!ha[i].equals(oldOps.get(i))) return false;
+        for (int i = 0; i < oldOps.size(); i++) {
+            if (ha[i].equals(oldOps.get(i))) continue;
+            // the annotation names the old class, the handler takes the layer's class for it (Enchantment: LegacyEnchantment)
+            String standIn = oldOps.get(i).getSort() != Type.OBJECT ? null
+                    : org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.classOf(oldOps.get(i).getInternalName());
+            if (standIn == null || !ha[i].equals(Type.getObjectType(standIn))) return false;
+            oldOps.set(i, ha[i]);
+        }
         if (wrapOp && !ha[oldOps.size()].getInternalName().equals(OPERATION)) return false;
         if (wrapOp && row.operation() == null) return false;
         // a void call 1.21.1 made fluent (it answers its receiver): a redirect's wrapper returns the receiver after the handler ran
@@ -481,8 +489,9 @@ public final class CallShape1201 {
         int from = Integer.parseInt(at < 0 ? tok : tok.substring(at + 1).split("\\+")[0].trim()) - recv;
         if (at >= 0 && tok.substring(at + 1).contains("+") || from < 0 || from >= newArgs.length) return false;
         Type oldT = oldArgs[index], newT = newArgs[from];
-        if (!oldT.equals(newT) && !(numeric(oldT) && numeric(newT))) return false;
         String argBack = row.argBack().get(index);
+        // an argument of another type follows when helpers make the old one and turn the answer back
+        if (!oldT.equals(newT) && !(numeric(oldT) && numeric(newT)) && (at < 0 || argBack == null)) return false;
         // several old arguments made from this new one: each is a part of it, and a part cast to its type is not the whole
         if (argBack == null && row.operands().stream().map(String::trim).filter(o -> List.of(o.substring(o.indexOf('@') + 1).split("\\+")).contains(String.valueOf(from + recv))).count() > 1) return false;
         Type[] ha = Type.getArgumentTypes(handler.desc);
@@ -549,6 +558,8 @@ public final class CallShape1201 {
      * {@code only}: the single wrapper parameter (slot index 0) stands for the token's operand. False when the token names the new receiver.
      */
     private static boolean loadOld(InsnList il, String tok, Type want, int recv, Type[] newArgs, int[] slots, int only) {
+        // "-": the new call has nothing the old argument could be made from
+        if (tok.equals("-")) return false;
         int at = tok.indexOf('@');
         if (at == tok.length() - 1) {
             il.add(helper(tok.substring(0, at), "()" + want.getDescriptor()));

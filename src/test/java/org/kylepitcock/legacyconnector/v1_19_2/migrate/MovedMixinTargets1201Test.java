@@ -42,9 +42,12 @@ class MovedMixinTargets1201Test {
         for (String[] row : rows) {
             // a row of one overload (name(desc)) names the method of that descriptor
             int paren = row[2].indexOf('(');
-            String owner = row[3], type = row[4], name = row.length > 5 && !row[5].isBlank() ? row[5] : paren < 0 ? row[2] : row[2].substring(0, paren);
+            String owner = row[3], type = row[4], named = row.length > 5 && !row[5].isBlank() ? row[5] : paren < 0 ? row[2] : row[2].substring(0, paren);
+            // the new name may name one overload itself (createPackRepository(Path, DirectoryValidator))
+            int namedParen = named.indexOf('(');
+            String name = namedParen < 0 ? named : named.substring(0, namedParen);
             // the overload keeps its old descriptor on the new owner, where an M row of that owner gives the 1.21.1 one (NbtUtils.update -> DataFixTypes.update)
-            String desc = paren < 0 ? null : reshaped.getOrDefault(owner + "." + name + row[2].substring(paren), row[2].substring(paren));
+            String desc = namedParen > 0 ? named.substring(namedParen) : paren < 0 ? null : reshaped.getOrDefault(owner + "." + name + row[2].substring(paren), row[2].substring(paren));
             ClassNode node = new ClassNode();
             try (InputStream in = MovedMixinTargets1201Test.class.getClassLoader().getResourceAsStream(owner + ".class")) {
                 assertNotNull(in, owner);

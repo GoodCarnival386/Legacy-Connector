@@ -6,8 +6,9 @@ usage: xvfb-run ... python3 tools/dev/verify/ci_client.py <scenario> ...    exit
                                                                        answer. Several scenarios need the same jars and world type: they share a
                                                                        client, each in a new world (client.py, "One client per group")
        python3 tools/dev/verify/ci_client.py --check [<scenario> ...]        offline: are they pinned, and can they be judged here (default: all)
-       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `new` = jars/client/<group>.txt, `all`),
-                                                                       prints matrix=<json>, one entry per client; exit 2 for any other word
+       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `new` = jars/client/<group>.txt, a
+                                                                       Minecraft version = every pinned scenario with a jar of it, `all`), prints
+                                                                       matrix=<json>, one entry per client; exit 2 for any other word or too many
 
 SKIP, a timeout, no result, a crash report, a missing game log or an expect line without an answer is a failure. No performance mods (NOPERF=1),
 no sound (quick-shots.sh sets OpenAL's null driver). Published in build/ci-client/: result.json, report.md, a trimmed log, and in shots/ the
@@ -31,7 +32,7 @@ ROOT = ci_suite.ROOT
 SCENARIOS = os.path.join(HERE, "scenarios")
 OUT = os.path.join(ROOT, "build", "ci-client")
 GROUPS = ("default", "new")
-PER_CLIENT, MAX_JOBS = 6, 60
+PER_CLIENT, MAX_JOBS = 6, 80
 RUN_TIMEOUT = 3600  # seconds for all scenarios of the call, the client's start included; the workflow's own limit lies above it
 SEEN = re.compile(r"^  (?:server)?expect line (\d+) -> (.*)$", re.M)
 EXPECTS = ("expect", "serverexpect")
@@ -91,8 +92,9 @@ def load(name):
 def chosen(text):
     """The scenarios an input names (spaces or commas), none twice; ValueError for any other word."""
     out, names = [], known()
+    versions = {v: [n for n in names if v in {e["line"][0] for e in manifest(n)["jars"]}] for v in client.MC_VERSIONS}
     for w in [w for w in re.split(r"[\s,]+", text.strip()) if w] or ["default"]:
-        for name in names if w == "all" else group(w) if w in GROUPS else [w]:
+        for name in names if w == "all" else group(w) if w in GROUPS else versions.get(w) or [w]:
             if not suite_jars.NAME.match(name) or name not in names:
                 raise ValueError("unknown scenario %r; known: %s" % (name[:80], " ".join(names)))
             if name not in out:
@@ -113,8 +115,6 @@ def jobs(names):
         else:
             place[key] = [name]
             out.append(place[key])
-    if len(out) > MAX_JOBS:
-        raise ValueError("%d clients, at most %d in one run" % (len(out), MAX_JOBS))
     return out
 
 
@@ -176,6 +176,8 @@ def main(argv):
     if argv[1:] == ["--matrix"]:
         try:
             plan = jobs(chosen(os.environ.get("SCENARIOS", "")))
+            if len(plan) > MAX_JOBS:
+                raise ValueError("%d clients, at most %d in one run: choose a group or a Minecraft version" % (len(plan), MAX_JOBS))
         except ValueError as e:
             print(e, file=sys.stderr)
             return 2

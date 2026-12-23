@@ -1271,6 +1271,7 @@ public final class Forge1201Transformer {
             }
         }
         Mcp1165Names mcp = mcpNames();
+        MixinAddedMembers1201.RawNames rawMixins = MixinAddedMembers1201.RawNames.of(classes);
         // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
         // (also a method another jar of the set renamed so: this jar's calls and overrides follow it; each peer lookup is a recorded question)
         final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers0 = peers;
@@ -1386,6 +1387,7 @@ public final class Forge1201Transformer {
             if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node, entryType);
             hierarchy.add(node);
             nodes.add(node);
+            rawMixins.translated(e.getKey(), node);
         }
         // a class whose super class is in another jar of the set: the hierarchy (peers) says whether that one is a world generation class
         Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep,
@@ -1440,6 +1442,9 @@ public final class Forge1201Transformer {
         Map<String, ClassNode> jarMixins = new java.util.HashMap<>();
         for (ClassNode node : nodes) if (Mixin1201.isMixin(node)) jarMixins.put(node.name, node);
         mixinStats.jarMixins = jarMixins;
+        // before any pass that reads a mixin's members: a field or method the mod's mixin adds under a name the game's class has by now
+        if (!jarMixins.isEmpty()) MixinAddedMembers1201.apply(nodes, hierarchy, rawMixins, () -> MixinAddedMembers1201.names(srg, mcp == null ? null : mcp.members),
+                mixinStats.refmapNames, result.notes);
         // super.getCapability(...) naming a class of the jar that does not declare it (nor an ancestor of the jar): Minecraft's parent has none either
         java.util.Set<String> peerNames = peers == null ? java.util.Set.of() : peers.keySet();
         java.util.function.BiPredicate<String, String> baseIsMinecraft = (owner, desc) -> {
@@ -1769,6 +1774,7 @@ public final class Forge1201Transformer {
                 mixinStats.droppedClasses.add(node.name);
                 alienEvoMolangMixinDropped++;
             } else {
+                mixinStats.source = source;
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, tables(), mixinStats, this::mapClass);
                 // hooks into the classes of other translated mods, at calls the passes above turned into the layer's static helpers
                 mixinResigned += ModTargetCalls1201.apply(node, hierarchy, peerNames::contains, tables(), ForgeApiRewrites1201.table(source), shim, result.notes);
@@ -3364,6 +3370,22 @@ public final class Forge1201Transformer {
         return out;
     }
 
+    private static final Pattern SURROGATE_ESCAPES = Pattern.compile("(?<!\\\\)((?:\\\\\\\\)*)((?:\\\\u[dD][89a-fA-F][0-9a-fA-F]{2})+)");
+
+    /**
+     * A character beyond U+FFFF written as Java writes it, in two escapes (MCreator does so for a description with styled letters): Forge's TOML
+     * reader took each half, NeoForge's refuses the file (#726). A pair becomes the character itself, half a pair the replacement character.
+     */
+    static String surrogateEscapes(String text) {
+        return SURROGATE_ESCAPES.matcher(text).replaceAll(m -> {
+            StringBuilder units = new StringBuilder();
+            for (int i = 2; i < m.group(2).length(); i += 6) units.append((char) Integer.parseInt(m.group(2).substring(i, i + 4), 16));
+            StringBuilder out = new StringBuilder(m.group(1));
+            units.codePoints().forEach(c -> out.appendCodePoint(c >= 0xD800 && c <= 0xDFFF ? 0xFFFD : c));
+            return Matcher.quoteReplacement(out.toString());
+        });
+    }
+
     static String modsToml(String text) {
         return modsToml(text, List.of());
     }
@@ -3524,7 +3546,7 @@ public final class Forge1201Transformer {
     }
 
     static String modsToml(String text, List<String> mixinConfigs, String jarVersion) {
-        text = joinBrokenStrings(text);
+        text = joinBrokenStrings(surrogateEscapes(text));
         if (ScorgeEntries1201.isScorge(text)) text = ScorgeEntries1201.javaFml(text); // a Scorge mod is hosted by the Java loader (ScorgeEntries1201)
         text = ModIdChars1201.rewriteToml(text); // Forge 1.16 ids with - or . (ModIdChars1201)
         if (text.contains("[dependencies]")) text = expandInlineDependencies(text);

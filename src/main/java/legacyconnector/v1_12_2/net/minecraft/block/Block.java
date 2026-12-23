@@ -818,8 +818,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public legacyconnector.v1_12_2.net.minecraft.item.Item getItemDropped(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, java.util.Random rand, int fortune) {
         if (mcc$vanilla != null && fortune == 0) {
             String d = mcc$vanilla.get(mcc$vmeta(state), "drop");
-            if (d != null) return d.equals("=") ? legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(this)
-                    : d.equals("-") ? legacyconnector.v1_12_2.net.minecraft.init.Items.AIR : legacyconnector.v1_12_2.net.minecraft.item.Item.getByNameOrId(d);
+            if (d != null) {
+                if (d.equals("=")) return legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(this);
+                var drop = d.equals("-") ? null : legacyconnector.v1_12_2.net.minecraft.item.Item.getByNameOrId(d);
+                return drop == null ? legacyconnector.v1_12_2.net.minecraft.init.Items.AIR : drop;
+            }
         }
         return legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(this);
     }

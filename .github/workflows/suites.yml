@@ -64,7 +64,7 @@ jobs:
       - name: Build the game this commit makes
         run: |
           chmod +x gradlew
-          ./gradlew writeServerSubTestLaunch --console=plain
+          python3 tools/dev/verify/ci_build.py writeServerSubTestLaunch
 
       - name: Run the suite
         env:

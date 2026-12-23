@@ -180,9 +180,29 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - **Blocks:** `doesSideBlockRendering` called and overridden (NeoForge's `hidesNeighborFace`); 1.13.2 has its own rows for it and for `getLightValue` (`BlockPlace1132`, a `LevelReader` there).
 - **Other:** entity and player members wrappers forward (`OldMembers1152`), private fields by index (today's order: right for mod classes only), `ModContainer.getCurrentState`, `addCurativeItem`,
   `isMeat` (`FoodMeat1201`, shared with the other stages), `getOldDamageModifier`, `getAttacker` of the knock back event, zombie pigman sounds.
-- **Still missing, by jar:** Tropicraft (jigsaw blocks and pool elements, structure processors, state definition factories, portal search), Vampirism (points of interest, villager professions, structure
-  processors), Futurepack and DoubleSlabs (constructors and members of whole wrapper levels), Endergetic Expansion (its own dragon fight), SecurityCraft (secret signs), The Lost Cities (its chunk
-  generator over the game's), CraftTweaker (tags built in code), CodeChickenLib (sort state arrays), ThreeCore (its resource packs).
+
+## Slice 13 (2026-12-23, n1144): wrapper levels, structure data, single-jar gaps. Compiled and unit tested, not gated, not run in a game
+
+- **Levels and players a mod makes itself** (also 1.15.2): the old constructors of `Level`, `ServerLevel` and players answer with parts of the running world, so wrapper levels of slab and elevator mods link.
+- **Structures** (also 1.15.2): a mod's processors, pool elements and rule tests keep their own `Dynamic` form and are saved through a codec made from it (`Deserialized1152`, `LegacyDeserializer1152`);
+  a jigsaw block's `FACING` reads its orientation (`Walls1152`); professions, workplaces and the undivided sum of `PerlinNoise` (`Leftovers1144`).
+- **World generation:** `createBiomes`, `buildSurfaceAndBedrock`, `fillFromNoise` called by a mod on the game's generator (`Generation1152`); `ProtoTickList` (also 1.15.2 to 1.17.1); `advanceTree` over a `LevelAccessor`.
+- **Client:** renderers by class, skulls, beacon beam, campfires and held items drawn by a mod; `Model.cubes`, a part's `id`; the texture layers of a horse; colour resolvers; Forge's push-out-of-blocks event (also 1.15.2 and 1.16.5).
+- **Packets and blocks:** a lambda or field typed with the title packet (to 1.16.5) or the custom sound packet (to 1.19.2); the campfire's one-argument constructor (also 1.15.2).
+- **1.13.2:** count, frequency and chance configurations, `GuiCheckBox`, `levelType`, `canRenderInLayer` and `putColorRGBA` need no row of their own: none is unresolved in the eight jars that use them. Added:
+  colours of a place (`BiomeColors`), the outline of the block looked at, flowers without a stew effect.
+- **Still missing, by jar** (offline translation; the rest of the reference is answered with nothing): Curios (a slot that draws its own sprite), Caelus (elytra model), Entangled (lit items), Endergetic Expansion (its own
+  dragon fight), ThreeCore (its resource packs, hands), Wyrmroost (model lists), Fusion (sprites, resource pack screen), IronJetpacks (`ModelPart.compiled`), Custom Player Models, Vampirism (solid colour of
+  outlined entities), Inspirations and Magic Doorknob (one member each). Loot table data generation (`LootTableProblemCollector`) is left out on purpose: it never runs in a game.
+
+## Slice 14 (2026-12-23, n1144): what the first run of `solid1144` showed. Compiled and unit tested, not gated, the suite not run again
+
+- **Game fields by position** (1.14.4 to 1.20.1): `RecipeManager.class.getDeclaredFields()[2]` answers the field the mod's version declared there. The order comes from Mojang's mappings
+  (`FieldOrderTable`, task `:loader:genFieldOrder`, built locally, never committed) and is applied by `OldFieldOrder1201` for the version of the calling mod; a field 1.21.1 lacks is the stand-in of its access
+  row, which also tells its old name, type and modifiers, or one that reads as null. Not covered: 1.13.2 (no published order, today's is kept), fields Forge added, classes with static fields only.
+- **The recipe map** (`RecipeManager.recipes`, all in-place versions) keeps a recipe type without recipes that a mod puts in, until the recipes are loaded again: mods mark a manager with it.
+- **UUID strings with parts that are too long** (all in-place versions) are cut as Java 8 did; the older lanes had this already.
+- **`biome.getFeaturesForStep(step).set(i, feature)`** (1.13.2 to 1.15.2) takes the game's feature out of the biome and adds the mod's.
 
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 

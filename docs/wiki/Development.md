@@ -518,6 +518,8 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
 `.github/workflows/suites.yml` (Actions > **Regression suites** > Run workflow; started by hand only) runs suites as one job each. Input `suites`: names
 separated by spaces or commas; `default` is `tools/dev/verify/jars/default.txt`, `owed` is every `owed-*` suite (small sets without a baseline that answer
 owed checks of the notes, partly with other builds or mods than the note names: each file's header says what differs and what it does not cover).
+This workflow and the client one build through `tools/dev/verify/ci_build.py`: a repository that answers 429 or 5xx, or not at all, is asked again
+after a pause (at most 4 tries); a compile error, a missing artifact and everything the suite or scenario itself finds are never retried.
 
 - **Jars** come from Modrinth at run time, each as the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, SHA-512). They are
   never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and
@@ -535,16 +537,21 @@ owed checks of the notes, partly with other builds or mods than the note names: 
 
 ### Client scenarios on GitHub's runners
 
-`.github/workflows/client-scenario.yml` (Actions > **Client scenarios**, started by hand, input `scenarios`: names, or the groups `default`, `new`, `all`) runs scenarios
+`.github/workflows/client-scenario.yml` (Actions > **Client scenarios**, started by hand, input `scenarios`: names, a Minecraft version such as `1.16.5`
+for all pinned scenarios with a jar of it, or the groups `default`, `new`, `all`; at most 80 clients in one run, so `all` is refused by now) runs scenarios
 of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
 `tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `default` once it passed.
 
 - Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
   whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
+- Scenarios with `server:` or `script:` lines run there too (the server's EULA line is the one of the server smoke job); those with `data:` do not, their archives have
+  no public source. A header line `prop: legacyconnector.<name>=<value>` sets a system property for the game (and the server), and such a scenario gets a client of its own.
+  Fabric jars go in `mods: fabric-1.20.1 <fragment>`, native NeoForge jars in `mods: . <fragment>`.
 - `ci_client.py` passes a scenario only when `client.py` says `PASS` and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing
   result or game log fail.
 - Artifacts per job: `client-<first scenario>` (`result.json`, `report.md`, trimmed `log.txt`, 30 days) and `client-shots-<first scenario>` (the screenshots, PNG only, 3 days; only when the run is started with `-f screenshots=true`, because they show mod textures). A PASS says
-  nothing about looks: open the pictures of a scenario that takes them. Jars, translated classes and full logs never leave the runner.
+  nothing about looks: open the pictures of a scenario that takes them. Better let an `expect` decide: `gc1122-sensor-overlay` and `botania1144-world-last` read the frame's
+  pixels back, and a comment says what only a picture shows. Jars, translated classes and full logs never leave the runner.
 
 ### Release pre-flight and startup smoke suites
 
@@ -1097,7 +1104,8 @@ $env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: expo
   `@At` target name against the NeoForge merged jar plus the layer's classes (`-PcheckIndex=<jars and class dirs, comma list or @file>` overrides). The transformer has already
   renamed the annotation strings and removed the mixins it proved dead; the check adds its drop counts (`META-INF/legacyconnector/mixin-dropped.txt` of each translated jar) and,
   for every name that does not resolve, whether the jar's refmap maps it to a name that does ("refmap would resolve": 1.16 mods written with MCP names carry those names in the
-  annotations). Names only, not descriptors: a resolved name can still miss its overload. The report ends with `@JAR`/`@MISS` lines that `tools/compat/mixin_check_summary.py`
+  annotations). Names only, not descriptors: a resolved name can still miss its overload. An `@At` call or field that exists, but that the hooked 1.21.1 method does not
+  use, is listed apart and as a `@NOCALL` line (Mixin finds no point there; calls the layer's own mixins add to that method also show up). The report ends with `@JAR`/`@MISS` lines that `tools/compat/mixin_check_summary.py`
   turns into the table on the estimate pages. Tests: `Mixin1201TriageTest`, `python -I tools/compat/test_mixin_check_summary.py`. For untranslated 1.20.1 jars use
   `mixinSurvey1201` (runs the target proof itself).
 

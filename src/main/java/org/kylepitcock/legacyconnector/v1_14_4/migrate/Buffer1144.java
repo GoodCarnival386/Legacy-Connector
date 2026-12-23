@@ -153,7 +153,10 @@ public final class Buffer1144 {
             for (Finished f : FINISHED.values()) if (f.bytes() == bytes) state = f.state();
         }
         if (state == null) state = state(FORMATS.get(vbo), bytes.remaining());
-        if (state == null || state.vertexCount() == 0) return;
+        if (state == null || state.vertexCount() == 0) {
+            if (state != null || !bytes.hasRemaining()) org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.emptyBuffer(vbo);
+            return;
+        }
         try (ByteBufferBuilder memory = new ByteBufferBuilder(bytes.remaining())) {
             MemoryUtil.memByteBuffer(memory.reserve(bytes.remaining()), bytes.remaining()).put(bytes.duplicate());
             vbo.bind();

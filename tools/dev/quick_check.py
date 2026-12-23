@@ -17,6 +17,7 @@ Exit code 1 and one line per problem. Checks (the test or task that would fail):
   access    a test class overrides a shim method with weaker access than public: the build widens the shim
   removed   a member of the hand-written shim that tools/dev/shim-members.txt.gz lists is gone, or has other types (check_shim_members.py)
   duplicate the same method twice in a class (merges)
+  boot      a test starts the game's registries without a list of mods: it fails when it is the first of a run, and the later ones with it
   lambda    a lambda or method reference for an interface of ours that had one abstract method and now has none or several (javac of a file nobody changed)
 and the scripts of ./gradlew check that need no build. It reads sources (javasource.py): a type it cannot tell is skipped, so "ok" is not the gate.
 It also lists the unchanged tests that use a class whose declarations changed (a member gone or with other types or modifiers, a new abstract method):
@@ -25,7 +26,7 @@ compile those together with the changed files.
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import collections, functools, glob, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
-from check_forward_tables import STAGE_PACKAGES
+from check_forward_tables import OWN_PACKAGES, STAGE_PACKAGES
 from check_shim_members import read_snapshot
 from javasource import IDENT, KEYWORDS, PRIMITIVES, ROOT, ROOTS, Repo, Source, Type, Walker
 
@@ -208,7 +209,8 @@ def table_helpers():
         version, client = path.split("/")[-2], False
         # a class without a package: the calls of the stages from 1.15.2 on have a helper package of their own, the rest means the 1.20.1 one
         own = STAGE_PACKAGES.get(version) if table == "mc-calls.tsv" else None
-        full = lambda h: h if "/" in h else f"{LAYER}{own}/migrate/{h}" if own else MIGRATE + h
+        package = OWN_PACKAGES.get(version) if table == "mc-calls.tsv" else None
+        full = lambda h: h if "/" in h else package + h if package else f"{LAYER}{own}/migrate/{h}" if own else MIGRATE + h
         for i, line in enumerate(read(path).splitlines(), 1):
             if "/1.19.2/" in path and re.match(r"# stage [34]:", line): client = line.startswith("# stage 3:")
             if not line.strip() or line.startswith("#"): continue
@@ -387,6 +389,13 @@ def removed(paths, base):
                 found = [mods for mods in (declares(t, m) for t in around) if mods is not None]
                 if not any("private" not in mods or "private" in was for mods in found):
                     report("removed", path, 0, f"{simple(name)}.{m[1]} {m[2]}{' (static)' if m[3] else ''}: restore it, or accept it with check_shim_members.py --update")
+
+
+# --- tests that start the game
+def boots(path):
+    text = read(path)
+    at = text.find("Bootstrap.bootStrap()")
+    if at >= 0 and "LoadingModList.of(" not in text: report("boot", path, text.count("\n", 0, at) + 1, "Bootstrap.bootStrap() without LoadingModList.of(...): call GameForTests.boot()")
 
 
 # --- the same method twice
@@ -602,7 +611,7 @@ def main():
         for p in main_changed + readers:
             if p.startswith("src/main/"): phantom(p)
         removed(diff, base); clinit(set(main_changed)); standins(); mixin_targets(); helper_rows(); switches(changed)
-        for p in tests: members(repo.source(p)); access(repo.source(p))
+        for p in tests: members(repo.source(p)); access(repo.source(p)); boots(p)
         for p in changed: duplicates(repo.source(p))
         compile_too = {}
         if not everything:

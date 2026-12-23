@@ -331,7 +331,7 @@ public final class Renderers1144 {
 
     // ------------------------------------------------------------------ model parts
 
-    private static void immediate(float scale, java.util.function.BiConsumer<PoseStack, VertexConsumer> draw) {
+    static void immediate(float scale, java.util.function.BiConsumer<PoseStack, VertexConsumer> draw) {
         Tesselator tesselator = Tesselator.getInstance();
         CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
         Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
@@ -449,5 +449,11 @@ public final class Renderers1144 {
         Render1165.matrixMode(5888);
         Render1165.loadIdentity();
         Render1165.translatef(0.0F, 0.0F, 10000.0F - far);
+    }
+
+    /** {@code campfireRenderer.render(campfire, x, y, z, partialTicks, destroyStage)}. */
+    public static void renderCampfire(net.minecraft.client.renderer.blockentity.CampfireRenderer renderer,
+                                      net.minecraft.world.level.block.entity.CampfireBlockEntity campfire, double x, double y, double z, float partialTicks, int destroyStage) {
+        render(renderer, campfire, x, y, z, partialTicks, destroyStage);
     }
 }

@@ -39,8 +39,9 @@ class FabricApiRows1201Test {
         return m;
     }
 
-    private static void migrate(ClassNode n) {
+    private static void migrate(ClassNode n, ClassNode... library) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
+        for (ClassNode l : library) h.add(l);
         h.add(n);
         Mc1201Migration.apply(n, h, CHAIN);
     }
@@ -79,18 +80,25 @@ class FabricApiRows1201Test {
 
     @Test
     void aClassImplementingACallbackGetsTheNewMethod() {
-        int interfaces = 0;
+        java.util.Set<String> interfaces = new java.util.HashSet<>();
         for (Mc1201Tables.Bridge b : OWN.bridges) {
-            if (!b.owner().startsWith("net/fabricmc/")) continue;
-            interfaces++;
+            if (b.owner().startsWith("net/minecraft/")) continue;
+            interfaces.add(b.owner());
             ClassNode n = cls(b.owner());
             body(method(n, Opcodes.ACC_PUBLIC, b.oldName(), b.oldDesc()));
             migrate(n);
             MethodNode made = n.methods.stream().filter(m -> m.name.equals(b.newName()) && m.desc.equals(b.newDesc())).findFirst().orElse(null);
             assertNotNull(made, b.owner());
-            assertTrue(calls(made, n.name, b.oldName()), b.owner());
+            if (b.ret() != null && b.ret().startsWith("self:")) { // answered by a helper that calls the old method through the interface the class gets
+                String[] self = b.ret().split(":");
+                int dot = self[1].lastIndexOf('.');
+                assertTrue(calls(made, self[1].substring(0, dot), self[1].substring(dot + 1)), b.owner());
+                assertTrue(n.interfaces.contains(self[2]), b.owner());
+            } else {
+                assertTrue(calls(made, n.name, b.oldName()), b.owner());
+            }
         }
-        assertEquals(OWN.lambdas.size(), interfaces, "a callback is implemented by lambdas and by classes: a row in both tables");
+        for (String[] row : OWN.lambdas.values()) assertTrue(interfaces.contains(row[0]), "implemented by lambdas and by classes, a row in both tables: " + row[0]);
     }
 
     @Test
@@ -108,8 +116,31 @@ class FabricApiRows1201Test {
     }
 
     @Test
+    void aComponentIsReadWithTheRegistries() {
+        ClassNode synced = new ClassNode(); // the installed library's, whose class names the jar has by now
+        synced.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, "org/ladysnake/cca/api/v3/component/sync/AutoSyncedComponent",
+                null, "java/lang/Object", new String[] {"org/ladysnake/cca/api/v3/component/Component"});
+        ClassNode n = cls(synced.name);
+        String old = "(Lnet/minecraft/nbt/CompoundTag;)V";
+        body(method(n, Opcodes.ACC_PUBLIC, "readFromNbt", old));
+        body(method(n, Opcodes.ACC_PUBLIC, "writeToNbt", old));
+        migrate(n, synced);
+        for (String name : List.of("readFromNbt", "writeToNbt")) {
+            MethodNode made = n.methods.stream().filter(m -> m.name.equals(name) && m.desc.contains("HolderLookup")).findFirst().orElse(null);
+            assertNotNull(made, name);
+            assertTrue(calls(made, n.name, name), name);
+        }
+    }
+
+    @Test
     void theStageKeepsItsClassNamesForAnOlderOneInFront() {
-        for (String target : OWN.classes.values()) assertTrue(target.startsWith(HELPERS), target);
+        // a class moved: to a stand-in of this stage, or to the class of the same library or of Minecraft that has its shape now
+        for (var row : OWN.classes.entrySet()) {
+            String target = row.getValue();
+            assertTrue(target.startsWith(HELPERS) || target.startsWith("org/ladysnake/cca/") || row.getKey().startsWith("net/fabricmc/")
+                    && (target.startsWith("net/fabricmc/") || target.startsWith("net/minecraft/")), target);
+            assertFalse(OWN.classes.containsKey(target), "a row's target is no other row's old name: " + target);
+        }
         assertEquals(HELPERS + "ServerChannelHandler",
                 CHAIN.classes.get("net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$PlayChannelHandler"));
         assertEquals(List.of("fabric-1.20.1", "1.20.1"), ForwardStage.chainFrom("fabric-1.20.1").stream().map(ForwardStage::source).toList());

@@ -34,4 +34,11 @@ public final class ClientWorld1132 {
         ReloadListeners1201.register(manager, listener);
         if (!manager.getNamespaces().isEmpty()) listener.onResourceManagerReload(manager);
     }
+
+    /** {@code levelRenderer.drawSelectionBox(player, hit, pass, partialTicks)}. */
+    public static void renderHitOutline(net.minecraft.client.renderer.LevelRenderer renderer, net.minecraft.world.entity.player.Player player,
+                                        net.minecraft.world.phys.HitResult hit, int pass, float partialTicks) {
+        org.kylepitcock.legacyconnector.v1_14_4.migrate.ClientLeftovers1144.renderHitOutline(renderer, net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera(),
+                hit, pass);
+    }
 }

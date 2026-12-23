@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import net.neoforged.fml.loading.LoadingModList;
@@ -52,9 +54,12 @@ public final class ConstructionOrder1201 {
     /** Waits for each of {@code deps} to be constructed, at most {@code timeoutMs} each; a dependency that never answers is logged and passed over. */
     static void await(String modId, Collection<String> deps, long timeoutMs) {
         for (String dep : deps) {
+            CompletableFuture<Void> constructed = future(dep);
+            if (constructed.isDone()) continue;
+            ForkJoinPool pool = ForkJoinTask.getPool();
+            boolean replaced = pool != null && changeWorkers(pool, 1);
             try {
-                // CompletableFuture's wait is a managed block: a fork-join worker waiting here lets the pool start another worker for the dependency
-                future(dep).get(timeoutMs, TimeUnit.MILLISECONDS);
+                constructed.get(timeoutMs, TimeUnit.MILLISECONDS);
             } catch (TimeoutException e) {
                 LOG.warn("Mod {} is constructed without waiting for {}, which it requires: {} was not constructed within {} ms", modId, dep, dep, timeoutMs);
             } catch (InterruptedException e) {
@@ -62,7 +67,26 @@ public final class ConstructionOrder1201 {
                 return;
             } catch (java.util.concurrent.ExecutionException e) {
                 // never completed exceptionally
+            } finally {
+                if (replaced) changeWorkers(pool, -1);
             }
+        }
+    }
+
+    /**
+     * One worker more in FML's loading pool while one of its workers waits here, and one less afterwards. The pool's own answer to a blocked worker (a
+     * managed block, which {@code CompletableFuture.get} is) only keeps one worker running, however many wait: in a large pack that one soon waited too,
+     * nothing constructed the mods they waited for, and every wait ran into its time limit. False for a pool whose size is fixed (the common pool).
+     */
+    private static boolean changeWorkers(ForkJoinPool pool, int by) {
+        try {
+            synchronized (ConstructionOrder1201.class) {
+                pool.setParallelism(pool.getParallelism() + by);
+            }
+            if (by > 0) pool.execute(() -> { });   // the pool looks at its size when a task arrives
+            return true;
+        } catch (RuntimeException fixedSize) {
+            return false;
         }
     }
 

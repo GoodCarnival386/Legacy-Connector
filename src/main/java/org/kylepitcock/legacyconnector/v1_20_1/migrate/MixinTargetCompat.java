@@ -642,6 +642,19 @@ public final class MixinTargetCompat {
         if (mesh != null) mesh.close();
     }
 
+    /** {@code VertexBuffer.upload(RenderedBuffer)}: the empty mesh leaves the buffer with nothing to draw. 1.21.1's {@code upload} reads the null mesh. */
+    public static void uploadMesh(com.mojang.blaze3d.vertex.VertexBuffer buffer, @javax.annotation.Nullable com.mojang.blaze3d.vertex.MeshData mesh) {
+        if (mesh != null) buffer.upload(mesh);
+        else emptyBuffer(buffer);
+    }
+
+    /** What uploading an empty mesh did up to 1.20.1: what the buffer held before is not drawn any more, and drawing a buffer that never held anything works. */
+    public static void emptyBuffer(com.mojang.blaze3d.vertex.VertexBuffer buffer) {
+        buffer.indexCount = 0;
+        if (buffer.mode == null) buffer.mode = com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS;
+        if (buffer.indexType == null) buffer.indexType = com.mojang.blaze3d.vertex.VertexFormat.IndexType.SHORT;
+    }
+
     /** Draw states of meshes that got their own index buffer ({@code MeshData.sortQuads}, see {@link #sequentialIndex}); by identity, held weakly. */
     private static final java.util.Set<com.mojang.blaze3d.vertex.MeshData.DrawState> SORTED_DRAW_STATES =
             java.util.Collections.newSetFromMap(new com.google.common.collect.MapMaker().weakKeys().concurrencyLevel(2).makeMap());
@@ -704,6 +717,21 @@ public final class MixinTargetCompat {
 
     public static LegacyEnchantment enchantmentOf(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
         return LegacyEnchantments.legacy(enchantment);
+    }
+
+    /** {@code Operation} of {@code enchantment.canEnchant(stack)} over the wrapped {@code stack.supportsEnchantment(holder)}. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> canEnchant(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> original, net.minecraft.world.item.ItemStack stack,
+            net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        // another enchantment than the one asked about answers for itself
+        return a -> a[0] == null || a[0].equals(enchantmentOf(enchantment)) ? original.call(a[1], enchantment)
+                : ((LegacyEnchantment) a[0]).canEnchant((net.minecraft.world.item.ItemStack) a[1]);
+    }
+
+    /** {@code Operation} of a call {@code (receiver, double, double, double)} over the wrapped one, which takes floats. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> moveByFloats(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        return a -> original.call(a[0], ((Number) a[1]).floatValue(), ((Number) a[2]).floatValue(), ((Number) a[3]).floatValue());
     }
 
     /** 1.20.1 passed a {@code GameEvent}, 1.21.1 passes its holder ({@code ServerLevel.gameEvent}, the vibration users' {@code canReceiveVibration}). */
@@ -1410,6 +1438,11 @@ public final class MixinTargetCompat {
     public static Object textLocation(Object text, Object original) {
         net.minecraft.resources.ResourceLocation id = text == null ? null : net.minecraft.resources.ResourceLocation.tryParse(text.toString());
         return id == null ? original : id;
+    }
+
+    /** {@code voidCancel=} of 1.20.1's {@code PlayerInfo.registerTextures}: a handler that cancelled kept the textures from loading, the player had a default skin. */
+    public static void defaultSkin(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.client.resources.PlayerSkin> cir) {
+        if (cir.isCancelled()) cir.setReturnValue(net.minecraft.client.resources.DefaultPlayerSkin.get(net.minecraft.Util.NIL_UUID));
     }
 
     /** {@code voidCancel=} of a method that returned nothing and now answers whether it changed something: a handler that cancelled kept it from doing so. */
