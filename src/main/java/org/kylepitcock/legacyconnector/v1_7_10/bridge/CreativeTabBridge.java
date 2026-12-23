@@ -200,6 +200,13 @@ public final class CreativeTabBridge {
         }
     }
 
+    private static final java.util.Set<Item> LISTING_FAILED = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /** An item left out of the creative tabs because its own list threw (once per item: tabs are filled again and again). */
+    private static void listingFailed(Item item, Throwable e) {
+        if (LISTING_FAILED.add(item)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("{} is not in the creative tabs: its getSubItems failed", item, e);
+    }
+
     private static boolean declaresAddCreativeItems(Class<?> c) {
         for (; c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
             for (java.lang.reflect.Method m : c.getDeclaredMethods()) if (m.getName().equals("addCreativeItems")) return true;
@@ -222,6 +229,7 @@ public final class CreativeTabBridge {
                     item.getSubItems(item, null, raw);
                 }
             } catch (RuntimeException | LinkageError e) {
+                listingFailed(item, e);
                 continue;
             }
             for (Object o : raw) {
@@ -436,6 +444,7 @@ public final class CreativeTabBridge {
             try {
                 item.getSubItems(item, tab, list);
             } catch (RuntimeException | LinkageError e) {
+                listingFailed(item, e);
                 continue;
             }
             for (Object o : list) {

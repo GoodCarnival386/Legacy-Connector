@@ -680,6 +680,8 @@ public final class ItemBridge {
     private static boolean discoveryFailed;
     private static boolean deferring;
     private static boolean retrying;
+    /** While {@link #retrying}: every mod has loaded, nobody asks again. */
+    private static boolean lastAttempt;
     /** Set while a subtype listing skipped a block of a mod whose init has not run yet: the listing is asked again later. */
     private static boolean discoveryPartial;
     /** Mods (modern ids) whose init has run, and whether every legacy mod has finished postInit. */
@@ -916,6 +918,7 @@ public final class ItemBridge {
         }
         int before = BuiltInRegistries.ITEM.size();
         retrying = true;
+        lastAttempt = owner == null;
         try {
             for (int i = 0; i < todo.size(); i++) {
                 Runnable r = todo.get(i);
@@ -934,7 +937,7 @@ public final class ItemBridge {
                 discoveryFailed = false;
             }
         } finally {
-            retrying = false;
+            retrying = lastAttempt = false;
         }
         if (!todo.isEmpty()) LOG.debug("Late subtype discovery: {} item(s), {} more item variant(s)", todo.size(), BuiltInRegistries.ITEM.size() - before);
     }
@@ -1312,8 +1315,9 @@ public final class ItemBridge {
                 }
             } catch (RuntimeException | LinkageError e) {
                 // asked again once the mod's init (and every mod) has run: many lists read tables init fills (machine side configs),
-                // and 1.7.10 only listed subtypes for the creative tabs, long after that. Only the last attempt is worth a warning.
-                if (retrying) LOG.warn("getSubItems failed for {} while discovering subtypes; registering metadata 0 only", item, e);
+                // and 1.7.10 only listed subtypes for the creative tabs, long after that. Only the last attempt is worth a warning: the one after the
+                // mod's own init still comes before its postInit, where some fill their tables.
+                if (lastAttempt) LOG.warn("getSubItems failed for {} while discovering subtypes; registering metadata 0 only", item, e);
                 else LOG.debug("getSubItems failed for {} during registration; asked again after init", item, e);
                 discoveryFailed = true;
             } finally {
