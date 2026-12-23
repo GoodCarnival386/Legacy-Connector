@@ -1378,36 +1378,23 @@ public abstract class EntityLivingBase extends Entity {
 
     // ------------------------------------------------------------------ held items and equipment (live stacks)
 
+    /** One slot object per equipment slot: they are read hundreds of times per frame. */
+    private LiveStacks1122.Equipment[] mcc$equipment;
+
+    private LiveStacks1122.Equipment mcc$equipment(LivingEntity l, net.minecraft.world.entity.EquipmentSlot slot) {
+        if (mcc$equipment == null) mcc$equipment = new LiveStacks1122.Equipment[net.minecraft.world.entity.EquipmentSlot.values().length];
+        var known = mcc$equipment[slot.ordinal()];
+        return known != null && known.entity() == l ? known : (mcc$equipment[slot.ordinal()] = new LiveStacks1122.Equipment(l, slot));
+    }
+
     private ItemStack mcc$slotView(net.minecraft.world.entity.EquipmentSlot slot) {
         LivingEntity l = mcc$living();
-        if (l == null) return ItemStack.EMPTY;
-        return LiveStacks1122.view(l, slot, new LiveStacks1122.Slot() {
-            @Override
-            public net.minecraft.world.item.ItemStack get() {
-                return l.getItemBySlot(slot);
-            }
-
-            @Override
-            public void set(net.minecraft.world.item.ItemStack stack) {
-                l.setItemSlot(slot, stack);
-            }
-        });
+        return l == null ? ItemStack.EMPTY : LiveStacks1122.view(l, slot, mcc$equipment(l, slot));
     }
 
     private void mcc$slotPut(net.minecraft.world.entity.EquipmentSlot slot, ItemStack stack) {
         LivingEntity l = mcc$living();
-        if (l == null) return;
-        LiveStacks1122.put(l, slot, new LiveStacks1122.Slot() {
-            @Override
-            public net.minecraft.world.item.ItemStack get() {
-                return l.getItemBySlot(slot);
-            }
-
-            @Override
-            public void set(net.minecraft.world.item.ItemStack s) {
-                l.setItemSlot(slot, s);
-            }
-        }, stack == null ? ItemStack.EMPTY : stack);
+        if (l != null) LiveStacks1122.put(l, slot, mcc$equipment(l, slot), stack == null ? ItemStack.EMPTY : stack);
     }
 
     /** 1.12: {@code getItemStackFromSlot(hand)}, so an entity that keeps its equipment itself (an override) answers with the stack it keeps, one object. */
@@ -1429,20 +1416,12 @@ public abstract class EntityLivingBase extends Entity {
 
     public ItemStack getItemStackFromSlot(EntityEquipmentSlot slot) {
         if (slot == null) return ItemStack.EMPTY;
-        return mcc$ownSlots(() -> mcc$slotView(mcc$slot(slot)));
-    }
-
-    /** The shim's own slot access: a legacy override of the equipment accessors is not asked again from inside its super call. */
-    private <T> T mcc$ownSlots(java.util.function.Supplier<T> access) {
-        return mcc$living() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.MobHost1122 h ? h.mcc$ownSlots(access) : access.get();
+        return mcc$slotView(mcc$slot(slot));
     }
 
     @Override
     public void setItemStackToSlot(EntityEquipmentSlot slot, ItemStack stack) {
-        if (slot != null) mcc$ownSlots(() -> {
-            mcc$slotPut(mcc$slot(slot), stack);
-            return null;
-        });
+        if (slot != null) mcc$slotPut(mcc$slot(slot), stack);
     }
 
     /** Phantom: redirected to {@link #mcc$get$handInventory} (main hand, off hand: a live view of the entity's equipment). */
