@@ -146,6 +146,7 @@ for line in out.splitlines():
     if m and not line.startswith(" "):
         cur = m.group(1)
         code[cur] = collections.defaultdict(list)
+        meth = None   # else the first field's descriptor becomes that of the last method of the class before
         continue
     if cur is None:
         continue
