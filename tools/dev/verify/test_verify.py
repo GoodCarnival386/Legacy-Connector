@@ -288,6 +288,12 @@ class CompareTest(unittest.TestCase):
         # a run without the summary line (an older build) is not compared
         self.assertEqual(verify.compare(base, {"reached_selftest": 1})[0], "PASS")
 
+    def test_empty_dimensions_are_counted_over_both_lanes(self):
+        m = verify.parse_log("[x]: DIMENSION SELF TEST: 1 of 3 mod dimensions generated, 1 void by the mod's own generator [a:void], 1 EMPTY [a:b (no level)]\n"
+                             "[x]: 1.12.2 DIMENSION SELF TEST: 2 of 2 mod dimensions generated\n")
+        self.assertEqual((m["dimensions_ok"], m["dimensions_total"], m["dimensions_empty"]), (3, 5, 1))
+        self.assertNotIn("dimensions_ok", verify.parse_log("nothing"))
+
     def test_not_reached(self):
         self.assertEqual(verify.compare(self.BASE, {"reached_selftest": 0})[0], "FAIL")
         self.assertEqual(verify.compare(None, {"reached_selftest": 0})[0], "FAIL")
