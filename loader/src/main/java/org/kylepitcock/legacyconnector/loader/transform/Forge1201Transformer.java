@@ -1732,6 +1732,7 @@ public final class Forge1201Transformer {
                 mixinStats.droppedClasses.add(node.name);
                 alienEvoMolangMixinDropped++;
             } else {
+                mixinStats.source = source;
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, tables(), mixinStats, this::mapClass);
                 // hooks into the classes of other translated mods, at calls the passes above turned into the layer's static helpers
                 mixinResigned += ModTargetCalls1201.apply(node, hierarchy, peerNames::contains, tables(), ForgeApiRewrites1201.table(source), shim, result.notes);

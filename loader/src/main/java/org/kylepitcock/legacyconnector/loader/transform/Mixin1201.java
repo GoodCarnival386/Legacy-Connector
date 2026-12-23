@@ -79,6 +79,8 @@ final class Mixin1201 {
             "net/minecraft/client/resources/model/ModelBaker", "org/kylepitcock/legacyconnector/v1_19_2/client/model/Bakery1192.baker");
 
     static final class Stats {
+        /** the version the jar was written for: its stages say which classes became interfaces ({@link StageInterfaces}); null when not known */
+        String source;
         int mixinClasses;
         int stringsMoved;
         int adapters;
@@ -908,6 +910,26 @@ final class Mixin1201 {
             String host = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.implementedBy(targets.get(0));
             if (host != null && retargetMixin(mixin, host)) {
                 st.repair.notes.add("Mixin " + node.name + ": moved from the layer's stand-in " + targets.get(0) + " onto " + host + " (the 1.21.1 class that is it)");
+                targets = targets(mixin);
+            }
+        }
+        // a mixin class into a class of its version that is an interface by now (1.15's TagCollection)
+        List<String> interfaces = (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 ? List.of() : targets.stream().filter(x -> interfaceNow(x, h, st)).toList();
+        if (!interfaces.isEmpty()) {
+            String successor = targets.size() == 1 && st.source != null ? StageInterfaces.successors(st.source).get(targets.get(0)) : null;
+            if (successor != null && StandInTargets1201.listed(successor) && StandInTargets1201.unmet(node, successor, h) == null && retargetMixin(mixin, successor)) {
+                st.repair.notes.add("Mixin " + node.name + ": moved from " + targets.get(0) + ", an interface in 1.21.1, onto " + successor + ", the class in its place");
+                targets = targets(mixin);
+            } else if (interfaces.size() == targets.size()) {
+                st.dropped.add(node.name + " (target " + targets.get(0) + " is an interface in 1.21.1" + (successor != null ? "; the class in its place, "
+                        + successor + ", is only what a mod's own subclass extends" : "") + ")");
+                st.droppedClasses.add(node.name);
+                stripMixinMarker(node);
+                return 0;
+            } else {
+                // Mixin refuses the whole mixin for one target of the wrong kind
+                removeTargets(mixin, interfaces);
+                st.repair.notes.add("Mixin " + node.name + ": no longer targets " + String.join(", ", interfaces) + " (an interface in 1.21.1); its other targets stay");
                 targets = targets(mixin);
             }
         }
@@ -4707,6 +4729,21 @@ final class Mixin1201 {
             }
         }
         return false;
+    }
+
+    /** Whether a mixin target is an interface on the host: by the stages of the jar's version, or by the game's class itself. */
+    private static boolean interfaceNow(String target, Mc1201Hierarchy h, Stats st) {
+        return st.source != null && StageInterfaces.of(st.source).contains(target) || h.isMinecraft(target) && Boolean.TRUE.equals(h.exactInterface(target));
+    }
+
+    /** Takes targets (internal names) out of {@code @Mixin}, whichever way it names them. */
+    private static void removeTargets(AnnotationNode mixin, List<String> gone) {
+        for (int i = 0; mixin.values != null && i + 1 < mixin.values.size(); i += 2) {
+            if (!(mixin.values.get(i + 1) instanceof List<?> list) || !List.of("value", "targets").contains(mixin.values.get(i))) continue;
+            List<Object> kept = new ArrayList<>(list);
+            kept.removeIf(o -> gone.contains(o instanceof Type t ? t.getInternalName() : String.valueOf(o).replace('.', '/')));
+            mixin.values.set(i + 1, kept);
+        }
     }
 
     static List<String> targets(AnnotationNode mixin) {
