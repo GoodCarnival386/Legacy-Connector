@@ -246,10 +246,12 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return lightValue;
     }
 
+    /** The block of a name or a number written as text; null for a name nothing has (the registry itself answers air for one). */
     public static Block getBlockFromName(String name) {
         if (name == null) return null;
-        Block b = REGISTRY.getObject(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name));
-        if (b != null) return b;
+        var key = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name);
+        Block b = REGISTRY.getObject(key);
+        if (b != null && (key.equals(AIR_ID) || b != REGISTRY.getObject(AIR_ID))) return b;
         try {
             return getBlockById(Integer.parseInt(name));
         } catch (NumberFormatException e) {
