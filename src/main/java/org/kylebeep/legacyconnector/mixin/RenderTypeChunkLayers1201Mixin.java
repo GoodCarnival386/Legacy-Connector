@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.renderer.RenderType;
@@ -7,7 +8,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -20,9 +20,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class RenderTypeChunkLayers1201Mixin {
     @Shadow(remap = false) public int chunkLayerId;
 
-    @Redirect(method = "<clinit>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderType;chunkBufferLayers()Ljava/util/List;"), require = 0)
-    private static List<RenderType> legacyconnector$layersMadeSoFar() {
-        List<RenderType> layers = RenderType.chunkBufferLayers();
+    @ModifyExpressionValue(method = "<clinit>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderType;chunkBufferLayers()Ljava/util/List;"), require = 0)
+    private static List<RenderType> legacyconnector$layersMadeSoFar(List<RenderType> layers) {
         for (RenderType layer : layers) if (layer == null) return layers.stream().filter(Objects::nonNull).toList();
         return layers;
     }
