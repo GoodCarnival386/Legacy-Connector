@@ -1299,6 +1299,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 folderPath = VANILLA_MODEL_RENAMES.getOrDefault(folderPath, folderPath);
             }
             parent = mNs + ":" + folderPath;
+            // a model with no file comes from the mod's own model loader (The Betweenlands' "internal/" models): without textures of its own the variant
+            // has nothing to draw here, and naming the file anyway drew the missing model over the loader's (#316)
+            if (!ownTextures && !mNs.equals("minecraft") && !modelPresent(parent, out)) return null;
         }
         JsonObject model = new JsonObject();
         model.addProperty("parent", parent);

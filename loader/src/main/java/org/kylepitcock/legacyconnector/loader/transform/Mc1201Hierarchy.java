@@ -419,12 +419,14 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyPropertyMatcher1201$Ranged", MIG + "LegacyPropertyMatcher1201"),
             Map.entry(MIG + "LegacyMeleeAttackGoal", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal"),
             Map.entry(MIG + "LegacySpiderAttackGoal", MIG + "LegacyMeleeAttackGoal"),
+            Map.entry(MIG + "LegacyZombieAttackGoal", "net/minecraft/world/entity/ai/goal/ZombieAttackGoal"),
             Map.entry(MIG + "LegacyUserMigratedException", "com/mojang/authlib/exceptions/InvalidCredentialsException"),
             // the supplier mob bucket (a 1.20.1 MobBucketItem subclass, 1.16's FishBucketItem1165): calls on a mod's bucket reach the rules of BucketItem/Item
             Map.entry(MIG + "LegacyMobBucketItem", "net/minecraft/world/item/MobBucketItem"),
             // item and block stand-ins: calls on a mod subclass (this.isEdible()) must reach the rules of Item/Block
             Map.entry(MIG + "LegacyBowlFoodItem", "net/minecraft/world/item/Item"),
             Map.entry(MIG + "LegacyRecordItem", "net/minecraft/world/item/Item"),
+            Map.entry(MIG + "LegacyEnchantedGoldenAppleItem", "net/minecraft/world/item/Item"),
             Map.entry(MIG + "LegacyDyeableArmorItem", "net/minecraft/world/item/ArmorItem"),
             Map.entry(MIG + "LegacyHorseArmorItem", "net/minecraft/world/item/AnimalArmorItem"),
             Map.entry(MIG + "LegacyDyeableHorseArmorItem", MIG + "LegacyHorseArmorItem"),

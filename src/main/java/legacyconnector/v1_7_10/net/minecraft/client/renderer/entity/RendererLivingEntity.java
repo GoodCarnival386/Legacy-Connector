@@ -116,8 +116,13 @@ public abstract class RendererLivingEntity extends Render {
         } finally {
             RenderContext.pop();
         }
+        mcc$specials = false;
         passSpecialRender(entity, x, y, z);
+        if (!mcc$specials) mcc$ownTag(entity); // the renderer replaced the step that drew the name tag
     }
+
+    /** Whether the game's own {@code passSpecialRender} ran in the draw that is under way (render thread only). */
+    private static boolean mcc$specials;
 
     /** 1.7.10's glint: the pass model drawn twice more with the scrolling enchantment texture, additive, depth EQUAL. */
     private void renderPassGlint(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale) {
@@ -288,6 +293,7 @@ public abstract class RendererLivingEntity extends Render {
 
     /** Name tags are drawn by the modern renderer, after this; the events around them are 1.7.10's (not when the game's own draw of the entity posts them). */
     protected void passSpecialRender(EntityLivingBase entity, double x, double y, double z) {
+        mcc$specials = true;
         if (mcc$postsLivingEvents()) mcc$tagHidden = mcc$postSpecials(this, entity, x, y, z) ? entity : null;
     }
 

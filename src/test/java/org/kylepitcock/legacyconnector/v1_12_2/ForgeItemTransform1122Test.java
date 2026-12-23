@@ -133,6 +133,14 @@ class ForgeItemTransform1122Test {
     }
 
     @Test
+    void aVariantNamingALoadersModelIsLeftToTheLoader() {
+        // The Betweenlands' barrel: "internal/" models have no file, the mod's model loader makes them (#316)
+        JsonObject file = JsonParser.parseString("{\"forge_marker\":1,\"defaults\":{\"model\":\"test:internal/barrel\"},\"variants\":{\"facing\":{\"north\":{}},"
+                + "\"inventory\":{\"model\":\"test:internal/barrel\",\"transform\":{\"scale\":0.5}}}}").getAsJsonObject();
+        assertNull(Assets1122.itemModelOfVariant(file, "test:barrel", "inventory"));
+    }
+
+    @Test
     void aFluidVariantNamesItsFluid() {
         // IC2's fluid.json: defaults forge:fluid, each type names its fluid in "custom" (#504)
         JsonObject file = JsonParser.parseString("{\"forge_marker\":1,\"defaults\":{\"model\":\"forge:fluid\",\"transform\":\"forge:default-item\"},"

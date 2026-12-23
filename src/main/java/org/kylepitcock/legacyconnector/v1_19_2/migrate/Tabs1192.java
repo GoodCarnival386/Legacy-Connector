@@ -357,15 +357,44 @@ public final class Tabs1192 {
                             for (ItemStack stack : contents(tab, listing)) output.accept(stack);
                             org.kylepitcock.legacyconnector.core.CreativeGaps.listed(id, listing);
                         });
-                if (tab.customBackground()) b.backgroundTexture(tab.getBackgroundImage());
-                if (!tab.showTitle()) b.hideTitle();
-                if (!tab.canScroll()) b.noScrollBar();
+                look(tab, b);
                 CreativeModeTab made = b.build();
                 tab.modern = made;
                 return made;
             });
         }
         registryDone = true;
+    }
+
+    /** The panel as the tab's own methods describe it (Forge's getters, which a mod's tab overrides): search bar, image, title, scroll bar, colours. */
+    static void look(LegacyCreativeModeTab1192 tab, CreativeModeTab.Builder b) {
+        try {
+            if (tab.hasSearchBar()) b.withSearchBar(tab.getSearchbarWidth());
+            b.withSlotColor(tab.getSlotColor());
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Creative tab {}: its search bar or slot colour is not used: {}", tab.getLabel(), e.toString());
+        }
+        org.kylepitcock.legacyconnector.core.CreativeTabLook.apply(b, tab.getLabel(), new org.kylepitcock.legacyconnector.core.CreativeTabLook.Look() {
+            @Override
+            public String background() {
+                return tab.getBackgroundImage().toString();
+            }
+
+            @Override
+            public boolean title() {
+                return tab.showTitle();
+            }
+
+            @Override
+            public boolean scrollBar() {
+                return tab.canScroll();
+            }
+
+            @Override
+            public int titleColor() {
+                return tab.getLabelColor();
+            }
+        });
     }
 
     /** The stacks of a legacy tab: its {@code fillItemList}, one of each stack, count 1, as a 1.21.1 tab accepts them. */
