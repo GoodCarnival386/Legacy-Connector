@@ -432,6 +432,7 @@ class FabricTranslatorTest {
             for (String kind : List.of("F STORE true", "D STORE false", "F LOAD false")) {
                 String[] k = kind.split(" ");
                 ClassNode n = node(mixin());
+                ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
                 AnnotationNode change = new AnnotationNode(MIXIN + "injection/ModifyVariable;");
                 change.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V")), "at", at("value", k[1])));
                 MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "handler", "(" + k[0] + ")" + k[0], null, null);
