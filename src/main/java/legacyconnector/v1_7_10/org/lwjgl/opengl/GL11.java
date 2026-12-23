@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.FloatBuffer;
 import org.kylepitcock.legacyconnector.v1_7_10.client.DisplayLists;
+import org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats;
 import org.kylepitcock.legacyconnector.v1_7_10.client.GlNotes;
 import org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext;
 import org.slf4j.LoggerFactory;
@@ -474,7 +475,7 @@ public class GL11 extends GL11Guard {
         if (!coreTexParameter(pname)) return;
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
             RenderContext.bindCurrentTextureToGl();
-            if (org.lwjgl.opengl.GL11.glGetTexParameterf(target, pname) != param) {
+            if (mcc$askTexParameter() && org.lwjgl.opengl.GL11.glGetTexParameterf(target, pname) != param) {
                 RenderContext.mcc$beforeTargetChange();
                 RenderContext.bindCurrentTextureToGl(); // drawing the batch bound other textures
             }
@@ -488,9 +489,16 @@ public class GL11 extends GL11Guard {
      * (a texture drawn clamped and then repeated drew repeated everywhere). Only on a real change: mods set the same filter every frame.
      */
     private static void mcc$beforeTexParameter(int target, int pname, int param) {
-        if (org.lwjgl.opengl.GL11.glGetTexParameteri(target, pname) == param) return;
+        if (!mcc$askTexParameter() || org.lwjgl.opengl.GL11.glGetTexParameteri(target, pname) == param) return;
         RenderContext.mcc$beforeTargetChange();
         RenderContext.bindCurrentTextureToGl(); // drawing the batch bound other textures: the parameter is the legacy texture's
+    }
+
+    /** Whether the parameter in force matters: only a batch waiting to be drawn has to come before the change, and the query can wait for the driver. */
+    private static boolean mcc$askTexParameter() {
+        if (RenderContext.mcc$nothingBatched()) return false;
+        if (DrawStats.ON) DrawStats.queried("a texture parameter before a change", 1);
+        return true;
     }
 
     /** A texture parameter for the texture bound in GL now (a deferred call replayed into its texture, see PendingTextures). */
@@ -750,6 +758,7 @@ public class GL11 extends GL11Guard {
         if (DisplayLists.recording() && DisplayLists.record(() -> glEnable(cap))) return;
         if (cap == GL_STENCIL_TEST) RenderContext.beforeClear();
         mcc$track(cap, true);
+        if (DrawStats.ON) DrawStats.capability(cap, true);
         org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeGlChange(cap);
         switch (cap) {
             case GL_BLEND -> RenderSystem.enableBlend();
@@ -788,6 +797,7 @@ public class GL11 extends GL11Guard {
         if (DisplayLists.recording() && DisplayLists.record(() -> glDisable(cap))) return;
         if (cap == GL_STENCIL_TEST) RenderContext.beforeClear();
         mcc$track(cap, false);
+        if (DrawStats.ON) DrawStats.capability(cap, false);
         org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeGlChange(cap);
         switch (cap) {
             case GL_BLEND -> RenderSystem.disableBlend();
@@ -864,6 +874,7 @@ public class GL11 extends GL11Guard {
         if (!RenderSystem.isOnRenderThread()) return; // a block renderer running on a chunk-building thread: nothing to draw into
         if (DisplayLists.recording() && DisplayLists.record(() -> glDepthMask(flag))) return;
         RenderContext.setDepthWrite(flag);
+        if (DrawStats.ON) DrawStats.depthMask(flag);
         RenderContext.mcc$beforeGlChange(0x0B72); // GL_DEPTH_WRITEMASK
         RenderSystem.depthMask(flag);
     }
@@ -882,6 +893,7 @@ public class GL11 extends GL11Guard {
         if (!RenderSystem.isOnRenderThread()) return;
         if (DisplayLists.recording() && DisplayLists.record(() -> glColorMask(r, g, b, a))) return;
         RenderContext.setColorWrite(r, g, b, a);
+        if (DrawStats.ON) DrawStats.colorMask(r, g, b, a);
         RenderContext.mcc$beforeGlChange(0x0C23); // GL_COLOR_WRITEMASK
         RenderSystem.colorMask(r, g, b, a);
     }

@@ -23,6 +23,21 @@ final class LegacyGlState {
         return (part & (DEPTH_MASK | COLOR_MASK | CULL_FACE | FRONT_FACE | POLYGON_OFFSET | LOGIC_OP | SCISSOR | BLEND_EQUATION | STENCIL)) != 0;
     }
 
+    /** What a change is called in the batch count ({@link DrawStats}). */
+    static String name(int what) {
+        return switch (what) {
+            case 0x0B72 -> "the depth mask";
+            case 0x0C23 -> "the colour mask";
+            case 2960 -> "the stencil";
+            case 0x0B45, 0x0B46, 2884 -> "culling";
+            case 32823 -> "the polygon offset";
+            case 3058 -> "the logic op";
+            case 3089 -> "the scissor test";
+            case 0x8009 -> "the blend equation";
+            default -> "another GL state";
+        };
+    }
+
     private int saved;
     /** Real GL changes legacy code announced so far (a display list that makes some cannot be baked: the changes would only happen once). */
     int changes;
@@ -69,6 +84,7 @@ final class LegacyGlState {
             case DEPTH_FUNC -> depthFunc = GlStateManager.DEPTH.func;
             case SCISSOR -> scissor = GlStateManager.SCISSOR.mode.enabled;
             case STENCIL -> {
+                if (DrawStats.ON) DrawStats.queried("the stencil state before a change", 16);
                 stencil = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_STENCIL_TEST);
                 stencilClear = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_STENCIL_CLEAR_VALUE);
                 readStencil(stencilFront, new int[] {0x0B92, 0x0B97, 0x0B93, 0x0B98, 0x0B94, 0x0B95, 0x0B96});

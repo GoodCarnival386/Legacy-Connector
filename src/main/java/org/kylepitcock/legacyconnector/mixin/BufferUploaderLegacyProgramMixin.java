@@ -32,6 +32,9 @@ public abstract class BufferUploaderLegacyProgramMixin {
      */
     @ModifyVariable(method = "drawWithShader", at = @At("HEAD"), argsOnly = true, require = 0)
     private static MeshData legacyconnector$flatShading(MeshData mesh) {
+        if (org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats.ON && RenderSystem.isOnRenderThread()) {
+            org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats.uploaded();
+        }
         return RenderSystem.isOnRenderThread() ? org.kylepitcock.legacyconnector.core.glsl.WideLines.prepare(
                 org.kylepitcock.legacyconnector.core.glsl.ClipMesh.prepare(
                 org.kylepitcock.legacyconnector.core.glsl.TexGenMesh.prepare(
