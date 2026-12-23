@@ -282,5 +282,6 @@ net/minecraft/network/protocol/game/ServerboundResourcePackPacket$Action	net/min
 net/minecraft/client/gui/screens/LanguageSelectScreen$LanguageSelectionList	net/minecraft/client/gui/screens/options/LanguageSelectScreen$LanguageSelectionList
 # the spider's melee goal, for the attack hooks 1.20.5 dropped (see LegacyMeleeAttackGoal)
 net/minecraft/world/entity/monster/Spider$SpiderAttackGoal	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpiderAttackGoal
+net/minecraft/world/entity/ai/goal/ZombieAttackGoal	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyZombieAttackGoal
 # the visitor of an item's enchantments got the enchantment, not its holder
 net/minecraft/world/item/enchantment/EnchantmentHelper$EnchantmentVisitor	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor
