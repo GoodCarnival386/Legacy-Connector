@@ -20,9 +20,24 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
 public final class Model1144 {
     private Model1144() {}
 
+    private static final java.util.Map<ModelPart, String> NAMES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     /** {@code new ModelPart(model, name)}: 1.14's name only labelled the part. */
     public static ModelPart create(Model model, String name) {
-        return Parts1165.create(model);
+        ModelPart part = Parts1165.create(model);
+        if (name != null) NAMES.put(part, name);
+        return part;
+    }
+
+    /** Post hook of {@code super(model, name)}. */
+    public static void adoptNamed(Object part, Object model, String name) {
+        Parts1165.adoptSubclass(part, model);
+        if (name != null) NAMES.put((ModelPart) part, name);
+    }
+
+    /** {@code part.id}: the name it was made with, or null. */
+    public static String id(ModelPart part) {
+        return NAMES.get(part);
     }
 
     public static ModelPart addBox(ModelPart part, float x, float y, float z, int w, int h, int d) {

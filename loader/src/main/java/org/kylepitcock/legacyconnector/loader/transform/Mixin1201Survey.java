@@ -62,7 +62,9 @@ public final class Mixin1201Survey {
         }
         // the translator itself, not a copy of its steps: refmap names, retyped classes, moved mixins and older versions' stages count as they do in the game
         Map<Path, Mixin1201.Stats> stats = new ConcurrentHashMap<>();
-        for (Path t : Gap1201.translated(forge, (jar, r) -> stats.put(jar, r.mixins == null ? new Mixin1201.Stats() : r.mixins))) Files.deleteIfExists(t);
+        List<Path> translated = Gap1201.translated(forge, (jar, r) -> stats.put(jar, r.mixins == null ? new Mixin1201.Stats() : r.mixins));
+        // -Pgap.translated.dir keeps them (for mixinCheck)
+        if (LoaderFlags.GAP_TRANSLATED_DIR.get() == null) for (Path t : translated) Files.deleteIfExists(t);
         for (Path jar : forge) {
             Mixin1201.Stats st = stats.get(jar);
             if (st == null) {

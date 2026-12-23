@@ -1822,6 +1822,7 @@ public abstract class Entity implements ICommandSender {
         public int multiplyBy32AndRound(double value) {
             double frac = value - (Math.floor(value) + 0.5D);
             int floor = (int) Math.floor(value * 32.0D), ceil = (int) Math.ceil(value * 32.0D);
+            if (ordinal() > SIZE_6.ordinal()) return floor; // an added constant: a switch map made before it was added is too short for it
             return switch (this) {
                 case SIZE_1 -> (frac < 0.0D ? frac < -0.3125D : frac < 0.3125D) ? ceil : floor;
                 case SIZE_2 -> (frac < 0.0D ? frac < -0.3125D : frac < 0.3125D) ? floor : ceil;
@@ -1829,7 +1830,6 @@ public abstract class Entity implements ICommandSender {
                 case SIZE_4 -> (frac < 0.0D ? frac < -0.1875D : frac < 0.1875D) ? ceil : floor;
                 case SIZE_5 -> (frac < 0.0D ? frac < -0.1875D : frac < 0.1875D) ? floor : ceil;
                 case SIZE_6 -> frac > 0.0D ? ceil : floor;
-                default -> floor; // a size added at run time (EnumHelper.addEntitySize): vanilla's default branch
             };
         }
     }
@@ -2011,7 +2011,12 @@ public abstract class Entity implements ICommandSender {
     public void setCurrentItemOrArmor(int slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
     }
 
+    /** Pushes this entity and {@code other} apart. Hosts route the modern push here when a mod changes it. */
     public void applyEntityCollision(Entity other) {
+        if (mcc$entity == null || other == null || other.mcc$entity == null) return;
+        var host = mcc$host();
+        if (host != null) host.mcc$superPush(other.mcc$entity);
+        else mcc$entity.push(other.mcc$entity);
     }
 
     public float getBrightness(float partial) {

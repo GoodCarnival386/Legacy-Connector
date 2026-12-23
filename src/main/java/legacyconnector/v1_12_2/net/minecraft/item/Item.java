@@ -20,7 +20,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     public void onHorseArmorTick(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving horse, ItemStack armor) {
     }
 
-    public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Item> REGISTRY = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS, "air");
+    public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Item> REGISTRY = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS, null); // no default, as in Forge: an unknown name is null
     protected int maxStackSize = 64;
     private int maxDamage;
     private boolean hasSubtypes;
@@ -85,6 +85,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         if (unlocalizedName == null) {
             var rn = getRegistryName();
             if (rn != null && "minecraft".equals(rn.getNamespace())) unlocalizedName = org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaNames.unlocalized(false, rn.getPath());
+            else if (rn != null && mcc$vanillaModern != null) unlocalizedName = rn.getNamespace() + "." + rn.getPath(); // a stand-in: no mod named it, "item.null" for all
         }
         return "item." + unlocalizedName;
     }
@@ -310,7 +311,14 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
 
     /** 1.12's name of a stack: the translation of its key (mods call super.getItemStackDisplayName and decorate the result: AbyssalCraft's tools showed "null"). */
     public String getItemStackDisplayName(ItemStack stack) {
-        return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(getUnlocalizedNameInefficiently(stack) + ".name").trim();
+        String key = getUnlocalizedNameInefficiently(stack) + ".name";
+        String name = legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(key).trim();
+        if (mcc$vanillaModern != null && stack != null && name.equals(key)) {
+            // a stand-in's key is in no language file: the name the modern item shows
+            var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+            if (!modern.isEmpty()) return modern.getItem().getName(modern).getString();
+        }
+        return name;
     }
 
     public boolean hasEffect(ItemStack stack) {
@@ -415,8 +423,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         }
 
         public static ToolMaterial valueOf(String name) {
-            for (ToolMaterial v : values()) if (v.name().equals(name)) return v;
-            throw new IllegalArgumentException("No enum constant " + name);
+            return org.kylepitcock.legacyconnector.core.LegacyEnums.valueOf(ToolMaterial.class, values(), ToolMaterial::name, name);
         }
     }
 

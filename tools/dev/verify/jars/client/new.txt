@@ -1,0 +1,25 @@
+# The group `new` of client-scenario.yml: scenarios for fixes nobody has seen in a game yet. Move a line to default.txt or more.txt once it passed.
+he633-blind
+he633-portal
+he633-sprint
+he633-jei-list
+he633-jei-recipes
+he633-injections
+sonicraft1201-portal
+fabric1201-start
+fabric1201-start-alone
+botania1144-world-last
+ie1165-wire-unload
+botania1165-terra-pick
+lootjs1182
+lootjs1192
+ie1165-reinforced-crate
+portalmod1165-light
+securitycraft1122-feed-server
+securitycraft1122-watched-chunks
+konkrete1165-chatline
+lucraft635-probe
+fabric1201-blocks-a
+fabric1201-blocks-b
+fabric1201-blocks-c
+fabric1201-blocks-d

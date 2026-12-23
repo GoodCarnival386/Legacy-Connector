@@ -1,7 +1,7 @@
 # Fabric mods of Minecraft 1.20.1
 
-Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on) and **not tried in a game yet**: what is described
-here as working was checked offline only (see [Status](#status)).
+Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on). One mod, Windchimes, has run in a
+client; everything else described here as working was checked offline only (see [Status](#status)).
 
 Sinytra Connector loads Fabric mods of 1.21.1 on NeoForge 1.21.1. This lane turns a Fabric mod of 1.20.1 into one of 1.21.1 and hands it to Connector, which
 then does what it always does: mixin adaptation, entrypoints, the Fabric Loader API, metadata. The player installs
@@ -48,6 +48,12 @@ The cache is per jar. The key holds the jar, the loader build, the installed gam
 the other jars and the native mods, with the answers (`TranslationDeps`, as in the 1.20.1 Forge lane). `facts.txt` answers those questions for the other jars
 without opening them. When an answer changed, all jars are read and only those concerned are translated.
 
+The lane passes the ids of the translated mods to the runtime (`legacyconnector.fabric1201.mods`). They start the 1.20.1 runtime (`Forge1201Runtime.needed`: payload
+types, data components, enchantments, item modifiers) also when no Forge mod is there, and count where a mod's data, shaders and recipes are read leniently
+(`contentModIds`). They are not in `modIds()`: load guard, `@ObjectHolder`, config screens, quarantine and the addon API's list are for Forge mod containers.
+Nested mods are not listed. The client scenarios `fabric1201-start` (with a Forge mod of 1.20.1 beside it) and `fabric1201-start-alone` are the first
+start: Connector, Forgified Fabric API and Windchimes from Modrinth (Development, "Client scenarios on GitHub's runners").
+
 ## Why the jar stays in Mojang names
 
 The first plan was to rename back to 1.21.1 intermediary, so that Connector gets an ordinary Fabric mod. Compared:
@@ -68,7 +74,7 @@ Traps handled in `ConnectorMixins`:
   launch. Such an injector is taken off its method, with a report line.
 - An injector whose place is gone in 1.21.1 makes Connector stop the first start with a list (its mixin safeguard). It is taken off with a report line
   when the target method exists and neither Mojang's nor NeoForge's code of it holds the call, field access or construction the `@At` names. A place that is in
-  Mojang's code only is left to Connector's adapter. Read from the game jars in `libraries/`; where they are not found (a development launch) nothing is taken
+  Mojang's code only is left to Connector's adapter. Read from the game jars in `libraries/` (a development run: next section); where they are not found nothing is taken
   off. The feature behind such an injector is missing in the game: the lines are the worklist for real replacements.
 
 ## Status
@@ -87,7 +93,23 @@ Checked offline (2026-12-23), with Connector 2.0.0-beta.17 and Forgified Fabric 
 - `FabricTranslatorTest`: a small mod made in the test, through every step; the version ranges; the hand-over to a stand-in Connector jar (setting, cache per jar);
   hostile names and sizes of nested jars; injections with and without a place; tags; the report lines.
 
-Not checked: anything in a running game, the Gradle tasks `genFabricNames1201` and `translateFabric`.
+In a running game (GitHub's runners, 2026-12-23): `fabric1201-start` and `fabric1201-start-alone` pass. Windchimes registers its content, its recipes and models load, its block
+entities are drawn, with and without a Forge mod of 1.20.1 beside it.
+
+**More mods** (written, not run yet): 35 mods without an official NeoForge 1.21.1 build and, by the offline check, with no or few open names, in four sets.
+
+| Set | Server suite | Client scenario | Mods |
+|---|---|---|---|
+| a | `fabric1201-a` | `fabric1201-blocks-a` | the 10 most downloaded that need no other mod |
+| b | `fabric1201-b` | `fabric1201-blocks-b` | the next 10 of that kind |
+| c | `fabric1201-c` | `fabric1201-blocks-c` | 10 that need a library (the library's 1.21.1 build is installed) |
+| d | `fabric1201-d` | `fabric1201-blocks-d` | 5 found risky while reading their code, apart so that they do not stop the others |
+
+- Suites: a line `fabric-1.20.1 <jar>` goes to `mods/fabric-1.20.1/`, Connector, Forgified Fabric API and libraries are `lib` lines. `verify.sh` then builds with
+  `-PvanillaClean` and turns the lane on. `mods_loaded_fabric` counts the mods the runtime names at the end of loading, `mods_failed_fabric` every other jar of the
+  folder, with FML's reason where it gives one. One mod that fails ends the start for all, so a first failure hides later ones.
+- The client scenarios share their steps, which name no mod: all loaded, block and item models and particle textures, tooltips, one of every block placed, block entities, one of
+  every entity type. Each step lists the ids that are wrong. How things look only the two pictures show.
 
 Limits known so far:
 
@@ -98,6 +120,18 @@ Limits known so far:
 - The set is translated on one thread.
 - Libraries (Cloth Config, Architectury, GeckoLib, Trinkets...) need their Fabric or NeoForge 1.21.1 build; calls to API they changed are not adapted beyond the
   `lib-*` rows of the 1.20.1 stage.
+
+## Development runs
+
+Connector compares every mixin with Minecraft as Mojang ships it (in Mojang's names, without NeoForge's patches). In an installation that is
+`libraries/net/minecraft/client/<version>/client-<version>-srg.jar` (`server` on a dedicated server), which NeoForge's installer writes and FML itself loads: without it
+NeoForge reports a corrupted installation. A development run has no such file, and Connector stops with "Could not determine clean minecraft artifact path" unless
+the system property `connector.clean.path` names one. `-PvanillaClean` on any Gradle call that starts or writes a run makes it
+(`build/moddev/artifacts/minecraft-1.21.1-clean.jar`, from NeoForm's own steps) and sets the property; the lane reads the same file. `client.py` adds the switch when a
+scenario has a `mods: fabric-...` line, `quick-shots.sh` when the game folder has `mods/fabric-*/`. The jar is Mojang's: never commit or upload it.
+
+What else differs from an installation: Connector also looks for Fabric mods on the class path (there are none on ours), the clean jar and the running game hold
+the classes of both sides, and mods are told that they run in a development environment (`FabricLoader.isDevelopmentEnvironment`).
 
 ## Offline
 

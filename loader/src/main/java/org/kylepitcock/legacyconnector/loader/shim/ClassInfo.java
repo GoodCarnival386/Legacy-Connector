@@ -86,4 +86,10 @@ public final class ClassInfo {
         }
         return false;
     }
+
+    /**
+     * What reading this class of an in-place peer jar asked about the installed native mods ({@code kind TAB question} to the answer): a translation that looks
+     * the class up depends on those answers too ({@code TranslationDeps}).
+     */
+    public Map<String, String> asked = Map.of();
 }

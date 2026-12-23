@@ -140,16 +140,14 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         var gui = RenderContext.gui();
         // a screen that disabled the depth test draws over what it drew before (Botania's tooltip box is at z=300, its text at z=0)
         // text with colours a mod's own renderer decodes (three private-use characters): decoded here, not drawn as boxes
-        if (gui != null && org.kylepitcock.legacyconnector.core.PrivateUseColors.has(text)) {
-            return RenderContext.mcc$drawString(gui, font(), org.kylepitcock.legacyconnector.core.PrivateUseColors.decode(text).getVisualOrderText(), x, y, argb, dropShadow);
-        }
-        if (gui != null) return unicodeFlag ? RenderContext.mcc$drawString(gui, font(), mcc$uniform(text).getVisualOrderText(), x, y, argb, dropShadow)
+        var styled = org.kylepitcock.legacyconnector.core.PrivateUseColors.styled(text, unicodeFlag ? mcc$uniformStyle() : net.minecraft.network.chat.Style.EMPTY);
+        if (gui != null) return styled != null ? RenderContext.mcc$drawString(gui, font(), styled.getVisualOrderText(), x, y, argb, dropShadow)
                 : RenderContext.mcc$drawString(gui, font(), text, x, y, argb, dropShadow);
         var pose = RenderContext.pose();
         if (pose == null) return (int) x + getStringWidth(text);
         // text in the world (labels over blocks): drawn with the legacy matrix; without depth testing it shows through blocks
         var mode = RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH;
-        if (unicodeFlag) return font().drawInBatch(mcc$uniform(text), x, y, argb, dropShadow, pose.last().pose(), RenderContext.buffers(), mode, 0, RenderContext.light());
+        if (styled != null) return font().drawInBatch(styled, x, y, argb, dropShadow, pose.last().pose(), RenderContext.buffers(), mode, 0, RenderContext.light());
         return font().drawInBatch(text, x, y, argb, dropShadow, pose.last().pose(), RenderContext.buffers(),
                 mode, 0, RenderContext.light());
     }
@@ -183,7 +181,8 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     /** 1.12: walks the text, applying {@code §} codes (colours, styles, reset) and drawing each character through {@link #renderChar(char, boolean)}. */
     protected void renderStringAtPos(String text, boolean shadow) {
         if (!mcc$perCharacter()) {
-            posX = renderString(text, posX, posY, mcc$color(), shadow);
+            // renderString calls this in 1.12, so not through it: a mod's renderer may override it with a call back here
+            posX = mcc$drawModern(text, posX, posY, mcc$color(), shadow);
             return;
         }
         for (int i = 0; i < text.length(); i++) {

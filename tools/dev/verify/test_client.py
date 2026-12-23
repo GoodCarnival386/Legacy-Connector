@@ -97,6 +97,28 @@ class ParseTest(unittest.TestCase):
         finally:
             client.time.sleep = saved
 
+    def test_fatal_fall(self):
+        def line(text):
+            return client.fatal_fall(client.parse_scenario("x", text))
+        self.assertEqual(line("cmd /gamemode survival\nwait 60\ncmd /clear\nwait 40"), 1)
+        self.assertEqual(line("cmd /gamemode survival\n" + "cmd /fill 0 148 0 1 148 1 stone\n" * 4 + "cmd /tp @s 0 149 0"), 1)  # sonicraft1201-portal's first run
+        self.assertIsNone(line("cmd /gamerule fallDamage false\ncmd /gamemode survival\nwait 200"))
+        self.assertIsNone(line("cmd /tp @s 0 149 0\ncmd /gamemode survival\nwait 200"))
+        self.assertIsNone(line("cmd /gamemode survival\ncmd /tp @s 0 149 0\nwait 200"))
+        self.assertIsNone(line("cmd /fill -6 148 -6 6 148 6 minecraft:stone\ncmd /gamemode survival\nwait 200"))
+        self.assertIsNone(line("wait 200\ncmd /clear"))
+
+    def test_player_state(self):
+        class Cl:
+            def send(self, line, timeout):
+                return "DEAD SURVIVAL"
+
+        class Gone:
+            def send(self, line, timeout):
+                raise RuntimeError("the game exited")
+        self.assertEqual(client.player_state(Cl()), " [player: DEAD SURVIVAL]")
+        self.assertEqual(client.player_state(Gone()), "")
+
     def test_scripts(self):
         sc = client.parse_scenario("x", "mods: . kubejs-neoforge\nscript: 1.12.2 a.zs\nwait 1")
         self.assertEqual(sc.mods, [(".", "kubejs-neoforge")])
@@ -597,7 +619,7 @@ class RunTest(unittest.TestCase):
         client.ROOT = self.tmp
         client.time.sleep = lambda s: None
         self.servers = []
-        client.prepare_launch = lambda out, servers=False: (self.servers.append(servers), {"LAUNCH_FILE": "launch.txt"})[1]
+        client.prepare_launch = lambda out, servers=False, fabric=False: (self.servers.append(servers), {"LAUNCH_FILE": "launch.txt"})[1]
         client.free_gb = lambda: None
 
     def tearDown(self):
@@ -681,6 +703,16 @@ class LaunchTest(unittest.TestCase):
         self.assertIn("writeScreenshotTestLaunch writeServerSubTestLaunch", " ".join(self.calls[-1]))
         self.assertEqual(os.path.join(out, "launch", "serverSubTestLaunch.txt"), env["SERVER_LAUNCH_FILE"])
         self.assertTrue(os.path.isfile(env["SERVER_LAUNCH_FILE"]))
+
+    def test_a_fabric_scenario_asks_for_minecraft_without_neoforges_patches(self):
+        os.environ.pop("VERIFY_CLIENT_GRADLE", None)
+        client.prepare_launch(os.path.join(self.tmp, "out"))
+        self.assertNotIn("-PvanillaClean", " ".join(self.calls[-1]))
+        client.prepare_launch(os.path.join(self.tmp, "out"), False, True)
+        self.assertIn("-PvanillaClean", " ".join(self.calls[-1]))
+        self.assertTrue(client.has_fabric("fabric1201-start"))
+        self.assertTrue(client.has_fabric("fabric1201-start-alone"))
+        self.assertFalse(client.has_fabric("no-such-scenario"))
 
     def test_the_server_starts_from_the_written_launch_without_gradle(self):
         launch = os.path.join(self.tmp, "serverSubTestLaunch.txt")

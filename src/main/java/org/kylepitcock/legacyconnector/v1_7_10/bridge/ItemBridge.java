@@ -1622,7 +1622,7 @@ public final class ItemBridge {
             String n = b.mcc$vanilla.legacyName();
             for (int meta = 0; meta < 16; meta++) {
                 net.minecraft.world.item.Item it = vanillaItem(n, meta);
-                if (it == Items.AIR || rev.containsKey(it)) continue;
+                if (it == Items.AIR || rev.containsKey(it) || !VanillaFlattening.isOldNameOf(n, meta)) continue;
                 rev.put(it, new Object[] {fromBlock(b), meta});
             }
         }

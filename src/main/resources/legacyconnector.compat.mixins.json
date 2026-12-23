@@ -26,7 +26,8 @@
     "UniDictIeIntegrationGuardMixin",
     "UniversalTweaksDimensionUnloadMixin",
     "AstralCollision1165Mixin",
-    "AstralCollisionLithium1165Mixin"
+    "AstralCollisionLithium1165Mixin",
+    "FabricTagsLoadedOnceMixin"
   ],
   "client": [
     "BetterQuestingStencilBootstrapMixin",

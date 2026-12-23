@@ -116,6 +116,29 @@ class VanillaFlatteningTest {
         assertEquals(net.minecraft.world.item.Items.POTION, VanillaFlattening.item("minecraft:potion", 8193));
     }
 
+    /** The double slab lost its item in 1.13: a recipe that made one gave nothing. */
+    @Test
+    void aDoubleSlabIsTheFullBlock() {
+        assertEquals(net.minecraft.world.item.Items.SMOOTH_STONE, VanillaFlattening.item("minecraft:double_stone_slab", 8));
+        assertEquals(net.minecraft.world.item.Items.SMOOTH_SANDSTONE, VanillaFlattening.item("double_stone_slab", 9));
+        assertEquals(net.minecraft.world.item.Items.SMOOTH_QUARTZ, VanillaFlattening.item("minecraft:double_stone_slab", 15));
+        assertEquals(net.minecraft.world.item.Items.SMOOTH_STONE, VanillaFlattening.item("minecraft:double_stone_slab", 0));
+        assertEquals(net.minecraft.world.item.Items.SMOOTH_STONE, VanillaFlattening.item("minecraft:double_stone_slab", 32767));
+        assertEquals(net.minecraft.world.item.Items.BIRCH_PLANKS, VanillaFlattening.item("minecraft:double_wooden_slab", 2));
+        assertEquals(net.minecraft.world.item.Items.SMOOTH_STONE_SLAB, VanillaFlattening.item("minecraft:stone_slab", 0));
+    }
+
+    /** Bricks are no double slab to legacy code, whichever name is asked first; smooth stone had no other name. */
+    @Test
+    void onlyTheSmoothDoubleSlabsAreReadBackAsOnes() {
+        var old = VanillaFlattening.reverseItems(List.of("minecraft:double_stone_slab", "minecraft:double_wooden_slab", "minecraft:brick_block", "minecraft:planks"));
+        assertEquals("minecraft:brick_block", old.get(net.minecraft.world.item.Items.BRICKS)[0]);
+        assertEquals("minecraft:planks", old.get(net.minecraft.world.item.Items.OAK_PLANKS)[0]);
+        assertEquals("minecraft:double_stone_slab", old.get(net.minecraft.world.item.Items.SMOOTH_STONE)[0]);
+        assertEquals(8, old.get(net.minecraft.world.item.Items.SMOOTH_STONE)[1]);
+        assertEquals(9, old.get(net.minecraft.world.item.Items.SMOOTH_SANDSTONE)[1]);
+    }
+
     /** The canonical damage must not change the answer of the game's own table for any id or damage: the bound is real. */
     @Test
     void canonicalDamageAgreesWithTheFlatteningTable() throws Exception {

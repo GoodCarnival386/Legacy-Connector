@@ -21,7 +21,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  *     <li>random ticks: the legacy {@code randomTick} (an update tick by default) when the block asked for them.</li>
  * </ul>
  */
-public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.world.level.block.BonemealableBlock {
+public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.world.level.block.BonemealableBlock,
+        org.kylepitcock.legacyconnector.core.BeyondCell {
     IntegerProperty META = Legacy1122BlockCore.META;
 
     /**
@@ -36,6 +37,13 @@ public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.
     /** Whether the block's class answers {@code collisionRayTrace} itself (the hit then carries what the mod's ray tracer found: sub-hit indices, cuboids). */
     static boolean mcc$tracesOwnRays(Block block) {
         return Legacy1122BlockCore.mcc$tracesOwnRays(block);
+    }
+
+    /** Whether the block answers its boxes by position: the game's cached shape, made without a world, does not tell their height then. */
+    @Override
+    default boolean mayCollideBeyondCell() {
+        Legacy1122BlockCore core = mcc$core();
+        return core != null && core.mayCollideBeyondCell();
     }
 
     /** This host as the modern block it is. */

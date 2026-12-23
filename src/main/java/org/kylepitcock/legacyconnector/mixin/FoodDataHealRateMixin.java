@@ -15,8 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * between natural heals, or between two starvation hits, are called here.
  * Without the hook list: MOD-SPECIFIC COMPAT (Fisk's Superheroes): its coremod asked {@code ASMHooks.getHealRate} for the number of ticks between natural
  * heals (healing factors heal faster, some powers not at all). See {@code compat.fiskheroes.FiskHeroesHooks}; a no-op without the mod.
+ * <p>Priority 1100: a legacy mod overwrites {@code tick} (priority 1000), and Mixin refuses an injector of the same priority into it, which stops the game.
  */
-@Mixin(FoodData.class)
+@Mixin(value = FoodData.class, priority = 1100)
 public abstract class FoodDataHealRateMixin {
     @Unique
     private Player legacyconnector$player;

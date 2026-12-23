@@ -23,14 +23,12 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import org.kylepitcock.legacyconnector.loader.ArchiveBudget;
 import org.kylepitcock.legacyconnector.loader.ArchivePaths;
-import org.kylepitcock.legacyconnector.loader.LibraryBridges;
+import org.kylepitcock.legacyconnector.loader.SetAnswers1201;
 import org.kylepitcock.legacyconnector.loader.LoaderFlags;
-import org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
 import org.kylepitcock.legacyconnector.loader.tools.ToolTemp;
 import org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201;
-import org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201;
 import org.kylepitcock.legacyconnector.loader.transform.TranslationDeps;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -279,8 +277,16 @@ public final class FabricLane {
                 translator = translator(shim, work = work(cacheDir), platform, game, entries, facts);
             }
             translated = stale.size();
+            Set<String> ids = new java.util.LinkedHashSet<>();
             for (Entry e : entries) {
                 if (stale.contains(e) && !translate(translator, e, answers, whole)) continue;
+                // starts the 1.20.1 runtime; the id as the mod's namespaces have it, and as its container has it
+                FabricMetadata meta = FabricMetadata.of(e.jar);
+                if (meta != null) {
+                    ids.add(meta.id());
+                    ids.add(key(meta.id()));
+                    LoaderFlags.FABRIC1201_MODS.set(String.join(",", ids));
+                }
                 loaded.add(e.jar.getFileName() + ": translated for Minecraft 1.21.1, loaded by Sinytra Connector (experimental)");
                 for (String line : Files.readAllLines(e.report())) loaded.add("  " + line);
                 String before = System.getProperty(CONNECTOR_LOCATIONS);
@@ -336,17 +342,10 @@ public final class FabricLane {
         return true;
     }
 
-    /** The answers of this launch to a translation's recorded questions (the locator's switch for the 1.20.1 lane, on this set). */
+    /** The answers of this launch to a translation's recorded questions (as {@link SetAnswers1201}, on this set). */
     private static String answer(List<FabricFacts> set, String kind, String q) {
-        return switch (kind) {
-            case "peer", "mixin-adds" -> FabricFacts.answer(set, kind, q);
-            case "loaded-mod" -> String.valueOf(ModMetadataGenerator.loadedAnswer(q));
-            case "hosted-version" -> ModMetadataGenerator.hostedVersionAnswer(q);
-            case "native-modid" -> String.valueOf(LibraryBridges.installedModernIds().contains(q));
-            case "native-assets" -> LibraryBridges.nativeAssetsAnswer(q);
-            case "runtime-provider" -> RuntimeProviders1201.answer(q);
-            default -> NativeClasses1201.answer(kind, q);
-        };
+        String own = FabricFacts.answer(set, kind, q);
+        return own != null ? own : SetAnswers1201.launch(kind, q);
     }
 
     /** The developer switches that change a translation. */

@@ -893,7 +893,14 @@ public final class Forge1201Transformer {
         if (!nestedJars.isEmpty()) {
             Set<String> own = new HashSet<>();
             for (var info : out) own.add(info.name);
-            for (var info : nestedPeers(nestedJars).values()) if (own.add(info.name)) out.add(info);
+            // which nested jars count depends on the installed native mods: whoever uses one of their classes depends on that
+            Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested = new LinkedHashMap<>();
+            Map<String, String> asked = TranslationDeps.asked(() -> nested.putAll(nestedPeers(nestedJars)));
+            for (var info : nested.values()) {
+                if (!own.add(info.name)) continue;
+                info.asked = asked;
+                out.add(info);
+            }
         }
         return out;
     }
@@ -917,7 +924,8 @@ public final class Forge1201Transformer {
         System.arraycopy(ifaces, 0, info.originalSupers, 1, ifaces.length);
         for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
         for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
-        if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node)) mixins.accept(node, info);
+        if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node))
+            info.asked = TranslationDeps.asked(() -> mixins.accept(node, info));
         if (Mixin1201.isMixin(node)) {
             info.mixinTargets = SoftLink1201.mixinTargets(node);
             java.util.Set<String> added = new java.util.HashSet<>();
@@ -952,7 +960,7 @@ public final class Forge1201Transformer {
      * NeoForge are asked of the set (each a recorded question of the per-jar cache).
      */
     static void peerStandIns(List<ClassNode> nodes, Set<String> own, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers, Mixin1201.Stats st) {
-        if (peers == null || peers.isEmpty()) return;
+        if (peers == null) return; // not isEmpty(): that would be a question about the whole set
         Set<String> asked = new HashSet<>();
         for (ClassNode c : nodes) for (MethodNode m : c.methods) {
             if (m.instructions == null) continue;
@@ -1057,13 +1065,27 @@ public final class Forge1201Transformer {
     }
 
     /** The peers of the set with the classes of the jar's nested jars in front (those are not asked of the set: the jar's own cache key covers them). */
-    private static final class LayeredPeers extends java.util.AbstractMap<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> {
+    private static final class LayeredPeers extends java.util.AbstractMap<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> implements PeerMixins {
         private final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested;
         private final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> set;
 
         LayeredPeers(Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> set) {
             this.nested = nested;
             this.set = set == null ? Map.of() : set;
+            this.nestedMixins = new HashMap<>();
+            for (var c : nested.values()) for (String t : c.mixinTargets) nestedMixins.computeIfAbsent(t, k -> new HashMap<>()).put(c.name, c.mixinMethods);
+        }
+
+        private final Map<String, Map<String, Set<String>>> nestedMixins;
+
+        @Override
+        public Map<String, Set<String>> mixinsOn(String target) {
+            Map<String, Set<String>> out = new HashMap<>(PeerMixins.of(set).mixinsOn(target));
+            out.keySet().removeAll(nested.keySet());
+            nestedMixins.getOrDefault(target, Map.of()).forEach((c, methods) -> {
+                if (!methods.isEmpty()) out.put(c, methods);
+            });
+            return out;
         }
 
         @Override
@@ -1168,6 +1190,21 @@ public final class Forge1201Transformer {
         return out;
     }
 
+    /**
+     * The mixin classes of the jar (nested jars included, as {@link #scan} adds them) and what they add: {@code class TAB target TAB digest of the methods}.
+     * Kept beside the translation cache, so that a launch answers {@link PeerMixins} questions without reading every class.
+     */
+    public List<String> mixinFacts(LegacyJar jar) throws IOException {
+        List<String> out = new ArrayList<>();
+        for (var c : scan(jar)) {
+            if (c.mixinMethods.isEmpty()) continue;
+            String methods = TranslationDeps.digest(String.join(",", new java.util.TreeSet<>(c.mixinMethods)));
+            for (String t : new java.util.TreeSet<>(c.mixinTargets)) out.add(c.name + "\t" + t + "\t" + methods);
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
     private List<String> runtimeProviderFacts(Map<String, byte[]> classes) {
         Mapper mapper = new Mapper(classes.keySet());
         List<ClassNode> nodes = new ArrayList<>();
@@ -1234,6 +1271,7 @@ public final class Forge1201Transformer {
             }
         }
         Mcp1165Names mcp = mcpNames();
+        MixinAddedMembers1201.RawNames rawMixins = MixinAddedMembers1201.RawNames.of(classes);
         // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
         // (also a method another jar of the set renamed so: this jar's calls and overrides follow it; each peer lookup is a recorded question)
         final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers0 = peers;
@@ -1349,6 +1387,7 @@ public final class Forge1201Transformer {
             if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node, entryType);
             hierarchy.add(node);
             nodes.add(node);
+            rawMixins.translated(e.getKey(), node);
         }
         // a class whose super class is in another jar of the set: the hierarchy (peers) says whether that one is a world generation class
         Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep,
@@ -1403,6 +1442,9 @@ public final class Forge1201Transformer {
         Map<String, ClassNode> jarMixins = new java.util.HashMap<>();
         for (ClassNode node : nodes) if (Mixin1201.isMixin(node)) jarMixins.put(node.name, node);
         mixinStats.jarMixins = jarMixins;
+        // before any pass that reads a mixin's members: a field or method the mod's mixin adds under a name the game's class has by now
+        if (!jarMixins.isEmpty()) MixinAddedMembers1201.apply(nodes, hierarchy, rawMixins, () -> MixinAddedMembers1201.names(srg, mcp == null ? null : mcp.members),
+                mixinStats.refmapNames, result.notes);
         // super.getCapability(...) naming a class of the jar that does not declare it (nor an ancestor of the jar): Minecraft's parent has none either
         java.util.Set<String> peerNames = peers == null ? java.util.Set.of() : peers.keySet();
         java.util.function.BiPredicate<String, String> baseIsMinecraft = (owner, desc) -> {
@@ -1732,6 +1774,7 @@ public final class Forge1201Transformer {
                 mixinStats.droppedClasses.add(node.name);
                 alienEvoMolangMixinDropped++;
             } else {
+                mixinStats.source = source;
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, tables(), mixinStats, this::mapClass);
                 // hooks into the classes of other translated mods, at calls the passes above turned into the layer's static helpers
                 mixinResigned += ModTargetCalls1201.apply(node, hierarchy, peerNames::contains, tables(), ForgeApiRewrites1201.table(source), shim, result.notes);
@@ -2684,7 +2727,13 @@ public final class Forge1201Transformer {
      */
     private int muteMixinsBesideNative(Map<String, byte[]> resources, Map<String, byte[]> classes) {
         Set<String> installed = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
-        if (ownIds.stream().noneMatch(installed::contains)) return 0;
+        boolean besideNative = false;
+        for (String id : ownIds) {
+            boolean nativeBuild = installed.contains(id);
+            if (TranslationDeps.active()) TranslationDeps.record("native-modid", id, () -> String.valueOf(nativeBuild));
+            besideNative |= nativeBuild;
+        }
+        if (!besideNative) return 0;
         int muted = 0;
         for (var e : resources.entrySet()) {
             String n = e.getKey();
@@ -3321,6 +3370,22 @@ public final class Forge1201Transformer {
         return out;
     }
 
+    private static final Pattern SURROGATE_ESCAPES = Pattern.compile("(?<!\\\\)((?:\\\\\\\\)*)((?:\\\\u[dD][89a-fA-F][0-9a-fA-F]{2})+)");
+
+    /**
+     * A character beyond U+FFFF written as Java writes it, in two escapes (MCreator does so for a description with styled letters): Forge's TOML
+     * reader took each half, NeoForge's refuses the file (#726). A pair becomes the character itself, half a pair the replacement character.
+     */
+    static String surrogateEscapes(String text) {
+        return SURROGATE_ESCAPES.matcher(text).replaceAll(m -> {
+            StringBuilder units = new StringBuilder();
+            for (int i = 2; i < m.group(2).length(); i += 6) units.append((char) Integer.parseInt(m.group(2).substring(i, i + 4), 16));
+            StringBuilder out = new StringBuilder(m.group(1));
+            units.codePoints().forEach(c -> out.appendCodePoint(c >= 0xD800 && c <= 0xDFFF ? 0xFFFD : c));
+            return Matcher.quoteReplacement(out.toString());
+        });
+    }
+
     static String modsToml(String text) {
         return modsToml(text, List.of());
     }
@@ -3481,7 +3546,7 @@ public final class Forge1201Transformer {
     }
 
     static String modsToml(String text, List<String> mixinConfigs, String jarVersion) {
-        text = joinBrokenStrings(text);
+        text = joinBrokenStrings(surrogateEscapes(text));
         if (ScorgeEntries1201.isScorge(text)) text = ScorgeEntries1201.javaFml(text); // a Scorge mod is hosted by the Java loader (ScorgeEntries1201)
         text = ModIdChars1201.rewriteToml(text); // Forge 1.16 ids with - or . (ModIdChars1201)
         if (text.contains("[dependencies]")) text = expandInlineDependencies(text);

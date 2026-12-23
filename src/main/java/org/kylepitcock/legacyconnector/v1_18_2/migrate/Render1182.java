@@ -98,6 +98,8 @@ public final class Render1182 {
             } finally {
                 com.mojang.blaze3d.vertex.VertexBuffer.unbind();
             }
+        } else {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.MixinTargetCompat.emptyBuffer(vbo);
         }
     }
 

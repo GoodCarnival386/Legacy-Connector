@@ -329,4 +329,9 @@ public final class PackPaths1201 {
         }
         return convert;
     }
+
+    /** {@code FilePackResources.SPLITTER}: the path splitter of the 1.20.1 class (a private constant that 1.21.1 no longer has). */
+    public static com.google.common.base.Splitter filePackSplitter() {
+        return com.google.common.base.Splitter.on('/').omitEmptyStrings().limit(3);
+    }
 }

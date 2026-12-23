@@ -104,8 +104,8 @@ Columns: mixin class (package `org.kylepitcock.legacyconnector.mixin`, `perf/` a
 | AbstractClientPlayerFovHookMixin | AbstractClientPlayer | WrapOperation getFieldOfViewModifier@INVOKE(Abilities) req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | Am2MouseMixin | MouseHandler | ModifyArgs turnPlayer@INVOKE(LocalPlayer) req1(default) | d | none found | unchanged |
 | Am2PlayerModelMixin | PlayerRenderer | Inject setupRotations@TAIL req1(default) | d | none found | unchanged |
-| AnvilMenuCostHookMixin | AnvilMenu | ModifyConstant createResult@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
-| AnvilScreenCostHookMixin | AnvilScreen | ModifyConstant renderLabels@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
+| AnvilMenuCostHookMixin | AnvilMenu | ModifyExpressionValue createResult@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
+| AnvilScreenCostHookMixin | AnvilScreen | ModifyExpressionValue renderLabels@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | ArmorLayerHiddenHookMixin | HumanoidArmorLayer | Inject renderArmorPiece req1(default) | d | Iris entity_render_context.MixinHumanoidArmorLayer injects renderArmorPiece (TAIL): two injects coexist | unchanged |
 | AttackArrowCheckHookMixin | ServerGamePacketListenerImpl$1 | ModifyExpressionValue onAttack@CONSTANT req0 / shadows: entity | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | BannerTooltipLayersHookMixin | BannerItem | ModifyConstant appendHoverTextFromBannerBlockEntityTag@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |

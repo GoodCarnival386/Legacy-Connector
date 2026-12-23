@@ -154,6 +154,11 @@ public final class Mc1201Tables {
         return false;
     }
 
+    /** The class translated code uses for the 1.20.1 class {@code name}, or null when it keeps its name. */
+    public static String classOf(String name) {
+        return get().classes.get(name);
+    }
+
     static Mc1201Tables get() {
         Mc1201Tables t = instance;
         if (t == null) {
@@ -429,6 +434,17 @@ public final class Mc1201Tables {
             }
         }
         return out;
+    }
+
+    /** The layer's interfaces that {@code mark:} and {@code self:} bridge rows of any stage add to mod classes. */
+    static Set<String> markerInterfaces() {
+        Set<String> out = new HashSet<>();
+        for (ForwardStage stage : ForwardStage.ALL) for (String file : List.of("mc-bridges.tsv", "lib-bridges.tsv")) {
+            for (String[] f : rows1(stage, file, 8)) {
+                if (f[6].startsWith("mark:") || f[6].startsWith("self:")) out.add(Mc1201Migration.helperClass(f[6].substring(f[6].lastIndexOf(':') + 1)));
+            }
+        }
+        return Set.copyOf(out);
     }
 
     private static List<String[]> rows1(ForwardStage stage, String file, int min) {
