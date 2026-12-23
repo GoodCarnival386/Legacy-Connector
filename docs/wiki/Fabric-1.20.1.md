@@ -84,6 +84,12 @@ Traps handled in `ConnectorMixins`:
 - On three kinds of places that only Mojang's code has, the adapter does not give up but ends in an error, and the whole mod with it. Those injectors are taken off with a
   report line: a changed argument of a yes-or-no call (NeoForge asks such questions through a type check or another call), an injection that captures local variables when
   another method of the class has the place now, and the breathing part of `LivingEntity.baseTick`.
+- More that end the adapter in an error, and are taken off the same way: a wrapped or redirected call that NeoForge replaced when the handler takes marked parameters
+  (`@Local`, `@Share`), a place named by a constant alone that NeoForge's code no longer has, a `@ModifyVariable` for a variable number the method does not have, and the use
+  animation in `LivingEntity.isBlocking`.
+- A mixin config plugin runs before any game class may load. What the layer puts into a plugin's code calls `EarlyCalls1201`, which names no game class.
+- Simple Voice Chat finds plugins by an entry point on Fabric and by an annotation on NeoForge; the lane adds the annotation (`FabricPluginMarks`). EMI, REI and JEI pages of Fabric
+  mods need Connector Extras, like those of any Fabric mod under Connector.
 - Two of the adapter's own changes name classes of the old Forge (`net.minecraftforge...`), and Mixin stops the game when a mixin names a class that is not there: the shield
   question in `Player.hurtCurrentlyUsedShield` and the table of keys in `KeyMapping.resetMapping`. Those injectors are taken off with a report line as well.
 - An injector into a method that 1.21.1's class only inherits or no longer has is made optional, with a report line. Its feature is missing.
@@ -118,7 +124,7 @@ Checked offline (2026-12-23), with Connector 2.0.0-beta.17 and Forgified Fabric 
 In a running game (GitHub's runners, 2026-12-23): `fabric1201-start` and `fabric1201-start-alone` pass. Windchimes registers its content, its recipes and models load, its block
 entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 
-**More mods**: 75 mods without an official NeoForge or Fabric 1.21.1 build, the most downloaded ones of [the ranking](Fabric-1.20.1-Estimate.md), in eight sets.
+**More mods**: 96 mods without an official NeoForge or Fabric 1.21.1 build, the most downloaded ones of [the ranking](Fabric-1.20.1-Estimate.md), in ten sets.
 
 | Set | Server suite | Client scenario | Mods |
 |---|---|---|---|
@@ -130,6 +136,8 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 | f | `fabric1201-f` | `fabric1201-blocks-f` | 9 big ones or ones that need Trinkets, Cardinal Components, Patchouli, Pehkui, Necronomicon, Fzzy Config or Simple Voice Chat, and Fzzy Core for three of them; in a client without Minecraft Backrooms Found Footage (`spb-revamped`), which is alone in `fabric1201-blocks-veil` |
 | g | `fabric1201-g` | `fabric1201-blocks-g` | the next 10 content mods by downloads; some need GeckoLib, Architectury, Patchouli, Pehkui or Fzzy Config. Not run in a game yet |
 | h | `fabric1201-h` | `fabric1201-blocks-h` | 12 small and middle-sized ones: a shop, weapons, a health system, animals; some need GeckoLib, MavAPI or Satin. Not run in a game yet |
+| i | `fabric1201-i` | `fabric1201-blocks-i` | 14 small ones: movement, stack sizes, explosions, wolves and dogs, blocks; some need Cloth Config, M.R.U or Clutter. Not run in a game yet |
+| j | `fabric1201-j` | `fabric1201-blocks-j` | 7 with many mixins or a library of their own, apart from the others: Zenith Renewed, Zenith Attributes, Real Pain, Modern Key Binding, Gotta Go Fast. Not run in a game yet |
 
 - Suites: a line `fabric-1.20.1 <jar>` goes to `mods/fabric-1.20.1/`, Connector, Forgified Fabric API and libraries are `lib` lines. `verify.sh` then builds with
   `-PvanillaClean` and turns the lane on. `mods_loaded_fabric` counts the mods the runtime names at the end of loading, `mods_failed_fabric` every other jar of the
