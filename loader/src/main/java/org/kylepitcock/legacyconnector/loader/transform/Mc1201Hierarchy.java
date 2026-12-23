@@ -583,6 +583,77 @@ public final class Mc1201Hierarchy {
         return false;
     }
 
+    /** Whether the class is one of the layer's stand-ins whose super class is known. They are not in the shim index, which holds {@code legacyconnector/} only. */
+    private static boolean isStandIn(String name) {
+        return STAND_IN_SUPERS.containsKey(name) || standInSupers().containsKey(name);
+    }
+
+    /** Every stand-in whose super class is known (the completeness test of {@code stand-in-implements.tsv} reads it). */
+    static Set<String> standInNames() {
+        Set<String> out = new java.util.TreeSet<>(STAND_IN_SUPERS.keySet());
+        out.addAll(standInSupers().keySet());
+        return out;
+    }
+
+    private static volatile Set<String> standInMethods;
+
+    /**
+     * Whether a stand-in itself has a body for a method of an {@code mc-defaults.tsv} row ({@code stand-in-implements.tsv}, kept equal to the compiled classes
+     * by {@code StandInImplements1201Test}: the loader cannot read the layer's classes while it translates).
+     */
+    static boolean standInImplements(String name, String key) {
+        Set<String> m = standInMethods;
+        if (m == null) {
+            m = new HashSet<>();
+            try (InputStream in = ForwardStage.D_1201.open("stand-in-implements.tsv")) {
+                if (in == null) throw new IllegalStateException("stand-in-implements.tsv is missing");
+                for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    if (!l.isBlank() && !l.startsWith("#")) m.add(l.strip());
+                }
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            standInMethods = m;
+        }
+        return m.contains(name + "\t" + key);
+    }
+
+    /**
+     * Whether a class above {@code name} is known to declare {@code key} final: a mod class, one of another jar (methods with a watched name only), or a game
+     * class. Such a method must not be added to {@code name}: the JVM refuses a class that overrides a final method.
+     */
+    public boolean finalAbove(String name, String key) {
+        List<String> above = chain(name);
+        if (above == null) {   // the chain leaves what is known: the part that is known still counts
+            above = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            for (String c = name; c != null && seen.add(c); ) {
+                above.add(c);
+                ClassNode n = mod.get(c);
+                c = n != null ? n.superName : mc().containsKey(c) ? mc().get(c).superName() : peers.containsKey(c) ? peers.get(c).superName : superOfStandIn(c);
+            }
+        }
+        for (int i = 1; i < above.size(); i++) {
+            String c = above.get(i);
+            Integer access = null;
+            ClassNode n = mod.get(c);
+            if (n != null) {
+                for (MethodNode m : n.methods) if ((m.name + m.desc).equals(key)) access = m.access;
+            } else if (mc().containsKey(c)) {
+                if (Boolean.TRUE.equals(McMembers1201.isFinal(c, key))) return true;
+            } else if (peers.containsKey(c)) {
+                access = peers.get(c).methods.get(key);
+            }
+            if (access != null && (access & Opcodes.ACC_FINAL) != 0 && (access & (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC)) == 0) return true;
+        }
+        return false;
+    }
+
+    private static String superOfStandIn(String name) {
+        String s = STAND_IN_SUPERS.get(name);
+        return s != null ? s : standInSupers().get(name);
+    }
+
     /** {@code stand-in-supers.tsv} of every forward stage: the super class of each stand-in class of the stages' helper packages, as its source declares it. */
     static Map<String, String> standInSupers() {
         Map<String, String> m = standInSupers;
@@ -710,6 +781,8 @@ public final class Mc1201Hierarchy {
                 if (!isSubclassOf(c, owner)) return false;
                 McMembers1201.Members members = McMembers1201.get(c);
                 if (members != null && members.methods().contains(key)) return true;
+            } else if (isStandIn(c)) {
+                if (standInImplements(c, key)) return true;
             } else {
                 var library = NativeClasses1201.info(c);
                 if (library != null && library.methods().contains(key)) return true;
@@ -764,14 +837,15 @@ public final class Mc1201Hierarchy {
             if (members != null && members.methods().contains(key)) return true;
         } else if (name.startsWith("java/")) {
             return false;
+        } else if (isStandIn(name)) {
+            // LegacyCheckbox: what it has itself is listed, what it inherits (AbstractWidget.isFocused) is found above it
+            if (standInImplements(name, key)) return true;
         } else if (shim != null && shim.contains(name)) {
             // a class of the layer (IShapedRecipe): the index says what it implements; its supertypes are walked below
             Integer access = shim.get(name).methods.get(key);
             if (access != null && (access & Opcodes.ACC_ABSTRACT) == 0) return true;
         } else if (generatedRecordBase(name) != null) {
             // a generated record base declares constructors only: what is implemented is decided above it (supers names the record)
-        } else if (STAND_IN_SUPERS.containsKey(name)) {
-            // a stand-in in no index: the game class above it answers (LegacyCheckbox: AbstractWidget has isFocused)
         } else {
             var library = NativeClasses1201.info(name);
             if (library == null) return true;

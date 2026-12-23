@@ -423,6 +423,11 @@ tasks.named('test', Test) {
     def targetLibs = configurations.mixinTargetLibs + configurations.mixinTargetLibsJei1970
     inputs.files(targetLibs)
     doFirst { systemProperty 'legacyconnector.mixinTargetLibs', targetLibs.files.collect { it.absolutePath }.join(File.pathSeparator) }
+    // StartupClassesLinkWithoutModsTest hides the optional mods and libraries: what the layer compiles against and a run without them does not have
+    doFirst {
+        def always = sourceSets.main.runtimeClasspath.files
+        systemProperty 'legacytest.optionalLibs', sourceSets.main.compileClasspath.files.findAll { !always.contains(it) }.collect { it.absolutePath }.join(File.pathSeparator)
+    }
     // test classes run in 2 JVMs (each class stays in one; capped by --max-workers): a one-file gate's tests took 61 s instead of 119 s. -PtestForks=N
     maxParallelForks = (project.findProperty('testForks') ?: '2').toString() as int
     // ModJarFilesTest opens a class-only translation through the union filesystem, which takes the JDK's private lookup as it does in the game
