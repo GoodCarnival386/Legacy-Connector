@@ -2332,6 +2332,10 @@ public final class RenderContext {
         // GL_TEXTURE_2D off: the boxes are drawn in the current colour alone. Left on the bound texture they showed whatever was
         // bound last (Advanced Lightsabers' crystals, coloured but with another block's pixels)
         ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;
+        // faded armour parts (a suit's glow or beam model at a glColor alpha below 1) blend; the armour type drew them solid, or dropped them below 0.1
+        if (s.armorLayering && s.blend && s.a < 0.99F) {
+            return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), false), LegacyFixedFunction.Kind.LIT));
+        }
         if (s.armorLayering) return buffers.getBuffer(programmed(s, RenderType.armorCutoutNoCull(texture)));
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
         // a second additive cube over the stone one, which drew opaque
