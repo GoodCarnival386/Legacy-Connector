@@ -23,6 +23,8 @@ public final class SlotLight {
     private static final float AMBIENT = 0.4F, DIFFUSE = 0.6F; // light.glsl, and RenderHelper's two lights
     private static final Vector3f LEVEL0 = new Vector3f(0.2F, 1.0F, -0.7F).normalize(), LEVEL1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
     private static final Matrix4f OLD_GUI = new Matrix4f().rotateY((float) Math.toRadians(-30.0)).rotateX((float) Math.toRadians(165.0));
+    /** Beta 1.7.3 turned the lights by 120 degrees about x alone. */
+    private static final Matrix4f BETA_GUI = new Matrix4f().rotateX((float) Math.toRadians(120.0));
     private static final Vector3f OLD0 = OLD_GUI.transformDirection(new Vector3f(LEVEL0)), OLD1 = OLD_GUI.transformDirection(new Vector3f(LEVEL1));
 
     /** {@code Lighting.setupForFlatItems} and {@code setupFor3DItems}. */
@@ -32,6 +34,10 @@ public final class SlotLight {
 
     /** Halfway between the two lights (full light), and at right angles to both (ambient light only). */
     private final Vector3f bright, side;
+    /** The lights whose brightness a surface gets. */
+    private Vector3f old0 = OLD0, old1 = OLD1;
+    /** Beta: the slot-space normal of a block's side 5, whose packed normal overflowed, and the one it was lit by; null otherwise. */
+    private Vector3f overflowing, litBy;
     /** The cosine between {@link #bright} and either light. */
     private final float cos;
 
@@ -56,6 +62,25 @@ public final class SlotLight {
         if (side.lengthSquared() < 1.0E-6F) side = new Vector3f(sum).orthogonalize(sum);
         return new SlotLight(sum, side.normalize(), cos);
     }
+
+    /**
+     * These lights for a Beta 1.7.3 item. {@code quads}: for the baked model of a block at Beta's slot angle, whose side 5 was lit by the normal the
+     * tessellator made of (1, 0, 0) (a mod's own renderer goes through that tessellator and has it already).
+     */
+    SlotLight beta(boolean quads) {
+        SlotLight out = new SlotLight(bright, side, cos);
+        out.old0 = BETA_GUI.transformDirection(new Vector3f(LEVEL0));
+        out.old1 = BETA_GUI.transformDirection(new Vector3f(LEVEL1));
+        if (quads) {
+            Matrix4f pose = new Matrix4f().scaling(1.0F, -1.0F, 1.0F).rotateXYZ((float) Math.toRadians(30.0), (float) Math.toRadians(BETA_ANGLE), 0.0F);
+            out.overflowing = pose.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F));
+            out.litBy = pose.transformDirection(new Vector3f(-128.0F, -1.0F, -1.0F).normalize());
+        }
+        return out;
+    }
+
+    /** The y angle of the slot display AssetsB173 gives Beta blocks. */
+    private static final float BETA_ANGLE = 315.0F;
 
     /** The brightness 1.7.10 to 1.14.4 gave a surface in a slot, for its normal in the slot's space (y down, z to the viewer). */
     static float legacyBrightness(float x, float y, float z) {
@@ -82,7 +107,16 @@ public final class SlotLight {
 
     /** A surface drawn with GL lighting on, by its normal in the slot's space. */
     void lit(VertexConsumer vertex, float x, float y, float z) {
-        put(vertex, legacyBrightness(x, y, z));
+        float len = (float) Math.sqrt(x * x + y * y + z * z);
+        if (!(len > 1.0E-6F)) {
+            put(vertex, 1.0F);
+            return;
+        }
+        if (overflowing != null && overflowing.dot(x, y, z) > 0.999F * len) {
+            put(vertex, brightness(old0, old1, litBy.x, litBy.y, litBy.z));
+            return;
+        }
+        put(vertex, brightness(old0, old1, x / len, y / len, z / len));
     }
 
     // ------------------------------------------------------------------ the item being drawn
@@ -100,10 +134,13 @@ public final class SlotLight {
         boolean block = baked.usesBlockLight();
         // chosen by the model like the game does, not read from the shader: a mod that batches items sets the lights later
         slot = block ? BLOCK : FLAT;
+        boolean beta = block && isBeta(stack.getItem());
+        if (beta) slot = slot.beta(false);
         model = null;
         if (!baked.isCustomRenderer() && drawnByOldLight(stack.getItem())) {
             if (block) {
-                if (!usualBlockAngle(baked)) model = slot;
+                if (beta) model = BLOCK.beta(baked.getTransforms().getTransform(ItemDisplayContext.GUI).rotation.y == BETA_ANGLE);
+                else if (!usualBlockAngle(baked)) model = slot;
                 modelLit = true;
             } else if (baked instanceof org.kylepitcock.legacyconnector.v1_12_2.client.Models1122.ModernView) {
                 model = slot; // a mod's own model that is not gui3d: 1.12.2 drew it with lighting off, sides too
@@ -139,6 +176,10 @@ public final class SlotLight {
 
     static boolean usualBlockAngle(float x, float y, float z) {
         return x == 30.0F && z == 0.0F && Math.abs(y) % 90.0F == 45.0F;
+    }
+
+    private static boolean isBeta(Item item) {
+        return InPlaceMods.versionOfNamespace(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace()).orElse(null) == LegacyVersion.VB1_7_3;
     }
 
     private static final java.util.Map<Item, Boolean> OLD_LIGHT = new java.util.concurrent.ConcurrentHashMap<>();

@@ -63,6 +63,7 @@ public final class ClientGuiB173 implements GuiDrawB173.Sink {
     /** Legacy drawing goes into {@code g} until {@link #end}. */
     public static void begin(GuiGraphics g) {
         graphics = g;
+        legacyconnector.vb1_7_3.net.minecraft.client.render.Tessellator.mcc$offset(null);
         red = green = blue = alpha = 1.0F;
         backgroundBounds=null;background=null;
         texture2d = true;depthOff = false;matrixMode = 5888;orthoSx = orthoSy = 1;orthoTx = orthoTy = 0;overlay = false;overlayStandard = java.util.Set.of();

@@ -71,6 +71,24 @@ class SlotLightTest {
         assertEquals(1.0F, shader(BLOCK, out.normal), 1.0E-4F);
     }
 
+    /** Beta 1.7.3's lights (glRotatef(120, 1, 0, 0), then the same two) on a block at its slot angle, worked out from the bytecode's numbers. */
+    @Test
+    void aBetaBlockGetsBetasLights() {
+        Matrix4f pose = new Matrix4f().scaling(1.0F, -1.0F, 1.0F).rotateXYZ((float) Math.toRadians(30), (float) Math.toRadians(315), 0.0F);
+        Last out = new Last();
+        SlotLight model = SlotLight.BLOCK.beta(true), own = SlotLight.BLOCK.beta(false);
+        Vector3f top = pose.transformDirection(new Vector3f(0, 1, 0)), front = pose.transformDirection(new Vector3f(0, 0, 1)), right = pose.transformDirection(new Vector3f(1, 0, 0));
+        assertTrue(front.x < 0 && right.x > 0, "the front stands on the left, side 5 on the right");
+        model.lit(out, top.x, top.y, top.z);
+        assertEquals(1.0F, shader(BLOCK, out.normal), 0.005F);
+        model.lit(out, front.x, front.y, front.z);
+        assertEquals(0.743F, shader(BLOCK, out.normal), 0.005F);
+        model.lit(out, right.x, right.y, right.z);
+        assertEquals(0.503F, shader(BLOCK, out.normal), 0.005F);
+        own.lit(out, right.x, right.y, right.z);
+        assertEquals(0.848F, shader(BLOCK, out.normal), 0.005F);
+    }
+
     @Test
     void oddLightsAreLeftAlone() {
         assertNull(SlotLight.of(new Vector3f(0, 1, 0), new Vector3f(0, -1, 0)));
