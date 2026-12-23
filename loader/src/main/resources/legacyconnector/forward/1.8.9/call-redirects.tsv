@@ -18,8 +18,9 @@ virtual	*	getSubBlocks	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativeta
 static	net/minecraft/world/biome/Biome	getBiomeGenArray	()[L{S}net/minecraft/world/biome/Biome;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	getBiomeGenArray
 virtual	*	getRegistryName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	registryName
 static	net/minecraft/potion/PotionHelper	getPotionEffects	(IZ)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	potionEffects
-virtual	*	getMetadata	()I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	itemMeta
-virtual	*	getItemDamage	()I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	itemDamage
+# many blocks' EnumType have a getMetadata of their own
+virtual	=net/minecraft/item/ItemStack	getMetadata	()I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	itemMeta
+virtual	=net/minecraft/item/ItemStack	getItemDamage	()I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	itemMeta
 # --- dimensions: a provider id before 1.9's DimensionType; the noise generators were offered as an array
 static	net/minecraftforge/common/DimensionManager	registerProviderType	(ILjava/lang/Class;Z)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	registerProviderType
 static	net/minecraftforge/common/DimensionManager	unregisterProviderType	(I)[I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Worldgen189	unregisterProviderType

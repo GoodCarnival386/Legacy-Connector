@@ -197,9 +197,10 @@ public final class Redirects189 {
         ((World) world).playEvent(levelEvent(type), pos, data);
     }
 
-    /** {@code World.playAuxSFXAtEntity(player, type, pos, data)}. */
+    /** {@code playAuxSFXAtEntity(player, type, pos, data)} of the world, or of a world listener (the renderer), which has the same method. */
     public static void playAuxSFXAtEntity(Object world, EntityPlayer player, int type, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int data) {
-        ((World) world).playEvent(player, levelEvent(type), pos, data);
+        if (world instanceof legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener listener) listener.playEvent(player, levelEvent(type), pos, data);
+        else ((World) world).playEvent(player, levelEvent(type), pos, data);
     }
 
     /** {@code World.playBroadcastSound(type, pos, data)}. */
@@ -345,23 +346,7 @@ public final class Redirects189 {
      * 8225 its tier II, 8257 its extended form); the modern potion keeps it in its contents, so the value is rebuilt from them.
      */
     public static int itemMeta(Object receiver) {
-        return itemMeta(receiver, "getMetadata");
-    }
-
-    /** {@code getItemDamage()} of any shim type (see {@link #itemMeta(Object)}). */
-    public static int itemDamage(Object receiver) {
-        return itemMeta(receiver, "getItemDamage");
-    }
-
-    /** The rewritten calls name the method on every shim type (a block's EnumType has getMetadata too): other receivers answer as they did. */
-    private static int itemMeta(Object receiver, String method) {
-        if (!(receiver instanceof ItemStack stack)) {
-            try {
-                return (Integer) receiver.getClass().getMethod(method).invoke(receiver);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
-        }
+        ItemStack stack = (ItemStack) receiver;
         int damage = stack.getItemDamage();
         if (damage != 0 || stack.isEmpty() || stack.getItem() == null
                 || stack.getItem().mcc$vanillaModern != net.minecraft.world.item.Items.POTION) return damage;
@@ -427,9 +412,9 @@ public final class Redirects189 {
         return getEquipmentInSlot(entity, slot + 1);
     }
 
-    /** {@code EntityPlayer.setCurrentItemOrArmor(i, stack)}. */
+    /** {@code setCurrentItemOrArmor(i, stack)}: every entity has it, only living ones do something. */
     public static void setCurrentItemOrArmor(Object receiver, int slot, ItemStack stack) {
-        EntityLivingBase entity = (EntityLivingBase) receiver;
+        if (!(receiver instanceof EntityLivingBase entity)) return;
         switch (slot) {
             case 0 -> entity.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, stack);
             case 1 -> entity.setItemStackToSlot(EntityEquipmentSlot.FEET, stack);
@@ -447,8 +432,16 @@ public final class Redirects189 {
         return new ItemStack(nbt);
     }
 
-    /** {@code World.markBlockForUpdate(pos)}. */
+    /** {@code markBlockForUpdate(pos)} of the world; world listeners (the renderer) and the chunk map have the same method. */
     public static void markBlockForUpdate(Object receiver, BlockPos pos) {
+        if (receiver instanceof legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener listener) {
+            listener.notifyBlockUpdate(null, pos, null, null, 3);
+            return;
+        }
+        if (receiver instanceof legacyconnector.v1_12_2.net.minecraft.server.management.PlayerChunkMap chunks) {
+            chunks.markBlockForUpdate(pos);
+            return;
+        }
         World world = (World) receiver;
         IBlockState state = world.getBlockState(pos);
         world.notifyBlockUpdate(pos, state, state, 3);

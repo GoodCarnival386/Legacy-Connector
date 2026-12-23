@@ -16,11 +16,16 @@ Reports two kinds of problems:
            the 1.20.1 helper package, as the loader resolves them).
   unproven a covered row of mixin-targets.tsv (a dropped hook whose work 1.21.1 does itself) without its proof: columns owner, name,
            descriptor (or *), the 1.21.1 member, and one line why (at least 20 characters). Such a row is never baselined.
+  unproven also a name-only 'virtual' or 'special' row of call-redirects.tsv (no "=owner") without its line in tools/dev/forward-rule-owners.tsv: such a row
+           holds for every class of the game with a method of that name and descriptor. Name the class ("=net/minecraft/item/ItemStack", one row per
+           class javac may write as the owner), or run tools/dev/forward_rule_owners.py, which lists the classes. Never baselined.
 Existing problems are frozen in tools/dev/forward-tables-baseline.txt: the check fails only on a problem that is not listed there, and
 reports listed problems that are gone (run with --update to drop them from the baseline; the list is meant to shrink, not grow).
 """
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import os, pathlib, re, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from forward_rule_owners import read_proof, unproven
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FWD = ROOT / "loader/src/main/resources/legacyconnector/forward"
@@ -183,6 +188,12 @@ def scan():
                 if helper.startswith(prefix):
                     cls, helper = owner, helper[len(prefix):]
             check_helper(f"{version}/forge-call-rewrites.tsv", line, FORGE_API + cls, helper)
+    proof = read_proof()
+    for table in sorted(FWD.glob("*/call-redirects.tsv")):
+        lines = rows(table)
+        for (name, desc), why in unproven([f for _, f in lines], proof).items():
+            where = next(f"{table.parent.name}/call-redirects.tsv:{line}" for line, f in lines if f[2] == name and f[0] != "static")
+            report(f"unproven\t{table.parent.name}/call-redirects.tsv\t{name}{desc}", f"{where}; {why}")
     # covered rows of mixin-targets.tsv: a dropped hook counts as no loss only with its proof (the 1.21.1 member and why), so a row without one fails
     for table in sorted(FWD.glob("*/mixin-targets.tsv")):
         for line, f in rows(table):
@@ -216,7 +227,7 @@ def main(argv):
         for p in gone:
             print(f"  fixed {p.replace(chr(9), ' ')}")
     if new:
-        print(f"{len(new)} new forward-table problem(s). A duplicate key: keep one row (the loader uses the last). A missing helper: point the row at "
+        print(f"{len(new)} new forward-table problem(s). A duplicate key: keep one row (the loader uses the last). A name-only call rule: name its class or run forward_rule_owners.py. A missing helper: point the row at "
               "an existing helper or add it. See the docstring of tools/dev/check_forward_tables.py.")
         return 1
     print(f"ok: {len(problems)} known forward-table problem(s) in the baseline, none new")
