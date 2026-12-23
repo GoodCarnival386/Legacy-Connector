@@ -70,3 +70,5 @@ org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171	java/lang/Ob
 # an interface over the tick list
 org/kylepitcock/legacyconnector/v1_17_1/migrate/ProtoTickList1171	java/lang/Object
 org/kylepitcock/legacyconnector/v1_17_1/world/BaseStoneSource1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/world/ForestFlowers1165	net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider
+org/kylepitcock/legacyconnector/v1_16_5/world/PlainFlowers1165	net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider
