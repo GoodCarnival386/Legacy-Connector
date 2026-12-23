@@ -42,6 +42,11 @@ public final class Packs1152 {
         };
     }
 
+    /** {@code resourceManager.listPacks()} (1.16) of a mod's own resource manager, which has none to name. */
+    public static java.util.stream.Stream<PackResources> listPacks(Object self) {
+        return java.util.stream.Stream.empty();
+    }
+
     /** {@code repositorySource.loadPacks(map, constructor)} called by a mod on another source. */
     public static void loadPacks(RepositorySource1192 source, Map<String, Pack> packs, PackConstructor1192 constructor) {
         source.loadPacks(pack -> packs.put(pack.getId(), pack), constructor);
