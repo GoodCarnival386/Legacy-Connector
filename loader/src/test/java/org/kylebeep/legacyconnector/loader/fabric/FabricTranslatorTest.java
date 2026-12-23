@@ -498,7 +498,7 @@ class FabricTranslatorTest {
         }
         String wrap = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", variable = MIXIN + "injection/ModifyVariable;";
         try (GameCode game = new GameCode(jars.get(0), jars.get(1))) {
-            for (String kind : List.of("list", "optional", "constant", "constant here", "marked", "unmarked")) {
+            for (String kind : List.of("list", "optional", "constant", "constant here", "marked", "unmarked", "dotted", "dotted here")) {
                 AnnotationNode a = new AnnotationNode(kind.equals("list") || kind.equals("optional") ? variable : wrap);
                 a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V"))));
                 String type = kind.equals("list") ? "Ljava/util/List;" : "Ljava/util/Optional;";
@@ -507,7 +507,8 @@ class FabricTranslatorTest {
                     AnnotationNode c = new AnnotationNode(MIXIN + "injection/Constant;");
                     c.values = new ArrayList<>(List.of("classValue", Type.getObjectType(kind.equals("constant") ? "java/util/ArrayList" : "java/util/LinkedList")));
                     a.values.addAll(List.of("constant", new ArrayList<>(List.of(c))));
-                } else a.values.addAll(List.of("at", new ArrayList<>(List.of(at("value", "INVOKE", "target", "L" + entity + ";old(I)V")))));
+                } else a.values.addAll(List.of("at", new ArrayList<>(List.of(at("value", "INVOKE", "target",
+                        kind.startsWith("dotted") ? entity + (kind.equals("dotted") ? ".never(I)V" : ".now(I)V") : "L" + entity + ";old(I)V")))));
                 MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "handler", "(" + type + ")" + type, null, null);
                 h.visitVarInsn(Opcodes.ALOAD, 1);
                 h.visitInsn(Opcodes.ARETURN);
@@ -523,7 +524,7 @@ class FabricTranslatorTest {
                 List<String> notes = new ArrayList<>();
                 MethodNode now = node(ConnectorMixins.fit(out.toByteArray(), java.util.Set.of(), game, notes)).methods.get(0);
                 boolean stays = now.visibleAnnotations != null && !now.visibleAnnotations.isEmpty();
-                assertEquals(List.of("optional", "constant here", "unmarked").contains(kind), stays, kind + " " + notes);
+                assertEquals(List.of("optional", "constant here", "unmarked", "dotted here").contains(kind), stays, kind + " " + notes);
             }
         }
     }

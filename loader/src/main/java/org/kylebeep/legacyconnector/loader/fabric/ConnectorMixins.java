@@ -63,6 +63,8 @@ final class ConnectorMixins {
     private static final List<String> CLIENT = List.of("net/minecraft/client/", "com/mojang/blaze3d/", "net/neoforged/neoforge/client/");
     private static final Pattern METHOD = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\(.*)?$");
     private static final Pattern MEMBER = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\([^*]*|:[^*]+)?$");
+    /** Mixin's other way to write the owner: {@code java/util/List.isEmpty()Z}. */
+    private static final Pattern DOTTED = Pattern.compile("^([A-Za-z0-9_$/]+)\\.([A-Za-z0-9_$<>]+[(:])");
     private static final Pattern CONSTRUCTION = Pattern.compile("^(\\([^)]*\\))L([A-Za-z0-9_$/]+);$");
     private static final Pattern CLASS = Pattern.compile("^(?:L([A-Za-z0-9_$/]+);|([A-Za-z0-9_$/]+))$");
 
@@ -144,7 +146,7 @@ final class ConnectorMixins {
      * (NeoForge asks such questions through another call or a type check, and the adapter makes a redirect of the injector without the parameters one has),
      * an injection that captures local variables, when another method of the class has the place now (the adapter moves the injection there and counts past the
      * handler's variables), the breathing part of an entity's tick, which it looks for in a NeoForge method under a name that is not there, and
-     * two places it sends to a class of the old Forge: whether the item in use is a shield, and the entry a key mapping makes in the table of keys. Mixin
+     * the use animation of a blocking item, for which it hands the animation's handler a yes or no, and two places it sends to a class of the old Forge: whether the item in use is a shield, and the entry a key mapping makes in the table of keys. Mixin
      * stops the game when it does not find a class that a mixin names.
      */
     private static boolean adapterStops(AnnotationNode injector, List<String> targets, GameCode game) {
@@ -160,6 +162,7 @@ final class ConnectorMixins {
             }
             String methods = String.valueOf(value(injector, "method"));
             if (target.contains("isEyeInFluid(") && methods.contains("baseTick")) return true;
+            if (target.contains("getUseAnimation(") && methods.contains("isBlocking")) return true;
             if (injector.desc.equals(WRAP) && target.contains("ItemStack;is(Lnet/minecraft/world/item/Item;)Z") && methods.contains("hurtCurrentlyUsedShield")) return true;
             if (injector.desc.equals(REDIRECT) && target.contains("java/util/Map;put(") && methods.contains("resetMapping")
                     && targets.contains("net/minecraft/client/KeyMapping")) return true;
@@ -381,7 +384,7 @@ final class ConnectorMixins {
             return false;
         }
         if (!(value(at, "target") instanceof String target)) return null;
-        target = target.replace(" ", "");
+        target = DOTTED.matcher(target.replace(" ", "")).replaceFirst("L$1;$2");
         switch (kind) {
             case "INVOKE", "INVOKE_ASSIGN", "INVOKE_STRING", "FIELD" -> {
                 boolean field = kind.equals("FIELD");
