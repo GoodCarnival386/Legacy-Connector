@@ -109,7 +109,8 @@ public final class EventBridge1122 {
             if (!wants(PlayerEvent.PlayerChangedDimensionEvent.class) || player(e.getEntity()) == null) return;
             var server = e.getEntity().getServer();
             int from = dimension(server, e.getFrom()), to = dimension(server, e.getTo());
-            post(new PlayerEvent.PlayerChangedDimensionEvent(player(e.getEntity()), from, to));
+            // a legacy transfer posts it once its teleporter placed the player, as FML did
+            Travel1122.whenPlaced(() -> post(new PlayerEvent.PlayerChangedDimensionEvent(player(e.getEntity()), from, to)));
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent e) -> {
             if (wants(PlayerEvent.ItemCraftedEvent.class) && player(e.getEntity()) != null) {

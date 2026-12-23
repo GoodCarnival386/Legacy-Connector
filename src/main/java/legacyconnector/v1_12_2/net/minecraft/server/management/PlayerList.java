@@ -303,13 +303,17 @@ public class PlayerList {
         if (sp == null) return;
         var target = org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.levelOf(sp.server, dimensionIn);
         if (target == null) return;
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122.run(() -> mcc$transfer(player, sp, target, teleporter));
+    }
+
+    private static void mcc$transfer(EntityPlayerMP player, net.minecraft.server.level.ServerPlayer sp, net.minecraft.server.level.ServerLevel target,
+            legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
         if (target != sp.serverLevel()) sp.teleportTo(target, sp.getX(), sp.getY(), sp.getZ(), sp.getYRot(), sp.getXRot());
         if (teleporter != null) {
             if (org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer ws) ws.mcc$rememberTeleporter(teleporter);
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, sp.getX(), sp.getZ());
             teleporter.placeEntity(org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target), player, sp.getYRot());
-            // the teleporter moved the server-side player: tell its client where it is now
-            sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), sp.getYRot(), sp.getXRot());
+            org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122.syncPosition(sp);
         }
     }
 
@@ -317,17 +321,26 @@ public class PlayerList {
     public void transferEntityToWorld(legacyconnector.v1_12_2.net.minecraft.entity.Entity entityIn, int lastDimension,
             legacyconnector.v1_12_2.net.minecraft.world.WorldServer oldWorldIn, legacyconnector.v1_12_2.net.minecraft.world.WorldServer toWorldIn,
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter teleporter) {
+        transferEntityToWorld(entityIn, lastDimension, oldWorldIn, toWorldIn, (legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter) teleporter);
+    }
+
+    /** Forge's form for any teleporter. A modern non-player entity is copied into the other level, so the teleporter places the copy. */
+    public void transferEntityToWorld(legacyconnector.v1_12_2.net.minecraft.entity.Entity entityIn, int lastDimension,
+            legacyconnector.v1_12_2.net.minecraft.world.WorldServer oldWorldIn, legacyconnector.v1_12_2.net.minecraft.world.WorldServer toWorldIn,
+            legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
         if (entityIn == null || toWorldIn == null || !(toWorldIn.mcc$level() instanceof net.minecraft.server.level.ServerLevel target)) return;
         var m = entityIn.mcc$modern();
         if (m == null) return;
-        if (m.level() != target) {
-            m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(), m.getDeltaMovement(), m.getYRot(),
-                    m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
-        }
-        if (teleporter != null) {
-            legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, m.getX(), m.getZ());
-            teleporter.placeEntity(toWorldIn, entityIn, m.getYRot());
-        }
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122.run(() -> {
+            var arrived = m.level() == target ? m
+                    : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(), m.getDeltaMovement(), m.getYRot(),
+                            m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+            if (arrived == null || teleporter == null) return;
+            legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, arrived.getX(), arrived.getZ());
+            teleporter.placeEntity(toWorldIn, arrived == m ? entityIn : org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(arrived),
+                    arrived.getYRot());
+            org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122.syncPosition(arrived);
+        });
     }
 
     /**
