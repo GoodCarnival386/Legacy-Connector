@@ -6,14 +6,16 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.kylepitcock.legacyconnector.util.LegacyCallers;
 import org.kylepitcock.legacyconnector.v1_12_2.entity.ProjectileHost1122;
 import org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyProjectileHost;
 
 /**
- * The client flies its own copy of a legacy projectile and runs {@code onImpact} on it, where mods draw their impact particles. Up to 1.12.2 the server
- * queued the removal of an entity per player ({@code EntityPlayerMP.destroyedItemsNetCache}) and sent it on that player's next tick, which gave the copy
+ * The client flies its own copy of a legacy projectile and runs {@code onImpact} on it, where mods draw their impact particles. Up to 1.16.5 the server
+ * queued the removal of an entity per player ({@code EntityPlayerMP.destroyedItemsNetCache}, {@code ServerPlayer.entitiesToRemove}) and sent it on that player's next tick, which gave the copy
  * the time for its own impact. 1.21 sends it in the tick of the server's impact ({@code ServerEntity.removePairing}), when the copy still has that tick
  * ahead of it. The copy of a legacy projectile therefore lives for one more tick after the packet.
  */
@@ -35,9 +37,19 @@ public final class LateProjectileRemoval {
     public static IntConsumer filter(ClientLevel level, IntConsumer remove) {
         return id -> {
             Entity entity = level == null ? null : level.getEntity(id);
-            if (entity instanceof LegacyProjectileHost || entity instanceof ProjectileHost1122) HELD.putIfAbsent(entity, new int[] {entity.tickCount, 0});
+            if (entity != null && waits(entity)) HELD.putIfAbsent(entity, new int[] {entity.tickCount, 0});
             else remove.accept(id);
         };
+    }
+
+    private static boolean waits(Entity entity) {
+        return entity instanceof LegacyProjectileHost || entity instanceof ProjectileHost1122
+                || entity instanceof Projectile && queued(LegacyCallers.sourceVersion(entity.getClass()));
+    }
+
+    /** Whether the game of an in-place version queued removals (read in the 1.14.4, 1.15.2 and 1.16.5 mappings). */
+    static boolean queued(String version) {
+        return version.matches("1\\.1[3-6](\\..*)?");
     }
 
     private static void release(ClientLevel level) {

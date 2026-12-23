@@ -147,6 +147,7 @@ public final class PlayerViewB173 extends legacyconnector.vb1_7_3.net.minecraft.
         }
         for(int i=0;i<4;i++){
             ItemStack stack=StacksB173.toLegacy(player.getInventory().armor.get(i));
+            if(same(stack,beforeArmor[i]))continue; // as the slots above: what the mod changed or holds stays while the native slot is unchanged
             inventory.armor[i]=stack;beforeArmor[i]=stack==null?null:stack.copy();
         }
         beforePlacement=EntityViewsB173.Placement.of(this);

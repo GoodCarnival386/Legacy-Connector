@@ -109,3 +109,38 @@ Checks owed (nothing here ran in a game):
 Left: `EntityPlayer.sleeping` written by a mod does nothing (Cyclic's sleeping mat); OpenComputers and Integrated Tunnels read private fields of
 `PlayerInteractionManager` that the shim lacks; the server does not ask a provider's `setAllowedSpawnTypes` itself (Just Enough Dimensions);
 `TileEntity.getDisplayName` (18), `WorldProvider.isSkyColored` (8), `Block.recolorBlock` (10), `Entity.dealFireDamage` (8).
+
+# Fourth round: open points, audit items of 1.12.2
+
+| Fix (1.12.2) | Who needs it | 1.7.10 and older | 1.13.2 to 1.20.1 |
+| --- | --- | --- | --- |
+| `EntityPlayer.sleeping` written by a mod; `bedLocation` is where the player sleeps, no longer the spawn point | Cyclic, LittleTiles, Railcraft; beds of Aether, Comforts, Advanced Rocketry read `bedLocation` | open: `mcc$set$sleeping` is empty | not checked |
+| Digging state of `PlayerInteractionManager` (8 private fields) | OpenComputers, Integrated Tunnels, PneumaticCraft, Plethora | open: `ItemInWorldManager` has none of the two looked for | not checked |
+| The server asks the provider's `setAllowedSpawnTypes` | Just Enough Dimensions | open: nothing outside the shim calls it | not checked |
+| `Entity.dealFireDamage`, `setOnFireFromLava` overrides | 8 in the audit: fire-proof items and vehicles (Avaritia, Computronics, EvilCraft) | open: only the shim's own code calls them | not checked |
+| `Item.getForgeRarity` colours the name | Actually Additions, Exchangers, Apotheosis, Epic Fight | the method does not exist there | not checked |
+| `EntityLivingBase.getFallSound` | 7 | not checked | not checked |
+| `ItemArmor.removeColor`, `hasColor`: washing in a cauldron | 7 | open: no cauldron entry for hosted armour | not checked |
+| `WorldProvider.canDoLightning`, `canDoRainSnowIce` | 7: Aether, Wizardry, NuclearCraft, Thaumic Augmentation, Advanced Rocketry | open: declared, not asked | not checked |
+| `BlockLeaves.dropApple` | 7: Biomes O' Plenty | `func_150124_c` exists, its caller was not checked | not checked |
+
+1.11.2 to 1.8.9 run on this shim and get all of it. Beta was not checked. "Open" is from a search of the 1.7.10 source, for the 1.7.10 agent.
+
+False findings, now in the audit's allowlist: `Block.recolorBlock` (only mods' paint tools call it, as in 1.12.2) and `TileEntity.getDisplayName` (asked when a
+GUI is opened on the tile entity).
+
+Checks owed (nothing here ran in a game):
+- Cyclic's sleeping mat: lie down, wake up, the spawn point stays. The client lifts a sleeper 0.69 blocks when the position syncs.
+- A second player at an occupied Aether bed. An OpenComputers robot and an Integrated Tunnels breaker digging.
+- A dimension of Just Enough Dimensions without monsters, again after `/difficulty`. A dimension made while the server runs is not asked until then.
+- Rain in the Aether (no snow, no lightning); a fire-proof item in fire and lava; dyed leather-material armour of a mod in a cauldron, on a server too.
+- The two new mixins (`MinecraftServerSpawnTypes1122Mixin`, `ServerLevelChunkWeather1122Mixin`) were never applied: a test only checks that their targets exist.
+
+Left: `WorldProvider.isSkyColored` (8): 1.12.2 drew a plane below the horizon in the sky's colour, darker unless the provider says false; the modern sky has no
+such plane, so it needs drawing of its own. `TileEntity.canRenderBreaking` (11): cracks on tile entity renderers. `WorldProvider.canCoordinateBeSpawn` (9),
+`MapGenStructure.getNearestStructurePos` (9), `EntityMinecart.killMinecart` (9), `WorldType.getSpawnFuzz` and `getMinimumSpawnHeight` (8, 7),
+`NetHandlerPlayServer.setPlayerLocation` (12), `isEntityInsideMaterial` (7). From the audit; not checked in source.
+
+Tests: `ModHooks1122Test`, `ProviderHooks1122Test`, `ItemHooks1122Test` cover this round's fixes except the sleeping field and `dropApple` (both need a world), and
+of the third round `despawnEntity` and `setAllowedSpawnTypes`. `setupOverlayRendering`, `canBeReplacedByLeaves`, `onResize`, `Chunk.addEntity`, `updateBlockRemoving` and
+`updateAllPlayersSleepingFlag` have none: they need a client, a placed block or a running level.

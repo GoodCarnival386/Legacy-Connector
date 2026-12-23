@@ -42,10 +42,34 @@ public abstract class Render {
     public void doRenderShadowAndFire(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
     }
 
+    /** The entity the host is drawing, and whether its renderer took care of the text over it (render thread only). */
+    private static Entity mcc$drawn;
+    private static boolean mcc$ownTag;
+
+    static void mcc$ownTag(Entity entity) {
+        if (entity == mcc$drawn) mcc$ownTag = true;
+    }
+
+    /** Runs a host's draw of an entity; true when the renderer drew a label of its own (or left the name tag out), so the game must not add its tag. */
+    public static boolean mcc$drawsOwnTag(Entity entity, Runnable draw) {
+        Entity outer = mcc$drawn;
+        boolean outerTag = mcc$ownTag;
+        mcc$drawn = entity;
+        mcc$ownTag = false;
+        try {
+            draw.run();
+            return mcc$ownTag;
+        } finally {
+            mcc$drawn = outer;
+            mcc$ownTag = outerTag;
+        }
+    }
+
     /** Draws a text over the entity, turned to the viewer: dark plate, faint through walls, solid in sight. Nothing beyond {@code maxDistance} blocks. */
     protected void renderLivingLabel(Entity entity, String label, double x, double y, double z, int maxDistance) {
         RenderManager manager = renderManager != null ? renderManager : RenderManager.instance;
         if (label == null || entity == null) return;
+        mcc$ownTag(entity);
         if (manager.livingPlayer != null && entity.getDistanceSqToEntity(manager.livingPlayer) > (double) maxDistance * maxDistance) return;
         FontRenderer font = getFontRendererFromRenderManager();
         int half = font.getStringWidth(label) / 2;

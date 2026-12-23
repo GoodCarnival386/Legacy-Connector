@@ -123,6 +123,8 @@
     "LegacyRecipeIdBindMixin",
     "ModLoadedConditionLegacyMixin",
     "MinecraftServerLevelAliasMixin",
+    "MinecraftServerSpawnTypes1122Mixin",
+    "ServerLevelChunkWeather1122Mixin",
     "AdvancementAnnouncementAchievementMixin",
     "InventoryAdvancementHook1122Mixin",
     "LegacyCriterionListeners1122Mixin",

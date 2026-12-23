@@ -55,6 +55,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType	java/lan
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMegaTreeGrower	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	net/minecraft/world/entity/ai/goal/MeleeAttackGoal
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpiderAttackGoal	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyZombieAttackGoal	net/minecraft/world/entity/ai/goal/ZombieAttackGoal
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMelonBlock	net/minecraft/world/level/block/Block
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMendingEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType	java/lang/Object
@@ -129,3 +130,4 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyChunkLoadingFailure	java/l
 org/kylepitcock/legacyconnector/v1_19_2/migrate/PackMetadataSectionSerializer1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_16_5/migrate/BufferVertexConsumer1165	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor	java/lang/Object
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedGoldenAppleItem	net/minecraft/world/item/Item

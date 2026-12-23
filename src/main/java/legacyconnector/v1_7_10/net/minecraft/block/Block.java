@@ -692,7 +692,7 @@ public class Block {
     }
 
     public ForgeDirection[] getValidRotations(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
-        return null;
+        return legacyconnector.v1_7_10.net.minecraftforge.common.util.RotationHelper.getValidVanillaBlockRotations(this);
     }
 
     public boolean recolourBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, ForgeDirection side, int colour) {

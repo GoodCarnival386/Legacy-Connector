@@ -3419,7 +3419,9 @@ public class World implements IBlockAccess {
         if (entity != null) org.kylepitcock.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, force);
     }
 
+    /** The server counts its sleepers again (a mod that puts a player to bed or wakes him itself calls this for the night to pass); empty on a client. */
     public void updateAllPlayersSleepingFlag() {
+        if (mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel server) server.updateSleepingPlayerList();
     }
 
     public void onEntityRemoved(Entity entity) {
@@ -3563,7 +3565,9 @@ public class World implements IBlockAccess {
         for (int x = x0; x < x1; x++) {
             for (int y = y0; y < y1; y++) {
                 for (int z = z0; z < z1; z++) {
-                    if (getBlock(x, y, z).getMaterial() == material) return true;
+                    if (getBlock(x, y, z).getMaterial() != material) continue;
+                    int meta = getBlockMetadata(x, y, z); // a flowing liquid does not fill its block
+                    if (y + 1 - (meta < 8 ? meta / 8.0D : 0.0D) >= box.minY) return true;
                 }
             }
         }

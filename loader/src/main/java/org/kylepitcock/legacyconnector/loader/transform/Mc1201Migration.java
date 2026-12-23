@@ -126,6 +126,7 @@ public final class Mc1201Migration {
         dropEmptySubscriber(node);
         // a switch over a class that is no enum any more: a value its table does not know takes the default branch
         c.calls += FormerEnumSwitch1201.apply(node, t);
+        c.calls += WidenedStandInTests1201.apply(node, t);
         c.current = node;
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;

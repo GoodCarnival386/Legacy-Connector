@@ -258,6 +258,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.scripts.ScriptCraftingRecipe.register(modBus);
         modBus.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptItemProperties::onModifyDefaultComponents);
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops::onLivingDrops);
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_12_2.adapter.CauldronWash1122::onCommonSetup);
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips::onDatapackSync);
         // every legacy version: one recipe the network codec cannot write disconnected every joining player (was registered by the 1.7.10 platform only)
         org.kylepitcock.legacyconnector.core.RecipeSyncGuard.register();
