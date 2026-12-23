@@ -21,6 +21,15 @@ class PrivateUseColorsTest {
     }
 
     @Test
+    void aTripleTakenApartHasNoWidth() {
+        String text = triple(255, 128, 0) + "Copper";
+        assertEquals("Copper", PrivateUseColors.strip(text));
+        assertFalse(PrivateUseColors.has(text.substring(0, 1)));
+        assertEquals("\u00a70", PrivateUseColors.strip("\u00a70" + text.charAt(1)), "a book measures a formatting code and one character");
+        assertEquals(0, new legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer().getCharWidth(text.charAt(2)));
+    }
+
+    @Test
     void sectionCodesStillWorkAndPlainTextIsUntouched() {
         assertFalse(PrivateUseColors.has("plain \u00a7a text"));
         assertEquals("a b", PrivateUseColors.decode("a \u00a7cb").getString());

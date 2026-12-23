@@ -421,6 +421,8 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
 
     public int getStringWidth(String text) {
         if (text == null) return 0;
+        // colours a mod's own renderer decodes take no room, also when the mod measures their characters one by one to wrap a line
+        text = org.kylepitcock.legacyconnector.core.PrivateUseColors.strip(text);
         if (font() == null) {
             int width = 0;
             for (int i = 0; i < text.length(); i++) {
@@ -450,13 +452,13 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
             }
             return width;
         }
-        if (org.kylepitcock.legacyconnector.core.PrivateUseColors.has(text)) return font().width(org.kylepitcock.legacyconnector.core.PrivateUseColors.decode(text));
         return unicodeFlag ? font().width(mcc$uniform(text)) : font().width(text);
     }
 
     public int getCharWidth(char character) {
         if (character == 167) return -1;
         if (character == ' ') return 4;
+        if (org.kylepitcock.legacyconnector.core.PrivateUseColors.channel(character)) return 0;
         int sheetIndex = mcc$ownSheet() && !unicodeFlag ? ASCII.indexOf(character) : -1;
         if (sheetIndex >= 0) {
             mcc$readSheet();
@@ -488,11 +490,37 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
 
     public String trimStringToWidth(String text, int width, boolean reverse) {
         if (text == null) return "";
+        if (org.kylepitcock.legacyconnector.core.PrivateUseColors.any(text)) return mcc$trimByCharacter(text, width, reverse);
         if (unicodeFlag) {
             var splitter = font().getSplitter();
             return reverse ? splitter.plainTailByWidth(text, width, mcc$uniformStyle()) : splitter.plainHeadByWidth(text, width, mcc$uniformStyle());
         }
         return reverse ? font().plainSubstrByWidth(text, width, true) : font().plainSubstrByWidth(text, width);
+    }
+
+    /** 1.12's own loop over {@link #getCharWidth}, for text with characters the modern font would give a width. */
+    private String mcc$trimByCharacter(String text, int width, boolean reverse) {
+        StringBuilder out = new StringBuilder();
+        int used = 0;
+        boolean code = false, bold = false;
+        for (int i = reverse ? text.length() - 1 : 0; i >= 0 && i < text.length() && used < width; i += reverse ? -1 : 1) {
+            char c = text.charAt(i);
+            int w = getCharWidth(c);
+            if (code) {
+                code = false;
+                if (c == 'l' || c == 'L') bold = true;
+                else if (c == 'r' || c == 'R') bold = false;
+            } else if (w < 0) {
+                code = true;
+            } else {
+                used += w;
+                if (bold) used++;
+            }
+            if (used > width) break;
+            if (reverse) out.insert(0, c);
+            else out.append(c);
+        }
+        return out.toString();
     }
 
     public void drawSplitString(String str, int x, int y, int wrapWidth, int textColor) {
