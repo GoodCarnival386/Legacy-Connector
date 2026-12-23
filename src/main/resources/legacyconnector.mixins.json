@@ -618,6 +618,8 @@
     "ModelBakeryBakeLegacy1192Mixin",
     "ModelBakerImplBakeLegacy1192Mixin",
     "ItemModelGeneratorSeamsLegacy1201Mixin",
+    "ScreenTooltipLegacy1192Mixin",
+    "GuiGraphicsTooltipLegacy1192Mixin",
     "SpriteSourceListUnlistedMixin",
     "TextureManagerLegacySheetsMixin",
     "BoatRendererLegacyModelMixin",

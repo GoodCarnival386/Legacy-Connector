@@ -986,6 +986,13 @@ public final class TargetRemap {
         return null;
     }
 
+    /** The {@code not=} texts of a C row (joined with +): the row is not for hooks at a call whose target contains one of them. Empty when none. */
+    public static List<String> notMovedCalls(String[] row) {
+        if (row.length < 5) return List.of();
+        for (String flag : row[4].split(",")) if (flag.startsWith("not=")) return List.of(flag.substring(4).split("\\+"));
+        return List.of();
+    }
+
     /** The remap of a method target, or null. */
     public static synchronized Entry method(String owner, String name, String oldDesc) {
         load();

@@ -330,6 +330,7 @@ final class Mixin1201 {
 
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
+        movedNamesThroughRefmap(node, st, srg);
         moveWhole(node, st, srg);
         ClassNode moved = splitMoved(node, st, srg, h::supers);
         int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
@@ -618,7 +619,9 @@ final class Mixin1201 {
         boolean members = false;
         for (FieldNode f : node.fields) members |= hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations);
         for (MethodNode m : node.methods) members |= hasMemberAnnotation(m.visibleAnnotations) || hasMemberAnnotation(m.invisibleAnnotations);
-        if (!staying && !members) return null;
+        // other classes of the mod cast the old target to an interface the mixin adds: it stays there, only the injectors move (whole when they cannot)
+        boolean adds = node.interfaces != null && !node.interfaces.isEmpty();
+        if (!staying && !members && !adds) return null;
         var r = org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.copy(node, node.name + "$Moved",
                 (m, a) -> {
                     List<String> movedHere = movingSelectors(rows, m, a, srg);
@@ -721,6 +724,72 @@ final class Mixin1201 {
             mixin.values.set(i + 1, out);
         }
         return n;
+    }
+
+    /**
+     * Selectors and points written in other names than Mojang's (Yarn) as the jar's refmap gives them, for a mixin of a class of which methods moved: the
+     * passes that move a method to another class run before the annotations are renamed and compare these texts with the tables. An owner that is the
+     * mixin's own target is left off a selector. A text whose refmap value names the same member stays as it is.
+     */
+    static int movedNamesThroughRefmap(ClassNode node, Stats st, Map<String, String> srg) {
+        Map<String, String> names = st.refmapNames.get(node.name);
+        if (names == null || names.isEmpty()) return 0;
+        List<String> targets = targetsOf(node);
+        if (targets.size() != 1) return 0;
+        var rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0));
+        if (rows == null || rows.isEmpty()) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) n += throughRefmap(a, targets.get(0), names, srg);
+                }
+            }
+        }
+        return n;
+    }
+
+    private static int throughRefmap(AnnotationNode a, String owner, Map<String, String> names, Map<String, String> srg) {
+        int n = 0;
+        for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
+            Object v = a.values.get(i + 1);
+            if ("method".equals(a.values.get(i)) && v instanceof List<?> l) {
+                List<Object> out = new ArrayList<>();
+                for (Object o : l) {
+                    String s = o instanceof String t ? refmapped(t, names, srg) : null;
+                    if (s != null && s.startsWith("L" + owner + ";")) s = s.substring(owner.length() + 2);
+                    if (s != null) n++;
+                    out.add(s != null ? s : o);
+                }
+                a.values.set(i + 1, out);
+            } else if ("target".equals(a.values.get(i)) && v instanceof String t) {
+                String s = refmapped(t, names, srg);
+                if (s == null) continue;
+                a.values.set(i + 1, s);
+                n++;
+            } else if (v instanceof AnnotationNode nested) {
+                n += throughRefmap(nested, owner, names, srg);
+            } else if (v instanceof List<?> l) {
+                for (Object o : l) if (o instanceof AnnotationNode nested) n += throughRefmap(nested, owner, names, srg);
+            }
+        }
+        return n;
+    }
+
+    /** The refmap's value for the text when it is a method or field of another name than the text's; else null. */
+    private static String refmapped(String text, Map<String, String> names, Map<String, String> srg) {
+        String value = names.get(text);
+        if (value == null || value.indexOf('(') < 0 && value.indexOf(':') < 0) return null;
+        return srgName(memberName(value), srg).equals(srgName(memberName(text), srg)) ? null : value;
+    }
+
+    /** The member's name in {@code Lowner;name(desc)ret}, {@code Lowner;name:desc}, {@code name(desc)ret} or {@code name}. */
+    private static String memberName(String text) {
+        int end = text.indexOf('(');
+        if (end < 0) end = text.indexOf(':');
+        if (end < 0) end = text.length();
+        return text.substring(text.lastIndexOf(';', end - 1) + 1, end);
     }
 
     private static <V> Map<String, V> alias(Map<String, V> map, String name, String alias) {
@@ -4708,11 +4777,15 @@ final class Mixin1201 {
 
     /**
      * The C rows that hold for the injector: a row with the flag {@code at=text} is only for hooks whose {@code @At} targets contain the text (a method that
-     * stayed, of which one call moved to another class).
+     * stayed, of which one call moved to another class), one with {@code not=text+text} is not for hooks whose targets contain one of the texts (a method
+     * that moved, of which the layer puts some calls back at the old place).
      */
     static List<String[]> rowsAt(List<String[]> rows, AnnotationNode injector) {
         List<String[]> out = new ArrayList<>();
         for (String[] r : rows) {
+            boolean stays = false;
+            for (String text : org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.notMovedCalls(r)) stays |= aimsAt(injector, text);
+            if (stays) continue;
             String at = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedCall(r);
             if (at == null || aimsAt(injector, at)) out.add(r);
         }

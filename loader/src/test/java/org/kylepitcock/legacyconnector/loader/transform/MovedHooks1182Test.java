@@ -15,6 +15,7 @@ import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -852,5 +853,84 @@ class MovedHooks1182Test implements Opcodes {
         MethodNode w = moved(n);
         assertEquals("createSideElements(Lnet/minecraft/client/renderer/texture/SpriteContents;" + rest + ")Ljava/util/List;", selector(w));
         assertEquals(List.of("sprite", "hook"), calls(w));
+    }
+
+    private static final String GUI_SCREEN = "net/minecraft/client/gui/screens/Screen", COMPONENT = "Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipComponent;",
+            BUILDER = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;", TOOLTIP = "(" + POSE + "Ljava/util/List;II)V",
+            GRADIENT = "(Lorg/joml/Matrix4f;" + BUILDER + "IIIIIII)V", IMAGE = "Lnet/minecraft/client/gui/Font;II" + POSE + "Lnet/minecraft/client/renderer/entity/ItemRenderer;I";
+
+    /** A mixin of the screen that adds an interface, notes the box's edges at the third rectangle and draws its own component. */
+    private static ClassNode tooltipMixin(String method, String gradient, String image) {
+        ClassNode n = mixin(GUI_SCREEN);
+        n.interfaces = new ArrayList<>(List.of("mod/GraphicsAccess"));
+        n.fields.add(new FieldNode(ACC_PRIVATE, "topY", "I", null, null));
+        AnnotationNode at = at("INVOKE", gradient);
+        at.values.addAll(List.of("ordinal", 2));
+        MethodNode edges = handler(n, "(Lorg/joml/Matrix4f;" + BUILDER + "IIIIIII)I", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", method, at, "index", 2);
+        InsnList note = new InsnList();
+        note.add(new VarInsnNode(ALOAD, 0));
+        note.add(new VarInsnNode(ILOAD, 4));
+        note.add(new FieldInsnNode(PUTFIELD, n.name, "topY", "I"));
+        edges.instructions.insert(note);
+        handler(n, "(" + COMPONENT + IMAGE + ")V", "Lorg/spongepowered/asm/mixin/injection/Redirect;", method, at("INVOKE", image));
+        n.methods.get(0).name = "edges";
+        n.methods.get(1).name = "image";
+        return n;
+    }
+
+    private static void staysOnTheScreen(ClassNode n, Mixin1201.Stats st) {
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        assertEquals(List.of(), List.copyOf(st.dropped));
+        assertEquals(List.of(), List.copyOf(st.addedNodes), "the hooks stay in the mixin");
+        assertEquals(List.of("mod/GraphicsAccess"), n.interfaces);
+        assertEquals(List.of(GUI_SCREEN), Mixin1201.targetsOf(n));
+        List<String> points = new ArrayList<>();
+        for (MethodNode m : n.methods) {
+            if (injector(m) == null) continue;
+            assertEquals("renderTooltipInternal" + TOOLTIP, selector(m));
+            points.add(String.valueOf(value(where(m), "target")));
+        }
+        java.util.Collections.sort(points);
+        assertEquals(List.of(COMPONENT + "renderImage(Lnet/minecraft/client/gui/Font;II" + GRAPHICS + ")V",
+                "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/Tooltip1192;fillGradient" + GRADIENT), points);
+        for (MethodNode m : n.methods) if (injector(m) != null && m.desc.endsWith(")I")) {
+            assertEquals(2, value(where(m), "ordinal"));
+            assertEquals(2, value(injector(m), "index"));
+            assertEquals(GRADIENT.replace(")V", ")I"), m.desc, "all arguments of the new call, in the old order");
+        }
+    }
+
+    @Test
+    void theTooltipsBoxAndImageHooksStayOnTheScreen() {
+        ClassNode n = tooltipMixin("renderTooltipInternal" + TOOLTIP, "L" + GUI_SCREEN + ";fillGradient" + GRADIENT, COMPONENT + "renderImage(" + IMAGE + ")V");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        staysOnTheScreen(n, st);
+    }
+
+    /** The same hooks of a jar built with Yarn: only the refmap knows the names, and it gives Forge's ids. */
+    @Test
+    void theTooltipsHooksWrittenInYarnStayOnTheScreenToo() {
+        String yarn = "Lnet/minecraft/client/gui/screen/Screen;";
+        ClassNode n = tooltipMixin(yarn + "renderTooltipFromComponents(Lnet/minecraft/client/util/math/MatrixStack;Ljava/util/List;II)V", yarn + "fillGradient(XIIIIIII)V", "LTooltipComponent;drawItems(X)V");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of(n.name, Map.of(yarn + "renderTooltipFromComponents(Lnet/minecraft/client/util/math/MatrixStack;Ljava/util/List;II)V", "L" + GUI_SCREEN + ";m_169383_" + TOOLTIP,
+                yarn + "fillGradient(XIIIIIII)V", "L" + GUI_SCREEN + ";m_93123_" + GRADIENT, "LTooltipComponent;drawItems(X)V", COMPONENT + "m_183452_(" + IMAGE + ")V"));
+        Mixin1201.apply(n, Map.of("m_169383_", "renderTooltipInternal", "m_93123_", "fillGradient", "m_183452_", "renderImage"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        staysOnTheScreen(n, st);
+    }
+
+    /** Hooks at other places of the method go to the class 1.21.1 draws tooltips in, whatever names the jar was built with. */
+    @Test
+    void otherHooksOfTheTooltipMethodStillMove() {
+        for (boolean yarn : new boolean[] {false, true}) {
+            ClassNode n = mixin(GUI_SCREEN);
+            handler(n, "(" + POSE + "Ljava/util/List;II" + CI + ")V", INJECT, yarn ? "renderTooltipFromComponents" : "renderTooltipInternal", at("HEAD", null));
+            Mixin1201.Stats st = new Mixin1201.Stats();
+            if (yarn) st.refmapNames = Map.of(n.name, Map.of("renderTooltipFromComponents", "L" + GUI_SCREEN + ";m_169383_" + TOOLTIP));
+            Mixin1201.apply(n, Map.of("m_169383_", "renderTooltipInternal"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+            assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+            assertEquals(List.of("net/minecraft/client/gui/GuiGraphics"), Mixin1201.targetsOf(n), "yarn " + yarn);
+        }
     }
 }
