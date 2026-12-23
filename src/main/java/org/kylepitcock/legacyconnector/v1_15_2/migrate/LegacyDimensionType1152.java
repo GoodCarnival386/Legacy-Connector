@@ -146,6 +146,11 @@ public class LegacyDimensionType1152 {
         return (LegacyDimension1152) factory.apply(level, this);
     }
 
+    /** 1.15's own name of {@link #make}. */
+    public LegacyDimension1152 create(Level level) {
+        return make(level);
+    }
+
     /** Whether a mod replaced the {@link #factory}. */
     public boolean factoryReplaced() {
         return !(factory instanceof OwnFactory);

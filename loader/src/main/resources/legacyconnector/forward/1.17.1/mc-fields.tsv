@@ -833,3 +833,4 @@ net/minecraft/data/worldgen/SurfaceBuilders	SWAMP	Lorg/kylepitcock/legacyconnect
 net/minecraft/data/worldgen/SurfaceBuilders	WARPED_FOREST	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
 net/minecraft/data/worldgen/SurfaceBuilders	WOODED_BADLANDS	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
 net/minecraft/data/worldgen/SurfaceBuilders	STONE	Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165.named
+net/minecraft/world/level/block/BeehiveBlock	SPAWN_DIRECTIONS	[Lnet/minecraft/core/Direction;	-	none	org/kylepitcock/legacyconnector/v1_17_1/migrate/Misc1171.beehiveDirections

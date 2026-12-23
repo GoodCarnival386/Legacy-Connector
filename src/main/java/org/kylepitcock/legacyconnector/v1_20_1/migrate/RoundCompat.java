@@ -744,9 +744,9 @@ public final class RoundCompat {
         return com.google.gson.JsonParser.parseString(net.minecraft.network.chat.Component.Serializer.toJson(component, MigrateContext.provider()));
     }
 
-    /** {@code FoodProperties.isMeat()}: the flag is gone (wolves ask the item tag), so no food answers true here. */
+    /** {@code FoodProperties.isMeat()} ({@link FoodMeat1201}). */
     public static boolean isMeat(net.minecraft.world.food.FoodProperties food) {
-        return false;
+        return FoodMeat1201.isMeat(food);
     }
 
     /** {@code PotionBrewing.addMix(from, ingredient, to)} (static in 1.20.1): kept by {@link LegacyBrewing} and replayed when NeoForge asks for brewing recipes. */

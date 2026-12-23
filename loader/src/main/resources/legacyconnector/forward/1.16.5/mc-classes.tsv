@@ -144,3 +144,4 @@ net/minecraft/world/level/chunk/ChunkStatus$LoadingTask	org/kylepitcock/legacyco
 net/minecraft/world/level/chunk/ChunkStatus$SimpleGenerationTask	org/kylepitcock/legacyconnector/v1_16_5/world/ChunkStatuses1165$SimpleGenerationTask	hand
 # 1.16 overworld layers getDefaultLayer builds (Layers.getDefaultLayer)
 net/minecraft/client/gui/screens/worldselection/WorldGenSettingsComponent	org/kylepitcock/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	hand
+net/minecraft/commands/CommandFunction$Entry	org/kylepitcock/legacyconnector/v1_16_5/migrate/FunctionEntry1165	hand

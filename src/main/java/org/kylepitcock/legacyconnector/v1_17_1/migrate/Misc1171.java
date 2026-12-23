@@ -26,4 +26,9 @@ public final class Misc1171 {
     public static boolean noPlayersCloseForSpawning(net.minecraft.server.level.ChunkMap map, net.minecraft.world.level.ChunkPos pos) {
         return !map.anyPlayerCloseEnoughForSpawning(pos);
     }
+
+    /** {@code BeehiveBlock.SPAWN_DIRECTIONS} (1.15 to 1.17.1): the sides of a tree a bee nest may hang on, all but the north. */
+    public static net.minecraft.core.Direction[] beehiveDirections() {
+        return new net.minecraft.core.Direction[] {net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.SOUTH};
+    }
 }

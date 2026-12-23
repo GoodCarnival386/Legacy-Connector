@@ -133,3 +133,5 @@ net/minecraft/world/level/levelgen/feature/configurations/BuriedTreasureConfigur
 net/minecraft/world/level/levelgen/feature/configurations/SeagrassFeatureConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/SeagrassConfiguration1152	hand
 net/minecraft/world/level/levelgen/feature/configurations/BlockBlobConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/BlockBlobConfiguration1152	hand
 net/minecraft/world/level/levelgen/feature/configurations/FeatureRadiusConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/FeatureRadiusConfiguration1152	hand
+net/minecraft/world/level/block/state/pattern/BlockPattern$PortalInfo	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyPatternPortalInfo1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/CountFeatureConfiguration	net/minecraft/world/level/levelgen/feature/configurations/CountConfiguration	hand

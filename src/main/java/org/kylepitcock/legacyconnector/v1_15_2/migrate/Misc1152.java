@@ -449,4 +449,9 @@ public final class Misc1152 {
     public static Object register(net.minecraft.core.WritableRegistry registry, net.minecraft.resources.ResourceLocation id, Object value) {
         return net.minecraft.core.Registry.register((net.minecraft.core.Registry) registry, id, value);
     }
+
+    /** {@code CountFeatureConfiguration.count}: a number until 1.16, a provider since. */
+    public static int count(net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration config) {
+        return config.count().getMaxValue();
+    }
 }

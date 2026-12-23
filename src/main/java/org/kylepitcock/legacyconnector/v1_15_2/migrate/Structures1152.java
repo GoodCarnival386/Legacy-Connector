@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -35,6 +36,7 @@ import org.kylepitcock.legacyconnector.v1_16_5.world.Biomes1165;
 import org.kylepitcock.legacyconnector.v1_16_5.world.Structures1165;
 import org.kylepitcock.legacyconnector.v1_17_1.world.structure.ConfiguredStructureFeature1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171;
+import org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureStart1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.structure.Structures1171;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.RegistryNames1182;
 import org.kylepitcock.legacyconnector.v1_18_2.world.structure.JigsawPlacement1182;
@@ -95,8 +97,7 @@ public final class Structures1152 {
     /** {@code generator.findNearestMapFeature(level, name, pos, radius, skipKnown)}: 1.15 named the structure ({@code "Village"}). */
     public static BlockPos findNearestMapFeature(ChunkGenerator generator, net.minecraft.world.level.Level level, String name, BlockPos pos, int radius,
             boolean skipKnown) {
-        StructureFeature1171<?> structure = StructureFeature1171.STRUCTURES_REGISTRY.get(name.toLowerCase(java.util.Locale.ROOT));
-        if (structure == null) structure = StructureFeature1171.STRUCTURES_REGISTRY.get(name);
+        StructureFeature1171<?> structure = named(name);
         return structure == null ? null : structure.getNearestGeneratedFeature(level, generator, pos, radius, skipKnown);
     }
 
@@ -230,5 +231,61 @@ public final class Structures1152 {
 
     public static net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings pieceLiquid() {
         return net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING;
+    }
+
+    // ------------------------------------------------------------------ a chunk's structures, by name until 1.16
+
+    /** The structure feature of a 1.15 structure name ({@code "Village"}, or what a mod's {@code getFeatureName} answers), or null. */
+    static StructureFeature1171<?> named(String name) {
+        if (name == null) return null;
+        StructureFeature1171<?> structure = StructureFeature1171.STRUCTURES_REGISTRY.get(name.toLowerCase(java.util.Locale.ROOT));
+        if (structure == null) structure = StructureFeature1171.STRUCTURES_REGISTRY.get(name);
+        if (structure != null) return structure;
+        for (Object type : BuiltInRegistries.STRUCTURE_TYPE) {
+            if (type instanceof StructureFeature1171<?> feature && name.equalsIgnoreCase(feature.getFeatureName())) return feature;
+        }
+        return null;
+    }
+
+    public static StructureStart1171<?> getStartForFeature(ChunkAccess chunk, String name) {
+        StructureFeature1171<?> structure = named(name);
+        return structure == null ? null : Structures1165.getStartForFeature(chunk, structure);
+    }
+
+    public static void setStartForFeature(ChunkAccess chunk, String name, StructureStart1171<?> start) {
+        StructureFeature1171<?> structure = named(name);
+        if (structure != null) Structures1165.setStartForFeature(chunk, structure, start);
+    }
+
+    public static it.unimi.dsi.fastutil.longs.LongSet getReferencesForFeature(ChunkAccess chunk, String name) {
+        StructureFeature1171<?> structure = named(name);
+        return structure == null ? new it.unimi.dsi.fastutil.longs.LongOpenHashSet() : Structures1165.getReferencesForFeature(chunk, structure);
+    }
+
+    public static void addReferenceForFeature(ChunkAccess chunk, String name, long start) {
+        StructureFeature1171<?> structure = named(name);
+        if (structure != null) Structures1165.addReferenceForFeature(chunk, structure, start);
+    }
+
+    /** {@code chunk.getAllStarts()}: the names are the map's keys. */
+    public static java.util.Map<String, StructureStart1171<?>> getAllStarts(ChunkAccess chunk) {
+        java.util.Map<String, StructureStart1171<?>> out = new java.util.LinkedHashMap<>();
+        Structures1165.getAllStarts(chunk).forEach((structure, start) -> out.put(structure.getFeatureName(), start));
+        return out;
+    }
+
+    public static java.util.Map<String, it.unimi.dsi.fastutil.longs.LongSet> getAllReferences(ChunkAccess chunk) {
+        java.util.Map<String, it.unimi.dsi.fastutil.longs.LongSet> out = new java.util.LinkedHashMap<>();
+        Structures1165.getAllReferences(chunk).forEach((structure, starts) -> out.put(structure.getFeatureName(), starts));
+        return out;
+    }
+
+    /** {@code pool.rawTemplates}, an {@code ImmutableList} in 1.14 and 1.15. */
+    public static com.google.common.collect.ImmutableList<Pair<StructurePoolElement, Integer>> rawTemplates(StructureTemplatePool pool) {
+        return com.google.common.collect.ImmutableList.copyOf(org.kylepitcock.legacyconnector.v1_16_5.world.WorldgenData1165.poolRawTemplates(pool));
+    }
+
+    public static void setRawTemplates(StructureTemplatePool pool, com.google.common.collect.ImmutableList<Pair<StructurePoolElement, Integer>> list) {
+        org.kylepitcock.legacyconnector.v1_16_5.world.WorldgenData1165.setPoolRawTemplates(pool, list);
     }
 }

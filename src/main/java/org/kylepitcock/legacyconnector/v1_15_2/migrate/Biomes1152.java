@@ -194,7 +194,7 @@ public final class Biomes1152 {
     }
 
     /** What a biome's additions are kept under: a mod's own biome object itself (it has no id yet in its constructor), any other biome's id. */
-    private static Object owner(Biome biome) {
+    static Object owner(Biome biome) {
         return biome instanceof LegacyBiome1152 ? biome : id(biome);
     }
 
@@ -221,7 +221,7 @@ public final class Biomes1152 {
     }
 
     /** The game's biome a 1.15 biome object stands for: the running world's of its id, else the object. */
-    private static Biome inWorld(Biome biome) {
+    static Biome inWorld(Biome biome) {
         MinecraftServer server = server();
         if (server == null || !(biome instanceof LegacyBiome1152)) return biome;
         ResourceLocation id = id(biome);
@@ -301,7 +301,7 @@ public final class Biomes1152 {
         org.kylepitcock.legacyconnector.v1_16_5.migrate.BiomeManager1165.addBiome(type, entry);
     }
 
-    private static Object target(Biome biome, String what) {
+    static Object target(Biome biome, String what) {
         Object id = owner(biome);
         if (id == null && WARNED.add(what)) LOG.warn("A 1.15.2 mod added a {} to a biome the layer has no id for; it is left out", what);
         return id;
@@ -539,6 +539,7 @@ public final class Biomes1152 {
     /** The additions kept under {@code id} (a biome id, or a mod's own biome object). */
     @SuppressWarnings("unchecked")
     private static void apply(BiomeLoading1182 event, Object id) {
+        BiomeFields1152.apply(event, id);
         Set<net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.placement.PlacedFeature>> removed = REMOVED.get(id);
         if (removed != null) {
             for (GenerationStep.Decoration step : GenerationStep.Decoration.values()) {
