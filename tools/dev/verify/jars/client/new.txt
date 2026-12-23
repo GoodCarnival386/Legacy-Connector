@@ -4,5 +4,8 @@ he633-flight
 he633-portal
 he633-portal-nether
 he633-sprint
+he633-jei-list
+he633-jei-recipes
+he633-injections
 lucraft634-size
 fabric1201-start
