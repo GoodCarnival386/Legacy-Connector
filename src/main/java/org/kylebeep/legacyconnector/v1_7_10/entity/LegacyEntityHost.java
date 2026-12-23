@@ -139,11 +139,15 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
             discard();
             return;
         }
+        var ticked = legacy;
+        ticked.mcc$beginTick();
         try {
             legacy.onUpdate();
             failedTicks = 0;
         } catch (RuntimeException | LinkageError e) {
             if (LegacyHosts.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
+        } finally {
+            ticked.mcc$endTick();
         }
         parts.follow();
     }

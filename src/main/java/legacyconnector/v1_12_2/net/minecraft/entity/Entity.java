@@ -409,7 +409,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$beginEventTick() {
         var m = mcc$entity;
         if (m == null) return;
-        if (!mcc$tickPrevKnown) mcc$rememberPrev(m.xo, m.yo, m.zo);
+        if (!mcc$tickPrevKnown) {
+            if (mcc$hosted()) return; // its first tick: the host decides
+            mcc$rememberPrev(m.xo, m.yo, m.zo);
+        }
         mcc$beforeBase = true;
     }
 
@@ -420,6 +423,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** The host calls this before the legacy onUpdate: prevPos reads the remembered 1.12 value until the base update runs. */
     public final void mcc$beginTick() {
+        var m = mcc$entity;
+        if (!mcc$tickPrevKnown && m != null && m.level().isClientSide()) mcc$rememberPrev(m.xo, m.yo, m.zo); // the spawn packet set prevPos too
         mcc$beforeBase = true;
     }
 
@@ -1120,6 +1125,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public final void mcc$readEntityFromNBT(NBTTagCompound tag) {
+        if (mcc$entity != null) mcc$rememberPrev(mcc$entity.getX(), mcc$entity.getY(), mcc$entity.getZ()); // readFromNBT set prevPos too
         // The native host calls back synchronously during load; give the legacy entity the original tag.
         var context = mcc$nbtContext(true, tag);
         readEntityFromNBT(context == null ? tag : context.readTag);
