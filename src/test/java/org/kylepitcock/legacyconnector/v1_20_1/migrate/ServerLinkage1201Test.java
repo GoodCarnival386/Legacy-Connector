@@ -39,6 +39,7 @@ class ServerLinkage1201Test {
             "LegacyBookAccess$Wrapped",
             "LegacyLoomScreen1201", // LoomScreen field (a mixin shadow of a client screen)
             "LegacyMultipartBuilder", // MultipartModelData.Builder (client model data)
+            "RecipeCollections1201$Fields", // RecipeCollection fields (client recipe book)
             "LegacySkins", // SkinManager calls (client skin API)
             "LegacySearchRegistry"); // client SearchRegistry
 
