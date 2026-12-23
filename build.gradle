@@ -71,6 +71,10 @@ repositories {
         url = 'https://libraries.minecraft.net/'
         content { includeGroup 'lzma' }
     }
+    maven { // Forgified Fabric API (the helpers translated Fabric mods call)
+        url = 'https://maven.su5ed.dev/releases'
+        content { includeGroup 'org.sinytra.forgified-fabric-api' }
+    }
     maven { // Create (contraption movement checks for legacy blocks)
         url = 'https://maven.createmod.net'
         content { includeGroup 'com.simibubi.create' }
@@ -346,6 +350,14 @@ dependencies {
 
     // Pehkui (MIT, Modrinth): entity size scaling (legacy Entity.setSize / eyeHeight); optional, ignored without it. Never bundled.
     compileOnly "maven.modrinth:pehkui:${pehkui_version}"
+
+    // Forgified Fabric API 0.116.15+2.3.6+1.21.1 (Apache-2.0), the modules the package fabric/v1_20_1 names: only translated Fabric mods reach that package,
+    // and those need the API installed. Never bundled; the versions are those of the release's POM.
+    for (module in ['fabric-api-base:0.4.42+d1308ded19', 'fabric-networking-api-v1:4.3.1+204211bf19', 'fabric-item-api-v1:11.3.0+b24c12f719',
+                    'fabric-object-builder-api-v1:15.2.1+cc242efd19', 'fabric-rendering-v1:5.1.0+1a09bd5a19']) {
+        compileOnly("org.sinytra.forgified-fabric-api:$module") { transitive = false }
+        testImplementation("org.sinytra.forgified-fabric-api:$module") { transitive = false }
+    }
 
     // Architectury 13.0.12 (LGPL-3.0, Modrinth): API of the native library that older Architectury users are bridged onto (forward stages); never bundled.
     compileOnly("maven.modrinth:lhGA9TYQ:xGfBrBzj") { transitive = false }

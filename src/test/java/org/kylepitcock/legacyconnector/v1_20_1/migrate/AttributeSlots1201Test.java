@@ -82,4 +82,24 @@ class AttributeSlots1201Test {
         assertTrue(event.getModifiers().stream().noneMatch(e -> e.attribute().is(Attributes.ATTACK_SPEED)));
         assertTrue(event.getModifiers().stream().anyMatch(e -> e.attribute().is(Attributes.ATTACK_DAMAGE)));
     }
+
+    /** Fabric API's per-slot callback: what it does to the slot's map is done to the event, the other slots keep theirs. */
+    @Test
+    void aPerSlotCallbackChangesTheEvent() {
+        ItemAttributeModifierEvent event = new ItemAttributeModifierEvent(new ItemStack(Items.IRON_SWORD), swordDefaults());
+        AttributeModifier bonus = mod("callback", 3);
+        List<EquipmentSlot> asked = new java.util.ArrayList<>();
+        AttributeSlots1201.modify(event, (slot, modifiers) -> {
+            asked.add(slot);
+            if (slot != EquipmentSlot.MAINHAND) return;
+            modifiers.removeAll(Attributes.ATTACK_SPEED.value());
+            modifiers.put(Attributes.ARMOR.value(), bonus);
+        });
+        assertEquals(List.of(AttributeSlots1201.LEGACY_SLOTS), asked);
+        Multimap<Attribute, AttributeModifier> main = AttributeSlots1201.forSlot(event.getModifiers(), EquipmentSlot.MAINHAND);
+        assertEquals(List.of(bonus), List.copyOf(main.get(Attributes.ARMOR.value())));
+        assertTrue(main.get(Attributes.ATTACK_SPEED.value()).isEmpty());
+        assertEquals(1, main.get(Attributes.ATTACK_DAMAGE.value()).size());
+        assertTrue(AttributeSlots1201.forSlot(event.getModifiers(), EquipmentSlot.HEAD).isEmpty());
+    }
 }

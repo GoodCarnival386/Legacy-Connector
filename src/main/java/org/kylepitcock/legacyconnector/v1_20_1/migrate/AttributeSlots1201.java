@@ -88,6 +88,22 @@ public final class AttributeSlots1201 {
         }
     }
 
+    /** A slot's modifiers handed to a callback of 1.20.1 that changes them. */
+    @FunctionalInterface
+    public interface SlotModifiers {
+        void modify(EquipmentSlot slot, Multimap<Attribute, AttributeModifier> modifiers);
+    }
+
+    /** Runs a per-slot callback of 1.20.1 on the event, for each slot 1.20.1 had: what it adds or removes in the slot's map is done to the event. */
+    public static void modify(ItemAttributeModifierEvent event, SlotModifiers callback) {
+        for (EquipmentSlot slot : LEGACY_SLOTS) {
+            Multimap<Attribute, AttributeModifier> before = forSlot(event.getModifiers(), slot);
+            Multimap<Attribute, AttributeModifier> after = ArrayListMultimap.create(before);
+            callback.modify(slot, after);
+            apply(event, slot, before, after);
+        }
+    }
+
     private static volatile Boolean hooked;
 
     /**
