@@ -2299,6 +2299,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return org.kylepitcock.legacyconnector.v1_12_2.entity.Sounds1122.legacy(net.minecraft.sounds.SoundEvents.GENERIC_SPLASH);
     }
 
+    /** For the hosts (HostForwards1122): the mod's {@code getSplashSound}. */
+    public final legacyconnector.v1_12_2.net.minecraft.util.SoundEvent mcc$splashSound() {
+        return getSplashSound();
+    }
+
     public final boolean mcc$canTriggerWalking() {
         return canTriggerWalking();
     }

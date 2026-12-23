@@ -1,0 +1,79 @@
+package org.kylepitcock.legacyconnector.v1_7_10.entity;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.kylepitcock.legacyconnector.GameForTests;
+import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyDamageSource1710;
+import testmod1710.HostHooks1710;
+
+/** Methods of a 1.7.10 mob that nothing asked: the host asks them when the mod declares them, and keeps the game's answer when it does not. */
+class HostHookForwards1710Test {
+    private static sun.misc.Unsafe unsafe;
+
+    @BeforeAll
+    static void boot() throws ReflectiveOperationException {
+        GameForTests.boot();
+        var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        field.setAccessible(true);
+        unsafe = (sun.misc.Unsafe) field.get(null);
+    }
+
+    private static LegacyMobHost host(Object legacy) throws ReflectiveOperationException {
+        var host = (LegacyMobHost) unsafe.allocateInstance(LegacyMobHost.class);
+        unsafe.putObject(host, unsafe.objectFieldOffset(LegacyMobHost.class.getDeclaredField("legacy")), legacy);
+        return host;
+    }
+
+    @Test
+    void theHostAsksTheModsMethods() throws ReflectiveOperationException {
+        var ghost = (HostHooks1710.Ghost) unsafe.allocateInstance(HostHooks1710.Ghost.class);
+        var host = host(ghost);
+        assertTrue(host.displayFireAnimation());
+        assertTrue(host.canRiderInteract());
+        assertFalse(host.canBeLeashed());
+        assertEquals(77, host.getMaxFallDistance());
+        assertEquals("entity.generic.explode", host.getSwimSplashSound().getLocation().getPath());
+        assertEquals("entity.generic.explode", host.getSwimHighSpeedSplashSound().getLocation().getPath());
+        assertEquals(false, HostForwards1710.inWater(ghost));
+        host.pushEntities();
+        assertEquals(1, ghost.pushes);
+        host.setLastHurtByMob(null);
+        assertEquals(1, ghost.attackers);
+        assertNull(host.getLastHurtByMob());
+    }
+
+    @Test
+    void aModThatSaysNothingKeepsTheGamesAnswers() throws ReflectiveOperationException {
+        var plain = (HostHooks1710.Plain) unsafe.allocateInstance(HostHooks1710.Plain.class);
+        assertNull(HostForwards1710.rendersOnFire(plain));
+        assertNull(HostForwards1710.riderInteract(plain));
+        assertNull(HostForwards1710.leashable(plain));
+        assertNull(HostForwards1710.maxFall(plain));
+        assertNull(HostForwards1710.splashSound(plain));
+        assertNull(HostForwards1710.inWater(plain));
+        assertFalse(HostForwards1710.pushesEntities(plain));
+        assertFalse(HostForwards1710.revenge(plain, null));
+        assertNotNull(host(plain).getSwimSplashSound());
+    }
+
+    @Test
+    void aDamageSourceSaysWhetherTheDifficultyCounts() {
+        var types = VanillaRegistries.createLookup().lookupOrThrow(Registries.DAMAGE_TYPE);
+        var mob = new DamageSource(types.getOrThrow(DamageTypes.EXPLOSION)); // scales always
+        var fall = new DamageSource(types.getOrThrow(DamageTypes.GENERIC)); // scales for a mob's hit only
+        assertTrue(mob.scalesWithDifficulty());
+        assertFalse(new LegacyDamageSource1710(mob, new HostHooks1710.Fair()).scalesWithDifficulty());
+        assertFalse(fall.scalesWithDifficulty());
+        assertTrue(new LegacyDamageSource1710(fall, new HostHooks1710.Unfair()).scalesWithDifficulty());
+    }
+}

@@ -1460,4 +1460,74 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l && Hosts1122.overrides(legacy.getClass(), "getMaxSpawnedInChunk")) return l.getMaxSpawnedInChunk();
         return super.getMaxSpawnClusterSize();
     }
+
+    // ------------------------------------------------------------------ hooks only a mod's own override answers (HostForwards1122)
+
+    /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
+    @Override
+    public boolean displayFireAnimation() {
+        Boolean flames = HostForwards1122.rendersOnFire(legacy);
+        return flames != null ? flames : super.displayFireAnimation();
+    }
+
+    /** {@code getSplashSound}: the sound of falling into water. */
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSwimSplashSound() {
+        var own = HostForwards1122.splashSound(legacy);
+        return own != null ? own : super.getSwimSplashSound();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSwimHighSpeedSplashSound() {
+        var own = HostForwards1122.splashSound(legacy);
+        return own != null ? own : super.getSwimHighSpeedSplashSound();
+    }
+
+    /** {@code getMaxFallHeight}: how deep a drop the mob's paths take. */
+    @Override
+    public int getMaxFallDistance() {
+        Integer height = HostForwards1122.maxFall(legacy);
+        return height != null ? height : super.getMaxFallDistance();
+    }
+
+    /** {@code setRevengeTarget}: a mod refuses, redirects or notes who hurt the mob; its call of super stores the attacker. */
+    @Override
+    public void setLastHurtByMob(LivingEntity attacker) {
+        if (!HostForwards1122.revenge(legacy, attacker)) super.setLastHurtByMob(attacker);
+    }
+
+    /** What the mod's {@code handleWaterMovement} answered, while the game looks at the fluids around the entity; null: not overridden. */
+    private Boolean inWaterAnswer;
+
+    /** A mod's {@code handleWaterMovement}: whether the entity is in water (a fish or ghost that never is, a boat that floats); it does its own pushing. */
+    @Override
+    protected boolean updateInWaterStateAndDoFluidPushing() {
+        Boolean water = HostForwards1122.inWater(legacy);
+        if (water == null) return super.updateInWaterStateAndDoFluidPushing();
+        float fall = fallDistance;
+        int fire = getRemainingFireTicks();
+        inWaterAnswer = water;
+        try {
+            super.updateInWaterStateAndDoFluidPushing();
+        } finally {
+            inWaterAnswer = null;
+        }
+        if (!water && wasTouchingWater) {
+            fallDistance = fall;
+            setRemainingFireTicks(fire);
+            forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
+        }
+        wasTouchingWater = water;
+        return water || isInFluidType();
+    }
+
+    @Override
+    public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        return (inWaterAnswer == null || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
+    }
+
+    @Override
+    protected void doWaterSplashEffect() {
+        if (!Boolean.FALSE.equals(inWaterAnswer)) super.doWaterSplashEffect();
+    }
 }

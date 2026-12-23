@@ -1861,6 +1861,11 @@ public abstract class Entity implements ICommandSender {
         return "game.neutral.swim.splash";
     }
 
+    /** For the hosts (HostForwards1710): the mod's {@code getSplashSound}. */
+    public final String mcc$splashSound() {
+        return getSplashSound();
+    }
+
     public boolean canBePushed() {
         return !mcc$hosted() && mcc$entity != null && mcc$entity.isPushable();
     }
