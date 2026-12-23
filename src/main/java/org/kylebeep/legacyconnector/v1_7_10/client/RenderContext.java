@@ -245,6 +245,12 @@ public final class RenderContext {
         long drawColor;
         /** The real GL state legacy code changed in this thread's outermost context, put back when it ends. */
         final LegacyGlState gl = new LegacyGlState();
+        /** What may stay batched over a change of the depth mask. */
+        final HeldBatch held = new HeldBatch();
+        /** The type picked last carries its masks, and batches of it can be one ({@link HeldBatch}). */
+        boolean carriesMasks;
+        /** glBlendColor: all zero, as GL starts. */
+        boolean blendConstantZero = true;
     }
 
     private static final ThreadLocal<State> STATE = ThreadLocal.withInitial(State::new);
@@ -501,6 +507,7 @@ public final class RenderContext {
     public static void end() {
         GuiHold.settle();
         State s = st();
+        if (s.held.held()) drawHeld(s);
         Frame f = s.frames.pop();
         f.order.end();
         GuiMatrices guiMatrices = f.isolated ? s.guiMatrices.pop() : null;
@@ -681,7 +688,73 @@ public final class RenderContext {
             default -> 0;
         };
         if (part == 0) return;
-        if (LegacyGlState.keptByRenderTypes(part)) drawPendingWorldBatch(s, part, DrawStats.ON ? LegacyGlState.name(what) : null);
+        beforeChange(s, part, what, false);
+    }
+
+    /** {@code glDepthMask(on)}: {@link #mcc$beforeGlChange}, without drawing what a depth mask set now cannot change. */
+    public static void mcc$beforeDepthMask(boolean on) {
+        State s = st();
+        if (s.frames.isEmpty()) {
+            mcc$beforeGlChange(0x0B72);
+            return;
+        }
+        // writes are on and stay on: every type leaves them on after its draw, so what is batched can be drawn later as well
+        beforeChange(s, LegacyGlState.DEPTH_MASK, 0x0B72, on && RenderSystem.isOnRenderThread() && com.mojang.blaze3d.platform.GlStateManager.DEPTH.mask || holds(s));
+    }
+
+    /** {@code glColorMask}: {@link #mcc$beforeGlChange}, without drawing what is batched when all channels are written and stay so. */
+    public static void mcc$beforeColorMask(boolean r, boolean g, boolean b, boolean a) {
+        State s = st();
+        if (s.frames.isEmpty()) {
+            mcc$beforeGlChange(0x0C23);
+            return;
+        }
+        var now = com.mojang.blaze3d.platform.GlStateManager.COLOR_MASK;
+        beforeChange(s, LegacyGlState.COLOR_MASK, 0x0C23, r && g && b && a && RenderSystem.isOnRenderThread() && now.red && now.green && now.blue && now.alpha);
+    }
+
+    /** {@code glDisable(cap)}: {@link #mcc$beforeGlChange}, without drawing what is batched when the capability is off already (types that use one switch it off again). */
+    public static void mcc$beforeDisable(int cap) {
+        State s = st();
+        int part = s.frames.isEmpty() || !RenderSystem.isOnRenderThread() ? 0 : switch (cap) {
+            case 32823 -> com.mojang.blaze3d.platform.GlStateManager.POLY_OFFSET.fill.enabled ? 0 : LegacyGlState.POLYGON_OFFSET;
+            case 3058 -> com.mojang.blaze3d.platform.GlStateManager.COLOR_LOGIC.enable.enabled ? 0 : LegacyGlState.LOGIC_OP;
+            case 3089 -> com.mojang.blaze3d.platform.GlStateManager.SCISSOR.mode.enabled ? 0 : LegacyGlState.SCISSOR;
+            default -> 0;
+        };
+        if (part == 0) mcc$beforeGlChange(cap);
+        else beforeChange(s, part, cap, true);
+    }
+
+    /** glBlendColor: a blend function with the constant adds light only while the constant is zero. */
+    public static void mcc$blendConstant(float r, float g, float b, float a) {
+        mcc$beforeGlChange(0x8009);
+        st().blendConstantZero = r == 0 && g == 0 && b == 0 && a == 0;
+    }
+
+    /** Whether the world's batch can wait over a change of the depth mask ({@link HeldBatch}); the next quads look their buffer up again then. */
+    private static boolean holds(State s) {
+        if (!RenderSystem.isOnRenderThread() || gui(s) != null) return false;
+        MultiBufferSource.BufferSource source = batched(s.frames.peek().buffers);
+        if (source == null || source.getClass() != MultiBufferSource.BufferSource.class) return false;
+        if (!s.held.hold(PendingBatches.sharedType(source), PendingBatches.onlySharedStarted(source))) return false;
+        s.drawBuffer = null;
+        s.lineBuffer = null;
+        return true;
+    }
+
+    /** The renderer is done: what waited over its last change of the mask is drawn while its other state is still set, as it was at that change. */
+    private static void drawHeld(State s) {
+        Frame f = s.frames.peek();
+        MultiBufferSource.BufferSource source = f == null ? null : batched(f.buffers);
+        s.drawBuffer = null;
+        s.lineBuffer = null;
+        if (source != null && RenderSystem.isOnRenderThread()) source.endLastBatch();
+    }
+
+    /** {@code same}: what is batched is drawn the same after the change. */
+    private static void beforeChange(State s, int part, int what, boolean same) {
+        if (!same && LegacyGlState.keptByRenderTypes(part)) drawPendingWorldBatch(s, part, DrawStats.ON ? LegacyGlState.name(what) : null);
         if (DrawStats.ON) DrawStats.asks(false);
         s.gl.save(part);
     }
@@ -897,11 +970,16 @@ public final class RenderContext {
         Frame f = s.frames.peek();
         if (f == null || f.gui != null || f.kind != KIND_WORLD || !RenderSystem.isOnRenderThread() || IrisState.compatShadowPass()) return buffers;
         MultiBufferSource.BufferSource source = batched(IrisState.unwrapped(buffers));
-        return source == null ? buffers : type -> buffers.getBuffer(f.order.next(type, s.blend, buffers, source, held -> {
-            s.drawBuffer = null;
-            s.lineBuffer = null;
-            held.endLastBatch();
-        }));
+        return source == null ? buffers : type -> {
+            RenderType given = f.order.next(type, s.blend, buffers, source, held -> {
+                s.drawBuffer = null;
+                s.lineBuffer = null;
+                held.endLastBatch();
+            });
+            VertexConsumer buffer = buffers.getBuffer(given); // draws a held batch of another type first, which still has to know it was held
+            s.held.given(given, s.carriesMasks);
+            return buffer;
+        };
     }
 
     public static int light() {
@@ -1572,6 +1650,7 @@ public final class RenderContext {
     private static final java.util.Set<String> SKY_SEEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private static VertexConsumer geometryBuffer(State s) {
+        s.carriesMasks = false;
         boolean gui = gui(s) != null;
         if (depthOnlyMask(s)) return buffers(s).getBuffer(stated(s, texturedDepthMask(s)
                 ? LegacyRenderTypes.guiDepthMask(s.texture) : RenderType.debugQuads()));
@@ -1793,7 +1872,9 @@ public final class RenderContext {
      */
     private static RenderType programmed(State s, RenderType type) {
         // GL_GREATER, and GL_GEQUAL (the same to within one step); other functions are rare in mods and drawn as off
-        return org.kylebeep.legacyconnector.core.glsl.LegacyProgramTypes.wrap(type, s.alphaTest && (s.alphaFunc == 516 || s.alphaFunc == 518) ? s.alphaRef : -1.0F);
+        RenderType wrapped = org.kylebeep.legacyconnector.core.glsl.LegacyProgramTypes.wrap(type, s.alphaTest && (s.alphaFunc == 516 || s.alphaFunc == 518) ? s.alphaRef : -1.0F);
+        if (wrapped != type) s.carriesMasks = false; // the program's uniforms are read when the batch is drawn
+        return wrapped;
     }
 
     /**
@@ -1867,6 +1948,7 @@ public final class RenderContext {
                 // it draws, so the next draw of a type that carried none wrote the masked channels (glPopAttrib(GL_ENABLE_BIT) between)
                 || s.colorWrite != 0xF;
         boolean blendState = s.blend && (exactDepthState || s.blendSrc != 770 || s.blendDst != 771);
+        s.carriesMasks = depthState && HeldBatch.mergeable(base.sortOnUpload(), s.depthWrite, s.blendSrc, s.blendDst, s.blendConstantZero);
         // the depth function alone, where the write masks are not carried (the world): GL_GREATER, GL_EQUAL... were drawn as GL_LEQUAL
         int worldDepthFunc = !depthState && s.depthTest && s.depthFunc != 515 ? s.depthFunc : -1;
         // GL_CULL_FACE on: the types draw both sides
@@ -1883,6 +1965,7 @@ public final class RenderContext {
                         + (k.worldDepthFunc() < 0 ? "" : "/legacy_depthfunc_" + k.worldDepthFunc())
                         + (k.cullFace() < 0 ? "" : "/legacy_cull_" + k.cullFace() + "_" + k.frontFace()), base.format(), base.mode(),
                 base.bufferSize(), base.affectsCrumbling(), base.sortOnUpload(), () -> {
+                    if (k.depthFunc() >= 0) st().held.drawing(com.mojang.blaze3d.platform.GlStateManager.DEPTH.mask);
                     base.setupRenderState();
                     if (k.depthFunc() >= 0) {
                         RenderSystem.depthFunc(k.depthFunc());
@@ -1903,7 +1986,7 @@ public final class RenderContext {
                     base.clearRenderState();
                     if (k.depthFunc() >= 0) {
                         RenderSystem.depthFunc(515);
-                        RenderSystem.depthMask(true);
+                        RenderSystem.depthMask(st().held.maskAfter());
                         RenderSystem.colorMask(true, true, true, true);
                     }
                     if (k.worldDepthFunc() >= 0) RenderSystem.depthFunc(515);

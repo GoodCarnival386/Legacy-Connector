@@ -36,6 +36,11 @@ public abstract class BufferSourceSuccessorMixin implements PendingBatches {
         return lastSharedType;
     }
 
+    @Override
+    public boolean legacyconnector$onlySharedStarted() {
+        return lastSharedType != null && startedBuilders.size() == 1 && startedBuilders.containsKey(lastSharedType);
+    }
+
     @Inject(method = "getBuffer", at = @At("HEAD"))
     private void legacyconnector$rememberShared(RenderType type, CallbackInfoReturnable<VertexConsumer> cir) {
         legacyconnector$shared = lastSharedType == null ? null : startedBuilders.get(lastSharedType);
