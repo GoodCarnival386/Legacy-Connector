@@ -393,4 +393,9 @@ public abstract class LegacyDimension1152 {
             super(level, type);
         }
     }
+
+    /** {@code TheEndDimension.END_SPAWN_POINT}: where 1.14 and 1.15 put an arriving player, on the obsidian platform. */
+    public static net.minecraft.core.BlockPos endSpawnPoint() {
+        return new net.minecraft.core.BlockPos(100, 50, 0);
+    }
 }
