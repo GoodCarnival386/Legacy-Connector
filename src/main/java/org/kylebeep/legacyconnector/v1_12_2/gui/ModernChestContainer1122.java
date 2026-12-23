@@ -15,7 +15,7 @@ public class ModernChestContainer1122 extends ContainerChest implements ModernMe
     private final AbstractContainerMenu modern;
 
     ModernChestContainer1122(ChestMenu modern) {
-        super(ModernInventory1122.of(modern.getContainer()));
+        super(MenuParts1122.inventory(modern, modern.getContainer(), null));
         this.modern = modern;
         this.windowId = modern.containerId;
         mcc$sync();
@@ -28,9 +28,7 @@ public class ModernChestContainer1122 extends ContainerChest implements ModernMe
 
     @Override
     public void mcc$sync() {
-        while (inventorySlots.size() < modern.slots.size()) {
-            addSlotToContainer(new ModernContainer1122.ViewSlot(modern.slots.get(inventorySlots.size())));
-        }
+        MenuParts1122.addSlots(this, modern, getLowerChestInventory());
     }
 
     @Override

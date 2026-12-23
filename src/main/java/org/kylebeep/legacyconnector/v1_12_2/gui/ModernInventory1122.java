@@ -12,11 +12,11 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
  * live views of the modern ones; writes go straight to the modern container. One view per container, so slots of the same inventory
  * compare equal ({@code Slot.isSameInventory}).
  */
-public final class ModernInventory1122 implements IInventory {
+public class ModernInventory1122 implements IInventory {
     private static final Map<net.minecraft.world.Container, ModernInventory1122> VIEWS = new WeakHashMap<>();
     private final net.minecraft.world.Container modern;
 
-    private ModernInventory1122(net.minecraft.world.Container modern) {
+    protected ModernInventory1122(net.minecraft.world.Container modern) {
         this.modern = modern;
     }
 

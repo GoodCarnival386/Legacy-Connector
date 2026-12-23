@@ -47,6 +47,18 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
         if (modern instanceof net.minecraft.world.inventory.ChestMenu m) return new ModernChestContainer1122(m);
         if (modern instanceof net.minecraft.world.inventory.CraftingMenu m) return new ModernWorkbenchContainer1122(m);
         if (modern instanceof net.minecraft.world.inventory.MerchantMenu m) return new ModernMerchantContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.AbstractFurnaceMenu m) return new ModernFurnaceContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.AnvilMenu m) return new ModernRepairContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.EnchantmentMenu m) return new ModernEnchantmentContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.BrewingStandMenu m) return new ModernBrewingContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.BeaconMenu m) return new ModernBeaconContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.HopperMenu m) return new ModernHopperContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.DispenserMenu m) return new ModernDispenserContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.ShulkerBoxMenu m) return new ModernShulkerBoxContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.HorseInventoryMenu m) {
+            ModernMenuView1122 horse = ModernHorseContainer1122.of(m);
+            if (horse != null) return horse;
+        }
         return new ModernContainer1122(modern);
     }
 
@@ -57,7 +69,7 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
 
     @Override
     public void mcc$sync() {
-        while (inventorySlots.size() < modern.slots.size()) addSlotToContainer(new ViewSlot(modern.slots.get(inventorySlots.size())));
+        MenuParts1122.addSlots(this, modern, null);
     }
 
     private static net.minecraft.world.entity.player.Player modern(EntityPlayer player) {
@@ -77,6 +89,11 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
     @Override
     public ItemStack slotClick(int slotId, int dragType, ClickType clickType, EntityPlayer player) {
         return ModernMenuView1122.click(this, modern, slotId, dragType, clickType, player);
+    }
+
+    @Override
+    public boolean enchantItem(EntityPlayer player, int id) {
+        return ModernMenuView1122.button(modern, player, id);
     }
 
     @Override
@@ -113,7 +130,12 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
         private final net.minecraft.world.inventory.Slot modern;
 
         public ViewSlot(net.minecraft.world.inventory.Slot modern) {
-            super(ModernInventory1122.of(modern.container), modern.getContainerSlot(), modern.x, modern.y);
+            this(modern, MenuParts1122.slotInventory(modern.container), modern.getContainerSlot());
+        }
+
+        /** A slot of the inventory {@code own} (the tile entity 1.12.2's container showed) at {@code index}. */
+        ViewSlot(net.minecraft.world.inventory.Slot modern, legacyconnector.v1_12_2.net.minecraft.inventory.IInventory own, int index) {
+            super(own, index, modern.x, modern.y);
             this.modern = modern;
             var icon = modern.getNoItemIcon();
             if (icon != null) setBackgroundName(icon.getSecond().toString());

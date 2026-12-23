@@ -31,9 +31,7 @@ public class ModernPlayerContainer1122 extends ContainerPlayer implements Modern
 
     @Override
     public void mcc$sync() {
-        while (inventorySlots.size() < modern.slots.size()) {
-            addSlotToContainer(new ModernContainer1122.ViewSlot(modern.slots.get(inventorySlots.size())));
-        }
+        MenuParts1122.addSlots(this, modern, null);
     }
 
     @Override
