@@ -26,7 +26,8 @@ import org.kylepitcock.legacyconnector.v1_7_10.gui.LegacyMenu;
 
 /**
  * JEI's transfer button in legacy GUIs: runs the overlay handler a mod registered with NEI ({@code API.registerGuiOverlayHandler}) for the open
- * GUI and the recipe's overlay id. The button is hidden where no handler is registered, as NEI's was.
+ * GUI and the recipe's overlay id, or shows the recipe as ghost items where the mod only said where its slots are ({@code API.registerGuiOverlay}). The
+ * button is hidden where neither is registered, as NEI's was.
  */
 final class NeiTransfer {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/NEI");
@@ -78,7 +79,12 @@ final class NeiTransfer {
             try {
                 Page page = pages.of(gui, recipe, slots);
                 IOverlayHandler overlay = page == null ? null : page.handler().getOverlayHandler(gui, page.index());
-                if (overlay == null) return helper.createInternalError();
+                if (overlay == null) {
+                    if (page == null || !(page.handler().getOverlayRenderer(gui, page.index())
+                            instanceof legacyconnector.v1_7_10.codechicken.nei.api.DefaultOverlayRenderer ghosts)) return helper.createInternalError();
+                    if (doTransfer) org.kylepitcock.legacyconnector.compat.nei.GhostRecipes.show(gui, ghosts);
+                    return null;
+                }
                 if (!menu.getCarried().isEmpty()) return helper.createUserErrorWithTooltip(Component.literal("Put down the held items first"));
                 if (doTransfer) overlay.overlayRecipe(gui, page.handler(), page.index(), maxTransfer);
                 return null;
@@ -91,7 +97,7 @@ final class NeiTransfer {
 
     /** A crafting table recipe as NEI's own crafting page showed it (overlay id {@code crafting}). */
     private static Page crafting(GuiContainer gui, RecipeHolder<CraftingRecipe> holder, IRecipeSlotsView slots) {
-        if (!RecipeInfo.hasOverlayHandler(gui, "crafting")) return null;
+        if (!RecipeInfo.hasOverlayHandler(gui, "crafting") && !RecipeInfo.hasDefaultOverlay(gui, "crafting")) return null;
         CraftingRecipe recipe = holder.value();
         List<ItemStack[]> ingredients = new java.util.ArrayList<>();
         for (var ingredient : recipe.getIngredients()) ingredients.add(legacy(List.of(ingredient.getItems())));
