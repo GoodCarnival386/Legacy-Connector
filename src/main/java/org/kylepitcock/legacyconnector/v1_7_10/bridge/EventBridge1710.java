@@ -419,17 +419,30 @@ public final class EventBridge1710 {
             }
             if (!wants(forge(), BlockEvent.HarvestDropsEvent.class)) return;
             java.util.ArrayList<ItemStack> stacks = new java.util.ArrayList<>();
-            for (var item : e.getDrops()) stacks.add(ItemStack.mcc$wrap(item.getItem()));
+            // iron and gold ore dropped themselves in this version: shown so, and the raw metal again if no handler touches it
+            java.util.Set<ItemStack> shownAsOre = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            for (var item : e.getDrops()) {
+                var before = org.kylepitcock.legacyconnector.core.OldOreDrops.asBefore(e.getState(), item.getItem());
+                ItemStack shown = ItemStack.mcc$wrap(before != null ? before : item.getItem());
+                if (before != null) shownAsOre.add(shown);
+                stacks.add(shown);
+            }
+            int fortune = 0;
             boolean silk = false;
+            if (!e.getTool().isEmpty()) {
+                var enchantments = e.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+                fortune = e.getTool().getEnchantmentLevel(enchantments.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE));
+                silk = e.getTool().getEnchantmentLevel(enchantments.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH)) > 0;
+            }
             BlockEvent.HarvestDropsEvent legacy = new BlockEvent.HarvestDropsEvent(p.getX(), p.getY(), p.getZ(), World.mcc$wrap(e.getLevel()),
-                    BlockBridge.legacyBlock(e.getState()), BlockBridge.legacyMeta(e.getState()), 0, 1.0F, stacks,
+                    BlockBridge.legacyBlock(e.getState()), BlockBridge.legacyMeta(e.getState()), fortune, 1.0F, stacks,
                     e.getBreaker() instanceof net.minecraft.world.entity.player.Player pl ? player(pl) : null, silk);
             forge().post(legacy);
             // Handlers edit the list of stacks; the modern drops are rebuilt from it.
             e.getDrops().clear();
             for (ItemStack s : legacy.drops) {
                 if (s == null) continue;
-                var modern = s.mcc$modern();
+                var modern = shownAsOre.contains(s) ? org.kylepitcock.legacyconnector.core.OldOreDrops.asNow(s.mcc$modern()) : s.mcc$modern();
                 if (modern.isEmpty() || legacy.dropChance < 1.0F && e.getLevel().random.nextFloat() > legacy.dropChance) continue;
                 e.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(e.getLevel(), p.getX() + 0.5D, p.getY() + 0.5D, p.getZ() + 0.5D, modern));
             }
