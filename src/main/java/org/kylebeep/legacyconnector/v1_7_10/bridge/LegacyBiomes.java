@@ -477,10 +477,10 @@ public final class LegacyBiomes {
         // the chunk upgrade failed and the server waited for its spawn area for ever.
         World world = World.mcc$wrap(level);
         org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
-                () -> {
+                () -> world.mcc$reading(() -> {
                     // coremod place BIOME_DECORATOR (ChunkProviderGenerate.populate's biome.decorate call): a hook that decorated leaves the biome's own out
                     if (!CoremodSitesGen.biomeDecorator(legacy, world, rand, chunkX << 4, chunkZ << 4)) legacy.decorate(world, rand, chunkX << 4, chunkZ << 4);
-                });
+                }));
         return true;
     }
 

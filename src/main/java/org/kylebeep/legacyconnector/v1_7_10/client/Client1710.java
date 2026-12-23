@@ -216,7 +216,9 @@ public final class Client1710 {
             }
             event.register((stack, tint) -> {
                 try {
-                    return 0xFF000000 | item.getColorFromItemStack(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack), tint);
+                    var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
+                    var tinting = blockTint(item);
+                    return 0xFF000000 | (tinting != null ? tinting.getRenderColor(view.getItemDamage()) : item.getColorFromItemStack(view, tint));
                 } catch (RuntimeException | LinkageError e) {
                     // a failing colour answers white: say so once per item class, or a whole mod's items silently lose their tint
                     if (TINT_FAILED.add(item.getClass().getName())) {
@@ -226,6 +228,17 @@ public final class Client1710 {
                 }
             }, item.mcc$variants.values().toArray(new net.minecraft.world.item.Item[0]));
         }
+    }
+
+    /**
+     * The block whose render colour an item drawn as a 3D block takes, or null when the item's own colour counts. 1.2.5 to 1.7.10
+     * ({@code RenderBlocks.renderBlockAsItem}) set the colour of {@code Block.getRenderColor} right before drawing the block, over what
+     * {@code getColorFromItemStack} had set; that one is seen on flat icons only. Vanilla's grass block was the exception.
+     */
+    private static legacyconnector.v1_7_10.net.minecraft.block.Block blockTint(Item item) {
+        if (!(item instanceof ItemBlock ib) || ib.getSpriteNumber() != 0) return null;
+        var block = ib.mcc$block();
+        return block != null && block != legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass && org.kylebeep.legacyconnector.v1_7_10.Assets1710.inventory3d(block) ? block : null;
     }
 
     private static void onRegisterExtensions(RegisterClientExtensionsEvent event) {

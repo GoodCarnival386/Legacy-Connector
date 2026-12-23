@@ -76,7 +76,8 @@ public final class LegacyFont1710 extends Font {
         return end != null ? end : super.drawInBatch(text, x, y, color, dropShadow, matrix, buffer, mode, backgroundColor, light);
     }
 
-    private Integer draw(List<FontRuns.Run> runs, float x, float y, int color, boolean dropShadow, Matrix4f matrix, MultiBufferSource buffer, int light) {
+    /** The end of the drawn text, or null when the legacy renderer failed. */
+    Integer draw(List<FontRuns.Run> runs, float x, float y, int color, boolean dropShadow, Matrix4f matrix, MultiBufferSource buffer, int light) {
         PoseStack pose = new PoseStack();
         pose.last().pose().set(matrix);
         RenderContext.beginWorld(pose, buffer, light, OverlayTexture.NO_OVERLAY);
@@ -110,6 +111,12 @@ public final class LegacyFont1710 extends Font {
     @Override
     public int width(FormattedCharSequence text) {
         return measure(FontRuns.text(text));
+    }
+
+    int measure(List<FontRuns.Run> runs) {
+        int width = 0;
+        for (FontRuns.Run run : runs) width += measure(run.text());
+        return width;
     }
 
     private int measure(String text) {

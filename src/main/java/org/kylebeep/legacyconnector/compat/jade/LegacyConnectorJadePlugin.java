@@ -59,6 +59,22 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                 return out;
             });
         });
+        // Waila of 1.7.10 named a block by the display name of its picked stack. A name in a font of the mod's own (a DragonAPI font key: something the
+        // player has not discovered yet) must not be readable here because Jade names the block itself.
+        registration.addTooltipCollectedCallback((box, accessor) -> {
+            if (!(accessor instanceof BlockAccessor block)
+                    || !(block.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter)) return;
+            net.minecraft.world.item.ItemStack picked = block.getPickedResult();
+            if (picked == null || picked.isEmpty()) return;
+            Component name = picked.getHoverName();
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyText.fontKeyText(name) == null) return;
+            box.getTooltip().replace(snownee.jade.api.JadeIds.CORE_OBJECT_NAME, lines -> {
+                List<List<snownee.jade.api.ui.IElement>> out = new ArrayList<>();
+                out.add(new ArrayList<>(List.of(snownee.jade.api.ui.IElementHelper.get().text(snownee.jade.api.theme.IThemeHelper.get().title(name))
+                        .tag(snownee.jade.api.JadeIds.CORE_OBJECT_NAME))));
+                return out;
+            });
+        });
         // Waila of 1.7.10/1.12 named what the crosshair hit (objectMouseOver), and that skipped entities whose canBeCollidedWith is false:
         // arrows stuck in the ground, visual effects (iChunUtil's trails). Jade picks entities without asking isPickable, so a stuck arrow
         // in a plant was named "Arrow" in place of the plant. A legacy entity the crosshair can not pick is passed over: Jade shows the

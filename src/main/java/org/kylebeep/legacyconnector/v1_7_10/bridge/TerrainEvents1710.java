@@ -48,18 +48,18 @@ public final class TerrainEvents1710 {
         // the arriving player's chunks first: every populated chunk of every vanilla dimension queues here
         try (var turn = org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.turn(LOCK, level.getLevel(), chunkX, chunkZ)) {
             if (nether) {
-                exclusive(() -> nether(provider, world, rand, chunkX, chunkZ, ores));
+                exclusive(() -> world.mcc$reading(() -> nether(provider, world, rand, chunkX, chunkZ, ores)));
                 return;
             }
             if (level.getLevel().dimension() == net.minecraft.world.level.Level.END) {
-                exclusive(() -> end(provider, world, rand, chunkX, chunkZ, ores));
+                exclusive(() -> world.mcc$reading(() -> end(provider, world, rand, chunkX, chunkZ, ores)));
                 return;
             }
-            exclusive(() -> {
+            exclusive(() -> world.mcc$reading(() -> {
                 BiomeGenBase biome = world.getBiomeGenForCoords(x + 16, z + 16);
                 overworld(provider, world, rand, chunkX, chunkZ, ores, biome == BiomeGenBase.desert || biome == BiomeGenBase.desertHills,
                         kind -> DeniedKinds.asked(KINDS, level, chunkX, chunkZ, kind));
-            });
+            }));
         }
     }
 
@@ -180,7 +180,8 @@ public final class TerrainEvents1710 {
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         boolean[] denied = new boolean[1];
         try (var turn = org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.turn(LOCK, region.getLevel(), cx, cz)) {
-            exclusive(() -> denied[0] = postSurface(World.mcc$wrap(region), chunk, cx, cz, overworld ? 256 : 128));
+            World world = World.mcc$wrap(region);
+            exclusive(() -> world.mcc$reading(() -> denied[0] = postSurface(world, chunk, cx, cz, overworld ? 256 : 128)));
         } catch (RuntimeException | LinkageError e) {
             org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen"),
                     "1.7.10 surface event handler", null, dimension.location() + " chunk " + cx + "," + cz, e);

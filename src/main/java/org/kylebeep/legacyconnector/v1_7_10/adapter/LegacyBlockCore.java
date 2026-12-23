@@ -857,7 +857,8 @@ public final class LegacyBlockCore {
     @HostOverride
     public String getDescriptionId() {
         if (memberDescription != null) return memberDescription;
-        String key = legacy.getUnlocalizedName() + ".name";
+        String shown = shownNameKey();
+        String key = shown != null ? shown : legacy.getUnlocalizedName() + ".name";
         if (!aliased) {
             aliased = true;
             // a plain key no lang file has (a block named per metadata through its ItemBlock) shows the name of its metadata 0, as getName does
@@ -867,6 +868,29 @@ public final class LegacyBlockCore {
     }
 
     private volatile boolean aliased;
+
+    /** The key of the block's item when that is not {@code unlocalizedName.name}: 1.7.10 showed a block by its item's name. Empty: there is none. */
+    private volatile String shownNameKey;
+
+    private String shownNameKey() {
+        String known = shownNameKey;
+        if (known == null) {
+            legacyconnector.v1_7_10.net.minecraft.item.Item item = org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.fromBlock(legacy);
+            if (item == null) return null; // not registered yet
+            known = "";
+            try {
+                if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock) {
+                    ItemStack stack = new ItemStack(item, 1, 0);
+                    String key = org.kylebeep.legacyconnector.v1_7_10.bridge.ShownNames1710.key(item, stack);
+                    if (key != null && !key.equals(item.getUnlocalizedName(stack) + ".name")) known = key;
+                }
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("shownNameKey", legacy, e, null); // a name that needs stack data: the block's own key
+            }
+            shownNameKey = known;
+        }
+        return known.isEmpty() ? null : known;
+    }
 
     /**
      * The block's name (Jade/WTHIT without a pick item, death messages, the block's stat): a legacy block that computes its name

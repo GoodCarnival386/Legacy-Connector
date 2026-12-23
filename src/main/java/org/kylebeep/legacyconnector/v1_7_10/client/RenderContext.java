@@ -1652,7 +1652,13 @@ public final class RenderContext {
 
     private record Stated(RenderType base, int depthFunc, boolean depthWrite, int colorWrite, int blendSrc, int blendDst, int worldDepthFunc,
             int cullFace, int frontFace) {}
-    private static final java.util.Map<Stated, RenderType> STATED = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Bounded: a sky with its own fog has a new base type for every fog colour. A type dropped here is made again with the same state. */
+    private static final java.util.Map<Stated, RenderType> STATED = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Stated, RenderType> eldest) {
+            return size() > 512;
+        }
+    });
 
     public static void setDepthFunc(int func) {
         State s = st();
