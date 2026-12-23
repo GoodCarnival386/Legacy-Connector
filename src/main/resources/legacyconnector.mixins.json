@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "FolderSourceLegacy1192Mixin",
     "JukeboxOtherItemStop1201Mixin",
     "PressurePlateEntityListLegacy1192Mixin",
     "SculkSensorLegacy1182Mixin", "SculkSensorUserLegacy1182Mixin", "SculkListenerLegacy1182Mixin", "CatTypesLegacy1182Mixin", "CatVariantKeyAccessor",

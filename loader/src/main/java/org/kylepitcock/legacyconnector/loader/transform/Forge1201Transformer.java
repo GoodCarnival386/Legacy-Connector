@@ -1601,6 +1601,7 @@ public final class Forge1201Transformer {
             viaCalls += JavaCompatRedirects.guardDeserialization(node);
             // a Forge registry delegate read by reflection is the modern holder: a cast to the delegate type converts it
             viaCalls += DelegateCasts1182.apply(node);
+            viaCalls += PackSourceCasts1192.apply(node);
             // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
             viaCalls += RegisterTiming1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);

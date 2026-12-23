@@ -1026,4 +1026,31 @@ class MovedHooks1182Test implements Opcodes {
         for (MethodNode m : n.methods) for (AbstractInsnNode i : m.instructions) assertTrue(!(i instanceof FieldInsnNode g && g.name.equals("serverPack")), "the field is gone");
         assertTrue(calls(h).contains("serverPack"), String.valueOf(calls(h)));
     }
+
+    /** A hook at the end of 1.18.2's pack repository constructor walks the set of sources and adds its own. */
+    @Test
+    void theEndOfThePackRepositorysConstructorIsHooked() {
+        String constructor = "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PackConstructor1192;";
+        ClassNode n = mixin("net/minecraft/server/packs/repository/PackRepository");
+        MethodNode h = handler(n, "(" + constructor + SOURCES + CI + ")V", INJECT,
+                // the selector keeps the old class names, the handler has the stand-ins
+                "L" + "net/minecraft/server/packs/repository/PackRepository;<init>(Lnet/minecraft/server/packs/repository/Pack$PackConstructor;" + MODERN_SOURCES + ")V", at("RETURN", null));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.18.2"), st);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        MethodNode w = null;
+        for (MethodNode m : n.methods) if (injector(m) != null) w = m;
+        assertEquals("Lnet/minecraft/server/packs/repository/PackRepository;<init>(" + MODERN_SOURCES + ")V", selector(w));
+        assertEquals("(" + MODERN_SOURCES + CI + ")V", w.desc);
+        assertEquals("RETURN", value(where(w), "value"));
+        assertTrue(calls(w).containsAll(List.of("defaultConstructor", "legacySources", "hook")), String.valueOf(calls(w)));
+        InsnList cast = new InsnList();
+        cast.add(new InsnNode(ACONST_NULL));
+        cast.add(new TypeInsnNode(CHECKCAST, PackSourceCasts1192.SOURCE));
+        cast.add(new InsnNode(POP));
+        h.instructions.insert(cast);
+        assertEquals(1, PackSourceCasts1192.apply(n));
+        assertTrue(calls(h).contains("asLegacySource"));
+        assertEquals(0, PackSourceCasts1192.apply(n));
+    }
 }
