@@ -68,6 +68,26 @@ class NeighbourNamesTest {
         assertFalse(better("px d Lur;"), "both resolve it: nothing gained");
     }
 
+    /** 1.4.7: {@code lq.p} is Entity.worldObj (World), {@code lq.n} Entity.riddenByEntity (Entity); {@code zi} is the dropped item in the neighbour. */
+    @Test
+    void aFieldOfAnUnrelatedClassIsNoLoss() throws IOException {
+        assertTrue(better("ze u D", "ze q ()V", "lq p Lzi;"), "a dropped item is no World");
+    }
+
+    @Test
+    void aFieldWhoseTypeMayStillFitIsALoss() throws IOException {
+        assertFalse(better("ze u D", "ze q ()V", "lq n Lzi;"), "a dropped item is an Entity");
+        assertFalse(better("ze u D", "ze q ()V", "lq n Lmod/api/Thing;"), "a type we do not know");
+        assertFalse(better("ze u D", "ze q ()V", "lq n Lmod/Mine;"), "the mod's own class");
+        assertFalse(better("ze u D", "ze q ()V", "px a F"), "a float for an int: both primitive");
+    }
+
+    @Test
+    void namesTheFieldsAndBothTypes() throws IOException {
+        Set<String[]> refs = new HashSet<>(List.of(new String[] {"ze", "u", "D"}, new String[] {"px", "a", "Lzi;"}));
+        assertEquals(List.of("px.a: the jar wants Lnet/minecraft/src/EntityItem;, 1.4.7 has I age"), table().score(refs, Map.of()).otherKind());
+    }
+
     @Test
     void renamesReferencesOverridesAndInheritedMembers() throws IOException {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);

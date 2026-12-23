@@ -99,67 +99,128 @@ public final class NeighbourNames {
     /** Share of the references to the game's classes that must resolve in the neighbour: a jar of a third release matches a few by chance. */
     private static final double MIN_SHARE = 0.6;
 
+    /**
+     * How a jar's references resolve: {@code gained} only in the neighbour, {@code lost} only in the supported release; {@code resolved} of the {@code game} references to game
+     * classes resolve in the neighbour. {@code otherKind} lists the fields the supported release has under that letter with a type the reference can never link to.
+     */
+    record Score(int gained, int lost, int game, int resolved, List<String> otherKind) {
+        double share() {
+            return game == 0 ? 0 : (double) resolved / game;
+        }
+
+        boolean better() {
+            return gained > 0 && lost == 0 && resolved >= MIN_SHARE * game;
+        }
+    }
+
     /** True when some reference resolves only in the neighbour, every one the supported release's names resolve is resolved in the neighbour too, and those are most of the jar's. */
     boolean better(Set<String[]> refs, Map<String, String[]> supers) {
-        int gained = 0, game = 0, resolved = 0;
+        return score(refs, supers).better();
+    }
+
+    Score score(Set<String[]> refs, Map<String, String[]> supers) {
+        int gained = 0, lost = 0, game = 0, resolved = 0;
+        List<String> otherKind = new ArrayList<>();
         for (String[] r : refs) {
             boolean method = r[2].startsWith("(");
             String here = method ? base.method(r[0], r[1], r[2], supers) : base.field(r[0], r[1], supers);
             String to = find(r[0], r[1], method ? r[2] : "", supers);
             boolean there = to != null && !unjoined(to);
-            if (here != null && !there && (method || fieldFits(here, r[2]))) return false;
+            if (here != null && !there) {
+                String kind = method ? null : otherKind(here, r[2], supers);
+                if (kind == null) lost++;
+                else otherKind.add(r[0] + "." + r[1] + ": " + kind);
+            }
             if (there && here == null) gained++;
             if (supers.containsKey(r[0]) || r[0].indexOf('/') >= 0 && !classes.containsKey(r[0])) continue; // the mod's own and the API's classes
             game++;
             if (there) resolved++;
         }
-        return gained > 0 && resolved >= MIN_SHARE * game;
+        otherKind.sort(null);
+        return new Score(gained, lost, game, resolved, otherKind);
     }
 
-    /** A field found by its letter alone is the referenced one only when the type fits (a 1.4.5 jar reads the dropped item's ItemStack {@code a}; in 1.4.7 that letter is its age, an int). */
-    private boolean fieldFits(String srg, String desc) {
+    /**
+     * Both types, when the field the supported release has under a reference's letter can never be the one it means: a primitive against an object or array, or two unrelated game
+     * classes (a 1.4.5 jar reads the dropped item's ItemStack {@code a}; in 1.4.7 that letter is its age, an int). Null when they are the same or related, or a type is not known.
+     */
+    private String otherKind(String srg, String desc, Map<String, String[]> supers) {
         LegacyFields.Field f = LegacyFields.bySrg(version, srg);
-        return f == null || erase(f.desc()).equals(erase(desc));
+        if (f == null) return null;
+        boolean primitive = desc.length() == 1;
+        if (primitive != (f.desc().length() == 1)) return "the jar wants " + readable(desc, supers) + ", " + version.id() + " has " + f.desc() + " " + f.name();
+        if (primitive || !desc.startsWith("L") || !f.desc().startsWith("L")) return null;
+        String have = base.notchClass(type(f.desc()));
+        // the letters of the reference's type, read in the supported release (where it would have to link) and in the neighbour (what the jar means)
+        String asRead = type(desc), meant = classes.get(asRead);
+        if (have == null || meant == null || base.supertypes(have) == null || supers.containsKey(asRead)) return null;
+        if (base.supertypes(asRead) != null && related(asRead, have)) return null;
+        if (base.supertypes(meant) == null || related(meant, have)) return null;
+        return "the jar wants " + readable(desc, supers) + ", " + version.id() + " has " + f.desc() + " " + f.name();
     }
 
-    private static String erase(String desc) {
-        return desc.replaceAll("L[^;]*;", "L;");
+    private static String type(String desc) {
+        return desc.substring(1, desc.length() - 1);
+    }
+
+    private String readable(String desc, Map<String, String[]> supers) {
+        if (!desc.endsWith(";")) return desc;
+        int l = desc.indexOf('L');
+        String cls = desc.substring(l + 1, desc.length() - 1), in = supers.containsKey(cls) ? null : classes.get(cls), mcp = in == null ? null : base.mcpClass(in);
+        return mcp == null ? desc : desc.substring(0, l + 1) + mcp + ";";
+    }
+
+    private boolean related(String a, String b) {
+        return isA(a, b, 0) || isA(b, a, 0);
+    }
+
+    /** Whether game class {@code a} is {@code b} or below it; yes too when a supertype outside the table (not the JDK's) leaves it open. */
+    private boolean isA(String a, String b, int depth) {
+        if (a.equals(b)) return true;
+        String[] up = base.supertypes(a);
+        if (up == null) return !a.startsWith("java/"); // not known: cannot be ruled out
+        if (depth > 24) return true;
+        for (String s : up) if (s != null && isA(s, b, depth + 1)) return true;
+        return false;
     }
 
     /** {owner, name, descriptor} of the jar's references to members with an obfuscated name; {@code supers} gets the jar's hierarchy. */
-    private static Set<String[]> references(ZipFile zip, Map<String, String[]> supers) {
+    static Set<String[]> references(ZipFile zip, Map<String, String[]> supers) {
         Map<String, String[]> refs = new HashMap<>();
         for (var en = zip.entries(); en.hasMoreElements(); ) {
             ZipEntry e = en.nextElement();
             if (e.isDirectory() || !e.getName().endsWith(".class")) continue;
             try (InputStream in = zip.getInputStream(e)) {
-                ClassReader r = new ClassReader(in);
-                supers.put(r.getClassName(), supersOf(r));
-                r.accept(new ClassVisitor(Opcodes.ASM9) {
-                    @Override
-                    public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
-                        return new MethodVisitor(Opcodes.ASM9) {
-                            @Override
-                            public void visitMethodInsn(int op, String owner, String n, String d, boolean itf) {
-                                add(owner, n, d);
-                            }
-
-                            @Override
-                            public void visitFieldInsn(int op, String owner, String n, String d) {
-                                add(owner, n, d);
-                            }
-
-                            private void add(String owner, String n, String d) {
-                                if (n.length() <= 3 && !owner.startsWith("[")) refs.put(owner + "." + n + d, new String[] {owner, n, d});
-                            }
-                        };
-                    }
-                }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                read(new ClassReader(in), supers, refs);
             } catch (IOException | RuntimeException ex) {
                 // reported when the jar is translated
             }
         }
         return new HashSet<>(refs.values());
+    }
+
+    private static void read(ClassReader r, Map<String, String[]> supers, Map<String, String[]> refs) {
+        supers.put(r.getClassName(), supersOf(r));
+        r.accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitMethodInsn(int op, String owner, String n, String d, boolean itf) {
+                        add(owner, n, d);
+                    }
+
+                    @Override
+                    public void visitFieldInsn(int op, String owner, String n, String d) {
+                        add(owner, n, d);
+                    }
+
+                    private void add(String owner, String n, String d) {
+                        if (n.length() <= 3 && !owner.startsWith("[")) refs.put(owner + "." + n + d, new String[] {owner, n, d});
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
     }
 
     private static String[] supersOf(ClassReader r) {
@@ -206,11 +267,9 @@ public final class NeighbourNames {
     }
 
     String rename(Map<String, byte[]> jar, String baseId) {
-        Map<String, String[]> supers = new HashMap<>();
-        for (byte[] b : jar.values()) {
-            ClassReader r = new ClassReader(b);
-            supers.put(r.getClassName(), supersOf(r));
-        }
+        Map<String, String[]> supers = new HashMap<>(), refs = new HashMap<>();
+        for (byte[] b : jar.values()) read(new ClassReader(b), supers, refs);
+        List<String> otherKind = score(new HashSet<>(refs.values()), supers).otherKind();
         Remapper names = new Remapper() {
             @Override
             public String map(String cls) {
@@ -234,6 +293,7 @@ public final class NeighbourNames {
             new ClassReader(bytes).accept(new ClassRemapper(cw, names), 0);
             return cw.toByteArray();
         });
-        return "Minecraft " + id + " names rewritten to " + baseId + "'s in " + jar.size() + " class(es)";
+        return "Minecraft " + id + " names rewritten to " + baseId + "'s in " + jar.size() + " class(es)"
+                + (otherKind.isEmpty() ? "" : "; under the letter of a field it reads, " + baseId + " has one it could never link to: " + String.join(", ", otherKind));
     }
 }
