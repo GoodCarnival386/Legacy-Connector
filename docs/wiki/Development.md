@@ -880,6 +880,8 @@ python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # con
 When the folder holds several builds of one mod, only the newest is probed and the others are listed as "left out": in one mod set their classes would
 answer for each other, and a mod would be rated by a field its other build lacks. A fork with the same classes under another name (JEI and Had Enough
 Items) is a mod of its own: its newest build is rated in a further pass, in the same set without the archive it clashes with, and gets its own entry.
+In the first pass the project with the most classes stands, because the other mods of the set link against it (a fork counts its versions its own way,
+3.3 of a fork is not newer than 1.0.27 of the mod), and a server archive only when there is no other. Two mods that merely bundle one library stay both.
 Such a pass translates only the forks (`checkLegacyMod -PcheckRate=<file with one jar path per line>`), and the output says how many passes ran.
 An old library the layer replaces by a modern mod (JEI 4, Waila, Baubles) has no link result; its record names that mod (`bridge`) and the site says to
 install it (status `native`). `--all-builds` probes everything in one set anyway;

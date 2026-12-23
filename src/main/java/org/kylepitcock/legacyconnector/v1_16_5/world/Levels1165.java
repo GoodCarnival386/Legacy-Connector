@@ -157,23 +157,7 @@ public final class Levels1165 {
 
     /** The saved 1.16 fight tag as 1.21.1's fight data ({@code super(level, seed, tag)} of a mod's own subclass of the fight passes this). */
     public static net.minecraft.world.level.dimension.end.EndDragonFight.Data dragonFightData(net.minecraft.nbt.CompoundTag tag) {
-        boolean known = tag != null && tag.contains("DragonKilled", 99);
-        boolean killed = !known || tag.getBoolean("DragonKilled");
-        boolean previously = !known || tag.getBoolean("PreviouslyKilled");
-        boolean respawning = known && tag.getBoolean("IsRespawning");
-        Optional<java.util.UUID> dragon = known && tag.hasUUID("Dragon") ? Optional.of(tag.getUUID("Dragon")) : Optional.empty();
-        Optional<net.minecraft.core.BlockPos> portal = Optional.empty();
-        if (known && tag.contains("ExitPortalLocation", 10)) {
-            net.minecraft.nbt.CompoundTag p = tag.getCompound("ExitPortalLocation");
-            portal = Optional.of(new net.minecraft.core.BlockPos(p.getInt("X"), p.getInt("Y"), p.getInt("Z")));
-        }
-        Optional<java.util.List<Integer>> gateways = Optional.empty();
-        if (tag != null && tag.contains("Gateways", 9)) {
-            java.util.List<Integer> list = new java.util.ArrayList<>();
-            for (net.minecraft.nbt.Tag t : tag.getList("Gateways", 3)) list.add(((net.minecraft.nbt.IntTag) t).getAsInt());
-            gateways = Optional.of(list);
-        }
-        return new net.minecraft.world.level.dimension.end.EndDragonFight.Data(true, killed, previously, respawning, dragon, portal, gateways);
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.DragonFightNbt1201.toData(tag);
     }
 
     /** 1.16's {@code settings.stable(key)}: whether the settings are the built-in ones of that key. */
