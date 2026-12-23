@@ -339,7 +339,7 @@ class EntityMembers1152Test {
         for (String source : List.of("1.14.4", "1.16.5", "1.19.2")) {
             assertEquals(List.of("SuperCalls.forward", "Pig.dismountsUnderwater", "Own.rideableUnderWater", "Entities1192.dismounts"),
                     calls(override(source, pig, "rideableUnderWater", "()Z", "dismountsUnderwater", "()Z")), source);
-            assertEquals(List.of("Entities1192.rideableUnderWater"), call(source, pig, "rideableUnderWater", "()Z"));
+            assertEquals(List.of("OldMembers1152.rideableUnderWater"), call(source, pig, "rideableUnderWater", "()Z"));
         }
     }
 
@@ -349,7 +349,7 @@ class EntityMembers1152Test {
         rows(HELPER + "updateSprintingState", pig, "updateSprintingState", "()V");
         rows(HELPER + "isRespawnForced", player, "isRespawnForced", "()Z");
         rows("Entities1165.resetPos", player, "resetPos", "()V");
-        rows("Round11Compat.checkMovementStatistics", player, "checkMovementStatistics", "(DDD)V");
+        rows("OldMembers1152.checkMovementStatistics", player, "checkMovementStatistics", "(DDD)V");
         for (String source : OLD) {
             assertEquals(List.of("Own.updateSprintingState"), calls(override(source, pig, "updateSprintingState", "()V", "spawnSprintParticle", "()V")));
             MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);

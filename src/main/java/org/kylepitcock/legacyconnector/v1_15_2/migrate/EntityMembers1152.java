@@ -128,9 +128,4 @@ public final class EntityMembers1152 {
     public static boolean isRespawnForced(net.minecraft.world.entity.player.Player player) {
         return player instanceof net.minecraft.server.level.ServerPlayer server && server.isRespawnForced();
     }
-
-    /** {@code Component.flattenStyle(component)}: a copy without its siblings, in the style it shows. */
-    public static net.minecraft.network.chat.Component flattenStyle(net.minecraft.network.chat.Component component) {
-        return component.plainCopy().setStyle(component.getStyle());
-    }
 }
