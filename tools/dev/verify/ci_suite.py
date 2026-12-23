@@ -29,7 +29,7 @@ import picker  # noqa: E402
 import suite_jars  # noqa: E402
 import verify  # noqa: E402
 
-LINE_CHARS, FRAMES, SCRIPT_LINES, LOG_BYTES = 300, 12, 200, 2 << 20
+LINE_CHARS, FRAMES, SCRIPT_LINES, LOG_BYTES, AFTER, HITS = 300, 12, 200, 2 << 20, 5, 40
 STAMPED = re.compile(r"^\[[^\]]{4,40}\] \[")
 WANTED = re.compile(r"/(?:ERROR|FATAL)\]|Legacy ?Connector|Legacy mods|Legacy content|Legacy \d|\d content registered|SELF TEST|SUMMARY|SILENT FAILURE|"
                     r"SERVERSCRIPT|SOLIDITY|BEHAVIOUR TEST|REAL LEVEL GUARD|item placement|Loading \d+ legacy|\bDone \(|Test autostop|All dimensions are saved")
@@ -85,6 +85,21 @@ def trim(text):
             break
         out.append(line)
     return "\n".join(out) + "\n"
+
+
+def complaints(log, checks):
+    """The lines the checks' reject-log patterns find, whoever printed them, each with what follows of its trace (AFTER lines): trim() may drop them."""
+    lines, out = owed_checks.without_remarks(log).splitlines(), []
+    for rx in dict.fromkeys(rx for c in checks for rx in c.get("reject-log", [])):
+        hits = [i for i, line in enumerate(lines) if re.search(rx, line)]
+        if hits:
+            out.append("reject-log %s: %d line(s)" % (rx, len(hits)))
+        for i in hits[:HITS]:
+            after = [a for a in lines[i + 1:i + 1 + AFTER] if STAMPED.match(a) and WANTED.search(a) or TRACE.match(a) or re.match(r"^\s+(?:at |\.\.\. \d+ more)", a)]
+            hit = re.search(rx, lines[i])
+            start = max(0, hit.end() - LINE_CHARS)  # the match itself is always in the part that is kept
+            out += [lines[i][start:start + LINE_CHARS]] + [a[:LINE_CHARS] for a in after]
+    return "lines the checks complain about:\n" + "\n".join(out) + "\n\n" if out else ""
 
 
 def headers(text, key):
@@ -263,7 +278,7 @@ def main(argv):
     crashes = "".join(trim(read(p)) for p in sorted(glob.glob(os.path.join(run, "crash-reports", "*.txt")))[:3])
     build = "" if game else read(os.path.join(work, "verify-launch-gradle.log"))[-20000:]
     with open(os.path.join(out, "log.txt"), "w", encoding="utf-8") as f:
-        f.write(trim(game) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
+        f.write(complaints(log, checks) + trim(game) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(summary)

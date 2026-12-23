@@ -1,5 +1,5 @@
 // A 1.12.2 weapon mod that does its own sweep: run-subtest/mods/1.12.2 needs Spartan Weaponry 1.6.1 (1.12.2).
-//   LIBS=lib tools/dev/run-server-script.sh mod-sweep-1122 200 100 --fresh
+//   LIBS=lib tools/dev/run-server-script.sh mod-sweep-1122 400 100 --fresh
 // The greatsword's sweep deals all of the hit to the other mobs beside the target; a sprinting hit does not sweep (the control).
 function mob(x, z) {
   var level = server.overworld(), m = T("net.minecraft.world.entity.EntityType").ZOMBIE.create(level), A = T("net.minecraft.world.entity.ai.attributes.Attributes");

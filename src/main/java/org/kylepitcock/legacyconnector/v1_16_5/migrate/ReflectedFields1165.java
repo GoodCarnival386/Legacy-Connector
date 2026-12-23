@@ -129,6 +129,36 @@ public final class ReflectedFields1165 {
         }
     }
 
+    /** What stands at the place of an old field nothing answers ({@code OldFieldOrder1201}): it reads as null and takes no value. */
+    public static Object legacy$absent;
+
+    public static Field absent() {
+        try {
+            return ReflectedFields1165.class.getField("legacy$absent");
+        } catch (NoSuchFieldException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** {@code field.getType()} of a stand-in: the type of the field it stands for (mods find a field by its type). */
+    public static Class<?> type(Field field) {
+        var accessor = ACCESSORS.get(field);
+        return accessor != null ? accessor.type() : field.getType();
+    }
+
+    /** {@code field.getName()} of a stand-in: the name of the field it stands for. */
+    public static String name(Field field) {
+        var accessor = ACCESSORS.get(field);
+        return accessor != null ? accessor.name() : field.getName();
+    }
+
+    /** {@code field.getModifiers()} of a stand-in: a private field, static when the one it stands for was. */
+    public static int modifiers(Field field) {
+        var accessor = ACCESSORS.get(field);
+        if (accessor == null) return field.getModifiers();
+        return java.lang.reflect.Modifier.PRIVATE | (accessor.instance() ? 0 : java.lang.reflect.Modifier.STATIC);
+    }
+
     /** Whether {@code type} is or extends the class named, without loading that class (client classes on a server). */
     static boolean extendsClass(Class<?> type, String name) {
         for (Class<?> c = type; c != null; c = c.getSuperclass()) if (c.getName().equals(name)) return true;
@@ -138,7 +168,7 @@ public final class ReflectedFields1165 {
     public static Object get(Field field, Object target) {
         var accessor = ACCESSORS.get(field);
         if (accessor != null) return accessor.get(target);
-        if (field.getName().equals("capNBT")) return null;
+        if (field.getName().equals("capNBT") || field.getName().equals("legacy$absent")) return null;
         if (field.getName().equals("toolClasses")) return Harvest1165.toolClasses(target instanceof net.minecraft.world.item.Item i ? i : null);
         if (field.getName().equals("ister")) return target instanceof net.minecraft.world.item.Item i ? Isters1165.fieldValue(i) : null;
         if (field.getName().equals("tooltipFont")) return ClientFont.font();

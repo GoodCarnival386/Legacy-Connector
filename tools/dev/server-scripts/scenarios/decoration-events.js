@@ -7,7 +7,7 @@ if (!DE.done && tick >= 150) {
   for (var k = 0; k < 8 && DE.i < 400; k++, DE.i++) {
     var cx = 300 + DE.i % 20, cz = 300 + ((DE.i / 20) | 0), ch = over.getChunk(cx, cz, FULL, true);
     for (var x = 0; x < 16; x++) for (var z = 0; z < 16; z++) for (var y = 50; y < 160; y++) {
-      var st = ch.getBlockState(mp.set(cx * 16 + x, y, cz * 16 + z));
+      var st = ch.getBlockState(mp.set((cx * 16 + x) | 0, y | 0, (cz * 16 + z) | 0));
       if (st.isAir()) continue;
       var id = String(BR.BLOCK.getKey(st.getBlock()));
       if (id.indexOf("minecraft:") === 0 && !(st.getBlock() instanceof Bush)) continue;

@@ -84,6 +84,19 @@ class Published(unittest.TestCase):
         self.assertEqual(ci_suite.FRAMES, text.count("\tat "))
         self.assertLessEqual(max(map(len, text.splitlines())), ci_suite.LINE_CHARS)
 
+    def test_the_log_shows_what_a_check_complains_about(self):
+        log = ("[22Dec2026 20:00:00.000] [main/INFO] [somemod/]: " + "x" * 900 + " java.lang.NoClassDefFoundError: a/B\n" + "\tat mod.A.b(A.java:1)\n" * 9 + "{\"secret\": 1}\n"
+               "[22Dec2026 20:00:00.000] [main/INFO] [somemod/]: BAD\n{\"secret\": 1}\n")
+        self.assertNotIn("NoClassDefFoundError", ci_suite.trim(log))
+        text = ci_suite.complaints(log, [{"reject-log": ["(VerifyError|NoClassDefFoundError)", "BAD$"]}, {"reject-log": ["never"]}, {}])
+        self.assertIn("NoClassDefFoundError", text)
+        self.assertIn("BAD", text)
+        self.assertEqual(ci_suite.AFTER, text.count("\tat "))
+        self.assertNotIn("secret", text)
+        self.assertNotIn("never", text)
+        self.assertLessEqual(max(map(len, text.splitlines())), ci_suite.LINE_CHARS)
+        self.assertEqual("", ci_suite.complaints(log, [{"reject-log": ["never"]}]))
+
     def test_the_workflow_uploads_three_text_files_and_pastes_no_input(self):
         with open(os.path.join(ci_suite.ROOT, ".github", "workflows", "suites.yml"), encoding="utf-8") as f:
             text = f.read()
