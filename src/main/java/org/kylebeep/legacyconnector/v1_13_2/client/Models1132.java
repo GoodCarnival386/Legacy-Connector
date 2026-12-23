@@ -44,7 +44,11 @@ public final class Models1132 {
     public static BakedModel callBake(UnbakedModel model, Function<ResourceLocation, UnbakedModel> models, Function<ResourceLocation, TextureAtlasSprite> sprites,
             IModelState1144 state, boolean uvLock, VertexFormat format) {
         if (model instanceof OldBake old) return old.bake(models, sprites, state, uvLock, format);
-        return Models1144.callBake(model, bakery(), sprites, new State(state, uvLock), format);
+        State host = new State(state, uvLock);
+        if (model instanceof Models1144.OldBake) return Models1144.callBake(model, bakery(), sprites, host, format);
+        BakedModel baked = Models1144.bakeModern(model, bakery(), sprites, host);
+        var views = Models1144.views(model, host);
+        return views == null ? baked : new PerspectiveMapWrapper1132(baked, views);
     }
 
     /** The same on Forge's own item layer model. */
