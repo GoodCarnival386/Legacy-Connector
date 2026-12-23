@@ -48,3 +48,4 @@ net/minecraftforge/client/event/RenderLivingEvent$Specials	org/kylepitcock/legac
 net/minecraftforge/client/event/RenderLivingEvent$Specials$Pre	org/kylepitcock/legacyconnector/v1_14_4/migrate/Specials1144$Pre	hand
 net/minecraftforge/client/model/ForgeBlockStateV1$Transforms	org/kylepitcock/legacyconnector/v1_14_4/client/model/ForgeBlockStateV1144$Transforms	hand
 net/minecraftforge/client/model/ForgeBlockStateV1$TRSRDeserializer	org/kylepitcock/legacyconnector/v1_14_4/client/model/ForgeBlockStateV1144$TRSRDeserializer	hand
+net/minecraftforge/client/model/ModelDynBucket	org/kylepitcock/legacyconnector/v1_14_4/client/model/ModelDynBucket1144	hand
