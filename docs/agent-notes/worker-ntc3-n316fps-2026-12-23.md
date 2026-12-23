@@ -36,7 +36,7 @@ the game's fields; with a batching mod's own source read the batch counts only.
   when the game's own path really called `glUseProgram` for the program inside the same `apply()`, and the program was unbound (`clear()`) after the last one; a program
   left bound, a raw program bound by a mod or a uniform call from elsewhere makes everything be sent again. Not seen: a raw `glUniform` made inside the draw call, and `glProgramUniform`.
 - Scenario `betweenlands316-batches` (doors, Beam Origin, sky with the rift), `betweenlands316-batches-perf` (the same with Sodium and ImmediatelyFast): a `VIEW` line per
-  view with all uniforms sent and with the changed ones only, and `PICTURE same|differs` from `StillFrames`: one moment drawn off, on, off, on, off without a tick in between.
+  view with all uniforms sent and with the changed ones only, and `PICTURE same|differs` (all of them judged by the last step) from `StillFrames`: one moment drawn off, on, off, on, off without a tick in between.
   The Betweenlands is not on Modrinth, so neither has a pin or runs on GitHub: `SEARCH_EXTRA=<test jars>`, `NOPERF=1` for the first.
 - `batches1122-galacticraft` (group `new`) is the same measurement with a mod the runners can fetch.
 - To decide: `uniforms: N sent` of `-all` against `-changed` says how many calls go away; `PICTURE differs` rules the cache out as it is. Milliseconds need a real GPU.

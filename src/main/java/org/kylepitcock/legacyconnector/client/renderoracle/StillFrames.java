@@ -18,8 +18,23 @@ public final class StillFrames {
 
     private static final int TRIES = 5;
 
-    /** The pictures with and without {@link UniformCache}. */
-    public static String uniformCache() {
+    private static final java.util.Map<String, String> VIEWS = new java.util.LinkedHashMap<>();
+
+    /** Compares the view the player has now with and without {@link UniformCache}; the answer is logged and kept for {@link #summary}. */
+    public static String view(String name) {
+        String line = name + ": " + uniformCache();
+        VIEWS.put(name, line);
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").info(line);
+        return line;
+    }
+
+    /** How many of the views compared so far are the same, and what was found for each. */
+    public static String summary() {
+        long same = VIEWS.values().stream().filter(l -> l.contains(": PICTURE same")).count();
+        return "PICTURES " + same + " of " + VIEWS.size() + " same; " + String.join("; ", VIEWS.values());
+    }
+
+    private static String uniformCache() {
         if (!UniformCache.ON) return "PICTURE not compared: legacyconnector.render.uniformCache is off";
         try {
             return compare(UniformCache::setSkipping);

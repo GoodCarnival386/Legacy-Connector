@@ -32,7 +32,7 @@ expect ^VIEW doors-all: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d
 js Java.type('org.kylepitcock.legacyconnector.core.glsl.UniformCache').setSkipping(true); Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').startView()
 wait 100
 expect ^VIEW doors-changed: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').endView('doors-changed');});return out;})()
-expect ^PICTURE same: .* pixels :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').uniformCache();});return out;})()
+js mc.executeBlocking(function(){Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').view('doors');}); 'compared'
 shot doors
 # the Beam Origin: the player and four braziers in each of its four mirrors
 cmd /setblock 30 149 4 thebetweenlands:mud_tower_beam_origin
@@ -45,7 +45,7 @@ expect ^VIEW origin-all: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\
 js Java.type('org.kylepitcock.legacyconnector.core.glsl.UniformCache').setSkipping(true); Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').startView()
 wait 100
 expect ^VIEW origin-changed: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').endView('origin-changed');});return out;})()
-expect ^PICTURE same: .* pixels :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').uniformCache();});return out;})()
+js mc.executeBlocking(function(){Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').view('origin');}); 'compared'
 shot origin
 # the open sky of the Betweenlands with the rift (350 ticks to open)
 expect ^moved to .*betweenlands :: (function(){return server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var it=server.getAllLevels().iterator(),l=null;while(it.hasNext()){var k=it.next();if((''+k.dimension().location()).indexOf('betweenlands')>=0)l=k;}if(l==null)return 'no level';var p=server.getPlayerList().getPlayers().get(0);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,0.5,200.0,0.5,0.0,-50.0);return 'moved to '+l.dimension().location();}catch(e){return 'error '+e;}}})).get();})()
@@ -58,6 +58,8 @@ expect ^VIEW sky-all: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d u
 js Java.type('org.kylepitcock.legacyconnector.core.glsl.UniformCache').setSkipping(true); Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').startView()
 wait 100
 expect ^VIEW sky-changed: Batches per frame over [1-9]\d* frames: (?!0\.0 )\d+\.\d uploaded.*; uniforms: :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats').endView('sky-changed');});return out;})()
-expect ^PICTURE same: .* pixels :: (function(){var out='not run';mc.executeBlocking(function(){out=Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').uniformCache();});return out;})()
+js mc.executeBlocking(function(){Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').view('sky');}); 'compared'
 shot sky
+# last, so that every view is counted whatever the pictures say
+expect ^PICTURES 3 of 3 same :: Java.type('org.kylepitcock.legacyconnector.client.renderoracle.StillFrames').summary()
 logabsent StackOverflowError
