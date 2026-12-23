@@ -130,8 +130,13 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (legacy == null) return false;
+        if (legacy == null || HookState1122.ownFireDamage(legacy, source, amount)) return false;
         return legacy.attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(source), amount);
+    }
+
+    @Override
+    public void lavaHurt() {
+        if (!HookState1122.ownLavaDamage(legacy)) super.lavaHurt();
     }
 
     @Override

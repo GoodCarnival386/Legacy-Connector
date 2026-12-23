@@ -96,3 +96,5 @@ override-never-called	v1_12_2:net/minecraft/item/Item.getArmorModel(*	ForgeHooks
 override-never-called	v1_12_2:net/minecraft/block/Block.canCreatureSpawn(*	BlockBridge1122 finds the override by reflection and asks it as the block's isValidSpawn
 override-never-called	v1_12_2:net/minecraft/tileentity/TileEntity.rotate(*	Template places tile entities through Synth.dispatch, by name
 override-never-called	v1_12_2:net/minecraft/tileentity/TileEntity.mirror(*	Template places tile entities through Synth.dispatch, by name
+override-never-called	v1_12_2:net/minecraft/block/Block.recolorBlock(*	1.12.2 never called it either: paint tools of mods do, and get the override
+override-never-called	v1_12_2:net/minecraft/tileentity/TileEntity.getDisplayName(*	asked where 1.12.2 asked it, when a GUI is opened on the tile entity: PlayerGuis1122 through IInventory and IInteractionObject
