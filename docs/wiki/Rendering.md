@@ -524,6 +524,16 @@ lid from each) is hit and outlined by that whole box where the look meets it, as
   (`C00Handshake` into `STATUS`) starts the modern status handshake, `CPacketServerQuery` and `CPacketPing` are the modern status and ping
   requests, and the server's status and pong reach the mod's `INetHandlerStatusClient` on the network thread, as in 1.12.2 (FTB Utilities'
   `/ping`). Mods may open status connections only: a login handshake is refused with a warning.
+- **Level views inside the frame.** A 1.15.2 to 1.20.1 mod may call `LevelRenderer.renderLevel` with a camera of its own while the frame is being drawn
+  (the far side of a portal, limited by the stencil; a mirror into the mod's target). `client/NestedLevelRender` makes that call between saving and
+  restoring what 1.21.1 keeps of the frame: cull frustum, visible sections, translucent sort position, dispatcher cameras, model-view, projection, fog,
+  lights, the stencil and the other GL state, targets and viewport. The mod's target, stencil and main camera stay in force. A GL clip plane that is on
+  becomes the near plane of the projection, since no 1.21.1 terrain shader knows clip planes. Sections come from the view's frustum without an occlusion
+  search (a portal's camera often stands inside rock); Sodium searches for the view and again for the rest of the frame, and Iris's fields of the running
+  level render are kept. With a shader pack on nothing is drawn. A failure is logged once and switches such views off;
+  `-Dlegacyconnector.nestedLevel=false` does too. Mods that draw a whole frame after the game's (`GameRenderer.renderLevel`: SecurityCraft's feeds,
+  a photo) go through `NestedLevelRender.wholeFrame`, which has Sodium search for that camera. Scenarios `portalmod1165-view` and
+  `portalmod1165-view-sodium`; not seen in a client yet.
 - **Second world views.** `EntityRenderer.renderWorld` called by a mod (camera monitors, SecurityCraft's frame feed) draws a whole frame from
   the render view entity into the framebuffer bound last (`client/SecondWorldView.renderWorld`, version-neutral). It uses the game's field
   of view and render distance and the compiled sections in that view's frustum, nearest first. Sections in the view that changed since they

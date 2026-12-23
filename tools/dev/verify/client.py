@@ -43,6 +43,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fabric_drop  # noqa: E402
+import verify  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -470,6 +471,25 @@ def crash_report(game_dir, since=0.0):
     return max(names, key=os.path.getmtime) if names else None
 
 
+# FML's words once mod loading has failed for good: the game stays open on its error screen, often without a crash report
+BROKEN_STATE = re.compile(r"Cowardly refusing to send event \S+ to a broken mod state|Failed to wait for future .+, [1-9]\d* errors? found")
+BROKEN_GRACE = 8.0  # seconds a crash report, which says more, may still take
+
+
+def broken_start(text):
+    """What broke the mod state, from a log that says it is broken: the innermost cause (else the error) logged last before FML's message, or None."""
+    m = BROKEN_STATE.search(text)
+    if not m:
+        return None
+    before = text[:text.rfind("\n", 0, m.start()) + 1].splitlines()[-600:]
+    for wanted in (r"Caused by: (.+)", r"((?:\w+\.)+\w*(?:Error|Exception)\b.*)", r"\[.*?/(?:ERROR|FATAL)\] (?:\[[^\]]*\]:? ?)?(.+)"):
+        for line in reversed(before):
+            found = re.match(wanted, line)
+            if found:
+                return "%s; %s" % (found.group(1).strip()[:400], m.group(0))
+    return m.group(0)
+
+
 def crash_summary(path):
     """The crash's own words: NeoForge's mod loading failure message, else the report's description."""
     try:
@@ -494,6 +514,22 @@ class Client:
         # a crash report written after this time fails the run at once: after a crash at mod loading the game stays open on its error
         # screen (the process does not exit) and would never answer, so the run waited out the whole world timeout
         self.started = time.time()
+        self.starting = True  # until the player is in the world: a broken mod state in the log then ends the run (check_broken)
+        self.log_checked = self.broken_since = 0.0
+        self.broken = None
+
+    def check_broken(self):
+        """Raises when the log of this start says that mod loading failed and no crash report follows within BROKEN_GRACE."""
+        if not self.starting:
+            return
+        now = time.time()
+        if self.broken is None and now - self.log_checked >= 1:
+            self.log_checked = now
+            p = os.path.join(self.dir, "logs", "latest.log")
+            if os.path.isfile(p) and os.path.getmtime(p) >= self.started - MTIME_SLACK:  # not the log of an earlier start
+                self.broken, self.broken_since = broken_start(self.log()), now
+        if self.broken is not None and now - self.broken_since >= BROKEN_GRACE:
+            raise RuntimeError("the game crashed: mod loading failed (%s)" % self.broken)
 
     # Scenarios load their scripts from the checkout as mc.gameDirectory.toPath().resolve("../../tools/..."), which is the checkout only
     # when the game directory is run-verify-client/<scenario>; with VERIFY_CLIENT_DIR elsewhere the path is made absolute here
@@ -522,6 +558,7 @@ class Client:
             if crash:
                 why = crash_summary(crash)
                 raise RuntimeError("the game crashed: %s%s" % (crash, (" (" + why + ")") if why else ""))
+            self.check_broken()
             time.sleep(0.2)
         raise TimeoutError("no answer to '%s' within %ds" % (line[:80], timeout))
 
@@ -824,6 +861,19 @@ def run_scenario(sc, out_root):
     return run_group([sc], out_root)[0]
 
 
+def fabric_note(mods, log):
+    """How many of the scenario's Fabric mods the game loaded, how many failed, and which ones the layer left out because something they need is not
+    installed, with its sentence (verify.py counts them the same way); None for a scenario without Fabric mods. mods: the scenario's (version, jar)."""
+    jars = {j for ver, j in mods if ver.startswith("fabric-")}
+    if not jars:
+        return None
+    lacking = {j: why for j, why in verify.LEFT_OUT.findall(log) if j in jars}
+    line = verify.FABRIC_LINE.search(log)
+    loaded = len([n for n in line.group(1).split(", ") if n]) if line else 0
+    text = "Fabric mods: %d loaded, %d failed, %d left out" % (loaded, max(0, len(jars) - loaded - len(lacking)), len(lacking))
+    return text + "".join("; left out: %s: %s" % i for i in sorted(lacking.items()))
+
+
 def run_group(scs, out_root):
     """run_scenarios; a Fabric mod that ends the game is taken out and the client started again (fabric_drop.py), so that it does not hide the others. The
     scenario fails then in any case, with each such mod and what the rest did."""
@@ -835,6 +885,9 @@ def run_group(scs, out_root):
     while True:
         results = run_scenarios(scs, out_root, out)
         status, detail = results[0]
+        note = fabric_note(scs[0].mods, fabric_drop.read(os.path.join(CLIENT_DIR, scs[0].name, "logs", "latest.log"))) if status != "SKIP" else None
+        if note:
+            print("%s: %s" % (scs[0].name, note), flush=True)
         if len(scs) > 1 or not any(ver.startswith("fabric-") for ver, _ in scs[0].mods):
             return results
         game_dir = os.path.join(CLIENT_DIR, scs[0].name)
@@ -908,6 +961,7 @@ def run_scenarios(scs, out_root, without=()):
                 results.append(("FAIL", "player not in the world after %ds" % WORLD_TIMEOUT))
                 break
             try:
+                cl.check_broken()  # the error screen may still answer the question below
                 if cl.send("js mc.player != null && mc.level != null && mc.screen == null", left) == "true":
                     break
             except TimeoutError:
@@ -917,6 +971,7 @@ def run_scenarios(scs, out_root, without=()):
                 results.append(("FAIL", str(e) + " before the world loaded (see %s/gradle.log)" % shots))
                 break
             time.sleep(2)
+        cl.starting = False
         if not results:
             cl.send("wait 40", 60)
             launch_end = len(cl.log())

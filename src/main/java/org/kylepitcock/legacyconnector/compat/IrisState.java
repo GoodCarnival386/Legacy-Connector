@@ -219,6 +219,48 @@ public final class IrisState {
         groupsResolved = true;
     }
 
+    /** The fields Iris adds to the level renderer for the level render that runs: its pipeline and its batching source. Null: not looked up yet. */
+    private static java.util.List<java.lang.reflect.Field> levelFields;
+
+    /**
+     * Iris keeps the pipeline of the running level render in a field of the level renderer and clears it at the end of {@code renderLevel}, also
+     * without a shader pack: after a render nested in the frame the frame's own next step found none. Answers the action that puts the fields back;
+     * it does nothing without Iris. Render thread only.
+     */
+    public static Runnable keepLevelRender(net.minecraft.client.renderer.LevelRenderer renderer) {
+        if (!installed()) return () -> {};
+        java.util.List<java.lang.reflect.Field> fields = levelFields;
+        if (fields == null) {
+            fields = new java.util.ArrayList<>();
+            for (java.lang.reflect.Field f : net.minecraft.client.renderer.LevelRenderer.class.getDeclaredFields()) {
+                String type = f.getType().getName();
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !type.equals("net.irisshaders.iris.pipeline.WorldRenderingPipeline")
+                        && !type.equals("net.irisshaders.batchedentityrendering.impl.Groupable")) continue;
+                try {
+                    f.setAccessible(true);
+                    fields.add(f);
+                } catch (RuntimeException e) {
+                    // stays as the nested render leaves it
+                }
+            }
+            levelFields = fields;
+        }
+        Object[] values = new Object[fields.size()];
+        try {
+            for (int i = 0; i < values.length; i++) values[i] = fields.get(i).get(renderer);
+        } catch (IllegalAccessException e) {
+            return () -> {};
+        }
+        java.util.List<java.lang.reflect.Field> kept = fields;
+        return () -> {
+            try {
+                for (int i = 0; i < values.length; i++) kept.get(i).set(renderer, values[i]);
+            } catch (IllegalAccessException e) {
+                // cannot happen: they were read above
+            }
+        };
+    }
+
     private static volatile boolean counterResolved;
     private static MethodHandle beginFrame;
 

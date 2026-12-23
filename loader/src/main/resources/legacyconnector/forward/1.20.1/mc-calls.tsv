@@ -1585,6 +1585,8 @@ net/minecraft/world/level/block/state/StateHolder	<init>	(Ljava/lang/Object;Lcom
 # a mod that builds block states itself calls the factory (Statement, nested in AutoSlabs)
 net/minecraft/world/level/block/state/StateDefinition$Factory	create	(Ljava/lang/Object;Lcom/google/common/collect/ImmutableMap;Lcom/mojang/serialization/MapCodec;)Ljava/lang/Object;	=args	0,MiscCompat.stateValueMap@1,2	(Ljava/lang/Object;Lit/unimi/dsi/fastutil/objects/Reference2ObjectArrayMap;Lcom/mojang/serialization/MapCodec;)Ljava/lang/Object;
 net/minecraft/world/level/block/state/StateHolder	getValues	()Lcom/google/common/collect/ImmutableMap;	EntityCompat	holderValues	-
+# the table of all states is keyed by the state's values, which hash differently in 1.21.1 (Mixin1201.REKEYED_METHODS: a mixin's call of its shadow too)
+net/minecraft/world/level/block/state/StateHolder	populateNeighbours	(Ljava/util/Map;)V	MiscCompat	populateNeighbours	-
 net/minecraft/world/level/block/state/StateHolder	$get$values	()Lcom/google/common/collect/ImmutableMap;	EntityCompat	holderValues	-
 net/minecraft/world/level/block/state/StateHolder	$set$values	(Lcom/google/common/collect/ImmutableMap;)V	EntityCompat	setHolderValues	-
 # ItemAttributeModifierEvent: 1.20.1 read and removed modifiers by Attribute (the event is per stack now; the main hand, as attrEventAdd)
@@ -2246,6 +2248,8 @@ net/minecraft/client/multiplayer/ClientPacketListener	sendCommand	(Ljava/lang/St
 net/minecraft/client/multiplayer/ClientPacketListener	sendUnsignedCommand	(Ljava/lang/String;)Z	SentCommands1201	sendUnsignedCommand	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
 net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	MissingMembersClient1201	renderLevel	-
+# a mod draws the level again from its own camera (a portal, a mirror); 1.15.2 to 1.20.1 have the same call
+net/minecraft/client/renderer/LevelRenderer	renderLevel	(Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	renderLevel	-
 # 1.16-1.20.1 code that runs its own frame timer (Timer is the game's DeltaTracker.Timer, see mc-classes): the old constructor and advanceTime
 net/minecraft/client/DeltaTracker$Timer	<init>	(FJ)V	Timer1201	timer	(FJ)Lnet/minecraft/client/DeltaTracker$Timer;
 net/minecraft/client/DeltaTracker$Timer	advanceTime	(J)I	Timer1201	advanceTime	(Lnet/minecraft/client/DeltaTracker$Timer;J)I
@@ -2966,3 +2970,5 @@ net/minecraft/client/Minecraft	createSearchTrees	()V	org/kylepitcock/legacyconne
 # a mod's own statistic kind: 1.20.3 added the display name (the name 1.20.1 made up from the registered id)
 net/minecraft/stats/StatType	<init>	(Lnet/minecraft/core/Registry;)V	=args	0,org/kylepitcock/legacyconnector/v1_20_1/migrate/StatNames1201.name@	(Lnet/minecraft/core/Registry;Lnet/minecraft/network/chat/Component;)V
 net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)V	Round8Compat	newEnterBlock	-
+# super.init() of a mod's own options screen: nothing up to 1.20.4, a title, an options list and a Done button now
+net/minecraft/client/gui/screens/options/OptionsSubScreen	init	()V@special	OptionsScreens1201	init	(Lnet/minecraft/client/gui/screens/options/OptionsSubScreen;)V

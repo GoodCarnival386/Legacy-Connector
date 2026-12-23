@@ -13,9 +13,9 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-223 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+224 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (37)
+### Debug (38)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -45,6 +45,7 @@ How they behave:
 | `legacyconnector.mc125.unresolved` | path | `unset` | loader | 1.2.5: writes the unresolved names of the jar translation to this file. |
 | `legacyconnector.memoryLog` | flag | `false` | runtime | Every 10 s heap and direct memory, every 30 s a per-level entity and chunk census in the log; client: every 10 s the batches drawn per frame and what made the legacy GL emulation draw them (DrawStats). |
 | `legacyconnector.msptLog` | int | `0` | runtime | Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off). |
+| `legacyconnector.nestedLevel` | toggle | `true` | runtime | Client: false leaves the level views that 1.15.2 to 1.20.1 mods draw inside the frame empty (the far side of a portal, a mirror). |
 | `legacyconnector.netTrace` | string | `unset` | runtime | Comma-separated 1.20.1 channel namespaces (or *): logs each send, receipt and handling of their messages with the thread. |
 | `legacyconnector.particleDebug` | flag | `false` | runtime | Logs which legacy particle classes spawn near the camera. |
 | `legacyconnector.placementDiag` | string | `unset` | runtime | Any value: the 1.12.2 placement self test adds the legacy checks to every failure line. |

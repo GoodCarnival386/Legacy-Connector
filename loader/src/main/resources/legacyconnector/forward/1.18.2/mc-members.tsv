@@ -126,3 +126,5 @@ net/minecraft/world/level/levelgen/NoiseRouterWithOnlyNoises	humidity	()Lnet/min
 # 1.19 renamed the carpets block tag and the item tag of what muffles vibrations
 net/minecraft/tags/BlockTags	CARPETS	:Lnet/minecraft/tags/TagKey;	WOOL_CARPETS	hand
 net/minecraft/tags/ItemTags	OCCLUDES_VIBRATION_SIGNALS	:Lnet/minecraft/tags/TagKey;	DAMPENS_VIBRATIONS	hand
+net/minecraft/world/entity/Entity	getBrightness	()F	getLightLevelDependentMagicValue	hand
+net/minecraft/world/entity/Entity	occludesVibrations	()Z	dampensVibrations	hand
