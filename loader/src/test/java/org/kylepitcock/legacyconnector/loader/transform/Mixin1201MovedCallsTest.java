@@ -166,6 +166,32 @@ class Mixin1201MovedCallsTest implements Opcodes {
         }
     }
 
+    /** 1.21.1's ItemStack(Holder) is not 1.20.1's ItemStack(CompoundTag): the hook ran for every stack made from an item, with the item for its tag. */
+    @Test
+    void aStackReadFromItsTagIsNotOneMadeFromAnItem() {
+        String tag = "(Lnet/minecraft/nbt/CompoundTag;)V";
+        ClassNode n = mixin("net/minecraft/world/item/ItemStack");
+        MethodNode h = hook(n, 0, "loaded", "(Lnet/minecraft/nbt/CompoundTag;" + CI + ")V", INJECT, "<init>" + tag, "RETURN", null);
+        run(n);
+        assertEquals("lc$loaded" + tag, selector(h));
+        assertEquals("(Lnet/minecraft/nbt/CompoundTag;" + CI + ")V", h.desc);
+        // a selector its author left in Yarn's names
+        n = mixin("net/minecraft/world/item/ItemStack");
+        h = hook(n, 0, "loaded", "(Lnet/minecraft/nbt/CompoundTag;" + CI + ")V", INJECT, "<init>(Lnet/minecraft/nbt/NbtCompound;)V", "RETURN", null);
+        run(n);
+        assertEquals("lc$loaded" + tag, selector(h));
+    }
+
+    /** Only a registry's entry class comes out of a holder; no overload takes another type, so the hook is left out and not run with the wrong value. */
+    @Test
+    void aHolderIsNotConvertedToATypeWithoutARegistry() {
+        ClassNode n = mixin("net/minecraft/world/item/ItemStack");
+        hook(n, 0, "sound", "(Lnet/minecraft/world/phys/Vec3;" + CI + ")V", INJECT, "<init>(Lnet/minecraft/world/phys/Vec3;)V", "RETURN", null);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(1, st.repair.dropped, String.valueOf(st.repair.notes));
+    }
+
     private static void run(ClassNode n) {
         Mixin1201.Stats st = new Mixin1201.Stats();
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);

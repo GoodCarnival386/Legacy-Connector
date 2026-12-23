@@ -73,13 +73,15 @@ public abstract class ChunkMapExtraTrackingMixin implements ExtraChunkTracking.H
     }
 
     @Override
-    public int legacyconnector$legacyDistance(ChunkPos pos, ServerPlayer player) {
-        return checkerboardDistance(pos, player, true);
+    public void legacyconnector$load(ChunkPos pos, boolean load) {
+        // distance 2: the chunk's block entities and entities tick, as those of a loaded chunk did
+        if (load) level.getChunkSource().addRegionTicket(ExtraChunkTracking.WATCHED, pos, 2, pos);
+        else level.getChunkSource().removeRegionTicket(ExtraChunkTracking.WATCHED, pos, 2, pos);
     }
 
     @Override
-    public ServerLevel legacyconnector$level() {
-        return level;
+    public int legacyconnector$legacyDistance(ChunkPos pos, ServerPlayer player) {
+        return checkerboardDistance(pos, player, true);
     }
 
     @Override

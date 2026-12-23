@@ -495,6 +495,8 @@ E	net/minecraft/world/item/trading/MerchantOffers	createFromStream	(Lnet/minecra
 E	net/minecraft/world/level/storage/LevelStorageSource	readLevelData	(Lnet/minecraft/world/level/storage/LevelStorageSource$LevelDirectory;Ljava/util/function/BiFunction;)Ljava/lang/Object;	private
 E	net/minecraft/world/item/EnchantedBookItem	fillItemCategory	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;Lnet/minecraft/core/NonNullList;)V	public
 E	net/minecraft/client/renderer/LevelRenderer	playStreamingMusic	(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/core/BlockPos;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyRecordItem;)V	public
+# new ItemStack(tag) read a stack from its saved NBT; 1.21.1 parses it: called on the stack ItemStack.parse made, with the old form (id, Count, tag)
+K	net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 K	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 K	net/minecraft/world/item/trading/MerchantOffers	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 # offer costs are ItemCosts (the stack of each is what 1.20.1 passed)
