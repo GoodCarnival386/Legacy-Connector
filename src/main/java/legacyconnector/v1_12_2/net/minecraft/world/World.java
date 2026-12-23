@@ -2902,7 +2902,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public java.util.Random setRandomSeed(int seedX, int seedY, int seedZ) {
         long seed = seedX * 341873128712L + seedY * 132897987541L + getSeed() + seedZ;
         rand.setSeed(seed);
-        return rand;
+        // the old game had one thread: whoever seeded this random drew the next numbers. Terrain is made by worker threads here, and the server thread draws
+        // from the same random between the seed and the draw: a worker gets the same numbers from a random of its own
+        return mcc$ownThread() ? rand : new java.util.Random(seed);
+    }
+
+    /** Whether this thread is the one that ticks the world (always, for a world without a server). */
+    private boolean mcc$ownThread() {
+        return !(level instanceof ServerLevel s) || s.getServer() == null || s.getServer().isSameThread();
     }
 
     public legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProvider getBiomeProvider() {
