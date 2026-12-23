@@ -248,6 +248,7 @@
     "BlockEntityNullStateMixin",
     "BlockEntityLegacySetLevelMixin",
     "BaseRailWaterlogged1165Mixin",
+    "DispenserLegacyHandlersMixin",
     "LeavesWaterlogged1182Mixin",
     "CustomStatReregisterMixin",
     "LateVanillaHelperMixin",
