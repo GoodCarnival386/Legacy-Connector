@@ -38,16 +38,22 @@ final class FailedStarts {
     /** A trace's heading that a mixin error begins, and the mod it names. */
     private static final Pattern MIXIN = Pattern.compile("^(?:Caused by: )?[\\w.$]*(?:[Mm]ixin|Injection)[\\w.$]*: .*? from mod ([\\w-]+)");
     /** Errors of code that does not fit the game, as a trace's heading. */
-    private static final Pattern LINKAGE = Pattern.compile("^(?:Caused by: )?java\\.lang\\.(?:NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException"
+    private static final Pattern LINKAGE = Pattern.compile("^(?:Caused by: )?(?:java\\.lang\\.ExceptionInInitializerError: Exception )?java\\.lang\\.(?:NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException"
             + "|AbstractMethodError|IncompatibleClassChangeError|IllegalAccessError|VerifyError|BootstrapMethodError)\\b");
     /** The mod of a stack frame: its own module, or a mixin handler merged into the game ({@code handler$dkp000$mymod$register}). */
     private static final Pattern MERGED = Pattern.compile("[\\w]+\\$[a-z]{3}\\w{3}\\$([\\w-]+?)\\$[\\w$]+\\("), MODULE = Pattern.compile("^\\s*at TRANSFORMER/([\\w-]+)@");
+    /** The class of a frame in the game's (or another mod's) code. */
+    private static final Pattern PLACE = Pattern.compile("^\\s*at TRANSFORMER/[^/\\s]+/([\\w.$]+)\\.[\\w$<>]+\\(");
+    /** The name of the member or class such an error misses. */
+    private static final Pattern LACKS = Pattern.compile("member field '[^']* ([\\w$]+)'|'[^'(]*?([\\w$<>]+)\\([^']*'|(?:NoClassDefFoundError|ClassNotFoundException): ([\\w$]+[./][\\w./$]+)");
     private static final Pattern MISSING = Pattern.compile("ClassNotFoundException|NoClassDefFoundError| requires |depend");
 
     private final Path dir;
     private final String build, installed;
     private final Map<String, String> reasons = new HashMap<>();
     private final Set<String> worked = new HashSet<>();
+    /** The jars handed to Connector: installed jar to translated jar. */
+    private final Map<Path, Path> translated = java.util.Collections.synchronizedMap(new LinkedHashMap<>());
     /** Traces of exceptions no code caught: a mixin that cannot be applied to a class of the game's start ends a server that way. */
     private final List<String> uncaught = java.util.Collections.synchronizedList(new ArrayList<>());
 
@@ -77,6 +83,11 @@ final class FailedStarts {
         return null;
     }
 
+    /** Where the translated jar is, whose mixins say what an error in the game's own code comes from. */
+    void translated(Path jar, Path output) {
+        translated.put(jar, output);
+    }
+
     /** Notes the mods the loading errors name when the game closes. */
     void watch(Map<Path, String> ids) {
         if (ids.isEmpty()) return;
@@ -92,15 +103,25 @@ final class FailedStarts {
         });
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
-                Map<Path, String> failed = blamed(issues(), jars);
+                java.util.function.Supplier<Map<Path, MixinParts>> parts = parts();
+                Map<Path, String> failed = blamed(issues(), jars, parts);
                 List<String> traces = new ArrayList<>(uncaught);
                 traces.addAll(crashReports(dir.resolveSibling("crash-reports"), begin));
-                if (failed.isEmpty()) for (String t : traces) blamedByTrace(t, jars).forEach(failed::putIfAbsent);
+                if (failed.isEmpty()) for (String t : traces) blamedByTrace(t, jars, parts).forEach(failed::putIfAbsent);
                 note(failed);
             } catch (IOException | RuntimeException | LinkageError e) {
                 // the game is closing; the next start fails with the same message instead
             }
         }, "LegacyConnector-fabric-failed"));
+    }
+
+    /** The mixins of the translated jars, read once and only when an error needs them. */
+    private java.util.function.Supplier<Map<Path, MixinParts>> parts() {
+        Map<Path, MixinParts> read = new LinkedHashMap<>();
+        return () -> {
+            if (read.isEmpty()) for (var e : new LinkedHashMap<>(translated).entrySet()) read.put(e.getKey(), MixinParts.read(e.getValue()));
+            return read;
+        };
     }
 
     void note(List<String> issues, Map<Path, String> jars) throws IOException {
@@ -120,6 +141,11 @@ final class FailedStarts {
 
     /** The jars the errors name, with the error in one line. */
     static Map<Path, String> blamed(List<String> issues, Map<Path, String> jars) {
+        return blamed(issues, jars, Map::of);
+    }
+
+    /** {@code parts}: the content of the translated jars, asked for an id that is no installed jar's own (a mod nested in one). */
+    static Map<Path, String> blamed(List<String> issues, Map<Path, String> jars, java.util.function.Supplier<Map<Path, MixinParts>> parts) {
         Map<Path, String> out = new LinkedHashMap<>();
         for (String issue : issues) {
             Set<String> files = new HashSet<>(), mods = new HashSet<>();
@@ -128,6 +154,12 @@ final class FailedStarts {
             jars.forEach((jar, id) -> {
                 if (files.contains(jar.getFileName().toString().replaceFirst("\\.jar$", "")) || mods.contains(key(id))) out.putIfAbsent(jar, shortened(issue));
             });
+            Set<String> own = new HashSet<>();
+            for (String id : jars.values()) own.add(plain(id));
+            for (String mod : mods) {
+                Path outer = own.contains(plain(mod)) ? null : nesting(mod, jars, parts.get());
+                if (outer != null) out.putIfAbsent(outer, shortened(issue));
+            }
         }
         return out;
     }
@@ -137,6 +169,15 @@ final class FailedStarts {
      * not fit the game. Any other crash blames nobody (a mod is often only on the way).
      */
     static Map<Path, String> blamedByTrace(String trace, Map<Path, String> jars) {
+        return blamedByTrace(trace, jars, Map::of);
+    }
+
+    /**
+     * With the content of the translated jars also: a mod nested in one of them, and such an error in the game's own code (its static initializer, a
+     * merged method), which fits the game by itself: a mixin put the missing name there. The jar is blamed whose mixin of that class has the name in it, or,
+     * when the error gives no name, the only jar with a mixin of that class.
+     */
+    static Map<Path, String> blamedByTrace(String trace, Map<Path, String> jars, java.util.function.Supplier<Map<Path, MixinParts>> parts) {
         Map<Path, String> out = new LinkedHashMap<>();
         List<String> lines = trace.lines().toList();
         String root = null, frame = null;
@@ -160,7 +201,33 @@ final class FailedStarts {
         jars.forEach((jar, id) -> {
             if (!id.isEmpty() && mods.contains(plain(id))) out.put(jar, reason);
         });
+        if (!out.isEmpty()) return out;
+        for (String mod : mods) {
+            Path outer = nesting(mod, jars, parts.get());
+            if (outer != null) out.putIfAbsent(outer, reason);
+        }
+        Matcher place = frame == null ? null : PLACE.matcher(frame);
+        if (!out.isEmpty() || root == null || place == null || !LINKAGE.matcher(root).find() || !place.find()) return out;
+        String type = place.group(1).replace('.', '/'), name = null;
+        Matcher lacks = LACKS.matcher(root);
+        if (lacks.find()) for (int i = 1; i <= 3; i++) if (lacks.group(i) != null) name = lacks.group(i).replace('.', '/');
+        Map<Path, String> mixins = new LinkedHashMap<>();
+        for (var e : parts.get().entrySet()) {
+            String mixin = jars.containsKey(e.getKey()) ? e.getValue().mixinOf(type, name) : null;
+            if (mixin != null) mixins.put(e.getKey(), mixin);
+        }
+        if (mixins.isEmpty() || name == null && mixins.size() > 1) return out;
+        var first = mixins.entrySet().iterator().next();
+        out.put(first.getKey(), shortened(root.replaceFirst("^Caused by: ", "")) + ", from its mixin " + first.getValue().replace('/', '.'));
         return out;
+    }
+
+    /** The first jar with a mod of that id nested in it. */
+    private static Path nesting(String mod, Map<Path, String> jars, Map<Path, MixinParts> parts) {
+        for (var e : parts.entrySet()) {
+            if (jars.containsKey(e.getKey()) && e.getValue().ids().stream().anyMatch(id -> plain(id).equals(plain(mod)))) return e.getKey();
+        }
+        return null;
     }
 
     /** The traces at the head of the crash reports written since then. */

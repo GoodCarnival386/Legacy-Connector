@@ -136,6 +136,8 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 - Not in the sets although popular: Origins (has an official Fabric build for 1.21.1), Cosmetic Armor and other mods with a successor for 1.21.1, EnchantedShulkers (its nested copy of
   Polymer replaces network classes 1.21.1 does not have), and mods built on the 1.20.1 API of Spell Engine or Cobblemon.
 - Members with `@Environment` of the other side are taken out in the translation (`FabricTranslator.withoutOtherSide`), as Fabric Loader does it before anything reads the class.
+  A field that the rest of the class still sets or reads stays (without the annotation): a library in Bits And Chisels sets a client-only constant in a common static initializer, which
+  Mixin merges into `ItemStack`; without the field the first server run of set e ended there for all nine mods (2026-12-23).
 - The client scenarios share their steps, which name no mod: all loaded, block and item models and particle textures, tooltips, one of every block placed, block entities, one of
   every entity type. Each step lists the ids that are wrong. How things look only the two pictures show.
 
@@ -149,7 +151,9 @@ its content; the log then says which jar to take out by hand. Checked by unit te
 
 A start can also end outside FML's errors: a mixin that cannot be applied to a class of the start ends a server with an uncaught exception and a client with a crash report. Those two
 are read as well, but they blame a mod only when a mixin error names it, or when the root cause is an error of code that does not fit the game (a missing method, field or class) and was
-thrown in the mod's own code or in a mixin handler of it. Any other crash blames nobody.
+thrown in the mod's own code or in a mixin handler of it. When such an error comes from the game's own class (its static initializer, a merged method), the lane looks through the mixins
+of the jars it translated (`MixinParts`, nested jars too) for one of that class that has the missing name in it, and blames its jar; without a name, only when a single jar has a mixin of
+that class. Any other crash blames nobody. The test harness reads the same note (`fabric_drop.py`) when the log names no mod.
 
 To turn it off, set `versions.fabric1201.leaveOutFailed = false` in Legacy Connector's config file: every start then tries all jars. To try the left out ones once more, delete
 `.legacyconnector/fabric-failed.tsv`.
