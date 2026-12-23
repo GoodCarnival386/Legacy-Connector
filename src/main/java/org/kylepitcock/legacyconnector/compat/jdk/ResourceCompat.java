@@ -37,7 +37,7 @@ public final class ResourceCompat {
         }
         // Legacy mods shared one class loader: a library class could read a resource of any other mod's jar.
         if (url == null && cls.getClassLoader() != null) url = fromLoader(cls, name, false);
-        return legacy(url);
+        return url == null ? gameUrl(loaderPath(cls, name)) : legacy(url);
     }
 
     public static URL getResource(ClassLoader loader, String name) {
@@ -47,7 +47,7 @@ public final class ResourceCompat {
             String lower = lowerAssets(name);
             if (lower != null) url = loader.getResource(lower);
         }
-        return legacy(url);
+        return url == null ? gameUrl(name) : legacy(url);
     }
 
     public static java.io.InputStream getResourceAsStream(Class<?> cls, String name) {
@@ -58,9 +58,94 @@ public final class ResourceCompat {
             if (lower != null) in = cls.getResourceAsStream(lower);
         }
         if (in == null && cls.getClassLoader() != null) in = fromLoader(cls, name);
+        if (in == null) in = gameFile(loaderPath(cls, name));
         if (in == null) in = betaVanilla(cls, name);
         if (in == null && name.startsWith("/") && cls.getClassLoader() != null) in = vanillaFile(cls.getClassLoader(), name);
         return in;
+    }
+
+    private static final String GAME_ASSETS = "assets/minecraft/";
+    private static final Pattern OLD_GLYPH_PAGE = Pattern.compile("font/glyph_([0-9A-Fa-f]{2})\\.png");
+
+    /**
+     * The place below {@code assets/minecraft/} (1.7.10's layout) of a file of the game that a mod names by its class path, or null when the name is
+     * none of the game's. Up to 1.5.2 the files lay at the root of minecraft.jar ({@code font/default.png}, {@code font/glyph_sizes.bin},
+     * {@code font/glyph_1F.png}, {@code gui/items.png}), from 1.6 on under {@code assets/minecraft/}.
+     */
+    static String gamePath(String path) {
+        if (path == null) return null;
+        String bare = path.startsWith("/") ? path.substring(1) : path;
+        if (bare.startsWith(GAME_ASSETS)) return bare.length() == GAME_ASSETS.length() || bare.endsWith("/") ? null : bare.substring(GAME_ASSETS.length());
+        if (bare.equals("font/glyph_sizes.bin")) return bare;
+        if (bare.equals("title/splashes.txt")) return "texts/splashes.txt";
+        Matcher page = OLD_GLYPH_PAGE.matcher(bare);
+        if (page.matches()) return "textures/font/unicode_page_" + page.group(1).toLowerCase(java.util.Locale.ROOT) + ".png";
+        if (!bare.endsWith(".png")) return null;
+        try {
+            var loc = org.kylepitcock.legacyconnector.v1_6_4.bridge.Textures152.location("/" + bare);
+            return loc == null || !loc.getResourceDomain().equals("minecraft") || loc.getResourcePath().startsWith("/") ? null : loc.getResourcePath();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /**
+     * A file of the old game that is not on the class path under the name asked for: the layer has it at its modern place, or rebuilds it (the unicode
+     * glyph sizes and pages, which 1.21 no longer ships). A mod's copy of the 1.4.7 font renderer read {@code /font/glyph_sizes.bin} and got null (#721).
+     * Client only, as the files were.
+     */
+    private static byte[] gameBytes(String path) {
+        String game = gamePath(path);
+        if (game == null || net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return null;
+        try {
+            return ClientFiles.read(game);
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** Apart, so that a server never links the client class. */
+    private static final class ClientFiles {
+        static byte[] read(String game) {
+            return org.kylepitcock.legacyconnector.v1_7_10.client.LegacySprites.ModResources.vanilla(game);
+        }
+    }
+
+    private static java.io.InputStream gameFile(String path) {
+        byte[] bytes = gameBytes(path);
+        return bytes == null ? null : new java.io.ByteArrayInputStream(bytes);
+    }
+
+    private static URL gameUrl(String path) {
+        byte[] bytes = gameBytes(path);
+        return bytes == null ? null : bytesUrl(path, bytes);
+    }
+
+    /** A URL that opens as these bytes ({@code ImageIO.read(X.class.getResource("/font/default.png"))}). */
+    static URL bytesUrl(String path, byte[] bytes) {
+        try {
+            return new URL(null, "legacyconnector:/" + (path.startsWith("/") ? path.substring(1) : path), new java.net.URLStreamHandler() {
+                @Override
+                protected java.net.URLConnection openConnection(URL url) {
+                    return new java.net.URLConnection(url) {
+                        @Override
+                        public void connect() {}
+
+                        @Override
+                        public int getContentLength() {
+                            return bytes.length;
+                        }
+
+                        @Override
+                        public java.io.InputStream getInputStream() {
+                            return new java.io.ByteArrayInputStream(bytes);
+                        }
+                    };
+                }
+            });
+        } catch (MalformedURLException e) {
+            return null;
+        }
     }
 
     /**
@@ -145,7 +230,7 @@ public final class ResourceCompat {
             String lower = lowerAssets(name);
             if (lower != null) in = loader.getResourceAsStream(lower);
         }
-        return in;
+        return in != null ? in : gameFile(name);
     }
 
     /**
