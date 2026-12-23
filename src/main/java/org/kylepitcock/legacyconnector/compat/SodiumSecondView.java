@@ -155,6 +155,16 @@ public final class SodiumSecondView {
         }
     }
 
+    /** How many sections Sodium's lists hold now; -1 when it does not say. */
+    public static int visibleSections() {
+        try {
+            Object renderer = renders() ? instanceNullable.invoke(null) : null;
+            return renderer == null ? -1 : (Integer) renderer.getClass().getMethod("getVisibleChunkCount").invoke(renderer);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return -1;
+        }
+    }
+
     /** Sodium draws the terrain, from section lists of its own. */
     public static boolean renders() {
         if (!resolved) resolve();

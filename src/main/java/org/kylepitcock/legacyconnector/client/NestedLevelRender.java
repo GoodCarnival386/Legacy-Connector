@@ -50,6 +50,9 @@ public final class NestedLevelRender {
     private static boolean failed, packLogged;
     private static long drawn;
     private static Frame current;
+    private static String lastError;
+    private static boolean probeAsked, layerReplaced;
+    private static NestedLevelProbe probe;
 
     /** A nested render being drawn: {@code whole} is the projection the mod gave, {@code handed} the one its hooks inside the render see. */
     private record Frame(Camera camera, Frustum frustum, Matrix4f whole, Matrix4f handed, int depth) {}
@@ -57,6 +60,47 @@ public final class NestedLevelRender {
     /** Nested level renders drawn so far (client scenarios). */
     public static long drawn() {
         return drawn;
+    }
+
+    /** Watches the next nested render that is not inside another one ({@link #stage}; client scenarios). */
+    public static void probe() {
+        probe = null;
+        probeAsked = true;
+    }
+
+    /**
+     * What became of the render {@link #probe} asked for, as the first stage that lost it: not called, failed, no sections, no terrain layers, no mask,
+     * discarded (drawn, no pixel changed), overwritten (changed, gone at the end of the frame) or shown; then the numbers. On the render thread.
+     */
+    public static String stage() {
+        if (probe != null) return probe.report();
+        if (failed) return "off after a failure: " + lastError;
+        return probeAsked ? "not called" : "not asked";
+    }
+
+    /**
+     * The terrain layer drawn for {@code type} in a nested view. A mod may draw its views' translucent terrain with a layer of its own, for which it kept
+     * buffers beside the game's in every section and sorted them for the view's camera (1.16's builder state, which 1.21.1 does not have). Such a
+     * layer holds nothing here, Sodium knows only the game's layers, and Iris throws for any other: the game's translucent layer, sorted for the
+     * player, stands in. A layer that is in the game's list has buffers of its own.
+     */
+    public static net.minecraft.client.renderer.RenderType layer(net.minecraft.client.renderer.RenderType type) {
+        layerReplaced = false;
+        if (current == null) return type;
+        if (current.depth == 1 && probe != null) probe.layers++;
+        if (!type.sortOnUpload || net.minecraft.client.renderer.RenderType.chunkBufferLayers().contains(type)) return type;
+        layerReplaced = true;
+        if (current.depth == 1 && probe != null) probe.replaced++;
+        return net.minecraft.client.renderer.RenderType.translucent();
+    }
+
+    /** The game's layer stands in for a mod's in the layer being drawn ({@link #layer}). */
+    public static boolean layerReplaced() {
+        return layerReplaced;
+    }
+
+    public static void layerDone() {
+        layerReplaced = false;
     }
 
     /** Whether a nested render failed and the calls are ignored since (client scenarios). */
@@ -94,6 +138,12 @@ public final class NestedLevelRender {
 
         Saved saved = new Saved(mc, lr);
         SodiumSecondView.Search sodium = null;
+        NestedLevelProbe watched = null;
+        if (probeAsked && outer == null) {
+            probeAsked = false;
+            watched = probe = new NestedLevelProbe();
+            watched.clipped = used != whole;
+        }
         boolean wasWholeView = SecondWorldView.wholeView(true);
         boolean ok = false;
         try {
@@ -113,11 +163,13 @@ public final class NestedLevelRender {
             if (SodiumSecondView.renders()) {
                 lr.visibleSections.clear();
                 sodium = SodiumSecondView.search(camera, cull);
+                if (watched != null) watched.sections = SodiumSecondView.visibleSections();
             } else {
                 int chunks = mc.options.getEffectiveRenderDistance();
                 // a mod shortens its nested views through this field
                 if (lr.lastViewDistance > 0) chunks = Math.min(chunks, lr.lastViewDistance);
                 SecondWorldView.visibleFrom(lr, used == whole ? cull : frustum(rotation, used, position), position, chunks * 16.0);
+                if (watched != null) watched.sections = lr.visibleSections.size();
             }
             // the frame's translucent sections keep their order: this view seems to stand where they were sorted from
             lr.xTransparentOld = position.x;
@@ -125,13 +177,17 @@ public final class NestedLevelRender {
             lr.zTransparentOld = position.z;
             lr.renderLevel(time, blockOutline, camera, game, light, rotation, used);
             mc.renderBuffers().bufferSource().endBatch();
+            if (watched != null) watched.drawn();
             drawn++;
             ok = true;
         } catch (RuntimeException | LinkageError e) {
             failed = true;
+            if (lastError == null) lastError = e.toString();
+            if (watched != null) watched.error = lastError;
             LOG.error("A level view a mod draws inside the frame failed; such views stay empty from now on", e);
         } finally {
             current = outer;
+            layerReplaced = false;
             SecondWorldView.wholeView(wasWholeView);
             saved.restore();
             if (!used.equals(projection)) farDepth();

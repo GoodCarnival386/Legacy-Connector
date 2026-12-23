@@ -97,4 +97,12 @@ class NestedLevelRenderTest {
         Matrix4f ortho = new Matrix4f().setOrtho(-10, 10, -10, 10, 1, 100);
         assertSame(ortho, NestedLevelRender.forCulling(ortho));
     }
+
+    /** GL compares the reference with the stencil, in that order. */
+    @Test
+    void theProbeCountsWhatTheStencilTestLetsThrough() {
+        assertTrue(NestedLevelProbe.passes(0x0202, 1, 1) && !NestedLevelProbe.passes(0x0202, 1, 0)); // GL_EQUAL
+        assertTrue(NestedLevelProbe.passes(0x0203, 0, 1) && !NestedLevelProbe.passes(0x0203, 2, 1)); // GL_LEQUAL
+        assertTrue(NestedLevelProbe.passes(0x0207, 5, 0) && !NestedLevelProbe.passes(0x0200, 0, 0)); // GL_ALWAYS, GL_NEVER
+    }
 }

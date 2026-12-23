@@ -33,3 +33,11 @@ Written from code (host, Sodium 0.8.15, Iris 1.8.14 decompiled); nothing here ha
   for red over 150 and 60 above green). Whether the glass is drawn is measured now, without and with it; not known before the next run.
 - `portalmod1165-portals`, "orange false ... now 6 3": a defect of the nested view. Its near plane at the opening spreads the depth anew, the view counted as
   nearer than the opening, and the rim failed its depth test. `NestedLevelRender.farDepth` empties the depth of the view afterwards. Owed: that scenario again.
+
+## Run next96
+
+- `portalmod1165-view-sodium`, "open false ... nested 0 true": no nested view was ever finished. The mod hands `renderSectionLayer` a translucent layer of its own
+  (`portal_translucent`); Iris throws "Illegal render type!" for it, and the first failure switches the views off. Without Iris it could not work either: the
+  layer's buffers are filled from 1.16's builder state, which 1.21.1 lacks, and Sodium draws only the game's layers. The game's layer stands in now
+  (`NestedLevelRender.layer`, `LevelRendererNestedLayerMixin`).
+- `NestedLevelRender.probe()` and `stage()` name the stage that loses a view; both view scenarios ask three times.

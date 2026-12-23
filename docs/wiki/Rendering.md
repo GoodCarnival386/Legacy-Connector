@@ -531,7 +531,9 @@ lid from each) is hit and outlined by that whole box where the look meets it, as
   becomes the near plane of the projection, since no 1.21.1 terrain shader knows clip planes; that spreads the depth anew, so the view's depth is
   emptied afterwards and what the mod draws on the opening (a rim) passes its depth test. Sections come from the view's frustum without an occlusion
   search (a portal's camera often stands inside rock); Sodium searches for the view and again for the rest of the frame, and Iris's fields of the running
-  level render are kept. With a shader pack on nothing is drawn. A failure is logged once and switches such views off;
+  level render are kept. A translucent terrain layer
+  of the mod's own is drawn as the game's (`LevelRendererNestedLayerMixin`). With a shader pack on nothing is drawn. `NestedLevelRender.probe()` and
+  `stage()` tell a scenario where a view is lost. A failure is logged once and switches such views off;
   `-Dlegacyconnector.nestedLevel=false` does too. Mods that draw a whole frame after the game's (`GameRenderer.renderLevel`: SecurityCraft's feeds,
   a photo) go through `NestedLevelRender.wholeFrame`, which has Sodium search for that camera. Scenarios `portalmod1165-view` and
   `portalmod1165-view-sodium`; not seen in a client yet.
