@@ -3565,7 +3565,9 @@ public class World implements IBlockAccess {
         for (int x = x0; x < x1; x++) {
             for (int y = y0; y < y1; y++) {
                 for (int z = z0; z < z1; z++) {
-                    if (getBlock(x, y, z).getMaterial() == material) return true;
+                    if (getBlock(x, y, z).getMaterial() != material) continue;
+                    int meta = getBlockMetadata(x, y, z); // a flowing liquid does not fill its block
+                    if (y + 1 - (meta < 8 ? meta / 8.0D : 0.0D) >= box.minY) return true;
                 }
             }
         }

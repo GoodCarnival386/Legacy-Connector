@@ -318,6 +318,24 @@ public final class NeiBridge {
         if (stack != null && stack.getItem() != null) LISTED.add(stack.copy());
     }
 
+    /** Names plugins gave to stacks: item -> damage (32767: any) -> name. */
+    private static final Map<legacyconnector.v1_7_10.net.minecraft.item.Item, Map<Integer, String>> NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void setName(ItemStack stack, String name) {
+        if (stack == null || stack.getItem() == null || name == null) return;
+        NAMES.computeIfAbsent(stack.getItem(), i -> new java.util.concurrent.ConcurrentHashMap<>()).put(stack.getItemDamage(), name);
+    }
+
+    /** Puts a plugin's name for the stack in the first tooltip line, in that line's colour. */
+    public static void nameTooltip(net.minecraft.world.item.ItemStack modern, List<net.minecraft.network.chat.Component> lines) {
+        if (NAMES.isEmpty() || lines.isEmpty() || modern.isEmpty()) return;
+        ItemStack stack = ItemStack.mcc$wrap(modern);
+        Map<Integer, String> names = stack == null || stack.getItem() == null ? null : NAMES.get(stack.getItem());
+        if (names == null) return;
+        String name = names.getOrDefault(stack.getItemDamage(), names.get(32767));
+        if (name != null) lines.set(0, net.minecraft.network.chat.Component.literal(name).withStyle(lines.get(0).getStyle()));
+    }
+
     public static synchronized void setListed(legacyconnector.v1_7_10.net.minecraft.item.Item item, Iterable<ItemStack> entries) {
         if (item == null) return;
         if (entries == null) {

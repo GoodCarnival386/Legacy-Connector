@@ -301,6 +301,40 @@ public class ForgeHooks {
         return true;
     }
 
+    /**
+     * What a middle click does to the player's hotbar: selects the slot that holds the picked stack, or for a creative player puts it there. The caller
+     * tells the server, as {@code Minecraft.func_147112_ai} did.
+     */
+    public static boolean onPickBlock(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition target,
+            legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_7_10.net.minecraft.world.World world) {
+        if (target == null || player == null) return false;
+        boolean creative = legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities);
+        ItemStack picked;
+        if (target.typeOfHit == legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.MovingObjectType.BLOCK) {
+            var block = world.getBlock(target.blockX, target.blockY, target.blockZ);
+            if (block.isAir(world, target.blockX, target.blockY, target.blockZ)) return false;
+            picked = block.getPickBlock(target, world, target.blockX, target.blockY, target.blockZ, player);
+        } else {
+            if (target.typeOfHit != legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.MovingObjectType.ENTITY || target.entityHit == null || !creative) return false;
+            picked = target.entityHit.getPickedResult(target);
+        }
+        if (picked == null) return false;
+        var inventory = player.inventory;
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack held = inventory.getStackInSlot(slot);
+            if (held != null && held.isItemEqual(picked) && ItemStack.areItemStackTagsEqual(held, picked)) {
+                legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer.mcc$set$currentItem(inventory, slot);
+                return true;
+            }
+        }
+        if (!creative) return false;
+        int slot = inventory.getFirstEmptyStack();
+        if (slot < 0 || slot >= 9) slot = legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer.mcc$get$currentItem(inventory);
+        inventory.setInventorySlotContents(slot, picked);
+        legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer.mcc$set$currentItem(inventory, slot);
+        return true;
+    }
+
     public static boolean canInteractWith(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_7_10.net.minecraft.inventory.Container openContainer) {
         var event = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerOpenContainerEvent(player, openContainer);
