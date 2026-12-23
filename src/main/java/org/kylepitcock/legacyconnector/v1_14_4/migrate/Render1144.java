@@ -201,6 +201,17 @@ public final class Render1144 {
         }
     }
 
+    /** The model-view that the poses the game hands to a model start from: that of the render pass running now, or the current one. */
+    static org.joml.Matrix4f poseRoot() {
+        EntityPass pass = ENTITY_PASS.get();
+        return pass != null ? pass.base() : new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+    }
+
+    /** The render pass running now, to tell whether another one began since (null: none). */
+    static Object renderPass() {
+        return ENTITY_PASS.get();
+    }
+
     /** What a 1.14.4 renderer has the game draw: a pose at the place in the mod's matrix, the buffers and the light. */
     interface Drawing {
         void draw(PoseStack pose, MultiBufferSource buffers, int light);

@@ -91,3 +91,5 @@ net/minecraft/world/entity/Entity	getLightColor	()I	getLightColor	()I	-	mark:org
 net/minecraft/client/renderer/entity/layers/RenderLayer	colorsOnDamage	()Z	colorsOnDamage	()Z	-	mark:org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144$DamageLayer	-
 # a sapling that grows its own way (1.15: a ServerLevel)
 net/minecraft/world/level/block/SaplingBlock	advanceTree	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Ljava/util/Random;)V	advanceTree	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)V	0,1,2,org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.random@3	-	-
+# a model part that draws itself (its own display list, culling switched around it)
+net/minecraft/client/model/geom/ModelPart	render	(F)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	-	self:org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144.partRender:org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144$OldPart	-
