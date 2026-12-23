@@ -3,9 +3,9 @@
 // "asked" must be 1 per chunk and kind. Needs any legacy jar that lets the layer load and does not listen for the kinds itself: Serene Seasons
 // refuses ICE everywhere and lays its own ice and snow, which cannot be told from the vanilla feature's ("listeners", part of the control).
 if (typeof DK === "undefined") {
-  var KindsClass = Java.type("org.kylepitcock.legacyconnector.core.worldgen.DeniedKinds"), DkMap = Java.type("java.util.concurrent.ConcurrentHashMap"), DkInt = Java.type("java.lang.Integer");
+  var KindsClass = Java.type("org.kylebeep.legacyconnector.core.worldgen.DeniedKinds"), DkMap = Java.type("java.util.concurrent.ConcurrentHashMap"), DkInt = Java.type("java.lang.Integer");
   DK = { i: 0, done: false, asked: new DkMap(), at: null, even: { rooms: 0, cold: 0, snow: 0 }, odd: { rooms: 0, cold: 0, snow: 0 } };
-  var DkSource = Java.type("org.kylepitcock.legacyconnector.core.worldgen.DeniedKinds.Source");
+  var DkSource = Java.type("org.kylebeep.legacyconnector.core.worldgen.DeniedKinds.Source");
   var DkField = KindsClass.class.getDeclaredField("SOURCES"); DkField.setAccessible(true);
   DK.others = DkField.get(null).toArray(); // before ours
   KindsClass.addSource(new DkSource({

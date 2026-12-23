@@ -21,8 +21,8 @@ net/minecraftforge/common/crafting/RecipeType	net/minecraft/world/item/crafting/
 net/minecraftforge/common/crafting/VanillaRecipeTypes	net/minecraft/world/item/crafting/RecipeType	hand
 net/minecraftforge/common/EnumPlantType	net/minecraftforge/common/PlantType	hand
 # Forge 25 still posted this one, Forge 28 and 31 only had the class (LegacyHarvestDrops1152)
-net/minecraftforge/event/world/BlockEvent$HarvestDropsEvent	org/kylepitcock/legacyconnector/v1_13_2/migrate/LegacyHarvestDrops1132	hand
+net/minecraftforge/event/world/BlockEvent$HarvestDropsEvent	org/kylebeep/legacyconnector/v1_13_2/migrate/LegacyHarvestDrops1132	hand
 # what a GUIFACTORY is given (Menus1132)
-net/minecraftforge/fml/network/FMLPlayMessages$OpenContainer	org/kylepitcock/legacyconnector/v1_13_2/migrate/OpenContainer1132	hand
+net/minecraftforge/fml/network/FMLPlayMessages$OpenContainer	org/kylebeep/legacyconnector/v1_13_2/migrate/OpenContainer1132	hand
 # drawn from the view entity's feet, where 1.14.4 has the camera
-net/minecraftforge/client/event/RenderWorldLastEvent	org/kylepitcock/legacyconnector/v1_13_2/client/RenderWorldLast1132	hand
+net/minecraftforge/client/event/RenderWorldLastEvent	org/kylebeep/legacyconnector/v1_13_2/client/RenderWorldLast1132	hand

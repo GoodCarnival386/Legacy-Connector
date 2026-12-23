@@ -29,7 +29,7 @@ cache key carries the source version.
   `:loader:genSrgMojang1152` from MCPConfig `1.15.2-20200515.085601` and Mojang's 1.15.2 `client.txt` (SHA-1 checked), written to `legacyconnector/mappings/1.15.2/`. A 1.15.2 jar's ids are
   all 1.15.2's, so `SrgMojangTable.loadChain` lets the 1.15.2 table win over 1.16.5's.
 - Stage A0: `ForwardStage.A0_1152`, tables `legacyconnector/forward/1.15.2/` (same files as the neighbouring stages, plus `mc-defaults.tsv` and `stand-in-supers.tsv`; class keys
-  are Mojang 1.15.2 names, member and call keys the final host names), helpers in `org/kylepitcock/legacyconnector/v1_15_2/migrate/`.
+  are Mojang 1.15.2 names, member and call keys the final host names), helpers in `org/kylebeep/legacyconnector/v1_15_2/migrate/`.
 - Generated rows (re-run after a table change): `tools/dev/gen_member_renames_1152.py --work <dir>` (183 member renames proven by an SRG id both versions have under another
   name), `tools/dev/gen_tag_fields_1152.py` (the 1.15 tag constants, typed `Tag`), `tools/dev/gen_gui_rows_1152.py` (the pose-less `GuiComponent` drawing calls).
 - Loader pass: `Attributes1152Pass` (a living entity's own `registerAttributes()` runs at the end of its constructors). `Rows1152Test` checks that every A0 call row names a

@@ -99,7 +99,7 @@ public class EnchantmentHelper {
             int id = ((Number) e.getKey()).intValue(), level = ((Number) e.getValue()).intValue();
             if (id < 0 || id >= Enchantment.enchantmentsList.length || Enchantment.enchantmentsList[id] == null) continue;
             Enchantment enchantment = Enchantment.enchantmentsList[id];
-            if (engine) org.kylepitcock.legacyconnector.v1_7_10.bridge.Enchantments1710.engineCall(enchantment, () -> hook.accept(enchantment, level));
+            if (engine) org.kylebeep.legacyconnector.v1_7_10.bridge.Enchantments1710.engineCall(enchantment, () -> hook.accept(enchantment, level));
             else hook.accept(enchantment, level);
         }
     }
@@ -119,7 +119,7 @@ public class EnchantmentHelper {
     /** The hurt entity's enchantments answer the attacker ({@code Enchantment.func_151367_b}). */
     public static void func_151384_a(EntityLivingBase user, legacyconnector.v1_7_10.net.minecraft.entity.Entity attacker) {
         if (user == null) return;
-        boolean engine = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(user);
+        boolean engine = org.kylebeep.legacyconnector.core.EnchantmentCalls.take(user);
         for (ItemStack s : mcc$reacting(user, attacker instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer)) {
             mcc$each(s, engine, (e, level) -> e.func_151367_b(user, attacker, level));
         }
@@ -128,17 +128,17 @@ public class EnchantmentHelper {
     /** The attacker's enchantments act on the target ({@code Enchantment.func_151368_a}). */
     public static void func_151385_b(EntityLivingBase user, legacyconnector.v1_7_10.net.minecraft.entity.Entity target) {
         if (user == null) return;
-        boolean engine = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(user);
+        boolean engine = org.kylebeep.legacyconnector.core.EnchantmentCalls.take(user);
         for (ItemStack s : mcc$reacting(user, true)) mcc$each(s, engine, (e, level) -> e.func_151368_a(user, target, level));
     }
 
     /** The protection points of the stacks against a source, capped at 25 and rolled as 1.7.10 did. */
     public static int getEnchantmentModifierDamage(ItemStack[] armor, legacyconnector.v1_7_10.net.minecraft.util.DamageSource source) {
         if (armor == null) return 0;
-        boolean engine = org.kylepitcock.legacyconnector.core.EnchantmentCalls.take(armor);
+        boolean engine = org.kylebeep.legacyconnector.core.EnchantmentCalls.take(armor);
         int[] total = new int[1];
         for (ItemStack s : armor) mcc$each(s, engine, (e, level) -> total[0] += e.calcModifierDamage(level, source));
-        return total[0] <= 0 ? 0 : org.kylepitcock.legacyconnector.core.EnchantmentCalls.roll(total[0], java.util.concurrent.ThreadLocalRandom.current()::nextInt);
+        return total[0] <= 0 ? 0 : org.kylebeep.legacyconnector.core.EnchantmentCalls.roll(total[0], java.util.concurrent.ThreadLocalRandom.current()::nextInt);
     }
 
     /** Respiration level of the entity's worn and held items (longer breath under water, clearer fog). */
@@ -258,7 +258,7 @@ public class EnchantmentHelper {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (stack == null || server == null) return stack;
         // the registries of the side this runs on: the integrated server's holders on a client stack cannot be sent in a packet
-        var access = org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.registries();
+        var access = org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries();
         var registry = access.registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         var modern = stack.mcc$modern();
         var result = net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(net.minecraft.util.RandomSource.create(random.nextLong()),

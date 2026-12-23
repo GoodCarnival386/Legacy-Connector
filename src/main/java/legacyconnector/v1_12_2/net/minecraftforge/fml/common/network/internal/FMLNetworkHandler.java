@@ -13,7 +13,7 @@ public class FMLNetworkHandler {
 
     /** Opens the GUI itself, as in FML: {@code EntityPlayer.openGui} calls this, never the other way round (a coremod's replacement of that method ends here). */
     public static void openGui(EntityPlayer entityPlayer, Object mod, int modGuiId, World world, int x, int y, int z) {
-        if (entityPlayer != null) org.kylepitcock.legacyconnector.v1_12_2.entity.PlayerHooks1122.openGui(entityPlayer, mod, modGuiId, world, x, y, z);
+        if (entityPlayer != null) org.kylebeep.legacyconnector.v1_12_2.entity.PlayerHooks1122.openGui(entityPlayer, mod, modGuiId, world, x, y, z);
     }
 
     /** The packet that spawns a mod entity on a client; null for an entity no mod registered, as in FML. */
@@ -38,7 +38,7 @@ public class FMLNetworkHandler {
 
         @Override
         public net.minecraft.network.protocol.Packet<?> mcc$modern() {
-            return org.kylepitcock.legacyconnector.core.network.SpawnAgain.packet(entity.mcc$entity, null);
+            return org.kylebeep.legacyconnector.core.network.SpawnAgain.packet(entity.mcc$entity, null);
         }
     }
 }

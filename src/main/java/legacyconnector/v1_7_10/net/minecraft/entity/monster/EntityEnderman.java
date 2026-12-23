@@ -40,7 +40,7 @@ public class EntityEnderman extends EntityMob {
 
     /** Teleports to the spot (or the ground below it) when the destination is free of blocks and liquid and no mod cancels the ender teleport event; false when it stays. */
     protected boolean teleportTo(double x, double y, double z) {
-        return mcc$entity instanceof net.minecraft.world.entity.LivingEntity e && org.kylepitcock.legacyconnector.core.EnderTeleports.teleport(e, x, y, z);
+        return mcc$entity instanceof net.minecraft.world.entity.LivingEntity e && org.kylebeep.legacyconnector.core.EnderTeleports.teleport(e, x, y, z);
     }
 
     /** Which blocks endermen may pick up; mods add their own. */
@@ -96,7 +96,7 @@ public class EntityEnderman extends EntityMob {
         var e = mcc$enderman();
         if (e != null) {
             e.setCarriedBlock(block == null || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air ? null
-                    : org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(block, 0));
+                    : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(block, 0));
             return;
         }
         dataWatcher.updateObject(16, (byte) (Block.getIdFromBlock(block) & 255));
@@ -106,7 +106,7 @@ public class EntityEnderman extends EntityMob {
         var e = mcc$enderman();
         if (e != null) {
             var state = e.getCarriedBlock();
-            return state == null ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.air : org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(state);
+            return state == null ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.air : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(state);
         }
         return Block.getBlockById(dataWatcher.getWatchableObjectByte(16) & 255);
     }
@@ -125,8 +125,8 @@ public class EntityEnderman extends EntityMob {
         if (e != null) {
             var state = e.getCarriedBlock();
             if (state != null) {
-                e.setCarriedBlock(org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(
-                        org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(state), meta));
+                e.setCarriedBlock(org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(
+                        org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(state), meta));
             }
             return;
         }
@@ -137,7 +137,7 @@ public class EntityEnderman extends EntityMob {
         var e = mcc$enderman();
         if (e != null) {
             var state = e.getCarriedBlock();
-            return state == null ? 0 : org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(state);
+            return state == null ? 0 : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(state);
         }
         return dataWatcher.getWatchableObjectByte(17) & 255;
     }

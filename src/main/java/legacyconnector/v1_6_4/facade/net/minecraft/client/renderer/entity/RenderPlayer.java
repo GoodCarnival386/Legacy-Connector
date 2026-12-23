@@ -13,7 +13,7 @@ public final class RenderPlayer {
 
     /** The add-on's object registered under the id for this renderer, or null. */
     public static legacyconnector.v1_6_4.net.minecraft.src.RenderPlayerBase getRenderPlayerBase(legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer self, String id) {
-        return org.kylepitcock.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.base(self, id);
+        return org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.base(self, id);
     }
 
     public static ModelBiped getModelBipedMainField(legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer self) {

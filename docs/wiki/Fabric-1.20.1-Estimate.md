@@ -210,7 +210,7 @@ built on Porting Lib or Create Fabric (6 jars) stay out of reach longest.
 
 ## 5. Done so far (2026-12-23)
 
-Groups 1 to 7 of the list have rows in `forward/fabric-1.20.1/` and helpers in `org/kylepitcock/legacyconnector/fabric/v1_20_1/`. **Nothing of it ran in a game**; measured
+Groups 1 to 7 of the list have rows in `forward/fabric-1.20.1/` and helpers in `org/kylebeep/legacyconnector/fabric/v1_20_1/`. **Nothing of it ran in a game**; measured
 offline with the tools above and `TranslateFabric`:
 
 | | before | after |

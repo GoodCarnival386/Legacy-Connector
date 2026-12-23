@@ -39,7 +39,7 @@ public class FMLProxyPacket implements Packet<INetHandler> {
 
     @Override
     public void processPacket(INetHandler handler) {
-        org.kylepitcock.legacyconnector.v1_12_2.bridge.FmlChannelBridge1122.deliver(channel, mcc$bytes(),
+        org.kylebeep.legacyconnector.v1_12_2.bridge.FmlChannelBridge1122.deliver(channel, mcc$bytes(),
                 handler instanceof legacyconnector.v1_12_2.net.minecraft.network.play.INetHandlerPlayServer ? Side.SERVER : Side.CLIENT, handler);
     }
 
@@ -98,7 +98,7 @@ public class FMLProxyPacket implements Packet<INetHandler> {
     /** Sent from the server to a client (the payload direction a vanilla connection carries it in). */
     @Override
     public net.minecraft.network.protocol.Packet<?> mcc$modern() {
-        var p = org.kylepitcock.legacyconnector.v1_12_2.bridge.FmlChannelBridge1122.payload(this);
+        var p = org.kylebeep.legacyconnector.v1_12_2.bridge.FmlChannelBridge1122.payload(this);
         return target == Side.SERVER ? new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(p)
                 : new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(p);
     }

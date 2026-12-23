@@ -1,7 +1,7 @@
 package legacyconnector.v1_6_4.net.minecraft.src;
 
 import java.util.Set;
-import org.kylepitcock.legacyconnector.v1_6_4.bridge.PlayerHooks;
+import org.kylebeep.legacyconnector.v1_6_4.bridge.PlayerHooks;
 
 /**
  * The player hook API of 1.0 to 1.4.7 (server; the server builds before 1.3 name it PlayerAPI too): add-ons register a {@link ServerPlayerBase} class under an id, and each player gets an object of it. The callbacks run through

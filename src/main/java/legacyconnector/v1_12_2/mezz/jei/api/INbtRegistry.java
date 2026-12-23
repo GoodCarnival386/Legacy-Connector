@@ -1,6 +1,6 @@
 package legacyconnector.v1_12_2.mezz.jei.api;
 
-/** JEI 3 (Minecraft 1.9 to 1.10.2) API: items told apart by their NBT, {@link ISubtypeRegistry} under its first name. Legacy plugins run on the modern JEI through org.kylepitcock.legacyconnector.compat.jei.Jei1122Bridge. */
+/** JEI 3 (Minecraft 1.9 to 1.10.2) API: items told apart by their NBT, {@link ISubtypeRegistry} under its first name. Legacy plugins run on the modern JEI through org.kylebeep.legacyconnector.compat.jei.Jei1122Bridge. */
 public interface INbtRegistry {
     void useNbtForSubtypes(legacyconnector.v1_12_2.net.minecraft.item.Item... items);
     void registerNbtInterpreter(legacyconnector.v1_12_2.net.minecraft.item.Item item, INbtInterpreter nbtInterpreter);

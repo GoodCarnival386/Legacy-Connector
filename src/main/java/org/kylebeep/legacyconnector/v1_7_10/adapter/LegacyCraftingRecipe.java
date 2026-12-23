@@ -1,0 +1,217 @@
+package org.kylebeep.legacyconnector.v1_7_10.adapter;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.concurrent.atomic.AtomicInteger;
+import legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting;
+import legacyconnector.v1_7_10.net.minecraft.item.crafting.IRecipe;
+import legacyconnector.v1_7_10.net.minecraft.world.World;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge;
+
+/**
+ * A crafting recipe that is a custom legacy {@link IRecipe} (IC2's AdvRecipe, AE2's recipes, Blood Orb recipes, ...): the
+ * data pack only names it by index, matching and the result come from the legacy object, which sees a view of the grid.
+ */
+public final class LegacyCraftingRecipe implements CraftingRecipe {
+    public static final DeferredRegister<RecipeSerializer<?>> REGISTER = DeferredRegister.create(Registries.RECIPE_SERIALIZER, "legacyconnector");
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<LegacyCraftingRecipe>> SERIALIZER = REGISTER.register("legacy_recipe", Serializer::new);
+    private static final AtomicInteger FAILURES = new AtomicInteger();
+
+    private final int index;
+    private volatile NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients;
+
+    public LegacyCraftingRecipe(int index) {
+        this.index = index;
+    }
+
+    private IRecipe legacy() {
+        return RecipeBridge.custom(index);
+    }
+
+    private record View(CraftingInput input, NonNullList<ItemStack> items, InventoryCrafting inventory) {}
+
+    private static final ThreadLocal<View> LAST_VIEW = new ThreadLocal<>();
+
+    /**
+     * The grid view for an input. The game tests every crafting recipe against the same input, so the last view of this thread is reused
+     * for that input, as long as every slot still holds the input's own stack (a view has no state besides its slots; a recipe that put
+     * something else in one gets a fresh view after it). The input is trimmed to its filled rows and columns; 1.7.10 handed over the whole grid, and
+     * recipes that ask its size (4 or 9 slots) or read fixed slots matched nothing smaller: the view is at least 3x3, the input in its upper left (#665).
+     */
+    static InventoryCrafting view(CraftingInput input) {
+        View last = LAST_VIEW.get();
+        int width = gridSide(input.width()), size = width * gridSide(input.height());
+        if (last != null && last.input() == input && last.items().size() == size) {
+            boolean same = true;
+            for (int i = 0; i < size && same; i++) same = last.items().get(i) == inputItem(input, width, i);
+            if (same) return last.inventory();
+        }
+        NonNullList<ItemStack> items = gridItems(input);
+        InventoryCrafting inventory = newView(input, items);
+        LAST_VIEW.set(new View(input, items, inventory));
+        return inventory;
+    }
+
+    private static int gridSide(int trimmed) {
+        return Math.max(3, trimmed);
+    }
+
+    /** What slot {@code i} of a view {@code width} wide holds of the input. */
+    private static ItemStack inputItem(CraftingInput input, int width, int i) {
+        int x = i % width, y = i / width;
+        return x < input.width() && y < input.height() ? input.getItem(x, y) : ItemStack.EMPTY;
+    }
+
+    /** The slots of the view: the input in the upper left of a grid of at least 3x3. */
+    static NonNullList<ItemStack> gridItems(CraftingInput input) {
+        int width = gridSide(input.width());
+        NonNullList<ItemStack> items = NonNullList.withSize(width * gridSide(input.height()), ItemStack.EMPTY);
+        for (int i = 0; i < items.size(); i++) items.set(i, inputItem(input, width, i));
+        return items;
+    }
+
+    private static InventoryCrafting newView(CraftingInput input, NonNullList<ItemStack> items) {
+        var menu = new AbstractContainerMenu(null, 0) {
+            @Override
+            public ItemStack quickMoveStack(Player player, int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(Player player) {
+                return true;
+            }
+        };
+        return new InventoryCrafting(new TransientCraftingContainer(menu, gridSide(input.width()), gridSide(input.height()), items));
+    }
+
+    static void failed(Throwable e) {
+        if (FAILURES.incrementAndGet() <= 5) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").warn("A custom legacy recipe failed: {}", e.toString());
+    }
+
+    @Override
+    public boolean matches(CraftingInput input, Level level) {
+        IRecipe r = legacy();
+        if (r == null) return false;
+        // 1.7.10's CraftingManager never asked recipes about an empty grid, and some (Fisk's empty-gun and pizza box recipes) answer true for one
+        if (input.isEmpty()) return false;
+        try {
+            return r.matches(view(input), World.mcc$wrap(level));
+        } catch (RuntimeException | LinkageError e) {
+            failed(e);
+            return false;
+        }
+    }
+
+    @Override
+    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+        IRecipe r = legacy();
+        if (r == null) return ItemStack.EMPTY;
+        try {
+            var out = r.getCraftingResult(view(input));
+            return out == null ? ItemStack.EMPTY : legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(out);
+        } catch (RuntimeException | LinkageError e) {
+            failed(e);
+            return ItemStack.EMPTY;
+        }
+    }
+
+    /** The container items, plus what a recipe that declares more leaves ({@link LegacyRecipeRemainder}). */
+    @Override
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+        NonNullList<ItemStack> left = CraftingRecipe.super.getRemainingItems(input);
+        if (!(legacy() instanceof LegacyRecipeRemainder r)) return left;
+        try {
+            var extra = r.mcc$remainingItems(view(input));
+            if (extra == null) return left;
+            int width = gridSide(input.width());
+            for (int i = 0; i < left.size(); i++) {
+                int slot = i / input.width() * width + i % input.width(); // the view's slot of this input slot
+                if (slot >= extra.length || extra[slot] == null) continue;
+                ItemStack modern = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(extra[slot]);
+                if (!modern.isEmpty()) left.set(i, modern.copy());
+            }
+        } catch (RuntimeException | LinkageError e) {
+            failed(e);
+        }
+        return left;
+    }
+
+    @Override
+    public boolean canCraftInDimensions(int width, int height) {
+        return true;
+    }
+
+    @Override
+    public ItemStack getResultItem(HolderLookup.Provider registries) {
+        IRecipe r = legacy();
+        try {
+            var out = r == null ? null : r.getRecipeOutput();
+            return out == null ? ItemStack.EMPTY : legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(out);
+        } catch (RuntimeException | LinkageError e) {
+            failed(e);
+            return ItemStack.EMPTY;
+        }
+    }
+
+    /**
+     * What the legacy recipe takes ({@link LegacyRecipeInputs}), for what reads a recipe's ingredients: recipe scripts' input filters
+     * ({@code remove({input: ...})}), recipe viewers. Matching stays the legacy recipe's.
+     */
+    @Override
+    public NonNullList<net.minecraft.world.item.crafting.Ingredient> getIngredients() {
+        NonNullList<net.minecraft.world.item.crafting.Ingredient> list = ingredients;
+        if (list == null) ingredients = list = LegacyRecipeInputs.of(legacy());
+        return list;
+    }
+
+    @Override
+    public boolean isSpecial() {
+        return true; // the legacy code matches it, so the recipe book cannot place it: keep it out of the book
+    }
+
+    @Override
+    public CraftingBookCategory category() {
+        return CraftingBookCategory.MISC;
+    }
+
+    @Override
+    public RecipeSerializer<?> getSerializer() {
+        return SERIALIZER.get();
+    }
+
+    private static final class Serializer implements RecipeSerializer<LegacyCraftingRecipe> {
+        private static final MapCodec<LegacyCraftingRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.INT.fieldOf("index").forGetter(r -> r.index)).apply(i, LegacyCraftingRecipe::new));
+        private static final StreamCodec<RegistryFriendlyByteBuf, LegacyCraftingRecipe> STREAM = StreamCodec.composite(ByteBufCodecs.VAR_INT, r -> r.index,
+                LegacyCraftingRecipe::new);
+
+        @Override
+        public MapCodec<LegacyCraftingRecipe> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public StreamCodec<RegistryFriendlyByteBuf, LegacyCraftingRecipe> streamCodec() {
+            return STREAM;
+        }
+    }
+}

@@ -26,7 +26,7 @@ public class ChestGenHooks {
     private static final HashMap<String, ChestGenHooks> CHEST_INFO = new HashMap<>();
 
     static {
-        org.kylepitcock.legacyconnector.v1_8_9.bridge.ChestLoot189.used();
+        org.kylebeep.legacyconnector.v1_8_9.bridge.ChestLoot189.used();
     }
 
     /** A category's list as handed out: a chest filled from it unchanged gets the category's modern loot table. */

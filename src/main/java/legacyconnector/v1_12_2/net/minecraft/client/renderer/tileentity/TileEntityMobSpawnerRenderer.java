@@ -2,7 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity;
 
 import legacyconnector.v1_12_2.net.minecraft.tileentity.MobSpawnerBaseLogic;
 import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityMobSpawner;
-import org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext;
+import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
  * 1.12.2's renderer of the mob spawner: the spawner's mob, small and spinning in the cage. Vanilla bound it to {@link TileEntityMobSpawner},

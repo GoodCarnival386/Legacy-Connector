@@ -33,7 +33,7 @@ from check_shim_members import read_snapshot
 from javasource import IDENT, KEYWORDS, OPEN, PRIMITIVES, ROOT, ROOTS, Repo, Source, Type, Walker
 
 FORWARD = "loader/src/main/resources/legacyconnector/forward"
-LAYER = "org/kylepitcock/legacyconnector/"
+LAYER = "org/kylebeep/legacyconnector/"
 MIGRATE = LAYER + "v1_20_1/migrate/"
 FLAGS = ["src/main/java/" + LAYER + "core/flags/Flags.java", "src/main/java/" + LAYER + "compat/CompatFlags.java", "loader/src/main/java/" + LAYER + "loader/LoaderFlags.java"]
 SWITCH_PAGE = "docs/wiki/Diagnostic-Switches.md"
@@ -100,7 +100,7 @@ def helpers():
         for line in read(p).splitlines():
             if line.startswith("#"): continue
             for f in line.split("\t")[1:]:
-                out.update(re.findall(r"org/kylepitcock/legacyconnector/[A-Za-z0-9_/$]+", f))
+                out.update(re.findall(r"org/kylebeep/legacyconnector/[A-Za-z0-9_/$]+", f))
                 out.update(MIGRATE + s for s in re.findall(r"(?<![A-Za-z0-9_/$.])([A-Z][A-Za-z0-9_$]*)(?=[.\t@]|$)", f))
     return out
 

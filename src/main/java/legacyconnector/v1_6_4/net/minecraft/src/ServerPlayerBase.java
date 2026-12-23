@@ -1,7 +1,7 @@
 package legacyconnector.v1_6_4.net.minecraft.src;
 
-import org.kylepitcock.legacyconnector.core.swap.SwapSlot;
-import org.kylepitcock.legacyconnector.v1_6_4.bridge.PlayerHooks;
+import org.kylebeep.legacyconnector.core.swap.SwapSlot;
+import org.kylebeep.legacyconnector.v1_6_4.bridge.PlayerHooks;
 
 /**
  * An add-on's object for one player ({@link ServerPlayerAPI}): {@code beforeX}, {@code X} (instead of the game's) and {@code afterX} for a player method X. The methods here are

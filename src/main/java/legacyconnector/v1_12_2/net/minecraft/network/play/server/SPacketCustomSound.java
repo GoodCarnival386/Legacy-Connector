@@ -88,7 +88,7 @@ public class SPacketCustomSound implements Packet<INetHandlerPlayClient> {
     public net.minecraft.network.protocol.Packet<?> mcc$modern() {
         var id = net.minecraft.resources.ResourceLocation.tryParse(soundName);
         if (id == null) return null;
-        id = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.soundId(id);
+        id = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.soundId(id);
         net.minecraft.sounds.SoundSource source;
         try {
             source = net.minecraft.sounds.SoundSource.valueOf(category.name());
@@ -102,6 +102,6 @@ public class SPacketCustomSound implements Packet<INetHandlerPlayClient> {
 
     /** 1.8: without a category. */
     public SPacketCustomSound(String soundName, double x, double y, double z, float volume, float pitch) {
-        this(org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.soundId(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(soundName)).toString(), legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.NEUTRAL, x, y, z, volume, pitch);
+        this(org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.soundId(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(soundName)).toString(), legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.NEUTRAL, x, y, z, volume, pitch);
     }
 }

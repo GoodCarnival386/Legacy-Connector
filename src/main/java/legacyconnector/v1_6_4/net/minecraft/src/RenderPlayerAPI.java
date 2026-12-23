@@ -1,7 +1,7 @@
 package legacyconnector.v1_6_4.net.minecraft.src;
 
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer;
-import org.kylepitcock.legacyconnector.v1_6_4.bridge.RenderPlayerHooks;
+import org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks;
 
 /**
  * The player renderer half of the 1.3 to 1.4.7 player hook API: add-ons register a {@link RenderPlayerBase} class under an id. The modern game draws the player itself, so only

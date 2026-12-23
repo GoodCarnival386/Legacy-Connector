@@ -26,7 +26,7 @@ public class StructureVillagePieces {
 
     /** A modern block state as a legacy one. */
     static IBlockState mcc$state(net.minecraft.world.level.block.state.BlockState state) {
-        return org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state);
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state);
     }
 
     static IBlockState mcc$of(net.minecraft.world.level.block.Block block) {
@@ -34,7 +34,7 @@ public class StructureVillagePieces {
     }
 
     static net.minecraft.world.level.block.state.BlockState mcc$modern(IBlockState state) {
-        return state == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state);
+        return state == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state);
     }
 
     static IBlockState mcc$stairs(net.minecraft.world.level.block.Block stairs, net.minecraft.core.Direction facing) {
@@ -195,7 +195,7 @@ public class StructureVillagePieces {
                 }
                 if (forge != null && forge.mcc$modern() != null && entity instanceof net.minecraft.world.entity.npc.Villager villager) {
                     villager.setVillagerData(villager.getVillagerData().setProfession(forge.mcc$modern()));
-                    org.kylepitcock.legacyconnector.core.entity.LegacyProfessions.keep(villager);
+                    org.kylebeep.legacyconnector.core.entity.LegacyProfessions.keep(villager);
                 }
                 if (access instanceof net.minecraft.world.level.ServerLevelAccessor server && entity instanceof net.minecraft.world.entity.Mob mob) {
                     mob.finalizeSpawn(server, server.getCurrentDifficultyAt(entity.blockPosition()), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
@@ -224,7 +224,7 @@ public class StructureVillagePieces {
             legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS.post(event);
             if (event.getResult() == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DENY) return event.getReplacement();
             if (this.structureType == 0 || blockstateIn == null) return blockstateIn;
-            var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(blockstateIn);
+            var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(blockstateIn);
             var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern.getBlock()).getPath();
             String replaced = switch (this.structureType) {
                 case 1 -> switch (id) {
@@ -239,7 +239,7 @@ public class StructureVillagePieces {
             };
             if (replaced == null) return blockstateIn;
             var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(replaced));
-            var legacy = org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(block.withPropertiesOf(modern));
+            var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(block.withPropertiesOf(modern));
             return legacy == null ? blockstateIn : legacy;
         }
 
@@ -249,7 +249,7 @@ public class StructureVillagePieces {
         }
 
         protected void placeTorch(World worldIn, EnumFacing facing, int x, int y, int z, StructureBoundingBox structurebb) {
-            var torch = org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(facing == null || facing.getAxis() == EnumFacing.Axis.Y
+            var torch = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(facing == null || facing.getAxis() == EnumFacing.Axis.Y
                     ? net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState()
                     : net.minecraft.world.level.block.Blocks.WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.WallTorchBlock.FACING,
                             net.minecraft.core.Direction.from3DDataValue(facing.getIndex())));
@@ -269,7 +269,7 @@ public class StructureVillagePieces {
                 default -> legacyconnector.v1_12_2.net.minecraft.init.Blocks.OAK_DOOR;
             };
             // coremod hook site (no-op unless listed)
-            return org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.villageDoor(this.startPiece, door);
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.villageDoor(this.startPiece, door);
         }
 
         /** Whether the block at a piece position is air. */
@@ -460,7 +460,7 @@ public class StructureVillagePieces {
             }
             this.spawnVillagers(worldIn, sbb, 2, 1, 2, 1);
             // coremod hook site (no-op unless listed): the church is built (both listed places are one hook; it decorates the built church, so it runs once here)
-            org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.churchBuilt(worldIn, randomIn, sbb, this);
+            org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.churchBuilt(worldIn, randomIn, sbb, this);
             return true;
         }
 

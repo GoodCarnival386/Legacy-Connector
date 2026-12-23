@@ -176,7 +176,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 
     /** 1.2.5 {@code ClientPlayerEntity.sendChat(text)}: sends a chat line (or, starting with a slash, a command) to the server. */
     public void mcc125$sendChat(String text) {
-        org.kylepitcock.legacyconnector.v1_7_10.client.ClientNetwork1710.chat(text);
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientNetwork1710.chat(text);
     }
 
     /** 1.0 {@code getPlayerArmorValue()}: the armour the bar above the hearts shows (0 to 20). */

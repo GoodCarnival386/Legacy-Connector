@@ -103,7 +103,7 @@ class OwedChecksTest(unittest.TestCase):
         self.assertEqual("FAIL", owed.evaluate({"reject-log": ["use mods that are not installed"]}, {}, remark, [])[0])
 
     def test_the_remarks_are_the_loaders_own_texts(self):
-        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "loader", "src", "main", "java", "org", "kylepitcock",
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "loader", "src", "main", "java", "org", "kylebeep",
                               "legacyconnector", "loader", "transform")
         for name, before, words in (
                 ("LegacyJarTransformer.java", "1", " method(s) use mods that are not installed; they throw NoClassDefFoundError if called"),

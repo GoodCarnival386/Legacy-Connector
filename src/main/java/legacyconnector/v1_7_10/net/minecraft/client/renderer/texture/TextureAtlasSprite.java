@@ -7,7 +7,7 @@ import legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager;
 import legacyconnector.v1_7_10.net.minecraft.client.resources.data.AnimationMetadataSection;
 import legacyconnector.v1_7_10.net.minecraft.util.IIcon;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
-import org.kylepitcock.legacyconnector.v1_7_10.client.AtlasUV;
+import org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV;
 
 /**
  * An icon in the block/item atlas. Registered sprites name a texture the pack provides; sprites with a custom
@@ -99,7 +99,7 @@ public class TextureAtlasSprite implements IIcon {
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> k = type; k != null && k != TextureAtlasSprite.class; k = k.getSuperclass()) {
                 if (k.getName().startsWith("legacyconnector.")) return false;
-                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(k, "load", IResourceManager.class, ResourceLocation.class)) return true;
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(k, "load", IResourceManager.class, ResourceLocation.class)) return true;
             }
             return false;
         }
@@ -152,7 +152,7 @@ public class TextureAtlasSprite implements IIcon {
         // 1.7.10 coremods hook the end of this method (CoremodSitesSprite.SPRITE_LOADED): the animation as loaded is kept, so the modern atlas can tell
         // whether a hook replaced it
         AnimationMetadataSection loaded = animationMetadata;
-        if (org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesSprite.spriteLoaded(this)) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesSprite.spriteLoaded(this)) {
             mcc$loadedAnimation = loaded;
             mcc$loadFired = true;
         }
@@ -300,7 +300,7 @@ public class TextureAtlasSprite implements IIcon {
 
     private float[] uv() {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
-        AtlasUV.Slot slot = AtlasUV.of(org.kylepitcock.legacyconnector.v1_7_10.client.DeepSprites.sprite(iconName), mcc$uvSlot);
+        AtlasUV.Slot slot = AtlasUV.of(org.kylebeep.legacyconnector.v1_7_10.client.DeepSprites.sprite(iconName), mcc$uvSlot);
         if (slot == null) return null;
         mcc$uvSlot = slot;
         return slot.uv();
@@ -320,8 +320,8 @@ public class TextureAtlasSprite implements IIcon {
 
     @Override
     public float getMinU() {
-        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.noteAtlasUv();
-        org.kylepitcock.legacyconnector.v1_7_10.client.AtlasUV.markActive(org.kylepitcock.legacyconnector.v1_7_10.client.DeepSprites.sprite(iconName));
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.noteAtlasUv();
+        org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.markActive(org.kylebeep.legacyconnector.v1_7_10.client.DeepSprites.sprite(iconName));
         float[] uv = uv();
         return uv == null ? 0 : uv[0];
     }
@@ -339,8 +339,8 @@ public class TextureAtlasSprite implements IIcon {
 
     @Override
     public float getMinV() {
-        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.noteAtlasUv();
-        org.kylepitcock.legacyconnector.v1_7_10.client.AtlasUV.markActive(org.kylepitcock.legacyconnector.v1_7_10.client.DeepSprites.sprite(iconName));
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.noteAtlasUv();
+        org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.markActive(org.kylebeep.legacyconnector.v1_7_10.client.DeepSprites.sprite(iconName));
         float[] uv = uv();
         return uv == null ? 0 : uv[2];
     }

@@ -15,10 +15,10 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.component.CustomData;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.ComponentCarrier;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.EnchantmentTags;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemTags1710;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.ComponentCarrier;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.EnchantmentTags;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.ItemTags1710;
 
 /**
  * Legacy item stack as a <em>live view</em> over a modern {@link net.minecraft.world.item.ItemStack}.
@@ -32,7 +32,7 @@ import org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemTags1710;
  * with subtypes it selects the flattened modern item variant (or the {@code legacyconnector:legacy_meta} component for
  * subtypes that were never registered as variants). NBT lives in the {@code CUSTOM_DATA} component.</p>
  */
-@com.google.gson.annotations.JsonAdapter(org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyGson1710.ItemStackAdapter.class)
+@com.google.gson.annotations.JsonAdapter(org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyGson1710.ItemStackAdapter.class)
 public final class ItemStack {
     /** The "#.###" format vanilla uses for attribute values in tooltips (mods reflect it by its SRG name). */
     public static final java.text.DecimalFormat field_111284_a = new java.text.DecimalFormat("#.###");
@@ -123,7 +123,7 @@ public final class ItemStack {
         // new ItemStack(potion, 1, 32767) read back another value and recursed until the stack overflowed)
         if (meta >= 0 && meta != Short.MAX_VALUE && mcc$stack.is(net.minecraft.world.item.Items.POTION)) {
             // a 1.7.10 potion is a damage value (the brewing bits): the modern potion with those effects
-            var potion = org.kylepitcock.legacyconnector.v1_7_10.bridge.Brewing1710.stackOf(meta);
+            var potion = org.kylebeep.legacyconnector.v1_7_10.bridge.Brewing1710.stackOf(meta);
             if (!potion.isEmpty()) {
                 potion.setCount(mcc$stack.getCount());
                 mcc$stack = potion;
@@ -272,10 +272,10 @@ public final class ItemStack {
         net.minecraft.world.item.ItemStack replacement = ItemBridge.toModern(item, count, meta);
         if (!mcc$stack.isEmpty() && !replacement.isEmpty()) {
             // the stack keeps its tag and other components (IC2 swaps a battery between its empty and charged item and the charge stays)
-            Integer storedMeta = replacement.get(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
+            Integer storedMeta = replacement.get(org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta());
             replacement.applyComponents(mcc$stack.getComponentsPatch());
-            if (storedMeta != null) replacement.set(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta(), storedMeta);
-            else replacement.remove(org.kylepitcock.legacyconnector.core.data.CompatComponents.legacyMeta());
+            if (storedMeta != null) replacement.set(org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta(), storedMeta);
+            else replacement.remove(org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta());
         }
         if (mcc$wrapped && !mcc$stack.isEmpty() && !replacement.isEmpty()) {
             // a view of the stack a slot holds: change that stack, as 1.7.10 did (the slot keeps no copy)
@@ -700,7 +700,7 @@ public final class ItemStack {
 
     public static ItemStack loadItemStackFromNBT(NBTTagCompound nbt) {
         ItemStack read = ItemBridge.readLegacyNBT(nbt);
-        var site = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.STACK_READ; // coremod hook site (no-op unless listed)
+        var site = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.STACK_READ; // coremod hook site (no-op unless listed)
         if (read != null && site.listed() && site.active()) site.fire(read, nbt);
         return read;
     }
@@ -713,8 +713,8 @@ public final class ItemStack {
 
     public String getDisplayName() {
         var custom = mcc$stack.get(DataComponents.CUSTOM_NAME);
-        if (custom != null) return org.kylepitcock.legacyconnector.core.LegacyText.of(custom);
-        String named = org.kylepitcock.legacyconnector.v1_7_10.adapter.ItemCallbacks.mcc$legacyDisplayName(mcc$stack);
+        if (custom != null) return org.kylebeep.legacyconnector.core.LegacyText.of(custom);
+        String named = org.kylebeep.legacyconnector.v1_7_10.adapter.ItemCallbacks.mcc$legacyDisplayName(mcc$stack);
         if (named != null) return named;
         return mcc$item == null ? "" : mcc$item.getItemStackDisplayName(this);
     }
@@ -734,7 +734,7 @@ public final class ItemStack {
 
     public EnumRarity getRarity() {
         EnumRarity own = mcc$item == null ? EnumRarity.common : mcc$item.getRarity(this);
-        var site = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.ITEM_RARITY; // coremod hook site (no-op unless listed)
+        var site = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.ITEM_RARITY; // coremod hook site (no-op unless listed)
         return site.listed() && site.active() && site.replace(own, this) instanceof EnumRarity answer ? answer : own;
     }
 
@@ -899,12 +899,12 @@ public final class ItemStack {
         var y = b.mcc$stack.getItem();
         return x == y || a.mcc$stack.isEmpty() || b.mcc$stack.isEmpty() || mcc$deepslateOre(x) == mcc$deepslateOre(y)
                 || a.mcc$item != b.mcc$item || a.getItemDamage() != b.getItemDamage()
-                || org.kylepitcock.legacyconnector.core.flatten.RecipeCallers.matching();
+                || org.kylebeep.legacyconnector.core.flatten.RecipeCallers.matching();
     }
 
     private static boolean mcc$deepslateOre(net.minecraft.world.item.Item item) {
-        return item instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.TwinOreItem1710
-                || org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening.stoneOreItem(item) != null;
+        return item instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.TwinOreItem1710
+                || org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.stoneOreItem(item) != null;
     }
 
     public boolean canItemHarvestBlock(Block block) {
@@ -973,6 +973,6 @@ public final class ItemStack {
     public legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItemFrame getItemFrame() {
         if (itemFrame != null) return itemFrame;
         var frame = mcc$stack.getFrame();
-        return frame == null ? null : org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(frame) instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItemFrame f ? f : null;
+        return frame == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(frame) instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItemFrame f ? f : null;
     }
 }

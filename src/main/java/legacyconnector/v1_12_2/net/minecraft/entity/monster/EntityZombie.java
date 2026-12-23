@@ -1,6 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.monster;
 
-import static org.kylepitcock.legacyconnector.v1_12_2.entity.Sounds1122.legacy;
+import static org.kylebeep.legacyconnector.v1_12_2.entity.Sounds1122.legacy;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.IEntityLivingData;
 import legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes;
@@ -140,7 +140,7 @@ public class EntityZombie extends EntityMob {
     /** 1.8 to 1.10: whether this is a zombie villager. */
     public boolean isVillager() {
         var z = mcc$zombie();
-        if (z != null && !mcc$hosted()) return org.kylepitcock.legacyconnector.core.EntityKinds.typeOf(z) == net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER;
+        if (z != null && !mcc$hosted()) return org.kylebeep.legacyconnector.core.EntityKinds.typeOf(z) == net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER;
         Integer type = dataManager.get(VILLAGER_TYPE);
         return type != null && type > 0;
     }
@@ -180,9 +180,9 @@ public class EntityZombie extends EntityMob {
             dataManager.set(VILLAGER_TYPE, villager ? Math.max(profession, 0) + 1 : 0);
             return;
         }
-        org.kylepitcock.legacyconnector.core.EntityKinds.become(z, villager ? net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER
+        org.kylebeep.legacyconnector.core.EntityKinds.become(z, villager ? net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER
                 : net.minecraft.world.entity.EntityType.ZOMBIE, e -> {
-            if (e != mcc$entity) org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(this, e);
+            if (e != mcc$entity) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(this, e);
             if (profession >= 0 && e instanceof net.minecraft.world.entity.monster.ZombieVillager v) {
                 v.setVillagerData(v.getVillagerData().setProfession(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityVillager.mcc$modernProfession(profession)));
             }

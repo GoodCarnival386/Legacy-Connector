@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.CommandBridge1710;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.CommandBridge1710;
 
 /** Command registry of a server view: registering adds the command to the modern dispatcher. */
 public class CommandHandler implements ICommandManager {
@@ -62,7 +62,7 @@ public class CommandHandler implements ICommandManager {
         String[] parts = line.trim().split(" +");
         ICommand c = commands.get(parts[0]);
         if (mcc$server != null && (c == null || mcc$views.contains(c))) { // the game's or another mod's
-            return org.kylepitcock.legacyconnector.v1_7_10.bridge.OldCommands1710.run(mcc$server, sender,
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.OldCommands1710.run(mcc$server, sender,
                     c instanceof CommandToggleDownfall t ? t.mcc$line(new String[0]) : line.trim());
         }
         if (c == null || !c.canCommandSenderUseCommand(sender)) return 0;

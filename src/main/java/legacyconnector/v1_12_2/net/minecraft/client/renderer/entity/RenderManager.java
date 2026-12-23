@@ -13,9 +13,9 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMana
 import legacyconnector.v1_12_2.net.minecraft.client.settings.GameSettings;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
-import org.kylepitcock.legacyconnector.v1_12_2.bridge.ClientRegistrations1122;
-import org.kylepitcock.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
-import org.kylepitcock.legacyconnector.v1_12_2.client.RenderErrors1122;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.ClientRegistrations1122;
+import org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
+import org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122;
 
 /**
  * 1.12.2 {@code RenderManager}: the legacy entity renderers by entity class. Mod renderers come from the factories registered with
@@ -200,12 +200,12 @@ public class RenderManager {
         if (render != null) return render;
         // a view of a modern entity: the modern renderer draws it; a mod entity without a renderer was a white box in 1.12
         // (nor is an entity made without a world a view: a tile entity renderer may keep an EntityItem made before a world was open to draw its item)
-        boolean hosted = entityIn.mcc$entity == null || entityIn.mcc$entity instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Host1122;
+        boolean hosted = entityIn.mcc$entity == null || entityIn.mcc$entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122;
         if (!hosted) return (Render<T>) mcc$modern;
         // a mod entity extending a vanilla mob without a renderer of its own: 1.12 drew it with the vanilla renderer
         Render<? extends Entity> vanilla = mcc$vanilla(entityIn.getClass());
         // a vanilla entity made without a world, only to be drawn, whose renderer has no port: the game's renderer draws one that shows the same
-        if (entityIn.mcc$entity == null && org.kylepitcock.legacyconnector.v1_12_2.client.DrawOnly1122.betterThanPort(entityIn.getClass(), mcc$portClass(entityIn.getClass()))
+        if (entityIn.mcc$entity == null && org.kylebeep.legacyconnector.v1_12_2.client.DrawOnly1122.betterThanPort(entityIn.getClass(), mcc$portClass(entityIn.getClass()))
                 && net.minecraft.client.Minecraft.getInstance().level != null) {
             return (Render<T>) mcc$modern;
         }
@@ -362,21 +362,21 @@ public class RenderManager {
     }
 
     public void renderEntity(Entity entityIn, double x, double y, double z, float yaw, float partialTicks, boolean hideDebugBox) {
-        var drawSite = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.ENTITY_DRAW; // coremod hook site (no-op unless listed)
+        var drawSite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.ENTITY_DRAW; // coremod hook site (no-op unless listed)
         if (drawSite.listed() && drawSite.active() && entityIn != null) drawSite.fire(entityIn);
         Render<Entity> render = getEntityRenderObject(entityIn);
         if (render == null) return;
         try {
             render.setRenderOutlines(renderOutlines);
             // the modern dispatcher, which a renderer may draw this entity through, must not announce it to the hooks again
-            var announced = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.announcedEntity;
-            org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.announcedEntity = entityIn.mcc$entity;
+            var announced = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.announcedEntity;
+            org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.announcedEntity = entityIn.mcc$entity;
             try {
                 render.doRender(entityIn, x, y, z, yaw, partialTicks);
             } finally {
-                org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.announcedEntity = announced;
+                org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.announcedEntity = announced;
             }
-            var drawnSite = org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122.ENTITY_DRAWN; // coremod hook site (no-op unless listed)
+            var drawnSite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.ENTITY_DRAWN; // coremod hook site (no-op unless listed)
             if (drawnSite.listed() && drawnSite.active()) drawnSite.fire(render, x, y, z, entityIn, partialTicks);
             if (!renderOutlines) render.doRenderShadowAndFire(entityIn, x, y, z, yaw, partialTicks);
         } catch (RuntimeException | LinkageError e) {
@@ -421,7 +421,7 @@ public class RenderManager {
 
         @Override
         public void doRender(Entity entity, double x, double y, double z, float entityYaw, float partialTicks) {
-            var modern = entity.mcc$entity != null ? entity.mcc$entity : org.kylepitcock.legacyconnector.v1_12_2.client.DrawOnly1122.of(entity);
+            var modern = entity.mcc$entity != null ? entity.mcc$entity : org.kylebeep.legacyconnector.v1_12_2.client.DrawOnly1122.of(entity);
             if (modern != null) LegacyEntityRenderer1122.drawModern(modern, x, y, z, entityYaw, partialTicks);
         }
 

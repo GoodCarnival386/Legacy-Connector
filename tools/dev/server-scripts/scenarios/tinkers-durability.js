@@ -11,7 +11,7 @@ if (tick == 5 && !G.done) {
   td(P("tinkers", function () {
     var TR = T("slimeknights.tconstruct.library.TinkerRegistry"), mats = new (T("java.util.ArrayList"))();
     ["wood", "iron", "iron"].forEach(function (n) { mats.add(TR.getMaterial(n)); });
-    var Stacks = T("org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122");
+    var Stacks = T("org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122");
     var tool = Stacks.fromModern(new MStack(Reg.get(RLd.parse("tconstruct:pickaxe")), 1)).getItem();
     var ls = tool.buildItem(mats), res = "";
     [0, 50, 100000].forEach(function (d) {

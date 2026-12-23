@@ -1,0 +1,22 @@
+package org.kylebeep.legacyconnector.fabric.v1_20_1;
+
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+
+/** Item and block settings of Fabric API 1.20.1 whose methods take other types in 1.21.1. */
+public final class FabricObjects {
+    private FabricObjects() {}
+
+    /** {@code FabricBlockSettings.drops(lootTableId)}: a loot table is named by a registry key now. */
+    public static FabricBlockSettings drops(FabricBlockSettings settings, ResourceLocation table) {
+        return settings.drops(table == null ? null : ResourceKey.create(Registries.LOOT_TABLE, table));
+    }
+
+    /** {@code CustomDamageHandler}'s last argument: what runs when the stack breaks took the entity, which the handler was given already. */
+    public static <T> Consumer<T> breakCallback(Runnable onBreak) {
+        return entity -> onBreak.run();
+    }
+}
