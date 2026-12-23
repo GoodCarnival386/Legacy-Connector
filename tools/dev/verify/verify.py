@@ -95,7 +95,7 @@ PATTERNS = [
 ]
 
 
-def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_text=None):
+def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_text=None, taken_out=None):
     m = {}
     compiled = [(re.compile(p), g) for p, g in PATTERNS]
     for line in text.splitlines():
@@ -131,7 +131,7 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
         # FML aborts the start at the first phase with errors: the mods it names are the failed ones (id -> first line of the cause)
         m["mods_failed_1201"] = len(failed)
         m["failed_mods_1201"] = failed
-    m.update(fabric_mods(text, jars_text, failed))
+    m.update(fabric_mods(text, jars_text, failed, taken_out))
     jars = placed_jars(jars_text)
     if jars:
         unnamed = never_located(jars, text, report_text)
@@ -196,9 +196,9 @@ def fabric_id(path):
         return None
 
 
-def fabric_mods(text, jars_text, errors):
+def fabric_mods(text, jars_text, errors, taken_out=None):
     """The metrics of the jars verify.sh put into mods/fabric-1.20.1: a mod counts as loaded only when the runtime names it at the end of loading. A start
-    that ended earlier has loaded none; the mods FML blames keep their cause."""
+    that ended earlier has loaded none; the mods FML blames keep their cause. taken_out: {jar file: reason} of fabric_drop.py."""
     placed = {}
     for line in (jars_text or "").splitlines():
         hit = PLACED_JAR.match(line)
@@ -216,6 +216,10 @@ def fabric_mods(text, jars_text, errors):
     for n, why in (errors or {}).items():
         if n.replace("-", "_") in failed:
             failed[n.replace("-", "_")] = why
+    for n, path in placed.items():
+        why = (taken_out or {}).get(re.split(r"[\\/]", path)[-1])
+        if why and n in failed:
+            failed[n] = "ended the start, taken out: " + why
     return {"mods_loaded_fabric": len(names[0]), "mods_failed_fabric": len(failed), "failed_mods_fabric": failed}
 
 
@@ -557,7 +561,7 @@ def main(argv):
                     return f.read()
             return None
 
-        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, optional(4), optional(5), optional(6)), indent=1, sort_keys=True))
+        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, optional(4), optional(5), optional(6), load(argv[7], {}) if len(argv) > 7 else None), indent=1, sort_keys=True))
         return 0
     if len(argv) >= 8 and argv[1] == "launches":
         def text(path):

@@ -296,7 +296,9 @@ class FabricTranslatorTest {
         List<String> notes = new ArrayList<>();
         ClassNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, notes));
         boolean kept = out.methods.get(0).visibleAnnotations != null && !out.methods.get(0).visibleAnnotations.isEmpty();
-        assertEquals(kept ? 0 : 1, notes.size());
+        boolean optional = kept && Integer.valueOf(0).equals(value(out.methods.get(0).visibleAnnotations.get(0), "require"));
+        assertEquals(kept && !optional ? 0 : 1, notes.size());
+        assertEquals(target.contains(";moved("), optional, "only an injector whose place Connector has to find may stay without one");
         assertEquals(kept ? 2 : 1, out.methods.size(), "the surrogate goes with its handler");
         return kept;
     }
@@ -313,6 +315,137 @@ class FabricTranslatorTest {
             assertFalse(kept(game, tick, "Lnet/minecraft/A;both()V", 1), "the second call of one");
             assertTrue(kept(game, "gone()V", "Lnet/minecraft/A;gone()V", 0), "no such method: not this rule's");
             assertTrue(kept(GameCode.NONE, tick, "Lnet/minecraft/A;gone()V", 0));
+        }
+    }
+
+    /** The handler {@code h} of a redirect in {@code Entity.tick()}, as {@link ConnectorMixins} leaves it. */
+    private static MethodNode redirect(GameCode game, AnnotationNode at, MethodNode h) {
+        ClassNode n = node(mixin());
+        ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
+        AnnotationNode redirect = new AnnotationNode(MIXIN + "injection/Redirect;");
+        redirect.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V")), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(redirect));
+        n.methods.clear();
+        n.methods.add(h);
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        return node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0);
+    }
+
+    private static AnnotationNode at(Object... values) {
+        AnnotationNode at = new AnnotationNode(MIXIN + "injection/At;");
+        at.values = new ArrayList<>(List.of(values));
+        return at;
+    }
+
+    private static MethodNode handler(String desc, int locals, int... reads) {
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "handler", desc, null, null);
+        for (int slot : reads) {
+            h.visitVarInsn(Opcodes.ALOAD, slot);
+            h.visitInsn(Opcodes.POP);
+        }
+        h.visitInsn(Opcodes.RETURN);
+        h.visitMaxs(1, locals);
+        return h;
+    }
+
+    @Test
+    void aMovedRedirectLosesTheParametersItNeverReads(@TempDir Path temp) throws Exception {
+        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "both", "moved"), gameJar(temp.resolve("patched.jar"), "both"))) {
+            String s = "Ljava/lang/String;", desc = "(" + s + "J" + s + "D" + s + ")V";
+            // slots: this 0, String 1, long 2, String 4, double 5, String 7; a variable of the body at 8
+            MethodNode h = handler(desc, 9, 4);
+            h.instructions.insert(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ASTORE, 8));
+            h.instructions.insert(new org.objectweb.asm.tree.InsnNode(Opcodes.ACONST_NULL));
+            MethodNode out = redirect(game, at("value", "INVOKE", "target", "Lnet/minecraft/A;moved()V"), h);
+            assertEquals("(" + s + "J" + s + ")V", out.desc);
+            assertEquals(6, out.maxLocals);
+            List<Integer> vars = new ArrayList<>();
+            for (var in : out.instructions) if (in instanceof org.objectweb.asm.tree.VarInsnNode v) vars.add(v.var);
+            assertEquals(List.of(5, 4), vars, "the body's own variable moves down");
+            assertEquals(List.of(0, 1, 2, 4), out.localVariables.stream().map(v -> v.index).sorted().toList());
+            // the last one is read, or the place is where it was: nothing to fit
+            assertEquals(desc, redirect(game, at("value", "INVOKE", "target", "Lnet/minecraft/A;moved()V"), handler(desc, 8, 7)).desc);
+            assertEquals(desc, redirect(game, at("value", "INVOKE", "target", "Lnet/minecraft/A;both()V"), handler(desc, 8)).desc);
+        }
+    }
+
+    @Test
+    void everyParameterOfAHandlerHasALocalVariableEntry() {
+        MethodNode h = handler("(Ljava/lang/String;JLjava/lang/String;)V", 5);
+        var start = new org.objectweb.asm.tree.LabelNode();
+        var end = new org.objectweb.asm.tree.LabelNode();
+        h.instructions.insert(start);
+        h.instructions.add(end);
+        h.localVariables = new ArrayList<>(List.of(new org.objectweb.asm.tree.LocalVariableNode("name", "Ljava/lang/String;", null, start, end, 1)));
+        MethodNode out = redirect(GameCode.NONE, at("value", "HEAD"), h);
+        assertEquals(List.of("0 this", "1 name", "2 lc$arg1", "4 lc$arg2"), out.localVariables.stream().map(v -> v.index + " " + v.name).sorted().toList());
+        assertEquals(3, out.parameters.size());
+    }
+
+    @Test
+    void constantsAndConstructionsArePlacesToo(@TempDir Path temp) throws Exception {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/world/entity/Entity", null, "java/lang/Object", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
+        m.visitCode();
+        m.visitInsn(Opcodes.FCONST_1);
+        m.visitInsn(Opcodes.POP);
+        m.visitLdcInsn(5F);
+        m.visitInsn(Opcodes.POP);
+        m.visitTypeInsn(Opcodes.NEW, "net/minecraft/B");
+        m.visitLdcInsn("x");
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, "net/minecraft/B", "<init>", "(Ljava/lang/String;)V", false);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        Path jar = temp.resolve("game.jar");
+        java.nio.file.Files.write(jar, FabricTranslator.zip(Map.of("net/minecraft/world/entity/Entity.class", w.toByteArray())));
+        try (GameCode game = new GameCode(jar, jar)) {
+            for (var e : Map.of("floatValue=1.0F", true, "floatValue=5.0F", true, "floatValue=3.0F", false, "intValue=0", true, "nullValue=true", true).entrySet()) {
+                MethodNode out = redirect(game, at("value", "CONSTANT", "args", new ArrayList<>(List.of(e.getKey()))), handler("()V", 1));
+                assertEquals(e.getValue(), out.visibleAnnotations != null && !out.visibleAnnotations.isEmpty(), e.getKey());
+            }
+            for (var e : Map.of("(Ljava/lang/String;)Lnet/minecraft/B;", true, "()Lnet/minecraft/B;", false, "net/minecraft/B", true, "net/minecraft/C", false).entrySet()) {
+                MethodNode out = redirect(game, at("value", "NEW", "target", e.getKey()), handler("()V", 1));
+                assertEquals(e.getValue(), out.visibleAnnotations != null && !out.visibleAnnotations.isEmpty(), e.getKey());
+            }
+        }
+    }
+
+    @Test
+    void aVariableOfAKindTheMethodDoesNotHaveIsNoPlace(@TempDir Path temp) throws Exception {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/world/entity/Entity", null, "java/lang/Object", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
+        m.visitCode();
+        m.visitInsn(Opcodes.FCONST_1);
+        m.visitVarInsn(Opcodes.FSTORE, 1);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        Path jar = temp.resolve("game.jar");
+        Files.write(jar, FabricTranslator.zip(Map.of("net/minecraft/world/entity/Entity.class", w.toByteArray())));
+        try (GameCode game = new GameCode(jar, jar)) {
+            for (String kind : List.of("F STORE true", "D STORE false", "F LOAD false")) {
+                String[] k = kind.split(" ");
+                ClassNode n = node(mixin());
+                AnnotationNode change = new AnnotationNode(MIXIN + "injection/ModifyVariable;");
+                change.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V")), "at", at("value", k[1])));
+                MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "handler", "(" + k[0] + ")" + k[0], null, null);
+                h.visitVarInsn(k[0].equals("F") ? Opcodes.FLOAD : Opcodes.DLOAD, 1);
+                h.visitInsn(k[0].equals("F") ? Opcodes.FRETURN : Opcodes.DRETURN);
+                h.visitMaxs(2, 3);
+                h.visibleAnnotations = new ArrayList<>(List.of(change));
+                n.methods.clear();
+                n.methods.add(h);
+                ClassWriter out = new ClassWriter(0);
+                n.accept(out);
+                MethodNode fitted = node(ConnectorMixins.fit(out.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0);
+                assertEquals(Boolean.parseBoolean(k[2]), fitted.visibleAnnotations != null && !fitted.visibleAnnotations.isEmpty(), kind);
+            }
         }
     }
 

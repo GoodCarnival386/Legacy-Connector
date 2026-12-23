@@ -65,14 +65,15 @@ def trim(text):
     out, frames, size, script = [], 0, 0, 0
     for line in text.splitlines():
         if STAMPED.match(line):
-            frames, script = 0, SCRIPT_LINES if "SERVERSCRIPT" in line else 0
+            # (Sinytra Connector lists the failing mixins on the lines after)
+            frames, script = 0, SCRIPT_LINES if "SERVERSCRIPT" in line else 40 if "incompatible Fabric mod" in line else 0
             if not WANTED.search(line):
                 continue
         elif script:  # a server script's result goes on over several lines; the scripts are ours
             script -= 1
         elif TRACE.match(line):
             frames = 0
-        elif re.match(r"^\s+at [\w.$/<>@%-]+\(", line):
+        elif re.match(r"^\s+at [\w.$/<>@%+-]+\(", line):
             frames += 1
             if frames > FRAMES:
                 continue
@@ -276,9 +277,11 @@ def main(argv):
     with open(os.path.join(out, "report.md"), "w", encoding="utf-8") as f:
         f.write(summary)
     crashes = "".join(trim(read(p)) for p in sorted(glob.glob(os.path.join(run, "crash-reports", "*.txt")))[:3])
+    left_out = "".join("start that ended early, %s:\n%s\n" % (os.path.basename(p), "\n".join(read(p).splitlines()[:400])[:LOG_BYTES // 8])
+                       for p in sorted(glob.glob(os.path.join(work, "verify-%s-taken-out-*.txt" % suite))))
     build = "" if game else read(os.path.join(work, "verify-launch-gradle.log"))[-20000:]
     with open(os.path.join(out, "log.txt"), "w", encoding="utf-8") as f:
-        f.write(complaints(log, checks) + trim(game) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
+        f.write(left_out + complaints(log, checks) + trim(game) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(summary)
