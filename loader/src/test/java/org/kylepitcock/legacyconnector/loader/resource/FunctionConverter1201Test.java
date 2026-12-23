@@ -86,6 +86,11 @@ class FunctionConverter1201Test {
                 .contains("Item:{id:\"minecraft:rose_bush\",count:1}"));
         assertEquals("attributes:[{id:" + quoted("minecraft:generic.max_health") + ",base:20}]",
                 FunctionConverter1201.convertCommand("Attributes:[{Name:generic.max_health,Base:20}]"));
+        // quoted names, and those of 1.15 and older
+        for (String name : new String[] {quoted("generic.max_health"), "'generic.maxHealth'", quoted("minecraft:generic.max_health")}) {
+            assertEquals("attributes:[{id:" + quoted("minecraft:generic.max_health") + ",base:20}]",
+                    FunctionConverter1201.convertCommand("Attributes:[{Name:" + name + ",Base:20}]"));
+        }
         assertEquals("active_effects:[{id:" + quoted("minecraft:invisibility")
                         + ",amplifier:0b,duration:20,show_particles:0b}]",
                 FunctionConverter1201.convertCommand("ActiveEffects:[{Id:14b,Amplifier:0b,Duration:20,ShowParticles:0b}]"));
