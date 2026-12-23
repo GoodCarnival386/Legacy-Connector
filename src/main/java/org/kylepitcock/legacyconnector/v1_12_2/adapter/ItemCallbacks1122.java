@@ -194,6 +194,27 @@ public final class ItemCallbacks1122 {
         }
     }
 
+    /**
+     * What {@code TileEntityFurnace.getItemBurnTime} answered by class and material, for an item no data map or tag names: any block of wood, wooden
+     * tools, bows, fishing rods and boats. 0 when it is no fuel (the fuel handlers are asked next).
+     */
+    int classBurnTime() {
+        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock block) {
+            try {
+                return block.getBlock() != null && block.getBlock().getDefaultState().getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WOOD ? 300 : 0;
+            } catch (RuntimeException | LinkageError e) {
+                failure("getMaterial", e);
+                return 0;
+            }
+        }
+        String material = legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemTool tool ? tool.getToolMaterialName()
+                : legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemSword sword ? sword.getToolMaterialName()
+                : legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemHoe hoe ? hoe.getMaterialName() : null;
+        if (material != null) return "WOOD".equals(material) ? 200 : 0;
+        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBow || legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemFishingRod) return 300;
+        return legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBoat ? 400 : 0;
+    }
+
     /** The anvil repairs the item with what its getIsRepairable accepts (its tool or armor material's repair item, a mod's own rule). */
     /** Forge's Item.isBookEnchantable: the anvil asks the item whether the book may be applied. */
     boolean bookEnchantable(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack book) {

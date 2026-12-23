@@ -3045,7 +3045,7 @@ public final class Forge1201Transformer {
         Path out = Files.createTempFile("lc1201-out-", ".jar");
         try {
             Files.write(in, data);
-            LegacyJar nested = LegacyJarInspector.inspect(in);
+            LegacyJar nested = LegacyJarInspector.inspectNested(in);
             if ((nested == null || nested.version != LegacyVersion.V1_20_1) && forgeLibrary(data)) {
                 // a library without metadata of its own (FMLModType: GAMELIBRARY) built against Forge 1.20.1: it links to the same API as the mod around it
                 // (the inspector judges such a jar by its references alone and may take it for an older version; inside a 1.20.1 jar it is not one)

@@ -25,6 +25,10 @@ public final class SodiumSecondView {
     private static Method instanceNullable, createViewport, update, finalizeLists, updateChunks, markGraphDirty, needsUpdate, sectionAt;
     private static Field manager;
     private static boolean failureLogged;
+    /** Sodium's chunk tracker of a level and its call for a chunk that arrived; {@code HAS_BLOCK_DATA} is its flag for the blocks (2 is the light). */
+    private static Method trackerOf, chunkAdded;
+    private static boolean trackerResolved;
+    private static final int HAS_BLOCK_DATA = 1;
 
     private SodiumSecondView() {}
 
@@ -73,7 +77,7 @@ public final class SodiumSecondView {
      * the main view's shadow pass had chosen. Builds the lists for this pass; nothing outside a shadow pass.
      */
     public static void shadowPass(Camera camera, Frustum frustum) {
-        if (instanceNullable == null || camera == null || frustum == null || !IrisState.shadowPass()) return;
+        if (instanceNullable == null || camera == null || frustum == null || needsUpdate == null || !IrisState.shadowPass()) return;
         try {
             Object renderer = instanceNullable.invoke(null);
             Object rsm = renderer == null ? null : manager.get(renderer);
@@ -94,7 +98,7 @@ public final class SodiumSecondView {
      * answer that under Sodium: Sodium replaces the setup that moves the grid along with the player.
      */
     public static boolean holds(int x, int y, int z) {
-        if (!renders()) return false;
+        if (!renders() || sectionAt == null) return false;
         try {
             Object renderer = instanceNullable.invoke(null);
             Object rsm = renderer == null ? null : manager.get(renderer);
@@ -126,9 +130,6 @@ public final class SodiumSecondView {
             Method fin = rsm.getMethod("finalizeRenderLists", viewport);
             Method chunks = rsm.getMethod("updateChunks", boolean.class);
             Method dirty = rsm.getMethod("markGraphDirty");
-            Method needs = rsm.getMethod("needsUpdate");
-            Method at = rsm.getDeclaredMethod("getRenderSection", int.class, int.class, int.class);
-            at.setAccessible(true);
             try {
                 createViewport = Frustum.class.getMethod("sodium$createViewport");
             } catch (NoSuchMethodException e) {
@@ -139,14 +140,50 @@ public final class SodiumSecondView {
             finalizeLists = fin;
             updateChunks = chunks;
             markGraphDirty = dirty;
-            needsUpdate = needs;
-            sectionAt = at;
+            needsUpdate = optional(rsm, "needsUpdate");
+            sectionAt = optional(rsm, "getRenderSection", int.class, int.class, int.class);
             instanceNullable = inst;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             instanceNullable = null;
             logOnce(e);
         } finally {
             resolved = true;
+        }
+    }
+
+    /**
+     * A chunk the client took in outside its own range: Sodium hears of a chunk inside the game's packet method, which does not run for it, and
+     * builds sections only for chunks it heard of. It learns of the chunk's light and its unload where it always does.
+     */
+    public static void chunkTaken(net.minecraft.client.multiplayer.ClientLevel level, int x, int z) {
+        if (!trackerResolved) {
+            trackerResolved = true;
+            try {
+                Class<?> holder = Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTrackerHolder");
+                Method get = holder.getMethod("get", net.minecraft.client.multiplayer.ClientLevel.class);
+                chunkAdded = get.getReturnType().getMethod("onChunkStatusAdded", int.class, int.class, int.class);
+                trackerOf = get;
+            } catch (ReflectiveOperationException | LinkageError e) {
+                trackerOf = null; // no Sodium, or one that keeps its chunks another way: the far view draws them itself
+            }
+        }
+        if (trackerOf == null) return;
+        try {
+            chunkAdded.invoke(trackerOf.invoke(null, level), x, z, HAS_BLOCK_DATA);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            logOnce(e);
+        }
+    }
+
+    /** A method only one part of this class needs: without it that part does nothing ({@link #shadowPass}, {@link #holds}), the rest works on. */
+    private static Method optional(Class<?> owner, String name, Class<?>... args) {
+        try {
+            Method m = owner.getDeclaredMethod(name, args);
+            m.setAccessible(true);
+            return m;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SecondView").info("Sodium has no {}.{}: a legacy second world view goes without it", owner.getSimpleName(), name);
+            return null;
         }
     }
 

@@ -1970,12 +1970,24 @@ public class World implements IBlockAccess {
     // ------------------------------------------------------------------ entities
 
     public boolean spawnEntityInWorld(Entity entity) {
+        return mcc$spawn(entity, true);
+    }
+
+    /**
+     * {@code Chunk.addEntity}: the entity is in the world from here on, without the join event {@link #spawnEntityInWorld} posts. Mods call it from inside
+     * that event to swap one entity for another, where a second event would run them again.
+     */
+    public void mcc$addWithoutEvent(Entity entity) {
+        mcc$spawn(entity, false);
+    }
+
+    private boolean mcc$spawn(Entity entity, boolean event) {
         if (inDeepPass()) { // entity positions are not shifted
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
             return false;
         }
         if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) return addWeatherEffect(entity);
-        boolean spawned = EntityBridge.spawn(this, entity);
+        boolean spawned = EntityBridge.spawn(this, entity, event);
         org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(spawned ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (spawned && mcc$entityList != null) mcc$entityList.add(entity);
         return spawned;
@@ -3174,8 +3186,14 @@ public class World implements IBlockAccess {
         return n;
     }
 
-    /** Sets whether hostile and peaceful mobs spawn naturally in this world. */
+    /** Sets whether hostile and peaceful mobs spawn naturally in this world; the provider decides, as in Forge. */
     public void setAllowedSpawnTypes(boolean hostile, boolean peaceful) {
+        WorldProvider p = mcc$get$provider(this);
+        if (p != null && p.worldObj != null) p.setAllowedSpawnTypes(hostile, peaceful);
+        else mcc$applySpawnTypes(hostile, peaceful);
+    }
+
+    public void mcc$applySpawnTypes(boolean hostile, boolean peaceful) {
         Level level = mcc$fullLevel();
         if (level != null) level.setSpawnSettings(hostile, peaceful);
     }
@@ -3419,7 +3437,9 @@ public class World implements IBlockAccess {
         if (entity != null) org.kylepitcock.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, force);
     }
 
+    /** The server counts its sleepers again (a mod that puts a player to bed or wakes him itself calls this for the night to pass); empty on a client. */
     public void updateAllPlayersSleepingFlag() {
+        if (mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel server) server.updateSleepingPlayerList();
     }
 
     public void onEntityRemoved(Entity entity) {
@@ -3563,7 +3583,9 @@ public class World implements IBlockAccess {
         for (int x = x0; x < x1; x++) {
             for (int y = y0; y < y1; y++) {
                 for (int z = z0; z < z1; z++) {
-                    if (getBlock(x, y, z).getMaterial() == material) return true;
+                    if (getBlock(x, y, z).getMaterial() != material) continue;
+                    int meta = getBlockMetadata(x, y, z); // a flowing liquid does not fill its block
+                    if (y + 1 - (meta < 8 ? meta / 8.0D : 0.0D) >= box.minY) return true;
                 }
             }
         }

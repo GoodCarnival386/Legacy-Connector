@@ -1052,11 +1052,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     public static ChunkCoordinates mcc$get$playerLocation(EntityPlayer e) {
         var bed = e.mcc$entity instanceof Player m ? m.getSleepingPos().orElse(null) : null;
-        return bed == null ? null : new ChunkCoordinates(bed.getX(), bed.getY(), bed.getZ());
+        return bed == null ? e.mcc$bed : new ChunkCoordinates(bed.getX(), bed.getY(), bed.getZ());
     }
 
+    /** The place a mod wrote as the bed of a player that is awake. */
+    private ChunkCoordinates mcc$bed;
+
+    /** Moves the bed a sleeping player lies in. */
     public static void mcc$set$playerLocation(EntityPlayer e, ChunkCoordinates v) {
-        // the bed is the game's to choose (sleepInBedAt)
+        e.mcc$bed = v;
+        if (v != null && e.mcc$entity instanceof Player m && m.isSleeping()) m.setSleepingPos(new BlockPos(v.posX, v.posY, v.posZ));
     }
 
     /** Phantom field: 1.2.5's name of what {@link #getFoodStats} returns. */
@@ -1079,8 +1084,12 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return e.mcc$entity instanceof Player m && m.isSleeping();
     }
 
+    /** A mod puts the player to sleep where it stands, or wakes it by the flag alone. Without a bed there the game wakes it again on its next tick, as 1.7.10 did. */
     public static void mcc$set$sleeping(EntityPlayer e, boolean v) {
-        // see playerLocation
+        if (!(e.mcc$entity instanceof Player m)) return;
+        var bed = mcc$get$playerLocation(e);
+        org.kylepitcock.legacyconnector.core.InPlaceSleep.set(m, v);
+        if (!v) e.mcc$bed = bed;
     }
 
     public static int mcc$get$xpCooldown(EntityPlayer p) {

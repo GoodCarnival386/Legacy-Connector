@@ -168,6 +168,11 @@ public final class CoremodHookScan {
                 LOG.info("Legacy Connector: {} (a Minecraft {} coremod, targets named by SRG id) was shown Minecraft {}'s classes: {} class(es) patched {}, {} hook call(s)",
                         name, source, mc, own.size(), own.stream().map(Change::className).sorted().toList(), hooks(own).size());
             });
+            transformers.mcpSources(mc).forEach((name, source) -> {
+                List<Change> own = changes.stream().filter(c -> c.transformer().equals(name)).toList();
+                if (!own.isEmpty()) LOG.info("Legacy Connector: {} (a Minecraft {} coremod) was shown Minecraft {}'s classes under the MCP names of its version: {} class(es) patched {}, {} hook call(s)",
+                        name, source, mc, own.size(), own.stream().map(Change::className).sorted().toList(), hooks(own).size());
+            });
             List<CoremodHookDiscovery.Hook> hooks = CoremodInPlaceSwaps.markSwapped(hooks(changes), changes, mc);
             CoremodAdditionMixins.record(mc, changes);
             CoremodClassSwaps.write(changes, file.resolveSibling(file.getFileName().toString().replace("coremod-hooks-", "coremod-swaps-")), mc);

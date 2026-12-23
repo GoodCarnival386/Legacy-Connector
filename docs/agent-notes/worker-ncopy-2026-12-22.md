@@ -73,3 +73,108 @@ Checks owed: hit a mod's cart and boat in survival and creative (the wobble is n
 Seen and left: `ASMEventHandler.getPriority`, `MinecraftForgeClient.getImageLayer`, `PlayerChunkMap.removeEntry`, `RegionRenderCacheBuilder.worldRenderers`,
 `EntityRenderer.setupOverlayRendering` (empty, 14 mods), JEI ghost ingredients and transfer handlers, `Block.canBeReplacedByLeaves` (13),
 `WorldProvider.canCoordinateBeSpawn` (9), `World.updateAllPlayersSleepingFlag` (8), `Chunk.addEntity` (7). From the audit; not checked in source.
+
+# Third round: forks in the probe, audit items of 1.12.2
+
+`probe.py` rates a fork that shares a mod id (JEI and Had Enough Items, RFTools and refinedtools) in a further pass without the archive it clashes with. In
+test-mods-audit/1.12.2 that is one more pass for 10 archives: JEI, JustEnoughIDs, LibrarianLib, Mekanism, Nutrition UEL, OpenBlocks, Quark, RFTools,
+Super Sound Muffler, VanillaIcecreamFix. 523 older builds stay left out. A project is told by its mcmod.info name or the letters its file name starts with,
+so a fork that keeps both counts as a build of the original. The 1.13.2 to 1.20.1 probes use the gap report and are not changed.
+
+JEI and Had Enough Items never got a new rating for another reason too: the check dropped every library the layer replaces by a modern mod without a record.
+They now have one (`bridge`), and the site entry becomes `native` ("install the 1.21.1 version of jei"). This also applies to Waila, NEI, Baubles, The One
+Probe and Patchouli in all versions checked through `checkLegacyMod`; entries from a client, corpus or maintainer stay as they are.
+
+| Fix (1.12.2) | Mods in the audit | 1.7.10 and older | 1.13.2 to 1.20.1 |
+| --- | --- | --- | --- |
+| `EntityRenderer.setupOverlayRendering` | 14 | open: empty, can call `RenderContext.mcc$setupOverlay` | not checked |
+| `Block.canBeReplacedByLeaves` | 13 | open: only its own shrub and big mushroom ask it | 1.16.5 has it, 1.15.2 not checked |
+| `GuiScreen.onResize` | 14 | the method does not exist there | not checked |
+| `EntityLiving.despawnEntity` overrides | 10 | has it | not checked |
+| `Chunk.addEntity` | 7 | has a body, not compared | not checked |
+| `PlayerInteractionManager.updateBlockRemoving` | 6 | has it (`ItemInWorldManager`) | not checked |
+| `World.setAllowedSpawnTypes` | 4 | has it | not checked |
+| `World.updateAllPlayersSleepingFlag` | 8 | open: empty | not checked |
+
+1.11.2 to 1.8.9 run on this shim and get all of it. Beta was not checked.
+
+False findings, now in the audit's allowlist: JEI ghost ingredients, recipe registry plugins and transfer handlers (bridged), `Item.getArmorModel`,
+`Block.canCreatureSpawn`, `TileEntity.rotate` and `mirror`.
+
+Checks owed (nothing here ran in a game):
+- Client: a HUD that calls `setupOverlayRendering` (Simply Jetpacks, Quark); resize the window with text typed in a mod's screen; Flux Networks' item in fire.
+- Server: a tree next to Immersive Engineering's floodlight; Twilight Forest bosses far away and on Peaceful; an OpenComputers robot digging.
+- `./gradlew checkLegacyMod -PcheckRate=<file>` through Gradle (run here only by starting `CheckJar` directly), and a probe with a further pass.
+
+Left: `EntityPlayer.sleeping` written by a mod does nothing (Cyclic's sleeping mat); OpenComputers and Integrated Tunnels read private fields of
+`PlayerInteractionManager` that the shim lacks; the server does not ask a provider's `setAllowedSpawnTypes` itself (Just Enough Dimensions);
+`TileEntity.getDisplayName` (18), `WorldProvider.isSkyColored` (8), `Block.recolorBlock` (10), `Entity.dealFireDamage` (8).
+
+# Fourth round: open points, audit items of 1.12.2
+
+| Fix (1.12.2) | Who needs it | 1.7.10 and older | 1.13.2 to 1.20.1 |
+| --- | --- | --- | --- |
+| `EntityPlayer.sleeping` written by a mod; `bedLocation` is where the player sleeps, no longer the spawn point | Cyclic, LittleTiles, Railcraft; beds of Aether, Comforts, Advanced Rocketry read `bedLocation` | open: `mcc$set$sleeping` is empty | not checked |
+| Digging state of `PlayerInteractionManager` (8 private fields) | OpenComputers, Integrated Tunnels, PneumaticCraft, Plethora | open: `ItemInWorldManager` has none of the two looked for | not checked |
+| The server asks the provider's `setAllowedSpawnTypes` | Just Enough Dimensions | open: nothing outside the shim calls it | not checked |
+| `Entity.dealFireDamage`, `setOnFireFromLava` overrides | 8 in the audit: fire-proof items and vehicles (Avaritia, Computronics, EvilCraft) | open: only the shim's own code calls them | not checked |
+| `Item.getForgeRarity` colours the name | Actually Additions, Exchangers, Apotheosis, Epic Fight | the method does not exist there | not checked |
+| `EntityLivingBase.getFallSound` | 7 | not checked | not checked |
+| `ItemArmor.removeColor`, `hasColor`: washing in a cauldron | 7 | open: no cauldron entry for hosted armour | not checked |
+| `WorldProvider.canDoLightning`, `canDoRainSnowIce` | 7: Aether, Wizardry, NuclearCraft, Thaumic Augmentation, Advanced Rocketry | open: declared, not asked | not checked |
+| `BlockLeaves.dropApple` | 7: Biomes O' Plenty | `func_150124_c` exists, its caller was not checked | not checked |
+
+1.11.2 to 1.8.9 run on this shim and get all of it. Beta was not checked. "Open" is from a search of the 1.7.10 source, for the 1.7.10 agent.
+
+False findings, now in the audit's allowlist: `Block.recolorBlock` (only mods' paint tools call it, as in 1.12.2) and `TileEntity.getDisplayName` (asked when a
+GUI is opened on the tile entity).
+
+Checks owed (nothing here ran in a game):
+- Cyclic's sleeping mat: lie down, wake up, the spawn point stays. The client lifts a sleeper 0.69 blocks when the position syncs.
+- A second player at an occupied Aether bed. An OpenComputers robot and an Integrated Tunnels breaker digging.
+- A dimension of Just Enough Dimensions without monsters, again after `/difficulty`. A dimension made while the server runs is not asked until then.
+- Rain in the Aether (no snow, no lightning); a fire-proof item in fire and lava; dyed leather-material armour of a mod in a cauldron, on a server too.
+- The two new mixins (`MinecraftServerSpawnTypes1122Mixin`, `ServerLevelChunkWeather1122Mixin`) were never applied: a test only checks that their targets exist.
+
+Left: `WorldProvider.isSkyColored` (8): 1.12.2 drew a plane below the horizon in the sky's colour, darker unless the provider says false; the modern sky has no
+such plane, so it needs drawing of its own. `TileEntity.canRenderBreaking` (11): cracks on tile entity renderers. `WorldProvider.canCoordinateBeSpawn` (9),
+`MapGenStructure.getNearestStructurePos` (9), `EntityMinecart.killMinecart` (9), `WorldType.getSpawnFuzz` and `getMinimumSpawnHeight` (8, 7),
+`NetHandlerPlayServer.setPlayerLocation` (12), `isEntityInsideMaterial` (7). From the audit; not checked in source.
+
+Tests: `ModHooks1122Test`, `ProviderHooks1122Test`, `ItemHooks1122Test` cover this round's fixes except the sleeping field and `dropApple` (both need a world), and
+of the third round `despawnEntity` and `setAllowedSpawnTypes`. `setupOverlayRendering`, `canBeReplacedByLeaves`, `onResize`, `Chunk.addEntity`, `updateBlockRemoving` and
+`updateAllPlayersSleepingFlag` have none: they need a client, a placed block or a running level.
+
+# Fifth round: the 1.7.10 side of the fourth, spawn points and structures of 1.12.2
+
+"1.7.10" includes the versions on its shim (1.7.2, 1.6.4 to 1.2.5), "1.12.2" those on its own (1.11.2 to 1.8.9). 1.13.2 to 1.20.1 and Beta were not checked.
+
+| Fix | 1.12.2 | 1.7.10 |
+| --- | --- | --- |
+| Overrides of `dealFireDamage`, `setOnFireFromLava` | round 4 | fixed: 1.7.10 asked them in `moveEntity` and `onEntityUpdate` |
+| Provider's `setAllowedSpawnTypes`, `canDoLightning`, `canDoRainSnowIce` | round 4 | fixed: Forge asked them in the server's world tick and when the difficulty was set |
+| A dimension made while the server runs gets the server's spawn types, and its provider is asked | fixed | fixed |
+| `EntityPlayer.sleeping` and `playerLocation` written by a mod | round 4 | fixed |
+| Digging state of the game mode | round 4 | fixed: `ItemInWorldManager`, all 12 private fields |
+| Washing armour in a cauldron | round 4 | fixed; 1.7.10 took a level of water for armour without a colour too, this does not |
+| Extra drops of leaves | round 4 (`dropApple`) | fixed: `func_150124_c` had no caller, so oak-type leaves of mods gave no apples |
+| `Block.isEntityInsideMaterial`, and materials other than water and lava | fixed | not affected: 1.7.10's Forge has no such block hook; `isInsideOfMaterial` knows only water and lava there too (open) |
+| `getNearestStructurePos` of a mod's generator: eyes of ender, `/locate`, maps, `World.findNearestStructure` with the mod's own names | fixed | has it (`findClosestStructure`) |
+| First spawn point by `canCoordinateBeSpawn` and the biome provider; `WorldEvent.CreateSpawnPosition` | fixed | has it; a column without ground now takes the world type's spawn height |
+| `WorldType.getMinimumSpawnHeight` | fixed | used for the spawn point only |
+| `WorldType.getSpawnFuzz` for players without a bed | fixed | fixed |
+
+False findings: `NetHandlerPlayServer.setPlayerLocation` (empty bodies in mods' fake players) and `TileEntity.canRenderBreaking` (from the source of the game's
+level renderer: it draws the cracks over the geometry of a tile entity's renderer; not looked at in a game), both in the allowlist now.
+`EntityMinecart.killMinecart` was already called since the second round.
+
+Checks owed (nothing here ran in a game):
+- `ServerPlayerSpawnFuzzLegacyMixin` and the 1.7.10 calls in the two mixins of round 4 were never applied.
+- New worlds: Botania's or another skyblock type (spawn on the island), a Biomes O' Plenty 1.12.2 world, a world type of 1.7.10. The walk to a spawn column loads
+  up to 1000 chunks, as 1.12.2 did: look at the time it takes.
+- An eye of ender and `/locate` in a hosted dimension; Atum 2 was not at hand (issue 723 is about its portal, which this does not touch).
+- Breathing in a mod's fluid (Astral Sorcery's starlight, BuildCraft oil), 1.12.2.
+- 1.7.10: a fire-proof item in fire and lava, a mod's leaves broken and decaying, dyed cloth armour in a cauldron.
+
+Tests: `ModHooks1710Test`, `CauldronWash1710Test`, `ProviderHooks1122Test` (structure names, spawn radius method). Without a test: sleeping, leaves, the spawn point of
+1.12.2, the generator's structure search, `isInsideOfMaterial`, runtime dimensions (all need a level).

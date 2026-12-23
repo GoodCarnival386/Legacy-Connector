@@ -141,9 +141,4 @@ public final class Deserializers1152 {
     public static net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration count(Dynamic<?> dynamic) {
         return parse(net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration.CODEC, dynamic);
     }
-
-    /** Its field {@code count}, a plain number then. */
-    public static int countOf(net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration config) {
-        return config.count().getMaxValue();
-    }
 }

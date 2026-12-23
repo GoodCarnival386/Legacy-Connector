@@ -126,6 +126,7 @@ public final class Mc1201Migration {
         dropEmptySubscriber(node);
         // a switch over a class that is no enum any more: a value its table does not know takes the default branch
         c.calls += FormerEnumSwitch1201.apply(node, t);
+        c.calls += WidenedStandInTests1201.apply(node, t);
         c.current = node;
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
@@ -2558,7 +2559,7 @@ public final class Mc1201Migration {
      * {@code mc-defaults.tsv}: a concrete class that inherits a method 1.21.1 declares abstract (or that the 1.21.1 superclass no longer implements, as
      * 1.20.1's did) gets it, answered by the row's static helper with the receiver (as Object) and the parameters. Only when no ancestor between the class
      * and the row's owner implements it (mod, other jar, native library or game class), the class's chain is fully known, and the method the helper
-     * relies on ({@code requires}) is there. Bridged methods are not in this table: a class that has the 1.20.1 form gets a bridge instead.
+     * relies on ({@code requires}) is there; never over a final method. Bridged methods are not in this table: a class that has the 1.20.1 form gets a bridge instead.
      */
     static void addDefaults(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         if ((node.access & (Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT)) != 0 || t.defaults.isEmpty()) return;
@@ -2578,6 +2579,7 @@ public final class Mc1201Migration {
                 if (alsoBelow == null || alsoBelow) continue;
             }
             if (bridgedAbove(node, h, t, d)) continue;
+            if (h.finalAbove(node.name, d.name() + d.desc())) continue;   // whatever was found above: the JVM would refuse the class
             node.methods.add(defaultMethod(d));
             c.bridges++;
         }

@@ -55,11 +55,12 @@ public final class RenderContext {
 
     /** Matrix state owned by the caller of a GUI frame, including a surrounding legacy projection. */
     private record GuiMatrices(int mode, org.joml.Matrix4f projection, java.util.List<org.joml.Matrix4f> projectionStack,
-            org.joml.Matrix4f texture, java.util.List<org.joml.Matrix4f> textureStack) {}
+            org.joml.Matrix4f texture, java.util.List<org.joml.Matrix4f> textureStack, org.joml.Matrix4f basePose, org.joml.Matrix3f baseNormal) {}
 
     private static void beginMatrixScope(State s, PoseStack pose) {
         s.guiMatrices.push(new GuiMatrices(s.matrixMode, s.projection == null ? null : new org.joml.Matrix4f(s.projection),
-                copyMatrices(s.projectionStack), s.textureMatrix == null ? null : new org.joml.Matrix4f(s.textureMatrix), copyMatrices(s.textureStack)));
+                copyMatrices(s.projectionStack), s.textureMatrix == null ? null : new org.joml.Matrix4f(s.textureMatrix), copyMatrices(s.textureStack),
+                new org.joml.Matrix4f(pose.last().pose()), new org.joml.Matrix3f(pose.last().normal())));
         pose.pushPose();
     }
 
@@ -2619,6 +2620,29 @@ public final class RenderContext {
             pose(s).last().pose().set(m);
             pose(s).last().normal().identity();
         }
+    }
+
+    /**
+     * {@code EntityRenderer.setupOverlayRendering}: the GUI's projection and model-view again, over a cleared depth buffer, whatever the code did to
+     * the matrices before (a HUD that scaled its own part, or projected with a matrix of its own). As glLoadIdentity did, it replaces the matrices in
+     * place: a later glPopMatrix still pops. Outside a GUI frame there is no GUI pass to return to, and nothing changes.
+     */
+    public static void mcc$setupOverlay() {
+        State s = st();
+        Frame f = s.frames.peek();
+        if (f == null || f.gui == null || !f.isolated || !RenderSystem.isOnRenderThread()) return;
+        GuiMatrices scope = s.guiMatrices.peek();
+        if (scope == null) return;
+        flushBatch(s);
+        if (s.projection != null) setProjection(s, s.savedProjection);
+        PoseStack.Pose top = f.pose.last();
+        top.pose().set(scope.basePose);
+        top.normal().set(scope.baseNormal);
+        // a projection still emulated keeps the modern model-view in the pose; one that was already in force around this frame is in the base pose
+        if (s.projection != null && scope.projection == null) top.pose().mulLocal(s.savedModelView);
+        s.modelIdentityPending = false;
+        s.matrixMode = GL_MODELVIEW;
+        RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, net.minecraft.client.Minecraft.ON_OSX);
     }
 
     /** glMultMatrix, glOrtho and glFrustum (and translate/rotate/scale) in the texture or projection mode; false in the model-view mode. */

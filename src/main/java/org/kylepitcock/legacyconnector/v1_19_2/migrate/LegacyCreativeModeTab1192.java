@@ -159,11 +159,6 @@ public abstract class LegacyCreativeModeTab1192 {
                 : ResourceLocation.withDefaultNamespace("textures/gui/container/creative_inventory/tab_" + backgroundSuffix);
     }
 
-    /** True when the mod changed the background (the real tab then gets it). */
-    boolean customBackground() {
-        return backgroundLocation != null || !"items.png".equals(backgroundSuffix);
-    }
-
     public LegacyCreativeModeTab1192 setRecipeFolderName(String name) {
         this.recipeFolderName = name;
         return this;

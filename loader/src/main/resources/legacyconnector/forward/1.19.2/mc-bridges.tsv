@@ -153,3 +153,5 @@ net/minecraft/world/level/pathfinder/NodeEvaluator	getBlockPathType	(Lnet/minecr
 
 # a mod's SynchedEntityData subclass answers packDirty() with 1.19.2's DataItems; the game writes DataValues into the entity data packet
 net/minecraft/network/syncher/SynchedEntityData	packDirty	()Ljava/util/List;	packDirty	()Ljava/util/List;	-	own:org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityData1192.wire	-
+# whether power goes through a block: Forge asked with the level reader up to 1.19.2, with the signal getter since 1.20 (every level reader is one)
+net/neoforged/neoforge/common/extensions/IBlockExtension	shouldCheckWeakPower	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z	shouldCheckWeakPower	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/SignalGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z	0,1,2,3	-	-

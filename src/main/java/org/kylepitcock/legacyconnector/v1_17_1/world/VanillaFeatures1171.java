@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
+import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -98,6 +100,17 @@ public final class VanillaFeatures1171 {
             Map.entry("trees_mountain", "trees_windswept_hills"),
             Map.entry("trees_mountain_edge", "trees_windswept_forest"),
             Map.entry("trees_shattered_savanna", "trees_windswept_savanna"),
+            // 1.17's cave features
+            Map.entry("dripstone_cluster_feature", "dripstone_cluster"),
+            Map.entry("rare_dripstone_cluster_feature", "dripstone_cluster"),
+            Map.entry("large_dripstone_feature", "large_dripstone"),
+            Map.entry("small_dripstone_feature", "pointed_dripstone"),
+            Map.entry("rare_small_dripstone_feature", "pointed_dripstone"),
+            Map.entry("rooted_azalea_trees", "rooted_azalea_tree"),
+            Map.entry("spore_blossom_feature", "spore_blossom"),
+            Map.entry("prototype_ore_granite", "ore_granite_lower"),
+            Map.entry("prototype_ore_diorite", "ore_diorite_lower"),
+            Map.entry("prototype_ore_andesite", "ore_andesite_lower"),
             Map.entry("well", "desert_well"));
 
     /**
@@ -164,10 +177,18 @@ public final class VanillaFeatures1171 {
         }
         // 1.16's double lava springs (its mountains): 40 a chunk for 20
         if (old.equals("spring_lava_double")) return Features1171.count(resolve("SPRING_LAVA"), 2);
+        // 1.17's blobs of deepslate near its bottom (1.18's surface rules lay the whole layer instead, so there is no feature to look up)
+        if (old.equals("ore_deepslate")) {
+            return Features1171.decorated(new ConfiguredFeature<>(Feature.ORE, new OreConfiguration(new TagMatchTest(BlockTags.BASE_STONE_OVERWORLD),
+                    Blocks.DEEPSLATE.defaultBlockState(), 64)), ConfiguredDecorator1171.of(CountPlacement.of(2), InSquarePlacement.spread(),
+                    HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(16))));
+        }
         Ore ore = ORES.get(old);
         if (ore != null) return ore(lookup, ore);
+        // 1.17's prototype ores, springs and fossils of the deeper world are what 1.18 places under the plain name
+        String plain = old.startsWith("prototype_") ? old.substring("prototype_".length()) : old;
         var holder = lookup.lookupOrThrow(Registries.PLACED_FEATURE).get(
-                ResourceKey.create(Registries.PLACED_FEATURE, ResourceLocation.withDefaultNamespace(PLACED.getOrDefault(old, old))));
+                ResourceKey.create(Registries.PLACED_FEATURE, ResourceLocation.withDefaultNamespace(PLACED.getOrDefault(old, plain))));
         if (holder.isEmpty()) return null;
         PlacedFeature placed = holder.get().value();
         // the biome check asks for the placed feature a biome lists: it comes last again where the mod gives a biome its feature (Features1171.placed)

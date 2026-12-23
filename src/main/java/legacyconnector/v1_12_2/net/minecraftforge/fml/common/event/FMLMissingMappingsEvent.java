@@ -12,8 +12,8 @@ import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 
 /**
- * 1.8 to 1.11: a world saved with entries that no longer exist (1.12 has {@code RegistryEvent.MissingMappings}). Never posted, as in the 1.7.10 shim: ids are not
- * persisted by number here. The structure is the legacy one, so handlers link and mods that build the event themselves (blueprint mappings) work.
+ * 1.8 to 1.11: a world saved with entries that no longer exist (1.12 has {@code RegistryEvent.MissingMappings}). Posted by
+ * {@code core/MissingContent}; {@code id} is only a running number, ids are not persisted by number here. Mods also build the event themselves (blueprint mappings).
  */
 public class FMLMissingMappingsEvent extends FMLEvent {
     private final ListMultimap<String, MissingMapping> missing;

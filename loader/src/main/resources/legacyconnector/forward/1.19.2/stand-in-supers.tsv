@@ -56,3 +56,5 @@ org/kylepitcock/legacyconnector/v1_16_5/client/StatsUpdateListener1165	java/lang
 org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyStitcherLoader1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/RunIf1192	java/lang/Object
 org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192	java/lang/Object
+org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192	net/minecraft/network/protocol/game/ClientboundBundlePacket
+org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192$Action	java/lang/Enum

@@ -71,6 +71,46 @@ public final class LegacyJarInspector {
                 && (zip.getEntry("cpw/mods/fml/common/Loader.class") != null || zip.getEntry("net/minecraftforge/fml/common/Loader.class") != null);
     }
 
+    /**
+     * A jar nested in a Forge 1.20.1 jar. One whose {@code mods.toml} names no Minecraft version, no Forge version and no data pack format
+     * ({@code loaderVersion = "*"}, no dependencies: Dynamic Crosshair's API) says nothing about its version by itself, but it was built with the jar
+     * around it. Left as it was, FML took it for a library below the game's layer, and its first use of a Minecraft class failed with an
+     * IllegalAccessError. A jar that names an {@code FMLModType} of its own (MixinSquared) keeps it.
+     */
+    public static LegacyJar inspectNested(Path path) throws IOException {
+        LegacyJar jar = inspect(path);
+        if (jar != null) return jar;
+        try (ZipFile zip = new ZipFile(path.toFile())) {
+            ZipEntry toml = zip.getEntry("META-INF/mods.toml");
+            if (toml == null || zip.getEntry("META-INF/neoforge.mods.toml") != null) return null;
+            ZipEntry manifest = zip.getEntry("META-INF/MANIFEST.MF");
+            if (manifest != null) {
+                try (InputStream in = zip.getInputStream(manifest)) {
+                    if (new java.util.jar.Manifest(in).getMainAttributes().getValue("FMLModType") != null) return null;
+                }
+            }
+            String text;
+            try (InputStream in = zip.getInputStream(toml)) {
+                text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+            String mc = dependencyRange(text, "minecraft");
+            if (mc != null && !mc.contains("${") && !namesNoVersion(mc) || forgeMajor(text) >= 0 || dependencyRange(text, "neoforge") != null) return null;
+            if (!namesForge(zip)) return null;
+            return inspectForge1201(zip, path, "META-INF/mods.toml", "nested in a Forge 1.20.1 jar; its mods.toml names no version and its classes name Forge classes");
+        }
+    }
+
+    private static boolean namesForge(ZipFile zip) throws IOException {
+        for (var entries = zip.entries(); entries.hasMoreElements(); ) {
+            ZipEntry entry = entries.nextElement();
+            if (!entry.getName().endsWith(".class")) continue;
+            try (InputStream in = zip.getInputStream(entry)) {
+                if (new String(in.readAllBytes(), StandardCharsets.ISO_8859_1).contains("net/minecraftforge/")) return true;
+            }
+        }
+        return false;
+    }
+
     public static LegacyJar inspect(Path path) throws IOException {
         try (ZipFile zip = new ZipFile(path.toFile())) {
             // Legacy Connector itself, whatever the file is called (a second copy of the jar in mods/ is not a legacy mod:

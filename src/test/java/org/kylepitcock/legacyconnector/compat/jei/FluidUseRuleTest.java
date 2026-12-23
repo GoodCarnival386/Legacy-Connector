@@ -1,9 +1,11 @@
 package org.kylepitcock.legacyconnector.compat.jei;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.compat.jei.FluidUseRule.Part;
 
@@ -29,6 +31,13 @@ class FluidUseRuleTest {
     void anotherFluidInTheRecipeIsARealUse() {
         // water + nether wart -> potion fluid: the other fluid and the item are not containers of the placeholder
         assertTrue(FluidUseRule.usedBeyondContainerMoves(List.of(List.of(Part.OTHER, Part.OTHER, Part.SAME_FLUID))));
+    }
+
+    @Test
+    void anItemThatComesBackFilledIsAContainer() {
+        assertEquals(Set.of("florb"), FluidUseRule.onBothSides(List.of("florb"), List.of("florb")));
+        assertEquals(Set.of(), FluidUseRule.onBothSides(List.of("nether_wart"), List.of("cake")));
+        assertEquals(Set.of(), FluidUseRule.onBothSides(List.of("gunpowder"), List.of()));
     }
 
     @Test

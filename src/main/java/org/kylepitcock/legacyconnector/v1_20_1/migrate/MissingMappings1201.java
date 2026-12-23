@@ -192,7 +192,8 @@ public final class MissingMappings1201 {
         names = null;
     }
 
-    private static boolean alias(ResourceLocation rn, Registry<?> registry, ResourceLocation from, ResourceLocation to) {
+    /** Adds a registry alias for the open world ({@link #clear} takes it off again). */
+    public static boolean alias(ResourceLocation rn, Registry<?> registry, ResourceLocation from, ResourceLocation to) {
         if (from.equals(to)) return false;
         synchronized (ADDED) {
             ALIASES.computeIfAbsent(rn, k -> new LinkedHashMap<>()).put(from, to);

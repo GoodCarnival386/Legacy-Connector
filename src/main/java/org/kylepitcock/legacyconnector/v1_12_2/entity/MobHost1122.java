@@ -342,7 +342,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (legacy == null) return super.hurt(source, amount);
+        if (HookState1122.ownFireDamage(legacy, source, amount)) return false;
         return legacy.attackEntityFrom(legacySource(source), amount);
+    }
+
+    @Override
+    public void lavaHurt() {
+        if (!HookState1122.ownLavaDamage(legacy)) super.lavaHurt();
     }
 
     @Override
@@ -939,6 +945,15 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return l != null ? Sounds1122.modern(l.mcc$deathSound()) : super.getDeathSound();
     }
 
+    /** 1.12 {@code getFallSound(height)}: more than 4 blocks is the big fall. A mod's null is silence. */
+    @Override
+    public Fallsounds getFallSounds() {
+        EntityLivingBase l = living();
+        if (l == null) return super.getFallSounds();
+        SoundEvent small = Sounds1122.modern(l.mcc$fallSound(4)), big = Sounds1122.modern(l.mcc$fallSound(5));
+        return new Fallsounds(small == null ? net.minecraft.sounds.SoundEvents.EMPTY : small, big == null ? net.minecraft.sounds.SoundEvents.EMPTY : big);
+    }
+
     @Override
     protected float getSoundVolume() {
         EntityLivingBase l = living();
@@ -1063,6 +1078,30 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         } catch (RuntimeException | LinkageError e) {
             return super.checkSpawnObstruction(level);
         }
+    }
+
+    /**
+     * Despawning goes through the legacy {@code despawnEntity}, as in 1.12: a boss that overrides it with nothing stays however far the players are,
+     * one that calls super gets the game's rules. What Peaceful removes goes afterwards (Twilight Forest's bosses put their spawner back first).
+     */
+    @Override
+    public void checkDespawn() {
+        if (!(legacy instanceof EntityLiving l) || level().isClientSide()) {
+            super.checkDespawn();
+            return;
+        }
+        try {
+            l.mcc$despawnEntity();
+        } catch (RuntimeException | LinkageError e) {
+            super.checkDespawn();
+            return;
+        }
+        if (!isRemoved() && level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && shouldDespawnInPeaceful()) discard();
+    }
+
+    /** The game's own despawn rules: what the base {@code EntityLiving.despawnEntity} does. */
+    public void mcc$vanillaDespawn() {
+        super.checkDespawn();
     }
 
     @Override

@@ -253,7 +253,9 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return world.mcc$level().getRawBrightness(p, amount);
     }
 
+    /** Puts the entity into the world without asking anybody: 1.12's chunk list, which {@code World.spawnEntity} filled after its join event. */
     public void addEntity(Entity entity) {
+        if (world != null) world.mcc$addWithoutEvent(entity);
     }
 
     public void removeEntity(Entity entity) {

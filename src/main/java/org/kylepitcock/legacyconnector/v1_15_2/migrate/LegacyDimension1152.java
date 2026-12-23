@@ -389,13 +389,16 @@ public abstract class LegacyDimension1152 {
 
     /** 1.15's {@code end.TheEndDimension}. */
     public static class End extends View {
+        protected net.minecraft.world.level.dimension.end.EndDragonFight dragonFight;
+
         public End(Level level, LegacyDimensionType1152 type) {
             super(level, type);
+            this.dragonFight = level instanceof net.minecraft.server.level.ServerLevel l ? l.getDragonFight() : null;
         }
-    }
 
-    /** {@code TheEndDimension.END_SPAWN_POINT}: where 1.14 and 1.15 put an arriving player, on the obsidian platform. */
-    public static net.minecraft.core.BlockPos endSpawnPoint() {
-        return new net.minecraft.core.BlockPos(100, 50, 0);
+        /** The end's fight of this level, or null (a client, or an end without one). */
+        public net.minecraft.world.level.dimension.end.EndDragonFight getDragonFight() {
+            return dragonFight != null || !(level instanceof net.minecraft.server.level.ServerLevel l) ? dragonFight : l.getDragonFight();
+        }
     }
 }

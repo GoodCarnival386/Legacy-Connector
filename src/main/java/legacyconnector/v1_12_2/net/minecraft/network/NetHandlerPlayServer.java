@@ -57,6 +57,13 @@ public class NetHandlerPlayServer implements legacyconnector.v1_12_2.net.minecra
 
     private static java.lang.reflect.Field aboveGround;
 
+    /** A chat line or command as if the player had typed it (mods hand their own chat packet over here). */
+    @Override
+    public void processChatMessage(legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketChatMessage packet) {
+        var m = modern();
+        if (m != null) org.kylepitcock.legacyconnector.core.TypedChat.process(m.player, packet.getMessage());
+    }
+
     private static java.lang.reflect.Field aboveGroundField() throws ReflectiveOperationException {
         if (aboveGround == null) {
             java.lang.reflect.Field f = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("aboveGroundTickCount");

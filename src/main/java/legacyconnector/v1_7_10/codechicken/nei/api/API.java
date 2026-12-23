@@ -41,8 +41,9 @@ public class API {
     public static void addToRange(String name, legacyconnector.v1_7_10.codechicken.nei.MultiItemRange range) {
     }
 
-    /** NEI 1.6: the damage variants of an item by legacy id (JEI lists the subtypes itself). */
+    /** NEI 1.6: lists exactly these stacks of the item with this legacy id. */
     public static void setItemDamageVariants(int id, java.util.Collection<ItemStack> variants) {
+        NeiBridge.setListed(Item.getItemById(id), variants);
     }
 
     /** Adds a stack to the item list. */
@@ -55,7 +56,9 @@ public class API {
         NeiBridge.setListed(item, entries);
     }
 
+    /** The name shown for the stack (damage 32767: for every damage of the item). */
     public static void setOverrideName(ItemStack stack, String name) {
+        NeiBridge.setName(stack, name);
     }
 
     public static void setMaxDamageException(int id, int maxDamage) {

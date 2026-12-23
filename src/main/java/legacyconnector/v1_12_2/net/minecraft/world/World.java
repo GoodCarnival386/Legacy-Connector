@@ -1973,6 +1973,26 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static int spawnFailures;
 
     /**
+     * {@code Chunk.addEntity}: the entity is in the world from here on, without the join event {@link #spawnEntity} posts. Mods call it from inside that
+     * event to swap one entity for another (Flux Networks' fireproof item, Lootr's cart), where a second event would run them again.
+     */
+    public void mcc$addWithoutEvent(Entity entity) {
+        if (entity == null || shifted()) return;
+        if (!(mcc$liveLevel() instanceof ServerLevel sl)) {
+            if (!(entity instanceof EntityPlayer)) spawnEntity(entity); // a generation region or a client level has no event to leave out
+            return;
+        }
+        var modern = modernOf(entity);
+        if (modern == null) modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.hostEntity(this, entity);
+        if (modern == null || modern instanceof net.minecraft.world.entity.player.Player || modern.isAddedToLevel() || modern.isRemoved() || modern.level() != sl) return;
+        if (Entity.mcc$get$world(entity) == null) Entity.mcc$set$world(entity, this);
+        mcc$entityListKey = Long.MIN_VALUE;
+        if (!sl.entityManager.addNewEntityWithoutEvent(modern)) return;
+        modern.onAddedToLevel();
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.DimensionPhysics1122.joined(modern, sl);
+    }
+
+    /**
      * Adds the entity to the world. A legacy entity is added through its modern counterpart; one the layer cannot host yet is not
      * added (logged, throttled).
      */
@@ -2889,13 +2909,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return chunkIterator;
     }
 
-    /** The nearest structure of a 1.12 name (Stronghold, Village, Mansion...), found by the modern game; null when none. */
+    /** The nearest structure of a name: the mod's chunk generator answers for its own dimension (any name it knows), else the modern game for 1.12's names. */
     public BlockPos findNearestStructure(String structureName, BlockPos position, boolean findUnexplored) {
         if (!(mcc$liveLevel() instanceof ServerLevel sl) || !sl.getServer().isSameThread()) return null;
-        var tag = org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.structureTag(structureName);
-        if (tag == null) return null;
-        var found = sl.findNearestMapStructure(tag, modern(position), 100, findUnexplored);
-        return found == null ? null : BlockPos.mcc$of(found);
+        // a mod's own structure name: its generator alone knows it (for the names below the generator is asked on the way, LegacyChunkGenerator1122.findNearestMapStructure)
+        if (!org.kylepitcock.legacyconnector.v1_12_2.bridge.Structures1122.known(structureName)) {
+            return sl.getChunkSource().getGenerator() instanceof org.kylepitcock.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122 hosted
+                    ? hosted.mcc$nearestStructure(this, structureName, position, findUnexplored) : null;
+        }
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.Structures1122.nearest(this, structureName, position, findUnexplored);
     }
 
     private volatile java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation,
@@ -2975,10 +2997,20 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void setInitialSpawnLocation() {
     }
 
+    /** Whether monsters and animals spawn in this world (the server sets both again when the difficulty changes, as in 1.12); the provider decides, as in Forge. */
     public void setAllowedSpawnTypes(boolean hostile, boolean peaceful) {
+        WorldProvider p = mcc$get$provider(this);
+        if (p != null) p.setAllowedSpawnTypes(hostile, peaceful);
+        else mcc$applySpawnTypes(hostile, peaceful);
     }
 
+    public void mcc$applySpawnTypes(boolean hostile, boolean peaceful) {
+        if (mcc$liveLevel() instanceof ServerLevel sl) sl.setSpawnSettings(hostile, peaceful);
+    }
+
+    /** Counts the sleeping players again (a mod put one to sleep or woke one itself). */
     public void updateAllPlayersSleepingFlag() {
+        if (mcc$liveLevel() instanceof ServerLevel sl && sl.getServer().isSameThread()) sl.updateSleepingPlayerList();
     }
 
     public String getDebugLoadedEntities() {

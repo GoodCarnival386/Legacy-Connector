@@ -108,6 +108,17 @@ class CollapsedTypeTests1201Test {
         assertEquals(1, count.get());
     }
 
+    /** Every component class the pass knows has its test and cast in the runtime helper, under the name the class map gives it. */
+    @Test
+    void everyComponentClassIsRenamedByTheClassMapToTheStandInThePassAlsoKnows() throws Exception {
+        List<String> rows = java.nio.file.Files.readAllLines(java.nio.file.Path.of("src/main/resources/legacyconnector/forward/1.18.2/mc-classes.tsv"));
+        for (Map.Entry<String, String> e : CollapsedTypeTests1201.COMPONENT_TYPES.entrySet()) {
+            if (!e.getKey().startsWith("net/minecraft/")) continue;
+            String to = rows.stream().filter(r -> r.startsWith(e.getKey() + "\t")).findFirst().orElseThrow().split("\t")[1];
+            assertEquals(e.getValue(), CollapsedTypeTests1201.COMPONENT_TYPES.get(to), e.getKey());
+        }
+    }
+
     /** 1.16-1.18 component classes (stage B's stand-ins): a test and a cast decide by the contents, so the game's own components pass (row Pixelmon 2). */
     @Test
     void componentTestsAndCastsGoThroughTheContents() {

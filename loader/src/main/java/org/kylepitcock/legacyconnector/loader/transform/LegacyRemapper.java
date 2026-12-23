@@ -579,7 +579,7 @@ public final class LegacyRemapper extends Remapper {
     private static final java.util.Set<String> LWJGL2_GL_1122 = java.util.Set.of(
             "org/lwjgl/opengl/KHRDebug", "org/lwjgl/opengl/KHRDebugCallback", "org/lwjgl/opengl/GL43",
             "org/lwjgl/opengl/ARBDebugOutput", "org/lwjgl/opengl/ARBDebugOutputCallback",
-            "org/lwjgl/opengl/AMDDebugOutput", "org/lwjgl/opengl/AMDDebugOutputCallback",
+            "org/lwjgl/opengl/AMDDebugOutput", "org/lwjgl/opengl/AMDDebugOutputCallback", "org/lwjgl/opengl/ARBBufferObject",
             "org/lwjgl/opengl/GL32", "org/lwjgl/opengl/ARBSync", "org/lwjgl/opengl/GLSync");
 
     /**
@@ -600,6 +600,13 @@ public final class LegacyRemapper extends Remapper {
                 && internalName.startsWith("org/lwjgl/opengl/")) {
             String n = internalName.indexOf('$') < 0 ? internalName : internalName.substring(0, internalName.indexOf('$'));
             if (n.equals("org/lwjgl/opengl/GL32") || n.equals("org/lwjgl/opengl/ARBSync") || n.equals("org/lwjgl/opengl/GLSync")) return true;
+            // LWJGL 2's debug callback objects, and the class LWJGL 3 folded into ARBVertexBufferObject
+            switch (n.substring("org/lwjgl/opengl/".length())) {
+                case "KHRDebug", "KHRDebugCallback", "GL43", "ARBDebugOutput", "ARBDebugOutputCallback", "AMDDebugOutput", "AMDDebugOutputCallback", "ARBBufferObject" -> {
+                    return true;
+                }
+                default -> { }
+            }
         }
         if (version != LegacyVersion.VB1_7_3) return false;
         // Beta GuiAPI uses TWL model/widget types; preserve their hierarchy through the versioned shims.

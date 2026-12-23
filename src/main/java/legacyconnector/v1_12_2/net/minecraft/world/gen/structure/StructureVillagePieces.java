@@ -188,8 +188,14 @@ public class StructureVillagePieces {
                 entity.moveTo(j + 0.5D, k, l + 0.5D, 0.0F, 0.0F);
                 if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
                 var forge = this.chooseForgeProfession(i, null);
+                if (forge == null) {
+                    // 1.8 and 1.9 pieces choose by number
+                    int id = this.chooseProfession(i, -1);
+                    if (id >= 0) forge = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.getById(id);
+                }
                 if (forge != null && forge.mcc$modern() != null && entity instanceof net.minecraft.world.entity.npc.Villager villager) {
                     villager.setVillagerData(villager.getVillagerData().setProfession(forge.mcc$modern()));
+                    org.kylepitcock.legacyconnector.core.entity.LegacyProfessions.keep(villager);
                 }
                 if (access instanceof net.minecraft.world.level.ServerLevelAccessor server && entity instanceof net.minecraft.world.entity.Mob mob) {
                     mob.finalizeSpawn(server, server.getCurrentDifficultyAt(entity.blockPosition()), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);

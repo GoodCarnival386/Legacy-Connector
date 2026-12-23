@@ -28,6 +28,8 @@ public final class LegacyHookTargets {
             // 1.16.5's updateChunkPos is asked before an entity changes its section only when hooked (EntityChunkPos1165)
             "net/minecraft/server/level/ServerLevel",
             "net/minecraft/client/multiplayer/ClientLevel",
+            // Forge's canSustainPlant answers for a block only when hooked (BlockStateSoilLegacy1201Mixin)
+            "net/minecraft/world/level/block/Block",
             "mezz/jei/neoforge/platform/FluidHelper",
             "net/neoforged/neoforge/client/ClientHooks",
             // 1.12.2's living entity and Forge's armour formula: the steps run for players and vanilla mobs only when hooked (LivingSteps1122)

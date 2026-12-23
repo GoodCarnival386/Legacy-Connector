@@ -56,7 +56,8 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         if (legacy != null && !initGuard.running()) {
             failed = false;
             initGuard.run(() -> guard(() -> {
-                legacy.setWorldAndResolution(Minecraft.getMinecraft(), width, height);
+                if (resizing) legacy.onResize(Minecraft.getMinecraft(), width, height);
+                else legacy.setWorldAndResolution(Minecraft.getMinecraft(), width, height);
                 // a mod's initGui may change the size: follow it
                 imageWidth = legacy.mcc$xSize();
                 imageHeight = legacy.mcc$ySize();
@@ -65,6 +66,19 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
                 leftPos = legacy.getGuiLeft();
                 topPos = legacy.getGuiTop();
             }));
+        }
+    }
+
+    /** The window changed its size: 1.12 called {@code onResize} then, whose base sets the screen up again. */
+    private boolean resizing;
+
+    @Override
+    public void resize(net.minecraft.client.Minecraft minecraft, int width, int height) {
+        resizing = true;
+        try {
+            super.resize(minecraft, width, height);
+        } finally {
+            resizing = false;
         }
     }
 

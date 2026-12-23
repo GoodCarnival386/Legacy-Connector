@@ -212,7 +212,8 @@ public final class TargetRemap {
          * where the old one never ran (1.21.1 {@code ArrowItem.isInfinite} takes any LivingEntity; 1.20.1 asked it for players only): elsewhere the target
          * keeps vanilla's result, as before. Several tests joined by {@code &} must all answer true. {@code Class.method@} (no argument) is a static
          * {@code ()Z} test: what the old argument carried is known only around some callers (the player using a lead on {@code Mob.canBeLeashed});
-         * {@code Class.method@N+M} takes several new arguments.
+         * {@code Class.method@N+M} takes several new arguments; {@code Class.method@this} takes the target instance ({@code (Object)Z}): 1.21.1's
+         * {@code Entity.handlePortal} runs for every kind of portal.
          */
         public String onlyIf() {
             return flag("onlyIf=");
@@ -1415,6 +1416,10 @@ public final class TargetRemap {
                 if (at < 0) return false;
                 if (at == test.length() - 1) {
                     il.add(helper(test.substring(0, at), "()Z"));
+                } else if (test.substring(at + 1).equals(THIS)) {
+                    if (wrapperStatic) return false;
+                    il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    il.add(helper(test.substring(0, at), "(Ljava/lang/Object;)Z"));
                 } else {
                     StringBuilder testDesc = new StringBuilder("(");
                     for (String n : test.substring(at + 1).split("\\+")) {

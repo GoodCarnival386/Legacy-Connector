@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_15_2.migrate;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,16 +30,6 @@ public final class OldMembers1152 {
     /** A teleport is now sent when it happens, no flag waits for the tracker. */
     public static boolean checkAndResetTeleportedFlag(Entity entity) {
         return false;
-    }
-
-    /** Null, as for an entity that is in no portal: the way through one is worked out by the portal now. */
-    public static Direction getPortalEntranceForwards(Entity entity) {
-        return null;
-    }
-
-    /** As {@link #getPortalEntranceForwards}. */
-    public static Vec3 getPortalEntranceOffset(Entity entity) {
-        return null;
     }
 
     /** Known to the server only. */

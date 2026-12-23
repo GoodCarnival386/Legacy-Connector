@@ -69,7 +69,11 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
             case 3 -> net.minecraft.world.entity.npc.VillagerProfession.ARMORER;
             case 4 -> net.minecraft.world.entity.npc.VillagerProfession.BUTCHER;
             case 5 -> net.minecraft.world.entity.npc.VillagerProfession.NITWIT;
-            default -> net.minecraft.world.entity.npc.VillagerProfession.NONE;
+            default -> {
+                var profession = id < 0 ? null : legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.getById(id);
+                var modern = profession == null ? null : org.kylepitcock.legacyconnector.v1_12_2.entity.Professions1122.modern(profession);
+                yield modern != null ? modern : net.minecraft.world.entity.npc.VillagerProfession.NONE;
+            }
         };
     }
 
@@ -82,6 +86,8 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
                 || p == net.minecraft.world.entity.npc.VillagerProfession.TOOLSMITH) return 3;
         if (p == net.minecraft.world.entity.npc.VillagerProfession.BUTCHER || p == net.minecraft.world.entity.npc.VillagerProfession.LEATHERWORKER) return 4;
         if (p == net.minecraft.world.entity.npc.VillagerProfession.NITWIT) return 5;
+        var legacy = org.kylepitcock.legacyconnector.v1_12_2.entity.Professions1122.legacy(p);
+        if (legacy != null) return legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.getId(legacy);
         return 0;
     }
 
@@ -95,6 +101,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         var v = mcc$villager();
         if (v != null) {
             v.setVillagerData(v.getVillagerData().setProfession(mcc$modernProfession(professionId)));
+            org.kylepitcock.legacyconnector.core.entity.LegacyProfessions.keep(v);
             return;
         }
         dataManager.set(PROFESSION, professionId);

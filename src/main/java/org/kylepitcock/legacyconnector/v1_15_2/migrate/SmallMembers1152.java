@@ -27,9 +27,6 @@ public final class SmallMembers1152 {
         if (stack.is(Items.MILK_BUCKET)) effect.getCures().add(EffectCures.MILK);
     }
 
-    /** Written to a food: not taken, meat is an item tag now and a food knows no item. */
-    public static void setMeat(net.minecraft.world.food.FoodProperties food, boolean meat) {}
-
     /** {@code Component.flattenStyle(text)}: a copy that carries the whole style itself. */
     public static Component flattenStyle(Component text) {
         return text.copy();

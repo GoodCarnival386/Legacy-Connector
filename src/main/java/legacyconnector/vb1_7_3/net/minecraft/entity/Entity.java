@@ -183,6 +183,17 @@ public abstract class Entity {
     public boolean isPushable(){return false;}
     public boolean hasVehicle(){return vehicle!=null;}
     /** Original additive impulse hook; subclasses can reject pushes by overriding it. */
+    /** Beta's {@code preparePlayerToSpawn}: up out of the blocks it stands in, standing still and looking ahead. */
+    protected void teleportTop() {
+        if (world == null) return;
+        while (y > 0 && y < 256) {
+            setPosition(x, y, z);
+            if (world.getEntityCollisions(this, boundingBox).isEmpty()) break;
+            y++;
+        }
+        velocityX = velocityY = velocityZ = 0;
+        pitch = 0;
+    }
     public void addVelocity(double x,double y,double z){velocityX+=x;velocityY+=y;velocityZ+=z;}
     /** Passenger update owns its one virtual tick and the vehicle's original placement callback. */
     public void tickRiding(){

@@ -136,7 +136,7 @@ public abstract class WorldProvider {
     }
 
     public int getAverageGroundLevel() {
-        return terrainType == WorldType.FLAT ? 4 : world.getSeaLevel() + 1;
+        return terrainType != null ? terrainType.getMinimumSpawnHeight(world) : world.getSeaLevel() + 1;
     }
 
     public double getVoidFogYFactor() {
@@ -241,8 +241,14 @@ public abstract class WorldProvider {
         return this instanceof WorldProviderHell ? 8.0D : 1.0D;
     }
 
+    /** A place near the spawn point, as far away as the world type spreads players. */
     public BlockPos getRandomizedSpawnPoint() {
-        return world.getSpawnPoint();
+        BlockPos spawn = world.getSpawnPoint();
+        if (terrainType == null || isNether() || !(world instanceof WorldServer server)) return spawn;
+        int fuzz = terrainType.getSpawnFuzz(server, server.getMinecraftServer());
+        if (fuzz < 1) return spawn;
+        fuzz = Math.max(2, fuzz);
+        return world.getTopSolidOrLiquidBlock(spawn.add(world.rand.nextInt(fuzz) - fuzz / 2, 0, world.rand.nextInt(fuzz) - fuzz / 2));
     }
 
     public boolean shouldMapSpin(String entity, double x, double z, double rotation) {
@@ -266,6 +272,7 @@ public abstract class WorldProvider {
     }
 
     public void setAllowedSpawnTypes(boolean allowHostile, boolean allowPeaceful) {
+        if (world != null) world.mcc$applySpawnTypes(allowHostile, allowPeaceful);
     }
 
     public void calculateInitialWeather() {

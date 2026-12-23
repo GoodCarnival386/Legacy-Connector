@@ -233,6 +233,8 @@ net/minecraft/client/renderer/LevelRenderer	renderShape	(Lnet/minecraft/world/ph
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	render	(Lnet/minecraft/world/entity/Entity;FZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderEntity	-
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	render	(Lnet/minecraft/world/entity/Entity;DDDFFZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderEntity	-
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	setPlayerRotY	(F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	setPlayerRot	(Ljava/lang/Object;F)V
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	hasSecondPass	(Lnet/minecraft/world/entity/Entity;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	hasSecondPass	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;)Z
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	renderSecondPass	(Lnet/minecraft/world/entity/Entity;F)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	renderSecondPass	(Ljava/lang/Object;Lnet/minecraft/world/entity/Entity;F)V
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	render	(Lnet/minecraft/world/level/block/entity/BlockEntity;DDDF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderBlockEntity	-
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	render	(Lnet/minecraft/world/level/block/entity/BlockEntity;DDDFIZ)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderBlockEntity	-
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	render	(Lnet/minecraft/world/level/block/entity/BlockEntity;FI)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	renderBlockEntity	-

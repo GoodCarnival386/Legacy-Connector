@@ -241,6 +241,12 @@ public final class Client1710 {
                 if (renderer == null) renderer = new LegacyChestItemRenderer();
                 return renderer;
             }
+
+            // Forge's Item.getFontRenderer: the tooltip and stack count in the item's own font
+            @Override
+            public net.minecraft.client.gui.Font getFont(net.minecraft.world.item.ItemStack stack, FontContext context) {
+                return LegacyFont1710.forItem(stack);
+            }
         };
         IClientItemExtensions custom = new IClientItemExtensions() {
             private BlockEntityWithoutLevelRenderer renderer;
@@ -249,6 +255,12 @@ public final class Client1710 {
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (renderer == null) renderer = new LegacyItemRenderer();
                 return renderer;
+            }
+
+            // Forge's Item.getFontRenderer: the tooltip and stack count in the item's own font
+            @Override
+            public net.minecraft.client.gui.Font getFont(net.minecraft.world.item.ItemStack stack, FontContext context) {
+                return LegacyFont1710.forItem(stack);
             }
         };
         for (var twin : org.kylepitcock.legacyconnector.v1_7_10.bridge.TwinOreItems1710.all()) event.registerItem(custom, twin.item());

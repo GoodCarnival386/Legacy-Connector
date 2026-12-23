@@ -1070,6 +1070,44 @@ class Mixin1201Test implements Opcodes {
         assertTrue(helper, "the bridge calls the row's helper");
     }
 
+    /** A mod that sorts the chunk sections' translucent quads for a view of its own: its accessors of the state, the free packs and the rain's tick. */
+    @Test
+    void accessorsOfTheSectionQuadsCallTheirHelpers() {
+        String r = "net/minecraft/client/renderer/", state = "()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder$SortState;";
+        String[][] cases = {{r + "chunk/SectionRenderDispatcher$CompiledSection", "transparencyState", state}, {r + "chunk/SectionRenderDispatcher", "freeBuffers", "()Ljava/util/Queue;"},
+                {r + "GameRenderer", "tick", "()I"}};
+        for (String source : List.of("1.16.5", "1.18.2", "1.20.1")) for (String[] c : cases) {
+            ClassNode n = mixin("m/mixin/QuadsAccess", c[0]);
+            n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+            MethodNode get = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "m_get", c[2], null, null);
+            AnnotationNode acc = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            acc.values = new ArrayList<>(List.of("value", c[1]));
+            get.invisibleAnnotations = new ArrayList<>(List.of(acc));
+            n.methods.add(get);
+            ClassNode user = new ClassNode();
+            user.version = V17;
+            user.name = "m/Quads";
+            user.superName = "java/lang/Object";
+            MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "read", "(Ljava/lang/Object;)V", null, null);
+            use.visitVarInsn(ALOAD, 0);
+            use.visitTypeInsn(CHECKCAST, "m/mixin/QuadsAccess");
+            use.visitMethodInsn(INVOKEINTERFACE, "m/mixin/QuadsAccess", "m_get", c[2], true);
+            use.visitInsn(POP);
+            use.visitInsn(RETURN);
+            use.visitMaxs(1, 1);
+            user.methods.add(use);
+            Mixin1201.Stats st = new Mixin1201.Stats();
+            Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource(source), st);
+            Mixin1201.redirectStandIns(List.of(n, user), st);
+            Mixin1201.redirectRetypedAccessors(List.of(user), st);
+            boolean helper = false;
+            for (MethodNode m : user.methods) for (var in : m.instructions) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.owner.endsWith("/SectionQuads1201") && mi.name.equals(c[1])) helper = true;
+            }
+            assertTrue(helper, source + " " + c[1]);
+        }
+    }
+
     /** ATM7 run 82: an instance @Accessor of a trade field 1.20.5 folded into an ItemCost (EmeraldForItems.item) calls the $get$ row's helper. */
     @Test
     void instanceAccessorOfAFieldWithAGetRowCallsItsHelper() {

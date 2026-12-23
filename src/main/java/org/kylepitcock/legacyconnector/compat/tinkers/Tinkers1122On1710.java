@@ -56,19 +56,32 @@ public final class Tinkers1122On1710 {
             Map.entry("aluminum", new String[] {"aluminum.molten", "aluminium.molten"}),
             Map.entry("milk", new String[] {"milk"}));
 
+    /** The original's colours of its fluids that are no metal. */
+    private static final Map<String, Integer> COLORS = Map.of("blood", 0x540000, "milk", 0xFFFFFF, "blueslime", -278400779, "purpleslime", -271436033);
+
     /** The API's fluid holders made here, by their 1.12.2 name, with the 1.7.10 names to bind them to. */
     private static final Map<String, String[]> HOLDERS = new HashMap<>();
     /** 1.12.2 fluid name to the 1.7.10 fluid name it was bound to. */
     private static final Map<String, String> BOUND = new HashMap<>();
 
+    /** 1.12.2's casts of a shape both versions have ({@code TinkerSmeltery.castIngot}...): names for the 1.7.10 cast of the shape, not items of their own. */
+    private static final Map<Object, String> CASTS = new HashMap<>();
+    private static volatile boolean answersYes;
+
     private Tinkers1122On1710() {}
+
+    /** {@code Loader.isModLoaded} of the 1.12.2 mods whose Tinkers code works here (the loader's {@code TinkersLoaded1122} picks them). */
+    public static boolean isModLoaded(String id) {
+        if ("tconstruct".equals(id) && (answersYes || (answersYes = active()))) return true;
+        return legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.isModLoaded(id);
+    }
 
     /**
      * Whether the stand-in applies: the relocated 1.12.2 API is present, Tinkers 1.7.10 is loaded, no native Tinkers is. With a native one
      * (Modern Foundry or Neo Tinkers', which has the id {@code tconstruct} too) the 1.7.10 jar is only a class library that never runs, and
      * the 1.12.2 add-ons go to the native mod ({@link FoundryTinkers1122}).
      */
-    private static boolean active() {
+    static boolean active() {
         if (ModList.get() != null && NativeTinkers.id() != null) return false;
         // the original 1.12.2 Tinkers runs as a mod (beside 1.7.10): its own registry and fluids serve the add-ons
         for (var m : org.kylepitcock.legacyconnector.core.LegacyMods.all()) {
@@ -93,7 +106,8 @@ public final class Tinkers1122On1710 {
         try {
             // the tools of add-ons are built from these parts in their item registration
             ToolStandIns1122.parts(Thread.currentThread().getContextClassLoader());
-            toolsLoaded(Thread.currentThread().getContextClassLoader());
+            modulesLoaded(Thread.currentThread().getContextClassLoader());
+            casts(Thread.currentThread().getContextClassLoader());
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             LOG.warn("The Tinkers' Construct 1.12.2 tool parts are missing for add-ons", e.getCause() == null ? e : e.getCause());
         }
@@ -101,7 +115,8 @@ public final class Tinkers1122On1710 {
             Class<?> holders = Class.forName(API + "shared.TinkerFluids", true, Thread.currentThread().getContextClassLoader());
             int count = 0;
             for (Field field : holders.getDeclaredFields()) {
-                if (!java.lang.reflect.Modifier.isStatic(field.getModifiers()) || !field.getType().getSimpleName().equals("FluidMolten")) continue;
+                boolean colored = field.getType().getSimpleName().equals("FluidColored");
+                if (!java.lang.reflect.Modifier.isStatic(field.getModifiers()) || !colored && !field.getType().getSimpleName().equals("FluidMolten")) continue;
                 field.setAccessible(true);
                 if (field.get(null) != null) continue;
                 String name = field.getName().equals("searedStone") ? "stone" : field.getName().toLowerCase(Locale.ROOT);
@@ -109,6 +124,13 @@ public final class Tinkers1122On1710 {
                 Object holder;
                 if (field.getType().isInstance(existing)) {
                     holder = existing;
+                } else if (colored) {
+                    // blood, milk and the slimes: the original's own factory, which knows their pictures
+                    Method make = holders.getDeclaredMethod(name.equals("milk") ? "fluidMilk" : "fluidClassic", String.class, int.class);
+                    make.setAccessible(true);
+                    make.invoke(null, name, COLORS.getOrDefault(name, 0xFFFFFFFF));
+                    holder = legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.getFluid(name);
+                    if (!field.getType().isInstance(holder)) continue;
                 } else {
                     holder = field.getType().getConstructor(String.class, int.class).newInstance(name, 0xFFFFFF);
                     if (!legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.registerFluid((legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid) holder)) {
@@ -130,6 +152,33 @@ public final class Tinkers1122On1710 {
         }
     }
 
+    private static void casts(ClassLoader loader) throws ReflectiveOperationException {
+        Class<?> smeltery = Class.forName(API + "smeltery.TinkerSmeltery", true, loader);
+        for (String shape : new String[] {"Ingot", "Nugget", "Gem"}) {
+            Field field = smeltery.getField("cast" + shape);
+            if (field.get(null) != null) continue;
+            var item = new legacyconnector.v1_12_2.net.minecraft.item.Item();
+            CASTS.put(item, shape.toLowerCase(Locale.ROOT));
+            field.set(null, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
+        }
+    }
+
+    /** The 1.7.10 stack of a casting recipe's cast. */
+    private static legacyconnector.v1_7_10.net.minecraft.item.ItemStack cast1710(Object stack, ClassLoader loader) throws ReflectiveOperationException {
+        String shape = stack instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s ? CASTS.get(s.getItem()) : null;
+        return shape == null ? item1710(stack) : shape1710(shape, loader);
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.item.ItemStack shape1710(String shape, ClassLoader loader) throws ReflectiveOperationException {
+        Object casts = Class.forName("tconstruct.smeltery.TinkerSmeltery", true, loader).getField("metalPattern").get(null);
+        if (!(casts instanceof legacyconnector.v1_7_10.net.minecraft.item.Item item)) return null;
+        for (int damage = 0; damage < 64; damage++) { // its names say the shapes: "item.tconstruct.MetalPattern.ingot"
+            var cast = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, damage);
+            if (String.valueOf(item.getUnlocalizedName(cast)).endsWith("." + shape)) return cast;
+        }
+        return null;
+    }
+
     /** Runs original code that asks Forge which mod is active (the owner of a material, the mod of the module manager) with the original as that mod. */
     static <T> T asOriginal(java.util.concurrent.Callable<T> code) throws ReflectiveOperationException {
         var metadata = new com.google.gson.JsonObject();
@@ -149,15 +198,20 @@ public final class Tinkers1122On1710 {
         }
     }
 
-    /** Add-ons ask whether the original's tool module runs before they register their tools. Its parts exist, and the 1.7.10 mod has the stations. */
-    private static void toolsLoaded(ClassLoader loader) throws ReflectiveOperationException {
+    /** The original's modules whose content add-ons use reaches 1.7.10. */
+    private static final List<String> MODULES = List.of("TinkerTools", "TinkerMaterials", "TinkerModifiers", "TinkerSmeltery", "TinkerFluids");
+
+    /** Add-ons ask whether the original's modules run before they register tools, materials, modifiers or smeltery recipes. */
+    private static void modulesLoaded(ClassLoader loader) throws ReflectiveOperationException {
         // the original's class makes its module manager for the mod that is starting: itself, not the add-on that happens to ask first
         Object manager = asOriginal(() -> Class.forName(API + "TConstruct", true, loader).getField("pulseManager").get(null));
         if (!(field(manager, "pulses") instanceof Map<?, ?> pulses)) return;
         @SuppressWarnings("unchecked") Map<Object, Object> open = (Map<Object, Object>) pulses;
         Class<?> meta = Class.forName(manager.getClass().getPackageName().replaceFirst("control$", "pulse") + ".PulseMeta", true, manager.getClass().getClassLoader());
-        open.put(new Object(), meta.getConstructor(String.class, String.class, boolean.class, boolean.class, boolean.class)
-                .newInstance("TinkerTools", "Tools of Tinkers' Construct 1.7.10", true, true, true));
+        for (String id : MODULES) {
+            open.put(new Object(), meta.getConstructor(String.class, String.class, boolean.class, boolean.class, boolean.class)
+                    .newInstance(id, "In Tinkers' Construct 1.7.10", true, true, true));
+        }
     }
 
     /** Before the 1.12.2 fluids get modern fluids: each holder becomes the 1.7.10 Tinkers fluid of the same metal. */
@@ -222,10 +276,12 @@ public final class Tinkers1122On1710 {
         try {
             Class<?> registry = Class.forName(API + "library.TinkerRegistry", true, loader);
             runIntegrations(registry);
-            int materials = materials(registry, loader);
+            Set<String> melted = new HashSet<>();
+            int materials = materials(registry, loader, melted);
             int melting = melting(registry);
             int alloys = alloys(registry, loader);
-            int casting = casting(registry, "getAllTableCastingRecipes", "getTableCasting", loader) + casting(registry, "getAllBasinCastingRecipes", "getBasinCasting", loader);
+            int casting = casting(registry, "getAllTableCastingRecipes", "getTableCasting", loader) + casting(registry, "getAllBasinCastingRecipes", "getBasinCasting", loader)
+                    + oreShapes(registry, loader, melted);
             int fuels = fuels(registry, loader);
             var messages = FMLInterModComms.mcc$drain(TINKERS);
             if (!messages.isEmpty()) {
@@ -241,12 +297,13 @@ public final class Tinkers1122On1710 {
         }
     }
 
-    /** 1.12.2 Tinkers' integration module ran each queued integration's preInit; its module is stripped, so the add-ons' run here. */
+    /** 1.12.2 Tinkers' integration module ran each queued integration's preInit, then its integrate (an add-on may look up its fluid there); its module is stripped, so the add-ons' run here. */
     private static void runIntegrations(Class<?> registry) {
         try {
             for (Object integration : (Collection<?>) registry.getMethod("getMaterialIntegrations").invoke(null)) {
                 try {
                     asOriginal(() -> integration.getClass().getMethod("preInit").invoke(integration)); // the owner of what it registers
+                    asOriginal(() -> integration.getClass().getMethod("integrate").invoke(integration));
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                     LOG.debug("A material integration failed: {}", e.toString());
                 }
@@ -256,7 +313,7 @@ public final class Tinkers1122On1710 {
         }
     }
 
-    private static int materials(Class<?> registry, ClassLoader loader) throws ReflectiveOperationException {
+    private static int materials(Class<?> registry, ClassLoader loader, Set<String> melted) throws ReflectiveOperationException {
         Class<?> tc = Class.forName("tconstruct.library.TConstructRegistry", true, loader);
         Set<Integer> usedIds = new HashSet<>();
         Set<String> usedNames = new HashSet<>();
@@ -359,7 +416,10 @@ public final class Tinkers1122On1710 {
                 casting.setString("FluidName", fluid.getName());
                 casting.setInteger("Amount", 144);
                 FMLInterModComms.sendMessage(TINKERS, "addPartCastingMaterial", casting);
-                if (suffix != null) oreMelting(fluid, suffix.toString(), head.getClass().getField("harvestLevel").getInt(head));
+                if (suffix != null) {
+                    oreMelting(fluid, suffix.toString(), head.getClass().getField("harvestLevel").getInt(head), null);
+                    melted.add(suffix.toString());
+                }
             }
             count++;
         }
@@ -375,12 +435,12 @@ public final class Tinkers1122On1710 {
     }
 
     /** The material's ingots, nuggets, blocks, ores and dusts melt into its fluid (1.12.2 Tinkers' integration did this for an ore suffix). */
-    private static void oreMelting(legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluid, String suffix, int level) {
+    private static void oreMelting(legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluid, String suffix, int level, Method known) throws ReflectiveOperationException {
         var block = first("block" + suffix);
         Object[][] shapes = {{"ingot", 144}, {"nugget", 16}, {"block", 1296}, {"ore", 288}, {"dust", 144}};
         for (Object[] shape : shapes) {
             for (var stack : legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOres(shape[0] + suffix)) {
-                if (stack == null) continue;
+                if (stack == null || known != null && known.invoke(null, stack) != null) continue;
                 sendMelting(stack, block != null ? block : stack, fluid, (Integer) shape[1], 400 + 100 * Math.max(0, level));
             }
         }
@@ -459,7 +519,7 @@ public final class Tinkers1122On1710 {
                 Object match = field(recipe, "cast");
                 if (match != null) {
                     List<?> casts = (List<?>) match.getClass().getMethod("getInputs").invoke(match);
-                    if (casts != null && !casts.isEmpty()) cast = item1710(casts.get(0));
+                    if (casts != null && !casts.isEmpty()) cast = cast1710(casts.get(0), loader);
                     if (cast == null) continue; // a cast this game does not have
                 }
                 boolean consumes = (boolean) recipe.getClass().getMethod("consumesCast").invoke(recipe);
@@ -468,6 +528,48 @@ public final class Tinkers1122On1710 {
                 count++;
             } catch (ReflectiveOperationException | RuntimeException e) {
                 LOG.debug("A casting recipe was not carried over: {}", e.toString());
+            }
+        }
+        return count;
+    }
+
+    /**
+     * {@code TinkerSmeltery.registerOredictMeltingCasting} for every fluid registered with an ore suffix, also one without a tool material: its ingot, nugget
+     * and block are cast from it, at the original's amounts and cooling times. What 1.7.10 already casts or melts stays. It has no plate and gear casts.
+     */
+    private static int oreShapes(Class<?> registry, ClassLoader loader, Set<String> melted) throws ReflectiveOperationException {
+        Map<String, Object> metals = new java.util.LinkedHashMap<>(OredictCasting1122.recorded());
+        for (Object integration : (Collection<?>) registry.getMethod("getMaterialIntegrations").invoke(null)) {
+            Object suffix = field(integration, "oreSuffix"), fluid = field(integration, "fluid");
+            if (suffix != null && fluid != null) metals.putIfAbsent(suffix.toString(), fluid);
+        }
+        Class<?> tc = Class.forName("tconstruct.library.TConstructRegistry", true, loader);
+        Class<?> stack1710 = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, fluid1710 = legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack.class;
+        Method known = Class.forName("tconstruct.library.crafting.Smeltery", true, loader).getMethod("getSmelteryResult", stack1710);
+        Method cooling = Class.forName(API + "library.smeltery.CastingRecipe", true, loader)
+                .getMethod("calcCooldownTime", legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid.class, int.class);
+        Object[][] shapes = {{"ingot", 144, "getTableCasting"}, {"nugget", 16, "getTableCasting"}, {"block", 1296, "getBasinCasting"}};
+        int count = 0;
+        for (var metal : metals.entrySet()) {
+            var fluid = metal.getValue() instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid f ? fluid1710(f) : null;
+            if (fluid == null) continue;
+            if (melted.add(metal.getKey())) oreMelting(fluid, metal.getKey(), 0, known);
+            for (Object[] shape : shapes) {
+                legacyconnector.v1_7_10.net.minecraft.item.ItemStack output = null;
+                for (var ore : legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.getOres(shape[0] + metal.getKey())) if (output == null) output = ore;
+                if (output == null) continue;
+                output = output.copy();
+                legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$set$stackSize(output, 1);
+                if (output.getItemDamage() == 32767) output.setItemDamage(0);
+                var cast = shape[0].equals("block") ? null : shape1710((String) shape[0], loader);
+                if (cast == null && !shape[0].equals("block")) continue;
+                int amount = (Integer) shape[1];
+                var poured = new legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack(fluid, amount);
+                Object casting = tc.getMethod((String) shape[2]).invoke(null);
+                if (casting.getClass().getMethod("getCastingRecipe", fluid1710, stack1710).invoke(casting, poured, cast) != null) continue;
+                casting.getClass().getMethod("addCastingRecipe", stack1710, fluid1710, stack1710, boolean.class, int.class)
+                        .invoke(casting, output, poured, cast, false, Math.max(1, (int) cooling.invoke(null, metal.getValue(), amount)));
+                count++;
             }
         }
         return count;

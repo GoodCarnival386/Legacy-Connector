@@ -643,10 +643,10 @@ public final class MiddleCompat {
         return soil.is(net.minecraft.tags.BlockTags.DIRT) || soil.is(net.minecraft.world.level.block.Blocks.FARMLAND);
     }
 
-    /** {@code super.canSustainPlant(...)} of a block whose parent is Minecraft's: the default rules. */
+    /** {@code super.canSustainPlant(...)} of a block whose parent is Minecraft's: the default rules, through mods' hooks on them. */
     public static boolean superCanSustainPlant(net.minecraft.world.level.block.Block block, BlockState soil, net.minecraft.world.level.BlockGetter level, BlockPos pos,
             net.minecraft.core.Direction facing, legacyconnector.v1_20_1.net.minecraftforge.common.IPlantable plantable) {
-        return defaultCanSustainPlant(soil, level, pos, facing, plantable);
+        return PlantSoil1201.superCall(block, soil, level, pos, facing, plantable);
     }
 
     /** {@code block.canSustainPlant(state, level, pos, facing, plantable)}. */

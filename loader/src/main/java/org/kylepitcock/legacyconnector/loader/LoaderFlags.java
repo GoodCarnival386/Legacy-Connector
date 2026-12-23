@@ -114,6 +114,8 @@ public enum LoaderFlags {
     CHECK_KEEP("legacyconnector.check.keep", Type.PATH, "unset", Category.TOOL, "Directory the offline check keeps the translated jars in."),
     /** Compiled runtime classes the offline check indexes the layer's own classes from (members a stand-in lacks are reported as missing). */
     CHECK_LAYER_CLASSES("legacyconnector.check.layerClasses", Type.PATH, "unset", Category.TOOL, "Compiled runtime classes the offline check indexes the layer's own classes from."),
+    /** File with one jar path per line: the offline check translates and rates only these jars of its set. */
+    CHECK_RATE("legacyconnector.check.rate", Type.PATH, "unset", Category.TOOL, "File with one jar path per line: the offline check translates and rates only these jars of its set."),
     /** -q: the offline check does not print the link report. */
     CHECK_QUIET("legacyconnector.check.quiet", Type.STRING, "", Category.TOOL, "-q: the offline check does not print the link report."),
     /** Vanilla jar of the offline check. */

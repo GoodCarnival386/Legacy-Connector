@@ -116,6 +116,9 @@ public final class RuntimeDimensions1122 {
         server.forgeGetWorldMap().put(key, level);
         server.markWorldsDirty();
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
+        // the server set the spawn types of the levels it had when it started
+        level.setSpawnSettings(server.isSpawningMonsters(), server.isSpawningAnimals());
+        DimensionTime1122.spawnTypes(level, server.isSpawningMonsters(), server.isSpawningAnimals());
         return level;
     }
 
