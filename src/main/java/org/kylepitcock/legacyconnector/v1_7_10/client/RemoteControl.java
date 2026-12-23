@@ -22,6 +22,7 @@ import net.minecraft.world.phys.HitResult;
  * cmd &lt;slash command&gt;   shot &lt;name&gt;   wait &lt;ticks&gt;   look &lt;yaw&gt; &lt;pitch&gt;   use   forcekey &lt;lwjgl code&gt; [on|off]   useat &lt;x&gt; &lt;y&gt; &lt;z&gt;   mouse &lt;x&gt; &lt;y&gt;   click &lt;x&gt; &lt;y&gt; [button]
  * key &lt;glfw code&gt;   type &lt;text&gt;   close   title   info   quit        (x, y are GUI-scaled coordinates)
  * newworld [type]   (leave the world and create a new one through the create-world screen; answers "world ready" once the player is in it)
+ * button &lt;0|1|2&gt; [ticks]   (a mouse button through the game's mouse handler, input events included)
  * js &lt;JavaScript&gt;   (the rest of the file, several lines allowed; see DevScript)
  * walk forward|back|left|right [ticks] [sprint]   jump [ticks]   sneak [ticks]   attack [ticks]   slot &lt;0-8&gt;   (play like a player)
  * </pre>
@@ -149,12 +150,40 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
         waitTicks = Math.max(waitTicks, ticks);
     }
 
+    /** Mouse buttons pressed through the mouse handler; released when done. */
+    private final java.util.List<Integer> heldButtons = new java.util.ArrayList<>();
+
+    /**
+     * A mouse button through the game's mouse handler, as the player's hand presses it: input events first (a gun that fires on the event never sees the
+     * attack and use keys), then the key bound to the button. The unattended client never grabs the mouse ({@link TestWindow}), and the handler and
+     * mods take a click without the grab for the one that grabs it: it counts as grabbed for the call.
+     */
+    private static void mouseButton(Minecraft mc, int button, boolean down) {
+        try {
+            var grabbed = net.minecraft.client.MouseHandler.class.getDeclaredField("mouseGrabbed");
+            grabbed.setAccessible(true);
+            boolean was = grabbed.getBoolean(mc.mouseHandler);
+            var press = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+            press.setAccessible(true);
+            if (mc.screen == null) grabbed.setBoolean(mc.mouseHandler, true);
+            try {
+                press.invoke(mc.mouseHandler, mc.getWindow().getWindow(), button, down ? 1 : 0, 0);
+            } finally {
+                if (mc.screen == null) grabbed.setBoolean(mc.mouseHandler, was);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("mouse button " + button + ": " + (e.getCause() != null ? e.getCause() : e), e);
+        }
+    }
+
     private void finish(String text) {
         for (var key : held) key.setDown(false);
         held.clear();
         var mc = Minecraft.getInstance();
         for (int key : heldKeys) mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, org.lwjgl.glfw.GLFW.GLFW_RELEASE, 0);
         heldKeys.clear();
+        for (int button : heldButtons) mouseButton(mc, button, false);
+        heldButtons.clear();
         try {
             Files.writeString(new File(out, current + ".txt").toPath(), text + "\n");
         } catch (IOException ignored) {
@@ -247,6 +276,13 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
                 moveMouse(mc, x, y);
                 if (mc.screen != null) click(mc.screen, x, y, button);
                 waitTicks = 5;
+            }
+            // presses a mouse button (0 left, 1 right, 2 middle) in the world as the player's hand does, for a number of ticks: "button 1 3"
+            case "button" -> {
+                int button = Integer.parseInt(a[0]);
+                mouseButton(mc, button, true);
+                heldButtons.add(button);
+                waitTicks = a.length > 1 ? Integer.parseInt(a[1]) : 2;
             }
             // holds a mouse button (0 left, 1 right, 2 middle) for legacy mods that poll Mouse.isButtonDown: "forcebutton 2 on", "forcebutton 2 off"
             case "forcebutton" -> {
