@@ -157,3 +157,5 @@ net/minecraft/network/syncher/SynchedEntityData	packDirty	()Ljava/util/List;	pac
 net/neoforged/neoforge/common/extensions/IBlockExtension	shouldCheckWeakPower	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z	shouldCheckWeakPower	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/SignalGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z	0,1,2,3	-	-
 # riding under water: the question was turned round in 1.19.4
 net/minecraft/world/entity/Entity	rideableUnderWater	()Z	dismountsUnderwater	()Z	-	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.dismounts	-
+# a flower's stew effect under its name up to 1.19.2 (FlowerEffects1201)
+net/minecraft/world/level/block/FlowerBlock	getSuspiciousStewEffect	()Lnet/minecraft/world/effect/MobEffect;	getSuspiciousStewEffect	()Lnet/minecraft/world/effect/MobEffect;	-	mark:org/kylepitcock/legacyconnector/v1_20_1/migrate/FlowerEffects1201$OldStewEffect	-

@@ -31,3 +31,5 @@ net/minecraft/world/level/BaseCommandBlock	isValid	()Z	org/kylepitcock/legacycon
 net/minecraft/world/level/block/SignBlock	getYRotationDegrees	(Lnet/minecraft/world/level/block/state/BlockState;)F	org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.signRotation	-
 # --- a pack source class of a mod: its packs were on in a new world
 net/minecraft/server/packs/repository/PackSource	shouldAddAutomatically	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/AbstractGaps1192.yes	-
+# --- a flower with its own stew effect
+net/minecraft/world/level/block/FlowerBlock	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FlowerEffects1201.effects	getSuspiciousStewEffect()Lnet/minecraft/world/effect/MobEffect;
