@@ -56,8 +56,6 @@ import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.NeoForgeConfig;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.kylepitcock.legacyconnector.v1_16_5.client.DisplayLists1165;
@@ -110,11 +108,6 @@ public final class Renderers1144 {
     /** {@code ForgeHooksClient.setRenderLayer(layer)}, which mods that mesh blocks themselves set around their calls. */
     public static void setRenderLayer(BlockLayer1144 layer) {
         Render1182.setLayer(layer == null ? null : LayersClient1144.type(layer));
-    }
-
-    /** {@code ForgeConfig.CLIENT.forgeLightPipelineEnabled}. */
-    public static ModConfigSpec.BooleanValue lightPipeline(NeoForgeConfig.Client config) {
-        return config.experimentalForgeLightPipelineEnabled;
     }
 
     // RenderPlayerEvent / RenderLivingEvent getX, getY, getZ: where the entity is drawn, seen from the camera (since 1.15 the pose stands there)
