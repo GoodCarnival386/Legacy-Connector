@@ -53,6 +53,21 @@ class OldEntityTagsTest {
         assertTrue(OldEntityTags.present(tag).getList("attributes", 10).isEmpty());
     }
 
+    /** A zombie saved in 1.20.1 with Forge, through the game's own upgrade. */
+    @Test
+    void anUpgradedMobKeepsItsStepHeight() throws Exception {
+        CompoundTag saved = TagParser.parseTag("{id:\"minecraft:zombie\",Attributes:[{Name:\"forge:step_height_addition\",Base:0.0d},{Name:\"minecraft:generic.max_health\",Base:33.0d}]}");
+        CompoundTag upgraded = (CompoundTag) DataFixers.getDataFixer().update(net.minecraft.util.datafix.fixes.References.ENTITY,
+                new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, saved), 3465, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+        assertTrue(upgraded.getList("attributes", 10).stream().anyMatch(t -> ((CompoundTag) t).getString("id").equals("forge:step_height_addition")), upgraded.toString());
+        ListTag read = OldEntityTags.present(upgraded).getList("attributes", 10);
+        assertEquals(1, read.size());
+        assertEquals("minecraft:generic.max_health", read.getCompound(0).getString("id"));
+        assertEquals(2, upgraded.getList("attributes", 10).size()); // the given data stays
+        CompoundTag now = TagParser.parseTag("{attributes:[{id:\"minecraft:generic.step_height\",base:1.0d}]}");
+        assertSame(now, OldEntityTags.present(now));
+    }
+
     @Test
     void presentDataAndAModsOwnListsAreLeftAlone() throws Exception {
         for (String s : List.of("{attributes:[{id:\"minecraft:generic.max_health\",base:40.0d}],active_effects:[{id:\"minecraft:speed\",duration:20}],"
