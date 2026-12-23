@@ -184,8 +184,13 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (legacy == null) return false;
+        if (legacy == null || LegacyHookState.ownFireDamage(legacy, source, amount)) return false;
         return legacy.attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
+    }
+
+    @Override
+    public void lavaHurt() {
+        if (!LegacyHookState.ownLavaDamage(legacy)) super.lavaHurt();
     }
 
     @Override
