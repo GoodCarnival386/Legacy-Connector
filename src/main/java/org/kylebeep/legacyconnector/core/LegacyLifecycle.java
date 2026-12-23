@@ -251,7 +251,6 @@ public final class LegacyLifecycle {
         }
         org.kylebeep.legacyconnector.v1_7_10.bridge.TwinOreItems1710.register(); // the ore dictionary is complete by now
         org.kylebeep.legacyconnector.api.internal.AddonHost.enter(org.kylebeep.legacyconnector.api.LegacyPhase.REGISTERED);
-        org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.saveFixedItems();
         LOG.info("Legacy mods loaded in {} ms ({} failed)", System.currentTimeMillis() - start, FAILED.size() - CLIENT_ONLY.size());
     }
 

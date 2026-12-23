@@ -89,8 +89,9 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
                 CompoundTag tag = net.minecraft.nbt.NbtIo.readCompressed(file.toPath(), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
                 var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
                 if (server != null) {
-                    tag = net.minecraft.util.datafix.DataFixTypes.PLAYER.updateToCurrentVersion(server.getFixerUpper(), tag,
-                            net.minecraft.nbt.NbtUtils.getDataVersion(tag, -1));
+                    CompoundTag saved = tag;
+                    tag = org.kylebeep.legacyconnector.core.flatten.FixerGuard.run("saved player data", () -> net.minecraft.util.datafix.DataFixTypes.PLAYER
+                            .updateToCurrentVersion(server.getFixerUpper(), saved, net.minecraft.nbt.NbtUtils.getDataVersion(saved, -1)), () -> saved);
                 }
                 modern.load(tag);
                 net.neoforged.neoforge.event.EventHooks.firePlayerLoadingEvent(modern, dir, modern.getStringUUID());
