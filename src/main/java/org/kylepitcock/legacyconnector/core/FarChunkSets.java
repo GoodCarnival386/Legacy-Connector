@@ -2,10 +2,12 @@ package org.kylepitcock.legacyconnector.core;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 /**
  * The chunks each player of one level has beyond its own view, without the game: which are held, sent and forgotten, and when. Two kinds, a chunk may be
@@ -29,7 +31,7 @@ public final class FarChunkSets<P> {
         /** Tells the client to keep the chunk outside its range, or no longer. */
         void tell(P player, long pos, boolean keep);
 
-        /** Sends the chunk if it is ready; else {@link #ready} does when it is. */
+        /** Sends the chunk if it is ready; else {@link FarChunkSets#ready} does when it is. */
         void send(P player, long pos);
 
         void forget(P player, long pos);
@@ -86,11 +88,16 @@ public final class FarChunkSets<P> {
         return Collections.unmodifiableMap(watched);
     }
 
-    /** A chunk became ready to send: it goes to the players watching it from outside their view (the game sends it to the others). */
-    void ready(long pos) {
-        if (watched.isEmpty()) return;
-        for (P player : new ArrayList<>(watched.keySet())) {
-            if (contains(watched, player, pos) && !game.inView(player, pos)) game.send(player, pos);
+    /**
+     * A chunk became ready to send: {@code send} gets the players holding it from outside their view (the game sends it to the others). The caller sends
+     * the chunk it was given: the game says so while the chunk is still becoming ready, {@link Game#send} would not find it yet.
+     */
+    void ready(long pos, Consumer<P> send) {
+        if (watched.isEmpty() && tracked.isEmpty()) return;
+        Set<P> players = new LinkedHashSet<>(watched.keySet());
+        players.addAll(tracked.keySet());
+        for (P player : players) {
+            if (contains(player, pos) && !game.inView(player, pos)) send.accept(player);
         }
     }
 

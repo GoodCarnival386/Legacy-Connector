@@ -164,7 +164,8 @@ public final class Client1122 {
             for (var model : org.kylepitcock.legacyconnector.v1_12_2.Assets1122.collidingItemModels().values()) {
                 e.register(net.minecraft.client.resources.model.ModelResourceLocation.standalone(model));
             }
-            for (var location : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.mcc$requested()) {
+            for (var location : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.mcc$requestedFiles(
+                    net.minecraft.client.Minecraft.getInstance().getResourceManager())) {
                 e.register(net.minecraft.client.resources.model.ModelResourceLocation.standalone(location.mcc$modern()));
             }
             // models an item registered beside its own (ModelBakery.registerItemVariants: Botania's gun and its clip)

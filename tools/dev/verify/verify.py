@@ -16,13 +16,13 @@ import re
 import sys
 import zipfile
 
-BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "blocks_problems", "entities_failed", "entities_not_spawned", "silent_failed", "crash_reports", "blocks_lost", "stand_ins", "out_of_memory", "verify_errors", "real_level_sites", "mixins_not_applied", "village_overlaps", "village_streetless", "launcher_fatal"]
+BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_failed_fabric", "blocks_problems", "entities_failed", "entities_not_spawned", "silent_failed", "crash_reports", "blocks_lost", "stand_ins", "out_of_memory", "verify_errors", "real_level_sites", "mixins_not_applied", "village_overlaps", "village_streetless", "launcher_fatal"]
 # blocks_lost: blocks of the block self test gone without a reason (not fallen, not a flowing fluid level, not refused by their own support check)
 # stand_ins: 1.20.1 registry entries replaced by a plain stand-in; out_of_memory: 1 when the server ran out of memory
 # launcher_fatal counts "!![Fatal]" and "Exception caught from launcher" lines: a launch the layer itself broke (startup smoke suites); never allowed, baseline or not
 # out_of_memory: whatever such a server still counted is not the mod set's result
 ALWAYS_BAD = ["launcher_fatal", "out_of_memory", "discovery_failed"]
-GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "blocks_ok", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
+GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "mods_loaded_fabric", "blocks_ok", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
 # the village self test stops once every handler has built something, so the number of villages it visits (6 to 14, and with it the totals) can move
 # with the test, not with the layer. The ratio per village is recorded to read such a change by, and NOT compared: no tolerance is known for it.
 # Logs of 2026-12-19 to 2026-12-22: no suite has two runs with different village counts (17 suites build pieces, 2 of them have a second run, at
@@ -60,11 +60,11 @@ LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "mi
 # time. Both are measured; a suite's baseline compares the keys it holds, and "--update" stores the pairs without the summary count, so
 # old baselines keep comparing the summary count until their next update.
 NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
-COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
+COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "mods_loaded_fabric", "mods_failed_fabric", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
            "silent_failed", "placement_placed", "placement_total", "content_items", "content_blocks", "content_entities",
            "crash_reports", "out_of_memory", "jars_not_located", "discovery_failed", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
            "ledger_swallowed", "ledger_stub_hit", "ledger_gen_dropped", "selftest_probes"]
-SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
+SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "mods_loaded_fabric": "modFab", "mods_failed_fabric": "modFFab", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
          "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "jars_not_located": "jarLost", "discovery_failed": "discF", "entities_alive": "entOk",
          "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
          "placement_total": "plcT", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
@@ -127,6 +127,7 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
         # FML aborts the start at the first phase with errors: the mods it names are the failed ones (id -> first line of the cause)
         m["mods_failed_1201"] = len(failed)
         m["failed_mods_1201"] = failed
+    m.update(fabric_mods(text, jars_text, failed))
     jars = placed_jars(jars_text)
     if jars:
         unnamed = never_located(jars, text, report_text)
@@ -176,6 +177,42 @@ def placed_jars(jars_text):
             path = hit.group(2).strip()
             out[re.split(r"[\\/]", path)[-1]] = path
     return out
+
+
+FABRIC_LINE = re.compile(r"Fabric 1\.20\.1 mods: \d+ loaded, \d+ failed; loaded \[(.*?)\]; not loaded \[(.*?)\]")
+
+
+def fabric_id(path):
+    """The id of a Fabric mod's jar as its container has it, or None."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            ident = json.loads(z.read("fabric.mod.json").decode("utf-8-sig"), strict=False).get("id")
+            return ident.replace("-", "_") if isinstance(ident, str) else None
+    except (OSError, KeyError, ValueError, AttributeError, zipfile.BadZipFile, RuntimeError):
+        return None
+
+
+def fabric_mods(text, jars_text, errors):
+    """The metrics of the jars verify.sh put into mods/fabric-1.20.1: a mod counts as loaded only when the runtime names it at the end of loading. A start
+    that ended earlier has loaded none; the mods FML blames keep their cause."""
+    placed = {}
+    for line in (jars_text or "").splitlines():
+        hit = PLACED_JAR.match(line)
+        if hit and hit.group(1).startswith("fabric-") and hit.group(2) != "<none>":
+            path = hit.group(2).strip()
+            placed[fabric_id(path) or re.split(r"[\\/]", path)[-1]] = path
+    line = FABRIC_LINE.search(text)
+    if not placed and not line:
+        return {}
+    names = [[n for n in g.split(", ") if n] for g in line.groups()] if line else [[], []]
+    failed = {n: "translated, but Sinytra Connector did not load it" for n in names[1]}
+    for n in placed:
+        if n not in names[0] and n not in failed:
+            failed[n] = "not handed to Sinytra Connector" if line else "the start ended before the mods were loaded"
+    for n, why in (errors or {}).items():
+        if n.replace("-", "_") in failed:
+            failed[n.replace("-", "_")] = why
+    return {"mods_loaded_fabric": len(names[0]), "mods_failed_fabric": len(failed), "failed_mods_fabric": failed}
 
 
 # class file and source markers of a mod: FML's @Mod of both generations, ModLoader's BaseMod
@@ -305,7 +342,8 @@ def legacy_failed_mods(text):
 def failures_note(metrics):
     """What went wrong in a run, in one line: the counts and the mods' names. Empty when nothing did."""
     parts = []
-    for key, names_key, label in (("mods_failed", "failed_mods", "legacy mod(s) failed"), ("mods_failed_1201", "failed_mods_1201", "1.20.1 mod(s) failed")):
+    for key, names_key, label in (("mods_failed", "failed_mods", "legacy mod(s) failed"), ("mods_failed_1201", "failed_mods_1201", "1.20.1 mod(s) failed"),
+                                  ("mods_failed_fabric", "failed_mods_fabric", "Fabric mod(s) failed")):
         names = list(metrics.get(names_key) or [])
         if key == "mods_failed_1201":
             names += [n for n in metrics.get("contained_mods_1201") or [] if n not in names]

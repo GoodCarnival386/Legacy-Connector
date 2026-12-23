@@ -6,7 +6,7 @@ usage: xvfb-run ... python3 tools/dev/verify/ci_client.py <scenario> ...    exit
                                                                        answer. Several scenarios need the same jars and world type: they share a
                                                                        client, each in a new world (client.py, "One client per group")
        python3 tools/dev/verify/ci_client.py --check [<scenario> ...]        offline: are they pinned, and can they be judged here (default: all)
-       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `new` = jars/client/<group>.txt, a
+       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `more`, `new` = jars/client/<group>.txt, a
                                                                        Minecraft version = every pinned scenario with a jar of it, `all`), prints
                                                                        matrix=<json>, one entry per client; exit 2 for any other word or too many
 
@@ -31,7 +31,7 @@ import suite_jars  # noqa: E402
 ROOT = ci_suite.ROOT
 SCENARIOS = os.path.join(HERE, "scenarios")
 OUT = os.path.join(ROOT, "build", "ci-client")
-GROUPS = ("default", "new")
+GROUPS = ("default", "more", "new")
 PER_CLIENT, MAX_JOBS = 6, 80
 RUN_TIMEOUT = 3600  # seconds for all scenarios of the call, the client's start included; the workflow's own limit lies above it
 SEEN = re.compile(r"^  (?:server)?expect line (\d+) -> (.*)$", re.M)
@@ -49,6 +49,21 @@ def manifest(name):
         return json.load(f)
 
 
+CAUGHT = re.compile(r"""r\+=\s*(["'])(\s*err(?:or)?\b[^"']*)\1\s*\+""")
+START = re.compile(r"""\br\s*=\s*(["'])([^"']*)\1""")
+
+
+def takes_an_error(step):
+    """True when the expect also matches the answer its own JavaScript gives after an exception (r="WORD"; catch(x){r+=" err "+x;}): it cannot fail."""
+    if step.kind not in EXPECTS or not step.js:
+        return False
+    start, caught = START.search(step.js), CAUGHT.search(step.js)
+    if not start or not caught:
+        return False
+    pattern = step.pattern.pattern if hasattr(step.pattern, "pattern") else step.pattern
+    return re.search(pattern, start.group(2) + caught.group(2) + "java.lang.IllegalStateException: x") is not None
+
+
 def problems(name, sc):
     """Why this scenario cannot run here."""
     doc = manifest(name)
@@ -59,6 +74,8 @@ def problems(name, sc):
         out.append("%s: its data archive has no pinned source" % name)
     if not any(st.kind in EXPECTS for st in sc.steps):
         out.append("%s: no expect line, nothing here could judge it" % name)
+    out += ["%s:%d: this expect also takes the answer of a failed probe (WORD err ...): name the value that proves the fix" % (name, st.no)
+            for st in sc.steps if takes_an_error(st)]
     return out
 
 

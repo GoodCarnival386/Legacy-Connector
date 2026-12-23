@@ -120,7 +120,7 @@ public final class FacadeCompat {
     }
 
     static ResourceLocation payloadId(CustomPacketPayload payload) {
-        return payload instanceof LegacyRawPayload raw ? raw.id() : payload.type().id();
+        return LegacyRawPayload.idOf(payload);
     }
 
     /**

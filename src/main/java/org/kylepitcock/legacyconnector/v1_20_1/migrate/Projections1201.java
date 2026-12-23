@@ -18,7 +18,7 @@ public final class Projections1201 {
     private Projections1201() {}
 
     public static synchronized StructureTemplatePool.Projection create(String name, String id, ImmutableList<StructureProcessor> processors) {
-        StructureTemplatePool.Projection made = LegacyEnums.add(StructureTemplatePool.Projection.class, name, new Class<?>[] {String.class, ImmutableList.class},
+        StructureTemplatePool.Projection made = LegacyEnums.create(StructureTemplatePool.Projection.class, name, new Class<?>[] {String.class, ImmutableList.class},
                 new Object[] {id, processors});
         if (made == null) throw new IllegalStateException("Could not add the pool projection " + name + " (see the log for the cause)");
         if (StructureTemplatePool.Projection.byName(id) != made) refresh(StructureTemplatePool.Projection.CODEC);

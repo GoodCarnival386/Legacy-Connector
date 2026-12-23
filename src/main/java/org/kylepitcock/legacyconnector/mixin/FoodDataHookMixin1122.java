@@ -16,9 +16,10 @@ import org.kylepitcock.legacyconnector.mixinplugin.CoremodHook;
 /**
  * Coremod hook sites (generic, {@code CoremodSites1122.FOOD_*} and {@code EXHAUSTION_ADDED/CAP}): 1.12.2 coremods that rework hunger (the 20 food points,
  * the 40 exhaustion, the tick) put hooks into {@code FoodStats}; the shim's food stats are views of this class, so the hooks run here. No-ops without hooks.
+ * <p>Priority 1100: a legacy mod overwrites {@code tick} (priority 1000), and Mixin refuses an injector of the same priority into it, which stops the game.
  */
 @CoremodHook
-@Mixin(FoodData.class)
+@Mixin(value = FoodData.class, priority = 1100)
 public abstract class FoodDataHookMixin1122 {
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$coremodFoodTick(Player player, CallbackInfo ci) {
