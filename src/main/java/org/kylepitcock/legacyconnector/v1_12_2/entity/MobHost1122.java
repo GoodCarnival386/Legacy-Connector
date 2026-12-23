@@ -271,6 +271,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         ticking.mcc$beginTick();
         try {
             legacy.onUpdate();
+            // 1.12 called it from EntityLiving.onUpdate; the lead itself is the modern mob's work
+            if (!level().isClientSide() && ticking instanceof EntityLiving l && Hosts1122.overrides(l.getClass(), "updateLeashedState")) l.mcc$updateLeashedState();
             failedTicks = 0;
         } catch (RuntimeException | LinkageError e) {
             if (Hosts1122.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
@@ -531,6 +533,59 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     private boolean inJump;
+
+    /** 1.12 {@code getJumpUpwardsMotion}: how fast the mob leaves the ground, before Jump Boost. */
+    @Override
+    protected float getJumpPower(float multiplier) {
+        EntityLivingBase l = living();
+        if (l == null || !Hosts1122.overrides(legacy.getClass(), "getJumpUpwardsMotion")) return super.getJumpPower(multiplier);
+        return l.mcc$jumpUpwardsMotion() * multiplier * getBlockJumpFactor() + getJumpBoostPower();
+    }
+
+    /** 1.12 {@code getWaterSlowDown}: the share of its speed the mob keeps each tick in water. */
+    @Override
+    protected float getWaterSlowDown() {
+        EntityLivingBase l = living();
+        return l != null && Hosts1122.overrides(legacy.getClass(), "getWaterSlowDown") ? l.mcc$waterSlowDown() : super.getWaterSlowDown();
+    }
+
+    // 1.12's callbacks for an effect that started, changed or ended; the attribute changes the legacy base made are the modern base's
+
+    @Override
+    protected void onEffectAdded(net.minecraft.world.effect.MobEffectInstance effect, net.minecraft.world.entity.Entity source) {
+        super.onEffectAdded(effect, source);
+        var changed = effectFor("onNewPotionEffect", effect, POTION);
+        if (changed != null) living().mcc$onNewPotionEffect(changed);
+    }
+
+    @Override
+    protected void onEffectUpdated(net.minecraft.world.effect.MobEffectInstance effect, boolean forced, net.minecraft.world.entity.Entity source) {
+        super.onEffectUpdated(effect, forced, source);
+        var changed = effectFor("onChangedPotionEffect", effect, POTION, boolean.class);
+        if (changed != null) living().mcc$onChangedPotionEffect(changed, forced);
+    }
+
+    @Override
+    protected void onEffectRemoved(net.minecraft.world.effect.MobEffectInstance effect) {
+        super.onEffectRemoved(effect);
+        var changed = effectFor("onFinishedPotionEffect", effect, POTION);
+        if (changed != null) living().mcc$onFinishedPotionEffect(changed);
+    }
+
+    private static final Class<?> POTION = legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect.class;
+
+    /** The legacy view of an effect when the mod's class has the callback, else null. */
+    private legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect effectFor(String callback, net.minecraft.world.effect.MobEffectInstance effect, Class<?>... params) {
+        return living() != null && Hosts1122.overrides(legacy.getClass(), callback, params)
+                ? legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect.mcc$fromModern(effect) : null;
+    }
+
+    /** The eat-grass goal finished: 1.12 {@code eatGrassBonus} (a sheep's fleece grows back). */
+    @Override
+    public void ate() {
+        super.ate();
+        if (legacy instanceof EntityLiving l) l.eatGrassBonus();
+    }
 
     @Override
     public void mcc$superJump() {
@@ -974,6 +1029,41 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     protected SoundEvent getDeathSound() {
         EntityLivingBase l = living();
         return l != null ? Sounds1122.modern(l.mcc$deathSound()) : super.getDeathSound();
+    }
+
+    @Override
+    protected SoundEvent getSwimSound() {
+        return legacy == null ? super.getSwimSound() : orSilence(Sounds1122.modern(legacy.mcc$swimSound()));
+    }
+
+    @Override
+    protected SoundEvent getSwimSplashSound() {
+        return legacy == null ? super.getSwimSplashSound() : orSilence(Sounds1122.modern(legacy.mcc$splashSound()));
+    }
+
+    /** 1.12 had one splash sound for slow and fast. */
+    @Override
+    protected SoundEvent getSwimHighSpeedSplashSound() {
+        return legacy == null ? super.getSwimHighSpeedSplashSound() : orSilence(Sounds1122.modern(legacy.mcc$splashSound()));
+    }
+
+    private static SoundEvent orSilence(SoundEvent sound) {
+        return sound == null ? net.minecraft.sounds.SoundEvents.EMPTY : sound;
+    }
+
+    private float nextFlap = 1.0F;
+
+    /** 1.12 {@code makeFlySound}: asked in the air each time the mob moved past the distance {@code playFlySound} answered last. */
+    @Override
+    protected boolean isFlapping() {
+        if (legacy == null || !Hosts1122.overrides(legacy.getClass(), "makeFlySound")) return super.isFlapping();
+        return moveDist > nextFlap && legacy.mcc$makeFlySound();
+    }
+
+    @Override
+    protected void onFlap() {
+        if (legacy != null) nextFlap = legacy.mcc$playFlySound(moveDist);
+        else super.onFlap();
     }
 
     /** 1.12 {@code getFallSound(height)}: more than 4 blocks is the big fall. A mod's null is silence. */

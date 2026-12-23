@@ -245,11 +245,7 @@ public final class GeneratorBridge1165 {
     private static java.lang.invoke.MethodHandle above(Class<?> generatorClass, String name, java.lang.invoke.MethodType type) {
         Class<?> top = null;
         for (Class<?> c = generatorClass; c != null && !host(c); c = c.getSuperclass()) {
-            try {
-                if (c.getDeclaredMethod(name, type.parameterArray()).getReturnType() == type.returnType()) top = c;
-            } catch (NoSuchMethodException e) {
-                // not declared here
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.resolved(c, name, type) != null) top = c;
         }
         try {
             if (top == null) {

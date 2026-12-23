@@ -59,3 +59,4 @@ was changed. Needed: the stacks themselves (a JFR recording or a collapsed-stack
 - Server: two or more fresh worlds with one seed and the same way to the clearing, `LC_POPULATE_AUDIT=1`: compare the lines `populate order` and the place. Expected: the
   place is one per first chunk of the clearing; the order may still differ.
 - Suites with 1.12.2 generators (Tinkers' slime islands, a city or dungeon mod) and mob counts in The Betweenlands: far answers changed. Generation time as well.
+  The suites `owed-samegen1122` and `owed-samegen1710` (b21-ntools, not run yet) cover the generators, two worlds compared, and the time per dimension; not The Betweenlands and its mobs.

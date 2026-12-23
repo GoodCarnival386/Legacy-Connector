@@ -102,14 +102,7 @@ public final class VanillaEntities {
     /** Whether a mod's experience orb class has a tick of its own. */
     private static boolean ticksItself(Class<?> cls) {
         for (Class<?> c = cls; c != null && c != legacyconnector.v1_7_10.net.minecraft.entity.item.EntityXPOrb.class; c = c.getSuperclass()) {
-            try {
-                c.getDeclaredMethod("onUpdate");
-                return true;
-            } catch (NoSuchMethodException e) {
-                // not this class
-            } catch (LinkageError e) {
-                return false;
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "onUpdate")) return true;
         }
         return false;
     }

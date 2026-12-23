@@ -311,12 +311,7 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         return DECLARES_COLLISION.computeIfAbsent(c, k -> {
             for (Class<?> x = k; x != null && x != Object.class; x = x.getSuperclass()) {
                 if (x.getName().startsWith("legacyconnector.")) return false;
-                try {
-                    x.getDeclaredMethod("canBeCollidedWith");
-                    return true;
-                } catch (NoSuchMethodException ignored) {
-                    // keep looking up the mod's own hierarchy
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(x, "canBeCollidedWith")) return true;
             }
             return false;
         });

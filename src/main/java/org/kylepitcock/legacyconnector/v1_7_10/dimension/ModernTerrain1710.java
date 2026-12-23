@@ -163,7 +163,7 @@ public final class ModernTerrain1710 {
         if (ChunkProviderGenerate.class.isAssignableFrom(cls)) {
             List<String> overridden = new ArrayList<>();
             for (Class<?> c = cls; c != ChunkProviderGenerate.class; c = c.getSuperclass()) {
-                for (var m : c.getDeclaredMethods()) if (TERRAIN_METHODS.contains(m.getName())) overridden.add(c.getSimpleName() + "." + m.getName());
+                for (var m : org.kylepitcock.legacyconnector.util.OwnMethods.of(c)) if (TERRAIN_METHODS.contains(m.name())) overridden.add(c.getSimpleName() + "." + m.name());
             }
             if (overridden.isEmpty()) return "candidate: ChunkProviderGenerate subclass that keeps its terrain";
             var markers = TerrainBytecodeScan.scan(cls, ChunkProviderGenerate.class, BIOME_METHODS, HEIGHT_FIELDS);

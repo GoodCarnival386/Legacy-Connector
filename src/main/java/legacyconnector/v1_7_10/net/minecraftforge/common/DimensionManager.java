@@ -196,14 +196,7 @@ public class DimensionManager {
             provider = type == null ? null : providers.get(type);
         }
         for (Class<?> c = provider; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            try {
-                c.getDeclaredMethod("createChunkGenerator");
-                return provider;
-            } catch (NoSuchMethodException e) {
-                // inherited
-            } catch (LinkageError e) {
-                return null;
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "createChunkGenerator")) return provider;
         }
         return null;
     }

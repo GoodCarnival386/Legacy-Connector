@@ -1568,11 +1568,7 @@ public final class EventBridge1710 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-                try {
-                    c.getDeclaredMethod("updateWeather");
-                    return true;
-                } catch (NoSuchMethodException | LinkageError ignored) {
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "updateWeather")) return true;
             }
             return false;
         }

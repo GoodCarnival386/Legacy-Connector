@@ -61,6 +61,7 @@ MANUAL = {
     M + "item/ItemEditableBook": M + "item/ItemWrittenBook",
     M + "entity/ai/attributes/ServersideAttributeMap": M + "entity/ai/attributes/AttributeMap",
     M + "client/renderer/entity/RendererLivingEntity": M + "client/renderer/entity/RenderLivingBase",
+    M + "inventory/IInvBasic": M + "inventory/IInventoryChangedListener",
     M + "inventory/ICrafting": M + "inventory/IContainerListener",
     M + "server/management/ItemInWorldManager": M + "server/management/PlayerInteractionManager",
     M + "entity/ai/attributes/BaseAttributeMap": M + "entity/ai/attributes/AbstractAttributeMap",

@@ -133,3 +133,8 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor	java/la
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantedGoldenAppleItem	net/minecraft/world/item/Item
 org/kylepitcock/legacyconnector/v1_20_1/migrate/FunctionEntry1201	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/FunctionTrace1201	java/lang/Object
+org/kylepitcock/legacyconnector/fabric/v1_20_1/LegacyFabricItemSettings	net/minecraft/world/item/Item$Properties
+org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/AbstractEldritchSpell	io/redspace/ironsspellbooks/api/spells/AbstractSpell
+org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/SimpleAttributeCurio	io/redspace/ironsspellbooks/item/curios/CurioBaseItem
+org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/SimpleAttributeSpellBook	io/redspace/ironsspellbooks/item/SpellBook
+org/kylepitcock/legacyconnector/v1_20_1/compat/ironsspells/UpgradeOrbTypeData	java/lang/Record

@@ -194,6 +194,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public void generateHeightMap() {
     }
 
+    /** Nothing to compute: every write into the chunk (its sections too) already updates heights, sky light sources and light of the modern chunk. */
     public void generateSkylightMap() {
     }
 
@@ -244,7 +245,12 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return world.mcc$level().getBrightness(type.mcc$modern(), absolute(pos.getX(), pos.getY(), pos.getZ()));
     }
 
+    /** See {@code World.setLightFor}. */
     public void setLightFor(EnumSkyBlock type, BlockPos pos, int value) {
+        if (type == EnumSkyBlock.BLOCK && access instanceof net.minecraft.world.level.chunk.LevelChunk && world != null
+                && world.mcc$access() instanceof net.minecraft.world.level.Level live) {
+            org.kylepitcock.legacyconnector.core.network.LightRecheck.written(live, absolute(pos.getX(), pos.getY(), pos.getZ()), value);
+        }
     }
 
     public int getLightSubtracted(BlockPos pos, int amount) {

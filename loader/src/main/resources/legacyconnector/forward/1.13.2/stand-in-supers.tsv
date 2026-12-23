@@ -6,3 +6,4 @@ org/kylepitcock/legacyconnector/v1_13_2/migrate/LegacyHarvestDrops1132	net/neofo
 org/kylepitcock/legacyconnector/v1_13_2/migrate/InteractionObject1132	java/lang/Object
 org/kylepitcock/legacyconnector/v1_13_2/migrate/OpenContainer1132	java/lang/Object
 org/kylepitcock/legacyconnector/v1_13_2/client/RenderWorldLast1132	net/neoforged/bus/api/Event
+org/kylepitcock/legacyconnector/v1_13_2/migrate/MultiPart1132	java/lang/Object

@@ -44,14 +44,7 @@ public final class DimensionTime1710 {
     /** Whether a provider class (below the shim's own WorldProvider) declares this method. */
     static boolean declares(Class<?> type, String name, Class<?>... params) {
         for (Class<?> k = type; k != null && k != WorldProvider.class && k != Object.class; k = k.getSuperclass()) {
-            try {
-                k.getDeclaredMethod(name, params);
-                return true;
-            } catch (NoSuchMethodException ignored) {
-                // keep looking up
-            } catch (LinkageError e) {
-                return false;
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(k, name, params)) return true;
         }
         return false;
     }

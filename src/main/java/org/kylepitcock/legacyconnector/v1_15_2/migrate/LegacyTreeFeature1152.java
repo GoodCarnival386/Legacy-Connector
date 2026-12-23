@@ -22,18 +22,9 @@ import org.kylepitcock.legacyconnector.v1_16_5.world.Trees1165;
  * the leaves' distances and the shape update after it are the 1.16.5 stage's ({@link Trees1165#placeLegacy}). The helpers are 1.15's.
  */
 public abstract class LegacyTreeFeature1152<T extends TreeConfiguration> extends Feature<T> {
-    private static final java.lang.reflect.Method DO_PLACE = doPlaceMethod();
-
-    private static java.lang.reflect.Method doPlaceMethod() {
-        try {
-            java.lang.reflect.Method m = LegacyTreeFeature1152.class.getDeclaredMethod("doPlace", LevelSimulatedRW.class, Random.class, BlockPos.class, Set.class,
-                    Set.class, BoundingBox.class, TreeConfiguration.class);
-            m.setAccessible(true);
-            return m;
-        } catch (NoSuchMethodException e) {
-            throw new IllegalStateException(e);
-        }
-    }
+    private static final java.lang.invoke.MethodHandle DO_PLACE = java.util.Objects.requireNonNull(org.kylepitcock.legacyconnector.util.OwnMethods.own(
+            LegacyTreeFeature1152.class, "doPlace", LevelSimulatedRW.class, Random.class, BlockPos.class, Set.class, Set.class, BoundingBox.class,
+            TreeConfiguration.class));
 
     @SuppressWarnings("unchecked")
     public LegacyTreeFeature1152(Function<?, ?> deserializer) {

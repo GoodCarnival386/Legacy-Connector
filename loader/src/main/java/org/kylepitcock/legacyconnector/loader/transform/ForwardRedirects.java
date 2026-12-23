@@ -21,8 +21,9 @@ import org.objectweb.asm.tree.MethodNode;
  * adapter. The stack shape stays the same, so stack map frames stay valid.
  *
  * <p>Table: {@code legacyconnector/forward/<id>/call-redirects.tsv}, one rule per line: {@code kind TAB owner TAB name TAB descriptor TAB
- * targetClass TAB targetMethod}. Kind {@code virtual} applies to virtual and interface calls on any shim type (not on the mods' own classes;
- * the owner column is {@code *}); the target is {@code static targetMethod(Object receiver, <the descriptor's arguments>)}. Kind {@code static}
+ * targetClass TAB targetMethod}. Kind {@code virtual} applies to virtual and interface calls on any shim type (not on the mods' own classes)
+ * when the owner column is {@code *}, and on exactly one class when it is {@code =net/minecraft/...}; a {@code *} row needs its proof in
+ * {@code tools/dev/forward-rule-owners.tsv}. The target is {@code static targetMethod(Object receiver, <the descriptor's arguments>)}. Kind {@code static}
  * applies to {@code INVOKESTATIC} on exactly that owner (a legacy name, relocated like the descriptor) and keeps the descriptor. In the
  * descriptor, owner and target class {@code {S}} stands for the prefix of the forwarded shim and {@code {O}} for the version's own shim
  * prefix; the descriptor is the one after relocation.</p>

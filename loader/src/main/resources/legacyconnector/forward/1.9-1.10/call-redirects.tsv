@@ -37,3 +37,7 @@ static	net/minecraftforge/common/DungeonHooks	removeDungeonMob	(Ljava/lang/Strin
 virtual	*	setTextureEntry	(Ljava/lang/String;L{S}net/minecraft/client/renderer/texture/TextureAtlasSprite;)Z	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	setTextureEntry
 static	net/minecraft/tileentity/TileEntity	addMapping	(Ljava/lang/Class;Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	addMapping
 virtual	*	clearChatMessages	()V	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	clearChatMessages
+virtual	=net/minecraft/entity/monster/EntityZombie	startConversion	(I)V	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	startConversion
+virtual	=net/minecraft/inventory/Container	putStacksInSlots	([L{S}net/minecraft/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	putStacksInSlots
+static	net/minecraft/potion/PotionType	getID	(L{S}net/minecraft/potion/PotionType;)I	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	potionTypeId
+static	net/minecraftforge/common/util/EnumHelper	addEnchantmentType	(Ljava/lang/String;)L{S}net/minecraft/enchantment/EnumEnchantmentType;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	addEnchantmentType

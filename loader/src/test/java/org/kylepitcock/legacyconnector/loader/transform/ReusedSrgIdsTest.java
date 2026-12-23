@@ -53,4 +53,18 @@ class ReusedSrgIdsTest {
         assertEquals("getSelectedBoundingBox", later.mapMethodName("mod/Pipe", "func_180640_a", "(" + STATE + "Lnet/minecraft/world/World;" + tail));
         assertEquals("getCollisionBoundingBox", later.mapMethodName("mod/Pipe", "func_180646_a", "(" + STATE + "Lnet/minecraft/world/World;" + tail));
     }
+
+    /** Reflection names an id in a string, without an owner. */
+    @Test
+    void anIdInAStringKeepsItsMeaning() {
+        for (LegacyVersion version : List.of(LegacyVersion.V1_8_9, LegacyVersion.V1_9_4, LegacyVersion.V1_10_2, LegacyVersion.V1_11_2)) {
+            LegacyRemapper r = remapper(version);
+            assertEquals("moveForward", r.mapString("field_70701_bs"));
+            assertEquals("setMoveForward", r.mapString("func_70657_f"));
+            assertEquals("moveStrafing", r.mapString("field_70702_br"));
+        }
+        assertEquals("getCollisionBoundingBox", remapper(LegacyVersion.V1_8_9).mapString("func_180640_a"));
+        assertEquals("getPlayerList", remapper(LegacyVersion.V1_8_9).mapString("func_71203_ab"));
+        assertEquals("getSelectedBoundingBox", remapper(LegacyVersion.V1_9_4).mapString("func_180640_a"));
+    }
 }

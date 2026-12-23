@@ -133,3 +133,5 @@ net/minecraft/world/item/AxeItem	OTHER_DIGGABLE_BLOCKS	Ljava/util/Set;	-	none	or
 net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	instance	Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	-	none	org/kylepitcock/legacyconnector/v1_15_2/migrate/Client1152.itemStackRenderer
 # the configuration of a carver that needs none
 net/minecraft/world/level/levelgen/carver/CarverConfiguration	NONE	Lorg/kylepitcock/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165.noCarverConfiguration
+# 1.17 reduced the lava lake decorator to its sea level rule: until 1.16 it also chose the chunk, the square and the height
+org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171	LAVA_LAKE	Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171.LAVA_LAKE_1165	-	-

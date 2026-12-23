@@ -99,8 +99,12 @@ A 1.8 call or override whose shape is gone used to link to a stand-in that did n
 - A sound name without a namespace in a mod's `sounds.json` is the mod's own file. Level events have their 1.8 numbers; `World.playRecord` on the client plays the sound.
 
 - Names whose meaning moved: 1.9 swapped the SRG ids of `Block.getCollisionBoundingBox` and `getSelectedBoundingBox`, 1.12 gave the id of `moveForward`/`setMoveForward` to the vertical movement
-  (all versions before 1.12: a ridden mob got no forward input). `M` and `F` rows put both back. Reflection on the id `field_70701_bs` still finds the vertical one.
+  (all versions before 1.12: a ridden mob got no forward input). `M` and `F` rows put both back. `I` rows do the same for an id in a string (reflection).
 - `Block.isSideSolid` and `canPlaceTorchOnTop` of a mod's block count for the game's own support checks (torches, levers, rails; `core/SolidFaces`, 1.7.10 to 1.12.2). They only add support.
+- A mod's mob answers for its jump height, drag in water, swimming and splash sounds, wing beats, grazing, lead and potion effects (every version on the 1.12.2 shim; the 1.7.10 family for
+  the hooks it has). `EntityAITempt.isTempting` decides what the tempt goal follows.
+- `ItemPotion.getEffects`, `ItemStack.useItemRightClick(world, player)`, `Entity.interactAt`, `onPlayerRightClick`, `renderEntityStatic`, `ToolMaterial.customCraftingMaterial`, inventory listeners
+  (`IInvBasic`), 1.8's armour layers with a slot number, `CraftingManager.addShapelessRecipe`.
 - Item colours of 1.8 blocks (`getRenderColor`), 1.8 leaves tinted by the biome, `IWorldAccess` listeners, `RenderGlobal.drawSelectionBoundingBox`, `ModelBiped.aimedBow` and `heldItemRight`.
 
 Limits: `PathNavigateGround.setAvoidsWater(true)` makes water costly instead of forbidden. A potion made

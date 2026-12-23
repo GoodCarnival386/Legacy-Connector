@@ -233,3 +233,18 @@ net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$field_78728_n	(
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$field_78734_h	()Lnet/minecraft/world/entity/Entity;	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	viewer	-
 # the glint over an armor model (renderEnchantedGlint, 1.14.4 renderFoil)
 net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	func_188364_a	(Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/model/EntityModel;FFFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ArmorGlint1144	renderFoil	-
+# fields 1.14 dropped: fire immunity of one entity, the bed of a player and the height a sleeper is drawn at, the parent of a dragon part
+net/minecraft/world/entity/Entity	$get$field_70178_ae	()Z	org/kylepitcock/legacyconnector/v1_13_2/migrate/OldFields1132	immuneToFire	-
+net/minecraft/world/entity/Entity	$set$field_70178_ae	(Z)V	org/kylepitcock/legacyconnector/v1_13_2/migrate/OldFields1132	setImmuneToFire	-
+net/minecraft/world/entity/player/Player	$get$field_71081_bT	()Lnet/minecraft/core/BlockPos;	org/kylepitcock/legacyconnector/v1_13_2/migrate/OldFields1132	bedLocation	-
+net/minecraft/world/entity/player/Player	$set$field_71081_bT	(Lnet/minecraft/core/BlockPos;)V	org/kylepitcock/legacyconnector/v1_13_2/migrate/OldFields1132	setBedLocation	-
+net/minecraft/world/entity/player/Player	$get$field_71082_cx	()F	org/kylepitcock/legacyconnector/v1_13_2/migrate/OldFields1132	renderOffsetY	-
+net/minecraft/world/entity/player/Player	$set$field_71082_cx	(F)V	org/kylepitcock/legacyconnector/v1_13_2/migrate/OldFields1132	setRenderOffsetY	-
+net/minecraft/world/entity/boss/EnderDragonPart	$get$field_70259_a	()Lorg/kylepitcock/legacyconnector/v1_13_2/migrate/MultiPart1132;	org/kylepitcock/legacyconnector/v1_13_2/migrate/MultiPart1132	parent	-
+# the furnace and brewing stand screens kept their two inventories
+net/minecraft/client/gui/screens/inventory/FurnaceScreen	$get$field_175383_v	()Lnet/minecraft/world/entity/player/Inventory;	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	screenPlayerInventory	(Lnet/minecraft/client/gui/screens/inventory/FurnaceScreen;)Lnet/minecraft/world/entity/player/Inventory;
+net/minecraft/client/gui/screens/inventory/FurnaceScreen	$get$field_147086_v	()Lnet/minecraft/world/Container;	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	screenContainer	(Lnet/minecraft/client/gui/screens/inventory/FurnaceScreen;)Lnet/minecraft/world/Container;
+net/minecraft/client/gui/screens/inventory/BrewingStandScreen	$get$field_175384_v	()Lnet/minecraft/world/entity/player/Inventory;	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	screenPlayerInventory	(Lnet/minecraft/client/gui/screens/inventory/BrewingStandScreen;)Lnet/minecraft/world/entity/player/Inventory;
+net/minecraft/client/gui/screens/inventory/BrewingStandScreen	$get$field_147013_v	()Lnet/minecraft/world/Container;	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	screenContainer	(Lnet/minecraft/client/gui/screens/inventory/BrewingStandScreen;)Lnet/minecraft/world/Container;
+# Particle.cameraViewDir: the game set it for each frame, and so did mods that draw their own particles
+net/minecraft/client/particle/Particle	$put$field_190016_K	(Lnet/minecraft/world/phys/Vec3;)V	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132	setViewDirection	(Lnet/minecraft/world/phys/Vec3;)V

@@ -1,0 +1,91 @@
+// Writes down what a fresh world holds, for two runs with one seed to be compared (tools/dev/verify/world_compare.py; suites with `# fresh-world: yes`).
+// In the overworld and in up to three dimensions of legacy mods: 21x21 chunks, 300 chunks from 0,0, all asked for at once as a player's view does, each
+// finished (FULL) but not ticking, so nothing grows, flows or spawns in them. Then a file fingerprint/<n>.txt in the game folder:
+//   area <dim> <centre chunk> <radius> | chunk <dim> <x,z> <block>=<count> ... | start <dim> <x,z> <structure> <bounding box> | done
+// No new chunk for 120 s: WORLD FINGERPRINT STUCK with the state of the chunks that wait; the dimension's finished chunks are written all the same.
+// The server stops when everything is written. Starts once the self tests have let go of the world.
+if (typeof WF === "undefined") {
+  var Sys = Java.type("java.lang.System"), TT = Java.type("net.minecraft.server.level.TicketType"), CP = Java.type("net.minecraft.world.level.ChunkPos");
+  var Files = Java.type("java.nio.file.Files"), Paths = Java.type("java.nio.file.Paths"), BLOCKS = Java.type("net.minecraft.core.registries.BuiltInRegistries").BLOCK;
+  var STRUCTURES = Java.type("net.minecraft.core.registries.Registries").STRUCTURE;
+  WF = { levels: null, i: -1, cur: null, lines: [], done: false, CENTRE: 300, RADIUS: 10, MAX_DIMS: 3, WAIT: 120 };
+  WF.name = function (level) { return String(level.dimension().location()); };
+  WF.pick = function () {
+    var old = Java.type("org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator").class;
+    var newer = Java.type("org.kylepitcock.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122").class;
+    var mods = [];
+    for (var it = server.getAllLevels().iterator(); it.hasNext();) {
+      var level = it.next(), generator = level.getChunkSource().getGenerator();
+      if (level != server.overworld() && (old.isInstance(generator) || newer.isInstance(generator))) mods.push(level);
+    }
+    mods.sort(function (a, b) { return WF.name(a) < WF.name(b) ? -1 : 1; });
+    return [server.overworld()].concat(mods.slice(0, WF.MAX_DIMS));
+  };
+  WF.each = function (action) {
+    for (var dx = -WF.RADIUS; dx <= WF.RADIUS; dx++) for (var dz = -WF.RADIUS; dz <= WF.RADIUS; dz++) action(WF.CENTRE + dx, WF.CENTRE + dz);
+  };
+  WF.write = function (level, x, z, chunk) {
+    var counts = {}, sections = chunk.getSections(), at = WF.name(level) + "\t" + x + "," + z + "\t";
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].hasOnlyAir()) continue;
+      sections[i].getStates().count(function (state, n) {
+        if (state.isAir()) return;
+        var id = String(BLOCKS.getKey(state.getBlock()));
+        counts[id] = (counts[id] || 0) + n;
+      });
+    }
+    WF.lines.push("chunk\t" + at + Object.keys(counts).sort().map(function (id) { return id + "=" + counts[id]; }).join(" "));
+    var registry = server.registryAccess().registryOrThrow(STRUCTURES), starts = [];
+    for (var it = chunk.getAllStarts().entrySet().iterator(); it.hasNext();) {
+      var e = it.next(), b = e.getValue().isValid() ? e.getValue().getBoundingBox() : null;
+      if (b != null) starts.push("start\t" + at + registry.getKey(e.getKey()) + "\t" + [b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()].join(","));
+    }
+    WF.lines = WF.lines.concat(starts.sort());
+  };
+  WF.finish = function () {
+    var c = WF.cur, missing = [];
+    WF.each(function (x, z) {
+      var chunk = c.source.getChunkNow(x, z);
+      if (chunk != null) return WF.write(c.level, x, z, chunk);
+      var state = "?";
+      try { state = String(c.source.getChunkDebugData(new CP(x, z))).replace(/\s+/g, " "); } catch (e) { }
+      missing.push(x + "," + z + " " + state);
+    });
+    WF.each(function (x, z) { var p = new CP(x, z); c.source.removeRegionTicket(TT.FORCED, p, 0, p); });
+    if (missing.length) log.error("WORLD FINGERPRINT STUCK {}: no new chunk for {} s, {} missing: {}", WF.name(c.level), WF.WAIT, missing.length, missing.slice(0, 12).join("; "));
+    log.info("WORLD FINGERPRINT {}: {} chunks in {} s, longest wait for the next chunk {} s", WF.name(c.level), c.full, ((Sys.nanoTime() - c.start) / 1e9).toFixed(1), c.longest.toFixed(1));
+    WF.cur = null;
+  };
+}
+(function () {
+  if (WF.done) {
+    if (tick >= 700 && !server.isStopped() && !WF.stopped) { WF.stopped = true; server.halt(false); }
+    return;
+  }
+  if (WF.levels == null) {
+    if (tick < 40 || server.tickRateManager().isFrozen() && tick < 6000) return;  // a self test holds the world still
+    WF.levels = WF.pick();
+    log.info("WORLD FINGERPRINT of {} with seed {}", WF.levels.map(WF.name).join(", "), String(server.overworld().getSeed()));
+  }
+  if (WF.cur == null) {
+    if (++WF.i < WF.levels.length) {
+      var level = WF.levels[WF.i], source = level.getChunkSource();
+      WF.lines.push("area\t" + WF.name(level) + "\t" + WF.CENTRE + "," + WF.CENTRE + "\t" + WF.RADIUS);
+      WF.each(function (x, z) { var p = new CP(x, z); source.addRegionTicket(TT.FORCED, p, 0, p); });
+      WF.cur = { level: level, source: source, start: Sys.nanoTime(), last: Sys.nanoTime(), full: 0, longest: 0 };
+      return;
+    }
+    var folder = Paths.get("fingerprint"), n = 1;
+    Files.createDirectories(folder);
+    while (Files.exists(folder.resolve(n + ".txt"))) n++;
+    Files.writeString(folder.resolve(n + ".txt"), WF.lines.join("\n") + "\ndone\n");
+    log.info("WORLD FINGERPRINT DONE: fingerprint/{}.txt", String(n));
+    WF.done = true;
+    return;
+  }
+  var c = WF.cur, full = 0, now = Sys.nanoTime();
+  WF.each(function (x, z) { if (c.source.getChunkNow(x, z) != null) full++; });
+  var waited = (now - c.last) / 1e9;
+  if (full != c.full) { c.full = full; c.last = now; c.longest = Math.max(c.longest, waited); }
+  if (full == (2 * WF.RADIUS + 1) * (2 * WF.RADIUS + 1) || waited > WF.WAIT && c.last != now) WF.finish();
+})();

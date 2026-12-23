@@ -128,10 +128,8 @@ public final class CreativeTabBridge {
      */
     private static boolean modListsSubtypes(Class<?> c) {
         for (; c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
-                String n = m.getName();
-                if (n.equals("getSubBlocks") || n.equals("getSubItems") || n.equals("addCreativeItems")) return true;
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.name().equals("getSubBlocks") || m.name().equals("getSubItems")
+                    || m.name().equals("addCreativeItems"))) return true;
         }
         return false;
     }
@@ -209,7 +207,7 @@ public final class CreativeTabBridge {
 
     private static boolean declaresAddCreativeItems(Class<?> c) {
         for (; c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) if (m.getName().equals("addCreativeItems")) return true;
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.name().equals("addCreativeItems"))) return true;
         }
         return false;
     }

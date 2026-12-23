@@ -242,6 +242,7 @@ What a legacy generator builds depends on the seed and on two other things, in t
   finished first is populated first: **the order can differ from run to run**, and with it the place by a few blocks (seen: 7 of 9 worlds alike,
   the other two up to 9 blocks off). A fixed order would need every chunk to wait for its neighbours' population, which the game's chunk steps
   do not offer, and more chunks made ahead of the view. Not done. `LC_POPULATE_AUDIT=1` (environment) logs the order in 1.12.2 dimensions.
+  The suites `owed-samegen1122` and `owed-samegen1710` make two worlds of one seed and list what differs ([Development](Development.md), "Two worlds, one seed").
 - **What it reads around itself.** The random numbers of one chunk are one row: a populator that finds another block, or is told that a chunk is not loaded, draws
   other numbers from there on. Reads and "is it loaded" questions beyond the neighbouring chunks no longer depend on the worker threads: reads
   see above; in dimensions a 1.12.2 mod generates itself, a chunk further out counts as loaded when 1.12 would have made it before (`RegionChunks.madeBefore`).
