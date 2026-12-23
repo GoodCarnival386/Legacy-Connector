@@ -77,6 +77,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 return false;
             }
         }
+        if (sourceMissing(simple)) return false; // no mod of the versions it serves
         if (hookMissing(simple)) return false; // no coremod hooks that place: its per-face method is not wrapped for nothing
         String[] mods = onlyWithMod(mixinClassName);
         if (mods != null && !anyModPresent(mods, System.getProperty(PRESENT_LEGACY_MODS_PROPERTY, ""), LegacyMixinPlugin::nativeModLoaded)) {
@@ -134,9 +135,30 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         return false;
     }
 
+    /** The loader's list of the in-place mods of older versions ({@code id=version,...}), set before any mixin config is read. */
+    static final String SOURCES_PROPERTY = "legacyconnector.forge1201.sources";
+
+    /** {mixin simple name, versions...}: mixins that serve only mods of these source versions, on methods the game runs for every entity it draws. */
+    static final String[][] ONLY_WITH_SOURCE = {
+        {"LivingRenderParts1144Mixin", "1.14.4", "1.13.2"},
+    };
+
+    static boolean sourceMissing(String simpleMixinName) {
+        for (String[] r : ONLY_WITH_SOURCE) {
+            if (!r[0].equals(simpleMixinName)) continue;
+            for (String entry : System.getProperty(SOURCES_PROPERTY, "").split(",")) {
+                String version = entry.substring(entry.indexOf('=') + 1);
+                for (int i = 1; i < r.length; i++) if (version.equals(r[i])) return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
     /** True when {@link #shouldApplyMixin} skips the mixin on purpose: none of the mods of its {@link OnlyWithMod} is installed, or {@link #hookMissing}. */
     static boolean gatedOff(org.objectweb.asm.tree.ClassNode mixin) {
-        if (hookMissing(mixin.name.substring(mixin.name.lastIndexOf('/') + 1))) return true;
+        String simple = mixin.name.substring(mixin.name.lastIndexOf('/') + 1);
+        if (hookMissing(simple) || sourceMissing(simple)) return true;
         String[] mods = onlyWithMod(mixin);
         return mods != null && !anyModPresent(mods, System.getProperty(PRESENT_LEGACY_MODS_PROPERTY, ""), LegacyMixinPlugin::nativeModLoaded);
     }
