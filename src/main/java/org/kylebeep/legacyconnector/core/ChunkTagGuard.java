@@ -25,20 +25,25 @@ public final class ChunkTagGuard {
 
     /** The tag, or an empty one when a translated block entity fails to write it. */
     public static CompoundTag tag(Object blockEntity, Supplier<CompoundTag> original) {
-        return tag(blockEntity, original, LegacyCallers::fromTranslatedJar);
+        return orElse(blockEntity, original, new CompoundTag());
     }
 
-    static CompoundTag tag(Object blockEntity, Supplier<CompoundTag> original, Predicate<Class<?>> translated) {
+    /** What the block entity gives, or {@code none} when a translated one fails. */
+    public static <T> T orElse(Object blockEntity, Supplier<T> original, T none) {
+        return orElse(blockEntity, original, none, LegacyCallers::fromTranslatedJar);
+    }
+
+    static <T> T orElse(Object blockEntity, Supplier<T> original, T none, Predicate<Class<?>> translated) {
         try {
             return original.get();
         } catch (RuntimeException | LinkageError e) {
             Class<?> type = blockEntity.getClass();
             if (!translated.test(type)) throw e;
             if (FAILED.add(type)) {
-                LOG.error("Legacy Connector: {} failed to write what its chunk sends to players; sent without it (logged once)", type.getName(), e);
+                LOG.error("Legacy Connector: {} failed to write what is sent to players about it; sent without that (logged once)", type.getName(), e);
                 Ledgers.swallowed("update tag of a block entity", blockEntity, e);
             }
-            return new CompoundTag();
+            return none;
         }
     }
 }

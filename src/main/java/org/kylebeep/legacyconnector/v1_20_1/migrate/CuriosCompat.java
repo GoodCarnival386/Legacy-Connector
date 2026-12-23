@@ -142,15 +142,7 @@ public final class CuriosCompat {
 
     /** A modifier id as the UUID the legacy code expects (and gets back from {@link #id}). */
     public static UUID uuid(ResourceLocation id) {
-        String path = id.getPath();
-        if (path.startsWith("modifier/")) {
-            try {
-                return UUID.fromString(path.substring("modifier/".length()));
-            } catch (IllegalArgumentException e) {
-                // not one of ours
-            }
-        }
-        return UUID.nameUUIDFromBytes(id.toString().getBytes(StandardCharsets.UTF_8));
+        return AccessoryModifiers.uuid(id);
     }
 
     /** The modifier id for a legacy UUID: the one {@code new AttributeModifier(uuid, ...)} gets, so a modifier added as an object is found again by its UUID. */

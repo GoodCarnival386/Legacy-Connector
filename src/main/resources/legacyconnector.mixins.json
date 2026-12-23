@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylebeep.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
-    "ChunkTagGuardMixin",
+    "ChunkTagGuardMixin", "BlockUpdateTagGuardMixin",
     "ServerPlayerGameModeStartBreak1201Mixin",
     "ExplosionSourceAccess1152",
     "GameEventIdentityMixin",
@@ -459,6 +459,7 @@
     "ServerLevelLegacySleepFlagMixin",
     "ServerLevelSleepHookMixin",
     "ServerLevelSleepStatusAccess",
+    "ResourceLocationOldNames1201Mixin",
     "StatsCustomNamespaceMixin",
     "PlayerListRuntimeDimensionMixin",
     "FlowingFluidBlockedHookMixin",
