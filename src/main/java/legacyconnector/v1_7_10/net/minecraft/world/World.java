@@ -1970,12 +1970,24 @@ public class World implements IBlockAccess {
     // ------------------------------------------------------------------ entities
 
     public boolean spawnEntityInWorld(Entity entity) {
+        return mcc$spawn(entity, true);
+    }
+
+    /**
+     * {@code Chunk.addEntity}: the entity is in the world from here on, without the join event {@link #spawnEntityInWorld} posts. Mods call it from inside
+     * that event to swap one entity for another, where a second event would run them again.
+     */
+    public void mcc$addWithoutEvent(Entity entity) {
+        mcc$spawn(entity, false);
+    }
+
+    private boolean mcc$spawn(Entity entity, boolean event) {
         if (inDeepPass()) { // entity positions are not shifted
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
             return false;
         }
         if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) return addWeatherEffect(entity);
-        boolean spawned = EntityBridge.spawn(this, entity);
+        boolean spawned = EntityBridge.spawn(this, entity, event);
         org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(spawned ? org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (spawned && mcc$entityList != null) mcc$entityList.add(entity);
         return spawned;
