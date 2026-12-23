@@ -225,9 +225,15 @@ public abstract class TileEntity implements ICapabilityProvider {
     public void onChunkUnload() {
     }
 
+    /**
+     * Whether a state change of the block gives it a new tile entity. Forge's default: the game's own only for another block, a mod's for every other
+     * state unless it overrides this ({@code Legacy1122BlockEntity} keeps one the block would only replace by its like).
+     */
     public boolean shouldRefresh(World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState oldState,
             legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState newState) {
-        return oldState.getBlock() != newState.getBlock();
+        String name = getClass().getName();
+        boolean vanilla = name.startsWith("legacyconnector.") || name.startsWith("org.kylebeep.legacyconnector.");
+        return vanilla ? oldState.getBlock() != newState.getBlock() : oldState != newState;
     }
 
     /** The name shown for this tile entity (container titles); none for plain tile entities. */
