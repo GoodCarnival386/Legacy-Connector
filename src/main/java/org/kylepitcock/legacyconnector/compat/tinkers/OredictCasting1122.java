@@ -24,7 +24,7 @@ public final class OredictCasting1122 {
 
     /** Whether the installed Tinkers casts its own tool parts from the material: the original's {@code registerToolpartMeltingCasting} then does nothing. */
     public static boolean ownParts() {
-        return Tinkers1122On1710.active();
+        return Tinkers1122On1710.active() || NativeTinkers.id() != null;
     }
 
     /** The recorded calls: ore suffix to fluid, in call order (the first fluid of a suffix wins, as the first recipe did). */
