@@ -570,4 +570,68 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
     public void mcc$superPushOut(double x, double y, double z) {
         hooks.superPushOut(() -> super.moveTowardsClosestSpace(x, y, z));
     }
+
+    // ------------------------------------------------------------------ hooks only a mod's own override answers (HostForwards1710)
+
+    /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
+    @Override
+    public boolean displayFireAnimation() {
+        Boolean flames = HostForwards1710.rendersOnFire(legacy);
+        return flames != null ? flames : super.displayFireAnimation();
+    }
+
+    /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
+    @Override
+    public boolean canRiderInteract() {
+        Boolean interact = HostForwards1710.riderInteract(legacy);
+        return interact != null ? interact : super.canRiderInteract();
+    }
+
+    /** {@code getSplashSound}: the sound of falling into water. */
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSwimSplashSound() {
+        var own = HostForwards1710.splashSound(legacy);
+        return own != null ? own : super.getSwimSplashSound();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSwimHighSpeedSplashSound() {
+        var own = HostForwards1710.splashSound(legacy);
+        return own != null ? own : super.getSwimHighSpeedSplashSound();
+    }
+
+    /** What the mod's {@code handleWaterMovement} answered, while the game looks at the fluids around the entity; null: not overridden. */
+    private Boolean inWaterAnswer;
+
+    /** A mod's {@code handleWaterMovement}: whether the entity is in water (a fish or ghost that never is, a boat that floats); it does its own pushing. */
+    @Override
+    protected boolean updateInWaterStateAndDoFluidPushing() {
+        Boolean water = HostForwards1710.inWater(legacy);
+        if (water == null) return super.updateInWaterStateAndDoFluidPushing();
+        float fall = fallDistance;
+        int fire = getRemainingFireTicks();
+        inWaterAnswer = water;
+        try {
+            super.updateInWaterStateAndDoFluidPushing();
+        } finally {
+            inWaterAnswer = null;
+        }
+        if (!water && wasTouchingWater) {
+            fallDistance = fall;
+            setRemainingFireTicks(fire);
+            forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
+        }
+        wasTouchingWater = water;
+        return water || isInFluidType();
+    }
+
+    @Override
+    public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        return (inWaterAnswer == null || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
+    }
+
+    @Override
+    protected void doWaterSplashEffect() {
+        if (!Boolean.FALSE.equals(inWaterAnswer)) super.doWaterSplashEffect();
+    }
 }

@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * </ul>
  */
 public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.world.level.block.BonemealableBlock,
-        org.kylepitcock.legacyconnector.core.BeyondCell, org.kylepitcock.legacyconnector.core.SolidFaces {
+        org.kylepitcock.legacyconnector.core.HostedBeds.Host, org.kylepitcock.legacyconnector.core.BeyondCell, org.kylepitcock.legacyconnector.core.SolidFaces {
     IntegerProperty META = Legacy1122BlockCore.META;
 
     /**

@@ -1474,6 +1474,20 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @Override
     public Biome getBiome(BlockPos pos) {
+        if (acc() != null) {
+            var provider = mcc$get$provider(this);
+            if (provider != null && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(provider.getClass(), "getBiomeForCoords", POSITION)) {
+                Biome biome = provider.getBiomeForCoords(pos);
+                if (biome != null) return biome;
+            }
+        }
+        return getBiomeForCoordsBody(pos);
+    }
+
+    private static final Class<?>[] POSITION = {BlockPos.class};
+
+    /** What the world itself says; {@link #getBiome} asks the world provider first (Forge): a mod's provider may name the biome of a place itself. */
+    public Biome getBiomeForCoordsBody(BlockPos pos) {
         if (acc() == null) return legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS;
         var p = modern(pos);
         boolean loaded = acc() instanceof net.minecraft.server.level.WorldGenRegion r ? r.getCenter().x == p.getX() >> 4 && r.getCenter().z == p.getZ() >> 4
@@ -1534,10 +1548,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             // no biome
         }
         return null;
-    }
-
-    public Biome getBiomeForCoordsBody(BlockPos pos) {
-        return getBiome(pos);
     }
 
     @Override
@@ -2631,7 +2641,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         mcc$get$worldInfo(this).setWorldTotalTime(time);
     }
 
+    /** Asked of the world provider: a dimension of eternal night or day answers for itself. */
     public boolean isDaytime() {
+        var provider = level == null ? null : mcc$get$provider(this);
+        return provider != null && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(provider.getClass(), "isDaytime") ? provider.isDaytime() : mcc$isDaytime();
+    }
+
+    /** What the level says, whatever the provider answers. */
+    public final boolean mcc$isDaytime() {
         return level != null && level.isDay();
     }
 

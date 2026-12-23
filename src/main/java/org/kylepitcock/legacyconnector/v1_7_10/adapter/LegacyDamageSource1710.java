@@ -22,6 +22,18 @@ public final class LegacyDamageSource1710 extends DamageSource {
         return legacy;
     }
 
+    /** The mod's {@code setDifficultyScaled} or its own {@code isDifficultyScaled}: whether a player takes more of it on hard and less on easy. */
+    @Override
+    public boolean scalesWithDifficulty() {
+        try {
+            boolean scaled = legacy.isDifficultyScaled();
+            if (scaled || org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(legacy.getClass(), "isDifficultyScaled")) return scaled;
+        } catch (RuntimeException | LinkageError e) {
+            // the mod's override failed: the picked type's rule
+        }
+        return super.scalesWithDifficulty();
+    }
+
     @Override
     public Component getLocalizedDeathMessage(LivingEntity victim) {
         try {

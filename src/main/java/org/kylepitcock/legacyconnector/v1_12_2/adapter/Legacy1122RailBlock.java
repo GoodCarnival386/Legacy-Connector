@@ -627,6 +627,31 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
         return c == null ? super.getExpDrop(state, level, pos, blockEntity, breaker, tool) : c.getExpDrop(state, level, pos, blockEntity, breaker, tool);
     }
 
+    @Override
+    public boolean isBed(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable LivingEntity sleeper) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.isBed(state, level, pos, sleeper) : c.isBed(state, level, pos, sleeper);
+    }
+
+    @Override
+    public net.minecraft.core.Direction getBedDirection(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getBedDirection(state, level, pos) : c.getBedDirection(state, level, pos);
+    }
+
+    @Override
+    public void setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+        Legacy1122BlockCore c = core;
+        if (c == null) super.setBedOccupied(state, level, pos, sleeper, occupied);
+        else c.setBedOccupied(state, level, pos, sleeper, occupied);
+    }
+
+    @Override
+    public java.util.Optional<net.minecraft.server.level.ServerPlayer.RespawnPosAngle> getRespawnPosition(BlockState state, net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelReader level, BlockPos pos, float yaw) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getRespawnPosition(state, type, level, pos, yaw) : c.getRespawnPosition(state, type, level, pos, yaw);
+    }
+
     /** Block's own (the core does not forward it), not BaseRailBlock's rail logic. */
     @Override
     protected boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
@@ -976,5 +1001,25 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     @Override
     public int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, BlockEntity blockEntity, Entity breaker, net.minecraft.world.item.ItemStack tool) {
         return super.getExpDrop(state, level, pos, blockEntity, breaker, tool);
+    }
+
+    @Override
+    public boolean mcc$super$isBed(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable LivingEntity sleeper) {
+        return super.isBed(state, level, pos, sleeper);
+    }
+
+    @Override
+    public net.minecraft.core.Direction mcc$super$getBedDirection(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        return super.getBedDirection(state, level, pos);
+    }
+
+    @Override
+    public void mcc$super$setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+        super.setBedOccupied(state, level, pos, sleeper, occupied);
+    }
+
+    @Override
+    public java.util.Optional<net.minecraft.server.level.ServerPlayer.RespawnPosAngle> mcc$super$getRespawnPosition(BlockState state, net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelReader level, BlockPos pos, float yaw) {
+        return super.getRespawnPosition(state, type, level, pos, yaw);
     }
 }

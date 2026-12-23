@@ -1174,4 +1174,81 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         if (legacy instanceof EntityLivingBase l && LegacyHosts.overrides(legacy.getClass(), "isMovementBlocked")) return l.mcc$isMovementBlocked();
         return super.isImmobile();
     }
+
+    // ------------------------------------------------------------------ hooks only a mod's own override answers (HostForwards1710)
+
+    /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
+    @Override
+    public boolean displayFireAnimation() {
+        Boolean flames = HostForwards1710.rendersOnFire(legacy);
+        return flames != null ? flames : super.displayFireAnimation();
+    }
+
+    /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
+    @Override
+    public boolean canRiderInteract() {
+        Boolean interact = HostForwards1710.riderInteract(legacy);
+        return interact != null ? interact : super.canRiderInteract();
+    }
+
+    /** {@code getMaxSafePointTries}: how deep a drop the mob's paths take. */
+    @Override
+    public int getMaxFallDistance() {
+        Integer height = HostForwards1710.maxFall(legacy);
+        return height != null ? height : super.getMaxFallDistance();
+    }
+
+    /** {@code setRevengeTarget}: a mod refuses, redirects or notes who hurt the mob; its call of super stores the attacker. */
+    @Override
+    public void setLastHurtByMob(LivingEntity attacker) {
+        if (!HostForwards1710.revenge(legacy, attacker)) super.setLastHurtByMob(attacker);
+    }
+
+    /** A mod's {@code collideWithNearbyEntities} runs in place of the modern pushing (most switch it off). */
+    @Override
+    protected void pushEntities() {
+        if (!HostForwards1710.pushesEntities(legacy)) super.pushEntities();
+    }
+
+    /** {@code allowLeashing}: whether a lead can be put on the mob. */
+    @Override
+    public boolean canBeLeashed() {
+        Boolean leash = HostForwards1710.leashable(legacy);
+        return leash != null ? leash : super.canBeLeashed();
+    }
+
+    /** What the mod's {@code handleWaterMovement} answered, while the game looks at the fluids around the entity; null: not overridden. */
+    private Boolean inWaterAnswer;
+
+    /** A mod's {@code handleWaterMovement}: whether the entity is in water (a fish or ghost that never is, a boat that floats); it does its own pushing. */
+    @Override
+    protected boolean updateInWaterStateAndDoFluidPushing() {
+        Boolean water = HostForwards1710.inWater(legacy);
+        if (water == null) return super.updateInWaterStateAndDoFluidPushing();
+        float fall = fallDistance;
+        int fire = getRemainingFireTicks();
+        inWaterAnswer = water;
+        try {
+            super.updateInWaterStateAndDoFluidPushing();
+        } finally {
+            inWaterAnswer = null;
+        }
+        if (!water && wasTouchingWater) {
+            fallDistance = fall;
+            setRemainingFireTicks(fire);
+            forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
+        }
+        wasTouchingWater = water;
+        return water || isInFluidType();
+    }
+
+    @Override
+    public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        return (inWaterAnswer == null || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
+    }
+
+    @Override
+    protected void doWaterSplashEffect() {
+        if (!Boolean.FALSE.equals(inWaterAnswer)) super.doWaterSplashEffect();
+    }
 }

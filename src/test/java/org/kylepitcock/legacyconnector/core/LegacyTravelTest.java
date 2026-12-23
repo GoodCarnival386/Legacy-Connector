@@ -44,6 +44,15 @@ class LegacyTravelTest {
     }
 
     @Test
+    void theMovementFactorScalesTheArrival() {
+        var at = new net.minecraft.world.phys.Vec3(800, 64, -80);
+        assertEquals(new net.minecraft.world.phys.Vec3(100, 64, -10), LegacyTravel.scaled(at, 1.0D / 8.0D));
+        assertEquals(new net.minecraft.world.phys.Vec3(29999872, 64, -640), LegacyTravel.scaled(new net.minecraft.world.phys.Vec3(2.9e7, 64, -80), 8.0D));
+        assertSame(at, LegacyTravel.scaled(at, 1.0D));
+        for (double broken : new double[] {0, -8, Double.NaN, Double.POSITIVE_INFINITY}) assertSame(at, LegacyTravel.scaled(at, broken), "a provider that answers " + broken);
+    }
+
+    @Test
     void theTeleporterDecidesWhereThePlayerEnds() {
         assertSame(player, go(player, "nether", b -> b.x = 7));
         assertEquals("nether", player.level);

@@ -2283,7 +2283,20 @@ public class World implements IBlockAccess {
         return provider != null && CUSTOM_BIOME_ID.get(provider.getClass()) != null;
     }
 
+    private static final Class<?>[] COLUMN = {int.class, int.class};
+
+    /** Forge asks the world provider, whose default is {@link #getBiomeGenForCoordsBody}: a mod's provider may name the biome of a column itself. */
     public legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase getBiomeGenForCoords(int x, int z) {
+        var asked = mcc$get$provider(this);
+        if (asked != null && asked.worldObj != null
+                && org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(asked.getClass(), "getBiomeGenForCoords", COLUMN)) {
+            var biome = asked.getBiomeGenForCoords(x, z);
+            if (biome != null) return biome;
+        }
+        return getBiomeGenForCoordsBody(x, z);
+    }
+
+    public legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase getBiomeGenForCoordsBody(int x, int z) {
         var customProvider = mcc$get$provider(this);
         if (customProvider != null) {
             var custom = CUSTOM_BIOME_ID.get(customProvider.getClass());
@@ -2384,10 +2397,6 @@ public class World implements IBlockAccess {
             // fall through
         }
         return null;
-    }
-
-    public legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase getBiomeGenForCoordsBody(int x, int z) {
-        return getBiomeGenForCoords(x, z);
     }
 
     public legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk getChunkFromBlockCoords(int x, int z) {
@@ -2846,7 +2855,14 @@ public class World implements IBlockAccess {
         return info == null ? fallback : info.getWorldTime();
     }
 
+    /** Asked of the world provider (Forge): a dimension of eternal night or day answers for itself. */
     public boolean isDaytime() {
+        var provider = mcc$levelObject() == null ? null : mcc$get$provider(this);
+        return provider == null ? mcc$isDaytime() : provider.isDaytime();
+    }
+
+    /** The provider's default answer. */
+    public final boolean mcc$isDaytime() {
         Level level = mcc$levelObject();
         return level != null && level.isDay();
     }

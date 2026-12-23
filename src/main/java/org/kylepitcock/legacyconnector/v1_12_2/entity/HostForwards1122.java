@@ -260,4 +260,38 @@ public final class HostForwards1122 {
         Object rider = run(legacy, "getControllingPassenger", legacy::getControllingPassenger);
         return rider instanceof Entity r && r.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
     }
+
+    /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
+    public static Boolean rendersOnFire(Entity legacy) {
+        return declares(legacy, "canRenderOnFire") ? (Boolean) guarded(legacy, "canRenderOnFire", legacy::canRenderOnFire) : null;
+    }
+
+    /** {@code getSplashSound}: the sound of falling into water. */
+    public static net.minecraft.sounds.SoundEvent splashSound(Entity legacy) {
+        if (!declares(legacy, "getSplashSound")) return null;
+        return guarded(legacy, "getSplashSound", legacy::mcc$splashSound) instanceof legacyconnector.v1_12_2.net.minecraft.util.SoundEvent s ? Sounds1122.modern(s) : null;
+    }
+
+    /** {@code handleWaterMovement}: whether the entity is in water. */
+    public static Boolean inWater(Entity legacy) {
+        return declares(legacy, "handleWaterMovement") ? (Boolean) guarded(legacy, "handleWaterMovement", legacy::handleWaterMovement) : null;
+    }
+
+    /** {@code getMaxFallHeight}: how deep a drop the mob's paths take. */
+    public static Integer maxFall(Entity legacy) {
+        return declares(legacy, "getMaxFallHeight") ? (Integer) guarded(legacy, "getMaxFallHeight", legacy::getMaxFallHeight) : null;
+    }
+
+    private static final Class<?>[] LIVING = {legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.class};
+
+    /** {@code setRevengeTarget}: true when the mod's method took the attacker (null: forgotten). */
+    public static boolean revenge(Entity legacy, net.minecraft.world.entity.LivingEntity attacker) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "setRevengeTarget", LIVING)) return false;
+        var view = attacker == null ? null : EntityBridge1122.wrap(attacker) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase l ? l : null;
+        if (attacker != null && view == null) return false;
+        return guarded(legacy, "setRevengeTarget", () -> {
+            living.setRevengeTarget(view);
+            return Boolean.TRUE;
+        }) != null;
+    }
 }

@@ -1170,6 +1170,11 @@ public abstract class EntityLivingBase extends Entity {
         removePotionEffect(potionId);
     }
 
+    /** For the hosts (HostForwards1710): the mod's {@code collideWithNearbyEntities}. */
+    public final void mcc$collideWithNearbyEntities() {
+        collideWithNearbyEntities();
+    }
+
     /** Pushes the entities this one overlaps (a 0.2 block margin sideways), as 1.7.10 did every living update. */
     protected void collideWithNearbyEntities() {
         legacyconnector.v1_7_10.net.minecraft.world.World world = mcc$world();

@@ -1677,9 +1677,8 @@ public abstract class EntityLivingBase extends Entity {
     public void curePotionEffects(ItemStack stack) {
         var l = mcc$living();
         if (l == null || l.level().isClientSide()) return;
-        if (stack != null && stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.MILK_BUCKET) {
-            l.removeEffectsCuredBy(net.neoforged.neoforge.common.EffectCures.MILK);
-        }
+        var cure = org.kylepitcock.legacyconnector.v1_12_2.entity.Cures1122.cure(stack);
+        if (cure != null) l.removeEffectsCuredBy(cure);
     }
 
     public boolean isPotionApplicable(PotionEffect effect) {

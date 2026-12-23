@@ -38,6 +38,7 @@ public final class ForgeEvents1710 {
     }
 
     public static void register(IEventBus game) {
+        org.kylepitcock.legacyconnector.core.HostedBeds.install(game);
         game.addListener((net.neoforged.neoforge.event.entity.item.ItemExpireEvent e) -> {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.item.ItemExpireEvent.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof EntityItem item)) return;

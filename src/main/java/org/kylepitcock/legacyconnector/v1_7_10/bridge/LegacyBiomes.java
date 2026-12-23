@@ -287,6 +287,13 @@ public final class LegacyBiomes {
         JsonObject json = template(templateFor(b));
         json.addProperty("temperature", b.temperature);
         json.addProperty("downfall", Math.max(0.0F, Math.min(1.0F, b.rainfall)));
+        // how many animals a new chunk gets; the template's own rate is what the default stands for
+        try {
+            float chance = b.getSpawningChance();
+            if (chance != 0.1F) json.addProperty("creature_spawn_probability", Math.max(0.0F, Math.min(0.9999999F, chance)));
+        } catch (RuntimeException | LinkageError e) {
+            // the template's
+        }
         json.addProperty("has_precipitation", b.getEnableSnow() || b.canSpawnLightningBolt());
         applySpawnLists(json, b);
         JsonObject effects = json.getAsJsonObject("effects");

@@ -49,6 +49,24 @@ An entity's display name is the mod's translation of its legacy key (`entity.<na
 readable (`NameMappings.readableName`, both versions): a lower-case prefix glued in front of a CamelCase name and a leading `Entity` are dropped,
 CamelCase and `_`/`-` are split, each word is capitalised (`projectilechevsky_ProxyThorn` -> Proxy Thorn, `EntityFireBat` -> Fire Bat).
 
+## Hooks only a mod's own override answers
+
+The game asks some questions whose old name no longer exists. A host asks the legacy method instead, but only when the mod's class (or a library class under it)
+declares it; otherwise the modern answer stays. `HostForwards1710` and `HostForwards1122` hold them:
+
+| Old method | Asked for |
+| --- | --- |
+| `canRenderOnFire` | flames drawn on the entity |
+| `canRiderInteract` (1.7.10) | whether a rider may hit and use things |
+| `getSplashSound` | the sound of falling into water |
+| `handleWaterMovement` | whether the entity is in water; the mod does its own pushing then |
+| `getMaxSafePointTries` / `getMaxFallHeight` | how deep a drop a mob's path takes |
+| `allowLeashing`, `collideWithNearbyEntities` (1.7.10) | leads, and pushing the entities around |
+| `setRevengeTarget` | who hurt the mob; the mod's call of `super` stores the attacker |
+
+A legacy damage source answers `isDifficultyScaled` itself (1.7.10). A 1.12.2 block's `canEntitySpawn` is asked for the ground under a mob that is about to spawn, before mods'
+`CheckSpawn` handlers and not while a chunk is generated. These were checked by unit tests, not in a game client.
+
 ## Mod enchantments in a fight
 
 A legacy mod's enchantment is a generated data-driven entry without combat effects; the layer asks the mod's class where 1.21.1 reads an enchantment's data
