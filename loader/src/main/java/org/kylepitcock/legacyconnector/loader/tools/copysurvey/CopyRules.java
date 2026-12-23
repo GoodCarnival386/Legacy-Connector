@@ -520,7 +520,7 @@ final class CopyRules {
         LinkReport report = new LinkReport();
         ShimLinker.apply(node, hierarchy, report, new SynthDemand());
         for (Map<String, ?> bad : List.of(report.stubbedMembers, report.missingShimMembers, report.missingClasses, report.missingLibraryMembers,
-                report.missingRequiredLibClasses, report.externalClasses, report.ownMissingMembers)) {
+                report.missingRequiredLibClasses, report.missingLwjglClasses, report.externalClasses, report.ownMissingMembers)) {
             if (!bad.isEmpty()) return new Link(List.of(), legacy(bad.keySet().iterator().next()));
         }
         List<AbstractInsnNode> members = new ArrayList<>();

@@ -538,7 +538,7 @@ public final class CheckJar {
             r.addProperty("unresolved", links.errorCount());
             r.addProperty("synthesizedClasses", links.synthesizedClasses.size());
             r.addProperty("synthesizedMembers", links.stubbedMembers.size());
-            r.add("missing", members(links.missingClasses, links.missingShimMembers, links.missingLibraryMembers));
+            r.add("missing", members(links.missingClasses, links.missingShimMembers, links.missingLibraryMembers, links.missingLwjglClasses));
             // legacy API the layer generated as empty stubs: it links but does nothing, so it is a gap in behaviour (tools/compat/missing_report.py)
             r.add("stubbed", members(links.stubbedMembers));
             // calls to @Optional.Method members removed for an absent mod: guarded optional integrations, not failures

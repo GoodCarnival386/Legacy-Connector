@@ -68,6 +68,11 @@ public final class ShimLinker {
             return false;
         };
         report.ownClassChain = owner -> ownChain(hierarchy, owner, 0);
+        report.ownClass = hierarchy::isLocal;
+        // a class that extends or implements a removed LWJGL class does not load at all
+        for (String parent : superTypes(node)) {
+            if (parent.startsWith("org/lwjgl/") && hierarchy.find(parent) == null) report.absentClass(hierarchy, parent, node.name);
+        }
         for (MethodNode method : node.methods) {
             InsnList insns = method.instructions;
             // a synthesized class caught by a handler must be a Throwable, or the method fails verification ("Catch type is not a subclass of Throwable")
@@ -669,6 +674,12 @@ public final class ShimLinker {
     }
 
     /** True when {@code owner} and all its ancestors are classes of the jar being linked (or java.*): a member missing from it is the mod's own defect, not a shim gap. */
+    private static java.util.List<String> superTypes(ClassNode node) {
+        java.util.List<String> out = new java.util.ArrayList<>(node.interfaces);
+        if (node.superName != null) out.add(node.superName);
+        return out;
+    }
+
     private static boolean ownChain(Hierarchy h, String owner, int depth) {
         if (owner == null || depth > 40) return false;
         if (owner.startsWith("java/")) return true;
