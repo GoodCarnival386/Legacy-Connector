@@ -411,7 +411,12 @@ public final class InjectionRepair {
         trimmed |= retypedOverload(handler, injectors, hosts, idx, id, counts);
         trimmed |= graphicsCaptures(handler, injectors, hosts, idx, id, counts);
         trimmed |= restoreLostLocals(handler, injectors, hosts, idx, id, counts);
-        if (retypedLocal(node, handler, injectors, hosts, idx, id, counts)) return true;
+        if (retypedLocal(node, handler, injectors, hosts, idx, id, counts)) {
+            // the injector sits on the wrapper now, whose method and point may have moved as well (ChatComponent.render); the wrapper's type has no V row
+            MethodNode w = node.methods.get(node.methods.size() - 1);
+            if (injectorAnnotations(w).contains(injectors.get(0))) repairHandler(node, w, injectors, hosts, idx, hints, counts);
+            return true;
+        }
         if (removedParameter(node, handler, injectors, hosts, idx, hints, id, counts)) return true;
         // pass 1: judge every selector and @At; the handler is re-signed once, so all repairs of it must agree on the inserted parameters
         record Item(AnnotationNode a, List<Object> methods, List<Outcome> outcomes) {}
@@ -1628,6 +1633,8 @@ public final class InjectionRepair {
      */
     static boolean retypedLocal(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx, String id, Counts counts) {
         if (injectors.size() != 1 || !MODIFY_VARIABLE.equals(injectors.get(0).desc)) return false;
+        // the wrapper itself, judged again for its selector and point: a row of one erased type (List to List) would wrap it once more, without end
+        if (handler.name.endsWith("$mcc1201local")) return false;
         AnnotationNode a = injectors.get(0);
         if (has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly"))) return false;
         if (localAsValue(handler, a, hosts, idx, id, counts)) return true;
@@ -2796,6 +2803,8 @@ public final class InjectionRepair {
             if (ha.length != 1 || has(a, "index") && slot < 0 || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.sameLocals(ha[0])) return null;
             AnnotationNode mvAt = singleAt(a);
             String mvGone = callGone(idx, mvAt);
+            // a call an A row names anew is followed with the other points
+            if (mvGone != null && followedPoint(mvGone)) mvGone = null;
             if (mvGone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + mvGone + " the injector hooks is not made there");
             if (slot >= 0) setValue(a, "index", slot);
             return Outcome.repair(selector, List.of());
@@ -2805,7 +2814,7 @@ public final class InjectionRepair {
         String gone = callGone(idx, at);
         // a call with a W row is made in another shape: its wrapper is built once the selector has moved
         boolean condition = CallShape1201.WRAP_WITH_CONDITION.contains(injector);
-        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector) || condition)
+        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector) || MODIFY_ARG.equals(injector) || condition)
                 && callShapeNatural(injector, at, name) >= 0) gone = null;
         if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
         int natural = switch (injector) {
@@ -2989,6 +2998,12 @@ public final class InjectionRepair {
         String tok = re.argMap().get(p).trim();
         if (!tok.matches("\\d+")) return false;
         return nthOfType(Type.getArgumentTypes(re.newDesc()), ha[0], ordinal) == Integer.parseInt(tok);
+    }
+
+    /** An {@code A} row gives the call's 1.21.1 name. */
+    private static boolean followedPoint(String target) {
+        Matcher m = AT_TARGET.matcher(target);
+        return m.matches() && m.group(3) != null && TargetRemap.at(m.group(1), m.group(2), m.group(3)) != null;
     }
 
     /** The target of an {@code INVOKE} point whose method is proven absent in 1.21.1 (no such descriptor on the owner or above), else null. */

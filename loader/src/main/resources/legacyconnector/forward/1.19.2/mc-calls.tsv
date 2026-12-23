@@ -2146,3 +2146,4 @@ net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	$get$frame	
 net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	$get$subFrame	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyAnimatedTexture1192	subFrame	(Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;)I
 # PackEntry kept the screen its list is on until 1.19.2
 net/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry	$get$screen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	packEntryScreen	(Lnet/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry;)Lnet/minecraft/client/gui/screens/Screen;
+net/minecraft/client/resources/ClientPackSource	$get$serverPack	()Lnet/minecraft/server/packs/repository/Pack;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ServerPack1192	serverPack	-

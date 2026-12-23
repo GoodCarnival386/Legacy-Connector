@@ -142,3 +142,9 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	narration:Ln
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	renderTitle(Lnet/minecraft/client/gui/GuiGraphics;)V
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	stopShowing:Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCheckbox;
+org/kylepitcock/legacyconnector/v1_18_2/client/StandardChatListener1182	<init>(Lnet/minecraft/client/Minecraft;)V
+org/kylepitcock/legacyconnector/v1_18_2/client/StandardChatListener1182	handle(Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V
+org/kylepitcock/legacyconnector/v1_18_2/client/StandardChatListener1182	around(Lorg/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Lnet/minecraft/network/chat/Component;Ljava/util/UUID;Ljava/lang/Runnable;)V
+org/kylepitcock/legacyconnector/v1_18_2/client/StandardChatListener1182	instance:Lorg/kylepitcock/legacyconnector/v1_18_2/client/StandardChatListener1182;
+org/kylepitcock/legacyconnector/v1_18_2/client/StandardChatListener1182	minecraft:Lnet/minecraft/client/Minecraft;
+org/kylepitcock/legacyconnector/v1_18_2/client/StandardChatListener1182	pending:Ljava/lang/Runnable;

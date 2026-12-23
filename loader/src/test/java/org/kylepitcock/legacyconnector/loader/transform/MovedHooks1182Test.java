@@ -933,4 +933,97 @@ class MovedHooks1182Test implements Opcodes {
             assertEquals(List.of("net/minecraft/client/gui/GuiGraphics"), Mixin1201.targetsOf(n), "yarn " + yarn);
         }
     }
+
+    private static final String CHAT = "net/minecraft/client/gui/components/ChatComponent", MESSAGE = "Lnet/minecraft/client/GuiMessage;", LINE = "Lnet/minecraft/client/GuiMessage$Line;",
+            SHADOWED = "Lnet/minecraft/client/gui/Font;drawShadow(" + POSE + "Lnet/minecraft/util/FormattedCharSequence;FFI)I",
+            DRAWN = GRAPHICS + "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I", RENDER = "render(" + GRAPHICS + "IIIZ)V";
+
+    /** The line about to be drawn, as the message 1.18.2 kept for it. */
+    @Test
+    void theDrawnAndTheClickedChatLineReachTheirHooksAsMessages() {
+        ClassNode n = mixin(CHAT);
+        handler(n, "(" + MESSAGE + ")" + MESSAGE, MODIFY_VARIABLE, "render(" + POSE + "I)V", at("INVOKE", MESSAGE + "getAddedTime()I"));
+        MethodNode w = moved(n);
+        assertEquals(RENDER, selector(w));
+        assertEquals("(" + LINE + ")" + LINE, w.desc);
+        assertEquals(LINE + "addedTime()I", value(where(w), "target"));
+        assertEquals(List.of("localMessage", "hook", "localLine"), calls(w));
+        ClassNode clicked = mixin(CHAT);
+        String style = "getClickedComponentStyleAt(DD)Lnet/minecraft/network/chat/Style;";
+        handler(clicked, "(" + MESSAGE + ")" + MESSAGE, MODIFY_VARIABLE, style, at("STORE", null));
+        MethodNode c = moved(clicked);
+        assertEquals(style, selector(c));
+        assertEquals("(" + LINE + ")" + LINE, c.desc);
+    }
+
+    /** The hook that moves the text runs before the one that draws at the place it noted: Mixin applies them in the order of the methods. */
+    @Test
+    void theChatLinesTextMovesAndTheHookBesideItFollows() {
+        ClassNode n = mixin(CHAT);
+        AnnotationNode first = at("INVOKE", SHADOWED), second = at("INVOKE", SHADOWED);
+        first.values.addAll(List.of("ordinal", 0));
+        second.values.addAll(List.of("ordinal", 0));
+        MethodNode move = handler(n, "(" + POSE + "Lnet/minecraft/util/FormattedCharSequence;FFI)F", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "render(" + POSE + "I)V", first, "index", 2);
+        // the mod's handler uses the place and the colour, not the pose or the text
+        move.instructions.clear();
+        move.instructions.add(new VarInsnNode(FLOAD, 3));
+        move.instructions.add(new InsnNode(FRETURN));
+        move.name = "moveTheText";
+        handler(n, "(" + POSE + "I" + CI + ")V", INJECT, "render(" + POSE + "I)V", second).name = "drawHead";
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        List<MethodNode> hooks = new ArrayList<>();
+        for (MethodNode m : n.methods) if (injector(m) != null) hooks.add(m);
+        assertEquals(2, hooks.size());
+        assertTrue(hooks.get(0).name.startsWith("moveTheText") && hooks.get(1).name.startsWith("drawHead"), hooks.get(0).name + ", " + hooks.get(1).name);
+        for (MethodNode m : hooks) {
+            assertEquals(RENDER, selector(m));
+            assertEquals(DRAWN, value(where(m), "target"));
+            assertEquals(0, value(where(m), "ordinal"));
+        }
+        assertEquals(2, value(injector(hooks.get(0)), "index"));
+        assertTrue(hooks.get(0).desc.endsWith(")I"), hooks.get(0).desc);
+        assertEquals("(" + GRAPHICS + "IIIZ" + CI + ")V", hooks.get(1).desc);
+    }
+
+    @Test
+    void theChatsWrappingWidthAndTheMessagesConstructorFollow() {
+        ClassNode n = mixin(CHAT);
+        handler(n, "(L" + CHAT + ";)I", "Lorg/spongepowered/asm/mixin/injection/Redirect;", "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at("INVOKE", "L" + CHAT + ";getWidth()I"));
+        assertEquals("addMessageToDisplayQueue(" + MESSAGE + ")V", selector(moved(n)));
+        ClassNode made = mixin("net/minecraft/client/GuiMessage");
+        handler(made, "(" + CI + ")V", INJECT, "<init>(ILjava/lang/Object;I)V", at("TAIL", null));
+        MethodNode w = moved(made);
+        assertEquals("lc$constructed(ILjava/lang/Object;I)V", selector(w));
+        assertEquals("TAIL", value(where(w), "value"));
+    }
+
+    /** 1.19.2's taking of a server's resource pack, by Forge's names alone as the jar has them (it brings no refmap); the class's own members are named already. */
+    @Test
+    void theHookOfAServersResourcePackReadsThePackInUse() {
+        String source = "net/minecraft/client/resources/ClientPackSource", pack = "Lnet/minecraft/server/packs/repository/Pack;",
+                args = "Ljava/io/File;Lnet/minecraft/server/packs/repository/PackSource;";
+        ClassNode n = mixin(source);
+        FieldNode f = new FieldNode(ACC_PRIVATE, "serverPack", pack, null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode h = handler(n, "(" + args + CIR + ")V", INJECT, "m_118566_", at("INVOKE", "Lnet/minecraft/client/Minecraft;m_91088_()Ljava/util/concurrent/CompletableFuture;"));
+        InsnList read = new InsnList();
+        read.add(new VarInsnNode(ALOAD, 0));
+        read.add(new FieldInsnNode(GETFIELD, n.name, "serverPack", pack));
+        read.add(new InsnNode(POP));
+        h.instructions.insert(read);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of("m_118566_", "setServerPack", "m_91088_", "delayTextureReload"), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        assertEquals(List.of(), List.copyOf(st.dropped));
+        MethodNode w = null;
+        for (MethodNode m : n.methods) if (injector(m) != null) w = m;
+        assertNotNull(w);
+        assertTrue(selector(w).startsWith("setServerPack"), selector(w));
+        assertEquals("Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/ServerPack1192;reload(Lnet/minecraft/client/Minecraft;)Ljava/util/concurrent/CompletableFuture;", value(where(w), "target"));
+        for (MethodNode m : n.methods) for (AbstractInsnNode i : m.instructions) assertTrue(!(i instanceof FieldInsnNode g && g.name.equals("serverPack")), "the field is gone");
+        assertTrue(calls(h).contains("serverPack"), String.valueOf(calls(h)));
+    }
 }

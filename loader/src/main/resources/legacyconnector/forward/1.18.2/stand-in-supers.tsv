@@ -99,3 +99,4 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/MatchToolSerializer1165	java/lan
 org/kylepitcock/legacyconnector/v1_18_2/world/structure/MineshaftConfiguration1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/world/structure/ShipwreckConfiguration1182	java/lang/Object
 org/kylepitcock/legacyconnector/v1_18_2/world/structure/OceanRuinConfiguration1182	java/lang/Object
+org/kylepitcock/legacyconnector/v1_18_2/client/StandardChatListener1182	java/lang/Object

@@ -57,6 +57,9 @@ public final class LegacyHookTargets {
             "net/minecraft/world/level/levelgen/structure/structures/JigsawStructure",
             // the calls 1.18.2/1.19.2's tooltip method made for its box and images (Tooltip1192)
             "net/minecraft/client/gui/screens/Screen",
+            // 1.18.2's constructor of a chat message (ChatHud1182) and 1.19.2's taking of a server's resource pack (ServerPack1192)
+            "net/minecraft/client/GuiMessage",
+            "net/minecraft/client/resources/ClientPackSource",
             // 1.18.2's sculk sensor and its listener (SensorListener1182)
             "net/minecraft/world/level/block/entity/SculkSensorBlockEntity",
             "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192",
