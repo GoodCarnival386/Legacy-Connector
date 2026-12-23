@@ -2038,6 +2038,8 @@ public final class Forge1201Transformer {
         }
         if (collapsedTypeTests.get() > 0) result.notes.add("Collapsed type tests: " + collapsedTypeTests.get() + " instanceof / class literals of a Forge class that maps onto a broader class (strict/partial NBT ingredient onto Ingredient) test or name what the class meant");
         if (scalaPickles > 0) result.notes.add("Scala signatures: " + scalaPickles + " class reference(s) in pickled Scala signatures renamed like the class files (code that checks the pickle against the class finds the same classes)");
+        List<String> unnamed = ModConstructors1201.dropUnnamed(nodes);
+        if (!unnamed.isEmpty()) result.notes.add("@Mod without an id value (a Forge 1.12 main class in a jar read as a newer one): not loaded as a mod: " + String.join(", ", unnamed));
         int fixedIds = ModIdChars1201.apply(nodes);
         if (fixedIds > 0) result.notes.add("Mod id with - or . (Forge 1.16 allowed them, NeoForge does not): " + fixedIds + " @Mod/@EventBusSubscriber id(s) made valid (- and . as _); the original id stays the mod's namespace");
         if (forgeToml != null && ClientOnlyMods1201.clientOnly(new String(forgeToml, StandardCharsets.UTF_8)) && !ClientOnlyMods1201.shipsServerData(other.keySet())) {
