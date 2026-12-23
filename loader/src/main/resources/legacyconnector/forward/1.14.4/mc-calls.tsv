@@ -428,3 +428,6 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntityRenderer1165	renderNa
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	$put$xOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	setXOff	(D)V
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	$put$yOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	setYOff	(D)V
 net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher	$put$zOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	setZOff	(D)V
+# the model and the layers of a living entity, called by the mod or as super (LivingParts1144)
+net/minecraft/client/renderer/entity/LivingEntityRenderer	renderModel	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/LivingParts1144	renderModel	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V
+net/minecraft/client/renderer/entity/LivingEntityRenderer	renderLayers	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/LivingParts1144	renderLayers	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
