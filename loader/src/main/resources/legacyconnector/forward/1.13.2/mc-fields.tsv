@@ -221,3 +221,5 @@ net/minecraft/world/item/crafting/RecipeSerializer	field_199589_o	Lorg/kylepitco
 # IMob: what a golem or a turret looks for
 net/minecraft/world/entity/monster/Enemy	field_82192_a	Ljava/util/function/Predicate;	-	none	org/kylepitcock/legacyconnector/v1_13_2/migrate/Entity1132.enemies
 net/minecraft/world/entity/monster/Enemy	field_175450_e	Ljava/util/function/Predicate;	-	none	org/kylepitcock/legacyconnector/v1_13_2/migrate/Entity1132.visibleEnemies
+# the direction particles are drawn towards
+net/minecraft/client/particle/Particle	field_190016_K	Lnet/minecraft/world/phys/Vec3;	-	none	org/kylepitcock/legacyconnector/v1_13_2/migrate/ClientWorld1132.viewDirection

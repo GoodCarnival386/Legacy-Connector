@@ -2,3 +2,4 @@
 net/minecraft/block/state/BlockFaceShape	org/kylepitcock/legacyconnector/v1_13_2/migrate/BlockFaceShape1132	hand
 net/minecraft/world/IInteractionObject	org/kylepitcock/legacyconnector/v1_13_2/migrate/InteractionObject1132	hand
 net/minecraft/item/ItemFood	org/kylepitcock/legacyconnector/v1_13_2/migrate/Food1132	hand
+net/minecraft/entity/IEntityMultiPart	org/kylepitcock/legacyconnector/v1_13_2/migrate/MultiPart1132	hand

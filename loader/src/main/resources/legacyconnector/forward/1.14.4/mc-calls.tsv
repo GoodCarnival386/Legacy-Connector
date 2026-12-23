@@ -576,3 +576,7 @@ net/minecraft/client/renderer/block/model/Variant	<init>	(Lnet/minecraft/resourc
 # Forge 28's name of the item renderer getter, and its block hook whose default answered the hit it was given
 net/minecraft/world/item/Item	getTileEntityItemStackRenderer	()Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Client1165	getItemStackTileEntityRenderer	-
 net/minecraft/world/level/block/Block	getRayTraceResult	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/phys/HitResult;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Leftovers1144	rayTraceResult	-
+# Particle.xOff/yOff/zOff = the viewer's position: what the game did for each frame, and what the reads answer already
+net/minecraft/client/particle/Particle	$put$xOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	particleOff	(D)V
+net/minecraft/client/particle/Particle	$put$yOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	particleOff	(D)V
+net/minecraft/client/particle/Particle	$put$zOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	particleOff	(D)V

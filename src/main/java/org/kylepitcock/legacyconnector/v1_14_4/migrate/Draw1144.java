@@ -407,6 +407,12 @@ public final class Draw1144 {
         return camera().z;
     }
 
+    /**
+     * {@code Particle.xOff = value}, written by mods that draw their own particles before they do so: the position the game wrote for the frame. The reads
+     * keep to the camera, which today's view matrix stands at (1.14's old position was the viewer's feet in some mods, the eye height was in the matrix).
+     */
+    public static void particleOff(double value) {}
+
     // ------------------------------------------------------------------ models that hold something: translateToHand(scale, arm)
 
     /** A 1.14.4 model with its own {@code translateToHand(scale, arm)}. */
