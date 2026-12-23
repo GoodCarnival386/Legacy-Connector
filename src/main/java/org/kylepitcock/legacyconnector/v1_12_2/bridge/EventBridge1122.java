@@ -437,6 +437,17 @@ public final class EventBridge1122 {
                 e.setCancellationResult(result(event.getCancellationResult()));
             }
         });
+        // a click at nothing, on the client only as in 1.12 (weapons that act on a swing send their own packet from here)
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickEmpty e) -> {
+            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickEmpty.class)) return;
+            EntityPlayer player = player(e.getEntity());
+            if (player != null) post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickEmpty(player, hand(e.getHand())));
+        });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty e) -> {
+            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty.class)) return;
+            EntityPlayer player = player(e.getEntity());
+            if (player != null) post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty(player));
+        });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.class)) return;
             EntityPlayer player = player(e.getEntity());
