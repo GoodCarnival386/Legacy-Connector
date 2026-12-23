@@ -30,7 +30,8 @@ public final class PlayerItemEvents1201 {
     /**
      * {@code EntityItemPickupEvent}: asked once the pickup delay is over (NeoForge asks during it too). Cancelling refuses the pickup and {@code DENY} never did
      * anything. {@code ALLOW} says the mod took the item: nothing goes into the inventory, the rest of the pickup happens as usual, for the item's
-     * target player only.
+     * target player only
+     * (or as {@link #mayTake} says).
      */
     static void onPickup(ItemEntityPickupEvent.Pre e) {
         ItemEntity entity = e.getItemEntity();
@@ -44,8 +45,17 @@ public final class PlayerItemEvents1201 {
             e.setCanPickup(TriState.FALSE);
         } else if (result(old, old.getResult()) == Event$Result.ALLOW) {
             e.setCanPickup(TriState.FALSE);
-            if (!entity.hasPickUpDelay() && (entity.getTarget() == null || entity.getTarget().equals(player.getUUID()))) taken(entity, player, stack, item);
+            boolean own = entity.getTarget() == null || entity.getTarget().equals(player.getUUID());
+            if (!entity.hasPickUpDelay() && (own || mayTake(old.lc$resultFrom, entity.lifespan - entity.getAge()))) taken(entity, player, stack, item);
         }
+    }
+
+    /**
+     * Whether a mod written for {@code version} could take an item meant for another player with {@code ticksLeft} ticks to live: in its last 200 ticks
+     * anybody could (Forge 1.16.5, 1.18.2 and 1.19.2), in 1.20.1 nobody.
+     */
+    static boolean mayTake(String version, int ticksLeft) {
+        return ticksLeft <= 200 && !version.isEmpty() && !version.equals("1.20") && !version.startsWith("1.20.");
     }
 
     /** What {@code playerTouch} did after the inventory: with the item taken by the mod it counts none, and an entity the mod emptied goes. */

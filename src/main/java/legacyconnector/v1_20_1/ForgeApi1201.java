@@ -1557,6 +1557,10 @@ public final class ForgeApi1201 {
     /** Forge's {@code Event.setResult}: kept per event object; the events the layer posts itself read it, NeoForge's own events have their own result types. */
     public static void eventSetResult(Object event, legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result result) {
         RESULTS.put(event, result);
+        if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.EntityItemPickupEvent pickup) {
+            // ALLOW on an item meant for another player followed the rule of the mod's own Minecraft version (PlayerItemEvents1201.mayTake)
+            pickup.lc$resultFrom = org.kylebeep.legacyconnector.util.LegacyCallers.callerWrittenFor();
+        }
     }
 
     public static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result eventGetResult(Object event) {
