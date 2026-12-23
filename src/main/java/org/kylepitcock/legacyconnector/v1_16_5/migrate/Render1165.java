@@ -73,9 +73,13 @@ public final class Render1165 {
 
     // ------------------------------------------------------------------ texture
 
-    /** {@code TextureManager.bind(location)}: the texture the next draw samples. */
+    /**
+     * {@code TextureManager.bind(location)}: 1.16 bound the texture in GL, on the active unit. Bound there too, not only in slot 0, which the next draw
+     * with a shader of the game's samples: a mod's own program samples the unit, and {@code glTexParameteri} after the bind means this texture.
+     */
     public static void bind(TextureManager manager, ResourceLocation location) {
         RenderSystem.setShaderTexture(0, location);
+        if (RenderSystem.isOnRenderThread()) bindTexture(manager.getTexture(location).getId());
     }
 
     /** The shader texture slots ({@code RenderSystem.setShaderTexture}): 1.21.1 binds slot {@code i} to the program's {@code Sampler<i>}. */
