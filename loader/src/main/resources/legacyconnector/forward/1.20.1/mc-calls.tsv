@@ -2991,3 +2991,18 @@ net/minecraft/client/resources/model/ModelBakery	getBakedTopLevelModels	()Ljava/
 net/minecraft/client/resources/model/ModelBakery	$get$topLevelModels	()Ljava/util/Map;	ModelLocationCompat	topLevelModels	(Lnet/minecraft/client/resources/model/ModelBakery;)Ljava/util/Map;
 # a rule of the mod whose name a later game took for its own
 net/minecraft/world/level/GameRules	register	(Ljava/lang/String;Lnet/minecraft/world/level/GameRules$Category;Lnet/minecraft/world/level/GameRules$Type;)Lnet/minecraft/world/level/GameRules$Key;	LaterNames1201	gameRule	(Ljava/lang/String;Lnet/minecraft/world/level/GameRules$Category;Lnet/minecraft/world/level/GameRules$Type;)Lnet/minecraft/world/level/GameRules$Key;
+# 1.21 added the rotation of the player to the packet of an item use
+net/minecraft/network/protocol/game/ServerboundUseItemPacket	<init>	(Lnet/minecraft/world/InteractionHand;I)V	UsePackets1201	useItem	-
+# the private fields behind those getters, for a mod's own accessor of them (1.18.2, 1.19.2 and 1.20.1 hold them under these names)
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	$get$language	()Ljava/lang/String;	ClientInformation1201	language
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	$get$viewDistance	()I	ClientInformation1201	viewDistance
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	$get$chatVisibility	()Lnet/minecraft/world/entity/player/ChatVisiblity;	ClientInformation1201	chatVisibility
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	$get$chatColors	()Z	ClientInformation1201	chatColors
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	$get$modelCustomisation	()I	ClientInformation1201	modelCustomisation
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	$get$mainHand	()Lnet/minecraft/world/entity/HumanoidArm;	ClientInformation1201	mainHand
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	$get$textFilteringEnabled	()Z	ClientInformation1201	textFilteringEnabled
+net/minecraft/network/protocol/common/ServerboundClientInformationPacket	$get$allowsListing	()Z	ClientInformation1201	allowsListing
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	$get$identifier	()Lnet/minecraft/resources/ResourceLocation;	FacadeCompat	clientboundPayloadId
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	$get$data	()Lnet/minecraft/network/FriendlyByteBuf;	FacadeCompat	clientboundPayloadData
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	$get$identifier	()Lnet/minecraft/resources/ResourceLocation;	FacadeCompat	serverboundPayloadId
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	$get$data	()Lnet/minecraft/network/FriendlyByteBuf;	FacadeCompat	serverboundPayloadData

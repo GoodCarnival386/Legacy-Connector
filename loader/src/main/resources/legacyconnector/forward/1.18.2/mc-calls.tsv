@@ -954,3 +954,6 @@ net/minecraft/client/resources/sounds/Sound	getSound	()Lnet/minecraft/client/res
 net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	getEffectId	()I	org/kylepitcock/legacyconnector/v1_20_1/migrate/PacketCompat1201	effectId	(Lnet/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket;)I
 # a read of the sculk sensor's listener (a shadow): the sensor's 1.21.1 listener as 1.18.2 mods see it
 net/minecraft/world/level/block/entity/SculkSensorBlockEntity	$get$listener	()Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192;	org/kylepitcock/legacyconnector/v1_18_2/migrate/SensorListener1182	of	(Lnet/minecraft/world/level/block/entity/SculkSensorBlockEntity;)Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192;
+# up to 1.18.2 the packets of a use click had no prediction number
+net/minecraft/network/protocol/game/ServerboundUseItemOnPacket	<init>	(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/UsePackets1201	useItemOn	-
+net/minecraft/network/protocol/game/ServerboundUseItemPacket	<init>	(Lnet/minecraft/world/InteractionHand;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/UsePackets1201	useItem	-

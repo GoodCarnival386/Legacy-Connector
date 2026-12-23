@@ -995,17 +995,25 @@ public final class Forge1201Transformer {
         for (ClassNode c : nodes) for (MethodNode m : c.methods) {
             if (m.instructions == null) continue;
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
-                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || !mi.itf || own.contains(mi.owner) || !asked.add(mi.owner)) continue;
-                if (mi.owner.startsWith("java/") || mi.owner.startsWith("net/minecraft/") || mi.owner.startsWith("com/mojang/") || mi.owner.startsWith("net/neoforged/")) continue;
-                var info = peers.get(mi.owner);
-                if (info == null) continue;
-                st.standIns.putAll(info.staticStandIns);
-                st.instanceStandIns.putAll(info.instanceStandIns);
-                info.reshapedInvokers.forEach((k, line) -> st.reshapedInvokers.put(k, Mixin1201.Reshaped.decode(line)));
-                info.retypedAccessors.forEach((k, line) -> st.retypedAccessors.put(k, Mixin1201.Retyped.decode(line)));
-                if (info.accessorsGone) st.peerInterfacesGone.add(info.name);
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) {
+                    if (mi.itf) peerStandInsOf(mi.owner, own, asked, peers, st);
+                } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                    for (Object arg : indy.bsmArgs) if (arg instanceof org.objectweb.asm.Handle h && h.isInterface()) peerStandInsOf(h.getOwner(), own, asked, peers, st);
+                }
             }
         }
+    }
+
+    private static void peerStandInsOf(String owner, Set<String> own, Set<String> asked, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers, Mixin1201.Stats st) {
+        if (own.contains(owner) || !asked.add(owner)) return;
+        if (owner.startsWith("java/") || owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/") || owner.startsWith("net/neoforged/")) return;
+        var info = peers.get(owner);
+        if (info == null) return;
+        st.standIns.putAll(info.staticStandIns);
+        st.instanceStandIns.putAll(info.instanceStandIns);
+        info.reshapedInvokers.forEach((k, line) -> st.reshapedInvokers.put(k, Mixin1201.Reshaped.decode(line)));
+        info.retypedAccessors.forEach((k, line) -> st.retypedAccessors.put(k, Mixin1201.Retyped.decode(line)));
+        if (info.accessorsGone) st.peerInterfacesGone.add(info.name);
     }
 
     /**

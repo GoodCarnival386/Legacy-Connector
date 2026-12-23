@@ -103,6 +103,12 @@ final class Mixin1201 {
         final Map<String, String> standIns = new java.util.HashMap<>();
         /** stood-in instance accessors: "owner.name+desc" of the interface method to the Round6Compat helper taking the instance */
         final Map<String, String> instanceStandIns = new java.util.HashMap<>();
+
+        /** Whether calls of this mixin interface method ({@code owner.name+desc}) go somewhere else ({@link #redirectStandIns}). */
+        boolean standsIn(String key) {
+            return standIns.containsKey(key) || instanceStandIns.containsKey(key) || retypedAccessors.containsKey(key) || staticInvokers.containsKey(key)
+                    || ctorStandIns.containsKey(key) || reshapedInvokers.containsKey(key) || resignedAccessors.containsKey(key);
+        }
         /**
          * stood-in instance accessor interfaces: internal name to what {@code instanceof} of the interface becomes once it leaves its config, the accessor's
          * target class or "helperOwner#helper", a static {@code (Object)Z} test ({@link #STAND_IN_INSTANCE_TESTS})
@@ -2189,13 +2195,59 @@ final class Mixin1201 {
     }
 
     /**
+     * A method reference to a stood-in accessor or invoker ({@code ((Invoker) bakery)::callX} handed on as a function) becomes a reference to a static method
+     * of the calling class that makes the plain call, which the passes after this one redirect like every other call site.
+     */
+    static int standInReferences(Iterable<ClassNode> nodes, Stats st) {
+        int n = 0;
+        for (ClassNode c : nodes) {
+            Map<String, String> names = new java.util.HashMap<>();
+            List<MethodNode> added = new ArrayList<>();
+            boolean itf = (c.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+            for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy)) continue;
+                for (int i = 0; i < indy.bsmArgs.length; i++) {
+                    if (!(indy.bsmArgs[i] instanceof org.objectweb.asm.Handle h) || h.getOwner().equals(c.name)) continue;
+                    boolean isStatic = h.getTag() == org.objectweb.asm.Opcodes.H_INVOKESTATIC;
+                    if (!isStatic && h.getTag() != org.objectweb.asm.Opcodes.H_INVOKEINTERFACE) continue;
+                    String key = h.getOwner() + "." + h.getName() + h.getDesc();
+                    if (!st.standsIn(key)) continue;
+                    String desc = isStatic ? h.getDesc() : "(L" + h.getOwner() + ";" + h.getDesc().substring(1);
+                    String name = names.get(key);
+                    if (name == null) {
+                        name = "lc$accessorRef$" + names.size();
+                        names.put(key, name);
+                        MethodNode b = new MethodNode(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, name, desc, null, null);
+                        int slot = 0;
+                        for (Type t : Type.getArgumentTypes(desc)) {
+                            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(t.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
+                            slot += t.getSize();
+                        }
+                        b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(isStatic ? org.objectweb.asm.Opcodes.INVOKESTATIC : org.objectweb.asm.Opcodes.INVOKEINTERFACE,
+                                h.getOwner(), h.getName(), h.getDesc(), h.isInterface()));
+                        b.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
+                        b.maxStack = Math.max(slot, 2);
+                        b.maxLocals = slot;
+                        added.add(b);
+                    }
+                    indy.bsmArgs[i] = new org.objectweb.asm.Handle(org.objectweb.asm.Opcodes.H_INVOKESTATIC, c.name, name, desc, itf);
+                    n++;
+                }
+            }
+            c.methods.addAll(added);
+        }
+        return n;
+    }
+
+    /**
      * Call sites of the stood-in accessors go to the helper directly: the mixin class is out of its config, and a class in a mixin package that no config lists
      * cannot be loaded (Mixin's IllegalClassLoadError), so nothing may reference it.
      */
     static int redirectStandIns(Iterable<ClassNode> nodes, Stats st) {
         if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty() && st.staticInvokers.isEmpty() && st.ctorStandIns.isEmpty()
                 && st.reshapedInvokers.isEmpty() && st.resignedAccessors.isEmpty()) return 0;
-        int n = redirectRetypedAccessors(nodes, st);
+        int n = standInReferences(nodes, st);
+        n += redirectRetypedAccessors(nodes, st);
         // re-signed accessors: the same interface method under the field's 1.21.1 type (a setter's argument and a getter's result stay valid as they are)
         if (!st.resignedAccessors.isEmpty()) for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
             if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi)) continue;
