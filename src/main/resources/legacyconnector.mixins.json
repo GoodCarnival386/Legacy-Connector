@@ -781,6 +781,7 @@
     "MinecraftEarlyPackProgressMixin",
     "BlockColorsAccess",
     "FontAccess",
+    "FontLegacyKeyMixin",
     "ItemColorsAccess",
     "InventoryScreenLegacyLayoutMixin",
     "BetaEntityShadowMixin",
