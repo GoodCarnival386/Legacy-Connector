@@ -365,6 +365,7 @@ It is also the first step of the `check` job on GitHub (a pull request fails on 
 | `access` | a test class overrides a shim method that the build widens to public | `compileTestJava` |
 | `removed` | a shim member listed in `shim-members.txt.gz` is gone or has other types | `check_shim_members.py` |
 | `duplicate` | the same method twice in a class, after a merge | `compileJava` |
+| `unknown` | a method of a changed file uses a plain lower-case name nothing declares (a parameter was renamed, a use was not); classes with a super class that has no source here are left out | the compile step |
 
 It lists the unchanged tests that use a class whose declarations changed (`compile too`): compile those with the changed files.
 
@@ -1208,7 +1209,8 @@ start sending per-mod fixes, the next step is a plugin interface plus a separate
 **Forward tables.** `tools/dev/check_forward_tables.py` (part of `./gradlew check`) lints `loader/src/main/resources/legacyconnector/forward/`: two rows of
 one stage with the same key (the loader keeps the last row of a key, so the earlier one silently loses; a generated `mc-classes` row below a hand row
 of the same class is by design), rows repeated word for word in the other tables, and helpers of this repository a row names whose class or method
-does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
+does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`), and
+a class of the layer in `mc-`, `lib-` or `forge-classes.tsv` without its row in `stand-in-supers.tsv` (`standin`, it prints the row to add; what `Mc1201TablesAuditTest.standInSupersMatchTheSources` fails on).
 Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
 `python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
