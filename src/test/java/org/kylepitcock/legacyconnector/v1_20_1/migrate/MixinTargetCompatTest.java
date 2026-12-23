@@ -111,7 +111,8 @@ class MixinTargetCompatTest {
     private static Class<?> helperClass(String token) throws ClassNotFoundException {
         int at = token.indexOf('@');
         String cls = token.substring(0, token.lastIndexOf('.', at));
-        return Class.forName(cls.contains("/") ? cls.replace('/', '.') : MixinTargetCompat.class.getPackageName() + "." + cls);
+        return Class.forName(cls.contains("/") ? cls.replace('/', '.') : MixinTargetCompat.class.getPackageName() + "." + cls, false,
+                MixinTargetCompat.class.getClassLoader());   // only its methods are read: no static setup, which needs the game's registries
     }
 
     private static boolean exists(Class<?> owner, String name, String desc) {
