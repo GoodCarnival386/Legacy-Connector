@@ -78,11 +78,24 @@ def class_names(jar):
     return frozenset([n for n in names if n.endswith(".class")] + ["modid:" + i.lower() for i in ids[:1]] + ["modname:" + norm(t) for t in titles[:1] if norm(t)])
 
 
+SERVER_BUILD = re.compile(r"(?:(?<![a-z])server|Server|(?<![a-z])bukkit|Bukkit|(?<![a-z])mcpc|MCPC)(?![a-z])")
+
+
+def server_build(name):
+    """A build for the server alone (1.2.5 mods came as two archives), by its file name."""
+    return SERVER_BUILD.search(name) is not None
+
+
+def file_letters(name):
+    """The letters a file name starts with, without client/server and the loader's name."""
+    stem = re.match(r"[^0-9]*", re.sub(r"^\[[^\]]*\]", "", SERVER_BUILD.sub("", pathlib.PurePath(name).stem))).group()
+    return re.sub(r"client|(mc|forge|v|universal)$", "", norm(stem))
+
+
 def project(name, tags):
     """What an archive is called: its mod's name and the letters its file name starts with. Two builds of one project share one of them; a fork that
     kept the mod id (Had Enough Items and JEI) shares neither."""
-    stem = re.match(r"[^0-9]*", re.sub(r"^\[[^\]]*\]", "", pathlib.PurePath(name).stem.lower())).group()
-    letters = re.sub(r"(mc|forge|v|universal)$", "", norm(stem))
+    letters = file_letters(name)
     return {t for t in tags if t.startswith("modname:")} | ({"file:" + letters} if letters else set())
 
 
@@ -99,7 +112,9 @@ def split_builds(classes, mc=""):
     A further pass is (its archives, those of them to rate): the newest build of a project that is left out because of another project's archive (a fork
     under the same mod id) is a mod of its own, so it is rated in the same set with the archives it clashes with taken out.
     Two archives are builds of one mod when they declare the same mod id and share classes, or when most classes of the larger one are in the
-    other under the same names. Classes that three or more different mods carry are a bundled library and do not count. In one mod set only one
+    other under the same names and they are one project (two mods that bundle one big library share most classes too). The newest of a project's
+    archives stands; between projects (a fork counts its versions its own way) the one with the most classes, because the other mods of the set link
+    against it; a server build only when there is no other. Classes that three or more different mods carry are a bundled library and do not count. In one mod set only one
     of them can answer for a class, so the others would be rated by foreign code (fields and lambdas "missing" in a mod's own classes)."""
     def family(a):   # the mod id, else the letters the file name starts with
         return next((c for c in classes[a] if c.startswith("modid:")), None) or re.match(r"[^0-9]*", pathlib.PurePath(a).name.lower()).group()
@@ -112,9 +127,13 @@ def split_builds(classes, mc=""):
 
     def twins(a, b, n):   # n: how many names the two share
         ids = {c for c in classes[a] if c.startswith("modid:")}
-        return n >= 5 and bool(ids & classes[b] or n * 2 > max(len(classes[a]), len(classes[b])))
+        return n >= 5 and bool(ids & classes[b] or n * 2 > max(len(classes[a]), len(classes[b])) and projects[a] & projects[b])
+    order = {a: (not server_build(pathlib.PurePath(a).name), build_key(a, mc), str(a)) for a in classes}
+    size = {}   # file letters -> the classes of the newest archive with them
+    for a in sorted(classes, key=order.get):
+        size[file_letters(a)] = len(classes[a])
     kept, older, holders, clashes, forks = [], {}, {}, {}, []
-    for a in sorted(classes, key=lambda a: (build_key(a, mc), str(a)), reverse=True):
+    for a in sorted(classes, key=lambda a: (order[a][0], size[file_letters(a)], order[a]), reverse=True):
         own, shared = classes[a], {}
         for c in own:
             for other in holders.get(c, ()):
