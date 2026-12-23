@@ -144,3 +144,37 @@ such plane, so it needs drawing of its own. `TileEntity.canRenderBreaking` (11):
 Tests: `ModHooks1122Test`, `ProviderHooks1122Test`, `ItemHooks1122Test` cover this round's fixes except the sleeping field and `dropApple` (both need a world), and
 of the third round `despawnEntity` and `setAllowedSpawnTypes`. `setupOverlayRendering`, `canBeReplacedByLeaves`, `onResize`, `Chunk.addEntity`, `updateBlockRemoving` and
 `updateAllPlayersSleepingFlag` have none: they need a client, a placed block or a running level.
+
+# Fifth round: the 1.7.10 side of the fourth, spawn points and structures of 1.12.2
+
+"1.7.10" includes the versions on its shim (1.7.2, 1.6.4 to 1.2.5), "1.12.2" those on its own (1.11.2 to 1.8.9). 1.13.2 to 1.20.1 and Beta were not checked.
+
+| Fix | 1.12.2 | 1.7.10 |
+| --- | --- | --- |
+| Overrides of `dealFireDamage`, `setOnFireFromLava` | round 4 | fixed: 1.7.10 asked them in `moveEntity` and `onEntityUpdate` |
+| Provider's `setAllowedSpawnTypes`, `canDoLightning`, `canDoRainSnowIce` | round 4 | fixed: Forge asked them in the server's world tick and when the difficulty was set |
+| A dimension made while the server runs gets the server's spawn types, and its provider is asked | fixed | fixed |
+| `EntityPlayer.sleeping` and `playerLocation` written by a mod | round 4 | fixed |
+| Digging state of the game mode | round 4 | fixed: `ItemInWorldManager`, all 12 private fields |
+| Washing armour in a cauldron | round 4 | fixed; 1.7.10 took a level of water for armour without a colour too, this does not |
+| Extra drops of leaves | round 4 (`dropApple`) | fixed: `func_150124_c` had no caller, so oak-type leaves of mods gave no apples |
+| `Block.isEntityInsideMaterial`, and materials other than water and lava | fixed | not affected: 1.7.10's Forge has no such block hook; `isInsideOfMaterial` knows only water and lava there too (open) |
+| `getNearestStructurePos` of a mod's generator: eyes of ender, `/locate`, maps, `World.findNearestStructure` with the mod's own names | fixed | has it (`findClosestStructure`) |
+| First spawn point by `canCoordinateBeSpawn` and the biome provider; `WorldEvent.CreateSpawnPosition` | fixed | has it; a column without ground now takes the world type's spawn height |
+| `WorldType.getMinimumSpawnHeight` | fixed | used for the spawn point only |
+| `WorldType.getSpawnFuzz` for players without a bed | fixed | fixed |
+
+False findings: `NetHandlerPlayServer.setPlayerLocation` (empty bodies in mods' fake players) and `TileEntity.canRenderBreaking` (from the source of the game's
+level renderer: it draws the cracks over the geometry of a tile entity's renderer; not looked at in a game), both in the allowlist now.
+`EntityMinecart.killMinecart` was already called since the second round.
+
+Checks owed (nothing here ran in a game):
+- `ServerPlayerSpawnFuzzLegacyMixin` and the 1.7.10 calls in the two mixins of round 4 were never applied.
+- New worlds: Botania's or another skyblock type (spawn on the island), a Biomes O' Plenty 1.12.2 world, a world type of 1.7.10. The walk to a spawn column loads
+  up to 1000 chunks, as 1.12.2 did: look at the time it takes.
+- An eye of ender and `/locate` in a hosted dimension; Atum 2 was not at hand (issue 723 is about its portal, which this does not touch).
+- Breathing in a mod's fluid (Astral Sorcery's starlight, BuildCraft oil), 1.12.2.
+- 1.7.10: a fire-proof item in fire and lava, a mod's leaves broken and decaying, dyed cloth armour in a cauldron.
+
+Tests: `ModHooks1710Test`, `CauldronWash1710Test`, `ProviderHooks1122Test` (structure names, spawn radius method). Without a test: sleeping, leaves, the spawn point of
+1.12.2, the generator's structure search, `isInsideOfMaterial`, runtime dimensions (all need a level).
