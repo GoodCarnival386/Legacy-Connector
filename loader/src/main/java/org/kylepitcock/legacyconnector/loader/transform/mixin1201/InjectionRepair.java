@@ -2423,7 +2423,8 @@ public final class InjectionRepair {
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
             // captured locals the handler never reads need not exist in the new body: it captures none, and the row applies as to any other handler
-            if (localsCapture && re != null && !re.keepsLocals() && !LOCALS_CHECKED.containsKey(a) && at.declared().contains(re.newDesc())
+            // (also where the row keeps locals: a list no Y row knows would be refused)
+            if (localsCapture && re != null && !LOCALS_CHECKED.containsKey(a) && at.declared().contains(re.newDesc())
                     && dropUnreadCaptures(handler, a, cb + 1)) localsCapture = false;
             // the handler's parameters take a stand-in where the selector keeps the old class name (HostIndex.classOf)
             if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && (isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld))) || isPrefix(captured, standIns(Type.getArgumentTypes(remapOld), idx)))

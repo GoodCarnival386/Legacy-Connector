@@ -4,6 +4,7 @@
 # - Without a helper descriptor: static helper taking the receiver first (instance calls) or returning the object (constructors: NEW/DUP/INVOKESPECIAL
 #   becomes INVOKESTATIC). Descriptors and owners are in the 1.21.1 / Mojang names.
 # - A descriptor ending in @virtual applies to non-special instance calls; @special applies only to INVOKESPECIAL (super calls).
+# - @outside is @virtual, except in a method of the same name (a wrapper's override handing the call on): for a row that gives an argument another meaning.
 # - A descriptor ending in @native (lib-calls.tsv) also rewrites a call made through a native 1.21.1 library class that still declares the method (other
 #   rows leave such a call alone): for a method that kept its signature but must answer differently for a translated mod.
 # - helper = "=" keeps the call but renames/re-describes it (helper method "-" keeps the name); "=swap" also swaps the last two arguments, "=pop" drops the
@@ -2966,3 +2967,7 @@ net/minecraft/client/Minecraft	createSearchTrees	()V	org/kylepitcock/legacyconne
 # a mod's own statistic kind: 1.20.3 added the display name (the name 1.20.1 made up from the registered id)
 net/minecraft/stats/StatType	<init>	(Lnet/minecraft/core/Registry;)V	=args	0,org/kylepitcock/legacyconnector/v1_20_1/migrate/StatNames1201.name@	(Lnet/minecraft/core/Registry;Lnet/minecraft/network/chat/Component;)V
 net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)V	Round8Compat	newEnterBlock	-
+# level events 1.21.1 dropped or renumbered (growth particles, the ender eye, the record's item id)
+net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
+net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
+net/minecraft/world/item/BoneMealItem	addGrowthParticles	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V	LevelEvents1201	addGrowthParticles	-

@@ -117,6 +117,31 @@ class CapturedLocals1201Test {
     }
 
     @Test
+    void aRenderHookThatNeverReadsItsLocalsCapturesNone() {
+        // the row of GameRenderer.render keeps locals for the one list a Y row knows; another list would be refused by Mixin
+        String host = "net/minecraft/client/renderer/GameRenderer", now = "(Lnet/minecraft/client/DeltaTracker;Z)V";
+        HostIndex index = new HostIndex() {
+            public boolean hasClass(String owner) { return host.equals(owner); }
+            public Lookup methods(String owner, String name) {
+                if (!host.equals(owner)) return null;
+                return "render".equals(name) ? new Lookup(List.of(now), List.of(now), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String name, String desc) { return host.equals(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String name) { return null; }
+        };
+        AnnotationNode a = inject("render(FJZ)V");
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "TAIL"));
+        a.values.addAll(List.of("at", new ArrayList<Object>(List.of(at))));
+        ClassNode n = mixin(Opcodes.ACC_PRIVATE, "(FJZ" + CI + "IILcom/mojang/blaze3d/platform/Window;)V", a);
+        n.methods.get(0).maxLocals = 9;
+        InjectionRepair.run(n, List.of(host), index, java.util.Map.of(), new InjectionRepair.Counts());
+        assertFalse(a.values.contains("locals"), a.values.toString());
+        MethodNode hook = n.methods.stream().filter(m -> m.visibleAnnotations != null && m.visibleAnnotations.contains(a)).findFirst().orElseThrow();
+        assertEquals("(Lnet/minecraft/client/DeltaTracker;Z" + CI + ")V", hook.desc);
+    }
+
+    @Test
     void theJumpThatTestsTheVisibleFlagIsTheThirdOfItsKind() {
         AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
         at.values = new ArrayList<>(List.of("value", "JUMP", "opcode", 153, "ordinal", 1));
