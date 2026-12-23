@@ -61,6 +61,9 @@ configurations {
     betaIntermediary
     betaBiny
     // Minecraft 1.2.5 / 1.4.7 names (Ornithe Calamus + Feather, CC0), resolved only by the opt-in :loader:genMappings125
+    // Minecraft 1.4.5 and 1.5.1 (joined.srg of the Forge source zips), resolved only by genNeighbourMappings*
+    forge145
+    forge151
     mc125CalamusClient
     mc125FeatherClient
     mc125CalamusServer
@@ -115,6 +118,9 @@ dependencies {
     forge152 "net.minecraftforge:forge:${forge_1_5_2}:src@zip"
     // 1.4.7: the MCP 6.x names of Forge 6.6.2.534 (fml/conf of the source zip)
     forge147 "net.minecraftforge:forge:${forge_1_4_7}:src@zip"
+    // releases next to 1.4.7 and 1.5.2: only fml/conf/joined.srg is read
+    forge145 "net.minecraftforge:forge:1.4.5-6.4.2.448:src@zip"
+    forge151 "net.minecraftforge:forge:1.5.1-7.7.2.682:src@zip"
     mcp1710 "de.oceanlabs.mcp:mcp_stable:${mcp_1_7_10}@zip"
     mcp1122 "de.oceanlabs.mcp:mcp_stable:${mcp_1_12_2}@zip"
     mcp1112 "de.oceanlabs.mcp:mcp_stable:${mcp_1_11_2}@zip"
@@ -1169,6 +1175,39 @@ mcEarly.each { key, cfg ->
         } as CommandLineArgumentProvider)
     }
 }
+// Minecraft 1.4.5 and 1.5.1, the releases next to 1.4.7 and 1.5.2: their obfuscated names to the supported release's, joined by SRG id (NeighbourMappings).
+// Same flags as 1.2.5; without the table such a jar is read with the supported release's names, as before.
+def neighbours = [
+        '145': [version: '1.4.5', base: '1.4.7', sha: '4c2b4c9d882c9bccc209ab0c0d17ade2a27ac7cecbbf8cd1580c9e6b98a079ad'],
+        '151': [version: '1.5.1', base: '1.5.2', sha: '1bab1051c21c0ec8bd937b072071beae42a2e7ba2252fd9a526ec8ff003832bc']]
+neighbours.each { key, cfg ->
+    def outDir = layout.buildDirectory.dir("generated/mappings${key}")
+    tasks.register("genNeighbourMappings${key}", JavaExec) {
+        group = 'legacy'
+        description = "Joins the names of Minecraft ${cfg.version} with ${cfg.base}'s by SRG id into build/generated/mappings${key}."
+        dependsOn tasks.named('classes')
+        classpath = sourceSets.main.output + configurations.runtimeClasspath
+        mainClass = 'org.kylepitcock.legacyconnector.loader.mapping.NeighbourMappings'
+        inputs.property('sha', cfg.sha)
+        outputs.dir(outDir)
+        def input = null
+        onlyIf {
+            try {
+                def f = configurations.getByName("forge${key}").singleFile
+                def actual = java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString()
+                if (actual != cfg.sha) throw new GradleException("${f.name} has SHA-256 ${actual}, expected ${cfg.sha}")
+                input = f
+                return true
+            } catch (Throwable t) {
+                if (!mc125Lenient) throw t
+                delete outDir
+                logger.warn("WARNING: the Minecraft ${cfg.version} name table is NOT in this build (${t.message ?: t.class.simpleName})")
+                return false
+            }
+        }
+        argumentProviders.add({ [cfg.version, cfg.base, input.absolutePath, outDir.get().asFile.absolutePath] } as CommandLineArgumentProvider)
+    }
+}
 tasks.named('jar') { dependsOn genBetaMappings; from(betaMappingsDir) }
 // -Pmappings125 puts the 1.2.5 to 1.4.7 table into the loader jar (needed to host 1.2.5 jars at run time); a default build has none (1.2.5 jars are then reported as unsupported in that build)
 if (mc125Strict || mc125Lenient) {
@@ -1183,6 +1222,12 @@ if (mc125Strict || mc125Lenient) {
         }
         sourceSets.test.runtimeClasspath += files(layout.buildDirectory.dir("generated/mappings${key}")).builtBy(tasks.named("genMappings${key}"))
         sourceSets.main.runtimeClasspath += files(layout.buildDirectory.dir("generated/mappings${key}")).builtBy(tasks.named("genMappings${key}"))
+    }
+    neighbours.each { key, cfg ->
+        def table = files(layout.buildDirectory.dir("generated/mappings${key}")).builtBy(tasks.named("genNeighbourMappings${key}"))
+        tasks.named('jar') { from(table) { include 'legacyconnector/**' } }
+        sourceSets.test.runtimeClasspath += table
+        sourceSets.main.runtimeClasspath += table
     }
     sourceSets.test.runtimeClasspath += files(layout.buildDirectory.dir('generated/mappings125')).builtBy(tasks.named('genMappings125'))
     // offline tools (checkLegacyMod, probe.py --mc 1.2.5) read the table from the classes directories, not the jar

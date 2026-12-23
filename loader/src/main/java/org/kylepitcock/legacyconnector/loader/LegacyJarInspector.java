@@ -407,6 +407,10 @@ public final class LegacyJarInspector {
                 return jar.mods.isEmpty() ? null : jar;
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());
+            if (jar.version == LegacyVersion.V1_4_7 || jar.version == LegacyVersion.V1_5_2) {
+                jar.neighbour = org.kylepitcock.legacyconnector.loader.transform.NeighbourNames.pick(zip, jar.version.id());
+                if (jar.neighbour != null) jar.versionEvidence = "Minecraft " + jar.neighbour + " names (read as " + jar.version.id() + " after a name rewrite; " + jar.versionEvidence + ")";
+            }
             if (jar.version == LegacyVersion.V1_12_2) {
                 // a Minecraft 1.9.x jar says so (mods/1.9.4/ or a declared 1.9 version, Mc194Jars); the folder beats a declared newer version
                 String evidence194 = Mc194Jars.evidence(zip, jar, infoById);

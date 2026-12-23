@@ -106,3 +106,7 @@ Known not to work or not verified:
 - NEI's server handler (`NEIServerConfig.loadSavedConfig`) failed every tick on a null world save location (`CommonUtils.getWorldBaseSaveLocation` reads the chunk loader's folder); in the 2026-11-07 set NEI is bridged (not loaded), so this was not re-checked.
 - Mystcraft age dimensions generate with errors without age data (self test).
 - The server self test reports "Listener already listening" for Mystcraft, Ender Storage pouch and similar GUIs opened by a fake player; real-client behaviour is not yet verified.
+
+## Jars built for Minecraft 1.5.1
+
+A 1.5.1 jar has its own obfuscation, so read as 1.5.2 a part of its letters means other members. When the build carries the 1.5.1 name table (`-Pmappings125` or `bundleJar`; joined by SRG id from the Forge source zip, never committed), `NeighbourNames` renames such a jar to 1.5.2's letters first. It is used only when it resolves references the 1.5.2 names do not, loses none, and explains at least 60 % of the references to game classes. Limits: a class that extends a game class through another jar's class keeps its letters, and coremods see the jar unrenamed. Not run in a game.

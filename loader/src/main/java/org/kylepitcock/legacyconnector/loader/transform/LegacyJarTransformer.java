@@ -235,6 +235,7 @@ public final class LegacyJarTransformer {
             }
             c.notes.addAll(Notch125To147.apply(jar, c.classes));
         }
+        if (jar.neighbour != null) c.notes.add(NeighbourNames.apply(jar.neighbour, jar.version.id(), c.classes));
         c.notes.addAll(editedEnums(c.classes, jar.version));
         return c;
     }
