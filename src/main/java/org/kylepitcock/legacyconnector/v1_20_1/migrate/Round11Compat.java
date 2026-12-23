@@ -617,4 +617,20 @@ public final class Round11Compat {
             net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
         return net.minecraft.world.level.block.ChorusPlantBlock.getStateWithConnections(level, pos, block.defaultBlockState());
     }
+
+    /** {@code MobEffectInstance.addCurativeItem(stack)}: the milk bucket is the item of the milk cure; other items have no cure to name. */
+    public static void addCurativeItem(net.minecraft.world.effect.MobEffectInstance effect, net.minecraft.world.item.ItemStack stack) {
+        if (stack.is(net.minecraft.world.item.Items.MILK_BUCKET)) effect.getCures().add(net.neoforged.neoforge.common.EffectCures.MILK);
+    }
+
+    /** {@code player.checkMovementStatistics(dx, dy, dz)}: only a server's player keeps statistics. */
+    public static void checkMovementStatistics(net.minecraft.world.entity.player.Player player, double dx, double dy, double dz) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer server) server.checkMovementStatistics(dx, dy, dz);
+    }
+
+    /** {@code modContainer.getCurrentState()} (log lines). APPROXIMATION: NeoForge keeps no stage; only before and after the registries are filled is told apart. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoadingStage loadingStage(net.neoforged.fml.ModContainer container) {
+        return net.neoforged.neoforge.internal.CommonModLoader.areRegistriesLoaded() ? legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoadingStage.COMPLETE
+                : legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoadingStage.CONSTRUCT;
+    }
 }

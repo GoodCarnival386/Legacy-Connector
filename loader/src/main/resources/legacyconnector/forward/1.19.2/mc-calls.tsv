@@ -2116,3 +2116,5 @@ net/minecraft/world/level/levelgen/WorldGenSettings	levels	()Lcom/google/common/
 # LocalPlayer.sprintTime, dropped unused in 1.19.3
 net/minecraft/client/player/LocalPlayer	$get$sprintTime	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	sprintTime	(Lnet/minecraft/client/player/LocalPlayer;)I
 net/minecraft/client/player/LocalPlayer	$set$sprintTime	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	setSprintTime	(Lnet/minecraft/client/player/LocalPlayer;I)V
+# riding under water: the question was turned round in 1.19.4
+net/minecraft/world/entity/Entity	rideableUnderWater	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192	rideableUnderWater	(Lnet/minecraft/world/entity/Entity;)Z
