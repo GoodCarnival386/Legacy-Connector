@@ -389,6 +389,14 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         };
     }
 
+    /** Opens the crafting window for the block at the position (it closes when that is no crafting table, as in 1.7.10). */
+    public void displayGUIWorkbench(int x, int y, int z) {
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
+        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new net.minecraft.world.inventory.CraftingMenu(id, inventory,
+                net.minecraft.world.inventory.ContainerLevelAccess.create(sp.level(), pos)), net.minecraft.network.chat.Component.translatable("container.crafting")));
+    }
+
     /** Opens the anvil window for the block at the position (a mod's own anvil block is accepted too). */
     public void displayGUIAnvil(int x, int y, int z) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
