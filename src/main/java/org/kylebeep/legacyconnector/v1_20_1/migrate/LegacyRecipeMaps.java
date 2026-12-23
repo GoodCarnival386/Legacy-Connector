@@ -106,7 +106,10 @@ public final class LegacyRecipeMaps {
         store.accept(out);
         synchronized (manager) {
             if (!(manager.byType instanceof ArrayListMultimap)) manager.byType = ArrayListMultimap.create(manager.byType);
-            for (RecipeHolder<?> h : added) manager.byType.put(h.value().getType(), h);
+            // in front of the data pack's recipes: the mod filled the builders before those were parsed, and the first match of a type is crafted
+            Map<RecipeType<?>, java.util.List<RecipeHolder<?>>> first = new LinkedHashMap<>();
+            for (RecipeHolder<?> h : added) first.computeIfAbsent(h.value().getType(), t -> new java.util.ArrayList<>()).add(h);
+            first.forEach((type, holders) -> ((ArrayListMultimap) manager.byType).get(type).addAll(0, holders));
         }
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Recipes").info("{} recipe(s) a legacy mod added to the recipe manager as plain recipes were stored as holders", added.size());
     }

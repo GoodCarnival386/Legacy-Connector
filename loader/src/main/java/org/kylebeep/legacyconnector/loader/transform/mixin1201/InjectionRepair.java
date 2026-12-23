@@ -65,6 +65,8 @@ public final class InjectionRepair {
 
     /** What the proof found, summed over the mod. */
     public static final class Counts {
+        /** The game version the jar was built for ({@code S} rows with a {@code source=} condition). */
+        public String source = "1.20.1";
         public int exact;
         public int repaired;
         public int dropped;
@@ -181,6 +183,7 @@ public final class InjectionRepair {
             changed |= repairHandler(node, handler, injectors, hosts, idx, hints, counts);
         }
         changed |= shared.settle(counts, firstNote);
+        changed |= CapturedLocals1201.apply(node, hosts, counts);
         for (MethodNode m : node.methods) if (TargetRemap.retired(m)) changed |= renameRetired(node, m, hosts, idx);
         return changed;
     }
@@ -796,7 +799,7 @@ public final class InjectionRepair {
         for (AnnotationNode a : injectors) {
             if (INJECT.equals(a.desc)) {
                 List<String> hs = hints.getOrDefault(a, List.of());
-                changed |= scopedInject(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
+                changed |= scopedInject(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts, capturesLocals(handler, a));
                 continue;
             }
             if (REDIRECT.equals(a.desc) || MODIFY_EXPRESSION.equals(a.desc) || WRAP_OPERATION.equals(a.desc) || CallShape1201.WRAP_WITH_CONDITION.contains(a.desc)) {
@@ -1053,6 +1056,30 @@ public final class InjectionRepair {
      * {@code ItemRenderer.blitOffset} where 1.21.1 pushes the pose), the FIELD point becoming an INVOKE one.
      */
     static boolean scopedInject(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
+        return scopedInject(a, hosts, hint, id, counts, false);
+    }
+
+    private static final String SUGAR_LOCAL = "Lcom/llamalad7/mixinextras/sugar/Local;";
+
+    /** The handler reads variables of the method it is injected into: Mixin's local capture, or a MixinExtras {@code @Local} that is not a parameter. */
+    static boolean capturesLocals(MethodNode handler, AnnotationNode a) {
+        for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2)
+            if ("locals".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String[] v && !"NO_CAPTURE".equals(v[1]) && !"PRINT".equals(v[1])) return true;
+        for (List<AnnotationNode>[] params : java.util.Arrays.asList(handler.visibleParameterAnnotations, handler.invisibleParameterAnnotations)) {
+            if (params == null) continue;
+            for (List<AnnotationNode> p : params) {
+                if (p == null) continue;
+                for (AnnotationNode n : p) {
+                    if (!SUGAR_LOCAL.equals(n.desc)) continue;
+                    int k = n.values == null ? -1 : n.values.indexOf("argsOnly");
+                    if (k < 0 || !Boolean.TRUE.equals(n.values.get(k + 1))) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean scopedInject(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts, boolean capturesLocals) {
         List<Object> methods = stringList(a, "method");
         if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
         AnnotationNode at = singleAt(a);
@@ -1068,7 +1095,7 @@ public final class InjectionRepair {
         for (String owner : owners) {
             TargetRemap.Scoped s = null;
             for (TargetRemap.Scoped r : TargetRemap.scopedAll(owner, m.group(2), desc, target, oldOrdinal)) {
-                if (r.newDesc().equals(desc)) {
+                if (r.newDesc().equals(desc) && TargetRemap.holds(r, counts.source, capturesLocals)) {
                     s = r;
                     break;
                 }
@@ -1233,7 +1260,7 @@ public final class InjectionRepair {
         return null;
     }
 
-    private static Integer intValue(AnnotationNode a, String key) {
+    static Integer intValue(AnnotationNode a, String key) {
         if (a.values == null) return null;
         for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i)) && a.values.get(i + 1) instanceof Integer n) return n;
         return null;
@@ -2396,7 +2423,8 @@ public final class InjectionRepair {
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
             // captured locals the handler never reads need not exist in the new body: it captures none, and the row applies as to any other handler
-            if (localsCapture && re != null && !re.keepsLocals() && !LOCALS_CHECKED.containsKey(a) && at.declared().contains(re.newDesc())
+            // (also where the row keeps locals: a list no Y row knows would be refused)
+            if (localsCapture && re != null && !LOCALS_CHECKED.containsKey(a) && at.declared().contains(re.newDesc())
                     && dropUnreadCaptures(handler, a, cb + 1)) localsCapture = false;
             // the handler's parameters take a stand-in where the selector keeps the old class name (HostIndex.classOf)
             if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && (isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld))) || isPrefix(captured, standIns(Type.getArgumentTypes(remapOld), idx)))

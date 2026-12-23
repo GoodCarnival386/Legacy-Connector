@@ -25,6 +25,8 @@ public final class Perf {
     public static final boolean REUSE_BLOCK_POS = read("reuseBlockPos");
     /** The block and biome reads of one legacy generator run share its region, height shift and chunks (GenerationReads). */
     public static final boolean GENERATION_READS = read("generationReads");
+    /** Consecutive untextured rectangles of a legacy screen share one batch (GuiHold). */
+    public static final boolean SCREEN_RECTANGLES = read("screenRectangles");
     /** LegacyHosts.overrides answered from a per-class cache without building a key or a lambda per call. */
     public static final boolean HOOK_OVERRIDE_CACHE = read("hookOverrideCache");
 

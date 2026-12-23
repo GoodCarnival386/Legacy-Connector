@@ -174,14 +174,76 @@ class ScopedRetarget1201Test {
         assertEquals(0, value((AnnotationNode) value(a, "at"), "ordinal"));
     }
 
+    private static final String PLAYER = "net/minecraft/world/entity/player/Player";
+
+    private static AnnotationNode afterPostHurtEffects() {
+        AnnotationNode a = inject("attack(Lnet/minecraft/world/entity/Entity;)V", "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;"
+                + "doPostHurtEffects(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V");
+        ((AnnotationNode) value(a, "at")).values.addAll(List.of("shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", "AFTER"}));
+        return a;
+    }
+
+    @Test
+    void aHookAtTheHitEffectsOfAnAttackMovesIntoTheLayersMethodUnlessItReadsTheAttacksLocals() {
+        String cb = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+        AnnotationNode a = afterPostHurtEffects();
+        MethodNode plain = new MethodNode(1, "attack", "(Lnet/minecraft/world/entity/Entity;" + cb + ")V", null, null);
+        assertTrue(InjectionRepair.scopedRetarget(plain, List.of(a), List.of(PLAYER), "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("lc$postHurtEffects(Lnet/minecraft/world/entity/Entity;)V"), value(a, "method"));
+        AnnotationNode at = (AnnotationNode) value(a, "at");
+        assertEquals("Lorg/kylebeep/legacyconnector/v1_20_1/migrate/ApiCompat;doPostHurtEffects(Lnet/minecraft/world/entity/LivingEntity;"
+                + "Lnet/minecraft/world/entity/Entity;)V", value(at, "target"));
+        assertArrayEquals(new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", "AFTER"}, (String[]) value(at, "shift"));
+
+        AnnotationNode captured = afterPostHurtEffects();
+        captured.values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+        MethodNode withLocal = new MethodNode(1, "attack", "(Lnet/minecraft/world/entity/Entity;" + cb + "F)V", null, null);
+        assertFalse(InjectionRepair.scopedRetarget(withLocal, List.of(captured), List.of(PLAYER), "test", new InjectionRepair.Counts()));
+
+        AnnotationNode sugared = afterPostHurtEffects();
+        MethodNode sugar = new MethodNode(1, "attack", "(Lnet/minecraft/world/entity/Entity;" + cb + "F)V", null, null);
+        sugar.visitParameterAnnotation(2, "Lcom/llamalad7/mixinextras/sugar/Local;", false).visitEnd();
+        assertFalse(InjectionRepair.scopedRetarget(sugar, List.of(sugared), List.of(PLAYER), "test", new InjectionRepair.Counts()));
+    }
+
+    @Test
+    void theSpawnSearchOfANewPlayerIsWrappedInTheLayersMethod() {
+        // Moonlight's shape: @WrapWithCondition of fudgeSpawnLocation in <init> (the refmap gives the 1.20.1 descriptor)
+        String owner = "net/minecraft/server/level/ServerPlayer", call = "L" + owner + ";fudgeSpawnLocation(Lnet/minecraft/server/level/ServerLevel;)V";
+        AnnotationNode a = inject("<init>", call);
+        a.desc = CallShape1201.WRAP_WITH_CONDITION.iterator().next();
+        String old = "(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;)V";
+        assertTrue(InjectionRepair.scopedCall(a, List.of(owner), old, "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("lc$constructSpawn(Lnet/minecraft/server/level/ServerLevel;)V"), value(a, "method"));
+        assertEquals(call, value((AnnotationNode) value(a, "at"), "target"));
+    }
+
     @Test
     void markersAroundTheAttributeBlockGoBeforeAndAfterTheOneCallThatWritesIt() {
-        // a tooltip mod marks where the attribute lines begin (the 4th shouldShowInTooltip call, MODIFIERS) and end (the 2nd hasTag call); 1.21.1
-        // writes them in AttributeUtil.addAttributeTooltips
+        // a tooltip mod marks where the attribute lines begin (the shouldShowInTooltip call for MODIFIERS: the 4th up to 1.19.2, the 5th in 1.20.1) and
+        // end (the 2nd hasTag call); 1.21.1 writes them in AttributeUtil.addAttributeTooltips
         String attrs = "Lnet/neoforged/neoforge/common/util/AttributeUtil;addAttributeTooltips(Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Consumer;"
                 + "Lnet/neoforged/neoforge/common/util/AttributeTooltipContext;)V";
         AnnotationNode before = inject(TOOLTIP, STACK + ".shouldShowInTooltip(ILnet/minecraft/world/item/ItemStack$TooltipPart;)Z");
-        ((AnnotationNode) value(before, "at")).values.addAll(List.of("ordinal", 3));
+        ((AnnotationNode) value(before, "at")).values.addAll(List.of("ordinal", 4));
+        InjectionRepair.Counts older = new InjectionRepair.Counts();
+        older.source = "1.19.2";
+        // 1.19.2's 5th call asks for UNBREAKABLE, after the attributes; 1.20.1's 4th for DYE, before them
+        assertFalse(InjectionRepair.scopedInject(before, List.of(STACK), null, "test", older));
+        // a Fabric jar of 1.20.1 counts as 1.20.1
+        InjectionRepair.Counts fabric = new InjectionRepair.Counts();
+        fabric.source = "fabric-1.20.1";
+        AnnotationNode dye = inject(TOOLTIP, STACK + ".shouldShowInTooltip(ILnet/minecraft/world/item/ItemStack$TooltipPart;)Z");
+        ((AnnotationNode) value(dye, "at")).values.addAll(List.of("ordinal", 3));
+        assertFalse(InjectionRepair.scopedInject(dye, List.of(STACK), null, "test", fabric));
+        AnnotationNode modifiers = inject(TOOLTIP, STACK + ".shouldShowInTooltip(ILnet/minecraft/world/item/ItemStack$TooltipPart;)Z");
+        ((AnnotationNode) value(modifiers, "at")).values.addAll(List.of("ordinal", 4));
+        assertTrue(InjectionRepair.scopedInject(modifiers, List.of(STACK), null, "test", fabric));
+        AnnotationNode fourth = inject(TOOLTIP, STACK + ".shouldShowInTooltip(ILnet/minecraft/world/item/ItemStack$TooltipPart;)Z");
+        ((AnnotationNode) value(fourth, "at")).values.addAll(List.of("ordinal", 3));
+        assertFalse(InjectionRepair.scopedInject(fourth, List.of(STACK), null, "test", new InjectionRepair.Counts()));
+        assertTrue(InjectionRepair.scopedInject(fourth, List.of(STACK), null, "test", older));
+        assertEquals(attrs, value((AnnotationNode) value(fourth, "at"), "target"));
         assertTrue(InjectionRepair.scopedInject(before, List.of(STACK), null, "test", new InjectionRepair.Counts()));
         AnnotationNode at = (AnnotationNode) value(before, "at");
         assertEquals(attrs, value(at, "target"));

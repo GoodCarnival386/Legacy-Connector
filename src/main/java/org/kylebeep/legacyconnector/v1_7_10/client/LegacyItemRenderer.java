@@ -115,8 +115,10 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         try {
         synchronized (renderer) {
         pose.pushPose();
+        boolean outerCull = RenderContext.cull();
         RenderContext.beginItem(pose, buffers, light, overlay);
         try {
+            RenderContext.setCull(culls(context, view, outerCull));
             // 1.7.10's RenderItem / ItemRenderer bound the stack's sprite sheet (blocks or items atlas) before calling an IItemRenderer, so
             // renderers that never bind one (CoFH's cells, tesseracts: RenderUtils.preItemRender only sets blend and light) drew on it. Without
             // this they drew on whatever the thread's state still held: nothing at first, then the texture the previous item's renderer left
@@ -198,6 +200,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             logOnce(renderer.getClass().getName(), e);
         } finally {
             RenderContext.setFlatSlot(null);
+            RenderContext.setCull(outerCull); // an item drawn inside a legacy screen or tile renderer leaves its state alone
             RenderContext.endItem();
             pose.popPose();
         }
@@ -268,6 +271,31 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
     }
 
+    /**
+     * GL_CULL_FACE as 1.7.10 had it when an item renderer or a block handler started: on in slots, in the first-person hand, for dropped items and in
+     * item frames ({@code EntityRenderer.renderWorld} switched it on, nothing on those paths off). {@code RendererLivingEntity.doRender} switched it
+     * off around an entity and what it holds or wears; there {@code ItemRenderer.renderItem} switched it on again only for a block of a render
+     * pass other than 0. NONE is legacy code calling {@code ItemRenderer.renderItem} itself: the caller's state, with the same exception.
+     */
+    static boolean culls(ItemDisplayContext context, int blockRenderPass, boolean outer) {
+        return switch (context) {
+            case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND, HEAD -> blockRenderPass != 0;
+            case NONE -> outer || blockRenderPass != 0;
+            default -> true;
+        };
+    }
+
+    private static boolean culls(ItemDisplayContext context, ItemStack view, boolean outer) {
+        int pass = 0;
+        try {
+            var block = legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(view.getItem());
+            if (block != null) pass = block.getRenderBlockPass();
+        } catch (RuntimeException | LinkageError e) {
+            logOnce(view.getItem().getClass().getName() + "#pass", e);
+        }
+        return culls(context, pass, outer);
+    }
+
     /** A block drawn by an ISimpleBlockRenderingHandler, in inventories/hands/drops (3D handlers only). */
     private boolean renderIsbrhItem(legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib, ItemStack view, ItemDisplayContext context,
             PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
@@ -284,8 +312,10 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         try {
         synchronized (handler) {
         pose.pushPose();
+        boolean outerCull = RenderContext.cull();
         RenderContext.beginItem(pose, buffers, light, overlay);
         try {
+            RenderContext.setCull(culls(context, view, outerCull));
             if (!handler.shouldRender3DInInventory(renderId)) return false;
             RenderContext.bindTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
             // 1.4.7/1.5.2: Forge bound the block's own sprite sheet before an inventory handler ran; one that draws raw sheet UVs itself (Applied
@@ -322,6 +352,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         } finally {
             RenderContext.setSheet(null);
             RenderContext.setFlatSlot(null);
+            RenderContext.setCull(outerCull); // an item drawn inside a legacy screen or tile renderer leaves its state alone
             RenderContext.endItem();
             pose.popPose();
         }

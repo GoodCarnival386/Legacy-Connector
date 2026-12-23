@@ -123,6 +123,8 @@ public final class RenderContext {
         final Deque<Frame> frames = new ArrayDeque<>();
         final Deque<GuiMatrices> guiMatrices = new ArrayDeque<>();
         Capture capture;
+        /** The render type the draw being emitted went to, when {@link #holdable} (see GuiHold). */
+        RenderType drawType;
         final Deque<float[]> itemBrightness = new ArrayDeque<>();
         /** The slot's own pose while an item renderer draws a flat slot icon, else null (see {@link #setFlatSlot}). */
         PoseStack.Pose flatSlot;
@@ -152,7 +154,8 @@ public final class RenderContext {
         boolean fog = true;
         /**
          * GL_CULL_FACE as legacy code set it in this context, with glCullFace and glFrontFace: carried by the render types (see stated). Off when a
-         * context starts, as the emulation always drew legacy geometry from both sides; only legacy code that switches it on itself culls.
+         * world context starts, as the emulation always drew legacy geometry from both sides; a hosted screen starts with it on; an item drawn by an item renderer or a block handler starts with
+         * 1.7.10's value (LegacyItemRenderer.culls).
          */
         boolean cull;
         int cullFace = 1029; // GL_BACK
@@ -406,6 +409,7 @@ public final class RenderContext {
     }
 
     public static void beginGui(GuiGraphics gui) {
+        GuiHold.settle();
         boolean locked = lockRender();
         State s = st();
         if (s.frames.isEmpty()) legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator.mcc$get$instance().mcc$reset();
@@ -434,6 +438,7 @@ public final class RenderContext {
     }
 
     public static void beginItem(PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        GuiHold.settle();
         float[] saved = {legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.lastBrightnessX,
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.lastBrightnessY};
         boolean locked = lockRender(ITEM_LOCK);
@@ -470,6 +475,7 @@ public final class RenderContext {
 
     /** Opt in when original multipass world rendering requires its precise depth and alpha-blend state. */
     public static void beginWorld(PoseStack pose, MultiBufferSource buffers, int light, int overlay, int kind, boolean exactDepthState) {
+        GuiHold.settle();
         boolean locked = lockRender();
         State s = st();
         if (s.frames.isEmpty()) {
@@ -493,6 +499,7 @@ public final class RenderContext {
     }
 
     public static void end() {
+        GuiHold.settle();
         State s = st();
         Frame f = s.frames.pop();
         f.order.end();
@@ -1202,7 +1209,7 @@ public final class RenderContext {
         s.blend = on;
     }
 
-    static boolean cull() {
+    public static boolean cull() {
         return st().cull;
     }
 
@@ -1214,6 +1221,7 @@ public final class RenderContext {
      */
     public static void mcc$flushGui(GuiGraphics gui) {
         State s = st();
+        GuiHold.settle();
         gui.flush();
         if (!s.frames.isEmpty()) {
             s.gl.save(LegacyGlState.DEPTH_TEST);
@@ -1358,7 +1366,8 @@ public final class RenderContext {
      * item's depth must not keep the backdrop off it) and the depth test on with GL_LEQUAL and depth writes. Screens rely on it: the
      * achievement-style maps (vanilla's, the Thaumonomicon's) draw the backdrop at z=0, their map tiles behind it at z=-200 with GL_GEQUAL
      * (so tiles write depth only inside the map), then the connection lines and nodes with GL_LEQUAL, which clips them to the map; with
-     * the test off nothing wrote depth and the lines ran out of the book frame over the whole screen.
+     * the test off nothing wrote depth and the lines ran out of the book frame over the whole screen. GL_CULL_FACE is on as well: renderWorld
+     * switched it on again at its end (a machine drawn in a handbook showed the inside of its rear walls, cut off by the page).
      */
     public static void mcc$beginScreenDepth() {
         State s = st();
@@ -1367,6 +1376,9 @@ public final class RenderContext {
         s.depthTest = true;
         s.depthFunc = 515; // GL_LEQUAL
         s.depthWrite = true;
+        s.cull = true;
+        s.cullFace = 1029; // GL_BACK
+        s.frontFace = 2305; // GL_CCW
         com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
         org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_DEPTH_TEST); // the state cache can be out of step with GL
         com.mojang.blaze3d.systems.RenderSystem.depthFunc(515);
@@ -1749,6 +1761,7 @@ public final class RenderContext {
      * landed on the screen and the buffer's alpha was never carved, so the overworld sky showed across the whole sky).
      */
     public static void mcc$beforeTargetChange() {
+        GuiHold.settle();
         if (RenderSystem.isOnRenderThread()) flushBatch(st(), "a target, clear or texture change");
     }
 
@@ -1800,7 +1813,21 @@ public final class RenderContext {
     private static RenderType stated(State s, RenderType base, LegacyFixedFunction.Kind kind) {
         RenderType type = statedState(s, base, true), programmed = programmed(s, type);
         if (programmed != type) return programmed;
-        return LegacyFixedFunction.apply(type, kind, gui(s) == null, s.alphaTest, s.alphaFunc, s.alphaRef, s.fog, s.texProj, s.clip);
+        return s.drawType = LegacyFixedFunction.apply(type, kind, gui(s) == null, s.alphaTest, s.alphaFunc, s.alphaRef, s.fog, s.texProj, s.clip);
+    }
+
+    /** Whether the draw is an untextured one of a screen whose whole state its render type and corners carry ({@link GuiHold}). */
+    static boolean holdable(State s) {
+        return !s.texture2d && !s.flat && s.capture == null && s.clip == null && gui(s) != null && RenderSystem.isOnRenderThread() && !depthOnlyMask(s)
+                && !org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent() && !org.kylebeep.legacyconnector.client.hud.HudLayout.measuring;
+    }
+
+    /** The one depth the corners are drawn at, or NaN. */
+    static float depthOf(State s, java.util.List<double[]> corners) {
+        PoseStack p = pose(s);
+        if (p == null) return Float.NaN;
+        var m = p.last().pose();
+        return GuiHold.depth(corners, m.m02(), m.m12(), m.m22(), m.m32());
     }
 
     /**
@@ -2375,12 +2402,13 @@ public final class RenderContext {
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
         MultiBufferSource buffers = orderedBuffers(s);
+        boolean cullable = gui(s) != null; // boxes in the world stay two-sided
         // GL_TEXTURE_2D off: the boxes are drawn in the current colour alone. Left on the bound texture they showed whatever was
         // bound last (Advanced Lightsabers' crystals, coloured but with another block's pixels)
         ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;
         // faded armour parts (a suit's glow or beam model at a glColor alpha below 1) blend; the armour type drew them solid, or dropped them below 0.1
         if (s.armorLayering && s.blend && s.a < 0.99F) {
-            return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), false), LegacyFixedFunction.Kind.LIT));
+            return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
         if (s.armorLayering) return buffers.getBuffer(programmed(s, RenderType.armorCutoutNoCull(texture)));
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
@@ -2390,17 +2418,18 @@ public final class RenderContext {
                 if (IrisState.compatShadowPass()) return DISCARD;
                 return buffers.getBuffer(programmed(s, statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, !s.additiveAlpha || s.depthTest), false)));
             }
-            if (s.additiveAlpha) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveAlpha(texture, s.depthTest), false), LegacyFixedFunction.Kind.EYES));
-            if (s.additive) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveCutout(texture), false), LegacyFixedFunction.Kind.LIT));
+            if (s.additiveAlpha) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveAlpha(texture, s.depthTest), cullable), LegacyFixedFunction.Kind.EYES));
+            if (s.additive) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveCutout(texture), cullable), LegacyFixedFunction.Kind.LIT));
             if (IrisState.overridingShaders() && binaryAlphaOverlay(s)) {
                 // a lamp layer of a few texels drawn as plain alpha shows nothing in vanilla rendering (Doctor Octopus's claw lights:
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
                 return buffers.getBuffer(programmed(s, RenderType.entityCutoutNoCull(texture)));
             }
-            return buffers.getBuffer(fixed(s, statedState(s, RenderType.entityTranslucent(texture), false), LegacyFixedFunction.Kind.LIT));
+            return buffers.getBuffer(fixed(s, statedState(s, RenderType.entityTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
-        return buffers.getBuffer(fixed(s, RenderType.entityCutoutNoCull(texture), LegacyFixedFunction.Kind.LIT));
+        RenderType solid = RenderType.entityCutoutNoCull(texture);
+        return buffers.getBuffer(fixed(s, cullable ? statedState(s, solid, true) : solid, LegacyFixedFunction.Kind.LIT));
     }
 
     /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction), without the culling raw geometry carries. */
@@ -2885,6 +2914,7 @@ public final class RenderContext {
     }
 
     private static void flushBatch(State s) {
+        GuiHold.settle();
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.event("RC.flushBatch");
         GuiGraphics gui = gui(s);
         if (gui != null) {

@@ -4,6 +4,7 @@
 # - Without a helper descriptor: static helper taking the receiver first (instance calls) or returning the object (constructors: NEW/DUP/INVOKESPECIAL
 #   becomes INVOKESTATIC). Descriptors and owners are in the 1.21.1 / Mojang names.
 # - A descriptor ending in @virtual applies to non-special instance calls; @special applies only to INVOKESPECIAL (super calls).
+# - @outside is @virtual, except in a method of the same name (a wrapper's override handing the call on): for a row that gives an argument another meaning.
 # - A descriptor ending in @native (lib-calls.tsv) also rewrites a call made through a native 1.21.1 library class that still declares the method (other
 #   rows leave such a call alone): for a method that kept its signature but must answer differently for a translated mod.
 # - helper = "=" keeps the call but renames/re-describes it (helper method "-" keeps the name); "=swap" also swaps the last two arguments, "=pop" drops the
@@ -2997,3 +2998,7 @@ net/minecraft/world/level/block/entity/CampfireBlockEntity	getCookableRecipe	(Ln
 # RegistryDataLoader step by step: the pair of a new registry and its loader became a private record (Veil loads its particles this way)
 net/minecraft/resources/RegistryDataLoader$RegistryData	create	(Lcom/mojang/serialization/Lifecycle;Ljava/util/Map;)Lcom/mojang/datafixers/util/Pair;	RegistryLoaders1201	create	-
 net/minecraft/resources/RegistryDataLoader	createContext	(Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;	RegistryLoaders1201	createContext	-
+# level events 1.21.1 dropped or renumbered (growth particles, the ender eye, the record's item id)
+net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
+net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
+net/minecraft/world/item/BoneMealItem	addGrowthParticles	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V	LevelEvents1201	addGrowthParticles	-

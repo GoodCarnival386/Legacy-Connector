@@ -56,6 +56,16 @@ class FluidHandlerOfStack1122Test {
         assertEquals(1000, held(cell));
     }
 
+    /** The tag stays when the fluid goes: a mod's cell asks it whether it is empty right after. */
+    @Test
+    void anEmptiedContainerKeepsItsTag() {
+        var cell = cell(1);
+        FluidUtil.getFluidHandler(cell).fill(water(500), true);
+        assertEquals(500, FluidUtil.getFluidHandler(cell).drain(500, true).amount);
+        assertTrue(cell.getTagCompound().isEmpty());
+        assertEquals(0, held(cell));
+    }
+
     @Test
     void aStackOfSeveralTakesNothing() {
         assertEquals(0, FluidUtil.getFluidHandler(cell(3)).fill(water(1000), true));

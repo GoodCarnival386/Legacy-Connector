@@ -470,6 +470,7 @@ public final class LegacyPrograms {
         // a legacy draw is immediate: geometry drawn with the program bound so far is drawn before another program (or none) is bound,
         // while its uniforms and texture units still hold what the draw saw
         Program old = current;
+        if (old != p) org.kylebeep.legacyconnector.v1_7_10.client.GuiHold.settle(); // drawn without a program, or with the one before
         if (old != null && old != p) beforeStateChange(old);
         current = p;
     }
