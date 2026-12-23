@@ -601,12 +601,7 @@ public final class ApiCompat {
      * the same position in the other level.
      */
     public static Entity changeDimension(Entity entity, net.minecraft.server.level.ServerLevel level, legacyconnector.v1_20_1.net.minecraftforge.common.util.ITeleporter teleporter) {
-        LegacyPortalInfo same = new LegacyPortalInfo(entity.position(), entity.getDeltaMovement(), entity.getYRot(), entity.getXRot());
-        if (teleporter == null || !(entity.level() instanceof net.minecraft.server.level.ServerLevel current)) return entity.changeDimension(transition(level, same));
-        LegacyPortalInfo info = teleporter.getPortalInfo(entity, level, destination -> same);
-        if (info == null) info = same;
-        net.minecraft.world.level.portal.DimensionTransition transition = transition(level, info);
-        return teleporter.placeEntity(entity, current, level, entity.getYRot(), repositioned -> entity.changeDimension(transition));
+        return DimensionTravel1201.changeDimension(entity, level, teleporter);
     }
 
     /**
@@ -620,11 +615,6 @@ public final class ApiCompat {
             return teleporter.getPortalInfo(entity, destWorld, defaultPortalInfo);
         }
         return defaultPortalInfo.apply(destWorld);
-    }
-
-    private static net.minecraft.world.level.portal.DimensionTransition transition(net.minecraft.server.level.ServerLevel level, LegacyPortalInfo info) {
-        return new net.minecraft.world.level.portal.DimensionTransition(level, info.pos, info.speed, info.yRot, info.xRot,
-                net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
     }
 
     // ------------------------------------------------------------------ parameters that came or went
