@@ -603,6 +603,7 @@
     "EditBoxShiftPressed1201Mixin",
     "ScreenPassEvents1192TickMixin",
     "ItemBlockRenderTypesLegacy1182Mixin",
+    "RenderTypeChunkLayers1201Mixin",
     "BufferUploaderLegacy1182Mixin",
     "HumanoidArmorLayerLegacy1182Mixin",
     "ModelBakerImplAccessor",
