@@ -24,3 +24,5 @@ net/minecraftforge/common/EnumPlantType	net/minecraftforge/common/PlantType	hand
 net/minecraftforge/event/world/BlockEvent$HarvestDropsEvent	org/kylepitcock/legacyconnector/v1_13_2/migrate/LegacyHarvestDrops1132	hand
 # what a GUIFACTORY is given (Menus1132)
 net/minecraftforge/fml/network/FMLPlayMessages$OpenContainer	org/kylepitcock/legacyconnector/v1_13_2/migrate/OpenContainer1132	hand
+# drawn from the view entity's feet, where 1.14.4 has the camera
+net/minecraftforge/client/event/RenderWorldLastEvent	org/kylepitcock/legacyconnector/v1_13_2/client/RenderWorldLast1132	hand

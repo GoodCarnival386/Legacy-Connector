@@ -1,8 +1,12 @@
 """python -m unittest test_ci_client (in tools/dev/verify): the client pilot's verdict and pins, without a download, Gradle or a game."""
+import contextlib
+import io
 import os
 import re
 import sys
+import tempfile
 import unittest
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ci_client  # noqa: E402
@@ -10,11 +14,12 @@ import client  # noqa: E402
 
 TEXT = "mods: 1.7.10 Foo\ncmd /time set day\nexpect ^a$ :: 'a'\nshot x\nexpect ^b$ :: 'b'\n"
 SC = client.parse_scenario("s", TEXT)
-SEEN = "=== scenario s\n  expect line 3 -> a\n  expect line 5 -> b\n"
+SEEN = "=== scenario s\n--- steps of s\n  expect line 3 -> a\n  expect line 5 -> b\n"
 
 
 def bad(code=0, output=SEEN, results="s                      PASS\n", log="x", crashes=(), sc=SC):
-    return ci_client.judge("s", sc, code, output, results, log, list(crashes))[0]
+    out = ci_client.judge("s", sc, code, output, results, log)[0]
+    return out + ci_client.client_problems(code, [out], list(crashes))
 
 
 class Judge(unittest.TestCase):
@@ -23,9 +28,44 @@ class Judge(unittest.TestCase):
 
     def test_never_a_pass(self):
         for case in (dict(code=None), dict(code=1), dict(results=""), dict(results="s   SKIP missing: Foo\n"), dict(results="s   FAIL step\n"), dict(results="s2  PASS\n"),
-                     dict(output=""), dict(output="  expect line 3 -> a\n"), dict(log=""), dict(crashes=["boom"]),
+                     dict(output=""), dict(output="--- steps of s\n  expect line 3 -> a\n"), dict(output=SEEN.replace("of s", "of other")), dict(log=""), dict(crashes=["boom"]),
                      dict(sc=client.parse_scenario("s", "mods: 1.7.10 Foo\nshot x\n"))):
             self.assertTrue(bad(**case), case)
+
+
+    def test_the_last_run_of_a_scenario_counts(self):
+        again = "--- steps of a\n  expect line 3 -> x\n--- steps of s\n  expect line 3 -> a\n--- steps of s\n  expect line 5 -> b\n"
+        self.assertEqual(["expect line 3 got no matching answer"], bad(output=again))
+
+
+class Plan(unittest.TestCase):
+    def test_names_and_groups(self):
+        self.assertEqual(ci_client.group("default"), ci_client.chosen(""))
+        self.assertEqual(["thermal1201", "lootr1165-lid"], ci_client.chosen("thermal1201, lootr1165-lid\nthermal1201"))
+        self.assertEqual(ci_client.known(), ci_client.chosen("all"))
+        self.assertIn("thermal1201", ci_client.chosen("1.20.1"))
+        self.assertNotIn("lootr1165-lid", ci_client.chosen("1.20.1"))
+        for word in ("nosuch", "../thermal1201", "thermal1201;id", "$(id)", "default.txt", "-x", "1.99.1"):
+            with self.assertRaises(ValueError):
+                ci_client.chosen(word)
+
+    def test_one_client_holds_one_set_of_jars_and_one_world_type(self):
+        for word in ci_client.GROUPS + ("1.20.1", "1.19.2", "1.18.2", "1.16.5", "1.12.2", "1.7.10"):
+            self.assertLessEqual(len(ci_client.jobs(ci_client.chosen(word))), ci_client.MAX_JOBS, word)
+        plan = ci_client.jobs(ci_client.known())
+        self.assertEqual(ci_client.known(), sorted(n for names in plan for n in names))
+        for names in plan:
+            self.assertLessEqual(len(names), ci_client.PER_CLIENT)
+            self.assertEqual(1, len({(ci_client.load(n).world, str(ci_client.manifest(n)["jars"])) for n in names}), names)
+            self.assertEqual([names], client.plan_units(names))   # client.py makes the same group of it
+
+    def test_only_pictures_are_published(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, data in (("a b.png", b"\x89PNG\r\n\x1a\nx"), ("jar.png", b"PK\3\4"), ("latest.log", b"\x89PNG\r\n\x1a\n")):
+                with open(os.path.join(d, name), "wb") as f:
+                    f.write(data)
+            self.assertEqual(1, ci_client.publish_shots("s", d, os.path.join(d, "out")))
+            self.assertEqual(["s-a_b.png"], os.listdir(os.path.join(d, "out")))
 
 
 class Pins(unittest.TestCase):
@@ -34,6 +74,31 @@ class Pins(unittest.TestCase):
         for name in ci_client.known():
             with open(os.path.join(ci_client.SCENARIOS, name + ".txt"), encoding="utf-8") as f:
                 self.assertEqual([], ci_client.problems(name, client.parse_scenario(name, f.read())))
+
+    def test_client_py_takes_the_pinned_file_of_every_line(self):
+        search = client.SEARCH
+        try:
+            for name in ci_client.known():
+                with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+                    entries = ci_client.manifest(name)["jars"]
+                    for e in entries:
+                        os.makedirs(os.path.join(d, e["line"][0]), exist_ok=True)
+                        with zipfile.ZipFile(os.path.join(d, e["line"][0], e["file"]), "w") as z:
+                            z.writestr("fabric.mod.json" if e["line"][0].startswith("fabric-") else "a", "{}")
+                    client.SEARCH = [d]
+                    picked = [(ver, os.path.basename(path)) for ver, path in client.resolve(ci_client.load(name))[0]]
+                want = {tuple(e["line"]): (e["line"][0], e["file"]) for e in entries}
+                self.assertEqual([want[m] for m in ci_client.load(name).mods], picked, name)
+        finally:
+            client.SEARCH = search
+
+    def test_a_property_reaches_the_game_and_keeps_the_client_alone(self):
+        sc = client.parse_scenario("s", "mods: . a\nprop: legacyconnector.fabric1201=true\nwait 1\n")
+        self.assertEqual("prop", client.solo_reason(sc))
+        self.assertEqual("-Xss2m -Dlegacyconnector.fabric1201=true", client.with_props({"JAVA_TOOL_OPTIONS": "-Xss2m"}, sc.props)["JAVA_TOOL_OPTIONS"])
+        for bad in ("java.home=x", "legacyconnector.a", "legacyconnector.a=b c", "legacyconnector.a=$(x)", "legacyconnector.a=../x"):
+            with self.assertRaises(client.ScenarioError):
+                client.parse_scenario("s", "prop: " + bad + "\nwait 1\n")
 
     def test_unknown_names_are_refused(self):
         for name in ("nosuch", "../thermal1201", "thermal1201;id", "$(id)", ""):
@@ -44,14 +109,16 @@ class Pins(unittest.TestCase):
                 sys.stderr.close()
                 sys.stderr = err
 
-    def test_the_workflow_uploads_no_picture_and_pastes_no_input(self):
+    def test_the_workflow_uploads_text_and_pictures_only_and_pastes_no_input(self):
         with open(os.path.join(ci_client.ROOT, ".github", "workflows", "client-scenario.yml"), encoding="utf-8") as f:
             text = f.read()
-        self.assertEqual(["result.json", "report.md", "log.txt"], re.findall(r"^ +build/ci-client/(\S+)$", text, re.M))
+        self.assertEqual(["result.json", "report.md", "log.txt", "shots/*.png"], re.findall(r"^ +(?:path: )?build/ci-client/(\S+)$", text, re.M))
+        self.assertRegex(text, r"shots/\*\.png\n.*\n +retention-days: 3\n")
         self.assertNotIn("actions/cache", text)
         self.assertNotRegex(text, r"(?m)^\s*(?:schedule|push|pull_request\w*):")
-        self.assertEqual(2, text.count("${{ inputs."))
-        self.assertEqual(2, len(re.findall(r"(?m)^ +CLIENT_SCENARIO: \$\{\{ inputs\.scenario \}\}$", text)))
+        self.assertEqual(1, text.count("${{ inputs."))
+        for run in re.findall(r"(?m)^ +run: (?:\|\n((?: {10}.*\n)+)|(.*))", text):
+            self.assertNotIn("${{", "".join(run))
 
 
 if __name__ == "__main__":

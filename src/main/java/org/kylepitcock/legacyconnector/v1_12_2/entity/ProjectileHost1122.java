@@ -168,6 +168,11 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
     }
 
     @Override
+    public void mcc$superPush(net.minecraft.world.entity.Entity other) {
+        super.push(other);
+    }
+
+    @Override
     public void playerTouch(Player player) {
         if (legacy != null && EntityBridge1122.wrap(player) instanceof EntityPlayer p) legacy.onCollideWithPlayer(p);
     }

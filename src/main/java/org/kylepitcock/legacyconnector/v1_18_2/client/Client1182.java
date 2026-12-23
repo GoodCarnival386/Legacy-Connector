@@ -100,6 +100,7 @@ public final class Client1182 {
         layerBus.addListener((ModelEvent.RegisterAdditional e) -> ForgeModelBakery.during(e, () -> {}));
         NeoForge.EVENT_BUS.addListener(Client1182::onRenderLevelStage);
         org.kylepitcock.legacyconnector.client.WorldLastDepth.listens(org.kylepitcock.legacyconnector.v1_14_4.client.RenderWorldLast1144::heard);
+        org.kylepitcock.legacyconnector.client.WorldLastDepth.listens(org.kylepitcock.legacyconnector.v1_13_2.client.RenderWorldLast1132::heard);
         // the stitch event runs when an atlas reads its definition (after the model reload registered the geometry loaders and posted
         // ModelRegistryEvent, and after client setup), not while the generated pack is built
         GeneratedPack.addLateAtlasSprites(ATLAS_DEFINITIONS, definition -> lateStitch(modIds, definition));
@@ -187,6 +188,11 @@ public final class Client1182 {
                 LOG.warn("Extra pre-stitch callback threw for {}: {}", definition, e.toString());
             }
         }
+        try {
+            sprites.addAll(org.kylepitcock.legacyconnector.v1_20_1.migrate.AtlasStitch1201.added(texture, sprites, Minecraft.getInstance().getResourceManager()));
+        } catch (RuntimeException e) {
+            LOG.warn("A mod's hook on the stitching of {} threw", definition, e);
+        }
         return sprites;
     }
 
@@ -202,6 +208,7 @@ public final class Client1182 {
         float partialTick = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         NeoForge.EVENT_BUS.post(new RenderLevelLast1182(e.getLevelRenderer(), legacyconnector.v1_20_1.ForgeApiTailClient1201.levelStagePose(e), partialTick, e.getProjectionMatrix(), System.nanoTime()));
         org.kylepitcock.legacyconnector.v1_14_4.client.RenderWorldLast1144.post(e, partialTick);
+        org.kylepitcock.legacyconnector.v1_13_2.client.RenderWorldLast1132.post(e, partialTick);
     }
 
     /**

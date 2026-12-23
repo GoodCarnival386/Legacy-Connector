@@ -73,3 +73,4 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/BlockBlobConfiguration1152	java/
 org/kylepitcock/legacyconnector/v1_15_2/migrate/FeatureRadiusConfiguration1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/client/gui/GuiCheckBox1152	net/minecraft/client/gui/components/Button
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyPatternPortalInfo1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDeserializer1152	java/lang/Object

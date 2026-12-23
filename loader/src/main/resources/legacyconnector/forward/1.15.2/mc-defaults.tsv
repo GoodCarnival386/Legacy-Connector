@@ -5,3 +5,7 @@ net/minecraft/world/level/storage/loot/predicates/LootItemCondition	getType	()Ln
 net/minecraft/world/level/storage/loot/functions/LootItemFunction	getType	()Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Loot1152.functionType	-
 # --- 1.16 made the level view used for drawing answer the shade of a face
 net/minecraft/world/level/BlockAndTintGetter	getShade	(Lnet/minecraft/core/Direction;Z)F	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152.shade	-
+# --- a mod's own level: 1.15 kept the chunk source for it, 1.16 gave block changes a depth
+net/minecraft/world/level/Level	getChunkSource	()Lnet/minecraft/world/level/chunk/ChunkSource;	org/kylepitcock/legacyconnector/v1_15_2/migrate/OwnLevels1152.chunkSource	-
+net/minecraft/world/level/LevelWriter	setBlock	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.setBlock	-
+net/minecraft/world/level/LevelWriter	destroyBlock	(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.destroyBlock	-

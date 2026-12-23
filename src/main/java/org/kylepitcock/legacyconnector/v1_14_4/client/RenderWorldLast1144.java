@@ -44,7 +44,8 @@ public class RenderWorldLast1144 extends Event {
         return ZombieAid1201.Listeners.any(NeoForge.EVENT_BUS, RenderWorldLast1144.class);
     }
 
-    static void turned(Matrix4f rotation, Runnable draw) {
+    /** Runs {@code draw} with {@code rotation} as the model-view. */
+    public static void turned(Matrix4f rotation, Runnable draw) {
         var view = RenderSystem.getModelViewStack();
         view.pushMatrix();
         view.set(rotation);

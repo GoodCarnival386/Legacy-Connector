@@ -134,7 +134,7 @@ public final class NativeClasses1201 {
         for (String k : i.statics()) extra.add("!" + k);
         for (String k : i.hidden()) extra.add("-" + k);
         Collections.sort(extra);
-        return Integer.toHexString((String.join(",", i.supers()) + "|" + String.join(",", m) + (i.isInterface() ? "|I" : "") + "|" + String.join(",", extra)).hashCode()) + ":" + i.supers().size() + ":" + m.size();
+        return TranslationDeps.digest(String.join(",", i.supers()) + "|" + String.join(",", m) + (i.isInterface() ? "|I" : "") + "|" + String.join(",", extra)) + ":" + i.supers().size() + ":" + m.size();
     }
 
     /** The current answer to a recorded question of kind {@code native-info}, {@code native-presence} or {@code native-libpkg}; null for another kind. */
@@ -148,7 +148,8 @@ public final class NativeClasses1201 {
             case "native-moved" -> String.valueOf(moved0(internalName));
             case "native-nowhere" -> String.valueOf(nowhere0(internalName));
             case "native-overwrites" -> NativeOverwrites1201.answer(internalName);
-            default -> null;
+            // not null: that reads as "nothing there", which may be what was recorded
+            default -> throw new IllegalArgumentException("no answer for " + kind);
         };
     }
 

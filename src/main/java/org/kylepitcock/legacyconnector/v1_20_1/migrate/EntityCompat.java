@@ -241,11 +241,15 @@ public final class EntityCompat {
         return fluid.get();
     }
 
-    /** The effect of a {@code FlowerBlock}: a registry object is already a holder and stays lazy. */
+    /**
+     * The effect of a {@code FlowerBlock}: a registry object is already a holder and stays lazy. A plain supplier may still answer null here (blocks are
+     * registered before effects, and Forge 1.20.1 asked it only when a stew was made): that one is asked again at each use.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Holder<MobEffect> effectHolder(Supplier<MobEffect> effect) {
         if (effect instanceof Holder holder) return holder;
-        return HolderCompat.holder(effect.get());
+        MobEffect now = effect.get();
+        return now == null ? new LateHolder<>(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT, effect) : HolderCompat.holder(now);
     }
 
     // ------------------------------------------------------------------ attributes that moved from NeoForge to vanilla

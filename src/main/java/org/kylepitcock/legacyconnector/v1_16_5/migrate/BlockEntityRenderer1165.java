@@ -17,6 +17,12 @@ public abstract class BlockEntityRenderer1165<T extends BlockEntity> implements 
         this.renderer = renderer;
     }
 
+    /** Forge asked the block entity for the box it is drawn in. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(T blockEntity) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.RenderBox1201.of(blockEntity);
+    }
+
     // ------------------------------------------------------------------ 1.14 (forward stage Z0): 1.14.4 renderers extend this class too
 
     /** 1.14's renderers were built without the dispatcher (it was set on registration): the game's dispatcher. */

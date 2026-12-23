@@ -42,4 +42,15 @@ class VanillaModelAliases1122Test {
         }
         assertEquals(List.of(), wrong);
     }
+
+    /** A mod's own blockstate names the magma block's model as 1.12.2 called it (#717), items and the flattened blocks are renamed the same way. */
+    @Test
+    void theRenamedModelsAreCovered() {
+        var names = Assets1122.VANILLA_MODEL_NAMES;
+        assertEquals("block/magma_block", names.get("block/magma"));
+        assertTrue(names.size() > 400, "only " + names.size() + " renamed models");
+        // a mod's item model may have the splash potion's as its parent
+        assertEquals("item/generated\tlayer0=item/potion_overlay,layer1=item/splash_potion", names.get("item/bottle_splash"));
+        assertEquals("block/repeater_1tick_on_locked", names.get("block/repeater_on_1tick_locked"));
+    }
 }

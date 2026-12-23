@@ -5,3 +5,4 @@ org/kylepitcock/legacyconnector/v1_13_2/migrate/Food1132	net/minecraft/world/ite
 org/kylepitcock/legacyconnector/v1_13_2/migrate/LegacyHarvestDrops1132	net/neoforged/neoforge/event/level/BlockEvent
 org/kylepitcock/legacyconnector/v1_13_2/migrate/InteractionObject1132	java/lang/Object
 org/kylepitcock/legacyconnector/v1_13_2/migrate/OpenContainer1132	java/lang/Object
+org/kylepitcock/legacyconnector/v1_13_2/client/RenderWorldLast1132	net/neoforged/bus/api/Event

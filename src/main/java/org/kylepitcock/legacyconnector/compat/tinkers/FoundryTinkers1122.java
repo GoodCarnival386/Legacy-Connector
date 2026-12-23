@@ -647,6 +647,11 @@ public final class FoundryTinkers1122 {
 
     private static String itemId(ItemStack legacy) {
         if (legacy == null || legacy.isEmpty()) return null;
+        String shape = Tinkers1122On1710.castShape(legacy);
+        if (shape != null) { // a recipe that makes one of the original's casts: the native gold cast of the shape
+            var id = ResourceLocation.fromNamespaceAndPath(NativeTinkers.id(), shape + "_cast");
+            return BuiltInRegistries.ITEM.containsKey(id) ? id.toString() : null;
+        }
         try {
             var modern = Stacks1122.toModern(legacy);
             if (modern == null || modern.isEmpty()) return null;

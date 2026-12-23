@@ -3,12 +3,8 @@ package org.kylepitcock.legacyconnector.v1_15_2.migrate;
 import legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoadingStage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.common.EffectCures;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -22,10 +18,6 @@ public final class SmallMembers1152 {
         return BuiltInRegistries.ITEM instanceof net.minecraft.core.MappedRegistry<?> items && items.frozen ? ModLoadingStage.COMMON_SETUP : ModLoadingStage.CONSTRUCT;
     }
 
-    /** {@code effect.addCurativeItem(stack)}: cures are kinds now; the bucket of milk is the one item among them. */
-    public static void addCurativeItem(MobEffectInstance effect, ItemStack stack) {
-        if (stack.is(Items.MILK_BUCKET)) effect.getCures().add(EffectCures.MILK);
-    }
 
     /** {@code Component.flattenStyle(text)}: a copy that carries the style itself, without the siblings (the game asked it for each of them). */
     public static Component flattenStyle(Component text) {

@@ -176,12 +176,18 @@ public final class ApiCompat {
 
     /** {@code BlockEntity.invalidateCaps()}: capabilities are queried live now; the cache of NeoForge is told to forget the position. */
     public static void invalidateCaps(BlockEntity be) {
+        legacyconnector.v1_20_1.Caps1201.invalidate(be);
         Level level = be.getLevel();
         if (level != null && !level.isClientSide) be.invalidateCapabilities();
     }
 
-    /** {@code BlockEntity.reviveCaps()}, {@code Entity.invalidateCaps()}, {@code Entity.reviveCaps()}: capabilities have no lifecycle of their own any more. */
+    /** {@code BlockEntity.reviveCaps()}, {@code Entity.reviveCaps()}: capabilities have no lifecycle of their own any more. */
     public static void noCapsLifecycle(Object receiver) {}
+
+    /** {@code Entity.invalidateCaps()}, also as the {@code super} call of a mod's own: the listeners of attached providers are told. */
+    public static void invalidateEntityCaps(Object entity) {
+        legacyconnector.v1_20_1.Caps1201.invalidate(entity);
+    }
 
     private static volatile java.lang.reflect.Method upgradeHoverHook;
     private static volatile boolean upgradeHoverHookFailed;

@@ -123,6 +123,46 @@ public final class MixinTargets1165 {
         return graphics.pose();
     }
 
+    // ---- questions, blocks and menus asked in another shape
+
+    /** 1.16 asked {@code Feature.isDirt}, {@code Block.isExceptionForConnection} and {@code BlockEntityType.isValid} with the block; since 1.17 with its state. */
+    public static net.minecraft.world.level.block.Block blockOf(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock();
+    }
+
+    /** 1.16 {@code CraftingMenu.slotChangedCraftingGrid(int containerId, ...)}: the id of the menu 1.17 hands over. */
+    public static int menuId(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        return menu.containerId;
+    }
+
+    /** {@code LanguageManager.setSelected(language)} up to 1.19.3: the language of the code 1.19.4 passes; null for one the game does not have. */
+    public static net.minecraft.client.resources.language.LanguageInfo languageOf(String code) {
+        return net.minecraft.client.Minecraft.getInstance().getLanguageManager().getLanguage(code);
+    }
+
+    /** 1.16 {@code TrunkPlacer.setDirtAt(level, pos)}: the level trees grow in, which 1.17 passes as a reader; null for a reader that cannot write. */
+    public static net.minecraft.world.level.LevelSimulatedRW treeLevel(net.minecraft.world.level.LevelSimulatedReader level) {
+        return level instanceof net.minecraft.world.level.LevelSimulatedRW writable ? writable : null;
+    }
+
+    /** {@code UpgradeRecipe.assemble(container)} up to 1.19.2: the smithing table's two slots, the item and what is added (1.20 put a template in front). */
+    public static net.minecraft.world.Container smithingSlots(net.minecraft.world.item.crafting.SmithingRecipeInput input) {
+        return new net.minecraft.world.SimpleContainer(input.base(), input.addition());
+    }
+
+    /** 1.16 {@code ScreenEffectRenderer.renderTex(Minecraft, sprite, pose)}: the client, which the caller no longer passes. */
+    public static net.minecraft.client.Minecraft client() {
+        return net.minecraft.client.Minecraft.getInstance();
+    }
+
+    /**
+     * {@code voidCancel=} of 1.16's {@code Entity.killed(level, victim)}: a handler that cancelled skipped only what the killer does with it (a zombie turning
+     * the villager), and the victim still dropped its loot, which is 1.21.1's answer {@code true}.
+     */
+    public static void diesAsUsual(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (cir.isCancelled()) cir.setReturnValue(true);
+    }
+
     /** 1.16 {@code ClientWorld.animateTick(..., boolean holdingBarrier, ...)}: since 1.17 the marker block held is passed (null: none). */
     public static boolean markerShown(net.minecraft.world.level.block.Block marker) {
         return marker != null;

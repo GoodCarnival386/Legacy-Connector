@@ -214,4 +214,12 @@ public final class WorldMembers1152 {
         return new net.minecraft.core.MappedRegistry<>(net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation
                 .fromNamespaceAndPath("legacyconnector", "own_registry_" + OWN_REGISTRIES.getAndIncrement())), com.mojang.serialization.Lifecycle.stable());
     }
+
+    /** {@code type.create(level, tag, name, player, pos, reason, offset, extraOffset)}: made for the server's level only. */
+    public static net.minecraft.world.entity.Entity create(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.Level level, net.minecraft.nbt.CompoundTag tag,
+            net.minecraft.network.chat.Component name, net.minecraft.world.entity.player.Player player, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.entity.MobSpawnType reason, boolean offset, boolean extraOffset) {
+        return level instanceof net.minecraft.server.level.ServerLevel server
+                ? org.kylepitcock.legacyconnector.v1_19_2.migrate.Entities1192.create((net.minecraft.world.entity.EntityType<net.minecraft.world.entity.Entity>) type, server, tag, name, player, pos, reason, offset, extraOffset) : null;
+    }
 }

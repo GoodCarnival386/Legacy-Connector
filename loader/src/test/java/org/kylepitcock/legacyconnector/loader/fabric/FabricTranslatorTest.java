@@ -23,6 +23,7 @@ import java.util.Properties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.kylepitcock.legacyconnector.loader.LoaderFlags;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
@@ -62,6 +63,7 @@ class FabricTranslatorTest {
     void off() {
         FabricLane.configure(new Properties());
         System.clearProperty(FabricLane.CONNECTOR_LOCATIONS);
+        LoaderFlags.FABRIC1201_MODS.clear();
     }
 
     private static byte[] main() {
@@ -417,6 +419,8 @@ class FabricTranslatorTest {
         launch(mods, 2);
         Files.delete(folder.resolve("new.jar"));
         assertEquals(3, launch(mods, 0).loaded.size());
+        assertEquals(java.util.Set.of("lib", "addon", "alone"), java.util.Set.of(LoaderFlags.FABRIC1201_MODS.get().split(",")), "from the cache too: the runtime starts for them");
+        assertEquals("", LoaderFlags.FORGE1201_MODS.get(""), "they are no Forge mods");
         assertEquals(3, System.getProperty(FabricLane.CONNECTOR_LOCATIONS).split(",").length);
         try (var left = Files.list(mods.resolve("cache/fabric"))) {
             assertEquals(5, left.count(), "three jars, Fabric API's modules, the native mods' facts");
