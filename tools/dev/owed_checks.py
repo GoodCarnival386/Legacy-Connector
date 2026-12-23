@@ -204,6 +204,9 @@ def evaluate(check, metrics, log, problems):
     """(status, detail) of one check against a run: metrics, its log text and the run's own failures (verify's regressions)."""
     def holds(value):
         metric, op, number = COMPARISON.match(value).groups()
+        # only in-place mods (1.13.2 to 1.20.1) ran: their failures are counted under a name of their own
+        if metric == "mods_failed" and metric not in metrics and metrics.get("mods_loaded_1201"):
+            value, metric = value.replace(metric, "mods_failed_1201", 1), "mods_failed_1201"
         return metric in metrics and OPS[op](metrics[metric], int(number)), "%s (measured %s)" % (value, metrics.get(metric, "nothing"))
 
     controls = [d for ok, d in map(holds, check.get("control", [])) if not ok]
