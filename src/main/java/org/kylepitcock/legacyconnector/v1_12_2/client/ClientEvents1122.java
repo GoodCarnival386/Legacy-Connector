@@ -74,6 +74,34 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onDebugText);
         bus.addListener(ClientEvents1122::onChatPosition);
         bus.addListener(ClientEvents1122::onBossBar);
+        org.kylepitcock.legacyconnector.core.client.BossStatusBar.register(bus, new org.kylepitcock.legacyconnector.core.client.BossStatusBar.Fields() {
+            @Override
+            public String name() {
+                return legacyconnector.v1_12_2.net.minecraft.entity.boss.BossStatus.bossName;
+            }
+
+            @Override
+            public float health() {
+                return legacyconnector.v1_12_2.net.minecraft.entity.boss.BossStatus.healthScale;
+            }
+
+            @Override
+            public int time() {
+                return legacyconnector.v1_12_2.net.minecraft.entity.boss.BossStatus.statusBarTime;
+            }
+
+            @Override
+            public boolean darkens() {
+                return legacyconnector.v1_12_2.net.minecraft.entity.boss.BossStatus.hasColorModifier;
+            }
+
+            @Override
+            public void set(String name, float health, int time) {
+                legacyconnector.v1_12_2.net.minecraft.entity.boss.BossStatus.bossName = name;
+                legacyconnector.v1_12_2.net.minecraft.entity.boss.BossStatus.healthScale = health;
+                legacyconnector.v1_12_2.net.minecraft.entity.boss.BossStatus.statusBarTime = time;
+            }
+        });
         bus.addListener(ClientEvents1122::onStage);
         bus.addListener(ClientEvents1122::onHighlight);
         // after the legacy highlight event: a handler that drew its own outline has canceled it
