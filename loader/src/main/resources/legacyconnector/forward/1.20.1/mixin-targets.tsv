@@ -1548,3 +1548,14 @@ S	net/minecraft/client/resources/ClientPackSource	setServerPack	(Ljava/io/File;L
 M	net/minecraft/client/ClientRecipeBook	setupCollections	(Ljava/lang/Iterable;Lnet/minecraft/core/RegistryAccess;)V	(Ljava/lang/Iterable;Lnet/minecraft/core/RegistryAccess;)V	RecipeCollections1201.recipesOf@0,1		adapt
 M	net/minecraft/client/gui/screens/recipebook/RecipeCollection	isCraftable	(Lnet/minecraft/world/item/crafting/Recipe;)Z	(Lnet/minecraft/world/item/crafting/RecipeHolder;)Z	MixinTargetCompat.recipeOf@0		rewrap0=MixinTargetCompat.withRecipe
 M	net/minecraft/client/ClientRecipeBook	setupCollections	(Ljava/lang/Iterable;)V	(Ljava/lang/Iterable;Lnet/minecraft/core/RegistryAccess;)V	RecipeCollections1201.recipesOf@0
+# 1.16.5-1.19.4 Screen.renderTooltip(pose, stack, x, y): a container screen drew the hovered item's tooltip with it; asked again when hooked (ScreenItemTooltipLegacy1165Mixin)
+E	net/minecraft/client/gui/screens/Screen	renderTooltip	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/item/ItemStack;II)V	protected
+# 1.16.5 ChunkGenerator.generateStrongholds() chose the vanilla strongholds' places; asked when hooked before a level's structure state does (ChunkGeneratorStrongholdsLegacy1165Mixin)
+E	net/minecraft/world/level/chunk/ChunkGenerator	generateStrongholds	()V	private
+# 1.16.5 Camera.getFluidInCamera() answered the fluid; 1.17 the kind of fog
+M	net/minecraft/client/Camera	getFluidInCamera	()Lnet/minecraft/world/level/material/FluidState;	()Lnet/minecraft/world/level/material/FogType;		Lnet/minecraft/world/level/material/FluidState;	retOld=org/kylebeep/legacyconnector/v1_16_5/migrate/MixinTargets1165.fluidOfFog,retNew=org/kylebeep/legacyconnector/v1_16_5/migrate/MixinTargets1165.fogOfFluid
+# 1.16.5-1.19.4 Screen.renderDirtBackground(offset) (every caller passed 0) is renderMenuBackground(graphics) (R row above)
+M	net/minecraft/client/gui/screens/Screen	renderDirtBackground	(I)V	(Lnet/minecraft/client/gui/GuiGraphics;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/MixinTargets1165.noOffset@
+# Forge 1.16.5 ForgeHooks.canHarvestBlock(state, player, level, pos) is the static question BlockBehaviour.canHarvestBlock asks since 1.17
+C	net/neoforged/neoforge/common/CommonHooks	canHarvestBlock	net/neoforged/neoforge/event/EventHooks	-	doPlayerHarvestCheck
+M	net/neoforged/neoforge/event/EventHooks	doPlayerHarvestCheck	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	1,0,2,3

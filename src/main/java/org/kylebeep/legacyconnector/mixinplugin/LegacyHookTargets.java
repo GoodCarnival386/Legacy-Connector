@@ -17,6 +17,9 @@ public final class LegacyHookTargets {
     /** The classes whose put-backs ask {@link #hooked}: only their mixins are read. */
     static final Set<String> WATCHED = Set.of(
             "net/minecraft/world/entity/animal/Sheep",
+            // the item tooltip of 1.16.5-1.19.4 screens and 1.16.5's stronghold places are asked only when hooked (ItemTooltip1165, Strongholds1165)
+            "net/minecraft/client/gui/screens/Screen",
+            "net/minecraft/world/level/chunk/ChunkGenerator",
             "net/minecraft/server/level/ChunkMap",
             "net/minecraft/world/item/DiggerItem",
             "net/minecraft/world/item/WritableBookItem",

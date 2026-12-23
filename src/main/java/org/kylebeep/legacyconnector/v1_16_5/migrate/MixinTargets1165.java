@@ -125,6 +125,27 @@ public final class MixinTargets1165 {
 
     // ---- questions, blocks and menus asked in another shape
 
+    /** 1.16 {@code Camera.getFluidInCamera()}: the fluid of 1.17's kind of fog; powder snow was no fluid. Null (no answer yet) stays null. */
+    public static Object fluidOfFog(Object fog) {
+        if (fog == null) return null;
+        return (fog == net.minecraft.world.level.material.FogType.WATER ? net.minecraft.world.level.material.Fluids.WATER
+                : fog == net.minecraft.world.level.material.FogType.LAVA ? net.minecraft.world.level.material.Fluids.LAVA
+                : net.minecraft.world.level.material.Fluids.EMPTY).defaultFluidState();
+    }
+
+    /** The kind of fog of the fluid a 1.16 hook answers; {@code original}: 1.21.1's own answer, if there is one. */
+    public static Object fogOfFluid(Object fluid, Object original) {
+        if (!(fluid instanceof net.minecraft.world.level.material.FluidState state)) return null;
+        return state.is(net.minecraft.tags.FluidTags.WATER) ? net.minecraft.world.level.material.FogType.WATER
+                : state.is(net.minecraft.tags.FluidTags.LAVA) ? net.minecraft.world.level.material.FogType.LAVA
+                : net.minecraft.world.level.material.FogType.NONE;
+    }
+
+    /** {@code Screen.renderDirtBackground(offset)}: how far the pattern was shifted; the game always passed 0. */
+    public static int noOffset() {
+        return 0;
+    }
+
     /** 1.16 asked {@code Feature.isDirt}, {@code Block.isExceptionForConnection} and {@code BlockEntityType.isValid} with the block; since 1.17 with its state. */
     public static net.minecraft.world.level.block.Block blockOf(net.minecraft.world.level.block.state.BlockState state) {
         return state.getBlock();
