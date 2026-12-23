@@ -236,7 +236,7 @@ Merged with the author kept: `8fa6459dbe` (0cc495a14d; conflicts in the 1.12.2 `
 - **Buffer memory** (`a772f65176` with `8cc6e0bcb2`, never one alone): the vertex memory of mods' own buffer sources and builders is freed with them (`CollectedBuffer`), unless a slice of it was handed
   to the mod. 1.13.2 to 1.20.1; the 1.7.10 and 1.12.2 lanes were not checked for a similar leak. Not marked: a slice that a mod's mixin inside the draw itself stores.
 - **PortalMod's rest**: `Block.canSustainPlant` (`116bae7f68`), `ChunkMap.checkerboardDistance` (`9e10eea3aa`), free chunk buffers, `transparencyState` and `GameRenderer.tick` (`6caaf2e265`). All
-  in-place versions. 1.7.10 and 1.12.2 blocks have a `canSustainPlant` of their own. Limits: a mod block's `super.canSustainPlant` gets the default rules without the hooks; `transparencyState` reads
+  in-place versions. 1.7.10 and 1.12.2 blocks have a `canSustainPlant` of their own. Limits: `transparencyState` reads
   the section's vertices back from the graphics card (never run), and with Sodium the game's sections are empty. Of its references only those of the datagen class `RecipeGen` are left.
 - **Faint texels**: Mojang's clients say 0.5 for 1.7.10 (`EntityRenderer.renderWorld` sets it first and goes back to 0.1 after the terrain) and 0.1 for 1.6.4 and 1.5.2. `ee1df986db` (mipped layer, 1.7.2
   to 1.16.5) and the fork's `HalfCutOutBlocks1122` (vertex alpha) were both on master and undid each other: on 1.8.9 to 1.12.2 without Sodium such a face lost all its texels (alpha 0.2 at a limit of
@@ -244,6 +244,19 @@ Merged with the author kept: `8fa6459dbe` (0cc495a14d; conflicts in the 1.12.2 `
   block renderer picks while drawing. 1.6.4 and older, 1.17 and newer, Beta: not affected (0.1; Beta not read, its blocks are left alone).
 
 Checked: small javac runs and the unit tests of the changed classes. Not run by this worker: Gradle, a server, a client.
+
+## Round 11: the fork's 9cd723b84e..0dc64bb970, and three limits of round 10
+
+Read: `TinkersLoaded1122`, `Tinkers1122On1710`, `InjectionRepair`, `TargetRemap`, the 14 row groups (their targets looked up in the 1.21.1 jar, no clash with PortalMod's rows; the `A` row of
+`DamageSource.playerAttack` serves the injectors that only point at the call, the `W` row of 85da1c9c03 those that mirror it), `SodiumSecondView` (both optional methods exist in Sodium 0.8.15).
+Nothing wrong found there. Lanes: the rows cover 1.13.2 to 1.20.1; the Tinkers answer is for 1.8.9 to 1.12.2 add-ons on 1.7.10 Tinkers only; the second view is shared by all.
+
+- **Far chunks**: 1.7.10's `PlayerInstance.addPlayer` and `removePlayer` did nothing either; they use the same watch now (1.7.10 and older). In both lanes a watched chunk is loaded and kept (a ticket per
+  player), as the old player managers did: before, a far chunk nobody else kept never arrived. In place: not affected, 1.14's client had the square already and mods brought their own cache. Beta not checked.
+- **Faint texels**: blocks of the mipped layer with Sodium and models written in code, see the wiki (Rendering).
+- **`super.canSustainPlant`** of a mod's block runs `Block`'s put-back with its hooks when one is hooked (1.13.2 to 1.20.1).
+
+Checked: small javac runs and unit tests. Not run: Gradle, a server, a client.
 
 ## Server checks owed
 
@@ -283,6 +296,10 @@ Round 10, client scenarios: `furniture705` without the performance mods, with th
 `plustic1122-arrows-on-1710`, `tinkers1122-overlays-on-1710`, `tinkers1122-modifiers-on-1710`, `tinkers1710-after-addon`, `gcmap666`, `mixed667`, `irons1201-dropped-items`,
 `irons1201-dropped-items-server`, `irons1201-circlet`, `xaerominimap1192-compass`, `xaerominimap1201-compass`. By hand: a 1.7.10 block with half see-through texels outside the translucent pass, also one
 drawn by a block renderer; PortalMod 1.3.2: a view through a portal onto water and stained glass, plants on its blocks, memory over ten minutes of play.
+
+Round 11, client scenarios: `securitycraft1122-feed-far`, `securitycraft1122-feed-server` (the watched chunks are loaded by a ticket now), `tinkers1122-loaded-on-1710`,
+`moved-calls1192`, `moved-calls1201`, `furniture705` with and without the performance mods. By hand: a 1.7.10 mod that shows a far place; with Sodium a block of the mipped layer with half see-through
+texels, also while a piston pushes it; a plant hook on a mod's soil block.
 
 ```checks
 check: item-data-round
