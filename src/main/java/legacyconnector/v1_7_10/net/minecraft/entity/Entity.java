@@ -248,7 +248,26 @@ public abstract class Entity implements ICommandSender {
     /** How much less this entity is pushed by collisions (0: fully, 1: not at all). */
     public float entityCollisionReduction;
     public boolean forceSpawn;
+    /** Phantom: blocks are not placed into this entity's box (boats, carts, living entities); the modern entity's {@code blocksBuilding}. */
+    @Deprecated
     public boolean preventEntitySpawning;
+    private boolean mcc$preventSpawning;
+
+    public static boolean mcc$get$preventEntitySpawning(Entity e) {
+        return e.mcc$entity != null ? e.mcc$entity.blocksBuilding : e.mcc$preventSpawning;
+    }
+
+    public static void mcc$set$preventEntitySpawning(Entity e, boolean value) {
+        e.mcc$preventSpawning = value;
+        if (e.mcc$entity != null) e.mcc$entity.blocksBuilding = value;
+    }
+
+    /** A host given to the entity after its constructor ran. */
+    public final void mcc$hosted(net.minecraft.world.entity.Entity host) {
+        this.mcc$entity = host;
+        if (mcc$preventSpawning) host.blocksBuilding = true;
+    }
+
     public boolean isImmuneToFire;
 
     /** Modern entity this view represents (null for a legacy entity that is not in a world yet). */
@@ -1647,7 +1666,9 @@ public abstract class Entity implements ICommandSender {
 
     /** Forge: whether the entity counts as {@code type} for natural spawning limits. */
     public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
-        return false;
+        return type != null && (type.getCreatureClass() != null && type.getCreatureClass().isAssignableFrom(getClass())
+                // a modern mod's mob has no legacy class of its own: its category answers
+                || mcc$entity != null && getClass() == EntityBridge.LivingView.class && type.mcc$modern() == mcc$entity.getClassification(forSpawnCount));
     }
 
     public boolean isInWater() {
@@ -1718,6 +1739,7 @@ public abstract class Entity implements ICommandSender {
 
     /** Forge: the stack middle-click picks for this entity: its spawn egg (damage = entity id) when it has one, else nothing. */
     public ItemStack getPickedResult(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition target) {
+        if (this instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart cart) return cart.getCartItem();
         Integer id = EntityList.classToIDMapping.get(getClass());
         if (id != null && EntityList.entityEggs.containsKey(id)) return new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.spawn_egg, 1, id);
         return null;
@@ -2129,6 +2151,11 @@ public abstract class Entity implements ICommandSender {
     /** Forge: whether the rider is drawn sitting. */
     public boolean shouldRiderSit() {
         return true;
+    }
+
+    /** Forge: whether the rider is thrown off when its head is under water (living mounts, which vanilla asked by their class). */
+    public boolean shouldDismountInWater(Entity rider) {
+        return this instanceof EntityLivingBase;
     }
 
     /** Forge: whether the rider may interact with the world while riding (only through this entity otherwise). */

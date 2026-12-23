@@ -342,6 +342,27 @@ task), finds a JDK 21 by itself (`JAVA_HOME_21`, a `JAVA_HOME` that is 21, or th
 `gate: FAILED (<stage>)`, and exits non-zero on failure. Pipes hide exit codes (`bash tools/dev/gate.sh | tail -3 && next` runs `next` even when the
 gate failed): check the last line, do not chain after a pipe (or use `set -o pipefail`).
 
+## Quick check before a hand-back
+
+`python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
+count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects:
+
+| Name in the output | What it finds | Fails in the gate |
+|---|---|---|
+| `phantom` | layer code uses a shim field that exists only as `mcc$get$`/`mcc$set$` | `generateShimIndex` |
+| `clinit` | a helper of the forward tables touches a Minecraft class in its static initialiser | `HelperStaticInitTest` |
+| `standin` | a stand-in without an entry in `Mc1201Hierarchy.STAND_IN_SUPERS` | `StandInSupers1201Test` |
+| `switches` | the switch page differs from the registries (it prints the line expected) | `SwitchRegistryTest` |
+| `members` | a test names a field or method its class no longer declares | that test |
+| `access` | a test class overrides a shim method that the build widens to public | `compileTestJava` |
+| `removed` | a shim member listed in `shim-members.txt.gz` is gone or has other types | `check_shim_members.py` |
+| `duplicate` | the same method twice in a class, after a merge | `compileJava` |
+
+It also runs the scripts of `check` that need no build (forward tables, mod names, block and projectile hosts, mixin targets and wrap types, layer
+priority, name lists, runtime resources); a script it had to leave out is printed as `skipped`. It reads the sources with `tools/dev/javasource.py`, which
+is not a compiler: an expression it cannot type (an untyped lambda parameter, a generic result) is left out. So `ok` does not replace the gate.
+`--all` reads every file (about a minute; `removed` still compares changed files only).
+
 ## Headless NeoForge server smoke test
 
 The `Check` workflow runs a separate **NeoForge Server Smoke Test** job for pull requests. It launches a dedicated NeoForge 1.21.1
@@ -351,6 +372,17 @@ It needs no legacy mod jars. On failure, the workflow uploads the Gradle log, se
 To run the same check locally with JDK 21, review the [Minecraft EULA](https://aka.ms/MinecraftEULA) and, if you accept it, run
 `MINECRAFT_EULA=true bash tools/dev/server-smoke.sh`. Each run keeps its world and logs in a fresh directory under
 `build/devtools/server-smoke/`. Use the regression suites below to verify individual legacy mods.
+
+## Packaged jar smoke test
+
+Development runs load the loader and the runtime from the build folders. `MINECRAFT_EULA=true bash tools/dev/packaged-smoke.sh` (Linux or macOS;
+job **Packaged Jar Smoke Test** of the `Check` workflow) tests the jar players get: it builds `bundleJar`, installs the NeoForge server of
+`gradle.properties` with the official installer into a new folder under `build/devtools/packaged-smoke/`, and starts and stops it three times: with an
+empty `.legacyconnector` folder, again with what the first start kept, and with the jar in a game folder named with a space, a `#` and an accented letter.
+The repository's own 1.7.10 fixture mod (`testmods`) is in `mods`, so a legacy jar is translated by the packaged loader too.
+It fails when the server does not come up or save, on a crash report, when the unpacked runtime is missing, not loaded or unpacked again on
+the second start, when the fixture mod does not load, and on errors of the loader. It prints the start times and the unpacking time. `SMOKE_JAR=<jar>` tests a jar built before.
+TerraBlender, the required dependency, is installed next to it from the jar Gradle resolves for the build (task `syncRequiredMods`).
 
 ## Dimension tour (would the watchdog have fired?)
 

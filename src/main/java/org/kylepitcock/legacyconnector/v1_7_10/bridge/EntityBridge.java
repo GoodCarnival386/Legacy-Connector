@@ -241,7 +241,7 @@ public final class EntityBridge {
                 }
                 return false;
             }
-            entity.mcc$entity = host.mcc$self();
+            entity.mcc$hosted(host.mcc$self());
         }
         VIEWS.put(entity.mcc$entity, entity);
         remember(entity.mcc$entity, entity);
@@ -309,7 +309,7 @@ public final class EntityBridge {
         if (m instanceof ServerPlayer sp) {
             // 1.7.10's default teleporter found or built a portal at a safe spot; the coordinates are kept, out of the rock
             net.minecraft.core.BlockPos safe = safeSpot(target, sp.blockPosition());
-            sp.teleportTo(target, safe.getX() + 0.5D, safe.getY(), safe.getZ() + 0.5D, sp.getYRot(), sp.getXRot());
+            org.kylepitcock.legacyconnector.core.LegacyTravel.move(sp, target, safe.getX() + 0.5D, safe.getY(), safe.getZ() + 0.5D);
         } else {
             m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(), m.getDeltaMovement(), m.getYRot(),
                     m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));

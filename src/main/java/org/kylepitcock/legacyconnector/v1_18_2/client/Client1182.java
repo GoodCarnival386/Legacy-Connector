@@ -199,7 +199,7 @@ public final class Client1182 {
     private static void onRenderLevelStage(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         float partialTick = e.getPartialTick().getGameTimeDeltaPartialTick(false);
-        NeoForge.EVENT_BUS.post(new RenderLevelLast1182(e.getLevelRenderer(), e.getPoseStack(), partialTick, e.getProjectionMatrix(), System.nanoTime()));
+        NeoForge.EVENT_BUS.post(new RenderLevelLast1182(e.getLevelRenderer(), legacyconnector.v1_20_1.ForgeApiTailClient1201.levelStagePose(e), partialTick, e.getProjectionMatrix(), System.nanoTime()));
     }
 
     /**

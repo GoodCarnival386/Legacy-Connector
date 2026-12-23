@@ -30,7 +30,7 @@ public final class MissingContent1710 implements MissingContent.Lane {
             String name = BlockBridge.nameOf(block);
             var modern = block.mcc$modern;
             if (name != null && modern != null && BuiltInRegistries.BLOCK.getResourceKey(modern).isPresent()) {
-                out.add(true, BuiltInRegistries.BLOCK.getKey(modern), name, 0);
+                out.add(MissingContent.Kind.BLOCK, BuiltInRegistries.BLOCK.getKey(modern), name, 0);
             }
         }
         Set<Item> ours = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -41,7 +41,7 @@ public final class MissingContent1710 implements MissingContent.Lane {
             ItemStack stack = new ItemStack(modern);
             Item item = ItemBridge.legacyItemOf(stack);
             String name = item == null || !ours.contains(item) ? null : ItemBridge.nameOf(item);
-            if (name != null) out.add(false, id, name, item.isDamageable() ? 0 : ItemBridge.legacyDamage(item, stack));
+            if (name != null) out.add(MissingContent.Kind.ITEM, id, name, item.isDamageable() ? 0 : ItemBridge.legacyDamage(item, stack));
         }
     }
 
@@ -50,7 +50,7 @@ public final class MissingContent1710 implements MissingContent.Lane {
         ArrayListMultimap<String, MissingMapping> byMod = ArrayListMultimap.create();
         Map<MissingContent.Missing, MissingMapping> asked = new IdentityHashMap<>();
         for (MissingContent.Missing m : missing) {
-            MissingMapping mapping = new MissingMapping(m.block ? GameRegistry.Type.BLOCK : GameRegistry.Type.ITEM, m.name, m.id);
+            MissingMapping mapping = new MissingMapping(m.kind == MissingContent.Kind.BLOCK ? GameRegistry.Type.BLOCK : GameRegistry.Type.ITEM, m.name, m.id);
             asked.put(m, mapping);
             byMod.put(m.name.substring(0, Math.max(0, m.name.indexOf(':'))), mapping);
         }
@@ -62,8 +62,8 @@ public final class MissingContent1710 implements MissingContent.Lane {
     }
 
     @Override
-    public net.minecraft.resources.ResourceLocation idOf(boolean block, Object target, int meta) {
-        if (block) return BuiltInRegistries.BLOCK.getKey(BlockBridge.modernBlock((Block) target));
+    public net.minecraft.resources.ResourceLocation idOf(MissingContent.Kind kind, Object target, int meta) {
+        if (kind == MissingContent.Kind.BLOCK) return BuiltInRegistries.BLOCK.getKey(BlockBridge.modernBlock((Block) target));
         ItemStack stack = ItemBridge.toModern((Item) target, 1, meta);
         return stack.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(stack.getItem());
     }

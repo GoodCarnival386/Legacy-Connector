@@ -65,7 +65,7 @@ public final class LegacySpawn1122 {
         int[] xz = LegacySpawn1710.Search.choose(level.getSeed(), (x, z, range, random) -> {
             var found = biomes.findBiomePosition(x, z, range, spawnBiomes, random);
             return found == null ? null : new int[] {found.getX(), found.getZ()};
-        }, provider::canCoordinateBeSpawn);
+        }, provider::canCoordinateBeSpawn, new LegacySpawn1710.Ground(level));
         return new BlockPos(xz[0], LegacySpawn1710.height(level, xz[0], xz[1], provider.getAverageGroundLevel()), xz[1]);
     }
 

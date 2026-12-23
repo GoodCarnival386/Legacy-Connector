@@ -79,6 +79,31 @@ class EntityMembers1152Test {
         override("1.16.5", ENTITY + "Mob", "knockback", "(FDD)V", "knockback", "(DDD)V");
     }
 
+    /** Methods the game calls in another way now: the override is marked for the layer, a super call goes to a helper that does not come back. */
+    @Test
+    void burningAndFallSounds() {
+        String fire = "org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152", fall = "org/kylepitcock/legacyconnector/v1_17_1/migrate/FallSounds1171";
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2")) marked(source, fire + "$Burns", "burn", "(I)V", "Fire1152.superBurn");
+        String height = "(I)L" + MC + "sounds/SoundEvent;";
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1")) {
+            ClassNode node = marked(source, fall + "$FallSound", "getFallDamageSound", height, "FallSounds1171.superSound");
+            MethodNode now = node.methods.stream().filter(m -> m.name.equals("getFallSounds") && m.desc.equals("()L" + ENTITY + "LivingEntity$Fallsounds;")).findFirst().orElseThrow();
+            assertTrue(calls(now).contains("FallSounds1171.fallSounds"), source + calls(now));
+            assertEquals(List.of("FallSounds1171.of"), call(source, ENTITY + "Mob", "getFallDamageSound", height), source);
+        }
+    }
+
+    private static ClassNode marked(String source, String marker, String name, String desc, String superHelper) {
+        MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, name, desc, null, null);
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, ENTITY + "Mob", name, desc, false));
+        m.instructions.add(new InsnNode(desc.endsWith("V") ? Opcodes.RETURN : Opcodes.ARETURN));
+        ClassNode node = migrate(source, ENTITY + "Mob", m);
+        assertTrue(node.interfaces.contains(marker), source + node.interfaces);
+        assertTrue((m.access & Opcodes.ACC_PUBLIC) != 0, source + " " + name);
+        assertTrue(calls(m).contains(superHelper), source + calls(m));
+        return node;
+    }
+
     @Test
     void aFallingBlockThatBroke() {
         String block = MC + "world/level/block/FallingBlock", old = "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V";
@@ -326,6 +351,37 @@ class EntityMembers1152Test {
             m.instructions.add(new InsnNode(Opcodes.RETURN));
             migrate(s, "java/lang/Object", m);
             assertEquals(List.of(old ? "Misc1165.commandFunction" : "CommandFunctionCompat.function"), calls(m), s);
+        }
+    }
+
+    @Test
+    void ridingUnderWater() {
+        String pig = ENTITY + "animal/Pig", rider = "(L" + ENTITY + "Entity;)Z";
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2")) {
+            assertEquals(List.of("SuperCalls.forward", "Pig.dismountsUnderwater", "Entities1192.rider", "Own.canBeRiddenInWater", "Entities1192.dismounts"),
+                    calls(override(source, pig, "canBeRiddenInWater", rider, "dismountsUnderwater", "()Z")), source);
+        }
+        for (String source : List.of("1.14.4", "1.16.5", "1.19.2")) {
+            assertEquals(List.of("SuperCalls.forward", "Pig.dismountsUnderwater", "Own.rideableUnderWater", "Entities1192.dismounts"),
+                    calls(override(source, pig, "rideableUnderWater", "()Z", "dismountsUnderwater", "()Z")), source);
+            assertEquals(List.of("OldMembers1152.rideableUnderWater"), call(source, pig, "rideableUnderWater", "()Z"));
+        }
+    }
+
+    @Test
+    void sprintingParticlesAndPlayers() {
+        String pig = ENTITY + "animal/Pig", player = ENTITY + "player/Player";
+        rows(HELPER + "updateSprintingState", pig, "updateSprintingState", "()V");
+        rows(HELPER + "isRespawnForced", player, "isRespawnForced", "()Z");
+        rows("Entities1165.resetPos", player, "resetPos", "()V");
+        rows("OldMembers1152.checkMovementStatistics", player, "checkMovementStatistics", "(DDD)V");
+        for (String source : OLD) {
+            assertEquals(List.of("Own.updateSprintingState"), calls(override(source, pig, "updateSprintingState", "()V", "spawnSprintParticle", "()V")));
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, pig, "updateSprintingState", "()V", false));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            migrate(source, pig, m);
+            assertEquals(List.of("Pig.spawnSprintParticle"), calls(m));
         }
     }
 }

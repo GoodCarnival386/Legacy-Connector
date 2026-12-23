@@ -72,12 +72,14 @@ public final class BridgeMethods {
         int n = 0;
         for (MethodNode method : List.copyOf(node.methods)) {
             if (method.instructions == null || method.instructions.size() == 0) continue;
+            SpillSlots spill = new SpillSlots(method);
             for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (!(insn instanceof MethodInsnNode m) || m.owner.startsWith("[")) continue;
                 List<Rule> candidates = byOld.get(m.name + m.desc);
                 if (candidates == null) continue;
                 for (Rule rule : candidates) {
                     if (!callApplies(m, rule, h)) continue;
+                    spill.next();
                     AbstractInsnNode last = rewriteCall(method, m, rule, h);
                     if (last != null) {
                         insn = last;
@@ -86,6 +88,7 @@ public final class BridgeMethods {
                     }
                 }
             }
+            spill.close();
         }
 
         if ((node.access & Opcodes.ACC_INTERFACE) == 0) {
@@ -441,7 +444,13 @@ public final class BridgeMethods {
         return b.getInternalName().equals(GUAVA_TYPES.get(a.getInternalName())) || a.getInternalName().equals(GUAVA_TYPES.get(b.getInternalName()));
     }
 
+    /** Forge named a side by its number up to 1.2.5, by a ForgeDirection since. */
+    private static boolean isDirection(Hierarchy h, String cls) {
+        return cls.equals(h.relocate("net/minecraftforge/common/util/ForgeDirection"));
+    }
+
     private static MethodInsnNode idOf(Hierarchy h, String cls) {
+        if (isDirection(h, cls)) return new MethodInsnNode(Opcodes.INVOKEVIRTUAL, cls, "ordinal", "()I", false);
         String blockCls = h.relocate("net/minecraft/block/Block");
         String itemCls = h.relocate("net/minecraft/item/Item");
         String name = cls.equals(blockCls) ? "mcc$get$blockID" : cls.equals(itemCls) ? "mcc$get$itemID" : null;
@@ -453,6 +462,7 @@ public final class BridgeMethods {
     }
 
     private static MethodInsnNode fromId(Hierarchy h, String cls) {
+        if (isDirection(h, cls)) return new MethodInsnNode(Opcodes.INVOKESTATIC, cls, "getOrientation", "(I)L" + cls + ";", false);
         String blockCls = h.relocate("net/minecraft/block/Block");
         String itemCls = h.relocate("net/minecraft/item/Item");
         if (!cls.equals(blockCls) && !cls.equals(itemCls)) return null;
@@ -589,7 +599,9 @@ public final class BridgeMethods {
      * call passes the receiver block's default state, the empty stack and the slot the receiver item counts in.
      */
     private static void addDefault(InsnList il, Type type, Rule rule, int receiver, Hierarchy h) {
-        if (type.getSort() == Type.OBJECT && h.find(h.relocate("net/minecraft/block/state/IBlockState")) != null) {
+        // only where the shim has block states (1.12.2): find() makes up a class for a name the 1.7.10 shim lacks, and the empty stack is null there
+        String states = h.relocate("net/minecraft/block/state/IBlockState");
+        if (type.getSort() == Type.OBJECT && !h.isSynth(states) && h.find(states) != null) {
             String name = type.getInternalName();
             if (name.equals(h.relocate("net/minecraft/block/state/IBlockState")) && rule.owner().equals(h.relocate("net/minecraft/block/Block"))) {
                 il.add(new VarInsnNode(Opcodes.ALOAD, receiver));

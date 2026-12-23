@@ -44,6 +44,22 @@ class FoodMeat1201Test {
         assertTrue(tags.isEmpty()); // the game's own meat is in the tag already
     }
 
+    @Test
+    void aStackAnswersAsItsItem() {
+        for (Item item : List.of(Items.COOKED_MUTTON, Items.COOKED_RABBIT, Items.BEEF)) {
+            assertTrue(FoodMeat1201.isMeat(FoodMeat1201.ofStack(item.getDefaultInstance(), null)), item.toString());
+            assertTrue(FoodMeat1201.isMeat(FoodMeat1201.ofStack(item, item.getDefaultInstance(), null)), item.toString());
+        }
+        for (Item item : List.of(Items.BREAD, Items.COOKED_COD, Items.COOKED_SALMON)) {
+            assertFalse(FoodMeat1201.isMeat(FoodMeat1201.ofStack(item.getDefaultInstance(), null)), item.toString());
+        }
+        assertNull(FoodMeat1201.ofStack(Items.STONE.getDefaultInstance(), null));
+        var own = Items.STONE.getDefaultInstance();
+        FoodProperties meat = FoodMeat1201.build(FoodMeat1201.meat(food()));
+        own.set(net.minecraft.core.component.DataComponents.FOOD, meat);
+        org.junit.jupiter.api.Assertions.assertSame(meat, FoodMeat1201.ofStack(own, null));
+    }
+
     private static FoodProperties.Builder food() {
         return new FoodProperties.Builder().nutrition(6).saturationModifier(0.8F);
     }

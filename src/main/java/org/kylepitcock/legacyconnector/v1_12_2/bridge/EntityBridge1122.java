@@ -265,7 +265,7 @@ public final class EntityBridge1122 {
         ServerLevel target = level(current.getServer(), dimension);
         if (target == null || target == current) return target == current ? entity : null;
         if (m instanceof ServerPlayer sp) {
-            sp.teleportTo(target, sp.getX(), sp.getY(), sp.getZ(), sp.getYRot(), sp.getXRot());
+            org.kylepitcock.legacyconnector.core.LegacyTravel.move(sp, target, sp.getX(), sp.getY(), sp.getZ());
             return entity;
         }
         var moved = m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(), m.getDeltaMovement(), m.getYRot(),

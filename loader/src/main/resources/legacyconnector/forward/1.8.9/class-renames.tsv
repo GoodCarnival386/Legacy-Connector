@@ -324,3 +324,4 @@ net/minecraft/nbt/NBTBase$NBTPrimitive	net/minecraft/nbt/NBTPrimitive
 net/minecraft/entity/player/EntityPlayer$EnumStatus	net/minecraft/entity/player/EntityPlayer$SleepResult
 net/minecraft/server/management/PlayerManager	net/minecraft/server/management/PlayerChunkMap
 net/minecraft/server/management/PlayerManager$PlayerInstance	net/minecraft/server/management/PlayerChunkMapEntry
+net/minecraft/entity/item/EntityMinecart$EnumMinecartType	net/minecraft/entity/item/EntityMinecart$Type
