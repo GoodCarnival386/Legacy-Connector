@@ -256,6 +256,21 @@ public final class MiscCompat {
         return stack.has(net.minecraft.core.component.DataComponents.FOOD);
     }
 
+    /**
+     * {@code define} of a mod's replacement of {@code defineSynchedData()}, which runs after 1.21.1's own method: an id that one defined takes the mod's
+     * default, the mod's own ids are new.
+     */
+    public static <T> void defineOver(net.minecraft.network.syncher.SynchedEntityData data, net.minecraft.network.syncher.EntityDataAccessor<T> accessor, T value) {
+        var builder = data == null ? null : MigrateContext.builderForView(data);
+        if (builder == null) builder = MigrateContext.builder();
+        try {
+            builder.define(accessor, value);
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage() == null || !e.getMessage().startsWith("Duplicate id")) throw e;
+            ((OverridableBuilder) (Object) builder).legacyconnector$overrideDefault(accessor, value);
+        }
+    }
+
     /** {@code SynchedEntityData.define} inside {@code defineSynchedData}: the 1.21.1 builder of the call in progress (remembered by the generated bridge). */
     public static <T> void define(net.minecraft.network.syncher.SynchedEntityData data, net.minecraft.network.syncher.EntityDataAccessor<T> accessor, T value) {
         if (data != null) {
