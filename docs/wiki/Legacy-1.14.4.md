@@ -108,7 +108,7 @@ The first structure run on a server built all 12 asked structures of need_more_s
 
 - A 1.14.4 block says itself whether it hides its neighbours (`isSolid`: a collision box and a solid render layer, unless it overrides the method); 1.15 made it the property
   `noOcclusion()`. `Occlusion1144` puts the answer into the block's states at common setup, for 1.13.2 too. Before, neighbours of a cutout block lost their faces.
-  Check: suite `solid1144` with `tools/dev/server-scripts/solidity-neighbours-1144.js` (command in its header) asks every state, puts each block in a sealed stone box and
+  Check: suite `owed-solidity1144`, which runs `tools/dev/server-scripts/solidity-neighbours-1144.js` (command in its header), asks every state, puts each block in a sealed stone box and
   compares the stone faces beside it and the light behind it; the log ends with `SOLIDITY TOTAL ... PASS` or `FAIL`. Not run on a server yet.
 - `tools/compat/dead_overrides.py <version> <jar dir>` lists methods that mods override and 1.21.1 no longer calls. Connected from its list, each up to the last version that had it:
   block offset, loot table, rain, own light, projectile hit, drops after breaking, falling dust and delay, plate time, block entity view distance, `getCollideAgainstBox`,
@@ -195,7 +195,7 @@ The first structure run on a server built all 12 asked structures of need_more_s
   dragon fight), ThreeCore (its resource packs, hands), Wyrmroost (model lists), Fusion (sprites, resource pack screen), IronJetpacks (`ModelPart.compiled`), Custom Player Models, Vampirism (solid colour of
   outlined entities), Inspirations and Magic Doorknob (one member each). Loot table data generation (`LootTableProblemCollector`) is left out on purpose: it never runs in a game.
 
-## Slice 14 (2026-12-23, n1144): what the first run of `solid1144` showed. Compiled and unit tested, not gated, the suite not run again
+## Slice 14 (2026-12-23, n1144): what the first run of `solid1144` (now `owed-solidity1144`) showed. Compiled and unit tested, not gated, the suite not run again
 
 - **Game fields by position** (1.14.4 to 1.20.1): `RecipeManager.class.getDeclaredFields()[2]` answers the field the mod's version declared there. The order comes from Mojang's mappings
   (`FieldOrderTable`, task `:loader:genFieldOrder`, built locally, never committed) and is applied by `OldFieldOrder1201` for the version of the calling mod; a field 1.21.1 lacks is the stand-in of its access

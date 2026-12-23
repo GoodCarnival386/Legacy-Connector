@@ -11,7 +11,6 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
-import net.neoforged.neoforge.event.entity.player.BonemealEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import org.kylebeep.legacyconnector.util.Declared;
 
@@ -91,7 +90,8 @@ public final class ForgeApiTail1201 {
         return event.getEffect().value();
     }
 
-    public static BlockState bonemealBlock(BonemealEvent event) {
+    /** Of NeoForge's event; translated mods get the layer's {@code BonemealEvent}, which has {@code getBlock()} itself. */
+    public static BlockState bonemealBlock(net.neoforged.neoforge.event.entity.player.BonemealEvent event) {
         return event.getState();
     }
 
@@ -460,12 +460,9 @@ public final class ForgeApiTail1201 {
     public static int onApplyBonemeal(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.item.ItemStack stack) {
         var event = net.neoforged.neoforge.event.EventHooks.fireBonemealEvent(player, level, pos, state, stack);
-        if (event.isCanceled()) return -1;
-        if (event.isSuccessful()) {
-            stack.shrink(1);
-            return 1;
-        }
-        return 0;
+        // NeoForge's setSuccessful cancels the event as well; the bone meal is used up by the handler that set it (PlayerItemEvents1201 for a legacy ALLOW)
+        if (event.isSuccessful()) return 1;
+        return event.isCanceled() ? -1 : 0;
     }
 
     /**
@@ -511,7 +508,7 @@ public final class ForgeApiTail1201 {
 
     public static void firePlayerItemPickupEvent(net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.item.ItemEntity item,
             net.minecraft.world.item.ItemStack copy) {
-        net.neoforged.neoforge.event.EventHooks.fireItemPickupPost(item, player, copy);
+        org.kylebeep.legacyconnector.v1_20_1.PlayerItemEvents1201.firePickup(player, item, copy);
     }
 
     /** Forge's sleeping time check: an event could allow or deny; without one sleeping is possible at night. 1.21.1 has no such event, so the vanilla rule decides. */
