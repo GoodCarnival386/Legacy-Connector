@@ -30,8 +30,19 @@ public class CommandGameRule extends CommandBase {
         m.getCommands().performPrefixedCommand(m.createCommandSourceStack(), "gamerule " + String.join(" ", args));
     }
 
-    /** After a rule changed: {@code reducedDebugInfo} is sent to every player (their debug screen shows less or more). */
+    /** Forge: {@code GameRuleChangeEvent}, also for the modern command (the game itself tells the players about {@code reducedDebugInfo} there). */
+    public static void mcc$changed(GameRules rules, String rule, MinecraftServer server) {
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new legacyconnector.v1_12_2.net.minecraftforge.event.GameRuleChangeEvent(rules, rule, server));
+    }
+
+    /** After a rule changed: {@code reducedDebugInfo} is sent to every player (their debug screen shows less or more), then Forge's event. */
     public static void notifyGameRuleChange(GameRules rules, String rule, MinecraftServer server) {
+        mcc$sendReducedDebugInfo(rules, rule);
+        mcc$changed(rules, rule, server);
+    }
+
+    private static void mcc$sendReducedDebugInfo(GameRules rules, String rule) {
         if (!"reducedDebugInfo".equals(rule) || rules == null) return;
         var m = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (m == null) return;
