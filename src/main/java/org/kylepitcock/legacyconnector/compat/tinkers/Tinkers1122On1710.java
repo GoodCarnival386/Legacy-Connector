@@ -65,7 +65,8 @@ public final class Tinkers1122On1710 {
     private static final Map<String, String> BOUND = new HashMap<>();
 
     /** 1.12.2's casts of a shape both versions have ({@code TinkerSmeltery.castIngot}...): names for the 1.7.10 cast of the shape, not items of their own. */
-    private static final Map<Object, String> CASTS = new HashMap<>();
+    private static final List<String> CASTS = List.of("ingot", "nugget", "gem", "plate", "gear"); // by metadata
+    private static legacyconnector.v1_12_2.net.minecraft.item.Item cast;
     private static volatile boolean answersYes;
 
     private Tinkers1122On1710() {}
@@ -157,16 +158,20 @@ public final class Tinkers1122On1710 {
 
     private static void casts(ClassLoader loader) throws ReflectiveOperationException {
         Class<?> smeltery = Class.forName(API + "smeltery.TinkerSmeltery", true, loader);
-        for (String shape : new String[] {"Ingot", "Nugget", "Gem"}) {
-            Field field = smeltery.getField("cast" + shape);
-            if (field.get(null) != null) continue;
-            var item = new legacyconnector.v1_12_2.net.minecraft.item.Item();
-            CASTS.put(item, shape.toLowerCase(Locale.ROOT));
-            field.set(null, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
+        var name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("tconstruct", "cast_custom");
+        cast = new legacyconnector.v1_12_2.net.minecraft.item.Item();
+        cast.setHasSubtypes(true);
+        cast.setRegistryName(name);
+        String[] fields = {"castIngot", "castNugget", "castGem"};
+        for (int meta = 0; meta < fields.length; meta++) {
+            Field field = smeltery.getField(fields[meta]);
+            if (field.get(null) == null) field.set(null, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(cast, 1, meta));
         }
+        // add-ons also name the casts in recipe files (tconstruct:cast_custom:2)
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.answer(name, cast);
     }
 
-    /** The 1.7.10 stack of a casting recipe's cast. */
+    /** The 1.7.10 stack of a casting recipe's cast, also of one a recipe makes. */
     private static legacyconnector.v1_7_10.net.minecraft.item.ItemStack cast1710(Object stack, ClassLoader loader) throws ReflectiveOperationException {
         String shape = castShape(stack);
         return shape == null ? item1710(stack) : shape1710(shape, loader);
@@ -225,7 +230,8 @@ public final class Tinkers1122On1710 {
 
     /** The shape of a cast made by {@link #casts}, or null. */
     static String castShape(Object stack) {
-        return stack instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s ? CASTS.get(s.getItem()) : null;
+        return stack instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s && cast != null && s.getItem() == cast
+                && s.getMetadata() >= 0 && s.getMetadata() < CASTS.size() ? CASTS.get(s.getMetadata()) : null;
     }
 
     /** The original's modules whose content add-ons use reaches 1.7.10 or the native Tinkers. */
@@ -542,7 +548,7 @@ public final class Tinkers1122On1710 {
         int count = 0;
         for (Object recipe : (Collection<?>) registry.getMethod(list).invoke(null)) {
             try {
-                var output = item1710(recipe.getClass().getMethod("getResult").invoke(recipe));
+                var output = cast1710(recipe.getClass().getMethod("getResult").invoke(recipe), loader);
                 var fluid = stack1710(recipe.getClass().getMethod("getFluid").invoke(recipe));
                 if (output == null || fluid == null) continue;
                 legacyconnector.v1_7_10.net.minecraft.item.ItemStack cast = null;

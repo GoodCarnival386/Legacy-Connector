@@ -620,12 +620,21 @@ public final class Registries1122 {
             return v == null && key != null && type == Block.class ? find(new ResourceLocation("minecraft", "air")) : v;
         }
 
+        /** What {@link #answer} says for names nothing is registered under. */
+        private final Map<ResourceLocation, V> answers = new java.util.HashMap<>();
+
+        /** The name finds this value while nothing is registered under it; the value is no entry: not listed, no numeric id, no modern counterpart. */
+        public synchronized void answer(ResourceLocation key, V value) {
+            answers.put(key, value);
+        }
+
         /** What is registered under the name, or null. */
         @SuppressWarnings("unchecked")
         public synchronized V find(ResourceLocation key) {
             ensureVanilla();
             Vanilla1122.ensureLoaded();
             V v = byName.get(key);
+            if (v == null) v = answers.get(key);
             if (v == null && key != null && "minecraft".equals(key.getNamespace()) && type == legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.class) {
                 // the constant's own name, which earlier builds of the layer answered as the registry name (a config file written then)
                 v = byName.get(new ResourceLocation("minecraft", VanillaBiomeNames1122.registryPath(key.getPath())));
