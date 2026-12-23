@@ -47,7 +47,7 @@ class VanillaModelAliases1122Test {
     @Test
     void theRenamedModelsAreCovered() {
         var names = Assets1122.VANILLA_MODEL_NAMES;
-        assertEquals("block/magma_block", names.get("block/magma"));
+        assertEquals("block/cube_all\tall=block/magma", names.get("block/magma"));
         assertTrue(names.size() > 400, "only " + names.size() + " renamed models");
         // a mod's item model may have the splash potion's as its parent
         assertEquals("item/generated\tlayer0=item/potion_overlay,layer1=item/splash_potion", names.get("item/bottle_splash"));
