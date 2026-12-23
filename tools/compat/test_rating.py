@@ -179,10 +179,22 @@ class Kinds(unittest.TestCase):
         r.update(kw)
         return r
 
+    def test_an_overridden_final_method_is_not_missing_code_of_another_mod(self):
+        sym = probe.dotted("method", "other/mod/Widget.isFocused()Z<final, overridden by other/mod/Sub>")
+        self.assertEqual(sym, "other.mod.Widget.isFocused<final, overridden by other.mod.Sub>")
+        self.assertEqual(probe.dotted("method", "other/mod/Widget.<final class, extended by other/mod/Sub>"), "other.mod.Widget.<final class, extended by other.mod.Sub>")
+        self.assertEqual(probe.dotted("method", "a/B.<init>(I)V"), "a.B.<init>")
+        rec = self.rec(result="unresolved", unresolved=1, missing=[sym])
+        self.assertEqual(probe.kind(rec), "gap_shim")
+        text = probe.note(rec, "x")
+        self.assertIn("overridden by other.mod.Sub", text)
+        self.assertNotIn("another mod", text)
+
     def test_kind_precedence(self):
         self.assertEqual(probe.kind(self.rec()), "links")
         self.assertEqual(probe.kind(self.rec(result="unresolved", missing=["net.minecraft.X"])), "gap_shim")
         self.assertEqual(probe.kind(self.rec(result="unresolved", missing=["net.minecraft.X"], soft=True)), "soft")
+        self.assertEqual(probe.kind(self.rec(result="unresolved", missing=["other.mod.X.m"])), "gap_mod")
         self.assertEqual(probe.kind(self.rec(result="unresolved", soft=True, hasNative=True)), "soft")   # a native build no longer takes the mod out of the rating
         self.assertEqual(probe.kind(self.rec(result="unresolved", soft=True, hasNative=True, engine="x")), "engine")
         self.assertEqual(probe.kind(self.rec(result="obsolete", hasNative=True, nativeLibrary=True)), "native")   # skipped by the layer itself, nothing to rate

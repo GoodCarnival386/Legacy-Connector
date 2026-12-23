@@ -354,7 +354,8 @@ def annotate_mod_defects(rec, table=None):
 def dotted(kind, sym):
     """A gap report symbol (internal names, descriptors) as the dotted name probe.py classifies by prefix."""
     if kind != "class":
-        sym = re.split(r"[(:]", sym, 1)[0]
+        name, mark, final = sym.partition("<final")   # a final method the jar overrides, a final class it extends: the reason stays readable
+        sym = re.split(r"[(:]", name, maxsplit=1)[0] + mark + final
     return sym.replace("/", ".")
 
 
@@ -501,7 +502,10 @@ SHIM_PREFIXES = ("legacyconnector.v1_", "net.minecraft.", "net.minecraftforge.",
 
 
 def cause(missing):
-    """gap_shim (needs old Minecraft/Forge functionality), gap_mod (another mod's API) or gap_lib (removed Java/library code)."""
+    """gap_shim (needs old Minecraft/Forge functionality), gap_mod (another mod's API) or gap_lib (removed Java/library code).
+    A class the game cannot define (it overrides a final method or extends a final class, whoever owns that) is the layer's to look at, not missing code."""
+    if any("<final" in m for m in missing):
+        return "gap_shim"
     if any(m.startswith(SHIM_PREFIXES) for m in missing):
         return "gap_shim"
     if any(not m.startswith(LIB_PREFIXES) for m in missing):
@@ -643,7 +647,10 @@ def note_links(rec, layer):
         return f"{base}{rec.get('reason') or GAP_TEXT['gap_version']}."
     miss = ", ".join(rec.get("missing", [])[:5])
     more = f" (+{rec['unresolved'] - 5} more)" if rec.get("unresolved", 0) > 5 else ""
-    text = f"{base}{GAP_TEXT.get(k, 'has missing pieces')}: {miss}{more}."
+    reason = GAP_TEXT.get(k, "has missing pieces")
+    if rec.get("missing") and all("<final" in m for m in rec["missing"]):
+        reason = "has a class the game refuses to load, because it changes something declared final"
+    text = f"{base}{reason}: {miss}{more}."
     if rec.get("loadPath"):   # 1.20.1: unresolved references that run while the game loads (static initializers, constructors, registration, setup events)
         text += f" {rec['loadPath']} of them sit on the load path and stop the mod from loading: {', '.join(rec.get('loadPathSymbols', []))}."
     return text + unresolved_notes(rec)

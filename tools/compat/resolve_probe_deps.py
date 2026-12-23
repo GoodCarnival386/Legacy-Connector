@@ -141,6 +141,8 @@ def wanted_packages(records, own=None):
             continue
         mine = own(r.get("jar", "")) if own else set()
         for sym in r.get("missing") or []:
+            if "<final" in sym:   # the class is there; no other jar supplies anything
+                continue
             pkg = package_of(sym)
             if not pkg or "." not in pkg or (pkg + ".").startswith(NOT_A_MOD):
                 continue
