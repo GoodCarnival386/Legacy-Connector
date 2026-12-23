@@ -66,7 +66,31 @@ public final class Packs1192 {
      */
     public static RepositorySource1192 legacySource(net.minecraft.server.packs.repository.RepositorySource modern) {
         if (modern == null) return null;
-        return (consumer, constructor) -> modern.loadPacks(consumer);
+        return new ModernSource(modern);
+    }
+
+    /** A 1.21.1 source in the old shape. */
+    private record ModernSource(net.minecraft.server.packs.repository.RepositorySource modern) implements RepositorySource1192 {
+        @Override
+        public void loadPacks(java.util.function.Consumer<Pack> consumer, PackConstructor1192 constructor) {
+            modern.loadPacks(consumer);
+        }
+    }
+
+    /** A pack source of the old shape as 1.21.1's: one that came from 1.21.1 is itself again, any other makes its packs with the default constructor. */
+    public static net.minecraft.server.packs.repository.RepositorySource modernSource(RepositorySource1192 source) {
+        if (source == null) return null;
+        if (source instanceof ModernSource m) return m.modern();
+        return consumer -> source.loadPacks(skipNull(consumer), PackConstructor1192.DEFAULT);
+    }
+
+    /** The sources a {@code @ModifyArg} hook of 1.19.2's {@code new PackRepository(type, sources)} answered, for 1.21.1's constructor. */
+    public static net.minecraft.server.packs.repository.RepositorySource[] modernSources(net.minecraft.server.packs.repository.RepositorySource[] before,
+            RepositorySource1192[] answer) {
+        if (answer == null) return before;
+        net.minecraft.server.packs.repository.RepositorySource[] out = new net.minecraft.server.packs.repository.RepositorySource[answer.length];
+        for (int i = 0; i < answer.length; i++) out[i] = modernSource(answer[i]);
+        return out;
     }
 
     /** {@link #legacySource} for each of an array (the varargs of {@code PackRepository}'s constructor); the same length, null stays null. */

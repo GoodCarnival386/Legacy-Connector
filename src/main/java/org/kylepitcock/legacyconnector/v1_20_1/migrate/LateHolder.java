@@ -1,4 +1,4 @@
-package org.kylepitcock.legacyconnector.v1_20_1.compat.ironsspells;
+package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import com.mojang.datafixers.util.Either;
 import java.util.Optional;
@@ -14,15 +14,15 @@ import net.minecraft.tags.TagKey;
 
 /**
  * The registry holder of what a mod's plain supplier answers, looked up at the first use: a weapon tier or a school made in a static initialiser names its
- * attributes with {@code () -> X.get()} before they are registered. Equal to the registry's own holder, so attribute maps find it. A supplier that answers
+ * attributes with {@code () -> X.get()} before they are registered, a flower names the effect of its stew while blocks are registered. Equal to the registry's own holder, so attribute maps find it. A supplier that answers
  * nothing (a school without a resistance: {@code LazyOptional.empty()}) makes a holder of no entry: it is in no map, has no key or tag, and its value is null.
  */
-final class LateHolder<T> implements Holder<T> {
+public final class LateHolder<T> implements Holder<T> {
     private final Registry<T> registry;
     private final Supplier<? extends T> supplier;
     private Holder<T> found;
 
-    LateHolder(Registry<T> registry, Supplier<? extends T> supplier) {
+    public LateHolder(Registry<T> registry, Supplier<? extends T> supplier) {
         this.registry = registry;
         this.supplier = supplier;
     }

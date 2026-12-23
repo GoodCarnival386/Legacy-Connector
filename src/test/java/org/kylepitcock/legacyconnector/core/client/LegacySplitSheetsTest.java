@@ -92,13 +92,19 @@ class LegacySplitSheetsTest {
     }
 
     @Test
+    void theOldTabTileIsDarkDirt() throws IOException {
+        int c = ImageIO.read(new ByteArrayInputStream(LegacySplitSheets.darkDirt(solid(16, 16, 0xFF866042)))).getRGB(3, 3);
+        assertEquals(0xFF281C13, c);
+    }
+
+    @Test
     void aFileAModShipsIsKept() {
         Supplier<byte[]> own = () -> new byte[0];
         String bars = LegacySplitSheets.file("gui/bars");
         Map<String, Supplier<byte[]>> out = new HashMap<>(Map.of(bars, own));
         LegacySplitSheets.contribute(out);
         assertSame(own, out.get(bars));
-        assertEquals(LegacySplitSheets.sheets().size() + LegacySplitSheets.MOVED.size(), out.size());
+        assertEquals(LegacySplitSheets.sheets().size() + LegacySplitSheets.MOVED.size() + 1 + 7, out.size());
     }
 
     @Test

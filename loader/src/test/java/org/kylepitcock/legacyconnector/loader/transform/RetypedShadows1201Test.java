@@ -59,6 +59,8 @@ class RetypedShadows1201Test {
         assertEquals("MixinTargetClientCompat.tooltipFont", read(graphics, "tooltipFont", font, "1.18.2", false));
         for (String source : List.of("1.18.2", "1.20.1")) assertEquals("LegacyShadowFields1201.defaultDecoration",
                 read(NM + "world/level/storage/loot/functions/ExplorationMapFunction", "DEFAULT_DECORATION", MARKER, source, true));
+        assertEquals("Structures1182.getFeature", read(NM + "world/level/levelgen/structure/StructureStart", "feature",
+                "Lorg/kylepitcock/legacyconnector/v1_18_2/world/structure/ConfiguredStructureFeature1182;", "1.18.2", false));
         assertEquals("ModelBakeryCompat.blockStateResources", read(NM + "client/resources/model/ModelBakery", "blockStateResources", "Ljava/util/Map;", "1.20.1", false));
         // an mc-fields row: a static field whose value a helper without arguments answers
         assertEquals("ClientGaps1192.selectedTabIndex", read(NM + "client/gui/screens/inventory/CreativeModeInventoryScreen", "selectedTab", "I", "1.19.2", true));

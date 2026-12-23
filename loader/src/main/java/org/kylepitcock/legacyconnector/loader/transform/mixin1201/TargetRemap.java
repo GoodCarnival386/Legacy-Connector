@@ -356,7 +356,8 @@ public final class TargetRemap {
             return new Covered(in, uses, also, at, gameOnly, f[4].trim() + ": " + f[5].trim());
         }
 
-        boolean matches(String inMethod, MethodNode handler) {
+        /** {@code shadows}: the fields of the hooked class the mixin declares ({@code @Shadow}); reading one is no code of the mod. */
+        boolean matches(String inMethod, MethodNode handler, java.util.Set<String> shadows) {
             if (!java.util.Objects.equals(in, inMethod)) return false;
             if (uses.isEmpty() && also == null && at == null && !gameOnly) return true;
             if (handler == null || also != null && !hooks(handler, also) || at != null && !hooksCall(handler, at)) return false;
@@ -378,7 +379,8 @@ public final class TargetRemap {
                 }
                 left.removeIf(u -> List.of(u.split("\\|")).contains(name));
                 boolean logger = i instanceof org.objectweb.asm.tree.FieldInsnNode l && (l.desc.equals("Lorg/apache/logging/log4j/Logger;") || l.desc.equals("Lorg/slf4j/Logger;"));
-                if (gameOnly && !logger && !gameCode(owner)) return false;
+                boolean shadow = i.getOpcode() == org.objectweb.asm.Opcodes.GETFIELD && shadows.contains(owner + "." + name);
+                if (gameOnly && !logger && !shadow && !gameCode(owner)) return false;
             }
             return left.isEmpty();
         }
@@ -708,14 +710,29 @@ public final class TargetRemap {
      * null. The row's descriptor {@code *} matches any. {@code inMethod}: the hooked method, for an injection point at a call of {@code target} (null: a
      * hook of the target itself); {@code handler}: the hook's body, which the row's conditions are asked of.
      */
-    public static synchronized String covered(String target, String inMethod, MethodNode handler) {
+    public static String covered(String target, String inMethod, MethodNode handler) {
+        return covered(target, inMethod, handler, null);
+    }
+
+    /** {@code mixin}: the handler's class, whose shadow fields count as the game's; null when it is not at hand. */
+    public static synchronized String covered(String target, String inMethod, MethodNode handler, org.objectweb.asm.tree.ClassNode mixin) {
         load();
         if (target == null) return null;
         int paren = target.indexOf('(');
         for (String key : new String[] {target, (paren < 0 ? target : target.substring(0, paren)) + "*"}) {
-            for (Covered c : COVERED.getOrDefault(key, List.of())) if (c.matches(inMethod, handler)) return c.proof();
+            for (Covered c : COVERED.getOrDefault(key, List.of())) if (c.matches(inMethod, handler, shadowFields(mixin))) return c.proof();
         }
         return null;
+    }
+
+    private static java.util.Set<String> shadowFields(org.objectweb.asm.tree.ClassNode mixin) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        if (mixin != null) for (var f : mixin.fields) {
+            for (var list : java.util.Arrays.asList(f.visibleAnnotations, f.invisibleAnnotations)) {
+                if (list != null) for (AnnotationNode a : list) if (a.desc.equals("Lorg/spongepowered/asm/mixin/Shadow;")) out.add(mixin.name + "." + f.name);
+            }
+        }
+        return out;
     }
 
     /** The same for a whole mixin whose target class is gone (a row of name and descriptor {@code *}). */
@@ -941,6 +958,13 @@ public final class TargetRemap {
             int dot = ref.lastIndexOf('.');
             return dot < 0 ? null : new String[] {HELPER_PACKAGE + ref.substring(0, dot), ref.substring(dot + 1)};
         }
+        return null;
+    }
+
+    /** The {@code at=} text of a C row (the row is only for hooks at a call whose target contains it), or null. */
+    public static String movedCall(String[] row) {
+        if (row.length < 5) return null;
+        for (String flag : row[4].split(",")) if (flag.startsWith("at=")) return flag.substring(3);
         return null;
     }
 

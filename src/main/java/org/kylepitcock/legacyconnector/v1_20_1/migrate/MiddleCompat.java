@@ -92,15 +92,7 @@ public final class MiddleCompat {
         return out;
     }
 
-    /** {@code ItemStack.onBlockStartBreak(BlockPos, Player)}: the hook is gone; the break goes on. */
-    public static boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
-        return false;
-    }
 
-    /** {@code Item.onBlockStartBreak(ItemStack, BlockPos, Player)}. */
-    public static boolean itemOnBlockStartBreak(Item item, ItemStack stack, BlockPos pos, Player player) {
-        return false;
-    }
 
     /** {@code ItemStack.getShareTag()}: the whole NBT-shaped data of the stack. */
     public static CompoundTag stackShareTag(ItemStack stack) {
@@ -314,10 +306,6 @@ public final class MiddleCompat {
         return entity instanceof Player ? -0.35D : 0.0D;
     }
 
-    /** {@code LivingEntity.curePotionEffects(ItemStack)}: a curative item cures like milk. */
-    public static boolean curePotionEffects(LivingEntity entity, ItemStack curativeItem) {
-        return entity.removeEffectsCuredBy(net.neoforged.neoforge.common.EffectCures.MILK);
-    }
 
     /** {@code LivingEntity.removeEffectNoUpdate(MobEffect)}. */
     public static net.minecraft.world.effect.MobEffectInstance removeEffectNoUpdate(LivingEntity entity, net.minecraft.world.effect.MobEffect effect) {
@@ -386,10 +374,6 @@ public final class MiddleCompat {
         be.saveToItem(stack, provider(be));
     }
 
-    /** {@code BlockEntity.getRenderBoundingBox()} (Forge): the block's cell, which is what vanilla renders in. */
-    public static net.minecraft.world.phys.AABB getRenderBoundingBox(BlockEntity be) {
-        return new net.minecraft.world.phys.AABB(be.getBlockPos());
-    }
 
     // ------------------------------------------------------------------ small statics and registries
 

@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderOwner;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
@@ -242,6 +243,15 @@ public final class BuiltinRegistries1192 {
     @SuppressWarnings("unchecked")
     private static <T> MappedRegistry<T> local(ResourceKey<? extends Registry<?>> key) {
         return (MappedRegistry<T>) ((StandInHandler) Proxy.getInvocationHandler(standIn(key))).local;
+    }
+
+    /** The registry of what mods registered in code whose holders {@code owner} owns, or null. A stand-in itself answers with the world's owner in a world. */
+    static Registry<?> registeredWith(HolderOwner<?> owner) {
+        for (Registry<?> r : standIns().values()) {
+            MappedRegistry<Object> local = local(r.key());
+            if (local.holderOwner() == owner) return local;
+        }
+        return null;
     }
 
     /**

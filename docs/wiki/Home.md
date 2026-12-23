@@ -18,6 +18,7 @@ technical documentation; the [README](../../README.md) has installation and the 
 | [Name mappings](Name-Mappings.md) | Readable names for numbered dimensions, biomes and unreadable block/item ids; the resolved table |
 | [Entities](Entities.md) | Entity hosts, AI, attributes, renderers and models |
 | [Rendering](Rendering.md) | Textures, block models, tile entity renderers, item renderers |
+| [Resource packs](Resource-Packs.md) | Which namespace, folders and blockstate names a resource pack for a legacy mod uses |
 | [Fabric 1.20.1](Fabric-1.20.1.md) | Fabric mods of 1.20.1, translated for Sinytra Connector (off by default, not tried in a game yet) |
 | [Create and Sable](Create-and-Sable.md) | Legacy blocks on Create contraptions and Aeronautics/Sable ships |
 | [Recipes](Recipes.md) | Changing legacy recipes with data packs, KubeJS and MineTweaker |

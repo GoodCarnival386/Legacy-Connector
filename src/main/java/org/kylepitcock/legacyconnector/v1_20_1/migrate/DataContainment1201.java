@@ -19,7 +19,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import org.kylepitcock.legacyconnector.core.flags.Flags;
 import org.kylepitcock.legacyconnector.core.problems.LegacyProblems;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,7 +62,7 @@ public final class DataContainment1201 {
         Set<String> ids = legacyPacks;
         if (ids == null) {
             ids = new HashSet<>();
-            for (String id : Flags.FORGE1201_MODS.get("").split(",")) if (!id.isBlank()) ids.add("mod/" + id.strip().toLowerCase(Locale.ROOT));
+            for (String id : org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.contentModIds()) ids.add("mod/" + id.toLowerCase(Locale.ROOT));
             legacyPacks = ids;
         }
         return ids.contains(sourcePackId.toLowerCase(Locale.ROOT));

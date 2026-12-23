@@ -694,15 +694,6 @@ public final class Round6Compat {
         if (!charged) stack.set(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES, net.minecraft.world.item.component.ChargedProjectiles.EMPTY);
     }
 
-    /** {@code MobEffectInstance.getCurativeItems()} / {@code MobEffect.getCurativeItems()}: the effect is cured by milk unless it says otherwise (the cures are per instance now). */
-    public static java.util.List<net.minecraft.world.item.ItemStack> curativeItems(Object effect) {
-        if (effect instanceof net.minecraft.world.effect.MobEffectInstance instance && !instance.getCures().contains(net.neoforged.neoforge.common.EffectCures.MILK)) {
-            return new java.util.ArrayList<>();
-        }
-        java.util.List<net.minecraft.world.item.ItemStack> out = new java.util.ArrayList<>();
-        out.add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MILK_BUCKET));
-        return out;
-    }
 
     /** {@code Arrow.setEffectsFromItem(stack)}: the potion contents of the stack become the arrow's. */
     public static void arrowEffectsFromItem(net.minecraft.world.entity.projectile.Arrow arrow, net.minecraft.world.item.ItemStack stack) {

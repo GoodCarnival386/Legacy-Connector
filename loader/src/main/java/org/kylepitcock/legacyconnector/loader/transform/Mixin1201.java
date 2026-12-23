@@ -303,7 +303,7 @@ final class Mixin1201 {
                     if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
                     for (String n : org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
                         int paren = n.indexOf('(');
-                        String[] row = movedRow(rows, srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc);
+                        String[] row = movedRow(rowsAt(rows, a), srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc);
                         if (row != null) standIn = row[1];
                     }
                 }
@@ -668,7 +668,7 @@ final class Mixin1201 {
         List<String> out = new ArrayList<>();
         for (String n : org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
             int paren = n.indexOf('(');
-            if (movedRow(rows, srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc) != null) out.add(n);
+            if (movedRow(rowsAt(rows, a), srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc) != null) out.add(n);
         }
         return out;
     }
@@ -2962,10 +2962,12 @@ final class Mixin1201 {
             }
         }
         stubbed.removeAll(handlers);
+        List<MethodNode> inOrder = new ArrayList<>(node.methods); // the sets have the order of identity hashes, another one at every launch
         node.fields.removeAll(goneFields);
         node.methods.removeAll(goneMethods);
         node.methods.removeAll(handlers);
-        for (MethodNode m : stubbed) {
+        for (MethodNode m : inOrder) {
+            if (!stubbed.contains(m)) continue;
             // a compiler-made method (a javac bridge of a mixin that extends the target's superclass) the target declares itself: the target's own does the
             // same dispatch, and a merged copy answering a default would replace it (PlayerRenderer's setupRotations bridge: no player body rotation)
             if ((m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 && Boolean.TRUE.equals(hasMember(target, m.name + m.desc, true, h, new java.util.HashSet<>()))) {
@@ -2977,7 +2979,7 @@ final class Mixin1201 {
             stubToDefault(m);
             notes.add("Mixin " + node.name + ": method " + m.name + " answers a default: it used a @Shadow member that " + target + " no longer has");
         }
-        for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has"
+        for (MethodNode m : inOrder) if (handlers.contains(m)) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has"
                 + (missing.isEmpty() ? "" : " (missing: " + String.join(", ", missing) + ")"));
         return goneFields.size() + goneMethods.size();
     }
@@ -3361,6 +3363,9 @@ final class Mixin1201 {
             owners.addAll(h.supers(target));
             for (String o : owners) {
                 call = t.calls.get(o + "." + s.name + s.desc);
+                // (a row that spares super calls: a mixin's call of its shadow is a virtual call on the target; not for an old override's bridge chain,
+                // several methods of one name, which removeUnusedMissingShadows takes out as a whole)
+                if (call == null && node.methods.stream().filter(m -> m.name.equals(s.name)).count() == 1) call = t.calls.get(o + "." + s.name + s.desc + "@virtual");
                 if (call != null) break;
             }
             if (call != null && call.helper().startsWith("=")) {
@@ -4207,7 +4212,9 @@ final class Mixin1201 {
      * the advancement reader ({@code Advancement.Builder.fromJson}) is asked for each advancement read.
      */
     static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData",
-            "org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201");
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201",
+            // the names of an atlas's sprites, collected by TextureAtlas.prepareToStitch up to 1.19.2 (Watut's icons)
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/AtlasStitch1201");
 
     /**
      * The enchantment stand-ins ({@code Enchantment}, {@code DamageEnchantment}...: data in 1.21.1). A mixin into one applies to the stand-in, whose objects
@@ -4410,7 +4417,7 @@ final class Mixin1201 {
                         String n = String.valueOf(sel);
                         int paren = n.indexOf('(');
                         String selected = srgName(paren < 0 ? n : n.substring(0, paren), srg);
-                        String[] row = movedRow(rows, selected, paren < 0 ? null : n.substring(paren), m.desc);
+                        String[] row = movedRow(rowsAt(rows, a), selected, paren < 0 ? null : n.substring(paren), m.desc);
                         if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
                         newOwner = row[1];
                         String[] helper = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.receiverHelper(row);
@@ -4427,7 +4434,8 @@ final class Mixin1201 {
                         if (unsafe != null) return target + "." + selected + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
                         // a row of one overload keeps its descriptor: the new owner has the method under several (1.18.2's defaultDimensions)
                         int rowParen = row[0].indexOf('(');
-                        String newName = (row.length > 3 ? row[3] : row[0]) + (rowParen < 0 ? "" : row[0].substring(rowParen));
+                        String newName = row.length > 3 && row[3].indexOf('(') > 0 ? row[3]
+                                : (row.length > 3 ? row[3] : row[0]) + (rowParen < 0 ? "" : row[0].substring(rowParen));
                         if (!names.contains(newName)) names.add(newName);
                     }
                     newNames.put(a, names);
@@ -4612,6 +4620,36 @@ final class Mixin1201 {
         if (srg == null || name.length() <= 3 || !(name.charAt(1) == '_' || name.startsWith("func_"))) return name;
         String mojang = srg.get(name);
         return mojang != null ? mojang : name;
+    }
+
+    /**
+     * The C rows that hold for the injector: a row with the flag {@code at=text} is only for hooks whose {@code @At} targets contain the text (a method that
+     * stayed, of which one call moved to another class).
+     */
+    static List<String[]> rowsAt(List<String[]> rows, AnnotationNode injector) {
+        List<String[]> out = new ArrayList<>();
+        for (String[] r : rows) {
+            String at = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedCall(r);
+            if (at == null || aimsAt(injector, at)) out.add(r);
+        }
+        return out;
+    }
+
+    private static boolean aimsAt(AnnotationNode injector, String text) {
+        for (int i = 0; injector.values != null && i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            Object v = injector.values.get(i + 1);
+            List<?> ats = v instanceof List<?> l ? l : List.of(v);
+            for (Object o : ats) {
+                boolean hit = false;
+                if (o instanceof AnnotationNode at && at.values != null) {
+                    for (int j = 0; j + 1 < at.values.size(); j += 2) hit |= "target".equals(at.values.get(j)) && String.valueOf(at.values.get(j + 1)).contains(text);
+                }
+                if (!hit) return false;
+            }
+            return !ats.isEmpty();
+        }
+        return false;
     }
 
     static String[] movedRow(List<String[]> rows, String name, String selectorDesc, String handlerDesc) {

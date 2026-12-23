@@ -88,6 +88,7 @@ public class SPacketCustomSound implements Packet<INetHandlerPlayClient> {
     public net.minecraft.network.protocol.Packet<?> mcc$modern() {
         var id = net.minecraft.resources.ResourceLocation.tryParse(soundName);
         if (id == null) return null;
+        id = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.soundId(id);
         net.minecraft.sounds.SoundSource source;
         try {
             source = net.minecraft.sounds.SoundSource.valueOf(category.name());

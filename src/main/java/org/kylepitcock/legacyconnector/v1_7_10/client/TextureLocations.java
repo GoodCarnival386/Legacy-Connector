@@ -19,7 +19,11 @@ public final class TextureLocations {
             Map.entry("textures/gui/container/furnace.png", LegacyGuiTextures.FURNACE),
             Map.entry("textures/gui/container/brewing_stand.png", LegacyGuiTextures.BREWING),
             Map.entry("textures/gui/container/generic_54.png", "textures/gui/container/generic_54.png"),
-            Map.entry("textures/entity/chest/normal.png", "textures/entity/chest/normal.png"),
+            // the chests in the layout of the old chest model (1.15 turned it over), composed by LegacyChestSheets
+            Map.entry("textures/entity/chest/normal.png", "textures/entity/legacy_chest/normal.png"),
+            Map.entry("textures/entity/chest/trapped.png", "textures/entity/legacy_chest/trapped.png"),
+            Map.entry("textures/entity/chest/christmas.png", "textures/entity/legacy_chest/christmas.png"),
+            Map.entry("textures/entity/chest/ender.png", "textures/entity/legacy_chest/ender.png"),
             Map.entry("textures/entity/steve.png", "textures/entity/player/wide/steve.png"),
             Map.entry("textures/entity/alex.png", "textures/entity/player/slim/alex.png"),
             Map.entry("textures/entity/arrow.png", "textures/entity/projectiles/arrow.png"),
