@@ -223,15 +223,15 @@ public final class Renderers1144 {
 
     /** {@code dispatcher.xOff/yOff/zOff}: the camera's position while entities are drawn. */
     public static double xOff(Object dispatcher) {
-        return Draw1144.xOff();
+        return Draw1144.cameraX();
     }
 
     public static double yOff(Object dispatcher) {
-        return Draw1144.yOff();
+        return Draw1144.cameraY();
     }
 
     public static double zOff(Object dispatcher) {
-        return Draw1144.zOff();
+        return Draw1144.cameraZ();
     }
 
     /** A 1.14.4 living renderer with its own {@code setupRotations(entity, age, bodyYaw, partialTicks)}. */

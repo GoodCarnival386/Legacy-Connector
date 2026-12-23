@@ -334,17 +334,63 @@ public final class Draw1144 {
         renderBlockEntity(dispatcher, blockEntity, p.getX() - xOff(), p.getY() - yOff(), p.getZ() - zOff(), partialTicks);
     }
 
-    /** The static {@code BlockEntityRenderDispatcher.xOff}: the camera's position, which 1.14 mods subtract to draw at absolute places. */
+    /**
+     * The static {@code BlockEntityRenderDispatcher.xOff}: the camera's position, which 1.14 mods subtract to draw at absolute places, or what a mod set it
+     * to in this frame.
+     */
     public static double xOff() {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().x;
+        return off(0, cameraX());
     }
 
     public static double yOff() {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y;
+        return off(1, cameraY());
     }
 
     public static double zOff() {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().z;
+        return off(2, cameraZ());
+    }
+
+    private static final double[] SET_OFF = new double[3];
+    private static final Object[] SET_AT = new Object[3];
+
+    /** The camera gets a new position object in every frame, when 1.14 set these fields again. */
+    private static double off(int axis, double camera) {
+        return SET_AT[axis] != null && SET_AT[axis] == camera() ? SET_OFF[axis] : camera;
+    }
+
+    private static void setOff(int axis, double value) {
+        SET_OFF[axis] = value;
+        SET_AT[axis] = camera();
+    }
+
+    /** {@code BlockEntityRenderDispatcher.xOff = value}: block entities drawn by position in this frame stand relative to it (a preview in a GUI). */
+    public static void setXOff(double value) {
+        setOff(0, value);
+    }
+
+    public static void setYOff(double value) {
+        setOff(1, value);
+    }
+
+    public static void setZOff(double value) {
+        setOff(2, value);
+    }
+
+    private static net.minecraft.world.phys.Vec3 camera() {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+    }
+
+    /** The static {@code Particle.xOff} and the entity dispatcher's: the camera's position. */
+    public static double cameraX() {
+        return camera().x;
+    }
+
+    public static double cameraY() {
+        return camera().y;
+    }
+
+    public static double cameraZ() {
+        return camera().z;
     }
 
     // ------------------------------------------------------------------ models that hold something: translateToHand(scale, arm)
