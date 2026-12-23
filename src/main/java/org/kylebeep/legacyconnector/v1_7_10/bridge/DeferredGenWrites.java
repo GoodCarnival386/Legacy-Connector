@@ -54,15 +54,27 @@ public final class DeferredGenWrites {
     private static final class Waiting {
         final PackedChunkWrites blocks = new PackedChunkWrites();
         final java.util.ArrayList<Write> others = new java.util.ArrayList<>(0);
+        /** The blocks to be told of a write beside them ({@link #updateWhenLoaded}): packed position and the block that was written, in order; null without any. */
+        it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<BlockState> told;
         /** What {@link #BYTES} holds for it. */
         int charged;
 
+        /** Each position once, with the last block written beside it. */
+        void tell(long pos, BlockState source) {
+            if (told == null) told = new it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<>();
+            told.put(pos, source);
+        }
+
+        int size() {
+            return blocks.size() + others.size() + (told == null ? 0 : told.size());
+        }
+
         int bytes() {
-            return 160 + blocks.bytes() + others.size() * 72;
+            return 160 + blocks.bytes() + others.size() * 72 + (told == null ? 0 : 64 + told.size() * 40);
         }
 
         boolean isEmpty() {
-            return blocks.size() == 0 && others.isEmpty();
+            return size() == 0;
         }
     }
 
@@ -570,12 +582,12 @@ public final class DeferredGenWrites {
         }
     }
 
-    /** The block at {@code pos} gets the neighbour update of {@code source} beside it when its chunk is loaded ({@link org.kylebeep.legacyconnector.core.NeighbourUpdates}); asked for again, once. */
+    /** The block at {@code pos} gets the neighbour update of {@code source} beside it when its chunk is loaded ({@link org.kylebeep.legacyconnector.core.NeighbourUpdates}); asked for again, once, with the last source. */
     public static void updateWhenLoaded(ServerLevel level, BlockPos pos, BlockState source) {
-        BlockPos at = pos.immutable();
-        queue(level, key(at), w -> {
-            for (Write o : w.others) if (o.meta == REDSTONE_UPDATE && o.durable == 0 && o.pos.equals(at)) return false;
-            return w.others.add(new Write(at, source, REDSTONE_UPDATE));
+        long at = pos.asLong();
+        queue(level, key(pos), w -> {
+            w.tell(at, source);
+            return true;
         });
     }
 
@@ -671,6 +683,7 @@ public final class DeferredGenWrites {
             if (!merge(into, x, y, z, value, source, counted, false)) lost[0]++;
         });
         into.others.addAll(from.others);
+        if (from.told != null) from.told.long2ObjectEntrySet().forEach(e -> into.tell(e.getLongKey(), e.getValue()));
         return lost[0];
     }
 
@@ -786,9 +799,9 @@ public final class DeferredGenWrites {
             is[0] = w == null;
             if (w == null) w = new Waiting();
             synchronized (w) {
-                int before = w.blocks.size() + w.others.size();
+                int before = w.size();
                 is[1] = change.test(w);
-                QUEUED_TOTAL.addAndGet(w.blocks.size() + w.others.size() - before);
+                QUEUED_TOTAL.addAndGet(w.size() - before);
                 if (w.isEmpty()) {
                     is[0] = false;
                     return null;
@@ -855,6 +868,7 @@ public final class DeferredGenWrites {
             var data = new it.unimi.dsi.fastutil.ints.IntArrayList();
             var again = new it.unimi.dsi.fastutil.ints.IntArrayList(); // the writes with SET_AGAIN, by number
             var rock = new it.unimi.dsi.fastutil.ints.IntArrayList(); // those with INTO_ROCK
+            var told = new it.unimi.dsi.fastutil.ints.IntArrayList();
             if (byChunk != null) {
                 byChunk.forEach((key, w) -> {
                     int baseX = ChunkPos.getX(key) << 4, baseZ = ChunkPos.getZ(key) << 4;
@@ -874,12 +888,13 @@ public final class DeferredGenWrites {
                             data.add(o.pos.getZ());
                             data.add(o.state != null ? (int) palette.computeIfAbsent(o.state, k -> palette.size()) : -1 - o.meta);
                         }
+                        if (w.told != null) saveTold(w.told, palette, told);
                     }
                 });
             }
             var tiles = tileContents(level);
             var redstone = redstoneUpdates(level);
-            if (data.isEmpty() && tiles.isEmpty() && redstone.length == 0) {
+            if (data.isEmpty() && told.isEmpty() && tiles.isEmpty() && redstone.length == 0) {
                 if (RESTORED.contains(level) || java.nio.file.Files.exists(f)) java.nio.file.Files.deleteIfExists(f);
                 SAVED.put(level, version);
                 return;
@@ -893,6 +908,7 @@ public final class DeferredGenWrites {
             if (!rock.isEmpty()) tag.putIntArray("rock", rock.toIntArray());
             if (!tiles.isEmpty()) tag.put("tiles", tiles);
             if (redstone.length > 0) tag.putLongArray("redstone", redstone);
+            if (!told.isEmpty()) tag.putIntArray("told", told.toIntArray());
             java.nio.file.Files.createDirectories(f.getParent());
             net.minecraft.nbt.NbtIo.writeCompressed(tag, f);
             SAVED.put(level, version);
@@ -930,11 +946,33 @@ public final class DeferredGenWrites {
                 add(level, new Write(BlockPos.of(at), null, REDSTONE_UPDATE));
                 n++;
             }
+            n += eachTold(tag.getIntArray("told"), palette, (pos, from) -> updateWhenLoaded(level, pos, from));
             SAVED.put(level, VERSION.get());
             LOG.info("Restored {} pending legacy generation writes of {}", n, level.dimension().location());
         } catch (java.io.IOException | RuntimeException e) {
             LOG.warn("Could not restore the pending generation writes of {}", level.dimension().location(), e);
         }
+    }
+
+    /** The updates of a chunk's blocks for the save: x, y, z and the source block's number in the palette. */
+    static void saveTold(it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<BlockState> from, Map<BlockState, Integer> palette, it.unimi.dsi.fastutil.ints.IntArrayList into) {
+        from.long2ObjectEntrySet().forEach(e -> {
+            into.add(BlockPos.getX(e.getLongKey()));
+            into.add(BlockPos.getY(e.getLongKey()));
+            into.add(BlockPos.getZ(e.getLongKey()));
+            into.add((int) palette.computeIfAbsent(e.getValue(), k -> palette.size()));
+        });
+    }
+
+    /** Reads {@link #saveTold} back; returns how many. */
+    static int eachTold(int[] saved, BlockState[] palette, java.util.function.BiConsumer<BlockPos, BlockState> to) {
+        int n = 0;
+        for (int i = 0; i + 3 < saved.length; i += 4) {
+            if (saved[i + 3] < 0 || saved[i + 3] >= palette.length) continue;
+            to.accept(new BlockPos(saved[i], saved[i + 1], saved[i + 2]), palette[saved[i + 3]]);
+            n++;
+        }
+        return n;
     }
 
     /** What the waiting block entities hold, for the save: position and tag. One that cannot be written is left out. */
@@ -1067,6 +1105,12 @@ public final class DeferredGenWrites {
                 LOG.debug("Deferred legacy generation write at {} failed", pos, e);
             }
         });
+        if (waiting.told != null) { // the chunk is not full yet: they wait for its load
+            queue(level, key, w -> {
+                waiting.told.long2ObjectEntrySet().forEach(e -> w.tell(e.getLongKey(), e.getValue()));
+                return true;
+            });
+        }
         for (Write w : waiting.others) {
             if (w.meta == REDSTONE_UPDATE) {
                 // the chunk is not full yet: waits for its load
@@ -1192,7 +1236,7 @@ public final class DeferredGenWrites {
     private static void apply(ServerLevel level, long key) {
         Waiting waiting = take(level, key);
         if (waiting == null) return;
-        APPLIED_LOADED.addAndGet(waiting.blocks.size() + waiting.others.size());
+        APPLIED_LOADED.addAndGet(waiting.size());
         VERSION.incrementAndGet();
         int baseX = ChunkPos.getX(key) << 4, baseZ = ChunkPos.getZ(key) << 4;
         eachBlock(waiting.blocks, DeferredGenWrites::addsItself, (x, y, z, value, source) -> {
@@ -1224,8 +1268,7 @@ public final class DeferredGenWrites {
                 if(w.durable!=0){applyIntercepted(level,level,w,key);continue;}
                 if (w.meta == REDSTONE_UPDATE) {
                     BlockState there = level.getBlockState(w.pos);
-                    there.handleNeighborChanged(level, w.pos, w.state == null ? there.getBlock() : w.state.getBlock(), w.pos, false);
-                    if (w.state != null) refreshShapes(level, w.pos); // a fence connects to the one beside it
+                    there.handleNeighborChanged(level, w.pos, there.getBlock(), w.pos, false);
                     continue;
                 }
                 if (w.attach != null) {
@@ -1246,6 +1289,22 @@ public final class DeferredGenWrites {
                 LOG.debug("Deferred legacy generation write at {} failed", w.pos, e);
             }
         }
+        if (waiting.told != null) waiting.told.long2ObjectEntrySet().forEach(e -> {
+            BlockPos pos = BlockPos.of(e.getLongKey());
+            try {
+                if (waitsForNeighbour(level, pos, key)) {
+                    queue(level, key, there -> {
+                        there.tell(e.getLongKey(), e.getValue());
+                        return true;
+                    }, false);
+                    return;
+                }
+                level.getBlockState(pos).handleNeighborChanged(level, pos, e.getValue().getBlock(), pos, false);
+                refreshShapes(level, pos); // a fence connects to the one beside it
+            } catch (RuntimeException x) {
+                LOG.debug("Deferred neighbour update at {} failed", pos, x);
+            }
+        });
     }
 
     /** Whether a write must wait for a chunk beside its own, whose load then looks at this chunk again. */
