@@ -77,6 +77,25 @@ class Mixin1201ConstructorInvokerTest implements Opcodes {
         assertEquals(List.of(0, 1, 1), read);
     }
 
+    /** An appender of poses (static hook that calls {@code create(name, last.ordinal() + n)}) keeps its mixin; one whose new constructor wants a texture does not. */
+    @Test
+    void aFactoryWhoseValuesAreAllKnownKeepsItsMixin() throws Exception {
+        String pose = "net/minecraft/world/entity/Pose";
+        ClassNode n = mixinWithCtorInvoker("(Ljava/lang/String;I)L" + pose + ";");
+        assertEquals("<init>(Ljava/lang/String;I)V", Mixin1201.missingConstructorInvoker(n, List.of(pose)), "1.21.1's takes the network id too");
+        assertEquals(List.of("create(Ljava/lang/String;I)L" + pose + ";"), Mixin1201.knownEnumConstructors(n, List.of(pose)));
+        assertNull(Mixin1201.missingConstructorInvoker(n, List.of(pose)));
+        MethodNode create = n.methods.get(0);
+        assertEquals("(Ljava/lang/String;I)L" + pose + ";", create.desc, "the mod's calls stay");
+        create.maxLocals = 2;
+        create.maxStack = 5;
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, create);
+
+        ClassNode icon = mixinWithCtorInvoker("(Ljava/lang/String;IIIII)L" + ICON + ";");
+        assertEquals(List.of(), Mixin1201.knownEnumConstructors(icon, List.of(ICON)));
+        assertEquals("<init>(Ljava/lang/String;IIIII)V", Mixin1201.missingConstructorInvoker(icon, List.of(ICON)));
+    }
+
     @Test
     void existingConstructorIsKept() {
         String present = McMembers1201.get(ICON).methods().stream().filter(k -> k.startsWith("<init>(")).findFirst().orElseThrow();

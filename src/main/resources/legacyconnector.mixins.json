@@ -518,6 +518,7 @@
     "LegacyFeatureGuardMixin",
     "TargetingConditionsMixin",
     "ItemStackLegacyNbtMixin",
+    "EntityTypeLegacySpawnNbtMixin", "MobBucketItemLegacyNbtMixin",
     "ItemStackWaitingEnchantmentsMixin",
     "BlockLootSupplierMixin",
     "BlockWithoutLootTable1132Mixin",

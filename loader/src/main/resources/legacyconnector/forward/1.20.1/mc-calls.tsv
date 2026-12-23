@@ -1440,6 +1440,8 @@ net/minecraft/client/gui/screens/TitleScreen	$get$panorama	()Lnet/minecraft/clie
 net/minecraft/client/gui/screens/DisconnectedScreen	$get$reason	()Lnet/minecraft/network/chat/Component;	Round15ClientCompat	disconnectedReason	-
 net/minecraft/client/renderer/block/model/BlockElementFace	getFaceData	()Lnet/neoforged/neoforge/client/model/ExtraFaceData;	=	faceData
 net/minecraft/client/renderer/LevelRenderer	countRenderedChunks	()I	=	countRenderedSections
+# 1.18 to 1.20.1 renderChunkLayer(type, pose, x, y, z, projection), called by a hook that wraps the drawing of a layer: 1.21.1 takes the pose as a matrix
+net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V	ClientCompat	renderChunkLayer	-
 net/minecraft/client/renderer/LevelRenderer	getChunkRenderDispatcher	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;	=	getSectionRenderDispatcher
 # --- round 15 client batch 2: widgets, layouts, shaders
 net/minecraft/client/gui/components/StateSwitchingButton	initTextureValues	(IIIILnet/minecraft/resources/ResourceLocation;)V	Round15ClientCompat	initTextureValues	-
