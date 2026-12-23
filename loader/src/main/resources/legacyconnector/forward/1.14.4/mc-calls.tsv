@@ -475,3 +475,6 @@ net/minecraft/world/level/Level	getSkyFlashTime	()I	org/kylepitcock/legacyconnec
 net/minecraft/world/level/biome/Biome	getGrassColor	(Lnet/minecraft/core/BlockPos;)I	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152	grassColor	(Lnet/minecraft/world/level/biome/Biome;Lnet/minecraft/core/BlockPos;)I
 net/minecraft/world/level/biome/Biome	getFoliageColor	(Lnet/minecraft/core/BlockPos;)I	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152	foliageColor	(Lnet/minecraft/world/level/biome/Biome;Lnet/minecraft/core/BlockPos;)I
 net/minecraft/world/level/biome/Biome	getSkyColor	(F)I	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152	skyColor	(Lnet/minecraft/world/level/biome/Biome;F)I
+# an effect's tick: 1.15 added what to run when a hidden effect comes back (Effects1144)
+net/minecraft/world/effect/MobEffectInstance	tick	(Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Effects1144	tick	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/LivingEntity;)Z
+net/minecraft/world/effect/MobEffectInstance	tick	(Lnet/minecraft/world/entity/LivingEntity;)Z@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Effects1144	superTick	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;)Z
