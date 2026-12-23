@@ -295,4 +295,17 @@ public final class FeatureConfigs1165 {
     private static HolderSet<Block> blocks(Block... blocks) {
         return HolderSet.direct(Block::builtInRegistryHolder, blocks);
     }
+
+    /** {@code carver.canReplaceBlock(state, above)}, 1.16's own test: a block a carver replaces, sand and gravel only where no water lies on them. */
+    public static boolean canReplaceBlock(net.minecraft.world.level.levelgen.carver.WorldCarver<?> carver, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.block.state.BlockState above) {
+        return state.is(net.minecraft.tags.BlockTags.OVERWORLD_CARVER_REPLACEABLES)
+                && (!state.is(net.minecraft.world.level.block.Blocks.SAND) && !state.is(net.minecraft.world.level.block.Blocks.GRAVEL)
+                || !above.getFluidState().is(net.minecraft.tags.FluidTags.WATER));
+    }
+
+    /** The field {@code CarverConfiguration.NONE}. */
+    public static NoneCarverConfiguration1165 noCarverConfiguration() {
+        return NoneCarverConfiguration1165.INSTANCE;
+    }
 }

@@ -200,6 +200,10 @@ def suite_text(run):
     return "\n".join(lines) + "\n"
 
 
+# the compatibility report's remark on optional mod support: it names an error nobody threw
+REMARK = re.compile(r"(?m)^\s*note: \d+ method\(s\) use mods that are not installed; they throw NoClassDefFoundError if called[ \t\r]*$")
+
+
 def evaluate(check, metrics, log, problems):
     """(status, detail) of one check against a run: metrics, its log text and the run's own failures (verify's regressions)."""
     def holds(value):
@@ -218,7 +222,7 @@ def evaluate(check, metrics, log, problems):
     failed += ["expected " + d for ok, d in map(holds, check.get("expect", [])) if not ok]
     failed += ["no log line matches " + rx for rx in check.get("expect-log", []) if not re.search(rx, log, re.M)]
     for rx in check.get("reject-log", []):
-        hit = re.search(rx, log, re.M)
+        hit = re.search(rx, REMARK.sub("", log), re.M)
         if hit:
             failed.append("log has %s: %s" % (rx, hit.group(0)[:120]))
     return ("FAIL", "; ".join(failed)) if failed else ("PASS", "")

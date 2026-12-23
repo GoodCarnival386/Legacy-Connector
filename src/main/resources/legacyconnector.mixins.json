@@ -6,6 +6,7 @@
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
     "ServerPlayerGameModeStartBreak1201Mixin",
+    "ExplosionSourceAccess1152",
     "GameEventIdentityMixin",
     "FolderPacksLegacy1182Mixin",
     "InteractWithDoorLegacy1182Mixin",
@@ -73,7 +74,7 @@
     "ItemStackSetTagLegacy1201Mixin",
     "ServerChunkCacheTickingLegacy1165Mixin",
     "LevelTickingBlocks1165Mixin",
-    "ServerLevelScheduledTicks1165Mixin",
+    "ServerLevelScheduledTicks1165Mixin", "ServerLevelCopy1152Mixin", "LevelEntitiesAccess",
     "MapPacketDecorations1165Mixin",
     "DiggerItemTierLegacy1201Mixin",
     "BookUseOnLegacy1201Mixin",
@@ -332,6 +333,7 @@
     "CrossCollisionHookMixin",
     "LiquidCollisionHookMixin",
     "LargeCollisionShapeHookMixin",
+    "PackRepositoryOrderMixin",
     "EntityLightProbeHookMixin",
     "UnloadedChunkSlowFallHookMixin",
     "CollisionGetterHookMixin",
@@ -560,6 +562,10 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "LocalPlayerPushOut1165Mixin",
+    "BiomeColorsAccess1144",
+    "EntityShadowAccess1144",
+    "ForeignMultipartMixin",
     "ClientPacketListenerBlockEntityDataLegacy1165Mixin",
     "ClientLevelChunkPosLegacy1165Mixin", "SendBlockActionLegacy1182Mixin", "GameRendererFovCall1165Mixin",
     "MeshDataSortedIndex1201Mixin", "MeshDataIndexAccess",

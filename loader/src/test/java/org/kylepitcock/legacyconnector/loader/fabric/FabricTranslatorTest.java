@@ -59,6 +59,17 @@ class FabricTranslatorTest {
         return t;
     }
 
+    /** FabricMC's jar without a classifier, which the build reads, holds tiny v1; read as v2 it gave an empty table and the lane had no names. */
+    @org.junit.jupiter.api.Test
+    void tinyV1GivesTheSameRowsAsV2() {
+        List<String> v1 = List.of("v1\tofficial\tintermediary", "CLASS\ta\tnet/minecraft/class_2248", "CLASS\tb\tnet/minecraft/class_4970$class_2251",
+                "CLASS\td\tnet/minecraft/class_1297", "FIELD\ta\tI\tc\tfield_10640", "FIELD\td\tI\tb\tfield_6012",
+                "METHOD\ta\t(Lb;)La;\tc\tmethod_9564", "METHOD\tb\t()Lb;\ta\tmethod_9637", "METHOD\td\t()V\ta\tmethod_5773");
+        var rows = FabricNameTable.join(v1, MOJANG, new ArrayList<>());
+        org.junit.jupiter.api.Assertions.assertEquals(FabricNameTable.join(TINY, MOJANG, new ArrayList<>()), rows);
+        org.junit.jupiter.api.Assertions.assertEquals("tickCount", rows.get("m\tfield_6012"));
+    }
+
     @AfterEach
     void off() {
         FabricLane.configure(new Properties());

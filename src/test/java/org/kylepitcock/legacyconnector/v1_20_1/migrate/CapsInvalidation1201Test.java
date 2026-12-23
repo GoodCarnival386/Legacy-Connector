@@ -68,6 +68,23 @@ class CapsInvalidation1201Test {
 
     static class NoOverride {}
 
+    static class Broken {
+        public void invalidateCaps() {
+            throw new IllegalStateException("half built");
+        }
+    }
+
+    /** As a translated mod's: its super call is {@link ApiCompat#invalidateEntityCaps}. */
+    static final class CallsSuper extends Machine {
+        int own;
+
+        @Override
+        protected void invalidateCaps() {
+            own++;
+            ApiCompat.invalidateEntityCaps(this);
+        }
+    }
+
     static final class Helper {
         static void invalidateCaps() {}
     }
@@ -102,6 +119,21 @@ class CapsInvalidation1201Test {
         CapsInvalidation1201.removed(machine);
         assertFalse(machine.attached.isPresent());
         assertEquals(1, Caps1201.gather(machine, null) == null ? 0 : 1, "the providers themselves stay with the object");
+    }
+
+    /** Forge invalidated the attached ones in the method a mod overrides: once, through its super call. */
+    @Test
+    void anOverridesSuperCallTellsTheListeners() {
+        CallsSuper machine = new CallsSuper();
+        Caps1201.attach(machine);
+        CapsInvalidation1201.run(CapsInvalidation1201.find(CallsSuper.class, c -> true), machine);
+        assertEquals(1, machine.own);
+        assertFalse(machine.attached.isPresent());
+    }
+
+    @Test
+    void aFailureDoesNotStopTheRemoval() {
+        CapsInvalidation1201.run(CapsInvalidation1201.find(Broken.class, c -> true), new Broken());
     }
 
     @Test

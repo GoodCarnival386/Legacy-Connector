@@ -46,10 +46,23 @@ public final class CapsInvalidation1201 {
         return null;
     }
 
-    /** The object left the world. */
+    private static final MethodHandle LISTENERS;
+
+    static {
+        try {
+            LISTENERS = MethodHandles.lookup().findStatic(Caps1201.class, "invalidate", java.lang.invoke.MethodType.methodType(void.class, Object.class));
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /**
+     * The object left the world: the mod's {@code invalidateCaps()} runs, whose {@code super} call tells the listeners ({@link ApiCompat}, once as in Forge);
+     * without one they are told here.
+     */
     public static void removed(Object object) {
-        Caps1201.invalidate(object);
-        run(OVERRIDE.get(object.getClass()), object);
+        MethodHandle override = OVERRIDE.get(object.getClass());
+        run(override != null ? override : LISTENERS, object);
     }
 
     /** A mod's failure is written down and does not stop the removal ({@link CapsLifecycle1201#run}). */

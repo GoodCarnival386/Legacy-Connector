@@ -49,13 +49,15 @@ Added by this audit (22 call rewrite rows and their helpers in `ForgeApiTailClie
 
 ## Open items needing design
 
-1. **`RenderLevelStageEvent.getPoseStack()`: semantics, not a signature.** In 1.20.1 the pose stack of every stage carried the camera rotation (`LevelRenderer.renderLevel` applied it to the
-   stack before the event); in 1.21.1 `getPoseStack()` is an identity stack and the rotation is `getModelViewMatrix()`. A mod that renders world-space geometry in a stage
-   (selection boxes, outlines, line renderers) translates by the camera position on the stack it gets and now draws rotated against the view. Proposal: a call rewrite row
-   `RenderLevelStageEvent.getPoseStack()` to a helper that returns, per event instance (cache the last event), a fresh `PoseStack` from `RenderContext.stagePose(getModelViewMatrix())` (the event's
-   model-view minus what RenderSystem's model-view already holds: between LevelRenderer's push and pop of the frustum matrix, AFTER_ENTITIES to the block layers, the
-   rotation is in RenderSystem already, and `getModelViewMatrix()` alone turned drawings twice), never the shared stack (vanilla keeps using that one after the event). Not implemented: only a client with a mod that renders in a stage can show
-   whether the extra matrix is right (the projection matrix also changed place: it is a separate argument of the event in both versions). `Stage` itself has every 1.20.1 constant.
+1. **`RenderLevelStageEvent.getPoseStack()`: semantics, not a signature.** Done (2026-12-23). In 1.20.1 the pose of every stage carried the camera's rotation; 1.21.1 hands out an empty one and
+   passes the rotation as `getModelViewMatrix()`. Between `LevelRenderer`'s push and pop of that matrix (`AFTER_ENTITIES`, `AFTER_BLOCK_ENTITIES`, the translucent and tripwire layers,
+   `AFTER_PARTICLES`, `AFTER_WEATHER`) RenderSystem's model view holds it, and every shader multiplies it in; at `AFTER_SKY`, the solid, cut-out mipped and cut-out layers and `AFTER_LEVEL` it is in
+   neither. The call goes to `ForgeApiTailClient1201.levelStagePose`: the event's matrix without what RenderSystem holds, one pose per event for all listeners, the event's own when nothing is missing
+   or a mod filled it. Nothing is asked by the stage's name, so it also holds for stages that mods add and for a renderer that posts them elsewhere (a shadow pass).
+   **Left:** a mod that hands the pose's matrix itself to `VertexBuffer.drawWithShader` between the entities and the weather gets no rotation, since that call takes the whole model view and
+   RenderSystem's is not added (three mods of the local jars do it next to this event). `Stage` itself has every 1.20.1 constant. Older events of this kind: 1.15.2 to 1.18.2 `RenderLevelLast1182` (this pose),
+   1.14.4 `RenderWorldLast1144` (no pose; the model view is turned while the handlers run), 1.13.2 `RenderWorldLast1132` (the same, seen from the view entity's feet), 1.12.2 and 1.7.10
+   `RenderContext.stagePose`.
 2. **`RegisterTextureAtlasSpriteLoadersEvent`** (custom `ITextureAtlasSpriteLoader`s for atlas entries) has no 1.21.1 class: NeoForge has no `.mcmeta` loader
    section (a custom sprite comes from a `SpriteSource` with a `SpriteContentsConstructor`). Done (2026-12-18): the event, `ITextureAtlasSpriteLoader`,
    `ForgeTextureMetadata` and `TextureAtlasSpriteLoaderManager` are shim stand-ins; the event is posted to each legacy mod on its own bus when NeoForge

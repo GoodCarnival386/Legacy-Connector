@@ -56,9 +56,6 @@ public final class VanillaModelShims {
         EXACT.put("block/bed_foot", bed("\"north\""));
         EXACT.put("block/pressure_plate_inventory", "{\"parent\":\"minecraft:block/block\",\"textures\":{\"particle\":\"#texture\"},\"elements\":["
                 + plain("1,6,1", "15,10,15", "texture", "down up north south west east") + "]}");
-        EXACT.put("item/bottle_drinkable", bottle("potion"));
-        EXACT.put("item/bottle_splash", bottle("splash_potion"));
-        EXACT.put("item/bottle_lingering", bottle("lingering_potion"));
 
         STAIR_MATERIALS.put("sandstone", "sandstone_bottom|sandstone_top|sandstone");
         STAIR_MATERIALS.put("red_sandstone", "red_sandstone_bottom|red_sandstone_top|red_sandstone");
@@ -74,11 +71,6 @@ public final class VanillaModelShims {
     }
 
     private VanillaModelShims() {}
-
-    private static String bottle(String modernItem) {
-        // 1.12: layer0 the tinted liquid overlay, layer1 the bottle; 1.21 swapped the two layers and the tint index
-        return "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"minecraft:item/potion_overlay\",\"layer1\":\"minecraft:item/" + modernItem + "\"}}";
-    }
 
     /**
      * The model file ({@code models/<path>.json}, so {@code block/redstone_dot}) of a 1.12 vanilla model that 1.21.1 lacks, as JSON bytes; null for

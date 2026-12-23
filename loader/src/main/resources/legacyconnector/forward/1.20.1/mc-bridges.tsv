@@ -317,7 +317,5 @@ net/minecraft/world/item/Item	onBlockStartBreak	(Lnet/minecraft/world/item/ItemS
 net/minecraft/world/effect/MobEffect	getCurativeItems	()Ljava/util/List;	fillEffectCures	(Ljava/util/Set;Lnet/minecraft/world/effect/MobEffectInstance;)V	-	self:Cures1201.fill:Cures1201$Named	-
 # the box a block entity is drawn in: the renderer answers in NeoForge and asks it (mc-defaults.tsv, RenderBox1201)
 net/minecraft/world/level/block/entity/BlockEntity	getRenderBoundingBox	()Lnet/minecraft/world/phys/AABB;	getRenderBoundingBox	()Lnet/minecraft/world/phys/AABB;	-	mark:RenderBox1201$Own	-
-# a block's light in its place: NeoForge asks with the place only when the block says that its light changes (PlacedLight1201)
-net/minecraft/world/level/block/Block	getLightEmission	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I	getLightEmission	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I	-	mark:PlacedLight1201	-
 # who can wear an item: asked about a living entity since 1.21
 net/minecraft/world/item/Item	canEquip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/Entity;)Z	canEquip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/LivingEntity;)Z	-	-	-
