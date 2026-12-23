@@ -5,7 +5,7 @@ fabric-1.20.1 NethersDelight-Refabricated-1.20.1-4.1.1.jar
 fabric-1.20.1 wildlife-1.20.1-2.2.jar
 fabric-1.20.1 eternal_attributes-fabric-1.0.0-1.20.1.jar
 fabric-1.20.1 caracal-1.20-2.3.3.jar
-fabric-1.20.1 lilac-1.0.0-beta.3.jar
+fabric-1.20.1 forgottengraves-3.2.26+1.20.1.jar
 fabric-1.20.1 patchoulibutton-1.0.2.jar
 fabric-1.20.1 ATFMD-0.5.7-1.20.jar
 fabric-1.20.1 chunksavefix-fabric-1.0.0-1.20.1.jar

@@ -40,6 +40,35 @@ class FailedStartsTest {
     }
 
     @Test
+    void aTraceNamesTheModOnlyWhenItsCodeDoesNotFit(@TempDir Path temp) throws Exception {
+        Map<Path, String> jars = jars(temp);
+        String attach = "java.lang.RuntimeException: java.lang.reflect.InvocationTargetException\n\tat MC-BOOTSTRAP/a.B.c(B.java:1)\n"
+                + "Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected critical error was encountered\n"
+                + "Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinPreProcessorException: Attach error for second.mixins.json:EntityMixin from mod second"
+                + " during activity: [Transform -> Method m(Lx/Y;)D -> INVOKESTATIC -> net/minecraft/client/Minecraft:]\n"
+                + "Caused by: java.lang.ClassNotFoundException: net.minecraft.client.Minecraft\n\tat cpw.mods.cl.X.y(X.java:1)\n";
+        assertEquals(java.util.Set.of(temp.resolve("second.jar")), FailedStarts.blamedByTrace(attach, jars).keySet());
+        String merged = "java.lang.RuntimeException: java.lang.NoSuchMethodError: 'int x.Y.z()'\n\tat TRANSFORMER/first@1/a.B.c(B.java:1)\n"
+                + "Caused by: java.lang.NoSuchMethodError: 'int x.Y.z()'\n"
+                + "\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.core.Registry.handler$dkp000$third_mod$register(Registry.java:1027) ~[?:?] {pl:mixin:APP:second.mixins.json:RegistryMixin from mod second}\n"
+                + "\tat TRANSFORMER/first@1.0/a.B.d(B.java:2)\n";
+        assertEquals(Map.of(temp.resolve("third-3.jar"), "java.lang.NoSuchMethodError: 'int x.Y.z()'"), FailedStarts.blamedByTrace(merged, jars));
+        assertEquals(java.util.Set.of(temp.resolve("first-1.0.jar")),
+                FailedStarts.blamedByTrace("java.lang.NoClassDefFoundError: a/B\n\tat TRANSFORMER/first@1.0/a.B.d(B.java:2) ~[?:?] {}\n", jars).keySet());
+        // another kind of error, or a mod only on the way to it
+        assertEquals(Map.of(), FailedStarts.blamedByTrace("java.lang.NullPointerException: x\n\tat TRANSFORMER/first@1.0/a.B.d(B.java:2)\n", jars));
+        assertEquals(Map.of(), FailedStarts.blamedByTrace("java.lang.NoSuchFieldError: x\n\tat TRANSFORMER/minecraft@1.21.1/a.B.d(B.java:2)\n\tat TRANSFORMER/first@1.0/a.B.d(B.java:2)\n", jars));
+
+        Path reports = Files.createDirectories(temp.resolve("crash-reports"));
+        Files.writeString(reports.resolve("crash-1-client.txt"), "---- Minecraft Crash Report ----\n\nTime: now\nDescription: Bootstrap\n\n" + merged
+                + "\n\nA detailed walkthrough of the error, its code path and all known details is as follows:\n\nMod List: first\n");
+        List<String> found = FailedStarts.crashReports(reports, 0);
+        assertEquals(1, found.size());
+        assertEquals(java.util.Set.of(temp.resolve("third-3.jar")), FailedStarts.blamedByTrace(found.get(0), jars).keySet());
+        assertEquals(List.of(), FailedStarts.crashReports(reports, Long.MAX_VALUE));
+    }
+
+    @Test
     void aFailedJarStaysOutUntilSomethingChanges(@TempDir Path temp) throws Exception {
         Map<Path, String> jars = jars(temp);
         Path dir = temp.resolve(".legacyconnector"), first = temp.resolve("first-1.0.jar"), third = temp.resolve("third-3.jar");

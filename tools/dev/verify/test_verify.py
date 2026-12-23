@@ -322,6 +322,12 @@ class CompareTest(unittest.TestCase):
             m = verify.fabric_mods("no such line", jars, {"tree-hollows": "java.lang.Error: boom"})
             self.assertEqual((0, 3), (m["mods_loaded_fabric"], m["mods_failed_fabric"]))
             self.assertEqual("java.lang.Error: boom", m["failed_mods_fabric"]["tree_hollows"])
+            said = "[x] [Legacy Connector/]: Legacy Connector: gone-1.0.jar is not loaded: it needs Some Library, which no installed mod brings\n"
+            m = verify.fabric_mods(said + "x: Fabric 1.20.1 mods: 2 loaded, 0 failed; loaded [dawn, tree_hollows]; not loaded []\n", jars, {})
+            self.assertEqual((2, 0, 1), (m["mods_loaded_fabric"], m["mods_failed_fabric"], m["mods_left_out_fabric"]))
+            self.assertIn("Some Library", m["left_out_mods_fabric"]["gone"])
+            self.assertEqual("NEW", verify.compare(None, dict(m, reached_selftest=1))[0])
+            self.assertIn("gone: it needs Some Library", verify.format_table([{"suite": "s", "status": "PASS", "metrics": m, "regressions": []}]))
         self.assertEqual({}, verify.fabric_mods("no Fabric mod", "  jar [ok] 1.20.1 a -> /x/a.jar\n", {}))
 
     def test_failed_mods_1201(self):
