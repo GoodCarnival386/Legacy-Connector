@@ -78,6 +78,11 @@ public abstract class ChunkMapExtraTrackingMixin implements ExtraChunkTracking.H
     }
 
     @Override
+    public ServerLevel legacyconnector$level() {
+        return level;
+    }
+
+    @Override
     public int legacyconnector$viewDistance(ServerPlayer player) {
         return getPlayerViewDistance(player);
     }

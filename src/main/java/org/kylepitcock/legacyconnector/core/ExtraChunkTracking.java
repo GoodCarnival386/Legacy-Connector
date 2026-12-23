@@ -38,9 +38,18 @@ public final class ExtraChunkTracking {
         /** 1.16's {@code checkerboardDistance(pos, player, true)} as the put-back answers it, with any legacy mixin's changes. */
         int legacyconnector$legacyDistance(ChunkPos pos, ServerPlayer player);
 
+        net.minecraft.server.level.ServerLevel legacyconnector$level();
+
         /** The player's view distance as 1.21.1's chunk map applies it. */
         int legacyconnector$viewDistance(ServerPlayer player);
     }
+
+    /**
+     * Holds a watched chunk, one ticket per player: 1.7.10 and 1.12 loaded a chunk when its first watcher came and kept it while it had one. One chunk of
+     * radius, or it would be loaded but never ready to send.
+     */
+    private static final net.minecraft.server.level.TicketType<java.util.UUID> WATCHED = net.minecraft.server.level.TicketType.create("legacyconnector_watched",
+            java.util.Comparator.<java.util.UUID>naturalOrder());
 
     private static final String CHUNK_MAP = "net/minecraft/server/level/ChunkMap";
     private static final String DISTANCE_DESC = "(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/server/level/ServerPlayer;Z)I";
@@ -67,7 +76,7 @@ public final class ExtraChunkTracking {
     }
 
     /**
-     * 1.12's {@code PlayerChunkMapEntry.addPlayer}: the player watches a chunk its view does not hold, and its client keeps it ({@link FarChunks}).
+     * 1.12's {@code PlayerChunkMapEntry.addPlayer} and 1.7.10's {@code PlayerInstance.addPlayer}: the player watches a chunk its view does not hold, and its client keeps it ({@link FarChunks}).
      * Nothing for a chunk of the view, which 1.12 refused too (the player was already in the entry's list). Unlike {@link #track} the watch ends
      * when the chunk was in the view and leaves it: 1.12 had one list per chunk and took a moving player off it.
      */
@@ -75,6 +84,7 @@ public final class ExtraChunkTracking {
         if (player.getChunkTrackingView().contains(pos)) return;
         Holder h = (Holder) map;
         if (!h.legacyconnector$watched().computeIfAbsent(player, p -> new LongOpenHashSet()).add(pos.toLong())) return;
+        h.legacyconnector$level().getChunkSource().addRegionTicket(WATCHED, pos, 1, player.getUUID());
         FarChunks.tell(player, pos.toLong(), true);
         LevelChunk chunk = map.getChunkToSend(pos.toLong());
         if (chunk != null) h.legacyconnector$send(player, chunk); // else when it is ready (chunkReady)
@@ -90,6 +100,7 @@ public final class ExtraChunkTracking {
         LongSet set = watched.get(player);
         if (set == null || !set.remove(pos)) return false;
         if (set.isEmpty()) watched.remove(player);
+        ((Holder) map).legacyconnector$level().getChunkSource().removeRegionTicket(WATCHED, new ChunkPos(pos), 1, player.getUUID());
         FarChunks.tell(player, pos, false);
         return true;
     }

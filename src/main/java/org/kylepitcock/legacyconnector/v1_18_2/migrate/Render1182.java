@@ -116,8 +116,8 @@ public final class Render1182 {
         if (layer == null) LAYER.remove();
         else LAYER.set(layer);
         try {
-            return ((LegacyQuads1182) model).getQuads(state, side, Random1182.random(random),
-                    data instanceof net.neoforged.neoforge.client.model.data.ModelData d ? d : net.neoforged.neoforge.client.model.data.ModelData.EMPTY);
+            return org.kylepitcock.legacyconnector.client.FaintCutout.ofModel(model, ((LegacyQuads1182) model).getQuads(state, side, Random1182.random(random),
+                    data instanceof net.neoforged.neoforge.client.model.data.ModelData d ? d : net.neoforged.neoforge.client.model.data.ModelData.EMPTY), layer);
         } finally {
             if (before == null) LAYER.remove();
             else LAYER.set(before);

@@ -52,6 +52,13 @@ class PlantSoil1201Test {
     }
 
     @Test
+    void aSuperCallWithoutHooksGetsForgesRules() {
+        var plant = MiddleCompat.plantable(Blocks.OAK_SAPLING.defaultBlockState());
+        assertTrue(MiddleCompat.superCanSustainPlant(Blocks.STONE, Blocks.FARMLAND.defaultBlockState(), EmptyBlockGetter.INSTANCE, BlockPos.ZERO, Direction.UP, plant));
+        assertFalse(MiddleCompat.superCanSustainPlant(Blocks.STONE, Blocks.STONE.defaultBlockState(), EmptyBlockGetter.INSTANCE, BlockPos.ZERO, Direction.UP, plant));
+    }
+
+    @Test
     void aModsOwnCallGetsForgesRules() {
         var plant = MiddleCompat.plantable(Blocks.OAK_SAPLING.defaultBlockState());
         assertTrue(PlantSoil1201.body(Blocks.FARMLAND.defaultBlockState(), EmptyBlockGetter.INSTANCE, BlockPos.ZERO, Direction.UP, plant));
