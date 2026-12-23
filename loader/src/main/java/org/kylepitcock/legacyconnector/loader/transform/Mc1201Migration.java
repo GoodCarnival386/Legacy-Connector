@@ -149,6 +149,8 @@ public final class Mc1201Migration {
         c.calls += IngredientMixins1201.dispatch(node, h);
         // getClass() == Ingredient.class (a vanilla ingredient): a plain Ingredient carrying a custom part answers the part's class there only
         c.calls += IngredientClassCompare1201.apply(node);
+        // a pose's own matrix handed to VertexBuffer.drawWithShader: the camera's rotation is in RenderSystem's model view there (LevelPose1201)
+        c.calls += PoseDraw1201Pass.apply(node);
         // values whose 1.20.1 type implemented an interface they reach (Holder as Supplier, Reader/Writer as Function/BiConsumer): adapted
         c.calls += ValueAdapters1201.apply(node);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has

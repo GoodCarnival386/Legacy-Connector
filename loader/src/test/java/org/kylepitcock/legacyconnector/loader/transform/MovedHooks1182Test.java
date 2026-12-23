@@ -434,11 +434,42 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(calls(m).contains("atlas"), "the atlas is the stand-in's");
     }
 
+    /** 1.14.4's took the names as an Iterable: its hooks go to the layer's method of that shape. */
+    @Test
+    void theSpritesAddedInTheOldestShapeMoveToo() {
+        String profiler = "Lnet/minecraft/util/profiling/ProfilerFiller;";
+        ClassNode n = mixin("net/minecraft/client/renderer/texture/TextureAtlas");
+        handler(n, "(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/Iterable;" + profiler
+                + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;Ljava/util/Set;)V", INJECT, "prepareToStitch",
+                at("INVOKE", profiler + "popPush(Ljava/lang/String;)V"));
+        assertEquals("prepareToStitch1144", selector(moved(n)).replaceAll("\\(.*", ""));
+    }
+
+    /** Hooks without a pose stack: the clouds of 1.13.2 and 1.14.4, the crosshair up to 1.15.2. */
+    @Test
+    void hooksOfTheTimeWithoutPoseStacksFollow() {
+        ClassNode n = mixin("net/minecraft/client/renderer/LevelRenderer");
+        handler(n, "(FDDD" + CI + ")V", INJECT, "renderClouds(FDDD)V", at("HEAD", null));
+        assertEquals("renderClouds(" + POSE + "Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V", selector(moved(n)));
+        n = mixin("net/minecraft/client/gui/Gui");
+        handler(n, "(" + CI + ")V", INJECT, "renderCrosshair()V", at("HEAD", null));
+        assertEquals("renderCrosshair(" + GRAPHICS + "Lnet/minecraft/client/DeltaTracker;)V", selector(moved(n)));
+    }
+
+    /** A sky hook gets the camera's rotation in its stack, as 1.20.1's level renderer had it there. */
+    @Test
+    void aSkyHooksStackHoldsTheRotation() {
+        ClassNode n = mixin("net/minecraft/client/renderer/LevelRenderer");
+        handler(n, "(" + POSE + "Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;" + CI + ")V", INJECT,
+                "renderSky(" + POSE + "Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V", at("HEAD", null));
+        assertTrue(calls(moved(n)).contains("cameraPose"));
+    }
+
     /** Dynamic Crosshair's wrapper of the crosshair's drawing, in its 1.20.1 and its 1.19.2 shape. */
     @Test
     void theCrosshairsDrawingIsWrappedInItsOldShapes() {
         String sheet = "Lnet/minecraft/resources/ResourceLocation;", gui = "Lnet/minecraft/client/gui/Gui;";
-        for (String[] c : new String[][] {{GRAPHICS, sheet, GRAPHICS, "blit"}, {gui, POSE, POSE, "blitBound"}}) {
+        for (String[] c : new String[][] {{GRAPHICS, sheet, GRAPHICS, "blit"}, {gui, POSE, POSE, "blitBound"}, {gui, "", "", "blitPlain"}}) {
             ClassNode n = mixin("net/minecraft/client/gui/Gui");
             handler(n, "(" + c[0] + c[1] + "IIIIII" + OPERATION + ")V", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;",
                     "renderCrosshair(" + c[2] + ")V", at("INVOKE", c[0] + "blit(" + c[1] + "IIIIII)V"));
