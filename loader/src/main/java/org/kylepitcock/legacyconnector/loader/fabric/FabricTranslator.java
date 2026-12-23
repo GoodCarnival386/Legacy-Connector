@@ -32,6 +32,7 @@ import org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer;
 import org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 
@@ -149,7 +150,8 @@ public final class FabricTranslator {
         }
         if (!access.isEmpty()) out.put(AT, (String.join("\n", access) + "\n").getBytes(StandardCharsets.UTF_8));
         if (!u.usesMinecraft && u.nested.isEmpty() && access.isEmpty()) u.unchanged = data;
-        u.named = work.resolve(counter++ + "-" + u.file);
+        // a folder of its own: the file name goes into the translation's provenance, and nested jars of two mods may share one
+        u.named = Files.createDirectories(work.resolve("unit" + counter++)).resolve(u.file);
         Files.write(u.named, zip(out));
         units.add(u);
         return u;
@@ -185,13 +187,14 @@ public final class FabricTranslator {
         else {
             Map<String, ClassInfo> peers = new HashMap<>(platform);
             for (Unit other : units) if (other != u) for (ClassInfo c : other.scan) if (!u.classes.contains(c.name)) peers.putIfAbsent(c.name, c);
-            Path translated = work.resolve("out-" + u.named.getFileName());
-            result.units.add(transformer().transform(legacyJar(u), translated, peers));
+            Path translated = u.named.resolveSibling("translated.jar");
+            LegacyJarTransformer.Result unit = transformer().transform(legacyJar(u), translated, peers);
+            result.units.add(unit);
             out = read(Files.readAllBytes(translated));
             Files.delete(translated);
             out.remove("META-INF/neoforge.mods.toml"); // Connector writes it from fabric.mod.json, and skips a jar that has one
             out.remove("META-INF/mods.toml");
-            for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(withoutRemapFalse(e.getValue()));
+            for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(forConnector(e.getValue(), u.classes, unit.notes));
             if (u.meta != null) mixinConfigs(u.meta, out);
             manifest(out);
         }
@@ -224,10 +227,14 @@ public final class FabricTranslator {
         out.put("META-INF/MANIFEST.MF", b.toByteArray());
     }
 
-    /** {@code remap = false} off the mixin annotations: Connector maps such strings itself and loses the ones it does not know. The names are final here. */
-    static byte[] withoutRemapFalse(byte[] data) {
+    /**
+     * What Connector's mixin step cannot take, off a mixin class. {@code remap = false}: Connector maps such strings itself and loses the ones it does not
+     * know; the names are final here. An injector with an injection point class of the mod's own ({@code @At("my.mod.BeforeFoo")}): Connector asks Mixin for
+     * the point while mods are still being located, when no mod class can be loaded, and stops the whole launch; the injector is taken off its method.
+     */
+    static byte[] forConnector(byte[] data, Set<String> own, List<String> notes) {
         String raw = new String(data, StandardCharsets.ISO_8859_1);
-        if (!raw.contains("remap") || !(raw.contains("Lorg/spongepowered/asm/mixin/") || raw.contains("Lcom/llamalad7/mixinextras/"))) return data;
+        if (!raw.contains("Lorg/spongepowered/asm/mixin/") && !raw.contains("Lcom/llamalad7/mixinextras/")) return data;
         ClassReader reader = new ClassReader(data);
         ClassNode node = new ClassNode();
         reader.accept(node, 0);
@@ -241,11 +248,30 @@ public final class FabricTranslator {
         for (var m : node.methods) {
             dropRemap(m.visibleAnnotations, removed);
             dropRemap(m.invisibleAnnotations, removed);
+            if (m.visibleAnnotations == null || !m.visibleAnnotations.removeIf(a -> FabricNames.mixinAnnotation(a.desc) && ownPoint(a, own))) continue;
+            removed[0]++;
+            // a plain method of a mixin may not be static and visible
+            m.access = m.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED) | Opcodes.ACC_PRIVATE;
+            notes.add("Mixin " + node.name + "." + m.name + ": injection dropped, its injection point is a class of the mod, which Sinytra Connector cannot load"
+                    + " while it adapts mixins");
         }
         if (removed[0] == 0) return data;
         ClassWriter w = new ClassWriter(0);
         node.accept(w);
         return w.toByteArray();
+    }
+
+    /** Whether an {@code @At} in the annotation names a class of the jar as its injection point. */
+    private static boolean ownPoint(Object value, Set<String> own) {
+        if (value instanceof List<?> l) return l.stream().anyMatch(o -> ownPoint(o, own));
+        if (!(value instanceof AnnotationNode a) || a.values == null) return false;
+        if (a.desc.equals("Lorg/spongepowered/asm/mixin/injection/At;")) {
+            for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                // a selector may follow the class: "my.mod.BeforeFoo:FIRST"
+                if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s && own.contains(s.split(":", 2)[0].replace('.', '/'))) return true;
+            }
+        }
+        return ownPoint(a.values, own);
     }
 
     private static void dropRemap(List<?> values, int[] removed) {
