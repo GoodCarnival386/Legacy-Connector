@@ -78,6 +78,10 @@ class Published(unittest.TestCase):
         text = ci_suite.trim("[22Dec2026 20:00:00.000] [main/INFO] [somemod/]: my recipes\n{\"secret\": \"file content\"}\n"
                                     "[22Dec2026 20:00:00.000] [main/INFO] [LegacyConnector/]: BLOCK SELF TEST: 1 placed\n"
                                     "[22Dec2026 20:00:00.000] [main/ERROR] [somemod/]: broken " + "x" * 900 + "\njava.lang.Error: boom\n" + frames)
+        named = ci_suite.trim("[20:00:00] [Server thread/INFO] [LegacyConnector/BlockTest/]: BLOCK SELF TEST: 3 placed, 1 with problems\n  mod:coil: activation threw\n"
+                              "[20:00:00] [main/INFO] [somemod/]: SELF TEST\n  mod:private\n")
+        self.assertIn("mod:coil: activation threw", named)
+        self.assertNotIn("mod:private", named)
         self.assertNotIn("recipes", text)
         self.assertNotIn("secret", text)
         self.assertIn("BLOCK SELF TEST", text)

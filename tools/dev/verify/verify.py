@@ -61,13 +61,13 @@ LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "mi
 # old baselines keep comparing the summary count until their next update.
 NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
 COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "mods_loaded_fabric", "mods_failed_fabric", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
-           "inplace_blocks_placed", "inplace_blocks_problems", "inplace_entities_alive", "inplace_entities_problems", "silent_failed", "placement_placed", "placement_total", "content_items", "content_blocks", "content_entities",
+           "inplace_blocks_placed", "inplace_blocks_problems", "inplace_entities_alive", "inplace_entities_problems", "silent_failed", "placement_placed", "placement_total", "dimensions_ok", "dimensions_total", "dimensions_empty", "content_items", "content_blocks", "content_entities",
            "crash_reports", "out_of_memory", "jars_not_located", "discovery_failed", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
            "ledger_swallowed", "ledger_stub_hit", "ledger_gen_dropped", "selftest_probes"]
 SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "mods_loaded_fabric": "modFab", "mods_failed_fabric": "modFFab", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
          "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "jars_not_located": "jarLost", "discovery_failed": "discF", "entities_alive": "entOk",
          "inplace_blocks_placed": "ipBlk", "inplace_blocks_problems": "ipBlkBad", "inplace_entities_alive": "ipEnt", "inplace_entities_problems": "ipEntBad", "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
-         "placement_total": "plcT", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
+         "placement_total": "plcT", "dimensions_ok": "dimOk", "dimensions_total": "dimT", "dimensions_empty": "dimEmp", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
          "crash_reports": "crash", "verify_errors": "verr", "real_level_sites": "rlSite", "mixins_applied": "mixOk", "mixins_not_applied": "mixBad", "launcher_fatal": "fatal", "server_done": "done", "reached_selftest": "test"}
 
 # (regex, [(metric, group)])
@@ -104,6 +104,13 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
             if hit:
                 for name, idx in groups:
                     m[name] = int(hit.group(idx))  # the last occurrence wins
+    # the 1.7.10 and the 1.12.2 lane report their mod dimensions apart
+    dims = re.findall(r"DIMENSION SELF TEST: (\d+) of (\d+) mod dimensions generated(.*)", text)
+    if dims:
+        m["dimensions_ok"] = sum(int(d[0]) for d in dims)
+        m["dimensions_total"] = sum(int(d[1]) for d in dims)
+        # neither blocks nor a generator of the mod that ran without an error (a void world on purpose is not counted here)
+        m["dimensions_empty"] = sum(int(n) for d in dims for n in re.findall(r"(\d+) EMPTY \[", d[2]))
     m["verify_errors"] = text.count("VerifyError")
     ledger = re.findall(r"LEDGER SUMMARY: (.*?); self-test probes (\d+)", text)
     if ledger:
