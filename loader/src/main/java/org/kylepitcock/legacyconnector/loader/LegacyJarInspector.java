@@ -1427,6 +1427,7 @@ public final class LegacyJarInspector {
         String tomlId = null;
         var idPattern = java.util.regex.Pattern.compile("(?m)^\\s*modId\\s*=\\s*[\"']([^\"']+)[\"']");
         int minecraftDeps = 0;
+        boolean otherOwner = false, removedApi = false;
         for (String block : text.split("(?m)^\\s*\\[\\[")) {
             if (block.startsWith("mods]]")) {
                 var id = idPattern.matcher(block);
@@ -1437,8 +1438,10 @@ public final class LegacyJarInspector {
                 if (end < 0) return false;
                 var id = idPattern.matcher(block);
                 if (!id.find() || !"minecraft".equals(id.group(1))) continue;
-                // the minecraft dependency must be the one mod's own, and there must be one
-                if (++minecraftDeps > 1 || tomlId == null || !tomlId.equals(block.substring("dependencies.".length(), end))) return false;
+                // there must be one minecraft dependency, of the one mod; under another id (a renamed mod whose template was not: "geckolib" beside the mod
+                // "geckolib3" of the 1.12.2 build) only with code that no Forge from 1.13 on can run
+                if (++minecraftDeps > 1 || tomlId == null) return false;
+                otherOwner = !tomlId.equals(block.substring("dependencies.".length(), end));
             }
         }
         if (tomlId == null) return false;
@@ -1454,6 +1457,8 @@ public final class LegacyJarInspector {
                 String pool = constantPoolText(reader);
                 if (pool.contains("net/minecraftforge/fml/javafmlmod/") || pool.contains("net/minecraftforge/fml/event/lifecycle/")
                         || pool.contains("net/minecraftforge/fml/ModLoadingContext")) return false;
+                removedApi |= pool.contains("net/minecraftforge/fml/common/event/FML") || pool.contains("net/minecraftforge/fml/relauncher/")
+                        || pool.contains("net/minecraftforge/fml/common/registry/");
                 if (!pool.contains(MOD_1_12)) continue;
                 boolean[] keys = {false, false}; // modid, value
                 reader.accept(new ClassVisitor(Opcodes.ASM9) {
@@ -1479,7 +1484,7 @@ public final class LegacyJarInspector {
                 return false;
             }
         }
-        if (!legacyMod) return false;
+        if (!legacyMod || otherOwner && !removedApi) return false;
         // the mod's mcmod.info entry, if any, must be for 1.12.2
         if (zip.getEntry("mcmod.info") != null) {
             Map<String, JsonObject> info = readMcModInfo(zip, new LegacyJar(path != null ? path : Path.of(zip.getName())));
