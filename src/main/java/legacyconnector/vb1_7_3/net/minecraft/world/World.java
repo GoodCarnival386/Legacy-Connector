@@ -57,9 +57,62 @@ public class World implements BlockView {
         this.mcc$level = null;
     }
 
-    private World(Level level) {
+    /**
+     * Beta's {@code World(WorldInfo storage, String name, WorldProvider dimension, long seed)}: a world of its own, with its own lists,
+     * clock and dimension and no native level behind it (a mod's moving block grid extends it and answers the block queries itself). Without
+     * such answers it is empty: the generator Beta started for it would be a second overworld in memory, which nothing asked for.
+     */
+    public World(legacyconnector.vb1_7_3.net.minecraft.world.storage.WorldStorage storage, String name,
+            legacyconnector.vb1_7_3.net.minecraft.world.dimension.Dimension dimension, long seed) {
+        this.mcc$level = null;
+        this.storage = storage;
+        this.properties = new WorldProperties(this, seed, name);
+        this.dimension = dimension;
+        dimension.setWorld(this);
+        updateSkyBrightness();
+    }
+
+    /**
+     * Beta's {@code World(World, WorldProvider)}: another dimension of the same save. Its place in this game is the native level the
+     * dimension's id is registered for, and the new object is a view of that level; for a dimension without one it is an empty world that
+     * starts with the old one's properties.
+     */
+    public World(World from, legacyconnector.vb1_7_3.net.minecraft.world.dimension.Dimension dimension) {
+        this.mcc$level = levelOf(from, dimension);
+        this.storage = from.storage;
+        this.properties = mcc$level == null ? new WorldProperties(this, from.properties) : new WorldProperties(this);
+        this.dimension = dimension;
+        if (mcc$level != null) {
+            isRemote = mcc$level.isClientSide;
+            difficulty = mcc$level.getDifficulty().getId();
+            liveLists(mcc$level);
+        }
+        dimension.setWorld(this);
+        updateSkyBrightness();
+    }
+
+    private static Level levelOf(World from, legacyconnector.vb1_7_3.net.minecraft.world.dimension.Dimension dimension) {
+        var key = org.kylebeep.legacyconnector.vb1_7_3.DimensionsB173.levelKey(dimension.id);
+        if (key == null) return null;
+        if (from.mcc$level != null && from.mcc$level.dimension().equals(key)) return from.mcc$level;
+        var server = from.mcc$level instanceof net.minecraft.server.level.ServerLevel level ? level.getServer()
+                : net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.getLevel(key);
+    }
+
+    /** Beta's {@code calculateInitialSkylight}; the native level keeps the darkness of a view itself. */
+    public void updateSkyBrightness() {}
+
+    World(Level level) {
         this.mcc$level = level;
+        liveLists(level);
         this.isRemote = level.isClientSide;
+        dimension.evaporatesWater = level.dimensionType().ultraWarm();
+        dimension.hasNoSky = !level.dimensionType().hasSkyLight();
+        dimension.id = level.dimension() == Level.NETHER ? -1 : level.dimension() == Level.END ? 1 : 0;
+    }
+
+    private void liveLists(Level level) {
         this.entities = liveEntities(false);
         this.players = liveEntities(true);
         this.blockEntities = new java.util.AbstractList<>() {
@@ -67,9 +120,6 @@ public class World implements BlockView {
             @Override public BlockEntity get(int index){return org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockEntity.loaded(level).get(index);}
             @Override public java.util.Iterator<BlockEntity> iterator(){return org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockEntity.loaded(level).iterator();}
         };
-        dimension.evaporatesWater = level.dimensionType().ultraWarm();
-        dimension.hasNoSky = !level.dimensionType().hasSkyLight();
-        dimension.id = level.dimension() == Level.NETHER ? -1 : level.dimension() == Level.END ? 1 : 0;
     }
 
     /** The legacy view of a modern level (one per level). */
@@ -78,7 +128,7 @@ public class World implements BlockView {
         synchronized (VIEWS) {
             World view=VIEWS.get(level);
             if(view==null){
-                view=new World(level);VIEWS.put(level,view);
+                view=level instanceof net.minecraft.server.level.ServerLevel server?new ServerWorld(server):new World(level);VIEWS.put(level,view);
                 try{view.dimension=org.kylebeep.legacyconnector.vb1_7_3.DimensionsB173.providerFor(view);}
                 catch(RuntimeException|LinkageError error){VIEWS.remove(level);throw error;}
             }
@@ -296,6 +346,9 @@ public class World implements BlockView {
         if (nativeEntity instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockEntity host) host.setLegacy(te);
         else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.ChestBlockEntity chest&&nativeEntity instanceof net.minecraft.world.level.block.entity.ChestBlockEntity nativeChest){
             chest.world=this;org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.attachChest(chest,nativeChest);org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.flush(chest);
+        }
+        else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.DispenserBlockEntity dispenser&&nativeEntity instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity nativeDispenser){
+            dispenser.world=this;org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.attachDispenser(dispenser,nativeDispenser);org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.flush(dispenser);
         }
         else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.MobSpawnerBlockEntity spawner&&nativeEntity instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity nativeSpawner){
             spawner.world=this;spawner.x=x;spawner.y=y;spawner.z=z;spawner.mcc$host=nativeSpawner;spawner.mcc$apply();
@@ -611,7 +664,7 @@ public class World implements BlockView {
     // -------------------------------------------------------------------------------------------------------- world
 
     public long getTime() {
-        return mcc$level == null ? 0 : mcc$level.getGameTime();
+        return mcc$level == null ? properties.mcc$ownTime() : mcc$level.getGameTime();
     }
 
     /** Beta's {@code setWorldTime}: the world clock (also moves the modern day time). */
@@ -660,7 +713,7 @@ public class World implements BlockView {
     }
 
     public long getSeed() {
-        return mcc$level instanceof net.minecraft.server.level.ServerLevel s ? s.getSeed() : 0;
+        return mcc$level instanceof net.minecraft.server.level.ServerLevel s ? s.getSeed() : properties.mcc$ownSeed();
     }
 
     /** Original providers retain their own biome manager and its mutable climate arrays. */
@@ -846,6 +899,8 @@ public class World implements BlockView {
             finally{if(!added){entity.mcc$modern=null;host.discard();}}
         }
         if(entity instanceof legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity living) {
+            if(org.kylebeep.legacyconnector.vb1_7_3.VanillaMobsB173.handles(living.getClass()))
+                return org.kylebeep.legacyconnector.vb1_7_3.VanillaMobsB173.spawn(mcc$level,living);
             if(org.kylebeep.legacyconnector.vb1_7_3.AnimalsB173.supports(living.getClass()))
                 return org.kylebeep.legacyconnector.vb1_7_3.AnimalsB173.spawn(mcc$level,living);
             return org.kylebeep.legacyconnector.vb1_7_3.MobsB173.spawn(mcc$level,living);
@@ -1085,6 +1140,189 @@ public class World implements BlockView {
             if(mcc$level instanceof net.minecraft.server.level.ServerLevel server)server.sendParticles(particle,x,y,z,0,vx,vy,vz,1);
             else mcc$level.addParticle(particle, x, y, z, vx, vy, vz);
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------- the world's own tick
+
+    /** Beta's {@code playNoteAt}: the block there gets the action (a note block plays, a mod's block does what it does). */
+    public void playNoteBlockActionAt(int x, int y, int z, int data1, int data2) {
+        int id = getBlockId(x, y, z);
+        if (id <= 0) return;
+        Block block = Block.BLOCKS[id];
+        if (id == 25 && mcc$level != null) {
+            // the native note block: Beta's own sound and particle, since its instrument and note came with the call and not from the block
+            String instrument = switch (data1) {case 1 -> "bd";case 2 -> "snare";case 3 -> "hat";case 4 -> "bassattack";default -> "harp";};
+            playSound(x + .5D, y + .5D, z + .5D, "note." + instrument, 3F, (float) Math.pow(2D, (data2 - 12) / 12D));
+            addParticle("note", x + .5D, y + 1.2D, z + .5D, data2 / 24D, 0D, 0D);
+        } else if ((id == 29 || id == 33) && mcc$level != null) {
+            // a native piston: its own move (0) or pull (1) in the direction given
+            var at = pos(x, y, z);
+            mcc$level.blockEvent(at, mcc$level.getBlockState(at).getBlock(), data1, data2);
+        } else if (block != null) block.onBlockAction(this, x, y, z, data1, data2);
+    }
+
+    /**
+     * Beta's {@code tick}: one step of this world. Weather, sleeping, spawning, scheduled and random block ticks, entities and block
+     * entities are one native level tick, which cannot be split: {@link #tickEntities()} is the half of it that Beta ran first, and a mod
+     * that simulates time calls both in turn. Single player had one world, so the client's view steps the server's level.
+     */
+    public void tick() {
+        if (mcc$level == null) {
+            properties.setTime(getTime() + 1);
+            return;
+        }
+        if (mcc$level instanceof net.minecraft.server.level.ServerLevel server) {
+            step(server);
+            return;
+        }
+        var game = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var target = game == null || game.isDedicatedServer() ? null : game.getLevel(mcc$level.dimension());
+        if (target == null) return; // the world of a remote server: Beta's client did not step that one either
+        org.kylebeep.legacyconnector.vb1_7_3.EntityViewsB173.flush();
+        // bounded, so that a server that is stopping cannot hold the caller for ever
+        try { game.submit(() -> step(target)).get(60, java.util.concurrent.TimeUnit.SECONDS); }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
+        catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn("A world tick asked for by original code did not finish", e);
+            return;
+        }
+        // the caller holds the client's player and gets no packets while it steps the world: it sees the player being hurt from here
+        for (var player : mcc$level.players()) {
+            var view = org.kylebeep.legacyconnector.vb1_7_3.PlayerViewB173.existing(player);
+            var live = game.getPlayerList().getPlayer(player.getUUID());
+            if (view != null && live != null) view.mcc$stepped(live);
+        }
+    }
+
+    private static void step(net.minecraft.server.level.ServerLevel level) {
+        // from inside the level's own tick, and on a dedicated server (thousands of steps in one server tick end in its watchdog, and the other
+        // players would live through them), only the clock moves
+        if (level.getServer().isDedicatedServer() || mcc$insideLevelTick()) {
+            if (level.getLevelData() instanceof net.minecraft.world.level.storage.ServerLevelData data) {
+                data.setGameTime(data.getGameTime() + 1);
+                data.setDayTime(data.getDayTime() + 1);
+            }
+            return;
+        }
+        level.tick(() -> false);
+    }
+
+    /**
+     * Whether a level is being ticked further up on this thread. {@code ServerLevel.isHandlingTick()} does not tell: it is false again before the
+     * entities and block entities tick, where most original code runs, and the entity list refuses to be walked a second time from inside.
+     */
+    private static boolean mcc$insideLevelTick() {
+        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames.anyMatch(frame ->
+                frame.getMethodName().equals("tick") && net.minecraft.server.level.ServerLevel.class.isAssignableFrom(frame.getDeclaringClass())));
+    }
+
+    /** Beta's {@code updateEntities}: done by {@link #tick()}, see there. A world without a native level ticks what was put in its lists. */
+    public void tickEntities() {
+        if (mcc$level != null) return;
+        updateEntityLists();
+        for (Object object : List.copyOf(entities))
+            if (object instanceof legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity && !entity.dead && entity.vehicle == null) updateEntity(entity);
+        for (BlockEntity tile : List.copyOf(blockEntities)) if (!tile.isRemoved()) tile.tick();
+        blockEntities.removeIf(BlockEntity::isRemoved);
+    }
+
+    /** Beta's {@code updateEntity}: {@link #updateEntity(legacyconnector.vb1_7_3.net.minecraft.entity.Entity, boolean)} with its checks. */
+    public void updateEntity(legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity) { updateEntity(entity, true); }
+
+    /**
+     * Beta's {@code updateEntityWithOptionalForce}: with {@code tick} one tick of the entity if the land around it is loaded, else only its
+     * place brought up to date. The native level keeps the chunk an entity is in, from the position written back here.
+     */
+    public void updateEntity(legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity, boolean tick) {
+        int x = net.minecraft.util.Mth.floor(entity.x), z = net.minecraft.util.Mth.floor(entity.z);
+        if (tick && mcc$level != null && !isRegionLoaded(x - 32, 0, z - 32, x + 32, 128, z + 32)) return;
+        entity.lastTickX = entity.x;
+        entity.lastTickY = entity.y;
+        entity.lastTickZ = entity.z;
+        entity.prevYaw = entity.yaw;
+        entity.prevPitch = entity.pitch;
+        if (tick) {
+            // a view of a native entity has no tick of its own: its entity's; a player is ticked by its connection
+            if (entity.mcc$modern != null && !(entity.mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.B173EntityHost)) {
+                if (mcc$level instanceof net.minecraft.server.level.ServerLevel server && !(entity.mcc$modern instanceof net.minecraft.world.entity.player.Player))
+                    server.tickNonPassenger(entity.mcc$modern);
+            } else if (entity.vehicle != null) entity.tickRiding();
+            else entity.tick();
+        }
+        if (!Double.isFinite(entity.x)) entity.x = entity.lastTickX;
+        if (!Double.isFinite(entity.y)) entity.y = entity.lastTickY;
+        if (!Double.isFinite(entity.z)) entity.z = entity.lastTickZ;
+        if (!Float.isFinite(entity.pitch)) entity.pitch = entity.prevPitch;
+        if (!Float.isFinite(entity.yaw)) entity.yaw = entity.prevYaw;
+        entity.chunkX = net.minecraft.util.Mth.floor(entity.x / 16D);
+        entity.chunkSlice = net.minecraft.util.Mth.floor(entity.y / 16D);
+        entity.chunkZ = net.minecraft.util.Mth.floor(entity.z / 16D);
+        entity.isPersistent = mcc$level == null || mcc$level.hasChunk(entity.chunkX, entity.chunkZ);
+        if (tick && entity.isPersistent && entity.passenger != null) {
+            if (!entity.passenger.dead && entity.passenger.vehicle == entity) updateEntity(entity.passenger);
+            else {
+                entity.passenger.vehicle = null;
+                entity.passenger = null;
+            }
+        }
+    }
+
+    /**
+     * Beta's {@code unloadEntities}: takes the entities out of the world without killing them. Beta did it at its next entity tick; here at
+     * once, since a native level has no list of entities to drop, and each entity once however often it is named. Players stay.
+     */
+    public void unloadEntities(List<?> unloaded) {
+        for (Object object : new java.util.LinkedHashSet<Object>(unloaded)) {
+            if (!(object instanceof legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity)) continue;
+            if (mcc$level == null) entities.remove(entity);
+            else if (entity.mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.B173EntityHost host) host.baseMarkDead(); // not markDead(): the mod's own calls this
+            else if (entity.mcc$modern != null && !(entity.mcc$modern instanceof net.minecraft.world.entity.player.Player)) entity.mcc$modern.discard();
+        }
+    }
+
+    /** Beta's {@code updateEntityList}: drops the dead entities. The native level does that for its own; a world without one does it here. */
+    public void updateEntityLists() {
+        if (mcc$level != null) return;
+        for (Object object : List.copyOf(entities)) {
+            if (!(object instanceof legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity)) continue;
+            if (entity.vehicle != null) {
+                if (!entity.vehicle.dead && entity.vehicle.passenger == entity) continue;
+                entity.vehicle.passenger = null;
+                entity.vehicle = null;
+            }
+            if (entity.dead) entities.remove(entity);
+        }
+    }
+
+    /** Beta's {@code updateTileEntityChunkAndDoNothing}: the chunk is saved with what changed in the tile entity. */
+    public void updateBlockEntity(int x, int y, int z, BlockEntity blockEntity) {
+        // not the native block entity's setChanged(): that one asks the tile entity, whose markDirty called this
+        if (mcc$level != null && isPosLoaded(x, y, z)) mcc$level.blockEntityChanged(pos(x, y, z));
+    }
+
+    /**
+     * Beta's {@code spawnPlayerWithLoadedChunks}: gives the player what the save has for it and puts it in the world. The native player is
+     * already there with its own saved data, so a view of it needs nothing; a player object of a mod's own class takes over that player.
+     */
+    public void addPlayer(legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player) {
+        try {
+            var saved = properties.getPlayerNbt();
+            if (saved != null) {
+                player.read(saved);
+                properties.setPlayerNbt(null);
+            }
+            if (mcc$level == null) {
+                if (!entities.contains(player)) entities.add(player);
+                if (!players.contains(player)) players.add(player);
+            } else if (player.mcc$modern == null) org.kylebeep.legacyconnector.vb1_7_3.PlayerClassOverridesB173.hand(player);
+        } catch (Exception error) {
+            error.printStackTrace();
+        }
+    }
+
+    /** Beta's {@code sendQuittingDisconnectingPacket}: leaves the server this world belongs to; nothing in a world of this game's own. */
+    public void disconnect() {
+        if (mcc$level != null && mcc$level.isClientSide && net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() == null) mcc$level.disconnect();
     }
 
     public void updateSleepingPlayers(){if(mcc$level!=null)org.kylebeep.legacyconnector.vb1_7_3.PlayerViewB173.updateSleepingPlayers(mcc$level);}

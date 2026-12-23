@@ -134,7 +134,7 @@ public abstract class Entity {
     public void tick() {if(mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.B173EntityHost host)host.mcc$baseTick();}
     /** Original base update (the part of tick every entity shares). */
     public void baseTick(){if(mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.B173EntityHost host)host.mcc$baseTick();}
-    public boolean isOnFire(){return fireTicks>0;}
+    public boolean isOnFire(){return fireTicks>0||getFlag(0);}
     protected void damage(int amount){if(!fireImmune)damage(null,amount);}
     /** Fire burns an entity through the helper above, which a mod overrides for an entity that does not burn. False: not overridden, or not fire. */
     public final boolean mcc$fire(net.minecraft.world.damagesource.DamageSource source,float amount){
@@ -418,7 +418,28 @@ public abstract class Entity {
     }
 
     public boolean isSneaking() {
-        return false;
+        return getFlag(1);
+    }
+
+    /** The bits original code set itself ({@link #setFlag}). */
+    private byte mcc$flags;
+    /**
+     * Beta's flag byte (data slot 0): 0 burning, 1 sneaking, 2 riding. Beta's server wrote bits 0 and 2 anew every tick from
+     * {@code fireTicks} and {@code vehicle} and sent them to the clients. Here the native entity carries both to the client, so these two are
+     * answered from the entity itself instead of from a data slot that would be sent a second time; the other bits are what
+     * {@link #setFlag} stored.
+     */
+    protected boolean getFlag(int flag) {
+        boolean stored = (mcc$flags & 1 << flag) != 0;
+        return switch (flag) {
+            case 0 -> fireTicks > 0 || mcc$modern != null && mcc$modern.level() != null && mcc$modern.level().isClientSide() && mcc$modern.isOnFire();
+            case 1 -> stored || mcc$modern != null && mcc$modern.isShiftKeyDown();
+            case 2 -> vehicle != null || mcc$modern != null && mcc$modern.isPassenger();
+            default -> stored;
+        };
+    }
+    protected void setFlag(int flag, boolean on) {
+        mcc$flags = (byte) (on ? mcc$flags | 1 << flag : mcc$flags & ~(1 << flag));
     }
 
     public boolean isAlive() {

@@ -300,6 +300,23 @@ public final class ContentB173 {
         }
     }
 
+    private static final java.util.Set<Class<?>> FAILED_TICKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** ModLoader's {@code OnTick} of a server: the hooks its mods' server builds set, those with the clock flag only when the time moved. */
+    static void serverTick(legacyconnector.vb1_7_3.net.minecraft.server.MinecraftServer server, boolean clockAdvanced) {
+        List<BaseMod> due = new ArrayList<>();
+        synchronized (ContentB173.class) {
+            for (var entry : TICK_HOOKS.entrySet()) if (entry.getValue()[0] && (!entry.getValue()[2] || clockAdvanced)) due.add(entry.getKey());
+        }
+        for (BaseMod mod : due) {
+            try { mod.OnTickInGame(server); }
+            catch (RuntimeException | LinkageError error) {
+                if (FAILED_TICKS.add(mod.getClass())) org.slf4j.LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn(
+                        "Beta server tick hook failed for {} (logged once)", mod.getClass().getName(), error);
+            }
+        }
+    }
+
     private static final java.util.Set<Class<?>> FAILED_FUELS = new java.util.HashSet<>();
 
     /** ModLoader asked every mod for the burn time of a fuel id; the hook is per mod ({@code BaseMod.AddFuel}), asked for the game's furnaces by {@link ItemEventsB173}. */

@@ -215,6 +215,24 @@ public class BlockRenderManager {
     public boolean renderSmooth(Block b,int x,int y,int z,float r,float g,float blue){return renderFlat(b,x,y,z,r,g,blue);}
     public void renderWithTexture(Block b,int x,int y,int z,int tex){int old=textureOverride;try{textureOverride=tex;renderBlock(b,x,y,z);}finally{textureOverride=old;}}
     public void renderWithoutCulling(Block b,int x,int y,int z){boolean old=renderAllSides;renderAllSides=true;try{renderBlock(b,x,y,z);}finally{renderAllSides=old;}}
+    /**
+     * Beta's {@code renderBlockFallingSand}: the six faces of a block that is an entity, centred on the origin, each lit by the brighter of
+     * the entity's own cell and the cell the face looks at, with Beta's fixed shade per side.
+     */
+    public void renderFallingBlockEntity(Block block,legacyconnector.vb1_7_3.net.minecraft.world.World world,int x,int y,int z){
+        Tessellator tessellator=Tessellator.INSTANCE;
+        tessellator.startQuads();
+        float own=block.getLuminance(world,x,y,z);
+        int[][] neighbours={{0,-1,0},{0,1,0},{0,0,-1},{0,0,1},{-1,0,0},{1,0,0}};
+        float[] shades={.5F,1F,.8F,.8F,.6F,.6F};
+        for(int side=0;side<6;side++){
+            int[] cell=neighbours[side];
+            float shade=shades[side]*Math.max(own,block.getLuminance(world,x+cell[0],y+cell[1],z+cell[2]));
+            tessellator.color(shade,shade,shade);
+            face(block,-.5,-.5,-.5,side,block.getTexture(side));
+        }
+        tessellator.draw();
+    }
     public void renderBottomFace(Block b,double x,double y,double z,int tex){face(b,x,y,z,0,tex);}
     public void renderTopFace(Block b,double x,double y,double z,int tex){face(b,x,y,z,1,tex);}
     public void renderEastFace(Block b,double x,double y,double z,int tex){face(b,x,y,z,2,tex);}

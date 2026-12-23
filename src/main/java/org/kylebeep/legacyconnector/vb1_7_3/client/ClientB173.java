@@ -35,6 +35,7 @@ public final class ClientB173 implements MenusB173.Client {
         org.kylebeep.legacyconnector.vb1_7_3.HudOverlayB173.installClient(text->{
             var mc=Minecraft.getInstance();mc.execute(()->mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.literal(text),true));
         });
+        HudClientB173.install();
         KeyClientB173.register(modBus);
         HighlightClientB173.install();
         LoadingProgressB173.register();

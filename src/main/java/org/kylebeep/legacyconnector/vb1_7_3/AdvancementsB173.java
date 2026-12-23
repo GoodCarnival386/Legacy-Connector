@@ -50,14 +50,15 @@ public final class AdvancementsB173 {
         Achievement vanillaRoot=Achievements.OPEN_INVENTORY;
         Map<ResourceLocation,String> roots=new LinkedHashMap<>();
         Map<ResourceLocation,String> titles=new LinkedHashMap<>();
-        // Beta's own achievements (open inventory, getting wood, ...) are vanilla's advancements already: only mods' achievements get a tab
-        for(Stat stat:all())if(stat instanceof Achievement achievement&&achievement!=vanillaRoot&&!achievement.mcc$vanilla&&!org.kylebeep.legacyconnector.core.LegacyLifecycle.isFailed(achievement.mcc$namespace)){
-            ResourceLocation id=idOf(achievement),parent=parentOf(achievement);
+        // Beta's own achievements (open inventory, getting wood, ...) are vanilla's advancements already: only mods' achievements get a tab,
+        // and the one the modern game has nothing for, which stands alone and stays hidden until a mod awards it
+        for(Stat stat:all())if(stat instanceof Achievement achievement&&achievement!=vanillaRoot&&(!achievement.mcc$vanilla||achievement.mcc$unmatched)&&!org.kylebeep.legacyconnector.core.LegacyLifecycle.isFailed(achievement.mcc$namespace)){
+            ResourceLocation id=idOf(achievement),parent=achievement.mcc$unmatched?null:parentOf(achievement);
             var stack=achievement.icon==null?net.minecraft.world.item.ItemStack.EMPTY:StacksB173.toModern(achievement.icon);
             String icon=stack.isEmpty()?"minecraft:barrier":BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
             byte[] bytes=definition(achievement,parent,icon).toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/"+id.getNamespace()+"/advancement/"+id.getPath()+".json",()->bytes);
-            if(parent.equals(categoryOf(achievement))){
+            if(parent!=null&&parent.equals(categoryOf(achievement))){
                 roots.putIfAbsent(parent,icon);var page=ACPage.mcc$pageOf(achievement);
                 if(page!=null)titles.put(parent,page.title);
             }
@@ -85,6 +86,7 @@ public final class AdvancementsB173 {
         title.addProperty(achievement.mcc$title==null?"translate":"text",achievement.mcc$title==null?achievement.stringId:achievement.mcc$title);
         description.addProperty(achievement.mcc$description==null?"translate":"text",achievement.mcc$description==null?achievement.translationKey:achievement.mcc$description);
         display.add("title",title);display.add("description",description);display.addProperty("frame",achievement.isChallenge()?"challenge":"task");
+        if(achievement.mcc$unmatched)display.addProperty("hidden",true);
         display.addProperty("show_toast",true);display.addProperty("announce_to_chat",false);
         if(parent==null)display.addProperty("background","minecraft:textures/gui/advancements/backgrounds/stone.png");
         json.add("display",display);

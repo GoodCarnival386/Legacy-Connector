@@ -105,19 +105,32 @@ public final class RenderersB173 {
     /** A subclass of a base-game animal the mod gave no renderer of its own is drawn as Beta's renderer manager did: by the nearest base-game ancestor's renderer. */
     private static Info inherited(Class<?> type){
         Info cached=INHERITED.get(type);if(cached!=null)return cached;
-        EntityRenderer renderer=null;Class<?> base=null;
-        for(Class<?> c=type;c!=null&&renderer==null;c=c.getSuperclass()){
-            if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.PigEntity.class){base=c;renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.PigEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.PigEntityModel(),new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.PigEntityModel(.5F),.7F);}
-            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.ChickenEntity.class){base=c;renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.ChickenEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.ChickenEntityModel(),.3F);}
-            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.CowEntity.class){base=c;renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.LivingEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.CowEntityModel(),.7F);}
-            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.mob.SpiderEntity.class){base=c;renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.SpiderEntityRenderer();}
-            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.WolfEntity.class){base=c;renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.WolfEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.WolfEntityModel(),.5F);}
-            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.mob.CreeperEntity.class){base=c;renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.CreeperEntityRenderer();}
-            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.SheepEntity.class){base=c;renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.SheepEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SheepEntityModel(),new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SheepWoolEntityModel(),.7F);}
-        }
+        EntityRenderer renderer=baseGame(type);
         if(renderer==null)return null;
         LegacyModRecord owner=ContentB173.ownerOf(type);if(owner==null)return null;
         Info info=new Info(owner,type,renderer);INHERITED.put(type,info);return info;
+    }
+    /** A new Beta renderer of the nearest base-game animal or monster the class is, null when the layer has none. */
+    private static EntityRenderer baseGame(Class<?> type){
+        EntityRenderer renderer=null;
+        for(Class<?> c=type;c!=null&&renderer==null;c=c.getSuperclass()){
+            if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.PigEntity.class)renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.PigEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.PigEntityModel(),new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.PigEntityModel(.5F),.7F);
+            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.ChickenEntity.class)renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.ChickenEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.ChickenEntityModel(),.3F);
+            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.CowEntity.class)renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.LivingEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.CowEntityModel(),.7F);
+            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.mob.SpiderEntity.class)renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.SpiderEntityRenderer();
+            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.WolfEntity.class)renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.WolfEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.WolfEntityModel(),.5F);
+            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.mob.CreeperEntity.class)renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.CreeperEntityRenderer();
+            else if(c==legacyconnector.vb1_7_3.net.minecraft.entity.passive.SheepEntity.class)renderer=new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.SheepEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SheepEntityModel(),new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SheepWoolEntityModel(),.7F);
+        }
+        return renderer;
+    }
+    private static final Map<Class<?>,EntityRenderer> BASE_GAME=new java.util.concurrent.ConcurrentHashMap<>();
+    /** What {@code RenderManager.getEntityRenderObject} answers: the mods' renderer, else the base game's own; null for neither. */
+    public static EntityRenderer rendererOf(Class<?> type){
+        Info info=info(type);if(info!=null)return info.renderer();
+        EntityRenderer cached=BASE_GAME.get(type);if(cached!=null)return cached;
+        EntityRenderer renderer=baseGame(type);if(renderer!=null)BASE_GAME.put(type,renderer);
+        return renderer;
     }
     public static boolean supports(Class<?> type){return info(type)!=null;}
     public static List<Info> all(){return List.copyOf(REGISTERED.values());}

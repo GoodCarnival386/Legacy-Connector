@@ -62,10 +62,12 @@ public abstract class LivingEntity extends Entity {
     protected int lookTimer;
     public boolean hasLookTarget(){return lookTarget!=null;}
     public Entity getLookTarget(){return lookTarget;}
+    /** Beta: how far the head may tilt in one tick while the entity looks at something; a sitting wolf answers 20. */
+    protected int getMaxLookPitchChange(){return 40;}
     public final void mcc$idleLook(){
         sidewaysSpeed=0;forwardSpeed=0;
         if(random.nextFloat()<.02F){var player=world.getClosestPlayer(this,8);if(player!=null){lookTarget=player;lookTimer=10+random.nextInt(20);}else rotationSpeed=(random.nextFloat()-.5F)*20;}
-        if(lookTarget!=null){lookAt(lookTarget,10,40);if(lookTimer--<=0||lookTarget.dead||getSquaredDistance(lookTarget)>64)lookTarget=null;}
+        if(lookTarget!=null){lookAt(lookTarget,10,getMaxLookPitchChange());if(lookTimer--<=0||lookTarget.dead||getSquaredDistance(lookTarget)>64)lookTarget=null;}
         else{if(random.nextFloat()<.05F)rotationSpeed=(random.nextFloat()-.5F)*20;yaw+=rotationSpeed;pitch=0;}
         if(isSubmergedInWater()||isTouchingLava())jumping=random.nextFloat()<.8F;
     }

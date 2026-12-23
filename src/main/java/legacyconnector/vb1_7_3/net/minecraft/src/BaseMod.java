@@ -18,6 +18,8 @@ public abstract class BaseMod {
     public void RegisterAnimation(legacyconnector.vb1_7_3.net.minecraft.client.Minecraft minecraft){}
     public void KeyboardEvent(legacyconnector.vb1_7_3.net.minecraft.client.option.KeyBinding key){}
     public boolean OnTickInGame(legacyconnector.vb1_7_3.net.minecraft.client.Minecraft minecraft){return false;}
+    /** The server build's hook, each server tick ({@code ModLoader.SetInGameHook}). */
+    public void OnTickInGame(legacyconnector.vb1_7_3.net.minecraft.server.MinecraftServer server){}
     public boolean OnTickInGUI(legacyconnector.vb1_7_3.net.minecraft.client.Minecraft minecraft,
             legacyconnector.vb1_7_3.net.minecraft.client.gui.screen.Screen screen){return false;}
     public boolean RenderWorldBlock(legacyconnector.vb1_7_3.net.minecraft.client.render.block.BlockRenderManager renderer,

@@ -194,10 +194,10 @@ public final class ModLoader {
         org.kylebeep.legacyconnector.vb1_7_3.MenusB173.open(player, gui);
     }
 
-    /** ModLoaderMp's server form: the container on a modern menu, drawn by the GUI the client opened for it (or a plain one). */
+    /** ModLoaderMp's server form: the container on a modern menu, drawn by the screen the client's mod makes for the id ({@code ModLoaderMp.RegisterGUI}), or a plain one. */
     public static void OpenGUI(legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player, int guiId,
             legacyconnector.vb1_7_3.net.minecraft.inventory.Inventory inventory, legacyconnector.vb1_7_3.net.minecraft.screen.ScreenHandler container) {
-        org.kylebeep.legacyconnector.vb1_7_3.MenusB173.openContainer(player, container);
+        org.kylebeep.legacyconnector.vb1_7_3.MenusB173.openContainer(player, guiId, container);
     }
 
     public static int AddAllFuel(int id) {
@@ -283,6 +283,7 @@ public final class ModLoader {
             f.setAccessible(true);
             f.set(instance, value);
             org.kylebeep.legacyconnector.vb1_7_3.SpawnCapsB173.afterWrite(f, instance);
+            org.kylebeep.legacyconnector.vb1_7_3.TimerB173.afterWrite(f, instance, value);
         } catch (ReflectiveOperationException | RuntimeException e) {
             LOGGER.throwing("ModLoader", "setPrivateValue", e);
             ThrowException("An impossible error has occured!", e);
@@ -296,6 +297,7 @@ public final class ModLoader {
             f.setAccessible(true);
             f.set(instance, value);
             org.kylebeep.legacyconnector.vb1_7_3.SpawnCapsB173.afterWrite(f, instance);
+            org.kylebeep.legacyconnector.vb1_7_3.TimerB173.afterWrite(f, instance, value);
         } catch (IllegalAccessException | RuntimeException e) {
             LOGGER.throwing("ModLoader", "setPrivateValue", e);
             ThrowException("An impossible error has occured!", e);
