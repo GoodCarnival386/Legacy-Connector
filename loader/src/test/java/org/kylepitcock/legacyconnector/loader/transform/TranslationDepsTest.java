@@ -146,12 +146,9 @@ class TranslationDepsTest {
         assertThrows(IllegalArgumentException.class, () -> org.kylepitcock.legacyconnector.loader.SetAnswers1201.launch("future-kind", "x"));
     }
 
-    /** The first question of a launch builds the index of the set, which asks questions itself: they are nobody's, and none is lost. */
+    /** The first question of a launch builds the index of the set, which asks questions itself: none is lost. */
     @Test void anAnswerMayAskQuestions() throws Exception {
-        TranslationDeps deps = new TranslationDeps((kind, q) -> TranslationDeps.unrecorded(() -> {
-            for (int i = 0; i < 100; i++) TranslationDeps.record("native-presence", "n/N" + i, () -> "true");
-            return "a";
-        }));
+        TranslationDeps deps = new TranslationDeps((kind, q) -> "a");
         deps.during(() -> {
             deps.peers(peers("lib/Base")).get("lib/Base");
             TranslationDeps.record("native-info", "x/X", () -> {

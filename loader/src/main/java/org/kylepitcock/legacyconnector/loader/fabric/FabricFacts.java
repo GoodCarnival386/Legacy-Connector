@@ -81,7 +81,7 @@ final class FabricFacts {
                 if (f.classes.containsKey(question)) out.add(f.classes.get(question));
             });
             case "mixin-adds" -> set.forEach(f -> f.added.getOrDefault(question, new TreeSet<>()).forEach(
-                    m -> out.add(m + "@" + answer(set, "peer", m.substring(0, m.indexOf('='))))));
+                    m -> out.add(m + org.kylepitcock.legacyconnector.loader.SetAnswers1201.choice(answer(set, "peer", m.substring(0, m.indexOf('=')))))));
             default -> {
                 return null;
             }

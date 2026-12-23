@@ -86,6 +86,16 @@ class SetAnswers1201Test {
         assertNotEquals(launch(a, b).answer("peer", "lib/a/Base"), launch(b, a).answer("peer", "lib/a/Base"));
     }
 
+    @Test void theAskingTranslationDoesNotRecordHowAnIndexIsBuilt() throws Exception {
+        SetAnswers1201 answers = launch(mixinJar("m.jar", "m/x/LevelMixin", "game/Level", "extra"));
+        var deps = new org.kylepitcock.legacyconnector.loader.transform.TranslationDeps(answers);
+        deps.during(() -> {
+            assertNotNull(answers.runtimeProviders());
+            return answers.answer("mixin-adds", "game/Level") + answers.answer("peer", "m/x/LevelMixin");
+        });
+        assertTrue(deps.answers().isEmpty(), deps.answers().toString());
+    }
+
     @Test void mixinsAreAnsweredPerTargetAndFromTheKeptFacts() throws Exception {
         LegacyJar m = mixinJar("m.jar", "m/x/LevelMixin", "game/Level", "extra"), other = jar("o.jar", "o/x/Mod");
         String first = launch(m, other).answer("mixin-adds", "game/Level");
@@ -93,6 +103,8 @@ class SetAnswers1201Test {
         assertEquals("-", launch(m).answer("mixin-adds", "game/Item"));
         assertEquals(first, launch(m).answer("mixin-adds", "game/Level"), "a jar without mixins there says nothing");
         assertNotEquals(first, launch(mixinJar("m.jar", "m/x/LevelMixin", "game/Level", "renamed")).answer("mixin-adds", "game/Level"));
+        LegacyJar grown = jar("g.jar", "g/x/Mod"), grownToo = jar("g2.jar", "g/x/Mod", "g/x/More");
+        assertEquals(launch(m, grown).answer("mixin-adds", "game/Level"), launch(m, grownToo).answer("mixin-adds", "game/Level"));
         // facts whose own questions have another answer now are read again
         String again = launch(m).answer("mixin-adds", "game/Level");
         Path facts;

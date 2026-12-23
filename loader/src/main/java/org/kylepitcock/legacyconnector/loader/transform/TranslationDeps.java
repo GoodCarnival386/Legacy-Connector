@@ -114,17 +114,6 @@ public final class TranslationDeps {
         if (!answers.containsKey(key)) answers.putIfAbsent(key, clean(answer.get()));
     }
 
-    /** Runs {@code work}, whose questions are nobody's: an index of the set that the translation asking first happens to build. */
-    public static <T> T unrecorded(Supplier<T> work) {
-        TranslationDeps outer = CURRENT.get();
-        CURRENT.remove();
-        try {
-            return work.get();
-        } finally {
-            if (outer != null) CURRENT.set(outer);
-        }
-    }
-
     /** The translation read a whole set: its questions cannot be listed. */
     public static void readWhole(String what) {
         TranslationDeps d = CURRENT.get();

@@ -30,7 +30,8 @@ import org.slf4j.LoggerFactory;
  * <li>{@code peer} (a class of another jar): the jars that hold the name, in the order of the set, each by its content, source version and dropped
  *     classes, which is all a scan reads of a jar. Where several hold it, also the count {@link PeerClasses} picks one of them by. What the scan asked
  *     the native mods is recorded with it ({@code ClassInfo.asked}). A jar that could not be read is part of every answer about the jars.</li>
- * <li>{@code mixin-adds} (what the other jars' mixins add to a class): every mixin class that targets it, the methods it adds, and its {@code peer} answer.</li>
+ * <li>{@code mixin-adds} (what the other jars' mixins add to a class): every mixin class that targets it, and the methods it adds; where several jars hold the mixin class, its
+ *     {@code peer} answer too, which says whose copy counts.</li>
  * <li>{@code native-info}, {@code native-declared}: supertypes, members and their access of the native class, all that {@code NativeClasses1201.Info} holds;
  *     {@code native-overwrites}: the whole list for the class; the other {@code native-} kinds, {@code loaded-mod}, {@code hosted-version},
  *     {@code runtime-provider} and {@code runtime-shell}: the value the translation got, itself.</li>
@@ -117,8 +118,39 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
     }
 
     private synchronized String peer(String name) {
-        if (peers == null) peers = TranslationDeps.unrecorded(this::peerIndex);
+        if (peers == null) peers = apart(this::peerIndex);
         return peers.getOrDefault(name, "-");
+    }
+
+    private static final ThreadLocal<Boolean> BUILDING = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * Builds an index on a thread of its own. The first question comes from inside the translation of some jar, whose thread carries that jar's recorder and
+     * its view of the set ({@code Datagen1201}): read there, the other jars' facts depended on which jar asked first, and it on their questions.
+     */
+    private static <T> T apart(Supplier<T> build) {
+        java.util.concurrent.FutureTask<T> task = new java.util.concurrent.FutureTask<>(() -> {
+            BUILDING.set(true); // the asking thread waits with this object's lock
+            return build.get();
+        });
+        Thread thread = new Thread(task, "Legacy Connector 1.20.1 index");
+        thread.setDaemon(true);
+        thread.setContextClassLoader(Thread.currentThread().getContextClassLoader());
+        thread.start();
+        boolean interrupted = false;
+        try {
+            while (true) {
+                try {
+                    return task.get();
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                } catch (java.util.concurrent.ExecutionException e) {
+                    throw new IllegalStateException(e.getCause());
+                }
+            }
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt();
+        }
     }
 
     private Map<String, String> peerIndex() {
@@ -154,10 +186,10 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
     private synchronized Map<String, String> mixinIndex() {
         if (mixins == null) {
             Map<String, StringBuilder> by = new HashMap<>();
-            for (List<String> facts : facts(MIXINS, transformer::mixinFacts1201)) {
+            for (List<String> facts : apart(() -> facts(MIXINS, transformer::mixinFacts1201))) {
                 for (String line : facts) {
                     String[] f = line.split("\t");
-                    by.computeIfAbsent(f[1], k -> new StringBuilder()).append(f[0]).append('=').append(f[2]).append('@').append(peer(f[0])).append('\n');
+                    by.computeIfAbsent(f[1], k -> new StringBuilder()).append(f[0]).append('=').append(f[2]).append(choice(peer(f[0]))).append('\n');
                 }
             }
             Map<String, String> out = new HashMap<>();
@@ -167,10 +199,19 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
         return mixins;
     }
 
+    /** Which of several jars' copies of a class counts: their {@code peer} answer; nothing to add where one jar has it. */
+    public static String choice(String peerAnswer) {
+        return peerAnswer.indexOf(',') < 0 ? "" : "@" + peerAnswer;
+    }
+
     /** The data generation classes the set's run-time code builds, from every jar's facts (for {@link RuntimeProviders1201#setIndex}). */
-    public synchronized RuntimeProviders1201.Index runtimeProviders() {
+    public RuntimeProviders1201.Index runtimeProviders() {
+        return BUILDING.get() ? null : providerIndex();
+    }
+
+    private synchronized RuntimeProviders1201.Index providerIndex() {
         if (providers == null) {
-            List<List<String>> all = facts("runtime-providers", transformer::runtimeProviderFacts1201);
+            List<List<String>> all = apart(() -> facts("runtime-providers", transformer::runtimeProviderFacts1201));
             Set<String> kept = RuntimeProviders1201.closure(all);
             if (!kept.isEmpty()) LOG.info("Legacy Connector: {} data generation class(es) are built at run time (with their super classes) and keep their code", kept.size());
             providers = new RuntimeProviders1201.Index(kept, RuntimeProviders1201.candidates(all));
@@ -211,7 +252,6 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
                 if (facts == null) {
                     heartbeat.run();
                     // the native mods decide which nested jars a scan counts: what it asked them is kept with the facts
-                    // (a recorder of its own: the translation that happens to need the facts first does not depend on it)
                     TranslationDeps asked = new TranslationDeps(null);
                     facts = new ArrayList<>(asked.during(() -> read.of(jar)));
                     for (var e : asked.answers().entrySet()) facts.add(ASKED + e.getKey() + "\t" + e.getValue());
