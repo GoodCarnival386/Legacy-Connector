@@ -2537,6 +2537,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static void translationSwitches(MessageDigest md, LegacyJar jar) {
         StringBuilder sb = new StringBuilder();
         if (jar.sourceVersion != null && jar.sourceVersion != jar.version) sb.append("|source=").append(jar.sourceVersion);
+        if (jar.neighbour != null) sb.append("|names=").append(jar.neighbour);
         if (!Mc125Jars.enabled()) sb.append("|mc125=off");
         if (!Mc132Jars.enabled()) sb.append("|mc132=off");
         if (!McEarlyJars.Era.V1_1.enabled()) sb.append("|mc11=off");

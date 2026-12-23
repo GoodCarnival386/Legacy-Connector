@@ -5,6 +5,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -180,16 +181,40 @@ public final class DeferredGenWrites {
      * block. The old game ran the block's {@code onBlockAdded} at the first write only, so what it changes in the block itself is undone again.
      */
     static final int SET_AGAIN = 1 << 29;
+    /**
+     * Set in a packed block state id of an ore that replaced natural rock as the terrain was predicted ({@code GenerationFarReads}: without the surface
+     * rules, the caves and a mod's own shaping of the terrain). The old game had made the chunk and the generator looked at the real block, so the ore is
+     * placed only where rock is when its chunk is there; else it hung in the air.
+     */
+    static final int INTO_ROCK = 1 << 28;
     /** The same for an unpacked block write: its {@code meta} (not {@link #REDSTONE_UPDATE}, which places nothing). */
     static final int META_FROM_WALLS = -3;
 
     /** The packed value of a waiting block after a metadata write: the block with that metadata, and a direction of its own from then on. */
     static int withMetadata(int waiting, int meta) {
-        return net.minecraft.world.level.block.Block.getId(BlockBridge.withMeta(stateOf(waiting), meta)) | SET_AGAIN;
+        return net.minecraft.world.level.block.Block.getId(BlockBridge.withMeta(stateOf(waiting), meta)) | SET_AGAIN | waiting & INTO_ROCK;
     }
 
     static BlockState stateOf(int value) {
-        return net.minecraft.world.level.block.Block.stateById(value & ~(FROM_WALLS | SET_AGAIN));
+        return net.minecraft.world.level.block.Block.stateById(value & ~(FROM_WALLS | SET_AGAIN | INTO_ROCK));
+    }
+
+    /** Natural rock, what ore generators replace: stone and its kinds, netherrack and its kinds. */
+    public static boolean naturalRock(BlockState state) {
+        return state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || state.is(net.minecraft.tags.BlockTags.BASE_STONE_NETHER);
+    }
+
+    /** Whether a packed write finds what it was made for at its position (see {@link #INTO_ROCK}). */
+    static boolean fits(int value, Supplier<BlockState> there) {
+        return value < 0 || (value & INTO_ROCK) == 0 || naturalRock(there.get());
+    }
+
+    /**
+     * An ore written past the generation region. {@code there}: the block its generator found ({@code GenerationFarReads.state}); rock that itself waits here
+     * (an island the generator just built) is certain, any other rock is asked again when the ore is placed.
+     */
+    public static void ore(ServerLevel level, BlockPos pos, BlockState state, BlockState there) {
+        write(level, pos, state, false, naturalRock(there) && pendingState(level, pos) == null);
     }
 
     public static void block(ServerLevel level, BlockPos pos, BlockState state) {
@@ -198,6 +223,10 @@ public final class DeferredGenWrites {
 
     /** @param fromWalls whether 1.7.10 took the block's direction from the walls: any furnace, dispenser or chest, and a torch with metadata 0 */
     public static void block(ServerLevel level, BlockPos pos, BlockState state, boolean fromWalls) {
+        write(level, pos, state, fromWalls, false);
+    }
+
+    private static void write(ServerLevel level, BlockPos pos, BlockState state, boolean fromWalls, boolean intoRock) {
         if (level.isOutsideBuildHeight(pos)) return;
         BlockState old = pendingState(level, pos);
         // writing the block that is already waiting there changes nothing (cave carvers line their walls again at every step)
@@ -214,7 +243,7 @@ public final class DeferredGenWrites {
         }
         if (overIntercepted(level, pos, state, fromWalls ? META_FROM_WALLS : -1)) return;
         int id = net.minecraft.world.level.block.Block.getId(state);
-        plain(level, pos, fromWalls ? id | FROM_WALLS : id);
+        plain(level, pos, (fromWalls ? id | FROM_WALLS : id) | (intoRock ? INTO_ROCK : 0));
     }
 
     /** A write over a waiting Beta one keeps its turn after it; false when there is none. */
@@ -816,12 +845,14 @@ public final class DeferredGenWrites {
             var palette = new java.util.LinkedHashMap<BlockState, Integer>();
             var data = new it.unimi.dsi.fastutil.ints.IntArrayList();
             var again = new it.unimi.dsi.fastutil.ints.IntArrayList(); // the writes with SET_AGAIN, by number
+            var rock = new it.unimi.dsi.fastutil.ints.IntArrayList(); // those with INTO_ROCK
             if (byChunk != null) {
                 byChunk.forEach((key, w) -> {
                     int baseX = ChunkPos.getX(key) << 4, baseZ = ChunkPos.getZ(key) << 4;
                     synchronized (w) {
                         w.blocks.forEach((x, y, z, value, source) -> {
                             if (value >= 0 && (value & SET_AGAIN) != 0) again.add(data.size() / 4);
+                            if (value >= 0 && (value & INTO_ROCK) != 0) rock.add(data.size() / 4);
                             data.add(baseX + x);
                             data.add(y);
                             data.add(baseZ + z);
@@ -850,6 +881,7 @@ public final class DeferredGenWrites {
             tag.put("palette", list);
             tag.putIntArray("writes", data.toIntArray());
             if (!again.isEmpty()) tag.putIntArray("again", again.toIntArray());
+            if (!rock.isEmpty()) tag.putIntArray("rock", rock.toIntArray());
             if (!tiles.isEmpty()) tag.put("tiles", tiles);
             if (redstone.length > 0) tag.putLongArray("redstone", redstone);
             java.nio.file.Files.createDirectories(f.getParent());
@@ -871,6 +903,7 @@ public final class DeferredGenWrites {
             for (int i = 0; i < palette.length; i++) palette[i] = net.minecraft.nbt.NbtUtils.readBlockState(lookup, list.getCompound(i));
             int[] flat = tag.getIntArray("writes");
             var again = new it.unimi.dsi.fastutil.ints.IntOpenHashSet(tag.getIntArray("again"));
+            var rock = new it.unimi.dsi.fastutil.ints.IntOpenHashSet(tag.getIntArray("rock"));
             RESTORED.add(level);
             int source = source("restored");
             int n = 0;
@@ -878,7 +911,7 @@ public final class DeferredGenWrites {
                 var pos = new BlockPos(flat[i], flat[i + 1], flat[i + 2]);
                 int v = flat[i + 3];
                 if (v >= palette.length || level.isOutsideBuildHeight(pos)) continue;
-                int value = v >= 0 ? net.minecraft.world.level.block.Block.getId(palette[v]) | (again.contains(i / 4) ? SET_AGAIN : 0) : v;
+                int value = v >= 0 ? net.minecraft.world.level.block.Block.getId(palette[v]) | (again.contains(i / 4) ? SET_AGAIN : 0) | (rock.contains(i / 4) ? INTO_ROCK : 0) : v;
                 // they had room when they were saved
                 queue(level, key(pos), w -> merge(w, pos.getX(), pos.getY(), pos.getZ(), value, source, true, true));
                 n++;
@@ -996,6 +1029,7 @@ public final class DeferredGenWrites {
         eachBlock(waiting.blocks, DeferredGenWrites::addsItself, (x, y, z, value, source) -> {
             BlockPos pos = new BlockPos((chunkX << 4) + x, y, (chunkZ << 4) + z);
             try {
+                if (!fits(value, () -> region.getBlockState(pos))) return;
                 if (value >= 0) {
                     BlockState next = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, stateOf(value), pos, true);
                     placeInRegion(region, pos, next, (value & FROM_WALLS) != 0, (value & SET_AGAIN) != 0);
@@ -1146,6 +1180,7 @@ public final class DeferredGenWrites {
                     putBack(level, key, x, y, z, value, source);
                     return;
                 }
+                if (!fits(value, () -> level.getBlockState(pos))) return;
                 BlockState current = value < 0 ? level.getBlockState(pos) : null;
                 BlockState next = value >= 0 ? settle(level, pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, stateOf(value), pos, true), (value & FROM_WALLS) != 0)
                         : BlockBridge.withMeta(current, -1 - value);

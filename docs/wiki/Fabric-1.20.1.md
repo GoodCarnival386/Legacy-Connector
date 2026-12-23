@@ -160,13 +160,19 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
   | f | none starts: 9 load, Bewitchment does not, then the server hangs before its first world | none starts: 8 load and the title screen comes, Bewitchment and SP-Backrooms Revamped do not load, and creating a world hangs |
 
   So 23 of the 33 start on a server and 14 in a client. Sets b and c were not run again.
-- Set f since then: all 10 mods load on a server; the client takes out Bewitchment and SP-Backrooms Revamped, and both sides hang before the first world. Cured, but not run in a game yet:
-  - The hang: Trinkets adds a field to the data fixers' entity types, which makes every upgrade of an item from before the flattening throw. DataFixerUpper keeps the abandoned rewrite
-    as pending, so the next upgrade waited for it for ever. The layer asked for such upgrades itself, for the old names of vanilla items. It now has a table for those
-    (`VanillaFlattening.upgradedItem`), its other calls into the fixers have a time limit (`FixerGuard`), and the search for RedPower items that began it needs a mod of the 1.7.10 family.
-    Upgrading a world from before 1.13 with Trinkets installed still meets the defect in the game's own calls.
-  - The two mods: SP-Backrooms Revamped replaces `GameRenderer.bobView`, and Pehkui hooks into it at the same priority, which Mixin refuses. A translated mixin that replaces a game method and
-    names no priority now gets 999 (`OverwritePriority1201`; the Forge versions translated in place too). If an installed mod replaces the same method, the installed mod's version is used.
+- Set f since then: all 10 mods load and run on a server. In a client 7 run every step (72 blocks, 253 items, 34 entities); three were taken out:
+  - Bewitchment, by mistake. It reads `Sheets` in its client entrypoint, before the registries are complete; NeoForge logs that as an error and goes on. The sign and pot materials
+    registered later are added at client setup (`Sheets1201.flush`) and at the end of loading (Connector's `LateSheetsInit`); banner and shield materials are made when asked for. The
+    test blamed the first trace in the log; it now takes the crash report, then the last trace (`tools/dev/verify/fabric_drop.py`).
+  - SP-Backrooms Revamped: its copy of Veil loads the registries of its particles with the single steps of 1.20.1's `RegistryDataLoader`, which 1.21.1 changed (`RegistryLoaders1201`). The
+    files are read from the registry's own folder too, as on Fabric; NeoForge's loader looks only below the namespace.
+  - Little Maid: `RenderProvider` of GeckoLib's Fabric build is `GeoRenderProvider` in 4.9, with other method names and null for "none" (`GeckoClientRenderProviders`, `GeckoRenderProviders`, rows in `lib-*.tsv`).
+  These are not run in a game yet, so other errors may stand behind them.
+- What the hang of set f was: Trinkets adds a field to the data fixers' entity types, which makes every upgrade of an item from before the flattening throw. DataFixerUpper keeps the
+  abandoned rewrite as pending, and the next upgrade waited for it for ever. The layer has a table for old item names now (`VanillaFlattening.upgradedItem`), its other calls into the
+  fixers have a time limit (`FixerGuard`). Upgrading a world from before 1.13 with Trinkets installed still meets the defect in the game's own calls.
+- A translated mixin that replaces a game method and names no priority gets 999 (`OverwritePriority1201`, the Forge versions translated in place too), so that hooks of other mods in the
+  method still apply (Pehkui's in `GameRenderer.bobView`). If an installed mod replaces the same method, the installed mod's version is used.
 - An item model without a particle texture is named by the client scenarios, not counted as wrong: Bits And Chisels' own model answers none in 1.20.1 as well. All scenarios of these
   sets go on after a failed step (`failures: all`).
 - Likely to fail still: Minecraft Backrooms Found Footage in a client (its nested copy of Veil draws with the old renderer).

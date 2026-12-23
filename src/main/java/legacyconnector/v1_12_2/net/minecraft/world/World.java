@@ -1034,7 +1034,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private void deferOutsideRegion(net.minecraft.core.BlockPos p, BlockState modernState) {
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion r) || shifted()) return;
         // air too: the corridors a maze generator carves into rock it spilled past the region (Erebus' antlion maze) are air writes
-        if (modernState != null) org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, modernState);
+        if (modernState == null) return;
+        // an ore goes where rock is once the chunk is there: what its generator found was the predicted terrain
+        if (modernState.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) && !modernState.hasBlockEntity())
+            org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.ore(r.getLevel(), p, modernState,
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(r, p));
+        else org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, modernState);
     }
 
     /** Places a modern state (vanilla template blocks keep their properties this way), with the same rules as {@link #setBlockState}. */

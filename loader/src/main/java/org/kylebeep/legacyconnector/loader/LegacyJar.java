@@ -24,6 +24,8 @@ public final class LegacyJar {
      * {@link LegacyVersion#V1_2_5} and {@link #notchSide} the 1.2.5 obfuscation the jar uses ('c' client, 's' server). Null otherwise.
      */
     public LegacyVersion sourceVersion;
+    /** The release next to {@link #version} whose obfuscation the jar uses ("1.4.5", "1.5.1"; {@code transform.NeighbourNames}), or null. */
+    public String neighbour;
     /** Declared minimum source release for versions sharing one shim generation (e.g. 1.18.0/1.18.1/1.18.2). */
     public String sourceVersionDetail;
     public char notchSide = 'c';

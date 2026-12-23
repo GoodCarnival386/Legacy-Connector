@@ -78,6 +78,21 @@ def reason(text, at):
     return re.sub(r"\xa7.", "", (task + ": " if task else "") + words)[:300], [l[:300] for l in lines[:1] + shown]
 
 
+def entry(text, at):
+    """Where the log entry begins that the trace line at `at` belongs to: its stamped line, that of an uncaught exception, or in a text without stamps (a
+    crash report) the line that names the error."""
+    end, named = text.rfind("\n", 0, at), None
+    while end > 0:
+        start = text.rfind("\n", 0, end) + 1
+        line = text[start:end]
+        if STAMPED.match(line) or line.startswith("Exception in thread"):
+            return start
+        if named is None and line and not re.match(r"\s|Caused by: ", line):
+            named = start
+        end = start - 1
+    return named or 0
+
+
 def noted(folder):
     """{jar file name: reason} of the layer's own note about the start that just ended; folder: <game>/mods/fabric-..."""
     out = {}
@@ -90,7 +105,7 @@ def noted(folder):
 
 def culprits(texts, jars, notes=None):
     """{jar file name: (reason, trace lines)} of the mods a failed start blames. Every mod the loader names; when it names none, those of the layer's note
-    (noted), and without one the first mod in a trace."""
+    (noted), and without one the mod in the last trace, the crash report before the log."""
     owner = {}
     for name, ids in jars.items():
         for i, ident in enumerate(ids):
@@ -114,13 +129,19 @@ def culprits(texts, jars, notes=None):
     if not out:
         out = {name: (why, []) for name, why in sorted((notes or {}).items()) if name in jars}
     if not out:
-        for text in texts:
+        # the crash report is given after the log and knows best. In a log an error the game went on from (NeoForge's "Sheets loaded too early") may stand
+        # before the one that ended it, so the last trace with a mod in it counts, one of an uncaught or fatal error before all others
+        for text in reversed(texts):
+            entries = {}
             for hit in FRAME.finditer(text):
                 name = owner.get((hit.group(2) or hit.group(1)).replace("-", "_"))
                 if name:
-                    before = text.rfind("\n[", 0, hit.start()) + 1
-                    why, lines = reason(text, before)
-                    return {name: ("first mod in the trace: " + why, lines)}
+                    entries.setdefault(entry(text, hit.start()), name)
+            if entries:
+                fatal = [at for at in entries if text.startswith("Exception in thread", at) or "/FATAL]" in text[at:text.find("\n", at)]]
+                at = max(fatal or entries)
+                why, lines = reason(text, at)
+                return {entries[at]: ("last trace with a mod in it: " + why, lines)}
     return out
 
 

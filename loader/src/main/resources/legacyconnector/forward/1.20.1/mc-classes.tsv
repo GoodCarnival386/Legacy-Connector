@@ -288,3 +288,5 @@ net/minecraft/world/item/EnchantedGoldenAppleItem	org/kylebeep/legacyconnector/v
 net/minecraft/world/item/enchantment/EnchantmentHelper$EnchantmentVisitor	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor
 net/minecraft/commands/CommandFunction$Entry	org/kylebeep/legacyconnector/v1_20_1/migrate/FunctionEntry1201
 net/minecraft/server/ServerFunctionManager$TraceCallbacks	org/kylebeep/legacyconnector/v1_20_1/migrate/FunctionTrace1201
+# the loader of one data registry is a private record now; a mod that loads registries of its own step by step gets the layer's (RegistryLoaders1201)
+net/minecraft/resources/RegistryDataLoader$Loader	org/kylebeep/legacyconnector/v1_20_1/migrate/RegistryLoader1201
