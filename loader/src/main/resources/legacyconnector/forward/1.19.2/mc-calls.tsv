@@ -2143,3 +2143,6 @@ net/minecraft/world/level/block/Block	isPossibleToRespawnInThis	()Z@special	org/
 # up to 1.19.3 a recipe collection was made without the registries (#728: its lists hold holders now)
 net/minecraft/client/gui/screens/recipebook/RecipeCollection	<init>	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecipeCollections1201	create	(Ljava/util/List;)Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;
 net/minecraft/client/ClientRecipeBook	setupCollections	(Ljava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecipeCollections1201	setupCollections	(Lnet/minecraft/client/ClientRecipeBook;Ljava/lang/Iterable;)V
+# doors, trapdoors and gates sounded through level events up to 1.19.2; 1011 stops a record now
+net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	org/kylepitcock/legacyconnector/v1_19_2/migrate/LevelEvents1192	levelEvent	-
+net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	org/kylepitcock/legacyconnector/v1_19_2/migrate/LevelEvents1192	levelEvent	-
