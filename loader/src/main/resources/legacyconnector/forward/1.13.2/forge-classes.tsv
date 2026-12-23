@@ -26,3 +26,5 @@ net/minecraftforge/event/world/BlockEvent$HarvestDropsEvent	org/kylebeep/legacyc
 net/minecraftforge/fml/network/FMLPlayMessages$OpenContainer	org/kylebeep/legacyconnector/v1_13_2/migrate/OpenContainer1132	hand
 # drawn from the view entity's feet, where 1.14.4 has the camera
 net/minecraftforge/client/event/RenderWorldLastEvent	org/kylebeep/legacyconnector/v1_13_2/client/RenderWorldLast1132	hand
+# its overrides are the wrapped model's own; Forge 28 wrapped what they choose too
+net/minecraftforge/client/model/PerspectiveMapWrapper	org/kylebeep/legacyconnector/v1_13_2/client/PerspectiveMapWrapper1132	hand
