@@ -207,6 +207,31 @@ public final class Mc1201Hierarchy {
         return false;
     }
 
+    /**
+     * Whether the nearest class of the mod set (this jar or a peer) from {@code owner} upwards that declares {@code key} (name and descriptor) does not
+     * declare {@code other} as well. False when no class of the set declares it.
+     */
+    boolean nearestDeclares(String owner, String key, String other) {
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(owner));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c)) continue;
+            Set<String> declared = new HashSet<>();
+            ClassNode n = mod.get(c);
+            if (n != null) {
+                for (MethodNode m : n.methods) if ((m.access & Opcodes.ACC_STATIC) == 0) declared.add(m.name + m.desc);
+            } else if (peers.containsKey(c) && !mc().containsKey(c)) {
+                declared.addAll(peers.get(c).methods.keySet());
+            } else {
+                continue;
+            }
+            if (declared.contains(key)) return !declared.contains(other);
+            todo.addAll(supers(c));
+        }
+        return false;
+    }
+
     /** A non-final class of another mod jar (a peer, not a game class): a class of this jar may keep it as its super class. */
     /**
      * True when {@code name} is a class of another jar of the set whose super classes are all classes of the set up to {@code Object} or {@code Record},
