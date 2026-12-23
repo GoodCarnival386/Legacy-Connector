@@ -1021,6 +1021,17 @@ public final class LegacyJarInspector {
 
         int v164, v17, v152, v16, v147, v152only, flat;
         String example164, example17, example152, example16, example147, example152only, exampleFlat;
+        private double[] fingerprint;
+        private boolean fingerprintRead;
+
+        /** {@link NotchFingerprint#scores} of the jar, read once (it reads every class of the jar). */
+        double[] fingerprint(ZipFile zip) {
+            if (!fingerprintRead) {
+                fingerprint = NotchFingerprint.scores(zip);
+                fingerprintRead = true;
+            }
+            return fingerprint;
+        }
 
         /** True when {@code pool} references a vanilla class by its flat MCP 6.x name {@code net/minecraft/src/<Name>} (1.4.7). */
         private static String flatVanilla(String pool) {
@@ -1114,6 +1125,18 @@ public final class LegacyJarInspector {
 
     /** The family of a jar that links against {@code cpw.mods.fml}: 1.5.2, 1.6.4 or 1.7.x (1.7.10 shim). */
     private static LegacyVersion chooseCpw(ZipFile zip, LegacyJar jar, Map<String, JsonObject> infos, int refs17, Markers markers) {
+        // the obfuscated names of the jar's own references outweigh a marker class and the file name: most markers of 1.6.4 (@PreInit, Icon) exist in 1.5.x too.
+        // 1.4.7 was asked before (choose147); a jar with 1.7 API is not read for it, as there
+        if (markers.v17 == 0) {
+            double[] score = markers.fingerprint(zip);
+            int clear = clearMatch(score);
+            if (clear > 0) {
+                jar.versionEvidence = "links against cpw.mods.fml (" + refs17 + " classes), obfuscated names match Minecraft " + (clear == 1 ? "1.5.2" : "1.6.4") + " ("
+                        + Math.round(score[clear] * 100) + "% of the member references; 1.4.7 " + Math.round(score[0] * 100) + "%, "
+                        + (clear == 1 ? "1.6.4 " : "1.5.2 ") + Math.round(score[3 - clear] * 100) + "%)";
+                return clear == 1 ? LegacyVersion.V1_5_2 : LegacyVersion.V1_6_4;
+            }
+        }
         if (markers.v164 > 0 && markers.v17 == 0 && markers.v152 > 0 && markers.v16 == 0) {
             jar.versionEvidence = "links against cpw.mods.fml (" + refs17 + " classes) and uses 1.5.2-only API (" + markers.v152 + " classes, e.g. " + markers.example152 + ")";
             return LegacyVersion.V1_5_2;
@@ -1156,7 +1179,7 @@ public final class LegacyJarInspector {
                 }
             }
             // a jar that names Minecraft by obfuscated (notch) names cannot be 1.7.x: the obfuscation that fits is the version (Advanced Survival declares nothing)
-            double[] fp = NotchFingerprint.scores(zip);
+            double[] fp = markers.fingerprint(zip);
             if (fp != null && fp[2] >= 0.6 && fp[2] > fp[1] + 0.15) {
                 jar.versionEvidence = "links against cpw.mods.fml (" + refs17 + " classes), obfuscated names match Minecraft 1.6.4 (" + Math.round(fp[2] * 100) + "% of the member references)";
                 return LegacyVersion.V1_6_4;
@@ -1180,12 +1203,23 @@ public final class LegacyJarInspector {
         return score != null && score[0] < 0.5 && score[1] < 0.5 && score[2] < 0.5;
     }
 
+    /** The index in {@link NotchFingerprint#scores} of the version the references clearly match (60 % or more, 15 points ahead of both others), or -1. */
+    static int clearMatch(double[] score) {
+        if (score == null) return -1;
+        for (int v = 0; v < score.length; v++) {
+            boolean clear = score[v] >= 0.6;
+            for (int o = 0; o < score.length; o++) clear &= o == v || score[v] > score[o] + 0.15;
+            if (clear) return v;
+        }
+        return -1;
+    }
+
     private static LegacyVersion choose147(ZipFile zip, LegacyJar jar, Map<String, JsonObject> infos, int refs17, Markers markers, boolean modLoader) {
         if (markers.v17 > 0) return null;
         // the notch fingerprint is the strongest evidence, so it comes first and overrides the 1.5.2/1.6 markers (1.4.7 jars use @PreInit, ISidedInventory...)
         boolean candidate = refs17 > 0 || modLoader;
-        double[] score = candidate ? NotchFingerprint.scores(zip) : null;
-        if (score != null && score[0] >= 0.6 && score[0] > score[1] + 0.15 && score[0] > score[2] + 0.15) {
+        double[] score = candidate ? markers.fingerprint(zip) : null;
+        if (clearMatch(score) == 0) {
             jar.versionEvidence = "obfuscated names match Minecraft 1.4.7 (" + Math.round(score[0] * 100) + "% of the member references; 1.5.2 " + Math.round(score[1] * 100)
                     + "%, 1.6.4 " + Math.round(score[2] * 100) + "%)";
             return LegacyVersion.V1_4_7;
@@ -1324,7 +1358,7 @@ public final class LegacyJarInspector {
         }
         if (modLoader && refs17 == 0 && refs112 == 0) {
             // a bare ModLoader mod (BaseMod subclass, no FML, no mcmod.info) that choose147 rejected because another version's notch names fit better
-            double[] fp = NotchFingerprint.scores(zip);
+            double[] fp = markers.fingerprint(zip);
             if (fp != null && fp[1] >= 0.6 && fp[1] > fp[2] + 0.15) {
                 jar.versionEvidence = "ModLoader mod, obfuscated names match Minecraft 1.5.2 (" + Math.round(fp[1] * 100) + "% of the member references)";
                 return LegacyVersion.V1_5_2;
