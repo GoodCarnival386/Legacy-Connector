@@ -26,6 +26,6 @@ the game's fields; with a batching mod's own source read the batch counts only.
   (`sortOnUpload`), so coplanar blended layers could swap. Needs `same value` numbers first, and then a rule limited to unsorted types.
 - An unchanged projection still draws the batch, for the same reason.
 - `Uniform.upload` of the game uploads every uniform of a program for every batch, changed or not (its `dirty` test has an empty body); the fixed-function
-  programs add up to about 30 of their own. Skipping unchanged ones needs the certainty that our program was the bound one at every earlier upload; code that calls
+  programs add about 15 of their own, the multi-texture one about 30. Skipping unchanged ones needs the certainty that our program was the bound one at every earlier upload; code that calls
   `glUseProgram` past the game's cache breaks that. The most promising next step if the batch counts are as high as reported.
 - The stencil state read before the first stencil change of a renderer: 16 GL queries (`LegacyGlState.save`). The game's cache holds only part of it, and no enable bit.
