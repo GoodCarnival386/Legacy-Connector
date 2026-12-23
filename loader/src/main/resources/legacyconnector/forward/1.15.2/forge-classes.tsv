@@ -20,3 +20,5 @@ net/minecraftforge/client/IRenderHandler	org/kylepitcock/legacyconnector/v1_15_2
 net/minecraftforge/client/SkyRenderHandler	org/kylepitcock/legacyconnector/v1_15_2/world/LegacySkyHandler1152	hand
 # declared by Forge 28 and 31, never posted
 net/minecraftforge/event/world/GetCollisionBoxesEvent	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyCollisionBoxes1152	hand
+# a text button with an x in it; Forge dropped it in 1.16 for Minecraft's own
+net/minecraftforge/fml/client/config/GuiCheckBox	org/kylepitcock/legacyconnector/v1_15_2/client/gui/GuiCheckBox1152	hand
