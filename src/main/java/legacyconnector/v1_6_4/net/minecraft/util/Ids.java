@@ -170,6 +170,18 @@ public final class Ids {
         return registry;
     }
 
+    /** Test hook: forgets every table, so that the next question makes the game's own again. */
+    static synchronized void forgetForTest() {
+        SPACES.clear();
+        phaseVersion = null;
+        current = null;
+        currentVersion = null;
+        registry = null;
+        blocks = null;
+        items = null;
+        pendingItemBlocks = new ArrayList<>();
+    }
+
     /** Test hook: replaces the tables (a registry without the game). */
     static synchronized void useForTest(IdRegistry r, Block[] b, Item[] i) {
         Space sp = new Space();

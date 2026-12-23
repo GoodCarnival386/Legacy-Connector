@@ -4,6 +4,8 @@
 net/minecraft/block/RailLogic	net/minecraft/block/BlockRailBase$Rail
 # Forestry's API of 1.4.7 (bridged to modern Forestry): the interfaces 1.5.2 renamed or moved
 forestry/api/apiculture/IBeeInterface	forestry/api/apiculture/IBeeRoot
+# its breeding manager (BeeManager.breedingManager): its methods are the bee root's since 1.5.2, under shorter names (facade IBeeRoot)
+forestry/api/apiculture/IBreedingManager	forestry/api/apiculture/IBeeRoot
 forestry/api/arboriculture/ITreeInterface	forestry/api/arboriculture/ITreeRoot
 forestry/api/apiculture/IFlowerProvider	forestry/api/genetics/IFlowerProvider
 forestry/api/genetics/IApiaristTracker	forestry/api/apiculture/IApiaristTracker

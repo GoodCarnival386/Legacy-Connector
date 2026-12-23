@@ -351,4 +351,11 @@ public class Loader {
         return mcc$state;
     }
 
+    /**
+     * The state a mod is in. The layer's own containers (coremods, mods of other versions or of the pack) go through no legacy lifecycle: they are AVAILABLE,
+     * FML's answer for a mod it has no state of.
+     */
+    public LoaderState.ModState getModState(ModContainer mod) {
+        return new LoadController().getModState(mod);
+    }
 }

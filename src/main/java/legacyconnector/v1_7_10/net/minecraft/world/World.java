@@ -123,11 +123,47 @@ public class World implements IBlockAccess {
     public World(legacyconnector.v1_7_10.net.minecraft.world.storage.ISaveHandler saveHandler, String name, WorldSettings settings, WorldProvider provider,
             legacyconnector.v1_7_10.net.minecraft.profiler.Profiler profiler) {
         this((LevelAccessor) null);
+        var saved = saveHandler == null ? null : saveHandler.loadWorldInfo();
+        if (saved != null) {
+            // 1.7.10: the info the handler has comes before one made of the settings, under the new name
+            saved.setWorldName(name);
+            this.worldInfo = saved;
+        }
+        mcc$own(name, settings, provider);
     }
 
     protected World(legacyconnector.v1_7_10.net.minecraft.world.storage.ISaveHandler saveHandler, String name, WorldProvider provider, WorldSettings settings,
             legacyconnector.v1_7_10.net.minecraft.profiler.Profiler profiler) {
         this((LevelAccessor) null);
+        mcc$own(name, settings, provider);
+    }
+
+    /** A view of a loaded level with a provider of the caller's choice (a mod's proxy of a server world). */
+    protected World(LevelAccessor level, WorldProvider provider) {
+        this(level);
+        this.mcc$provider = provider;
+    }
+
+    /**
+     * What a world a mod builds itself has of its own: the info made of its settings and name, and the provider it was given.
+     *
+     * <p>The original also registered the provider with the new world. Here that is done for a provider that belongs to no world yet; mods also pass the
+     * provider of the real world they imitate, and registering that one would take it away from the dimension the game is running.
+     */
+    private void mcc$own(String name, WorldSettings settings, WorldProvider provider) {
+        if (worldInfo == null && settings != null) this.worldInfo = new legacyconnector.v1_7_10.net.minecraft.world.storage.WorldInfo(settings, name == null ? "" : name);
+        if (provider == null) return; // asked for later: the plain overworld provider, as the original falls back to dimension 0
+        this.mcc$provider = provider;
+        if (provider.worldObj != null) return;
+        int dimension = provider.dimensionId;
+        try {
+            provider.registerWorld(this);
+        } catch (RuntimeException | LinkageError e) {
+            // 1.7.10's constructor for client worlds left the registering to a later step, so a provider that cannot do it must not end the mod here
+            this.mcc$providerFailed = true;
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/World").warn("{} could not be attached to a mod's own world", provider.getClass().getName(), e);
+        }
+        provider.dimensionId = dimension; // as Forge: registering must not change it
     }
 
     /**

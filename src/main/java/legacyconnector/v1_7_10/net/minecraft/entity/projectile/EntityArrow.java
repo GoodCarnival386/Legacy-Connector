@@ -461,4 +461,13 @@ public class EntityArrow extends Entity implements IProjectile {
     public void mcc125$shoot(double x, double y, double z, float speed, float spread) {
         setThrowableHeading(x, y, z, speed, spread);
     }
+
+    /** The block the arrow sticks in, for the 1.6.4 id field. */
+    public Block mcc$inTile() {
+        return inTile;
+    }
+
+    public void mcc$inTile(Block block) {
+        this.inTile = block;
+    }
 }

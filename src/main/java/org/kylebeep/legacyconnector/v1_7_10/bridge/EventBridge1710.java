@@ -552,7 +552,8 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.event.ServerChatEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent.class)) return;
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent(
-                    (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP) EntityBridge.wrap(e.getPlayer()), e.getRawText(), null);
+                    (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP) EntityBridge.wrap(e.getPlayer()),
+                    org.kylebeep.legacyconnector.v1_6_4.bridge.ChatListeners164.text(e), null);
             if (forge().post(legacy)) e.setCanceled(true);
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.item.ItemTossEvent e) -> {

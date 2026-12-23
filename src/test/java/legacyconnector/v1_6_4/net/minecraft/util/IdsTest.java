@@ -11,6 +11,7 @@ import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,11 @@ class IdsTest {
     private List<String> log;
 
     /** Items and blocks need the game's registries: without them this class fails when it runs first, and every later test that needs a block with it. */
+    @AfterAll
+    static void leaveNoTables() {
+        Ids.forgetForTest();
+    }
+
     @BeforeAll
     static void boot() {
         GameForTests.boot();

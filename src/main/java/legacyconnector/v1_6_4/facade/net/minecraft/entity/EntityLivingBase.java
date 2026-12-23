@@ -49,4 +49,18 @@ public final class EntityLivingBase {
     public static legacyconnector.v1_7_10.net.minecraft.entity.ai.EntitySenses getEntitySenses(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase self) {
         return new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntitySenses(self);
     }
+
+    /** 1.5.2 {@code getHomePosition()} of a living entity: the home of a mob; a player never gets one, so its home stays at 0, 0, 0 (never null). */
+    public static legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates getHomePosition(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase self) {
+        return self instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving mob ? mob.getHomePosition() : new legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates(0, 0, 0);
+    }
+
+    /** The move helpers of living entities that are no mobs (players had one before 1.6, which nothing moved). */
+    private static final java.util.Map<legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase, legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityMoveHelper> MOVE_HELPERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** 1.5.2 {@code getMoveHelper()} of a living entity: a player has one too; it stands still at speed 0 until a mod uses it. */
+    public static legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityMoveHelper getMoveHelper(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase self) {
+        if (self instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving mob) return mob.getMoveHelper();
+        return MOVE_HELPERS.computeIfAbsent(self, e -> new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityMoveHelper(null));
+    }
 }

@@ -31,4 +31,9 @@ public class EntityMagmaCube extends EntitySlime {
     protected int getAttackStrength() {
         return super.getAttackStrength() + 2;
     }
+
+    @Override
+    protected String getSlimeParticle() {
+        return "flame";
+    }
 }

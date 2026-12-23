@@ -47,6 +47,8 @@ R	net/minecraft/item/Item	getIconIndex	(Lnet/minecraft/item/ItemStack;I)I	static
 R	net/minecraft/item/Item	getIconFromDamageForRenderPass	(II)I	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	itemIconIndexFromDamagePass	(Lnet/minecraft/item/Item;II)I
 R	net/minecraft/inventory/Slot	getBackgroundIconIndex	()I	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	slotBackgroundIconIndex	(Lnet/minecraft/inventory/Slot;)I
 R	net/minecraft/inventory/Slot	setBackgroundIconIndex	(I)V	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	setSlotBackgroundIconIndex	(Lnet/minecraft/inventory/Slot;I)V
+G	net/minecraft/inventory/Slot	backgroundIconIndex	I	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	slotBackgroundIconIndex	(Lnet/minecraft/inventory/Slot;)I
+S	net/minecraft/inventory/Slot	backgroundIconIndex	I	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	setSlotBackgroundIconIndex	(Lnet/minecraft/inventory/Slot;I)V
 R	net/minecraft/world/World	isBlockProvidingPowerTo	(IIII)Z	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	isBlockProvidingPowerTo	(Lnet/minecraft/world/World;IIII)Z
 R	net/minecraft/entity/Entity	dropItemWithOffset	(IIF)Lnet/minecraft/entity/item/EntityItem;	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	dropItemWithOffset	(Lnet/minecraft/entity/Entity;IIF)Lnet/minecraft/entity/item/EntityItem;
 R	net/minecraft/world/chunk/Chunk	setBlockID	(IIII)Z	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	chunkSetBlockID	(Lnet/minecraft/world/chunk/Chunk;IIII)Z

@@ -12,6 +12,7 @@ import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemBlock;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,11 @@ class NumericIdBlockSwapTest {
         Replacement() {
             setHardness(7.0F);
         }
+    }
+
+    @AfterAll
+    static void leaveNoTables() {
+        Ids.forgetForTest();
     }
 
     @BeforeAll

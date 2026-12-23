@@ -54,6 +54,7 @@ class NumericIdItemSwapTest {
 
     @org.junit.jupiter.api.AfterAll
     static void closeItems() throws Exception {
+        Ids.forgetForTest();
         if (items != null) items.restore();
     }
 

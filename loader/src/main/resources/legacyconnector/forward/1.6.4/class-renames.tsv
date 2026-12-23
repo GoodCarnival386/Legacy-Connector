@@ -164,3 +164,4 @@ net/minecraft/world/gen/structure/StructureScatteredFeatureStones	net/minecraft/
 net/minecraft/world/gen/structure/StructureScatteredFeatureStart	net/minecraft/world/gen/structure/MapGenScatteredFeature$Start
 net/minecraft/world/gen/structure/StructureVillageStart	net/minecraft/world/gen/structure/MapGenVillage$Start
 codechicken/lib/render/UV	codechicken/lib/render/uv/UV
+codechicken/lib/asm/ASMReader$ASMBlock	codechicken/lib/asm/ASMBlock

@@ -88,4 +88,9 @@ public class EntitySlime extends EntityLiving implements IMob {
         setSize(0.6F * size, 0.6F * size);
         setPosition(mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this));
     }
+
+    /** The particle the slime leaves where it lands. */
+    protected String getSlimeParticle() {
+        return "slime";
+    }
 }

@@ -19,17 +19,19 @@ public class ItemInfo {
     public static final Map<Block, List<IHighlightHandler>> highlightIdentifiers = new LinkedHashMap<>();
     public static final List<IHighlightHandler> highlightHandlers = new ArrayList<>();
 
-    /** The stacks that identify the target, from the highlight handlers registered for its block, in registration order. */
+    /** The stacks that identify the target, from the highlight handlers: those of every block (the null key) first, then those of its block. */
     public static ArrayList<ItemStack> getIdentifierItems(World world, EntityPlayer player, MovingObjectPosition hit) {
         ArrayList<ItemStack> items = new ArrayList<>();
         if (hit == null || world == null) return items;
         Block block = world.getBlock(hit.blockX, hit.blockY, hit.blockZ);
-        List<IHighlightHandler> handlers = highlightIdentifiers.get(block);
-        if (handlers != null) {
-            for (IHighlightHandler h : handlers) {
-                ItemStack s = h.identifyHighlight(world, player, hit);
-                if (s != null) items.add(s);
-            }
+        List<IHighlightHandler> handlers = new ArrayList<>();
+        List<IHighlightHandler> everyBlock = highlightIdentifiers.get(null);
+        if (everyBlock != null) handlers.addAll(everyBlock);
+        List<IHighlightHandler> ofBlock = block == null ? null : highlightIdentifiers.get(block);
+        if (ofBlock != null) handlers.addAll(ofBlock);
+        for (IHighlightHandler h : handlers) {
+            ItemStack s = h.identifyHighlight(world, player, hit);
+            if (s != null) items.add(s);
         }
         return items;
     }

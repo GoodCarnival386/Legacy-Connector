@@ -491,6 +491,23 @@ public final class Forward164 {
         return legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(hook.inTile);
     }
 
+    /** 1.6.4 {@code EntityArrow.inTile}: the id of the block the arrow sticks in (0 for none). */
+    public static int arrowInTile(legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow arrow) {
+        legacyconnector.v1_7_10.net.minecraft.block.Block block = arrow.mcc$inTile();
+        return block == null ? 0 : legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(block);
+    }
+
+    /** 1.6.4 {@code arrow.inTile = id}. */
+    public static void setArrowInTile(legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow arrow, int id) {
+        arrow.mcc$inTile(legacyconnector.v1_6_4.net.minecraft.util.Ids.blockOrAir(id));
+    }
+
+    /** 1.4.7 to 1.6.4 {@code ItemSeeds.blockType}: the id of the crop the seeds plant. */
+    public static int seedsBlockType(legacyconnector.v1_7_10.net.minecraft.item.ItemSeeds seeds) {
+        legacyconnector.v1_7_10.net.minecraft.block.Block crop = seeds.mcc$crop();
+        return crop == null ? 0 : legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(crop);
+    }
+
     /** 1.6.4 {@code TileEntityPiston.getStoredBlockID()}: the id of the block the piston moves. */
     public static int pistonStoredBlockId(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston piston) {
         return legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(piston.getStoredBlockID());

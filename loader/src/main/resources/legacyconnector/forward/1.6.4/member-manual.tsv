@@ -209,6 +209,9 @@ M	net/minecraft/client/gui/GuiButton	func_82252_a	()Z	isMouseOver
 F	net/minecraft/entity/projectile/EntityFishHook	bobber	caughtEntity
 M	net/minecraft/entity/projectile/EntityFishHook	catchFish	()I	handleHookRetraction
 G	net/minecraft/entity/projectile/EntityFishHook	inTile	I	static	legacyconnector/v1_6_4/forward/Forward164	fishHookInTile	(Lnet/minecraft/entity/projectile/EntityFishHook;)I
+G	net/minecraft/entity/projectile/EntityArrow	inTile	I	static	legacyconnector/v1_6_4/forward/Forward164	arrowInTile	(Lnet/minecraft/entity/projectile/EntityArrow;)I
+S	net/minecraft/entity/projectile/EntityArrow	inTile	I	legacyconnector/v1_6_4/forward/Forward164	setArrowInTile	(Lnet/minecraft/entity/projectile/EntityArrow;I)V
+G	net/minecraft/item/ItemSeeds	blockType	I	static	legacyconnector/v1_6_4/forward/Forward164	seedsBlockType	(Lnet/minecraft/item/ItemSeeds;)I
 R	net/minecraft/tileentity/TileEntityPiston	getStoredBlockID	()I	static	legacyconnector/v1_6_4/forward/Forward164	pistonStoredBlockId	(Lnet/minecraft/tileentity/TileEntityPiston;)I
 G	net/minecraft/stats/Achievement	statName	Ljava/lang/String;	static	legacyconnector/v1_6_4/forward/Forward164	statName	(Lnet/minecraft/stats/StatBase;)Ljava/lang/String;
 S	net/minecraft/world/World	difficultySetting	I	legacyconnector/v1_6_4/forward/Forward164	setDifficultySetting	(Lnet/minecraft/world/World;I)V
@@ -259,6 +262,8 @@ C	net/minecraft/entity/player/EntityPlayerMP	(Lnet/minecraft/server/MinecraftSer
 # the client player also takes the statistics (the shim's constructor does not use them), the client world its difficulty as an enum and no log agent
 C	net/minecraft/client/entity/EntityClientPlayerMP	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/World;Lnet/minecraft/util/Session;Lnet/minecraft/client/network/NetHandlerPlayClient;)V	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/World;Lnet/minecraft/util/Session;Lnet/minecraft/client/network/NetHandlerPlayClient;Lnet/minecraft/stats/StatFileWriter;)V	args	0	1	2	3	0:legacyconnector/v1_6_4/forward/Forward164#statFileWriter#(Lnet/minecraft/client/Minecraft;)Lnet/minecraft/stats/StatFileWriter;
 C	net/minecraft/client/multiplayer/WorldClient	(Lnet/minecraft/client/network/NetHandlerPlayClient;Lnet/minecraft/world/WorldSettings;IILnet/minecraft/profiler/Profiler;Lnet/minecraft/logging/ILogAgent;)V	(Lnet/minecraft/client/network/NetHandlerPlayClient;Lnet/minecraft/world/WorldSettings;ILnet/minecraft/world/EnumDifficulty;Lnet/minecraft/profiler/Profiler;)V	args	0	1	2	3:legacyconnector/v1_6_4/forward/Forward164#difficulty#(I)Lnet/minecraft/world/EnumDifficulty;	4
+# a server world over a given provider: a constructor a coremod wrote into WorldServer, for proxies of a loaded world
+C	net/minecraft/world/WorldServer	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/world/storage/ISaveHandler;Ljava/lang/String;Lnet/minecraft/world/WorldProvider;Lnet/minecraft/world/WorldSettings;Lnet/minecraft/profiler/Profiler;Lnet/minecraft/logging/ILogAgent;)V	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/world/storage/ISaveHandler;Ljava/lang/String;Lnet/minecraft/world/WorldProvider;Lnet/minecraft/world/WorldSettings;Lnet/minecraft/profiler/Profiler;)V	args	0	1	2	3	4	5
 # 1.7.10 rewrote NetServerHandler as NetHandlerPlayServer: every field took a new SRG id, so none matched by id; pairs from the two versions' own code
 # (tick counter, float kick timer, keep-alive bookkeeping, server, creative item spam counter, random, pending transaction map, first-move flag)
 F	net/minecraft/network/NetServerHandler	currentTicks	networkTickCount

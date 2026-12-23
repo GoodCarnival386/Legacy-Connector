@@ -96,4 +96,9 @@ public class BlockPistonBase extends legacyconnector.v1_7_10.net.minecraft.block
     public void func_150070_b(float x1, float y1, float z1, float x2, float y2, float z2) {
         setBlockBounds(x1, y1, z1, x2, y2, z2);
     }
+
+    /** Whether this is the sticky kind, for the 1.4.7 facade. */
+    public boolean mcc$sticky() {
+        return isSticky;
+    }
 }

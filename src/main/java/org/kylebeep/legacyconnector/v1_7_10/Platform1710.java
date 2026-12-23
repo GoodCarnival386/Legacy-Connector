@@ -310,6 +310,14 @@ public final class Platform1710 implements LegacyPlatform {
                 }
             }
             legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController.mcc$postToChannel(mod.legacyId, event);
+            if (event instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLStateEvent state) {
+                legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController.mcc$modState(mod.legacyId, state.getModState());
+            }
+        } catch (Exception | LinkageError e) {
+            if (event instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLStateEvent) {
+                legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController.mcc$modState(mod.legacyId, legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.ModState.ERRORED);
+            }
+            throw e;
         } finally {
             LegacyModContainer1710.setActive(null);
         }

@@ -20,6 +20,12 @@ public class WorldServer extends World {
         super(mcc$levelOf(server, dimension));
     }
 
+    /** The same with the provider given: the real world of the provider's dimension, seen through that provider (a proxy of a loaded world hands on the world's own). */
+    public WorldServer(MinecraftServer server, legacyconnector.v1_7_10.net.minecraft.world.storage.ISaveHandler saveHandler, String name,
+            WorldProvider provider, WorldSettings settings, legacyconnector.v1_7_10.net.minecraft.profiler.Profiler profiler) {
+        super(mcc$levelOf(server, provider.dimensionId), provider);
+    }
+
     private static LevelAccessor mcc$levelOf(MinecraftServer server, int dimension) {
         WorldServer real = server == null ? null : server.worldServerForDimension(dimension);
         return real == null ? null : real.mcc$level();
