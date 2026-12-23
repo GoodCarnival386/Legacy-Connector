@@ -5,3 +5,5 @@ net/minecraft/world/item/Item	getBarColor	(Lnet/minecraft/world/item/ItemStack;)
 # --- a mod's own level, what 1.18 added
 net/minecraft/world/level/LevelAccessor	nextSubTickCount	()J	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.nextSubTick	-
 net/minecraft/world/level/CollisionGetter	getEntityCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.entityCollisions	-
+# --- a mod's own merchant: 1.18 asks isClientSide() where it asked for the level (the sound of a trade)
+net/minecraft/world/item/trading/Merchant	isClientSide	()Z	org/kylepitcock/legacyconnector/v1_17_1/migrate/Merchants1171.isClientSide	-

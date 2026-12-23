@@ -86,7 +86,9 @@ class ItemFluid1122Test {
             }
         }
         var modern = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
-        var swap = new Swap(Stacks1122.view(modern));
+        var view = Stacks1122.view(modern);
+        view.setTagCompound(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()); // a container that was filled has one
+        var swap = new Swap(view);
         assertSame(modern, FluidBridge1122.containerAfter(swap, modern), "nothing was swapped");
         swap.empty();
         var after = FluidBridge1122.containerAfter(swap, modern);

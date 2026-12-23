@@ -841,6 +841,14 @@ public final class MiscCompat {
     public static <V, T extends V> T registerLate(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
         // the deferred register whose supplier this is registers the value right after (a second registration fails on 1.21.1)
         if (legacyconnector.v1_20_1.ForgeApi1201.suppliedByDeferredRegister(registry, id)) return value;
+        if (registry != null && !(registry instanceof net.minecraft.core.WritableRegistry)) {
+            net.minecraft.core.Registry<V> real = writableOf(registry, value);
+            if (real == null) {   // data-driven in 1.21.1: the entry becomes a file of the generated data pack
+                DataDrivenEntries1201.record(registry.key(), id, () -> value);
+                return value;
+            }
+            registry = real;
+        }
         // a legacy Codec registered into a host registry that holds MapCodecs since 1.20.5 (biome sources, chunk generators): the map codec is
         // registered, as on the DeferredRegister path (ForgeApi1201.legacyCodecValue); the caller gets back what it passed
         Object stored = registry == null ? value : legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(registry.key(), value);
@@ -849,6 +857,17 @@ public final class MiscCompat {
             return value;
         }
         return registerLateValue(registry, id, value);
+    }
+
+    /**
+     * The registry behind a view the layer hands out for a {@code BuiltInRegistries} field whose type or kind changed (potions, enchantments, painting
+     * variants: {@code RoundCompat.defaulted}, {@code HolderCompat.enchantmentRegistry}): a view answers questions, it cannot be registered into. Null when
+     * 1.21.1 has no built-in registry of that key.
+     */
+    @SuppressWarnings("unchecked")
+    private static <V> net.minecraft.core.Registry<V> writableOf(net.minecraft.core.Registry<V> view, Object value) {
+        if (value instanceof LegacyEnchantment) return (net.minecraft.core.Registry<V>) (net.minecraft.core.Registry<?>) LegacyEnchantments.REGISTRY;
+        return (net.minecraft.core.Registry<V>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(view.key().location());
     }
 
     private static <V, T extends V> T registerLateValue(net.minecraft.core.Registry<V> registry, ResourceLocation id, T value) {
@@ -906,6 +925,35 @@ public final class MiscCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap stateValueMap(com.google.common.collect.ImmutableMap values) {
         return values == null ? null : new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap(values);
+    }
+
+    private record StateTable(java.lang.ref.WeakReference<java.util.Map<?, ?>> old, int size, java.util.Map<?, ?> table) {}
+
+    private static volatile StateTable lastStateTable;
+
+    /**
+     * {@code StateHolder.populateNeighbours(table)} called by a mod that builds states itself, with a table keyed by 1.20.1's {@code ImmutableMap}s. A 1.21.1
+     * state looks its neighbours up by a {@code Reference2ObjectArrayMap}, whose hash code is another one (keys by identity): none was found and the
+     * state's own table refused the null. A mod calls this once per state with the same table, so the last converted one is kept.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void populateNeighbours(net.minecraft.world.level.block.state.StateHolder state, java.util.Map table) {
+        state.populateNeighbours(stateTable(table));
+    }
+
+    static java.util.Map<?, ?> stateTable(java.util.Map<?, ?> table) {
+        boolean old = false;
+        for (Object key : table.keySet()) {
+            old = key instanceof com.google.common.collect.ImmutableMap;
+            break;
+        }
+        if (!old) return table;
+        StateTable last = lastStateTable;
+        if (last != null && last.old.get() == table && last.size == table.size()) return last.table;
+        java.util.Map<Object, Object> out = new java.util.HashMap<>();
+        table.forEach((key, state) -> out.put(key instanceof com.google.common.collect.ImmutableMap<?, ?> values ? stateValueMap(values) : key, state));
+        lastStateTable = new StateTable(new java.lang.ref.WeakReference<>(table), table.size(), out);
+        return out;
     }
 
     /** The values a 1.21.1 {@code StateDefinition.Factory} is called with, as the {@code ImmutableMap} a 1.20.1 state constructor takes. */

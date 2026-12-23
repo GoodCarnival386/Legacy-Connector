@@ -435,6 +435,7 @@ public final class Platform1122 implements LegacyPlatform {
         if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("curios")) legacyconnector.v1_12_2.baubles.api.cap.BaublesCapabilities.mcc$init();
         // Patchouli's guide book is a modern item 1.12 recipes and loot name
         if (org.kylepitcock.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylepitcock.legacyconnector.compat.patchouli.PatchouliBooks1122.registerBridge();
+        if (FMLEnvironment.dist.isClient()) legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$addModPacks();
         syncConfigs();
         // mods create their own registries here, before any preInit (EnderIO needs its mod object registry then)
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.NewRegistry());

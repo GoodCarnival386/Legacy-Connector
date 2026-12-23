@@ -28,7 +28,9 @@ public final class DrawStats {
     private final Map<String, Row> rows = new LinkedHashMap<>();
     private final Map<String, long[]> queries = new LinkedHashMap<>();
     private long frames, uploads, legacyOther, started;
-    private boolean running;
+    private boolean running, viewing;
+    private long uniformsSent, uniformsSkipped;
+    private final Map<String, String> views = new LinkedHashMap<>();
     private Row current;
     private long drawnByCurrent;
     private boolean sameValue;
@@ -90,7 +92,53 @@ public final class DrawStats {
         LIVE.query(what, n);
     }
 
+    /** A uniform of the program a batch draws with was sent to GL, or left out because GL holds the value. */
+    public static void uniform(boolean sent) {
+        LIVE.countUniform(sent);
+    }
+
+    /** Counts from now until {@link #endView} (client scenarios: one still view); the lines every 10 s pause meanwhile. */
+    public static String startView() {
+        if (!ON) return "VIEW not counted: legacyconnector.memoryLog is off";
+        LIVE.beginView();
+        return "VIEW started";
+    }
+
+    /** The averages per frame since {@link #startView}, also logged; asked again, the same answer. */
+    public static String endView(String name) {
+        boolean first = LIVE.viewing;
+        String line = LIVE.finishView(name);
+        if (first) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").info(line);
+        return line;
+    }
+
     // ------------------------------------------------------------------ the counting
+
+    void beginView() {
+        clear();
+        viewing = true;
+    }
+
+    String finishView(String name) {
+        if (viewing) {
+            viewing = false;
+            views.put(name, "VIEW " + name + ": " + report());
+            clear();
+            running = false;
+        }
+        return views.getOrDefault(name, "VIEW " + name + ": none");
+    }
+
+    void countUniform(boolean sent) {
+        if (sent) uniformsSent++;
+        else uniformsSkipped++;
+    }
+
+    private void clear() {
+        rows.clear();
+        queries.clear();
+        frames = uploads = legacyOther = uniformsSent = uniformsSkipped = 0;
+    }
 
     /** The flush around the one that began: restored when that ends (a flush can run inside another one's draw). */
     record Open(Row row, long drawn, Object type) {}
@@ -145,15 +193,14 @@ public final class DrawStats {
     String frame(long now, long interval) {
         frames++;
         lastType = null;
+        if (viewing) return null;
         if (!running) {
             running = true;
             started = now;
         }
         if (now - started < interval) return null;
         String line = report();
-        rows.clear();
-        queries.clear();
-        frames = uploads = legacyOther = 0;
+        clear();
         started = now;
         return line;
     }
@@ -163,6 +210,7 @@ public final class DrawStats {
         double n = Math.max(1, frames);
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "Batches per frame over %d frames: %.1f uploaded, %.1f in legacy renderers for another type or their end",
                 frames, uploads / n, legacyOther / n));
+        out.append(String.format(Locale.ROOT, "; uniforms: %.1f sent, %.1f left out", uniformsSent / n, uniformsSkipped / n));
         List<Map.Entry<String, Row>> sorted = new ArrayList<>(rows.entrySet());
         sorted.sort((a, b) -> Long.compare(b.getValue().batches, a.getValue().batches));
         for (var e : sorted) {

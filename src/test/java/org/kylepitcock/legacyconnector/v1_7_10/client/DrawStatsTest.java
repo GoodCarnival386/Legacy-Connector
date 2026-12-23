@@ -86,4 +86,23 @@ class DrawStatsTest {
         assertNull(s.frame(1150, 100));
         assertFalse(s.report().contains("many"));
     }
+
+    @Test
+    void aViewIsCountedOnItsOwnAndKeepsItsAnswer() {
+        DrawStats s = new DrawStats();
+        flush(s, "before", TYPE_A, 5);
+        s.beginView();
+        assertNull(s.frame(1000, 100));
+        flush(s, "mask", TYPE_A, 2);
+        s.countUniform(true);
+        s.countUniform(false);
+        s.countUniform(false);
+        assertNull(s.frame(5000, 100), "no line in the middle of a view");
+        String line = s.finishView("doors");
+        assertTrue(line.startsWith("VIEW doors: Batches per frame over 2 frames: 1.0 uploaded"), line);
+        assertTrue(line.contains("uniforms: 0.5 sent, 1.0 left out"), line);
+        assertFalse(line.contains("before"), line);
+        flush(s, "after", TYPE_A, 1);
+        assertEquals(line, s.finishView("doors"));
+    }
 }

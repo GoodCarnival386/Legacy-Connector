@@ -374,11 +374,11 @@ public final class Forge1201Runtime {
     }
 
     private static void onLevelTickPre(LevelTickEvent.Pre e) {
-        NeoForge.EVENT_BUS.post(new TickEvent.LevelTickEvent(side(e.getLevel().isClientSide), TickEvent.Phase.START, e.getLevel(), e::hasTime));
+        NeoForge.EVENT_BUS.post(org.kylepitcock.legacyconnector.v1_17_1.migrate.WorldTick1171.of(side(e.getLevel().isClientSide), TickEvent.Phase.START, e.getLevel(), e::hasTime));
     }
 
     private static void onLevelTickPost(LevelTickEvent.Post e) {
-        NeoForge.EVENT_BUS.post(new TickEvent.LevelTickEvent(side(e.getLevel().isClientSide), TickEvent.Phase.END, e.getLevel(), e::hasTime));
+        NeoForge.EVENT_BUS.post(org.kylepitcock.legacyconnector.v1_17_1.migrate.WorldTick1171.of(side(e.getLevel().isClientSide), TickEvent.Phase.END, e.getLevel(), e::hasTime));
     }
 
     private static void onPlayerTickPre(PlayerTickEvent.Pre e) {

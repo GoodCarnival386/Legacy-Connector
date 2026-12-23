@@ -68,6 +68,48 @@ class FailedStartsTest {
         assertEquals(List.of(), FailedStarts.crashReports(reports, Long.MAX_VALUE));
     }
 
+    /** A translated jar with another mod nested in it, whose mixin of the item stack class has a field of that name. */
+    private static MixinParts nestedMixin(Path file, String id, String field) throws Exception {
+        var w = new org.objectweb.asm.ClassWriter(0);
+        w.visit(65, 1, "lib/StackMixin", null, "java/lang/Object", null);
+        var mixin = w.visitAnnotation("Lorg/spongepowered/asm/mixin/Mixin;", false);
+        var targets = mixin.visitArray("value");
+        targets.visit(null, org.objectweb.asm.Type.getObjectType("net/minecraft/world/item/ItemStack"));
+        targets.visitEnd();
+        mixin.visitEnd();
+        w.visitField(10, field, "Ljava/text/NumberFormat;", null, null).visitEnd();
+        w.visitEnd();
+        byte[] inner = FabricTranslator.zip(Map.of("fabric.mod.json", ("{\"schemaVersion\":1,\"id\":\"" + id + "\",\"version\":\"1\"}").getBytes(), "lib/StackMixin.class", w.toByteArray()));
+        Files.write(file, FabricTranslator.zip(Map.of("META-INF/jars/lib.jar", inner)));
+        return MixinParts.read(file);
+    }
+
+    @Test
+    void anErrorInTheGamesOwnClassNamesTheModWhoseMixinCausedIt(@TempDir Path temp) throws Exception {
+        Map<Path, String> jars = jars(temp);
+        Path first = temp.resolve("first-1.0.jar"), second = temp.resolve("second.jar");
+        Map<Path, MixinParts> parts = new LinkedHashMap<>();
+        parts.put(first, nestedMixin(temp.resolve("a.jar"), "lib-one", "OTHER"));
+        parts.put(second, nestedMixin(temp.resolve("b.jar"), "lib-two", "FORMAT"));
+        assertEquals(List.of("lib-two"), parts.get(second).ids());
+        String frame = "\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.world.item.ItemStack.<clinit>(ItemStack.java:181)\n", missing = "java.lang.NoSuchFieldError: Class "
+                + "net.minecraft.world.item.ItemStack does not have member field 'java.text.NumberFormat FORMAT'";
+        String trace = "java.lang.RuntimeException: java.lang.reflect.InvocationTargetException\n\tat MC-BOOTSTRAP/a.B.c(B.java:1)\nCaused by: " + missing + "\n" + frame;
+        var found = FailedStarts.blamedByTrace(trace, jars, () -> parts);
+        assertEquals(java.util.Set.of(second), found.keySet());
+        assertTrue(found.get(second).endsWith("from its mixin lib.StackMixin"));
+        assertEquals(java.util.Set.of(second), FailedStarts.blamedByTrace("java.lang.NoClassDefFoundError: Could not initialize class net.minecraft.world.item.ItemStack\n"
+                + "\tat TRANSFORMER/minecraft@1.21.1/a.B.c(B.java:1)\nCaused by: java.lang.ExceptionInInitializerError: Exception " + missing + " [in thread \"main\"]\n" + frame, jars, () -> parts).keySet());
+        // no name to tell the two by, a name neither has, a class none has a mixin of
+        assertEquals(Map.of(), FailedStarts.blamedByTrace("java.lang.VerifyError: Bad type\n" + frame, jars, () -> parts));
+        assertEquals(Map.of(), FailedStarts.blamedByTrace(trace.replace("FORMAT", "ELSE"), jars, () -> parts));
+        assertEquals(Map.of(), FailedStarts.blamedByTrace(trace.replace("ItemStack.<clinit>", "Item.<clinit>"), jars, () -> parts));
+        // a mixin error that names the nested mod
+        assertEquals(java.util.Set.of(first), FailedStarts.blamedByTrace("org.x.InvalidMixinException: a.mixins.json:B from mod lib_one failed\n", jars, () -> parts).keySet());
+        assertEquals(java.util.Set.of(first), FailedStarts.blamed(List.of("due to errors, provided by 'lib-one' at"), jars, () -> parts).keySet());
+        assertEquals(Map.of(), FailedStarts.blamedByTrace(trace, jars));
+    }
+
     @Test
     void aFailedJarStaysOutUntilSomethingChanges(@TempDir Path temp) throws Exception {
         Map<Path, String> jars = jars(temp);

@@ -33,6 +33,8 @@ public class RenderItem extends Render {
         ItemStack stack = entity.getEntityItem();
         var pose = RenderContext.pose();
         if (stack == null || pose == null) return;
+        // a mod's own item entity in the world: bobbing, spinning and drawn as often as its count says
+        if (!preview && !renderInFrame && shouldBob() && HostedVanillaDraw.item(entity, x, y, z, partialTicks)) return;
         var modern = stack.mcc$modern();
         if (modern.isEmpty()) return;
         var mc = Minecraft.getInstance();

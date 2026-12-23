@@ -123,6 +123,8 @@ public final class RenderContext {
         final Deque<Frame> frames = new ArrayDeque<>();
         final Deque<GuiMatrices> guiMatrices = new ArrayDeque<>();
         Capture capture;
+        /** The render type the draw being emitted went to, when {@link #holdable} (see GuiHold). */
+        RenderType drawType;
         final Deque<float[]> itemBrightness = new ArrayDeque<>();
         /** The slot's own pose while an item renderer draws a flat slot icon, else null (see {@link #setFlatSlot}). */
         PoseStack.Pose flatSlot;
@@ -152,7 +154,8 @@ public final class RenderContext {
         boolean fog = true;
         /**
          * GL_CULL_FACE as legacy code set it in this context, with glCullFace and glFrontFace: carried by the render types (see stated). Off when a
-         * context starts, as the emulation always drew legacy geometry from both sides; only legacy code that switches it on itself culls.
+         * context starts, as the emulation always drew legacy geometry from both sides; an item drawn by an item renderer or a block handler starts with
+         * 1.7.10's value (LegacyItemRenderer.culls).
          */
         boolean cull;
         int cullFace = 1029; // GL_BACK
@@ -406,6 +409,7 @@ public final class RenderContext {
     }
 
     public static void beginGui(GuiGraphics gui) {
+        GuiHold.settle();
         boolean locked = lockRender();
         State s = st();
         if (s.frames.isEmpty()) legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator.mcc$get$instance().mcc$reset();
@@ -434,6 +438,7 @@ public final class RenderContext {
     }
 
     public static void beginItem(PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        GuiHold.settle();
         float[] saved = {legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.lastBrightnessX,
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.lastBrightnessY};
         boolean locked = lockRender(ITEM_LOCK);
@@ -470,6 +475,7 @@ public final class RenderContext {
 
     /** Opt in when original multipass world rendering requires its precise depth and alpha-blend state. */
     public static void beginWorld(PoseStack pose, MultiBufferSource buffers, int light, int overlay, int kind, boolean exactDepthState) {
+        GuiHold.settle();
         boolean locked = lockRender();
         State s = st();
         if (s.frames.isEmpty()) {
@@ -493,6 +499,7 @@ public final class RenderContext {
     }
 
     public static void end() {
+        GuiHold.settle();
         State s = st();
         Frame f = s.frames.pop();
         f.order.end();
@@ -1202,7 +1209,7 @@ public final class RenderContext {
         s.blend = on;
     }
 
-    static boolean cull() {
+    public static boolean cull() {
         return st().cull;
     }
 
@@ -1214,6 +1221,7 @@ public final class RenderContext {
      */
     public static void mcc$flushGui(GuiGraphics gui) {
         State s = st();
+        GuiHold.settle();
         gui.flush();
         if (!s.frames.isEmpty()) {
             s.gl.save(LegacyGlState.DEPTH_TEST);
@@ -1270,9 +1278,31 @@ public final class RenderContext {
         else gui.fill(x1, y1, x2, y2, color);
     }
 
+    /**
+     * 1.7.10's and 1.12.2's font renderers set glColor to the text's own colour before each string, so a colour left over from earlier drawing never
+     * reached the text. The modern text is multiplied by the shader colour, which glColor sets in a screen: a text box's grey made the titles after it
+     * dark (Fisk's suit database, #151). Text is drawn with a white shader colour, and the colour set before comes back after it. Null: nothing to undo.
+     */
+    private static float[] mcc$beginText(GuiGraphics gui) {
+        float[] c = com.mojang.blaze3d.systems.RenderSystem.getShaderColor();
+        if (c[0] == 1.0F && c[1] == 1.0F && c[2] == 1.0F && c[3] == 1.0F) return null;
+        float[] before = c.clone();
+        gui.flush();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        return before;
+    }
+
+    private static void mcc$endText(GuiGraphics gui, float[] before) {
+        if (before == null) return;
+        gui.flush();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(before[0], before[1], before[2], before[3]);
+    }
+
     /** gui.drawString (same return value), see-through when the legacy code runs without depth testing. */
     /** {@link #mcc$drawString(GuiGraphics, net.minecraft.client.gui.Font, String, int, int, int, boolean)} for styled text (a legacy font renderer's unicode flag). */
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int argb, boolean shadow) {
+        float[] tint = mcc$beginText(gui);
+        try {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         if (org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring) {
             org.kylepitcock.legacyconnector.client.hud.HudLayout.mark(gui.pose().last().pose(), x, y, x + font.width(text), y + 9);
@@ -1281,9 +1311,14 @@ public final class RenderContext {
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
         return end;
+        } finally {
+            mcc$endText(gui, tint);
+        }
     }
 
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, String text, int x, int y, int argb, boolean shadow) {
+        float[] tint = mcc$beginText(gui);
+        try {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         if (org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring) {
             org.kylepitcock.legacyconnector.client.hud.HudLayout.mark(gui.pose().last().pose(), x, y, x + font.width(text), y + 9);
@@ -1292,25 +1327,38 @@ public final class RenderContext {
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
         return end;
+        } finally {
+            mcc$endText(gui, tint);
+        }
     }
 
     /** gui.drawString of a visual-order text (same return value), see-through when the legacy code runs without depth testing. */
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, float x, float y,
             int argb, boolean shadow) {
+        float[] tint = mcc$beginText(gui);
+        try {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
         return end;
+        } finally {
+            mcc$endText(gui, tint);
+        }
     }
 
     /** gui.drawString of a plain text at float coordinates, see-through when the legacy code runs without depth testing. */
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, String text, float x, float y, int argb, boolean shadow) {
+        float[] tint = mcc$beginText(gui);
+        try {
         if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
         return end;
+        } finally {
+            mcc$endText(gui, tint);
+        }
     }
 
     /**
@@ -1612,7 +1660,13 @@ public final class RenderContext {
 
     private record Stated(RenderType base, int depthFunc, boolean depthWrite, int colorWrite, int blendSrc, int blendDst, int worldDepthFunc,
             int cullFace, int frontFace) {}
-    private static final java.util.Map<Stated, RenderType> STATED = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Bounded: a sky with its own fog has a new base type for every fog colour. A type dropped here is made again with the same state. */
+    private static final java.util.Map<Stated, RenderType> STATED = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Stated, RenderType> eldest) {
+            return size() > 512;
+        }
+    });
 
     public static void setDepthFunc(int func) {
         State s = st();
@@ -1703,6 +1757,7 @@ public final class RenderContext {
      * landed on the screen and the buffer's alpha was never carved, so the overworld sky showed across the whole sky).
      */
     public static void mcc$beforeTargetChange() {
+        GuiHold.settle();
         if (RenderSystem.isOnRenderThread()) flushBatch(st(), "a target, clear or texture change");
     }
 
@@ -1754,7 +1809,21 @@ public final class RenderContext {
     private static RenderType stated(State s, RenderType base, LegacyFixedFunction.Kind kind) {
         RenderType type = statedState(s, base, true), programmed = programmed(s, type);
         if (programmed != type) return programmed;
-        return LegacyFixedFunction.apply(type, kind, gui(s) == null, s.alphaTest, s.alphaFunc, s.alphaRef, s.fog, s.texProj, s.clip);
+        return s.drawType = LegacyFixedFunction.apply(type, kind, gui(s) == null, s.alphaTest, s.alphaFunc, s.alphaRef, s.fog, s.texProj, s.clip);
+    }
+
+    /** Whether the draw is an untextured one of a screen whose whole state its render type and corners carry ({@link GuiHold}). */
+    static boolean holdable(State s) {
+        return !s.texture2d && !s.flat && s.capture == null && s.clip == null && gui(s) != null && RenderSystem.isOnRenderThread() && !depthOnlyMask(s)
+                && !org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.anyCurrent() && !org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring;
+    }
+
+    /** The one depth the corners are drawn at, or NaN. */
+    static float depthOf(State s, java.util.List<double[]> corners) {
+        PoseStack p = pose(s);
+        if (p == null) return Float.NaN;
+        var m = p.last().pose();
+        return GuiHold.depth(corners, m.m02(), m.m12(), m.m22(), m.m32());
     }
 
     /**
@@ -2332,6 +2401,10 @@ public final class RenderContext {
         // GL_TEXTURE_2D off: the boxes are drawn in the current colour alone. Left on the bound texture they showed whatever was
         // bound last (Advanced Lightsabers' crystals, coloured but with another block's pixels)
         ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;
+        // faded armour parts (a suit's glow or beam model at a glColor alpha below 1) blend; the armour type drew them solid, or dropped them below 0.1
+        if (s.armorLayering && s.blend && s.a < 0.99F) {
+            return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), false), LegacyFixedFunction.Kind.LIT));
+        }
         if (s.armorLayering) return buffers.getBuffer(programmed(s, RenderType.armorCutoutNoCull(texture)));
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
         // a second additive cube over the stone one, which drew opaque
@@ -2835,6 +2908,7 @@ public final class RenderContext {
     }
 
     private static void flushBatch(State s) {
+        GuiHold.settle();
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.event("RC.flushBatch");
         GuiGraphics gui = gui(s);
         if (gui != null) {

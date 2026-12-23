@@ -1,7 +1,7 @@
 # Fabric mods of Minecraft 1.20.1
 
-Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on). One mod, Windchimes, has run in a
-client; everything else described here as working was checked offline only (see [Status](#status)).
+Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on). About 30 mods have started in the automatic server and
+client tests; nobody has played with them (see [Status](#status)).
 
 Sinytra Connector loads Fabric mods of 1.21.1 on NeoForge 1.21.1. This lane turns a Fabric mod of 1.20.1 into one of 1.21.1 and hands it to Connector, which
 then does what it always does: mixin adaptation, entrypoints, the Fabric Loader API, metadata. The player installs
@@ -81,6 +81,23 @@ Traps handled in `ConnectorMixins`:
   `require = 0` as well: Mixin still applies them, and Connector's list no longer stops the start. Not those that capture local variables, which can differ.
 - The adapter expects a name and a local variable entry for every parameter of a handler and fails on jars whose build left them out. Missing ones are added.
 - A redirect whose call moved into a NeoForge method with fewer values loses the trailing parameters it never reads.
+- On three kinds of places that only Mojang's code has, the adapter does not give up but ends in an error, and the whole mod with it. Those injectors are taken off with a
+  report line: a changed argument of a yes-or-no call (NeoForge asks such questions through a type check or another call), an injection that captures local variables when
+  another method of the class has the place now, and the breathing part of `LivingEntity.baseTick`.
+- Two of the adapter's own changes name classes of the old Forge (`net.minecraftforge...`), and Mixin stops the game when a mixin names a class that is not there: the shield
+  question in `Player.hurtCurrentlyUsedShield` and the table of keys in `KeyMapping.resetMapping`. Those injectors are taken off with a report line as well.
+- An injector into a method that 1.21.1's class only inherits or no longer has is made optional, with a report line. Its feature is missing.
+- On a dedicated server Mixin ends the start over a client class anywhere in a mixin's code. In mixins for classes a server has, injectors that use one are taken off there (report
+  line); other methods fail only when they are called.
+
+Traps in plain code, handled in `ConnectorCode`, `compat/FabricAsmEnums` and the runtime:
+
+- Connector puts "null" where a text constant looks like a Fabric field name it does not know, also for a part of a name (`"field_"`) or a channel called `comp_sync`. Such constants
+  are written so that it does not recognise them.
+- Forgified Fabric API's `RegistryIdRemapCallback.event` throws "Not implemented on NeoForge". The call goes to `FabricRegistryEvents`, which fires on NeoForge's `IdMappingEvent`.
+- Fabric-ASM, a library mods nest, adds enum constants with the constructor of 1.20.1. Where 1.21.1 changed it (`Pose` has a network id now), `EnumExtensions` adds the old
+  constructor, which calls the new one: a new number is the ordinal, a new text the lower-case name. Without a constructor that fits, the constants are left out.
+- The model providers of the old `ModelLoadingRegistry` (`legacyconnector/fabric/api-classes.tsv`) go through a `ModelLoadingPlugin`.
 
 ## Status
 
@@ -101,7 +118,7 @@ Checked offline (2026-12-23), with Connector 2.0.0-beta.17 and Forgified Fabric 
 In a running game (GitHub's runners, 2026-12-23): `fabric1201-start` and `fabric1201-start-alone` pass. Windchimes registers its content, its recipes and models load, its block
 entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 
-**More mods**: 35 mods without an official NeoForge 1.21.1 build and, by the offline check, with no or few open names, in four sets.
+**More mods**: 53 mods without an official NeoForge or Fabric 1.21.1 build, the most downloaded ones of [the ranking](Fabric-1.20.1-Estimate.md), in six sets.
 
 | Set | Server suite | Client scenario | Mods |
 |---|---|---|---|
@@ -109,21 +126,35 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 | b | `fabric1201-b` | `fabric1201-blocks-b` | the next 10 of that kind |
 | c | `fabric1201-c` | `fabric1201-blocks-c` | 10 that need a library (the library's 1.21.1 build is installed) |
 | d | `fabric1201-d` | `fabric1201-blocks-d` | 5 found risky while reading their code, apart so that they do not stop the others |
+| e | `fabric1201-e` | `fabric1201-blocks-e` | the next 9 by downloads that need few libraries |
+| f | `fabric1201-f` | `fabric1201-blocks-f` | 9 big ones or ones that need Trinkets, Cardinal Components, Patchouli, Pehkui, Necronomicon, Fzzy Config or Simple Voice Chat, and Fzzy Core for three of them |
 
 - Suites: a line `fabric-1.20.1 <jar>` goes to `mods/fabric-1.20.1/`, Connector, Forgified Fabric API and libraries are `lib` lines. `verify.sh` then builds with
   `-PvanillaClean` and turns the lane on. `mods_loaded_fabric` counts the mods the runtime names at the end of loading, `mods_failed_fabric` every other jar of the
   folder, with FML's reason where it gives one. A jar the lane leaves out because something it needs is not installed is counted as `mods_left_out_fabric` instead, with the
   lane's sentence, and does not fail the set.
 - One mod that fails ends the start for all. `tools/dev/verify/fabric_drop.py` therefore takes the jars the failure names out of the test's folder and the harness starts again, up to
-  eight starts in all, no new one after 35 minutes. Each such mod counts as failed with its reason. A client scenario that lost a mod fails, and its result says how the others did.
+  eight starts in all, no new one after 35 minutes. A client result ends with "Fabric mods: N loaded, M failed, K left out" and names what each left out mod needs. Each such mod counts as failed with its reason. A client scenario that lost a mod fails, and its result says how the others did.
 - First runs (2026-12-23, before that): no set started. Causes: two mixins that broke Connector's adapter (Spelunker, Pick Me Up; the traps above), Crop Growth Modifier needs Cloth
   Config without declaring it (now in set b), Nether's Delight needs Porting Lib, one mixin of set d has no place, and the newest Fabric Language Kotlin (next section).
 - Second runs (2026-12-23), mods loaded on a server: a 0 of 10, b 10 of 10, c 8 of 10, d 4 of 5. In a client all four sets failed (c only for the mod it had to take out). Causes: a
   client method in a common mixin stopped set a on a server (Pick Up Me, next point); Dawn API calls Fabric API's own accessor mixins, which Forgified Fabric API names
   differently (`legacyconnector/fabric/api-accessors.tsv`); the library in AutoSlabs builds block states itself. Two mods fail the same way on Fabric, judged by their code, and
-  left a set: lilac on a dedicated server (its common entry point uses client events) and Gun Scaling in a client without Soulslike Weaponry (every tooltip). The cures have not
-  run in a game yet.
+  left a set: lilac on a dedicated server (its common entry point uses client events) and Gun Scaling in a client without Soulslike Weaponry (every tooltip).
+- Third runs (2026-12-23), servers: a 8 of 10, b 10 of 10, d 4 of 5. Clients: b, c and the first start pass; in a the 8 mods that load pass every step (283 blocks, 291 items). Causes
+  of the three failures, cured or stated since, but not run again yet: Spelunker registers a potion through the old registry field, whose stand-in could not be written to; the
+  library in AutoSlabs fills the table of neighbour states with keys 1.21.1 does not find; Polymorphic Tom's Simple Storage is built on parts of Polymorph and Tom's Simple Storage that
+  their 1.21.1 builds no longer have, so it is left out with a line that says what it needs.
+- Next runs (2026-12-23): set a passes on a server; d, e and f fail on both sides. Causes, cured since, but not run in a game again yet: AutoSlabs (the text constants and the id event
+  above), Bits And Chisels in a client (model providers), Bewitchment (methods that are only inherited), Amethyst Imbuement (a class of the old Forge), SP's Backrooms (client code in a
+  common mixin) and Umu Little Maid (`Pose`). Offline all 24 jars of the three sets pass Connector's own transformer.
+- The block model step of the client scenarios does not count a state that the mod's own blockstate file leaves out (Wetlands' mire block above level 4).
+- Likely to fail still: Minecraft Backrooms Found Footage in a client (its nested copy of Veil draws with the old renderer).
+- Not in the sets although popular: Origins (has an official Fabric build for 1.21.1), Cosmetic Armor and other mods with a successor for 1.21.1, EnchantedShulkers (its nested copy of
+  Polymer replaces network classes 1.21.1 does not have), and mods built on the 1.20.1 API of Spell Engine or Cobblemon.
 - Members with `@Environment` of the other side are taken out in the translation (`FabricTranslator.withoutOtherSide`), as Fabric Loader does it before anything reads the class.
+  A field that the rest of the class still sets or reads stays (without the annotation): a library in Bits And Chisels sets a client-only constant in a common static initializer, which
+  Mixin merges into `ItemStack`; without the field the first server run of set e ended there for all nine mods (2026-12-23).
 - The client scenarios share their steps, which name no mod: all loaded, block and item models and particle textures, tooltips, one of every block placed, block entities, one of
   every entity type. Each step lists the ids that are wrong. How things look only the two pictures show.
 
@@ -137,7 +168,9 @@ its content; the log then says which jar to take out by hand. Checked by unit te
 
 A start can also end outside FML's errors: a mixin that cannot be applied to a class of the start ends a server with an uncaught exception and a client with a crash report. Those two
 are read as well, but they blame a mod only when a mixin error names it, or when the root cause is an error of code that does not fit the game (a missing method, field or class) and was
-thrown in the mod's own code or in a mixin handler of it. Any other crash blames nobody.
+thrown in the mod's own code or in a mixin handler of it. When such an error comes from the game's own class (its static initializer, a merged method), the lane looks through the mixins
+of the jars it translated (`MixinParts`, nested jars too) for one of that class that has the missing name in it, and blames its jar; without a name, only when a single jar has a mixin of
+that class. Any other crash blames nobody. The test harness reads the same note (`fabric_drop.py`) when the log names no mod.
 
 To turn it off, set `versions.fabric1201.leaveOutFailed = false` in Legacy Connector's config file: every start then tries all jars. To try the left out ones once more, delete
 `.legacyconnector/fabric-failed.tsv`.
@@ -148,7 +181,9 @@ To turn it off, set `versions.fabric1201.leaveOutFailed = false` in Legacy Conne
   ("unsupported mapping official", without naming the jar). The lane says it first, in the log, the report and the game's list of loading problems: any Fabric jar that asks for a newer
   Fabric Loader than Connector's or is in other names is named with what to install instead. Such a jar has to be replaced by hand.
 - **Porting Lib** of 1.20.1: a mod that nests it brings its own copy, which is translated with the mod. A mod that relies on another mod to bring it (Nether's Delight, from the old Fabric
-  Farmer's Delight) is left out with a line that says so. It is found by the package its code uses (`legacyconnector/fabric/library-hints.tsv`), because such mods do not declare it. It is not bridged to NeoForge's classes: its events, transfer and model API are too wide for that.
+  Farmer's Delight) is left out with a line that says so. It is found by the package its code uses (`legacyconnector/fabric/library-hints.tsv`), because such mods do not declare it. A row of
+  the kind `entry` in that list is for a library that is often used optionally (Polymorph, Tom's Simple Storage): it counts only when an entry point class uses it and the jar never asks
+  whether the mod is there. Porting Lib is not bridged to NeoForge's classes: its events, transfer and model API are too wide for that.
 
 Limits known so far:
 
@@ -157,6 +192,7 @@ Limits known so far:
 - The set is translated on one thread.
 - Libraries (Cloth Config, Architectury, GeckoLib, Trinkets...) need their Fabric or NeoForge 1.21.1 build; calls to API they changed are not adapted beyond the
   `lib-*` rows of the 1.20.1 stage.
+- Trinkets 3.10 names attribute modifiers of a trinket by id instead of UUID: a mod's own `getModifiers` with the UUID is not called, so its trinkets give no attributes.
 
 ## Development runs
 

@@ -145,6 +145,32 @@ public final class RecipeCompat {
         return player.resetRecipes(holders(player, recipes));
     }
 
+    /** {@code ServerRecipeBook.addRecipes(Collection<Recipe>, player)}: the same conversion as {@link #awardRecipes}. */
+    @SuppressWarnings("rawtypes")
+    public static int addRecipes(net.minecraft.stats.ServerRecipeBook book, java.util.Collection recipes, net.minecraft.server.level.ServerPlayer player) {
+        return book.addRecipes(holders(player, recipes), player);
+    }
+
+    /** {@code ServerRecipeBook.removeRecipes(Collection<Recipe>, player)}. */
+    @SuppressWarnings("rawtypes")
+    public static int removeRecipes(net.minecraft.stats.ServerRecipeBook book, java.util.Collection recipes, net.minecraft.server.level.ServerPlayer player) {
+        return book.removeRecipes(holders(player, recipes), player);
+    }
+
+    /** {@code StonecutterMenu.getRecipes()}: the recipes, not their holders. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static List stonecutterRecipes(net.minecraft.world.inventory.StonecutterMenu menu) {
+        List out = new java.util.ArrayList();
+        for (Object o : (List) menu.getRecipes()) out.add(o instanceof RecipeHolder holder ? unwrap(holder) : o);
+        return out;
+    }
+
+    /** {@code CampfireBlockEntity.getCookableRecipe(stack)}: the recipe, not its holder. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static Optional campfireRecipe(net.minecraft.world.level.block.entity.CampfireBlockEntity campfire, net.minecraft.world.item.ItemStack stack) {
+        return ((Optional) campfire.getCookableRecipe(stack)).map(o -> o instanceof RecipeHolder holder ? unwrap(holder) : o);
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static java.util.Collection<RecipeHolder<?>> holders(net.minecraft.world.entity.player.Player player, java.util.Collection recipes) {
         if (recipes == null || recipes.isEmpty()) return java.util.List.of();

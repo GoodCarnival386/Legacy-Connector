@@ -226,6 +226,11 @@ field, IC2's explosion rays, which stopped at once below y=0, #324), and a tile 
 with K 0..8 on a local computed from `yCoord` (`WorldFloorClampRewriter`, Thaumcraft's Arcane Lamp), which then counts K from
 the world's bottom, and a `Math.abs` that is the last operation of the y argument of `Entity.setPosition` (or of a store into `posY`) is dropped
 (`EntityHeightAbsRewriter`: Traincraft's slope code did `setPosition(x, Math.abs(y), z)`, which threw a train below y=0 into the sky, #105).
+Versions that take positions as `BlockPos` have the same rule on `pos.getY()` (`PosHeightChecks`: 1.8.9 to 1.12.2 and 1.13.2 to 1.17.1; a multi-block's
+placement check `pos.getY() >= 0` refused every place on a flat world at y -60, #727): a comparison with 0, 255 or 256 asks the level the method holds,
+only where the method shows that the position is a place in a level (it reads a block there, or a use context or entity gave it), so an offset's sign
+test stays. The level asked is the one the position is read from. The old numbers stay where the height is a storage index, a section number, a byte or
+part of a packed key, beside a `ChunkPrimer`, on a position that may be the constant "not set", and in a search for the ground that runs every tick. Checks on a local copy (`int y = pos.getY(); if (y < 0)`) are not covered.
 The legacy `ChunkCache` (renderers, pathfinding) reads the world's real range too. So does the shim's own copy of vanilla code that
 mods' blocks and saplings run on a live world (the loader rewrites only mod jars): `BlockFalling` (a legacy falling block below y=0 fell no further),
 `BlockMushroom.canBlockStay`, `BlockLilyPad.canBlockStay`, `WorldGenHugeTrees` and `WorldGenBigMushroom` (mega trees and huge mushrooms a mod's
@@ -248,6 +253,18 @@ What a legacy generator builds depends on the seed and on two other things, in t
   see above; in dimensions a 1.12.2 mod generates itself, a chunk further out counts as loaded when 1.12 would have made it before (`RegionChunks.madeBefore`).
 
 The random itself is the old one: per chunk from world seed and chunk position, set again for every `IWorldGenerator`, never shared by two chunks at once.
+Two exceptions, where the old row of numbers depended on one thread making one chunk after another:
+
+- **A dimension's generator that draws without seeding** (DivineRPG's Arcana takes its rooms from its random as the call before left it). `core/worldgen/TerrainRandom`
+  notices that on the first chunk and from then on gives such a generator a random seeded from world and chunk, for the terrain, for a chunk made ahead of its
+  turn (far reads) and before `populate`. A generator that seeds itself, as most do, keeps its own numbers. Beta 1.7.3, 1.7.10 and 1.12.2 families; existing
+  chunks stay, new ones next to them get other rooms than they would have had.
+- **`World.setRandomSeed`** (village and temple places) answers a worker thread with a random of its own: the server thread draws from `World.rand` meanwhile.
+
+Left to chance by the old game itself, and here too: whatever a mod draws from a `new Random()` nobody seeds (the height and size of Tinkers' slime islands in
+1.7.10, not in 1.12.2; the Aether's quicksoil shelves, which use the unseeded random of `MapGenBase`), and what a populator does after looking at blocks its
+neighbours may have changed (the Aether's bronze dungeons need a solid box; DivineRPG's trees and ores reach back into the chunks before them).
+The game without mods has the same: ore veins, boulders and trees cross chunk borders. The suite `owed-samegen-control` measures how much.
 
 ## Structures, fluids and input
 
@@ -372,10 +389,11 @@ counted against the village's own houses, and each building at most as often per
 When a coremod replaced 1.7.10's village piece list (DragonAPI gives its buildings a per-village chance from the village's start chunk), that list is
 built for each village (a legacy `MapGenVillage.Start` at the modern village's start chunk), and a building it leaves out is not added there.
 Each added piece also carries the village's streets and other pieces, which its legacy component sees in 1.7.10's component
-list: streets as `Path`s, buildings as one-block `Path` strips along their street (code that takes the village's extent from its
-paths then covers the modern buildings, which reach deeper than 1.7.10's). This is how Witchery's town walls come back: its
+list: streets as `Path`s, buildings as components that are no `Path`, plus one-block `Path` strips along their street: always the row at the
+street, and the rows deeper than 12 blocks, the depth of 1.7.10's deepest house (code that takes the village's extent from its
+paths then covers the modern buildings and stands no further out than it did). This is how Witchery's town walls come back: its
 district handler's `Wall` is a 2x2 post whose block entity, about two seconds after the chunk is loaded, builds the wall around
-the paths of the list it was given (each path widened by 20 blocks along it and 7 across, gates where streets end), so the
+the paths of the list it was given (each path widened by 20 blocks across it and 7 along it, gates where streets end), so the
 wall stands outside the village with gaps at its streets. Handlers are told apart by handler class and component class (Witchery's
 district registers one handler class for its wall, keep, watchtowers and town clusters), small components are added too (they take
 no house's place), and handlers that only add vanilla's own 1.7.10 houses (Witchery's town clusters) are left out, as the modern

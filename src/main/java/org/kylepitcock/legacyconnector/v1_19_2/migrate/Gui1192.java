@@ -219,7 +219,9 @@ public final class Gui1192 {
         buf.addVertex(m, maxX, maxY, 0.0F).setColor(r, g, b, a);
         buf.addVertex(m, maxX, minY, 0.0F).setColor(r, g, b, a);
         buf.addVertex(m, minX, minY, 0.0F).setColor(r, g, b, a);
+        float[] aside = org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.beginVertexColor();
         BufferUploader.drawWithShader(buf.buildOrThrow());
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.endVertexColor(aside);
         RenderSystem.disableBlend();
     }
 
@@ -240,7 +242,9 @@ public final class Gui1192 {
         buf.addVertex(m, x1, y1, z).setColor(r1, g1, b1, a1);
         buf.addVertex(m, x1, y2, z).setColor(r2, g2, b2, a2);
         buf.addVertex(m, x2, y2, z).setColor(r2, g2, b2, a2);
+        float[] aside = org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.beginVertexColor();
         BufferUploader.drawWithShader(buf.buildOrThrow());
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.endVertexColor(aside);
         RenderSystem.disableBlend();
     }
 
@@ -381,7 +385,9 @@ public final class Gui1192 {
         if (text == null) return 0;
         MultiBufferSource.BufferSource src = textSource();
         int r = font.drawInBatch(text, x, y, color, shadow, matrix(ps), src, Font.DisplayMode.NORMAL, 0, 15728880);
+        float[] aside = org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.beginVertexColor();
         src.endBatch();
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.endVertexColor(aside);
         return r;
     }
 
@@ -389,7 +395,9 @@ public final class Gui1192 {
         if (text == null) return 0;
         MultiBufferSource.BufferSource src = textSource();
         int r = font.drawInBatch(text, x, y, color, shadow, matrix(ps), src, Font.DisplayMode.NORMAL, 0, 15728880);
+        float[] aside = org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.beginVertexColor();
         src.endBatch();
+        org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.endVertexColor(aside);
         return r;
     }
 

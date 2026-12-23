@@ -316,9 +316,13 @@ public final class LegacyConfig {
             perf.entityViewCache = true
             # Legacy block reads (getBlock, getBlockMetadata) reuse one position object per thread instead of allocating one.
             perf.reuseBlockPos = true
+            # The block and biome reads of one 1.7.10 world generator run share its region, height shift and chunks instead of looking them up again.
+            perf.generationReads = true
             # "Does this legacy entity class override hook X" answers are cached per class without allocating per call.
             perf.hookOverrideCache = true
             # Client performance switches (see the Performance page of the wiki). Each can be turned off on its own.
+            # Plain rectangles a 1.7.10 screen draws one after the other (a map painted cell by cell) go to the graphics card together.
+            perf.screenRectangles = true
             # Legacy particles drawn by the built-in particle classes are skipped outside the view (they look the same).
             perf.cullLegacyParticles = true
             # The same for particles that mods draw themselves (beams can reach into the view from outside: off by default).

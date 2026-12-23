@@ -554,7 +554,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
     }
 
     /** Whether 1.7.10 drew the block's item as a 3D block (RenderItem: RenderBlocks.renderItemIn3d, FML for ISBRH ids). */
-    private static boolean inventory3d(Block b) {
+    public static boolean inventory3d(Block b) {
         try {
             int rt = b.getRenderType();
             if (legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.renderItemIn3d(rt)) return true;

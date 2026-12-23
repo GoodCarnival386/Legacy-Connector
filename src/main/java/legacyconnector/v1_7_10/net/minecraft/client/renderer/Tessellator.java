@@ -168,6 +168,43 @@ public class Tessellator {
         return vertices.end();
     }
 
+    /** Keeps the plain quads drawn with it instead of drawing them (a model box that draws itself, see ModelBox). */
+    public static final class mcc$Recorder extends Tessellator {
+        private final java.util.ArrayList<double[]> kept = new java.util.ArrayList<>();
+        private boolean plain = true;
+
+        @Override
+        public int draw() {
+            if (!isDrawing) throw new IllegalStateException("Not tesselating!");
+            Tessellator self = this;
+            self.mcc$applyRaw();
+            isDrawing = false;
+            var draw = self.vertices.take();
+            int n = draw.vertices().size();
+            if (draw.mode() != LegacyVertices.GL_QUADS || n % 4 != 0) plain = false;
+            for (double[] v : draw.vertices()) if (v.length < 10 || v[7] != 0.0D || v[8] != 0.0D) plain = false;
+            kept.addAll(draw.vertices());
+            return n;
+        }
+
+        /** x, y, z, u, v and the normal of each vertex; null when something else than uncoloured quads was drawn, or nothing. */
+        public float[] quads() {
+            if (!plain || kept.isEmpty() || isDrawing) return null;
+            float[] out = new float[kept.size() * 8];
+            int o = 0;
+            for (double[] v : kept) {
+                for (int k = 0; k < 5; k++) out[o + k] = (float) v[k];
+                int p = (int) v[9];
+                boolean normal = (p & 0x1000000) != 0;
+                out[o + 5] = normal ? (byte) p / 127.0F : 0.0F;
+                out[o + 6] = normal ? (byte) (p >> 8) / 127.0F : 1.0F;
+                out[o + 7] = normal ? (byte) (p >> 16) / 127.0F : 0.0F;
+                o += 8;
+            }
+            return out;
+        }
+    }
+
     /** Forge's texture switch splits the current batch without starting a new legacy draw. */
     public void mcc$flush() {
         Tessellator target = mcc$target();

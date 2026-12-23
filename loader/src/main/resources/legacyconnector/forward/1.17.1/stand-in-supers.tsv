@@ -4,6 +4,8 @@ org/kylepitcock/legacyconnector/v1_17_1/migrate/Tag1171	java/lang/Object
 org/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171	java/lang/Object
 org/kylepitcock/legacyconnector/v1_17_1/migrate/TagContainer1171	java/lang/Object
 org/kylepitcock/legacyconnector/v1_17_1/migrate/SerializationTags1171	java/lang/Object
+# the level tick of the server's levels
+org/kylepitcock/legacyconnector/v1_17_1/migrate/WorldTick1171	legacyconnector/v1_20_1/net/minecraftforge/event/TickEvent$LevelTickEvent
 # tick lists (Ticks1171)
 org/kylepitcock/legacyconnector/v1_17_1/migrate/TickList1171	java/lang/Object
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	java/lang/Object

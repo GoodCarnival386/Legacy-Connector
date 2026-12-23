@@ -44,3 +44,15 @@ net/minecraft/world/level/block/entity/BaseContainerBlockEntity	setCustomName	(L
 net/minecraft/world/Container	getMaxStackSize	(Lnet/minecraft/world/item/ItemStack;)I	AbstractGaps1201.itemMaxStackSize	-	net/minecraft/world/item/Item
 # Forge asked the block entity for the box it is drawn in, NeoForge asks the renderer (RenderBox1201)
 net/minecraft/client/renderer/blockentity/BlockEntityRenderer	getRenderBoundingBox	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/world/phys/AABB;	RenderBox1201.ofRenderer	-
+# --- tools/compat/abstract_gaps.py: a hopper of a mod, a server of a mod; a mod's own options screen (1.21 builds title, list and footer in init(),
+# 1.20.1 left all of it to the screen: OptionsScreens1201, with the @special row of init() in mc-calls.tsv)
+net/minecraft/world/level/block/entity/Hopper	isGridAligned	()Z	AbstractGaps1201.isGridAligned	-
+net/minecraft/server/MinecraftServer	isTickTimeLoggingEnabled	()Z	AbstractGaps1201.tickTimeLogging	-
+net/minecraft/server/MinecraftServer	getTickTimeLogger	()Lnet/minecraft/util/debugchart/SampleLogger;	AbstractGaps1201.tickTimeLogger	-
+net/minecraft/client/gui/screens/options/OptionsSubScreen	addOptions	()V	OptionsScreens1201.addOptions	-
+net/minecraft/client/gui/screens/options/OptionsSubScreen	repositionElements	()V	OptionsScreens1201.repositionElements	init()V
+# --- flowers and other givers of stew effects with their own effect or duration (the marks are in mc-bridges.tsv)
+net/minecraft/world/level/block/FlowerBlock	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getEffectDuration()I
+net/minecraft/world/level/block/FlowerBlock	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getSuspiciousEffect()Lnet/minecraft/world/effect/MobEffect;
+net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getEffectDuration()I
+net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getSuspiciousEffect()Lnet/minecraft/world/effect/MobEffect;

@@ -6,7 +6,9 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
+import org.kylepitcock.legacyconnector.client.WorldLastCount;
 import org.kylepitcock.legacyconnector.client.WorldLastDepth;
+import org.kylepitcock.legacyconnector.v1_14_4.migrate.WorldGl1144;
 import org.kylepitcock.legacyconnector.v1_20_1.ZombieAid1201;
 
 /**
@@ -36,12 +38,18 @@ public class RenderWorldLast1144 extends Event {
     /** Called at the end of the level ({@code AFTER_LEVEL}). */
     public static void post(RenderLevelStageEvent e, float partialTicks) {
         if (!heard()) return;
-        WorldLastDepth.draw(() -> turned(e.getModelViewMatrix(), () -> NeoForge.EVENT_BUS.post(new RenderWorldLast1144(e.getLevelRenderer(), partialTicks))));
+        WorldLastDepth.draw(() -> atEnd(e.getModelViewMatrix(), () -> WorldLastCount.during(
+                () -> NeoForge.EVENT_BUS.post(new RenderWorldLast1144(e.getLevelRenderer(), partialTicks)))));
     }
 
     /** Whether a mod listens to the event (without one nothing is posted and no depth is copied). */
     public static boolean heard() {
         return ZombieAid1201.Listeners.any(NeoForge.EVENT_BUS, RenderWorldLast1144.class);
+    }
+
+    /** Runs {@code draw} with {@code rotation} as the model-view and the depth test on, as 1.14 had it at the end of the world. */
+    public static void atEnd(Matrix4f rotation, Runnable draw) {
+        turned(rotation, () -> WorldGl1144.run(draw));
     }
 
     /** Runs {@code draw} with {@code rotation} as the model-view. */

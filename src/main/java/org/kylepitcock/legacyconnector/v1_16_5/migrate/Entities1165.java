@@ -383,4 +383,27 @@ public final class Entities1165 {
             player.deathTime = 0;
         }
     }
+
+    /** The 1.17 answer for a 1.16 entity's own {@code isMovementNoisy()}: steps, swimming and landing are heard (and felt by sculk), or nothing is. */
+    public static Entity.MovementEmission movement(boolean noisy) {
+        return noisy ? Entity.MovementEmission.ALL : Entity.MovementEmission.NONE;
+    }
+
+    /** {@code getMovementEmission()} is protected. */
+    private static java.lang.reflect.Method emission;
+
+    /** {@code entity.isMovementNoisy()}, super calls included (the bridge of a mod's override passes those on, see {@code SuperCalls}). */
+    public static boolean isMovementNoisy(Entity entity) {
+        try {
+            java.lang.reflect.Method m = emission;
+            if (m == null) {
+                m = Entity.class.getDeclaredMethod("getMovementEmission");
+                m.setAccessible(true);
+                emission = m;
+            }
+            return ((Entity.MovementEmission) m.invoke(entity)).emitsAnything();
+        } catch (ReflectiveOperationException e) {
+            return true;
+        }
+    }
 }

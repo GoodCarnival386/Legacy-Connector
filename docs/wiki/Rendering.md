@@ -358,7 +358,8 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   (user-attribute path), round (`GL_POINT_SMOOTH`) points, and 1.16.5+ code calling LWJGL 3 directly.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes stay two-sided). A
-  render context starts with culling off, as the emulation always drew both sides; only legacy code that switches it on itself culls.
+  render context starts with culling off, as the emulation always drew both sides; an item drawn by an `IItemRenderer` or a block handler
+  starts with 1.7.10's state (on in slots, first person, dropped and framed; in third person and on the head only for blocks of render pass 1).
 - *Lighting off*: with `GL_LIGHTING` off in the world, model boxes (`ModelRenderer`) take the same normal as raw geometry (straight up, or
   the slot's normal for an item), which the entity shader lights fully. With their face normals the shader darkened the faces turned away
   from its lights, though GL drew them unshaded (Advanced Lightsabers' white blade core had a grey side).
@@ -524,6 +525,19 @@ lid from each) is hit and outlined by that whole box where the look meets it, as
   (`C00Handshake` into `STATUS`) starts the modern status handshake, `CPacketServerQuery` and `CPacketPing` are the modern status and ping
   requests, and the server's status and pong reach the mod's `INetHandlerStatusClient` on the network thread, as in 1.12.2 (FTB Utilities'
   `/ping`). Mods may open status connections only: a login handshake is refused with a warning.
+- **Level views inside the frame.** A 1.15.2 to 1.20.1 mod may call `LevelRenderer.renderLevel` with a camera of its own while the frame is being drawn
+  (the far side of a portal, limited by the stencil; a mirror into the mod's target). `client/NestedLevelRender` makes that call between saving and
+  restoring what 1.21.1 keeps of the frame: cull frustum, visible sections, translucent sort position, dispatcher cameras, model-view, projection, fog,
+  lights, the stencil and the other GL state, targets and viewport. The mod's target, stencil and main camera stay in force. A GL clip plane that is on
+  becomes the near plane of the projection, since no 1.21.1 terrain shader knows clip planes; that spreads the depth anew, so the view's depth is
+  emptied afterwards and what the mod draws on the opening (a rim) passes its depth test. Sections come from the view's frustum without an occlusion
+  search (a portal's camera often stands inside rock); Sodium searches for the view and again for the rest of the frame, and Iris's fields of the running
+  level render are kept. A translucent terrain layer
+  of the mod's own is drawn as the game's (`LevelRendererNestedLayerMixin`). With a shader pack on nothing is drawn. `NestedLevelRender.probe()` and
+  `stage()` tell a scenario where a view is lost. A failure is logged once and switches such views off;
+  `-Dlegacyconnector.nestedLevel=false` does too. Mods that draw a whole frame after the game's (`GameRenderer.renderLevel`: SecurityCraft's feeds,
+  a photo) go through `NestedLevelRender.wholeFrame`, which has Sodium search for that camera. Scenarios `portalmod1165-view` and
+  `portalmod1165-view-sodium`; not seen in a client yet.
 - **Second world views.** `EntityRenderer.renderWorld` called by a mod (camera monitors, SecurityCraft's frame feed) draws a whole frame from
   the render view entity into the framebuffer bound last (`client/SecondWorldView.renderWorld`, version-neutral). It uses the game's field
   of view and render distance and the compiled sections in that view's frustum, nearest first. Sections in the view that changed since they

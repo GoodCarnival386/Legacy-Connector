@@ -115,6 +115,7 @@ public final class Blocks1152 {
         Block block = (Block) self;
         MethodHandle conductor = find(block, "isRedstoneConductor", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class);
         MethodHandle suffocating = find(block, "isSuffocating", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class);
+        MethodHandle view = find(block, "isViewBlocking", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class);
         MethodHandle light = find(block, "getLightEmission", int.class, BlockState.class);
         MethodHandle hardness = find(block, "getDestroySpeed", float.class, BlockState.class, BlockGetter.class, BlockPos.class);
         MethodHandle spawn = find(block, "isValidSpawn", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class, EntityType.class);
@@ -124,6 +125,7 @@ public final class Blocks1152 {
                 state.isSuffocating = (s, level, pos) -> ask(suffocating, s, level, pos);
                 state.isViewBlocking = state.isSuffocating;
             }
+            if (view != null) state.isViewBlocking = (s, level, pos) -> ask(view, s, level, pos);
             try {
                 if (light != null) state.lightEmission = (int) light.invoke(state);
                 if (hardness != null) state.destroySpeed = (float) hardness.invoke(state, (BlockGetter) EmptyBlockGetter.INSTANCE, BlockPos.ZERO);

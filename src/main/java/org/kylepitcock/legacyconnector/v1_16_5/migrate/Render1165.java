@@ -61,14 +61,38 @@ public final class Render1165 {
 
     // ------------------------------------------------------------------ color
 
+    /** The GL current colour a 1.16.5 or older mod set last, when it is not white. */
+    private static float[] glColor;
+
     public static void color4f(float r, float g, float b, float a) {
         if (org.kylepitcock.legacyconnector.v1_16_5.client.Immediate1165.color(r, g, b, a)) return; // inside glBegin: the next vertices' colour
+        currentColor(r, g, b, a);
+    }
+
+    /** Makes this the GL current colour (outside glBegin). */
+    public static void currentColor(float r, float g, float b, float a) {
+        glColor = r == 1.0F && g == 1.0F && b == 1.0F && a == 1.0F ? null : new float[] {r, g, b, a};
         RenderSystem.setShaderColor(r, g, b, a);
+    }
+
+    /**
+     * Before text or a plain fill, whose vertices carry their colour: up to 1.16.5 the GL current colour had no part in those, the 1.17 shaders multiply by the
+     * shader colour. A colour left by {@link #color4f} is put aside (the answer, for {@link #endVertexColor}); one a 1.17+ mod set as shader colour stays.
+     */
+    public static float[] beginVertexColor() {
+        float[] gl = glColor;
+        if (gl == null || !java.util.Arrays.equals(gl, RenderSystem.getShaderColor())) return null;
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        return gl;
+    }
+
+    public static void endVertexColor(float[] aside) {
+        if (aside != null) RenderSystem.setShaderColor(aside[0], aside[1], aside[2], aside[3]);
     }
 
     public static void color3f(float r, float g, float b) {
         if (org.kylepitcock.legacyconnector.v1_16_5.client.Immediate1165.color(r, g, b, 1.0F)) return;
-        RenderSystem.setShaderColor(r, g, b, 1.0F);
+        currentColor(r, g, b, 1.0F);
     }
 
     // ------------------------------------------------------------------ texture

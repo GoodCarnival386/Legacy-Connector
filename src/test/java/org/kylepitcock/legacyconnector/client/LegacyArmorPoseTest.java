@@ -1,6 +1,8 @@
 package org.kylepitcock.legacyconnector.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,5 +29,20 @@ class LegacyArmorPoseTest {
     @Test
     void armsAreAlwaysPlacedByThePose() {
         assertEquals(-5.0F, LegacyArmorPose.sideways(2, -5.0F, 5.0F), 1e-6F, "the legacy pose overwrote the arms' place, too");
+    }
+
+    @Test
+    void onlyAPartWithNothingOfItsOwnIsAtTheOrigin() {
+        assertTrue(LegacyArmorPose.atOrigin(0, 0, 0, 0, 0, 0));
+        assertTrue(LegacyArmorPose.atOrigin(-0.0F, 0, 0, 0, 0, 0));
+        assertFalse(LegacyArmorPose.atOrigin(0, 0, 0, 0, 0.1F, 0), "a turned part");
+        assertFalse(LegacyArmorPose.atOrigin(0, 12, 0, 0, 0, 0), "a moved part");
+    }
+
+    @Test
+    void anOffsetOfManyBlocksHidesAPart() {
+        assertTrue(LegacyArmorPose.outOfSight(0, 256, 0));
+        assertTrue(LegacyArmorPose.outOfSight(0, -256, 0));
+        assertFalse(LegacyArmorPose.outOfSight(0, 1.5F, -2), "an animation's offset");
     }
 }

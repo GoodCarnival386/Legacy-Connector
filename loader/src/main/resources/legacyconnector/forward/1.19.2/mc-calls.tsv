@@ -2153,3 +2153,7 @@ net/minecraft/client/resources/ClientPackSource	$get$serverPack	()Lnet/minecraft
 # up to 1.19.2 the game's pools were made in code, with a list mods added to; 1.21.1's is the codec's immutable one (poolRawTemplates: a mutable copy, kept)
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$rawTemplates	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	poolRawTemplates	-
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$set$rawTemplates	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	setPoolRawTemplates	(Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;Ljava/util/List;)V
+net/minecraft/world/level/block/Block	isPossibleToRespawnInThis	()Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	superPossibleToRespawnInThis	(Lnet/minecraft/world/level/block/Block;)Z
+# up to 1.19.3 a recipe collection was made without the registries (#728: its lists hold holders now)
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	<init>	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecipeCollections1201	create	(Ljava/util/List;)Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;
+net/minecraft/client/ClientRecipeBook	setupCollections	(Ljava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecipeCollections1201	setupCollections	(Lnet/minecraft/client/ClientRecipeBook;Ljava/lang/Iterable;)V

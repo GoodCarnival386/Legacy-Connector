@@ -239,6 +239,17 @@ Left: `HashCache.oldCache`, `LootTableProblemCollector` and `HAS_SHEARS_OR_SILK_
 - The LAN screen's `modeButton` and `commandsButton` (to 1.16.5): a button takes the place of the cycle button on the screen when a mod asks for it.
 - `Block.getRayTraceResult`: Forge 28 and 31 kept the method but never called it, so a 1.14.4 or 1.15.2 block's own version was not asked there either. Forge 25 did call it: 1.13.2 blocks are asked now.
 
+
+## Slice 18 (2026-12-23, n1144): methods 1.21.1 calls on a mod's own classes. Not compiled, not run
+
+- **Renamed overrides.** `mc-members.tsv` renames calls, not the method a mod's class declares; that needs a row in `mc-overrides.tsv`, a table 1.14.4, 1.15.2, 1.16.5 and 1.18.2 did not have.
+  A model's `getTextures` therefore never became `resolveParents` (`AbstractMethodError` while Botania's models load). Rows now cover it and `makeStepSound`, `isViewBlocking`, sneaking, `canSee`,
+  `canDestroy`, `emptyBucket`, `getBrightness`, `openInventory` and others.
+- **Changed shapes.** Forge 25's `IModel.bake` (`Models1132`), an `ISprite` with only `getRotation()`, `isMovementNoisy` to `getMovementEmission`, command sources' `sendMessage`, list entries' `render` without a pose stack.
+- **New abstract methods** (`mc-defaults.tsv` of every stage): `EntityModel.setupAnim` and `renderToBuffer` for a model that wrote only one of them, narration of list entries, recipe book menus, merchants, carts,
+  hoppers, signs, command block logic, chunk sources, options screens (`OptionsScreens1201`).
+- Known gaps: `PackSource` lambdas and mods' own `PackResources`/`ResourceManager`, `FlowerBlock.getEffectDuration` overrides, `Entity.getLightColor()` and `RenderLayer.colorsOnDamage()` overrides.
+
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
 - The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,
@@ -282,3 +293,26 @@ They use 1.15.2's stand-ins (`v1_15_2/world`, `LegacyDimension1152`), which also
 without a region or biome manager. Carvers (`WorldCarver1165`) are asked in the shape the mod wrote: no biome function in 1.14.4, an `AtomicBoolean` for the opened
 surface before 1.16. A 1.14.4 biome source never says which biomes it has: the layer samples it and adds the other biomes of the same mods
 (`LegacyBiomeSource1152.sampled`). Not run on a server yet.
+
+## Overrides nothing called any more (2026-12-23)
+
+Methods a mod overrides that a later version dropped load and link, and were silently ignored. Now asked again (every version the member existed in):
+
+| Override | Versions | How |
+|---|---|---|
+| `FlowerBlock.getEffectDuration`, `getSuspiciousStewEffect`/`getSuspiciousEffect` | 1.13.2 to 1.20.1 | answered in `getSuspiciousEffects()` (`FlowerEffects1201`) |
+| `Block.isPossibleToRespawnInThis()` | 1.13.2 to 1.19.2 | bridge to the form with the state |
+| `PackSource` as a lambda or class | 1.16.5 to 1.19.2 | `shouldAddAutomatically()` is true (`OldPackSource1192`) |
+| `BlockEntity.clearCache()` | 1.13.2 to 1.16.5 | called after `setBlockState` (`BlockEntityCache1165Mixin`): cached directions of rotated blocks |
+| `Item.getAttributeModifiers(slot)` calling `super` | 1.13.2 to 1.15.2 | a new changeable map with the attributes' names as keys (`AttributeNames1152`) |
+| `Entity.getLightColor()` | 1.13.2, 1.14.4 | `EntityLight1144Mixin` |
+| `RenderLayer.colorsOnDamage()` | 1.13.2, 1.14.4 | models a layer draws at once are tinted while the entity is hurt; the red is a vertex colour, slightly darker than 1.14's on dark textures |
+| `ModelPart.render(scale)` | 1.13.2, 1.14.4 | a part that draws itself runs its own method, with the pose on the model-view and the entity's texture bound (`Model1144.inPass`) |
+| `SaplingBlock.advanceTree(level, ...)` | 1.13.2, 1.14.4 | bridge to the `ServerLevel` form |
+
+Not run in a game. `EditBox.moveCursorTo(int)` overrides are still ignored.
+
+**Depth test (2026-12-23).** 1.14 kept the depth test on while entities, block entities, items and the end of the world were drawn; since 1.15 each render type switches it off after its
+draw. What 1.13.2 and 1.14.4 mods draw through GL was therefore seen through walls (Botania's mana spreader). `WorldGl1144` switches it on around every old render method and the
+`RenderWorldLastEvent`, keeps the mod's own setting across the game's draws in between and puts the state back afterwards. 1.15.2 and 1.16.5 already worked with render types
+and keep the game's state. Not run in a game.

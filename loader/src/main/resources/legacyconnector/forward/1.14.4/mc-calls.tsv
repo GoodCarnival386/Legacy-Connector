@@ -593,3 +593,7 @@ net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderFoil	(Ljava
 net/minecraft/client/particle/Particle	$put$xOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	particleOff	(D)V
 net/minecraft/client/particle/Particle	$put$yOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	particleOff	(D)V
 net/minecraft/client/particle/Particle	$put$zOff	(D)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144	particleOff	(D)V
+# before 1.15 the level render took no pose
+net/minecraft/client/renderer/GameRenderer	renderLevel	(FJ)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	renderLevel	-
+net/minecraft/world/entity/Entity	getLightColor	()I@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144	superLightColor	(Lnet/minecraft/world/entity/Entity;)I
+net/minecraft/client/model/geom/ModelPart	render	(F)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/Model1144	superPartRender	(Lnet/minecraft/client/model/geom/ModelPart;F)V

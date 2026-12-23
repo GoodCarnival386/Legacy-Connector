@@ -10,8 +10,8 @@ import com.mojang.blaze3d.platform.GlStateManager;
  * writes. Each part is saved the first time legacy code changes it, from GlStateManager's own cache (no GL query: a
  * {@code glGet} can stall a threaded driver, and a context is entered for every legacy tile entity and entity drawn).
  */
-final class LegacyGlState {
-    static final int DEPTH_TEST = 1, BLEND = 2, CULL = 4, DEPTH_MASK = 8, COLOR_MASK = 16, BLEND_FUNC = 32, POLYGON_OFFSET = 64,
+public final class LegacyGlState {
+    public static final int DEPTH_TEST = 1, BLEND = 2, CULL = 4, DEPTH_MASK = 8, COLOR_MASK = 16, BLEND_FUNC = 32, POLYGON_OFFSET = 64,
             LOGIC_OP = 128, DEPTH_FUNC = 256, SCISSOR = 512, BLEND_EQUATION = 1024, CULL_FACE = 2048, FRONT_FACE = 4096, STENCIL = 8192;
 
     /**
@@ -63,7 +63,7 @@ final class LegacyGlState {
     }
 
     /** Remembers the current value of a part before legacy code changes it (once per context). */
-    void save(int part) {
+    public void save(int part) {
         changes++;
         if ((saved & part) != 0) return;
         saved |= part;
@@ -106,7 +106,7 @@ final class LegacyGlState {
     }
 
     /** Puts every saved part back (render thread only) and forgets them. */
-    void restore() {
+    public void restore() {
         int s = saved;
         if (s == 0) return;
         saved = 0;

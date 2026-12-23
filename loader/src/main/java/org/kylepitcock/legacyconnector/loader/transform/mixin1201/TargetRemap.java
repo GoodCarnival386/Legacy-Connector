@@ -508,6 +508,27 @@ public final class TargetRemap {
         return CALLBACK_ONLY.containsKey(s);
     }
 
+    /** Column 15 of an {@code S} row: {@code source=<version>}, {@code source=!<version>} and {@code nolocals}, joined by {@code ;}. */
+    private static final Map<Scoped, String> CONDITIONS = new java.util.IdentityHashMap<>();
+
+    /**
+     * Whether the {@code S} row holds for a handler of a jar built for {@code source} ("1.20.1"): an ordinal can name another call of the old method per
+     * version, and a method the layer adds has none of the old method's locals.
+     */
+    public static synchronized boolean holds(Scoped s, String source, boolean capturesLocals) {
+        String all = CONDITIONS.get(s);
+        if (all == null) return true;
+        // a Fabric jar of a version calls the same vanilla methods in the same order as a Forge jar of it
+        if (source != null && source.startsWith("fabric-")) source = source.substring("fabric-".length());
+        for (String c : all.split(";")) {
+            if (c.equals("nolocals") && capturesLocals) return false;
+            if (!c.startsWith("source=")) continue;
+            String v = c.substring("source=".length());
+            if (v.startsWith("!") ? v.substring(1).equals(source) : !v.equals(source)) return false;
+        }
+        return true;
+    }
+
     /** The {@code argsOnly} sources of an {@code S} row ({@code T:Helper.method}, {@code ;}-separated), or null. */
     public static synchronized String argsOnlySources(Scoped s) {
         return ARGS_ONLY.get(s);
@@ -691,6 +712,52 @@ public final class TargetRemap {
         return LOST_LOCALS.getOrDefault(owner + "." + name + desc, List.of());
     }
 
+    /**
+     * {@code Y} row: the locals a handler captured in {@code owner.name} up to some point ({@code olds}, in order) and the ones 1.21.1's body holds there
+     * ({@code news}); {@code sources} says for each old one where it comes from: an index into {@code news}, or {@code Helper.method@i+j} ({@code p<n>}: the target's parameter n).
+     */
+    public record LocalsMove(String owner, String name, String desc, List<org.objectweb.asm.Type> olds, List<org.objectweb.asm.Type> news, List<String> sources) {
+        /** "owner/Class.method" of a source that converts, or null. */
+        public String helper(int i) {
+            int at = sources.get(i).indexOf('@');
+            return at < 0 ? null : helperRef(sources.get(i).substring(0, at));
+        }
+
+        /** What source {@code i} reads: indexes of new locals, or {@code -1 - n} for the target's parameter {@code n}. */
+        public int[] reads(int i) {
+            String s = sources.get(i);
+            s = s.substring(s.indexOf('@') + 1);
+            return s.isEmpty() ? new int[0] : java.util.Arrays.stream(s.split("\\+")).mapToInt(n -> n.startsWith("p") ? -1 - Integer.parseInt(n.substring(1)) : Integer.parseInt(n)).toArray();
+        }
+
+        static LocalsMove parse(String[] f) {
+            return new LocalsMove(f[1], f[2], f[3].trim(), List.of(org.objectweb.asm.Type.getArgumentTypes(f[4].trim())),
+                    List.of(org.objectweb.asm.Type.getArgumentTypes(f[5].trim())), List.of(f[6].trim().split(",")));
+        }
+    }
+
+    private static final List<LocalsMove> LOCALS_MOVES = new ArrayList<>();
+
+    /** The {@code Y} rows of {@code owner.name}. */
+    public static synchronized List<LocalsMove> localsMoves(String owner, String name) {
+        load();
+        return LOCALS_MOVES.stream().filter(m -> m.owner().equals(owner) && m.name().equals(name)).toList();
+    }
+
+    /** {@code J} rows: "owner.name+desc", opcode, old ordinal, new ordinal. */
+    private static final List<String[]> JUMPS = new ArrayList<>();
+
+    /** The 1.21.1 ordinal of the {@code JUMP} point {@code opcode}/{@code ordinal} of {@code owner.name} (a null descriptor: any), or null without a row. */
+    public static synchronized Integer jumpOrdinal(String owner, String name, String desc, int opcode, int ordinal) {
+        load();
+        for (String[] j : JUMPS) {
+            if (j[1].equals(owner) && j[2].equals(name) && (desc == null || j[3].equals(desc)) && Integer.parseInt(j[4]) == opcode && Integer.parseInt(j[5]) == ordinal) {
+                return Integer.valueOf(j[6].trim());
+            }
+        }
+        return null;
+    }
+
     /** {@code V} rows: "owner.name+desc" to the locals 1.21.1 retyped there, each {old type, new type, toOld helper, toNew helper} (see {@link #retypedLocals}). */
     private static final Map<String, List<String[]>> RETYPED_LOCALS = new HashMap<>();
 
@@ -765,6 +832,7 @@ public final class TargetRemap {
                     SCOPED.add(sc);
                     if (f.length > 13 && f[13].trim().equals("callbackOnly")) CALLBACK_ONLY.put(sc, Boolean.TRUE);
                     if (f.length > 13 && f[13].trim().startsWith("argsOnly=")) ARGS_ONLY.put(sc, f[13].trim().substring("argsOnly=".length()));
+                    if (f.length > 14 && !f[14].isBlank()) CONDITIONS.put(sc, f[14].trim());
                     continue;
                 }
                 if (f[0].equals("covered")) {
@@ -846,6 +914,14 @@ public final class TargetRemap {
                 }
                 if (f[0].equals("N") && f.length >= 7) {
                     PER_CALL.put(f[1] + "." + f[2] + f[3], new String[] {f[4].trim(), f[5].trim(), f[6].trim()});
+                    continue;
+                }
+                if (f[0].equals("Y") && f.length >= 7) {
+                    LOCALS_MOVES.add(LocalsMove.parse(f));
+                    continue;
+                }
+                if (f[0].equals("J") && f.length >= 7) {
+                    JUMPS.add(f);
                     continue;
                 }
                 if (f[0].equals("L") && f.length >= 6) {

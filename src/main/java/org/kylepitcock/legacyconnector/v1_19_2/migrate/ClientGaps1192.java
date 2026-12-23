@@ -461,4 +461,12 @@ public final class ClientGaps1192 {
     public static void setSprintTime(net.minecraft.client.player.LocalPlayer player, int ticks) {
         ((org.kylepitcock.legacyconnector.v1_19_2.client.SprintTime1192) player).legacyconnector$setSprintTime(ticks);
     }
+
+    /** {@code ItemCombinerScreen.renderErrorIcon} (1.19.4): a 1.19.2 screen drew the crossed arrow in its own {@code renderBg}. */
+    public static void renderErrorIcon(Object screen, GuiGraphics graphics, int x, int y) {}
+
+    /** {@code HumanoidMobRenderer.getTextureLocation}: the player texture 1.19.2's class answered for a renderer without one of its own. */
+    public static ResourceLocation humanoidTexture(Object renderer, net.minecraft.world.entity.Entity entity) {
+        return ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
+    }
 }
