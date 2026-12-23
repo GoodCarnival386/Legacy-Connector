@@ -410,7 +410,8 @@ public class ModLoader {
     public static void openGUI(EntityPlayer player, GuiScreen gui) {
         if (FMLCommonHandler.instance().getSide() != Side.CLIENT) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || Minecraft.mcc$get$thePlayer(mc) != player) return;
+        if (mc == null || Minecraft.mcc$get$thePlayer(mc) != player
+                && !org.kylepitcock.legacyconnector.v1_6_4.bridge.SingleWorldGuis.isLocal(player, gui)) return;
         mc.displayGuiScreen(gui);
     }
 

@@ -74,6 +74,12 @@ public final class ClientGui {
 
     public static void display(GuiScreen screen) {
         Minecraft mc = Minecraft.getInstance();
+        if (org.kylepitcock.legacyconnector.v1_6_4.bridge.SingleWorldGuis.takes(screen)) return;
+        if (!mc.isSameThread()) {
+            // legacy code on the integrated server's thread (an item callback of a 1.2.5 mod): screens belong to the client's
+            mc.execute(() -> display(screen));
+            return;
+        }
         if (screen == null) {
             mc.setScreen(null);
             return;
