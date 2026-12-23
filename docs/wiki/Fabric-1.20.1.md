@@ -249,12 +249,12 @@ counterpart.
 
 ## Older versions
 
-1.19.2 has its first tables ([Fabric 1.19.2](Fabric-1.19.2-Estimate.md), `versions.fabric1192`, off by default, not tried in a game). 1.18.2 and 1.16.5 would take the
-same way with a longer chain. For each:
+1.19.2 has its first tables ([Fabric 1.19.2](Fabric-1.19.2-Estimate.md), `versions.fabric1192`, off by default, one server start), 1.18.2 too
+([Fabric 1.18.2](Fabric-1.18.2.md), `versions.fabric1182`, off by default, not tried in a game). 1.16.5 would take the same way with a longer chain:
 
 - the name table: intermediary of that version joined with its `client.txt` (`FabricNameTable` takes any version; add the Gradle task), and the comparison with
   the names the Minecraft stage's rows expect (the 1.19.2 page says why);
-- a stage of its own (`fabric-1.18.2`, in front of `1.18.2`) for what Fabric API changed up to the next version. `ForwardStage.chainFrom` puts the Fabric stage
+- a stage of its own (`fabric-1.16.5`, in front of `1.16.5`) for what Fabric API changed up to the next version. `ForwardStage.chainFrom` puts the Fabric stage
   of every later version into the chain, and the passes that ask "does the chain contain `B_1182`" then apply by themselves. 1.16.5 needs no MCP name step (its
   stage's rows are keyed by Mojang's 1.16.5 names already), so the check for `A1_1165` in `Forge1201Transformer.mcpNames` must leave Fabric jars out;
 - recognition, switch and folder: a constant of `FabricSource`.
