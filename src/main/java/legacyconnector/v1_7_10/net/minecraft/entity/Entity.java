@@ -2153,6 +2153,11 @@ public abstract class Entity implements ICommandSender {
         return true;
     }
 
+    /** Forge: whether the rider is thrown off when its head is under water (living mounts, which vanilla asked by their class). */
+    public boolean shouldDismountInWater(Entity rider) {
+        return this instanceof EntityLivingBase;
+    }
+
     /** Forge: whether the rider may interact with the world while riding (only through this entity otherwise). */
     public boolean canRiderInteract() {
         return false;
