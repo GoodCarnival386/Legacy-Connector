@@ -648,10 +648,12 @@ public final class EventBridge1710 {
             drawn = drawn > 1.0F ? 1.0F : drawn * drawn;
             e.setNewFovModifier(e.getNewFovModifier() * (1.0F - drawn * 0.15F));
         });
+        // the value so far, not getFovModifier(): that one lacks the player's "FOV Effects" setting, the bow zoom above and what other mods changed, and
+        // writing it back dropped all three as soon as one legacy mod listened
         gameBus.addListener((net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent.class)) return;
             if (!(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP)) return;
-            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp ? sp : null, e.getFovModifier());
+            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp ? sp : null, e.getNewFovModifier());
             forge().post(legacy);
             if (Float.isFinite(legacy.newfov)) e.setNewFovModifier(legacy.newfov);
         });
