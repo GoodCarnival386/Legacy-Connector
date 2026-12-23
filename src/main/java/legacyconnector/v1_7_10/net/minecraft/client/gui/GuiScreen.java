@@ -196,6 +196,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
 
     public void drawDefaultBackground() {
         drawWorldBackground(0);
+        org.kylepitcock.legacyconnector.v1_7_10.client.LegacyBackgrounds.drawn(this);
     }
 
     public void drawWorldBackground(int tint) {

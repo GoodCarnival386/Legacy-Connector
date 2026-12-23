@@ -1284,7 +1284,17 @@ the sender's world, position, permission and messages; until 2026-12-23 such a l
 seconds of `weather`, the old `execute ... detect` and selector arguments. A line in the present form passes unchanged. Lines of 1.12.2 function files take the
 same way.
 
-Not translated: what a player types, a line a client mod sends as chat (JEI's `/give`), text in a command block, the data tag `setblock` gives a mod's own block.
+A command line a client mod sends for the player (an item list's `/give` in cheat mode) goes to the server as a command. 1.7.10 and 1.12.2 lines for the game's
+commands are translated the same way first (`ClientNetwork1710.chat`, `ChatLines1122.send`; what the player typed into a legacy chat screen is not). For 1.13.2 to
+1.20.1 the item tag of `give` becomes components (`GiveLines1201`), also where the mod calls `ClientPacketListener.sendCommand` itself.
+
+The game's own commands are found in the old managers' maps (`getCommands().get("give")`), as objects of their old classes (`CommandGive`, `CommandTime`, ...).
+These are views (`mcc$addView`): the modern dispatcher keeps its commands, nothing is registered a second time. Calling a view's `execute`/`processCommand` runs
+the translated line as the sender, without asking for a permission (the old command manager asked, not the command). 1.21.1 no longer has `testfor`,
+`testforblock(s)`, `blockdata`, `entitydata`, `stats`, `achievement` and `netstat`; the sender gets the modern parser's message.
+
+Not translated: what a player types, text in a command block, the data tag `setblock` gives a mod's own block. Look-ups by name of 1.13.2 to 1.20.1 mods
+(`getDispatcher().getRoot().getChild("give")`) reach the game's own dispatcher and need nothing, but `replaceitem`, `locatebiome` and `placefeature` are gone there.
 
 For 1.14.4 to 1.20.1 the lines are in the class files: `CommandLines1201Pass` runs the constants of a method that runs a command through the converter of function files
 (`FunctionConverter1201`): item tags, particle options, stacks and effects in entity data. Lines put together at run time keep what the converter does not see whole.

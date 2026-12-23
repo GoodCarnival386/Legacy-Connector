@@ -50,7 +50,8 @@ public final class ScreenEvents1122 {
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onRenderPre);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onRenderPost);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onBackground);
-        org.kylepitcock.legacyconnector.core.client.ContainerBackgrounds.listen(ScreenEvents1122::backgroundDrawn);
+        org.kylepitcock.legacyconnector.core.client.ContainerBackgrounds.listen(net.neoforged.bus.api.EventPriority.NORMAL,
+                e -> backgroundDrawn(e.getScreen(), e.getGuiGraphics()));
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onMousePressed);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onMousePressedPost);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onMouseReleased);
