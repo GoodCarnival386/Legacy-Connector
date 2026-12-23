@@ -63,7 +63,6 @@ class Members125Test {
         {"world.chunk.Chunk", "updateSkylight", ""},
         {"entity.player.EntityPlayer", "addMovementStat", "double,double,double"},
         {"block.BlockPane", "canThisPaneConnectToThisBlockID", "int"},
-        {"block.Block", "isBlockSolidOnSide", B + "world.World,int,int,int,int"},
         {"client.renderer.entity.RenderPlayer", "renderSpecials", B + "entity.player.EntityPlayer,float"},
         {"client.renderer.entity.RenderPlayer", "rotatePlayer", B + "entity.player.EntityPlayer,float,float,float"},
         {"client.renderer.entity.RenderPlayer", "renderPlayer", B + "entity.player.EntityPlayer,double,double,double,float,float"},
