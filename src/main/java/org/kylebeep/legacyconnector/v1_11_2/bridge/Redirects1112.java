@@ -166,11 +166,13 @@ public final class Redirects1112 {
         @SuppressWarnings({"unchecked", "rawtypes"})
         public IRecipe set(int index, IRecipe recipe) {
             IRecipe old = data.get(index);
+            // a recipe that is registered already only moves in the list (a mod that sorts or swaps)
+            if (recipe != null && recipe.getRegistryName() != null && CraftingManager.REGISTRY.getObject(recipe.getRegistryName()) == recipe) return data.set(index, recipe);
             if (recipe != null && old != null && old.getRegistryName() != null) {
                 IForgeRegistry registry = GameRegistry.findRegistry((Class) IRecipe.class);
                 ResourceLocation name = old.getRegistryName();
-                // the registry keeps the first of two registrations under one name: free the name first
-                if (recipe != old && registry instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) m.remove(name);
+                // The registry puts a mod's later recipe in the place of the first (indexes a mod kept stay right). A vanilla name it refuses: free it first
+                if (recipe != old && "minecraft".equals(name.getResourceDomain()) && registry instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) m.remove(name);
                 recipe.setRegistryName(name);
                 registry.register(recipe);
             } else if (recipe != null) {
