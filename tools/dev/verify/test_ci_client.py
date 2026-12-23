@@ -1,9 +1,12 @@
 """python -m unittest test_ci_client (in tools/dev/verify): the client pilot's verdict and pins, without a download, Gradle or a game."""
+import contextlib
+import io
 import os
 import re
 import sys
 import tempfile
 import unittest
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ci_client  # noqa: E402
@@ -40,11 +43,15 @@ class Plan(unittest.TestCase):
         self.assertEqual(ci_client.group("default"), ci_client.chosen(""))
         self.assertEqual(["thermal1201", "lootr1165-lid"], ci_client.chosen("thermal1201, lootr1165-lid\nthermal1201"))
         self.assertEqual(ci_client.known(), ci_client.chosen("all"))
-        for word in ("nosuch", "../thermal1201", "thermal1201;id", "$(id)", "default.txt", "-x"):
+        self.assertIn("thermal1201", ci_client.chosen("1.20.1"))
+        self.assertNotIn("lootr1165-lid", ci_client.chosen("1.20.1"))
+        for word in ("nosuch", "../thermal1201", "thermal1201;id", "$(id)", "default.txt", "-x", "1.99.1"):
             with self.assertRaises(ValueError):
                 ci_client.chosen(word)
 
     def test_one_client_holds_one_set_of_jars_and_one_world_type(self):
+        for word in ci_client.GROUPS + ("1.20.1", "1.19.2", "1.18.2", "1.16.5", "1.12.2", "1.7.10"):
+            self.assertLessEqual(len(ci_client.jobs(ci_client.chosen(word))), ci_client.MAX_JOBS, word)
         plan = ci_client.jobs(ci_client.known())
         self.assertEqual(ci_client.known(), sorted(n for names in plan for n in names))
         for names in plan:
@@ -67,6 +74,31 @@ class Pins(unittest.TestCase):
         for name in ci_client.known():
             with open(os.path.join(ci_client.SCENARIOS, name + ".txt"), encoding="utf-8") as f:
                 self.assertEqual([], ci_client.problems(name, client.parse_scenario(name, f.read())))
+
+    def test_client_py_takes_the_pinned_file_of_every_line(self):
+        search = client.SEARCH
+        try:
+            for name in ci_client.known():
+                with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+                    entries = ci_client.manifest(name)["jars"]
+                    for e in entries:
+                        os.makedirs(os.path.join(d, e["line"][0]), exist_ok=True)
+                        with zipfile.ZipFile(os.path.join(d, e["line"][0], e["file"]), "w") as z:
+                            z.writestr("fabric.mod.json" if e["line"][0].startswith("fabric-") else "a", "{}")
+                    client.SEARCH = [d]
+                    picked = [(ver, os.path.basename(path)) for ver, path in client.resolve(ci_client.load(name))[0]]
+                want = {tuple(e["line"]): (e["line"][0], e["file"]) for e in entries}
+                self.assertEqual([want[m] for m in ci_client.load(name).mods], picked, name)
+        finally:
+            client.SEARCH = search
+
+    def test_a_property_reaches_the_game_and_keeps_the_client_alone(self):
+        sc = client.parse_scenario("s", "mods: . a\nprop: legacyconnector.fabric1201=true\nwait 1\n")
+        self.assertEqual("prop", client.solo_reason(sc))
+        self.assertEqual("-Xss2m -Dlegacyconnector.fabric1201=true", client.with_props({"JAVA_TOOL_OPTIONS": "-Xss2m"}, sc.props)["JAVA_TOOL_OPTIONS"])
+        for bad in ("java.home=x", "legacyconnector.a", "legacyconnector.a=b c", "legacyconnector.a=$(x)", "legacyconnector.a=../x"):
+            with self.assertRaises(client.ScenarioError):
+                client.parse_scenario("s", "prop: " + bad + "\nwait 1\n")
 
     def test_unknown_names_are_refused(self):
         for name in ("nosuch", "../thermal1201", "thermal1201;id", "$(id)", ""):
