@@ -380,6 +380,14 @@ public final class Biomes1152 {
             modCount++;
         }
 
+        /** A mod that puts its own feature in the place of the game's (the End's gateways and spikes): the game's leaves the biome, the mod's joins it. */
+        @Override
+        public ConfiguredFeature<?, ?> set(int index, ConfiguredFeature<?, ?> feature) {
+            ConfiguredFeature<?, ?> old = remove(index);
+            add(index, feature);
+            return old;
+        }
+
         @Override
         @SuppressWarnings("unchecked")
         public ConfiguredFeature<?, ?> remove(int index) {

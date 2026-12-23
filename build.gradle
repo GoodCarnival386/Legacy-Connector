@@ -644,7 +644,7 @@ tasks.named('processResources') {
     // the tables the runtime reads by name (SrgNames, NotchNames, Vanilla1122, BlockBridge, Frames1192, LegacyGson): the shipped runtime sits in another class
     // loader than the loader's resources (the first shipped build of the access rows found nothing: issue 659), so it carries its own copies.
     // tools/dev/check_runtime_resources.py (part of check) fails when the runtime reads a resource that neither source set holds.
-    dependsOn(':loader:extractMappings', ':loader:genSrgMojang1201', ':loader:genSrgMojang1192')
+    dependsOn(':loader:extractMappings', ':loader:genSrgMojang1201', ':loader:genSrgMojang1192', ':loader:genFieldOrder')
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/legacy')) {
         include '1.4.7/notch.txt', '1.5.2/notch.txt', '1.6.4/notch.txt', '1.4.7/fields.txt', '1.5.2/fields.txt', '1.6.4/fields.txt', '1.12.2/fields.txt', '1.7.10/hierarchy.txt'
         into 'legacyconnector/legacy'
@@ -662,6 +662,8 @@ tasks.named('processResources') {
     }
     from(project(':loader').layout.buildDirectory.dir('generated/srg-mojang/legacyconnector/mappings')) { include '1.20.1/srg-mojang.tsv'; into 'legacyconnector/mappings' }
     from(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192/legacyconnector/mappings')) { include '1.19.2/srg-mojang.tsv'; into 'legacyconnector/mappings' }
+    // the field order of the in-place versions' game classes (OldFieldOrder1201)
+    from(project(':loader').layout.buildDirectory.dir('generated/field-order'))
     // the access rows of reflected game fields (FieldAccessRows1201) read the forward stages' tables at run time; the shipped runtime sits in another
     // class loader than the loader's resources, so it carries its own copy: mc-fields.tsv whole, of mc-calls.tsv only the $get$/$set$ rows
     from(project(':loader').layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')) {

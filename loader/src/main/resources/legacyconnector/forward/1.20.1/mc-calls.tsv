@@ -2951,3 +2951,7 @@ net/minecraft/client/resources/model/ModelBakery	$get$blockStateResources	()Ljav
 net/minecraft/network/protocol/game/ClientboundGameEventPacket	<init>	(Lnet/minecraft/network/protocol/game/ClientboundGameEventPacket$Type;F)V	org/kylepitcock/legacyconnector/core/WinGameReturn	packet	-
 # the creative slot packet's slot was an int
 net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	$get$slotNum	()I	PacketCompat1201	creativeSlot
+# members 1.20.1 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
+net/minecraft/server/level/ServerPlayer	updateOptions	(Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	updateOptions	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V
+net/minecraft/advancements/Criterion	<init>	()V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Leftovers1152	criterion	()Lnet/minecraft/advancements/Criterion;
+net/minecraft/client/Minecraft	createSearchTrees	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	createSearchTrees	(Lnet/minecraft/client/Minecraft;)V
