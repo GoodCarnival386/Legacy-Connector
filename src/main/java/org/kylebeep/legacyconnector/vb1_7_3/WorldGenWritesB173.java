@@ -43,6 +43,7 @@ public final class WorldGenWritesB173 {
         Object tile=DeferredGenWrites.interceptedTile(level,key,state->{
             BlockEntity view=null;
             if(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)view=new ChestBlockEntity();
+            else if(state.getBlock() instanceof net.minecraft.world.level.block.DispenserBlock)view=new legacyconnector.vb1_7_3.net.minecraft.block.entity.DispenserBlockEntity();
             else if(state.getBlock() instanceof net.minecraft.world.level.block.SpawnerBlock)view=new MobSpawnerBlockEntity();
             else if(state.getBlock() instanceof EntityBlock block&&block.newBlockEntity(key,state) instanceof LegacyB173BlockEntity host)view=host.legacy();
             if(view!=null){view.world=world;view.x=key.getX();view.y=key.getY();view.z=key.getZ();}
@@ -81,6 +82,7 @@ public final class WorldGenWritesB173 {
         boolean previous=ATTACHING.get();ATTACHING.set(true);
         try {
             if(view instanceof ChestBlockEntity chest&&nativeEntity instanceof net.minecraft.world.level.block.entity.ChestBlockEntity nativeChest){BlockEntityViewsB173.attachChest(chest,nativeChest);BlockEntityViewsB173.flush(chest);}
+            else if(view instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.DispenserBlockEntity dispenser&&nativeEntity instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity nativeDispenser){BlockEntityViewsB173.attachDispenser(dispenser,nativeDispenser);BlockEntityViewsB173.flush(dispenser);}
             else if(view instanceof MobSpawnerBlockEntity spawner&&nativeEntity instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity nativeSpawner){spawner.mcc$host=nativeSpawner;spawner.mcc$apply();}
             else if(nativeEntity instanceof LegacyB173BlockEntity host)host.setLegacy(view);
             else return false;

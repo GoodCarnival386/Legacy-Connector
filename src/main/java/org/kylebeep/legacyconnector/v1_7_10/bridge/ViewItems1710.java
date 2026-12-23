@@ -26,8 +26,9 @@ public final class ViewItems1710 {
         if (view.hasCustomInventoryName()) tag.setString("CustomName", view.getInventoryName());
     }
 
-    /** Data without an item list (a position alone) leaves the contents as they are. */
-    public static void read(IInventory view, NBTTagCompound tag) {
+    /** Data without an item list (a position alone) leaves the contents as they are; {@code modern} is the viewed block entity, which takes the name. */
+    public static void read(IInventory view, Object modern, NBTTagCompound tag) {
+        if (tag.hasKey("CustomName", 8)) org.kylebeep.legacyconnector.core.TileNames.set(modern, tag.getString("CustomName"));
         if (!tag.hasKey("Items", 9)) return;
         ItemStack[] stacks = new ItemStack[view.getSizeInventory()];
         NBTTagList items = tag.getTagList("Items", 10);
