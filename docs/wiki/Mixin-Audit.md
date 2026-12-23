@@ -30,8 +30,8 @@ type-agnostic style is available everywhere.
   `@Overwrite` is not used at all). None collided with a perf mod in the set, but they were the one pattern that can lose against another mod,
   so all four were converted to `@WrapOperation` with identical behaviour: `BlockLootSupplierMixin`, `ItemStackOversizedResultMixin`,
   `compat/ArchitecturyEventImplMixin` (a `NEW`), `compat/HbmTagStackDisplayMixin`. The 13 `@ModifyArg`, 1 `@ModifyArgs`, 12 `@ModifyConstant`,
-  3 `@ModifyVariable` all sit on vanilla call sites nobody in the set touches (checked against the table); they stack with other mods' wraps and
-  are left as they are.
+  3 `@ModifyVariable` sat on vanilla call sites nobody in the set touches (checked against the table). `@ModifyArg` and `@ModifyVariable` stack with other
+  mods' hooks; `@ModifyConstant` does not (it is a redirect of the constant), see the next section.
 * (c) `require` 0 hiding a silently unapplied injection: **97 mixin classes**, listed in the table. 65 of them are the coremod hooks (`*HookMixin`,
   `*CoremodSites*`): `require = 0` is deliberate there (a hook for a coremod's patch site; if a NeoForge or Minecraft update moves the target the
   coremod effect silently disappears, vanilla behaviour stays). 32 are feature mixins whose absence changes behaviour without an error
@@ -43,6 +43,23 @@ type-agnostic style is available everywhere.
 
 Counts: (a) 0, (b) 4 (converted), (c) 97 (listed), (d) 49 = 150 mixin classes, 186 injectors (122 `@Inject`, 28 `@WrapOperation` after the change, 13 `@ModifyArg`,
 12 `@ModifyConstant`, 5 `@ModifyExpressionValue`, 3 `@ModifyVariable`, 2 `@WrapMethod`, 1 `@ModifyArgs`).
+
+## Exclusive injectors (2026-12-23, #720)
+
+One `@Redirect` or `@ModifyConstant` holds per instruction. The second is skipped ("conflict. Skipping ..."), or stops the game when it is required, and an
+`@Overwrite` replaces the whole method. The layer's anvil hooks met a modern mod's this way. Every such injector on the game's and NeoForge's own classes is now one
+that chains, with the same handler, target and `require`:
+
+* `@ModifyConstant` -> `@ModifyExpressionValue(at = @At(value = "CONSTANT", args = "intValue=40"))`: all of them.
+* `@Redirect` -> `@WrapOperation` (the handler calls `original`, so another mod's hook on the call still runs), `@ModifyExpressionValue` where only the result
+  matters (`WalkNodeEvaluator`, `OreFeature`, `PanoramaRenderer`, `WeatherCommand`) and `@WrapWithCondition` for the decorations of a creative tab's icon.
+
+What changes when another mod hooks the same code: the packet limits keep the larger of both values, and an ore feature whose target list another mod replaced
+keeps that list instead of the emulated one. Two replacements still leave another mod's hook out, by their purpose: loot tables go through the legacy step
+one by one instead of the game's `forEach`, and a mod class's own 1.20.1 override (boat, splash, melee effects, effect modifiers) answers instead of the game.
+
+The ones that stay are in `tools/dev/exclusive-injectors.tsv` with their reasons: `GameEventIdentityMixin` (the answer is replaced as a whole) and five
+mixins on single mods' own classes. `tools/dev/check_exclusive_injectors.py` (part of `./gradlew check` and `quick_check.py`) refuses a new one without a line there.
 
 ## Overlaps worth knowing (all coexist; verified by reading both injectors)
 
@@ -65,7 +82,7 @@ the style Lithium coexists with; re-run `tools/dev/agent-tasks` probes when a Li
 
 * Never name a concrete collection or internal member type in a handler signature or `@Shadow` when the field is one a perf mod retypes
   (`StateHolder.values/neighbours`, `BlockStateBase` caches, `ClientLanguage.storage` contents, registry maps, chunk render classes): read through public accessors.
-* No `@Redirect`: use `@WrapOperation` (`@WrapWithCondition`, `@ModifyExpressionValue`). Prefer `INVOKE` targets with an `ordinal` only when needed.
+* No `@Redirect`, `@ModifyConstant` or `@Overwrite` (`check_exclusive_injectors.py` refuses them): use `@WrapOperation` (`@WrapWithCondition`, `@ModifyExpressionValue`). Prefer `INVOKE` targets with an `ordinal` only when needed.
 * Give an injector that carries an optional feature `require = 0` and a line in the Javadoc saying what silently stops working; keep core features at the default.
 * The self check takes an optional injector whose call is missing from the target for a guard with nothing to hook and does not warn. When the target is always
   there in an unmodified game, add `@ReportUnapplied` to the mixin class: then it warns.
@@ -108,7 +125,7 @@ Columns: mixin class (package `org.kylepitcock.legacyconnector.mixin`, `perf/` a
 | AnvilScreenCostHookMixin | AnvilScreen | ModifyExpressionValue renderLabels@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | ArmorLayerHiddenHookMixin | HumanoidArmorLayer | Inject renderArmorPiece req1(default) | d | Iris entity_render_context.MixinHumanoidArmorLayer injects renderArmorPiece (TAIL): two injects coexist | unchanged |
 | AttackArrowCheckHookMixin | ServerGamePacketListenerImpl$1 | ModifyExpressionValue onAttack@CONSTANT req0 / shadows: entity | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
-| BannerTooltipLayersHookMixin | BannerItem | ModifyConstant appendHoverTextFromBannerBlockEntityTag@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
+| BannerTooltipLayersHookMixin | BannerItem | ModifyExpressionValue (was ModifyConstant) appendHoverTextFromBannerBlockEntityTag@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | BeaconEffectsHookMixin | BeaconBlockEntity | Inject applyEffects@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | BetaAnimalAiStepMixin | Mob | Inject serverAiStep@HEAD req1(default) | d | none found | unchanged |
 | BetaChunkPopulationMixin | NaturalSpawner | WrapOperation spawnMobsForChunkGeneration@INVOKE(MobSpawnSettings) req1(default) | d | none found | unchanged |
@@ -143,8 +160,8 @@ Columns: mixin class (package `org.kylepitcock.legacyconnector.mixin`, `perf/` a
 | ClientLevelSkyColorMixin | ClientLevel | Inject getSkyColor@RETURN req1(default); Inject getStarBrightness@RETURN req1(default) | d | BadOptimizations tick.MixinClientWorld injects getSkyColor HEAD/RETURN; Sodium ClientLevelMixin redirects the CubicSampler call inside it: our RETURN inject runs after both | unchanged |
 | ClientPickBlockHookMixin | Minecraft | Inject pickBlock@TAIL req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | CollisionGetterHookMixin | CollisionGetter | Inject getBlockCollisions@HEAD, getBlockCollisions@RETURN req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
-| CompressionDecoderLimitMixin | CompressionDecoder | ModifyConstant decode@CONSTANT req0 | c | none found | listed: require=0 |
-| CompressionEncoderLimitMixin | CompressionEncoder | ModifyConstant encode@CONSTANT req0 | c | none found | listed: require=0 |
+| CompressionDecoderLimitMixin | CompressionDecoder | ModifyExpressionValue (was ModifyConstant) decode@CONSTANT req0 | c | none found | listed: require=0 |
+| CompressionEncoderLimitMixin | CompressionEncoder | ModifyExpressionValue (was ModifyConstant) encode@CONSTANT req0 | c | none found | listed: require=0 |
 | ConfigValueUnloadedMixin | ModConfigSpec$ConfigValue | Inject get@HEAD req0 / shadows: spec, defaultSupplier | c | none found | listed: require=0 |
 | CreativeTabDuplicateMixin | BuildCreativeModeTabContentsEvent | Inject assertNewEntryDoesNotAlreadyExists@HEAD req0 | c | none found | listed: require=0 |
 | CrossCollisionHookMixin | CrossCollisionBlock | Inject getCollisionShape@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
@@ -157,11 +174,11 @@ Columns: mixin class (package `org.kylepitcock.legacyconnector.mixin`, `perf/` a
 | EntityMovementHookMixin | Entity | Inject collide@RETURN req0; Inject move@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | ExplosionKnockbackHookMixin | Explosion | WrapOperation explode@INVOKE(LivingEntity) req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | FallingBlockFreeHookMixin | FallingBlock | Inject isFree@RETURN req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
-| FireworkRocketLiftHookMixin | FireworkRocketEntity | ModifyConstant tick@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
+| FireworkRocketLiftHookMixin | FireworkRocketEntity | ModifyExpressionValue (was ModifyConstant) tick@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | FlowingFluidBlockedHookMixin | FlowingFluid | Inject canHoldFluid@RETURN req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | FlyingMobTravelHookMixin | FlyingMob | Inject travel@TAIL req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
-| FoodDataHealRateMixin | FoodData | Inject tick@HEAD req0; ModifyConstant tick@CONSTANT req0; ModifyConstant tick@CONSTANT req0; ModifyConstant tick@CONSTANT req0 | c | none found | listed: require=0 |
-| FoodDataHookMixin1122 | FoodData | Inject tick@HEAD req0; Inject needsFood@RETURN req0; ModifyConstant add@CONSTANT req0; ModifyVariable addExhaustion@HEAD req0; ModifyConstant addExhaustion@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
+| FoodDataHealRateMixin | FoodData | Inject tick@HEAD req0; ModifyExpressionValue (was ModifyConstant) tick@CONSTANT req0; ModifyExpressionValue (was ModifyConstant) tick@CONSTANT req0; ModifyExpressionValue (was ModifyConstant) tick@CONSTANT req0 | c | none found | listed: require=0 |
+| FoodDataHookMixin1122 | FoodData | Inject tick@HEAD req0; Inject needsFood@RETURN req0; ModifyExpressionValue (was ModifyConstant) add@CONSTANT req0; ModifyVariable addExhaustion@HEAD req0; ModifyExpressionValue (was ModifyConstant) addExhaustion@CONSTANT req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | FurnaceInputHookMixin | AbstractFurnaceBlockEntity | Inject canPlaceItem@RETURN req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | FurnaceResultHookMixin | AbstractFurnaceBlockEntity | WrapOperation burn@INVOKE(AbstractCookingRecipe) req1(default) | d | none (vanilla method inject; hook for a coremod, require=0 by design) | unchanged |
 | FurnaceTakenOverHookMixin | AbstractFurnaceBlockEntity | Inject serverTick@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
@@ -194,7 +211,7 @@ Columns: mixin class (package `org.kylepitcock.legacyconnector.mixin`, `perf/` a
 | LoomLayersHookMixin | LoomMenu | WrapOperation slotsChanged@INVOKE(List) req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | MappedRegistryIntrusiveHolderMixin | MappedRegistry | WrapOperation createIntrusiveHolder@INVOKE(MappedRegistry) req0 | c | ModernFix perf.compact_mojang_registries.MappedRegistryMixin injects the constructor RETURN and replaces storage maps; ours wraps the validateWrite call in createIntrusiveHolder and names no field | listed: require=0 |
 | MappedRegistryLazyViewMixin | MappedRegistry | Inject getKey@HEAD req0 | c | same ModernFix MappedRegistry mixin: no common injection point; ours injects getKey(Object) HEAD | listed: require=0 |
-| MinecraftAttackMixin | Minecraft | Inject startAttack@HEAD req0; Inject continueAttack@HEAD req0; ModifyConstant startUseItem@CONSTANT req0 | c | none found | listed: require=0 |
+| MinecraftAttackMixin | Minecraft | Inject startAttack@HEAD req0; Inject continueAttack@HEAD req0; ModifyExpressionValue (was ModifyConstant) startUseItem@CONSTANT req0 | c | none found | listed: require=0 |
 | MobAiHookMixin | Mob | Inject serverAiStep@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | MouseTurnHookMixin | MouseHandler | Inject turnPlayer@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | MultiNoiseBiomeSourceAccessor | MultiNoiseBiomeSource | (adds members / accessors only: I:parameters) | d | C2ME access.IMultiNoiseBiomeSource: a second invoker accessor on the same class (no conflict) | unchanged |
@@ -258,8 +275,8 @@ Columns: mixin class (package `org.kylepitcock.legacyconnector.mixin`, `perf/` a
 | TreeGrowerLegacyMixin | TreeGrower | Inject getConfiguredFeature@HEAD req0 | c | none found | listed: require=0 |
 | TrunkPlacerGroundHookMixin | TrunkPlacer | Inject setDirtAt@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | UnloadedChunkSlowFallHookMixin | LivingEntity | ModifyExpressionValue travel@INVOKE(Level) req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
-| Varint21FrameDecoderMixin | Varint21FrameDecoder | ModifyConstant copyVarint@CONSTANT req0; ModifyConstant <init>@CONSTANT req0 | c | none found | listed: require=0 |
-| Varint21LengthFieldPrependerMixin | Varint21LengthFieldPrepender | ModifyConstant encode@CONSTANT req0 | c | none found | listed: require=0 |
+| Varint21FrameDecoderMixin | Varint21FrameDecoder | ModifyExpressionValue (was ModifyConstant) copyVarint@CONSTANT req0; ModifyExpressionValue (was ModifyConstant) <init>@CONSTANT req0 | c | none found | listed: require=0 |
+| Varint21LengthFieldPrependerMixin | Varint21LengthFieldPrepender | ModifyExpressionValue (was ModifyConstant) encode@CONSTANT req0 | c | none found | listed: require=0 |
 | VehicleDestroyedHookMixin | VehicleEntity | Inject destroy@TAIL req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | WitherBlockHookMixin | WitherBoss | Inject canDestroy@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | compat/ArchitecturyEventImplMixin | EventFactory$EventImpl | WrapOperation (was Redirect) <init>@NEW(ArrayList) req0 | b | not in the perf set | converted to @WrapOperation (same behaviour) |

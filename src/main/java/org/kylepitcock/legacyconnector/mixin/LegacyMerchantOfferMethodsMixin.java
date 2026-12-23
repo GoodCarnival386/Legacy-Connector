@@ -1,5 +1,7 @@
 package org.kylepitcock.legacyconnector.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.ItemCost;
@@ -11,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * Work points of 1.20.1's {@code MerchantOffer} that 1.21.1 dropped, put back so legacy injections into them still have a target ({@code E} and {@code K}
@@ -24,6 +25,9 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class LegacyMerchantOfferMethodsMixin implements LegacyNbtHooks1201.Loaded, LegacyNbtHooks1201.Saved {
     @Unique
     private ItemCost legacyconnector$cost;
+    /** The game's own test of that cost, with what other mods wrapped around it. */
+    @Unique
+    private Operation<Boolean> legacyconnector$costTest;
 
     @Override
     public void lc$loaded(CompoundTag tag) {
@@ -41,17 +45,20 @@ public abstract class LegacyMerchantOfferMethodsMixin implements LegacyNbtHooks1
 
     private boolean isRequiredItem(ItemStack given, ItemStack cost) {
         ItemCost c = this.legacyconnector$cost;
-        return c != null ? c.test(given) : ItemStack.isSameItemSameComponents(given, cost);
+        return c != null ? legacyconnector$costTest.call(c, given) : ItemStack.isSameItemSameComponents(given, cost);
     }
 
-    @Redirect(method = "satisfiedBy", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/trading/ItemCost;test(Lnet/minecraft/world/item/ItemStack;)Z"))
-    private boolean legacyconnector$requiredItem(ItemCost cost, ItemStack given) {
+    @WrapOperation(method = "satisfiedBy", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/trading/ItemCost;test(Lnet/minecraft/world/item/ItemStack;)Z"))
+    private boolean legacyconnector$requiredItem(ItemCost cost, ItemStack given, Operation<Boolean> original) {
         ItemCost before = this.legacyconnector$cost;
+        Operation<Boolean> testBefore = this.legacyconnector$costTest;
         this.legacyconnector$cost = cost;
+        this.legacyconnector$costTest = original;
         try {
             return isRequiredItem(given, cost.itemStack());
         } finally {
             this.legacyconnector$cost = before;
+            this.legacyconnector$costTest = testBefore;
         }
     }
 }
