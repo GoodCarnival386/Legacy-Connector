@@ -2749,6 +2749,7 @@ net/minecraft/network/protocol/game/ClientboundPlaceGhostRecipePacket	<init>	(IL
 net/minecraft/world/entity/ai/attributes/AttributeMap	hasModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/util/UUID;)Z	MemberGaps1201	hasModifier	-
 net/minecraft/world/entity/ai/attributes/AttributeMap	hasModifier	(Lnet/minecraft/core/Holder;Ljava/util/UUID;)Z	MemberGaps1201	hasModifier	-
 net/minecraft/world/scores/Scoreboard	resetPlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)V	MemberGaps1201	resetPlayerScore	-
+net/minecraft/world/scores/Scoreboard	forAllObjectives	(Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Ljava/lang/String;Ljava/util/function/Consumer;)V	MemberGaps1201	forAllObjectives	-
 net/minecraft/world/entity/projectile/ThrownTrident	isChanneling	()Z	MemberGaps1201	isChanneling	-
 net/minecraft/world/entity/Entity	getBoundingBoxForPose	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/phys/AABB;	MemberGaps1201	boundingBoxForPose	-
 net/minecraft/world/level/block/entity/BannerPattern	byHash	(Ljava/lang/String;)Lnet/minecraft/core/Holder;	MemberGaps1201	bannerByHash	-

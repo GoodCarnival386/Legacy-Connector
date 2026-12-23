@@ -2120,3 +2120,5 @@ net/neoforged/neoforge/registries/DataPackRegistriesHooks	addRegistryCodec	(Lnet
 # behaviours that became factory methods in 1.19.3
 net/minecraft/world/entity/ai/behavior/FlyingRandomStroll	<init>	(F)V	net/minecraft/world/entity/ai/behavior/RandomStroll	fly	(F)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
 net/minecraft/world/entity/ai/behavior/TryFindLand	<init>	(IF)V	net/minecraft/world/entity/ai/behavior/TryFindLand	create	(IF)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
+# the block entity tag of a processor rule: a modifier since 1.20
+net/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule	$get$outputTag	()Lnet/minecraft/nbt/CompoundTag;	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165	outputTag	-

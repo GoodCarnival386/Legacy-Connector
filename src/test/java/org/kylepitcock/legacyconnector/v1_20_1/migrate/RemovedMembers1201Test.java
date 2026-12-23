@@ -87,4 +87,14 @@ class RemovedMembers1201Test {
         assertEquals(id, Round19Compat.TRIGGER_IDS.remove(trigger));
         assertTrue(RemovedMembers1201.distanceCondition(id, null, null, null).distance().isEmpty());
     }
+
+    @Test
+    void everyObjectiveOfACriterionGetsTheScore() {
+        var board = new net.minecraft.world.scores.Scoreboard();
+        var dummy = net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY;
+        for (String name : new String[] {"a", "b"}) board.addObjective(name, dummy, net.minecraft.network.chat.Component.literal(name), dummy.getDefaultRenderType(), false, null);
+        MemberGaps1201.forAllObjectives(board, dummy, "Alex", score -> score.setScore(7));
+        assertEquals(2, board.listPlayerScores(net.minecraft.world.scores.ScoreHolder.forNameOnly("Alex")).size());
+        assertEquals(7, MiddleCompat.playerScore(board, "Alex", board.getObjective("b")).getScore());
+    }
 }
