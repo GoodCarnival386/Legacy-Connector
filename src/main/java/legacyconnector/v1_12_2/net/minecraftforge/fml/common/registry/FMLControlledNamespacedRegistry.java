@@ -91,4 +91,10 @@ public class FMLControlledNamespacedRegistry<I extends IForgeRegistryEntry<I>> i
     public Iterator<I> iterator() {
         return registry.getValues().iterator();
     }
+
+    /** The maps an add callback keeps are the wrapped registry's. */
+    @Override
+    public <T> T getSlaveMap(ResourceLocation slaveMapName, Class<T> type) {
+        return registry.getSlaveMap(slaveMapName, type);
+    }
 }

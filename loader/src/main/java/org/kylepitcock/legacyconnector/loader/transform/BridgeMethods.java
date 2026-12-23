@@ -330,6 +330,11 @@ public final class BridgeMethods {
      */
     private static boolean convert(InsnList il, Type from, Type to, Hierarchy h) {
         if (from.equals(to)) return true;
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && to.getInternalName().equals("java/util/Map")
+                && from.getInternalName().equals(h.relocate("net/minecraftforge/registries/IForgeRegistryInternal"))) {   // 1.10's registry callback was handed the slave maps, 1.12's the registry that keeps them
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "slaveMaps", "(Ljava/lang/Object;)Ljava/util/Map;", false));
+            return true;
+        }
         if (isGuavaPair(from, to)) {   // Forge's model API took Guava's Optional and Function up to 1.11, java.util's since 1.12
             boolean toGuava = to.getInternalName().startsWith(GUAVA);
             boolean optional = to.getInternalName().endsWith("Optional");

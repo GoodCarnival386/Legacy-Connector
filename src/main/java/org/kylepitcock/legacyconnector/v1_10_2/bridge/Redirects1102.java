@@ -104,6 +104,20 @@ public final class Redirects1102 {
         return liveArray(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$offHandInventory(inv));
     }
 
+    /** {@code handler.stacks} of an item handler, an {@code ItemStack[]} up to 1.10.2. */
+    public static ItemStack[] handlerStacks(legacyconnector.v1_12_2.net.minecraftforge.items.ItemStackHandler handler) {
+        return stackArray(handler.mcc$stacks());
+    }
+
+    public static ItemStack[] mcc$live$handlerStacks(legacyconnector.v1_12_2.net.minecraftforge.items.ItemStackHandler handler) {
+        return liveArray(handler.mcc$stacks());
+    }
+
+    /** {@code handler.stacks = array}: the handler's slots are the array's from now on. */
+    public static void setHandlerStacks(legacyconnector.v1_12_2.net.minecraftforge.items.ItemStackHandler handler, ItemStack[] stacks) {
+        handler.mcc$stacks(stacks == null ? null : nonNullList(stacks));
+    }
+
     static ItemStack[] liveArray(NonNullList<ItemStack> list) {
         return org.kylepitcock.legacyconnector.core.SnapshotArrays.remember(stackArray(list), list);
     }

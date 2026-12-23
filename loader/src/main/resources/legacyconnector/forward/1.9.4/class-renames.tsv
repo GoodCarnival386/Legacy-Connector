@@ -75,3 +75,5 @@ net/minecraft/client/particle/EntitySuspendFX	net/minecraft/client/particle/Part
 net/minecraft/client/particle/EntitySuspendFX$Factory	net/minecraft/client/particle/ParticleSuspend$Factory
 net/minecraft/client/particle/MobAppearance	net/minecraft/client/particle/ParticleMobAppearance
 net/minecraft/client/particle/MobAppearance$Factory	net/minecraft/client/particle/ParticleMobAppearance$Factory
+# 1.10 made the nested number tag base a top-level class (1.9.4 ed$a, 1.10.2 ec); 1.8.9 jars read this table too
+net/minecraft/nbt/NBTBase$NBTPrimitive	net/minecraft/nbt/NBTPrimitive

@@ -112,7 +112,7 @@ MANUAL = {
 # Forge's own classes are not in the SRG list (only Minecraft's are): these rows are written as they stand
 FORGE = {"net/minecraftforge/client/model/IFlexibleBakedModel": M + "client/renderer/block/model/IBakedModel"}
 # renamed between 1.8.9 and 1.9 under another SRG name, so the class list does not pair them
-FORGE.update({M + "nbt/NBTBase$NBTPrimitive": M + "nbt/NBTPrimitive", M + "entity/player/EntityPlayer$EnumStatus": M + "entity/player/EntityPlayer$SleepResult",
+FORGE.update({M + "entity/player/EntityPlayer$EnumStatus": M + "entity/player/EntityPlayer$SleepResult",
               M + "server/management/PlayerManager": M + "server/management/PlayerChunkMap",
               M + "server/management/PlayerManager$PlayerInstance": M + "server/management/PlayerChunkMapEntry"})
 FORGE.update({"net/minecraftforge/client/model/" + c: "net/minecraftforge/common/model/" + c for c in ("IModelPart", "IModelState", "ITransformation", "TRSRTransformation")})

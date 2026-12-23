@@ -122,7 +122,6 @@ net/minecraft/inventory/IInvBasic	net/minecraft/inventory/IInventoryChangedListe
 net/minecraft/inventory/ICrafting	net/minecraft/inventory/IContainerListener
 net/minecraft/item/ItemEditableBook	net/minecraft/item/ItemWrittenBook
 net/minecraft/item/ItemReed	net/minecraft/item/ItemBlockSpecial
-net/minecraft/nbt/NBTBase$NBTPrimitive	net/minecraft/nbt/NBTPrimitive
 net/minecraft/network/login/client/C00PacketLoginStart	net/minecraft/network/login/client/CPacketLoginStart
 net/minecraft/network/login/client/C01PacketEncryptionResponse	net/minecraft/network/login/client/CPacketEncryptionResponse
 net/minecraft/network/login/server/S00PacketDisconnect	net/minecraft/network/login/server/SPacketDisconnect

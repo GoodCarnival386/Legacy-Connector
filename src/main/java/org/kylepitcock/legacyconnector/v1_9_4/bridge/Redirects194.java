@@ -447,6 +447,12 @@ public final class Redirects194 {
 
     // ------------------------------------------------------------------ members 1.11 or 1.12 moved
 
+    /** {@code start.getBiomeProvider()} of a village's start piece: 1.10 left only the field. */
+    public static legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProvider villageBiomeProvider(
+            legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureVillagePieces.Start start) {
+        return start.biomeProvider;
+    }
+
     /** {@code zombie.startConversion(ticks)}: a zombie villager starts to turn back; 1.11 gave it a class of its own. */
     public static void startConversion(Object zombie, int ticks) {
         if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager villager) villager.mcc$startConverting(null, ticks);

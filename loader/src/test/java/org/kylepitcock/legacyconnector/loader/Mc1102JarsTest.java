@@ -74,4 +74,22 @@ class Mc1102JarsTest {
             assertTrue(shim.contains(e.getValue()), e.getKey() + " -> " + e.getValue() + " is not a 1.12.2 class");
         }
     }
+
+    @Test
+    void aModsOwnRegistryIsBuiltWithTheMovedBuilder() {
+        for (LegacyVersion v : java.util.List.of(LegacyVersion.V1_11_2, LegacyVersion.V1_10_2, LegacyVersion.V1_9_4)) {
+            for (String c : java.util.List.of("RegistryBuilder", "IForgeRegistry$AddCallback", "IForgeRegistry$ClearCallback", "IForgeRegistry$CreateCallback")) {
+                assertEquals("net/minecraftforge/registries/" + c, ForwardRenames.map(v, "net/minecraftforge/fml/common/registry/" + c), v.id());
+            }
+        }
+    }
+
+    @Test
+    void theHorseChestHadItsOldNameUpTo1102() {
+        String old = "net/minecraft/inventory/AnimalChest";
+        for (LegacyVersion v : java.util.List.of(LegacyVersion.V1_10_2, LegacyVersion.V1_9_4, LegacyVersion.V1_8_9)) {
+            assertEquals("net/minecraft/inventory/ContainerHorseChest", ForwardRenames.map(v, old), v.id());
+        }
+        assertFalse(ForwardRenames.forVersion(LegacyVersion.V1_11_2).containsKey(old));
+    }
 }

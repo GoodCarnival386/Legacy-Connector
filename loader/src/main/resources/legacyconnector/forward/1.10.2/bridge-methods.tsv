@@ -20,3 +20,5 @@ net/minecraft/block/Block	getStateForPlacement	(Lnet/minecraft/world/World;Lnet/
 net/minecraft/creativetab/CreativeTabs	displayAllRelevantItems	(Ljava/util/List;)V	displayAllRelevantItems	(Lnet/minecraft/util/NonNullList;)V	0	declarations
 # villager trades (1.8 to 1.10): the list was filled without the merchant; not bridged, a mod's trades never showed up
 net/minecraft/entity/passive/EntityVillager$ITradeList	modifyMerchantRecipeList	(Lnet/minecraft/village/MerchantRecipeList;Ljava/util/Random;)V	addMerchantRecipe	(Lnet/minecraft/entity/IMerchant;Lnet/minecraft/village/MerchantRecipeList;Ljava/util/Random;)V	1,2
+# up to 1.10.2 an inventory's change listener was handed the InventoryBasic, since 1.11 any IInventory (1.10.2 qn.a(ra)); 1.9.4 and 1.8.9 jars read this table too
+net/minecraft/inventory/IInventoryChangedListener	onInventoryChanged	(Lnet/minecraft/inventory/InventoryBasic;)V	onInventoryChanged	(Lnet/minecraft/inventory/IInventory;)V

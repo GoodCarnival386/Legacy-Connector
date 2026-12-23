@@ -154,4 +154,34 @@ class ForwardCallsTest {
         assertEquals(0, ForwardCalls.apply(same, new Hierarchy(ShimIndex.empty(), null, Map.of(), LegacyVersion.V1_7_10), LegacyVersion.V1_7_10));
         assertTrue(new InsnNode(Opcodes.NOP).getOpcode() == Opcodes.NOP);
     }
+
+    @Test
+    void theVillageStartsBiomeProviderIsReadThroughTheModsOwnStart() {
+        String s = "legacyconnector/v1_12_2/";
+        String start = s + "net/minecraft/world/gen/structure/StructureVillagePieces$Start", provider = s + "net/minecraft/world/biome/BiomeProvider";
+        for (LegacyVersion v : List.of(LegacyVersion.V1_9_4, LegacyVersion.V1_8_9)) {
+            Hierarchy h = new Hierarchy(ShimIndex.empty(), null, Map.of(), v);
+            h.addLocal(new ClassInfo("my/Start", start, List.of(), Opcodes.ACC_PUBLIC));
+            for (String owner : List.of("my/Start", start)) {
+                ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, owner, "getBiomeProvider", "()L" + provider + ";"));
+                assertEquals(1, ForwardCalls.apply(node, h, v), v.id());
+                assertEquals(List.of("184 org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194.villageBiomeProvider(L" + start + ";)L" + provider + ";"), body(node));
+            }
+        }
+    }
+
+    @Test
+    void anItemHandlersSlotsWereAnArrayUpTo1102() {
+        String s = "legacyconnector/v1_12_2/", helper = "184 org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102.";
+        String handler = s + "net/minecraftforge/items/ItemStackHandler", array = "[L" + s + "net/minecraft/item/ItemStack;", list = "L" + s + "net/minecraft/util/NonNullList;";
+        for (LegacyVersion v : List.of(LegacyVersion.V1_10_2, LegacyVersion.V1_9_4, LegacyVersion.V1_8_9)) {
+            Hierarchy h = new Hierarchy(ShimIndex.empty(), null, Map.of(), v);
+            h.addLocal(new ClassInfo("my/Handler", handler, List.of(), Opcodes.ACC_PUBLIC));
+            ClassNode node = with(new FieldInsnNode(Opcodes.GETFIELD, "my/Handler", "stacks", array), new FieldInsnNode(Opcodes.PUTFIELD, "my/Handler", "stacks", array),
+                    new FieldInsnNode(Opcodes.GETFIELD, "my/Handler", "stacks", list));
+            assertEquals(2, ForwardCalls.apply(node, h, v), v.id());
+            assertEquals(List.of(helper + "handlerStacks(L" + handler + ";)" + array, helper + "setHandlerStacks(L" + handler + ";" + array + ")V", "180 my/Handler.stacks:" + list), body(node));
+        }
+    }
+
 }
