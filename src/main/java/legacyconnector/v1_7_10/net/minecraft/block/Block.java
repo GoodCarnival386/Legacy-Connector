@@ -1227,6 +1227,8 @@ public class Block {
         if (plant == legacyconnector.v1_7_10.net.minecraft.init.Blocks.reeds && this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.reeds) return true;
         if (plantable instanceof BlockBush bush && bush.canPlaceBlockOn(this)) return true;
         if (type == null) return false;
+        // an added constant: a switch map made before it was added is too short for it
+        if (type.ordinal() > legacyconnector.v1_7_10.net.minecraftforge.common.EnumPlantType.Crop.ordinal()) return false;
         switch (type) {
             case Desert:
                 return this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.sand;

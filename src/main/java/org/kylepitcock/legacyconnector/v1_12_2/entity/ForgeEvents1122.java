@@ -70,7 +70,9 @@ public final class ForgeEvents1122 {
             post(event);
             var r = event.getResultStatus();
             if (r == null) return;
-            e.setProblem(switch (r) {
+            // a status a mod added (EnumHelper.addStatus): some other problem
+            e.setProblem(r.ordinal() > legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.SleepResult.NOT_SAFE.ordinal()
+                    ? net.minecraft.world.entity.player.Player.BedSleepingProblem.OTHER_PROBLEM : switch (r) {
                 case OK -> null;
                 case NOT_POSSIBLE_HERE -> net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_HERE;
                 case NOT_POSSIBLE_NOW -> net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_NOW;
