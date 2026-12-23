@@ -444,4 +444,28 @@ public final class Redirects194 {
     public static void setAnimationsToGo(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack, int ticks) {
         stack.setAnimationsToGo(ticks);
     }
+
+    // ------------------------------------------------------------------ members 1.11 or 1.12 moved
+
+    /** {@code zombie.startConversion(ticks)}: a zombie villager starts to turn back; 1.11 gave it a class of its own. */
+    public static void startConversion(Object zombie, int ticks) {
+        if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager villager) villager.mcc$startConverting(null, ticks);
+    }
+
+    /** {@code container.putStacksInSlots(stacks)}; an empty slot is null in the mod's array. */
+    public static void putStacksInSlots(Object container, legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] stacks) {
+        List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> list = new ArrayList<>(stacks.length);
+        for (legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack : stacks) list.add(stack == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stack);
+        ((legacyconnector.v1_12_2.net.minecraft.inventory.Container) container).setAll(list);
+    }
+
+    /** {@code PotionType.getID(type)}. */
+    public static int potionTypeId(legacyconnector.v1_12_2.net.minecraft.potion.PotionType type) {
+        return legacyconnector.v1_12_2.net.minecraft.potion.PotionType.REGISTRY.getIDForObject(type);
+    }
+
+    /** {@code EnumHelper.addEnchantmentType(name)}: a type no vanilla rule gives an item (the mod's enchantments answer for themselves). */
+    public static legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType addEnchantmentType(String name) {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.util.EnumHelper.addEnchantmentType(name, item -> false);
+    }
 }

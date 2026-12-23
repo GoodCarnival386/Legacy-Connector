@@ -1213,6 +1213,9 @@ one stage with the same key (the loader keeps the last row of a key, so the earl
 of the same class is by design), rows repeated word for word in the other tables, and helpers of this repository a row names whose class or method
 does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
 Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
+A `virtual` or `special` row of `call-redirects.tsv` with the owner `*` holds for every class of the game with a method of that name and descriptor. The check refuses one without a line in
+`tools/dev/forward-rule-owners.tsv`: name the class (`=net/minecraft/item/ItemStack`, one row per class javac may write as the owner), or run `tools/dev/forward_rule_owners.py`, which lists
+the classes of each source version (its docstring says which downloads it needs).
 `python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
 chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant

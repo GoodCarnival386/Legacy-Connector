@@ -12,7 +12,6 @@ import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.CraftingManager;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.IRecipe;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes;
-import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes;
 import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry;
@@ -198,10 +197,9 @@ public final class Redirects1112 {
         return null;
     }
 
-    /** {@code CraftingManager.getInstance().addShapelessRecipe(ItemStack, Object...)}; null as the return value. */
-    public static ShapelessRecipes addRecipeShapeless(Object manager, ItemStack output, Object[] params) {
+    /** {@code CraftingManager.getInstance().addShapelessRecipe(ItemStack, Object...)}, which returned nothing. */
+    public static void addRecipeShapeless(Object manager, ItemStack output, Object[] params) {
         addShapelessRecipe0(output, params);
-        return null;
     }
 
     /** {@code CraftingManager.getInstance().addRecipe(IRecipe)}. */
@@ -324,9 +322,10 @@ public final class Redirects1112 {
         return s.getBlock().getMapColor(s, null, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.ORIGIN);
     }
 
-    /** {@code EntityPlayerMP.hasAchievement}. */
+    /** {@code EntityPlayer.hasAchievement}: only the server's player knows, the others answered false. */
     public static boolean hasAchievement(Object player, legacyconnector.v1_12_2.net.minecraft.stats.Achievement achievement) {
-        var stats = ((legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP) player).getStatFile();
+        if (!(player instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP mp)) return false;
+        var stats = mp.getStatFile();
         return stats != null && stats.hasAchievementUnlocked(achievement);
     }
 }

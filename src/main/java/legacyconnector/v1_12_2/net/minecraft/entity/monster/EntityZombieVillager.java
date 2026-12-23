@@ -123,6 +123,11 @@ public class EntityZombieVillager extends EntityZombie {
         return m != null ? m.isConverting() : Boolean.TRUE.equals(dataManager.get(CONVERTING));
     }
 
+    /** For callers of older versions, where the method was public ({@code startConversion}). */
+    public final void mcc$startConverting(java.util.UUID starter, int ticks) {
+        startConverting(starter, ticks);
+    }
+
     /** Forge 1.12's cure entry point; native entities retain Minecraft's complete conversion behavior. */
     protected void startConverting(java.util.UUID starter, int ticks) {
         var modern = mcc$self();
