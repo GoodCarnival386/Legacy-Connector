@@ -15,19 +15,19 @@ class ChunkTagGuardTest {
 
     @Test
     void translatedFailureSendsNoData() {
-        assertTrue(ChunkTagGuard.tag(this, ChunkTagGuardTest::broken, c -> true).isEmpty());
-        assertTrue(ChunkTagGuard.tag(this, ChunkTagGuardTest::broken, c -> true).isEmpty());
+        assertTrue(ChunkTagGuard.orElse(this, ChunkTagGuardTest::broken, new CompoundTag(), c -> true).isEmpty());
+        assertTrue(ChunkTagGuard.orElse(this, ChunkTagGuardTest::broken, new CompoundTag(), c -> true).isEmpty());
     }
 
     @Test
     void othersFailAsBefore() {
-        assertThrows(IllegalStateException.class, () -> ChunkTagGuard.tag(this, ChunkTagGuardTest::broken, c -> false));
+        assertThrows(IllegalStateException.class, () -> ChunkTagGuard.orElse(this, ChunkTagGuardTest::broken, new CompoundTag(), c -> false));
     }
 
     @Test
     void workingTagIsPassedOn() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("x", 1);
-        assertSame(tag, ChunkTagGuard.tag(this, () -> tag, c -> true));
+        assertSame(tag, ChunkTagGuard.orElse(this, () -> tag, null, c -> true));
     }
 }

@@ -21,8 +21,8 @@ public class FMLClientHandler {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Textures").warn("Missing texture {}", location);
     }
 
-    /** The resource packs mods contributed (FML kept them here; mods read it by reflection to add their own). */
-    private final java.util.List resourcePackList = new java.util.ArrayList();
+    /** FML's reference to the game's list of default packs, the same list as {@code Minecraft.defaultResourcePacks} (mods add to either by reflection). */
+    private final java.util.List resourcePackList = org.kylebeep.legacyconnector.v1_7_10.client.LegacyResourcePacks.DEFAULT_PACKS;
     private final java.util.Map resourcePackMap = new java.util.HashMap();
 
     public Minecraft getClient() {
@@ -119,7 +119,9 @@ public class FMLClientHandler {
                 if (container.getSource() == null) return null;
                 cls = container.getSource().isDirectory() ? FMLFolderResourcePack.class : FMLFileResourcePack.class;
             }
-            return cls.getConstructor(legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer.class).newInstance(container);
+            Object pack = cls.getConstructor(legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer.class).newInstance(container);
+            org.kylebeep.legacyconnector.v1_7_10.client.LegacyResourcePacks.container(pack);
+            return pack;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/ModPacks").warn("No resource pack for {}: {}", container.getModId(), e.toString());
             return null;
