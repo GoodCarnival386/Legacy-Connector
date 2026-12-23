@@ -476,10 +476,11 @@ successor). Not tested in a game client.
 - **Blended block items.** 1.12's item renderer blended every item; the game cuts out a block item unless its block is on the translucent layer.
   A block item drawn with the cutout sheet only, whose own textures have half-transparent texels (a stained pane), gets the translucent
   item sheet (`BlendedBlockItems1122`). 1.13.2 and 1.14.4 mods too: the game went over to the block's layer in 1.15.
-- **Half see-through texels in the cut-out layer.** Terrain was cut off at alpha 0.5 up to 1.12.2; the modern `cutout` type cuts at 0.1. Faces of a
-  cut-out block whose texture has texels between the two (stained glass in an oven's door) get a vertex alpha of 0.2, which puts the modern
-  limit on the old one, so they are holes again (`HalfCutOutBlocks1122`). `cutout_mipped` cuts at 0.5 in the game but at 0.1 with Sodium. Not
-  covered: models a mod wrote in code, blocks of the mipped layer with Sodium, and 1.7.10's blocks (same old limit). Not tested with a shader pack.
+- **Half see-through texels in the cut-out layer (1.7.2 to 1.16.5).** Terrain was cut off at alpha 0.5 from 1.7 to 1.16 (0.1 up to 1.6.4 and again since 1.17).
+  Faces of a cut-out block whose texture has texels between the two (stained glass in an oven's door) get a vertex alpha of 0.2, which puts the modern
+  limit on the old one, so they are holes again (`client/FaintCutout`). `cutout_mipped` cuts at 0.5 in the game but at 0.1 with Sodium, so it is not
+  used; a face with that vertex alpha must never be drawn in it. Not covered: blocks of the mipped layer with Sodium, models that a 1.8 to 1.16.5 mod
+  wrote in code and that show such a texture only in the world. A shader pack that ignores the vertex alpha shows the texels.
 - **Metadata an item never lists.** A model registered for a damage value outside the item's `getSubItems` (the paint on a brush) has no
   modern item of its own; the listed item carries all of them and picks one by the stack's metadata (`ModelLoader.mcc$unlistedModels`).
 - **UVs past the texture.** `ModelUv1122` ends a face's uv at the edge of its texture. Past it lies whatever the atlas put there.
