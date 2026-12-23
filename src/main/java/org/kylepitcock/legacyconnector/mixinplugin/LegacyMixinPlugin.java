@@ -142,6 +142,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     static final String[][] ONLY_WITH_SOURCE = {
         {"LivingRenderParts1144Mixin", "1.14.4", "1.13.2"},
         {"EntityNameParts1144Mixin", "1.14.4", "1.13.2"},
+        {"EntityLight1144Mixin", "1.14.4", "1.13.2"},
         {"BlockGetterTrace1132Mixin", "1.13.2"},
         {"EntityFireImmunity1132Mixin", "1.13.2"},
         {"PlayerOldFields1132Mixin", "1.13.2"},

@@ -360,8 +360,13 @@ public final class Render1144 {
         return true;
     }
 
-    /** {@code entity.getLightColor()}: the packed light at the entity's eyes, 0 where the chunk is not loaded. */
+    /** {@code entity.getLightColor()}: the entity's own answer if it has one ({@link EntityLight1144}), else {@link #superLightColor}. */
     public static int entityLightColor(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof EntityLight1144 own ? own.getLightColor() : superLightColor(entity);
+    }
+
+    /** {@code super.getLightColor()}: the packed light at the entity's eyes, 0 where the chunk is not loaded. */
+    public static int superLightColor(net.minecraft.world.entity.Entity entity) {
         net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
         return entity.level().hasChunkAt(pos) ? net.minecraft.client.renderer.LevelRenderer.getLightColor(entity.level(), pos) : 0;
     }
