@@ -230,8 +230,10 @@ public final class FabricLane {
             used.add(api);
             List<Path> natives = new ArrayList<>(nativeMods);
             natives.addAll(unpackedApi(api));
-            NativeClasses1201.setJars(natives); // the scan of the legacy jars sets its own list again after this
-            Path nativeFactsFile = root.resolve("native-" + stamp(natives) + ".txt");
+            NativeClasses1201.setJars(natives, hostNames()); // the scan of the legacy jars sets its own list again after this
+            List<Path> read = new ArrayList<>(natives);
+            read.add(connectorJar); // the names
+            Path nativeFactsFile = root.resolve("native-" + hash(buildId + "|" + stamp(read)) + ".txt");
             used.add(nativeFactsFile);
             Map<String, ClassInfo> platform = null;
             FabricFacts nativeFacts = FabricFacts.read(nativeFactsFile);
@@ -387,17 +389,35 @@ public final class FabricLane {
         return out;
     }
 
-    /** The mixin classes of the installed native mods: what they add to Minecraft classes (Fabric API's injected interfaces) links for a translated mod. */
+    /** Renames classes of Fabric mods for the installed game to Mojang's names, by the table in Connector's jar (read when the first such class is). */
+    private java.util.function.UnaryOperator<byte[]> hostNames() {
+        FabricNames[] names = new FabricNames[1];
+        return data -> {
+            synchronized (names) {
+                if (names[0] == null) names[0] = new FabricNames(FabricNameTable.installed(connectorJar));
+            }
+            return names[0].renameClass(data);
+        };
+    }
+
+    /**
+     * The mixin classes of the installed native mods and of the jars in them: what they add to Minecraft classes (Fabric API's injected interfaces) links for a
+     * translated mod. The jars must be {@link NativeClasses1201}'s: the interfaces the mixins implement are looked up there.
+     */
     public static Map<String, ClassInfo> mixinAdditions(List<Path> natives) {
         Map<String, ClassInfo> out = new HashMap<>();
         for (Path jar : natives) {
             try (ZipFile zip = new ZipFile(jar.toFile())) {
                 for (var en = zip.entries(); en.hasMoreElements(); ) {
                     ZipEntry e = en.nextElement();
-                    if (!e.getName().endsWith(".class") || !e.getName().toLowerCase(java.util.Locale.ROOT).contains("mixin")) continue;
+                    boolean nested = NativeClasses1201.nestedJar(zip, e.getName());
+                    if (!nested && !mixinName(e.getName())) continue;
                     try (InputStream in = zip.getInputStream(e)) {
-                        ClassInfo info = org.kylepitcock.legacyconnector.loader.transform.SoftLink1201.mixinInfo(in.readAllBytes());
-                        if (info != null) out.putIfAbsent(info.name, info);
+                        if (!nested) mixinAddition(in.readAllBytes(), out);
+                        else try (var inner = new java.util.zip.ZipInputStream(in)) {
+                            ArchiveBudget budget = new ArchiveBudget(MAX_CLASS, MAX_CLASSES);
+                            for (ZipEntry c; (c = inner.getNextEntry()) != null; ) if (mixinName(c.getName())) mixinAddition(budget.read(inner), out);
+                        }
                     }
                 }
             } catch (IOException | RuntimeException e) {
@@ -405,6 +425,19 @@ public final class FabricLane {
             }
         }
         return out;
+    }
+
+    private static boolean mixinName(String entry) {
+        return entry.endsWith(".class") && entry.toLowerCase(java.util.Locale.ROOT).contains("mixin");
+    }
+
+    private static void mixinAddition(byte[] data, Map<String, ClassInfo> out) {
+        try {
+            ClassInfo info = org.kylepitcock.legacyconnector.loader.transform.SoftLink1201.mixinInfo(NativeClasses1201.named(data));
+            if (info != null) out.putIfAbsent(info.name, info);
+        } catch (RuntimeException e) {
+            // one class that cannot be read leaves the others
+        }
     }
 
     private static final java.util.regex.Pattern MOD_ID = java.util.regex.Pattern.compile("(?ms)^\\s*\\[\\[mods]]\\s*$(?:(?!^\\s*\\[).)*?^\\s*modId\\s*=\\s*[\"']([^\"']+)[\"']");

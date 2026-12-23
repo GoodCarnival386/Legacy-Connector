@@ -121,7 +121,7 @@ final class NativeOverwrites1201 {
                 for (var en = zip.entries(); en.hasMoreElements(); ) {
                     ZipEntry e = en.nextElement();
                     if (config(e.getName())) read(bytes(zip, e), mixins);
-                    else if (e.getName().startsWith("META-INF/jarjar/") && e.getName().endsWith(".jar")) nested.add(e);
+                    else if (NativeClasses1201.nestedJar(zip, e.getName())) nested.add(e);
                 }
                 for (var mixin : mixins.entrySet()) {
                     ZipEntry e = zip.getEntry(mixin.getKey() + ".class");
@@ -189,7 +189,7 @@ final class NativeOverwrites1201 {
     private static void note(byte[] mixin, int defaultPriority, Map<String, Map<String, Integer>> out) {
         if (!marked(mixin)) return;
         ClassNode node = new ClassNode();
-        new ClassReader(mixin).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        new ClassReader(NativeClasses1201.named(mixin)).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         int priority = priority(node, defaultPriority);
         Set<String> methods = new HashSet<>();
         for (MethodNode m : node.methods) for (List<AnnotationNode> l : lists(m)) for (AnnotationNode a : l) if (a.desc.equals(OVERWRITE)) methods.add(m.name + m.desc);
