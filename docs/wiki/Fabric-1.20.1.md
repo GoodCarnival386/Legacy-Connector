@@ -166,7 +166,7 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
     test blamed the first trace in the log; it now takes the crash report, then the last trace (`tools/dev/verify/fabric_drop.py`).
   - SP-Backrooms Revamped: its copy of Veil loads the registries of its particles with the single steps of 1.20.1's `RegistryDataLoader`, which 1.21.1 changed (`RegistryLoaders1201`). The
     files are read from the registry's own folder too, as on Fabric; NeoForge's loader looks only below the namespace.
-  - Little Maid: `RenderProvider` of GeckoLib's Fabric build is `GeoRenderProvider` in 4.9, with other method names and null for "none" (`GeckoRenderProviders`, rows in `lib-*.tsv`).
+  - Little Maid: `RenderProvider` of GeckoLib's Fabric build is `GeoRenderProvider` in 4.9, with other method names and null for "none" (`GeckoClientRenderProviders`, `GeckoRenderProviders`, rows in `lib-*.tsv`).
   These are not run in a game yet, so other errors may stand behind them.
 - What the hang of set f was: Trinkets adds a field to the data fixers' entity types, which makes every upgrade of an item from before the flattening throw. DataFixerUpper keeps the
   abandoned rewrite as pending, and the next upgrade waited for it for ever. The layer has a table for old item names now (`VanillaFlattening.upgradedItem`), its other calls into the
