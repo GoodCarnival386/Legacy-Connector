@@ -42,6 +42,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * marked as not required, because where the adapter finds nothing the mod goes without that one injection instead of the game without its start; the report names
  * it. A redirect among them loses the parameters it never reads.</li>
  * <li>Among those, the kinds the adapter ends in an error on ({@link #adapterStops}) are taken off: the error leaves the whole mod out.</li>
+ * <li>An injector into a method the class itself does not have in 1.21.1 (it inherits it, or it is gone): the adapter counts it as failed. Nothing would be
+ * injected either way, so it is not required.</li>
  * <li>A place that NeoForge's code has: the adapter gives up on a few of them all the same. They are marked as not required too; Mixin still applies them.</li>
  * <li>Handlers whose local variable table lacks parameters (compiled without it, or parameters the translation added): the adapter counts by that table.</li>
  * </ul>
@@ -85,6 +87,11 @@ final class ConnectorMixins {
                 if (!FabricNames.mixinAnnotation(a.desc)) continue;
                 boolean ownPoint = ownPoint(a, own);
                 Fit fit = ownPoint || !game.known() ? Fit.UNKNOWN : fitOf(a, a.desc.equals(VARIABLE) ? Type.getArgumentTypes(m.desc) : null, targets, game);
+                if (fit == Fit.UNKNOWN && !ownPoint && methodGone(a, targets, game) && !Integer.valueOf(0).equals(value(a, "require"))) {
+                    set(a, "require", 0);
+                    removed[0]++;
+                    notes.add("Mixin " + node.name + "." + m.name + ": not required, 1.21.1's class has no method " + list(value(a, "method")) + " of its own");
+                }
                 // Mixin applies it whatever Connector's adapter thinks of it, whose doubts must not stop the start (not with captured variables: they can differ)
                 if (fit == Fit.HERE && value(a, "locals") == null && !Integer.valueOf(0).equals(value(a, "require"))) {
                     set(a, "require", 0);
@@ -154,6 +161,21 @@ final class ConnectorMixins {
                     && targets.contains("net/minecraft/client/KeyMapping")) return true;
         }
         return false;
+    }
+
+    /** Whether 1.21.1's class has none of the methods the injector names. */
+    private static boolean methodGone(AnnotationNode injector, List<String> targets, GameCode game) {
+        List<?> methods = list(value(injector, "method"));
+        if (!game.known() || methods.isEmpty() || list(value(injector, "at")).isEmpty()) return false;
+        for (Object selector : methods) {
+            Matcher m = METHOD.matcher(String.valueOf(selector));
+            if (!m.matches()) return false;
+            for (String owner : m.group(1) != null ? List.of(m.group(1)) : targets) {
+                ClassNode host = game.host(owner);
+                if (host == null || host.methods.stream().anyMatch(c -> c.name.equals(m.group(2)) && (m.group(3) == null || c.desc.equals(m.group(3))))) return false;
+            }
+        }
+        return true;
     }
 
     private static boolean has(MethodNode m, String desc) {
