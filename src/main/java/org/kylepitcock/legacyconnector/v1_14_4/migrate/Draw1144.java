@@ -441,4 +441,12 @@ public final class Draw1144 {
     public static int noList(net.minecraft.client.renderer.LevelRenderer renderer) {
         return -1;
     }
+
+    /** {@code input.tick(slow, spectator)}: reads the keys, and slows the walk while sneaking or told to, but never a spectator's. */
+    public static void inputTick(net.minecraft.client.player.Input input, boolean slow, boolean spectator) {
+        input.tick(false, 1.0F);
+        if (spectator || !slow && !input.shiftKeyDown) return;
+        input.leftImpulse *= 0.3F;
+        input.forwardImpulse *= 0.3F;
+    }
 }
