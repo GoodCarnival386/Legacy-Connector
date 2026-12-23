@@ -108,13 +108,21 @@ public class PotionEffect implements Comparable<PotionEffect> {
         if (id == null) return null;
         Potion potion = Potion.getPotionFromResourceLocation(id.toString());
         if (potion == null) return null;
-        return new PotionEffect(potion, e.getDuration(), e.getAmplifier(), e.isAmbient(), e.isVisible());
+        var effect = new PotionEffect(potion, e.getDuration(), e.getAmplifier(), e.isAmbient(), e.isVisible());
+        effect.mcc$curativeItems = org.kylepitcock.legacyconnector.v1_12_2.entity.Cures1122.own(e.getCures());
+        return effect;
     }
 
     /** The modern effect, or null when the potion has no modern counterpart (mod potions are not bridged yet). */
     public net.minecraft.world.effect.MobEffectInstance mcc$toModern() {
         var modern = potion == null ? null : potion.mcc$modern();
-        return modern == null ? null : new net.minecraft.world.effect.MobEffectInstance(modern, duration, amplifier, isAmbient, showParticles);
+        if (modern == null) return null;
+        var instance = new net.minecraft.world.effect.MobEffectInstance(modern, duration, amplifier, isAmbient, showParticles);
+        // the items this effect names (changed through it, or a mod's own class of effect); the potion's are in the new instance already
+        if (mcc$curativeItems != null || getClass() != PotionEffect.class) {
+            org.kylepitcock.legacyconnector.v1_12_2.entity.Cures1122.name(instance.getCures(), getCurativeItems());
+        }
+        return instance;
     }
 
     @Override
