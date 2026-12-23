@@ -2923,6 +2923,8 @@ net/minecraft/world/food/FoodProperties	$set$isMeat	(Z)V	org/kylepitcock/legacyc
 # Forge's food of a stack, with the meat flag of its item (cooked mutton and salmon, cooked rabbit and bread share one food object); not super calls
 net/minecraft/world/item/ItemStack	getFoodProperties	(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;
 net/minecraft/world/item/Item	getFoodProperties	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;@virtual	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;
+# Forge's plants told their state (IPlantable)
+net/minecraft/world/level/block/BushBlock	getPlant	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	org/kylepitcock/legacyconnector/v1_20_1/migrate/MiddleCompat	getPlant	(Lnet/minecraft/world/level/block/BushBlock;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
 # the client settings packet of 1.20.1 held the settings itself; 1.21.1 holds one ClientInformation
 net/minecraft/network/protocol/common/ServerboundClientInformationPacket	language	()Ljava/lang/String;	ClientInformation1201	language
 net/minecraft/network/protocol/common/ServerboundClientInformationPacket	viewDistance	()I	ClientInformation1201	viewDistance

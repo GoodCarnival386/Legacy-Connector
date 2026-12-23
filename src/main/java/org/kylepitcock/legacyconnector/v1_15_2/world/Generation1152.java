@@ -94,4 +94,22 @@ public final class Generation1152 {
         }
         return SurfaceNoises1165.endHeight(noise, x, z);
     }
+
+    // ---- steps a mod's generator runs on another one (the world's own), with 1.14's and 1.15's parameters
+
+    public static void fillFromNoise(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.LevelAccessor level,
+            net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        net.minecraft.server.level.ServerLevel server = ((net.minecraft.world.level.ServerLevelAccessor) level).getLevel();
+        org.kylepitcock.legacyconnector.v1_16_5.world.GeneratorBridge1165.fillFromNoise(generator, level, server.structureManager(), chunk);
+    }
+
+    public static void createBiomes(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        org.kylepitcock.legacyconnector.v1_16_5.world.GeneratorBridge1165.createBiomes(generator, null, chunk);
+    }
+
+    /** With the region of the step that runs the mod's generator; outside a step nothing. */
+    public static void buildSurfaceAndBedrock(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        net.minecraft.server.level.WorldGenRegion region = LegacyChunkGenerator1152.stepRegion();
+        if (region != null) org.kylepitcock.legacyconnector.v1_16_5.world.GeneratorBridge1165.buildSurfaceAndBedrock(generator, region, chunk);
+    }
 }

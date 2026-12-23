@@ -4,3 +4,6 @@
 net/minecraft/world/level/BlockAndTintGetter	getLightEngine	()Lnet/minecraft/world/level/lighting/LevelLightEngine;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gaps1144.lightEngine	-
 net/minecraft/world/level/BlockAndTintGetter	getBlockTint	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/ColorResolver;)I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gaps1144.blockTint	-
 net/minecraft/client/resources/model/BakedModel	usesBlockLight	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Gaps1144.usesBlockLight	-
+# --- a mod's own level: 1.15's biome manager
+net/minecraft/world/level/LevelReader	getBiomeManager	()Lnet/minecraft/world/level/biome/BiomeManager;	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.biomeManager	-
+net/minecraft/world/level/LevelReader	getUncachedNoiseBiome	(III)Lnet/minecraft/core/Holder;	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.uncachedBiome	-

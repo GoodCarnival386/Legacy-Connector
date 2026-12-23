@@ -169,3 +169,5 @@ net/minecraft/world/entity/ai/behavior/RunIf	org/kylepitcock/legacyconnector/v1_
 net/minecraft/network/protocol/game/ClientboundPlayerInfoPacket	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192	hand
 net/minecraft/network/protocol/game/ClientboundPlayerInfoPacket$Action	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192$Action	hand
 net/minecraft/network/protocol/game/ClientboundPlayerInfoPacket$PlayerUpdate	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192	hand
+# a type for fields and lambdas that hold the packet; the constructors make the sound packet of today
+net/minecraft/network/protocol/game/ClientboundCustomSoundPacket	org/kylepitcock/legacyconnector/v1_19_2/migrate/CustomSoundPacket1192	hand
