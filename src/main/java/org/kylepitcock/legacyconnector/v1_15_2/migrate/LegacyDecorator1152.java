@@ -157,6 +157,7 @@ public class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfigura
                 out.add(InSquarePlacement.spread());
                 out.add(HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.absolute(123)));
             }
+            case "END_ISLAND" -> out.addAll(FeatureDecorator1171.endIsland());
             case "DUNGEONS" -> {
                 // 1.15: "chance" tries, anywhere in the chunk at any height
                 out.add(CountPlacement.of(c instanceof ChanceDecoratorConfiguration1171 ch ? Math.max(0, ch.chance) : 8));

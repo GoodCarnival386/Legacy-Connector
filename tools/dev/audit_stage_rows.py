@@ -145,6 +145,7 @@ KEPT_CLASSES = {
                      "DesertPyramidFeature", "JunglePyramidFeature", "EndCityFeature"], "1.18.2 structures are piece generators (StructureFeature1182), not 1.17's starts"),
     **dict.fromkeys(["ChunkStatus$GenerationTask", "ChunkStatus$LoadingTask", "ChunkStatus$SimpleGenerationTask"], "doWork takes other arguments in every version"),
     "WorldGenSettingsComponent": "1.18.2 and 1.19.2 build it from other world data",
+    "EndIslandPlacementDecorator": "1.16.5's is made with a codec, 1.15's stand-in with a deserializer; 1.16.5 mods name FeatureDecorator.END_ISLAND, not the class",
     "AbstractTreeFeature": "1.15's tree feature is another class",
 }
 
