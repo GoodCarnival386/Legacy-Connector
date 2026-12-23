@@ -26,3 +26,5 @@ fabric1201-blocks-a
 fabric1201-blocks-b
 fabric1201-blocks-c
 fabric1201-blocks-d
+fabric1201-blocks-e
+fabric1201-blocks-f

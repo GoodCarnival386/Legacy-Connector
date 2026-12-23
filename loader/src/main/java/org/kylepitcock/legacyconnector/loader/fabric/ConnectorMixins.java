@@ -41,7 +41,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <li>A place that only Mojang's code still has: finding what NeoForge's patch made of it is what Connector's adapter is for, so the injector stays. It is
  * marked as not required, because where the adapter finds nothing the mod goes without that one injection instead of the game without its start; the report names
  * it. A redirect among them loses the parameters it never reads.</li>
- * <li>Among those, the two kinds the adapter ends in an error on ({@link #adapterStops}) are taken off: the error leaves the whole mod out.</li>
+ * <li>Among those, the kinds the adapter ends in an error on ({@link #adapterStops}) are taken off: the error leaves the whole mod out.</li>
  * <li>A place that NeoForge's code has: the adapter gives up on a few of them all the same. They are marked as not required too; Mixin still applies them.</li>
  * <li>Handlers whose local variable table lacks parameters (compiled without it, or parameters the translation added): the adapter counts by that table.</li>
  * </ul>
@@ -89,7 +89,7 @@ final class ConnectorMixins {
                     set(a, "require", 0);
                     removed[0]++;
                 }
-                boolean stops = fit == Fit.MOVED && adapterStops(a);
+                boolean stops = fit == Fit.MOVED && adapterStops(a, targets, game);
                 if (fit == Fit.MOVED && !stops) {
                     set(a, "require", 0);
                     dropUnread(node, m, a);
@@ -101,7 +101,7 @@ final class ConnectorMixins {
                 out.add(a);
                 notes.add("Mixin " + node.name + "." + m.name + ": injection dropped, " + (ownPoint
                         ? "its injection point is a class of the mod, which Sinytra Connector cannot load while it adapts mixins"
-                        : stops ? "NeoForge's code asks this in another way, which Sinytra Connector cannot follow, " + placeName(a)
+                        : stops ? "NeoForge's code does this in another way, which Sinytra Connector cannot follow, " + placeName(a)
                         : "nothing in 1.21.1 matches " + placeName(a)));
             }
             if (out.isEmpty()) continue;
@@ -129,14 +129,22 @@ final class ConnectorMixins {
 
     /**
      * Whether Connector's adapter ends in an error on a place only Mojang's code has, which leaves the whole mod out: a changed argument of a yes-or-no call
-     * (NeoForge asks such questions through another call or a type check, and the adapter makes a redirect of the injector without the parameters one has), and
+     * (NeoForge asks such questions through another call or a type check, and the adapter makes a redirect of the injector without the parameters one has),
+     * an injection that captures local variables, when another method of the class has the place now (the adapter moves the injection there and counts past the
+     * handler's variables), and
      * the breathing part of an entity's tick, which it looks for in a NeoForge method under a name that is not there.
      */
-    private static boolean adapterStops(AnnotationNode injector) {
+    private static boolean adapterStops(AnnotationNode injector, List<String> targets, GameCode game) {
         boolean argument = injector.desc.equals(ARGUMENT) || injector.desc.equals(ARGUMENTS);
         for (Object at : list(value(injector, "at"))) {
             if (!(at instanceof AnnotationNode a) || !(value(a, "target") instanceof String target)) continue;
             if (argument && target.endsWith(")Z")) return true;
+            if (value(injector, "locals") instanceof String[] capture && !capture[1].equals("NO_CAPTURE")) {
+                for (String owner : targets) {
+                    ClassNode host = game.host(owner);
+                    if (host != null) for (MethodNode code : host.methods) if (Boolean.TRUE.equals(place(a, null, code))) return true;
+                }
+            }
             if (target.contains("isEyeInFluid(") && list(value(injector, "method")).stream().anyMatch(m -> String.valueOf(m).contains("baseTick"))) return true;
         }
         return false;
