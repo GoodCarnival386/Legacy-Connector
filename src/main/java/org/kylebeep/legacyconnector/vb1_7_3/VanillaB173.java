@@ -131,7 +131,27 @@ public final class VanillaB173 {
             Item.ITEMS[row.id()] = view;
             items++;
         }
+        blockTables();
         LOG.info("b1.7.3 vanilla content: {} blocks and {} items as views of the modern ones", blocks, items);
+    }
+
+    /** The blocks with a tile entity ({@code isBlockContainer}). Mods ask this before they swap or move a block. */
+    private static final int[] WITH_ENTITY = {23, 25, 36, 52, 54, 61, 62, 63, 68, 84};
+    /** Light opacities other than those of a full block: water, leaves, cobweb, ice; and full ones the modern shape does not tell. */
+    private static final int[][] OPACITY = {{3, 8, 9, 79}, {1, 18, 30}, {255, 10, 11, 44, 53, 54, 60, 67}};
+    /** The blocks that do not tell their neighbours about a metadata change. */
+    private static final int[] IGNORE_META_UPDATE = {5, 6, 8, 9, 10, 11, 17, 18, 23, 25, 26, 27, 28, 29, 33, 34, 35, 50, 51, 53, 54, 55, 59, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+            70, 71, 72, 73, 74, 75, 76, 77, 84, 85, 86, 91, 92, 93, 94, 95, 96};
+
+    /** What Beta's own block constructors wrote into the static tables and the modern blocks do not tell. */
+    private static void blockTables() {
+        for (int id : WITH_ENTITY) if (game(id)) Block.BLOCKS_WITH_ENTITY[id] = true;
+        for (int id : IGNORE_META_UPDATE) if (game(id)) Block.BLOCKS_IGNORE_META_UPDATE[id] = true;
+        for (int[] row : OPACITY) for (int i = 1; i < row.length; i++) if (game(row[i])) Block.BLOCKS_LIGHT_OPACITY[row[i]] = row[0];
+    }
+
+    private static boolean game(int id) {
+        return Block.BLOCKS[id] != null && Block.BLOCKS[id].mcc$owner == null;
     }
 
     private static void load() {

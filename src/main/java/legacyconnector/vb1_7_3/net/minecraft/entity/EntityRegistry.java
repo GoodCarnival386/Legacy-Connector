@@ -20,19 +20,39 @@ public final class EntityRegistry {
             Map.entry("Chicken",legacyconnector.vb1_7_3.net.minecraft.entity.passive.ChickenEntity.class),
             Map.entry("Squid",legacyconnector.vb1_7_3.net.minecraft.entity.passive.SquidEntity.class),
             Map.entry("Wolf",legacyconnector.vb1_7_3.net.minecraft.entity.passive.WolfEntity.class),
+            Map.entry("Spider",legacyconnector.vb1_7_3.net.minecraft.entity.mob.SpiderEntity.class),
+            Map.entry("Mob",LivingEntity.class),Map.entry("Monster",legacyconnector.vb1_7_3.net.minecraft.entity.mob.MonsterEntity.class),
+            Map.entry("Boat",legacyconnector.vb1_7_3.net.minecraft.entity.vehicle.BoatEntity.class),
+            Map.entry("Minecart",legacyconnector.vb1_7_3.net.minecraft.entity.vehicle.MinecartEntity.class),
             Map.entry("PrimedTnt",TntEntity.class),Map.entry("FallingSand",FallingBlockEntity.class));
-    public static final Map<String,Class<?>> stringToClassMapping=new AbstractMap<>() {
-        @Override public Set<Entry<String,Class<?>>> entrySet(){
-            var entries=new LinkedHashMap<String,Class<?>>(VANILLA);
-            for(var registration:ContentB173.entities())entries.put(registration.name(),registration.type());
-            return Collections.unmodifiableMap(entries).entrySet();
-        }
-        @Override public Class<?> get(Object name){
-            var registrations=ContentB173.entities();
-            for(int i=registrations.size()-1;i>=0;i--){var registration=registrations.get(i);if(registration.name().equals(name))return registration.type();}
-            return VANILLA.get(name);
-        }
-    };
+    /** The network ids of Beta's own entities (no class here yet: Snowball 11, Giant 53, Slime 55, Ghast 56). */
+    private static final Map<String,Integer> VANILLA_IDS=Map.ofEntries(Map.entry("Item",1),Map.entry("Painting",9),Map.entry("Arrow",10),Map.entry("PrimedTnt",20),Map.entry("FallingSand",21),
+            Map.entry("Minecart",40),Map.entry("Boat",41),Map.entry("Mob",48),Map.entry("Monster",49),Map.entry("Creeper",50),Map.entry("Skeleton",51),Map.entry("Spider",52),Map.entry("Zombie",54),
+            Map.entry("PigZombie",57),Map.entry("Pig",90),Map.entry("Sheep",91),Map.entry("Cow",92),Map.entry("Chicken",93),Map.entry("Squid",94),Map.entry("Wolf",95));
+    /** Name to class. The four maps follow the registrations and take what a mod writes into them. */
+    public static final Map<String,Class<?>> stringToClassMapping=new org.kylebeep.legacyconnector.vb1_7_3.LiveMapB173<>(()->{
+        var out=new LinkedHashMap<String,Class<?>>(VANILLA);
+        for(var registration:ContentB173.entities())out.put(registration.name(),registration.type());
+        return out;
+    });
+    public static final Map<Class<?>,String> classToId=new org.kylebeep.legacyconnector.vb1_7_3.LiveMapB173<>(()->{
+        var out=new LinkedHashMap<Class<?>,String>();
+        VANILLA.forEach((name,type)->out.put(type,name));
+        for(var registration:ContentB173.entities())out.put(registration.type(),registration.name());
+        return out;
+    });
+    public static final Map<Integer,Class<?>> rawIdToClass=new org.kylebeep.legacyconnector.vb1_7_3.LiveMapB173<>(()->{
+        var out=new LinkedHashMap<Integer,Class<?>>();
+        VANILLA_IDS.forEach((name,id)->out.put(id,VANILLA.get(name)));
+        for(var registration:ContentB173.entities())out.put(registration.id(),registration.type());
+        return out;
+    });
+    public static final Map<Class<?>,Integer> classToRawId=new org.kylebeep.legacyconnector.vb1_7_3.LiveMapB173<>(()->{
+        var out=new LinkedHashMap<Class<?>,Integer>();
+        VANILLA_IDS.forEach((name,id)->out.put(VANILLA.get(name),id));
+        for(var registration:ContentB173.entities())out.put(registration.type(),registration.id());
+        return out;
+    });
     /** Original obfuscated and MCP field aliases used by ModLoader.getPrivateValue callers. */
     public static final Map<String,Class<?>> idToClass=stringToClassMapping,a=stringToClassMapping,field_1611_a=stringToClassMapping;
     /** Beta's {@code EntityList.createEntityByName}: a new entity of the class registered under the name, or null. */
