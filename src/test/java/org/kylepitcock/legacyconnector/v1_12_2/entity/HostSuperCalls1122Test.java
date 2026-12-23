@@ -17,6 +17,7 @@ import net.neoforged.fml.loading.LoadingModList;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122;
+import testmod1122.CallingEntity;
 
 /** A mod entity's override that calls {@code super} reaches the game's own behaviour, not its host again: the client overflowed its stack on the first velocity packet. */
 class HostSuperCalls1122Test {
@@ -53,7 +54,7 @@ class HostSuperCalls1122Test {
         assertNull(at(0, 0).getControllingPassenger());
     }
 
-    private static Calling at(double x, double z) throws ReflectiveOperationException {
+    private static CallingEntity at(double x, double z) throws ReflectiveOperationException {
         var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         unsafeField.setAccessible(true);
         // no level, no constructor: only what the three methods read
@@ -61,7 +62,7 @@ class HostSuperCalls1122Test {
         set(net.minecraft.world.entity.Entity.class, "position", host, new Vec3(x, 64, z));
         set(net.minecraft.world.entity.Entity.class, "deltaMovement", host, Vec3.ZERO);
         set(net.minecraft.world.entity.Entity.class, "passengers", host, ImmutableList.of());
-        var legacy = new Calling(host);
+        var legacy = new CallingEntity(host);
         set(EntityHost1122.class, "legacy", host, legacy);
         EntityBridge1122.bind(legacy, host);
         return legacy;
@@ -81,31 +82,6 @@ class HostSuperCalls1122Test {
         @Override
         public boolean isPushable() {
             return true;
-        }
-    }
-
-    private static final class Calling extends Entity {
-        private int velocities, collisions;
-
-        private Calling(net.minecraft.world.entity.Entity modern) {
-            super(modern);
-        }
-
-        @Override
-        public void setVelocity(double x, double y, double z) {
-            velocities++;
-            super.setVelocity(x, y, z);
-        }
-
-        @Override
-        public void applyEntityCollision(Entity other) {
-            collisions++;
-            super.applyEntityCollision(other);
-        }
-
-        @Override
-        public Entity getControllingPassenger() {
-            return super.getControllingPassenger();
         }
     }
 }
