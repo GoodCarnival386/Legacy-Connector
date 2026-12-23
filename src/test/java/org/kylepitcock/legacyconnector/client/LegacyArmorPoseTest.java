@@ -20,6 +20,11 @@ class LegacyArmorPoseTest {
     }
 
     @Test
+    void aPlaceCopiedFromTheWearerIsNotAddedAgain() {
+        assertEquals(3.5F, LegacyArmorPose.sideways(1, 3.5F, 3.5F), 1e-6F, "an animation moved the body and the armor model copied it");
+    }
+
+    @Test
     void armsAreAlwaysPlacedByThePose() {
         assertEquals(-5.0F, LegacyArmorPose.sideways(2, -5.0F, 5.0F), 1e-6F, "the legacy pose overwrote the arms' place, too");
     }

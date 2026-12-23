@@ -102,8 +102,9 @@ public final class LegacyArmorPose {
     /**
      * The sideways place of part {@code i}. The legacy pose set it for the arms only; head, body and legs stayed where the model had put them. Armor
      * models whose leg part is an empty anchor in the middle, with the leg or boot boxes hung 1.9 to its side, got the wearer's 1.9 on top.
+     * A model that copied the wearer's place already is not moved a second time.
      */
     static float sideways(int i, float modernX, float ownX) {
-        return i == 2 || i == 3 ? modernX : modernX + (ownX - CLASSIC_X[i]);
+        return i == 2 || i == 3 || Math.abs(ownX - modernX) < 1.0E-3F ? modernX : modernX + (ownX - CLASSIC_X[i]);
     }
 }
