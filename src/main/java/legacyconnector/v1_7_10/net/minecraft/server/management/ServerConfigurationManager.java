@@ -144,7 +144,9 @@ public class ServerConfigurationManager {
     /** Runs the teleporter with block reads loading the chunks they touch (1.7.10 generated them on demand: portal searches scan 128 blocks). */
     private static void mcc$place(legacyconnector.v1_7_10.net.minecraft.world.Teleporter teleporter,
             legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, double x, double y, double z, float yaw) {
-        legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> teleporter.placeInPortal(entity, x, y, z, yaw));
+        org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.action(
+                org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.Action.ARRIVAL, () ->
+                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> teleporter.placeInPortal(entity, x, y, z, yaw)));
     }
 
     /**
