@@ -133,6 +133,11 @@ Added after that run and not measured yet (batch 21): the configurations of vani
 `SeagrassFeatureConfiguration`, ...; a biome that starts a vanilla structure joins that structure's biome tag), attributes by name, `BiomeSource`'s remembered
 structures and surface blocks, tags a mod builds itself, a mob's own knockback answer. Details: `docs/agent-notes/worker-n1152-2026-12-22-b21.md`.
 
+Batch 21b (2026-12-22, n1152; unit tests only, nothing run in a game): fields of `Biome` (climate, colours, spawners, carvers), the function manager's map, portals as pattern
+matches (`BlockPattern.PortalInfo`, `PortalForcer.findAndMoveToPortal`, `Portals1152`), a chunk's structures by name, `LevelData.getDimensionData` (saved with the overworld,
+`DimensionData1152`), sea pickle counts, `ZOMBIE_PIGMAN_*` sounds. For 1.14.4 to 1.20.1: teleporters that place the traveller themselves (`DimensionTravel1201`) and the meat
+flag of foods (`FoodMeat1201`). Details and open points: `docs/agent-notes/worker-n1152-2026-12-22-b21b.md`.
+
 ## Limits
 
 Realms classes are not carried. Mod world types need an adapter not written yet. A mod dimension's own sky and cloud renderers are called where Forge 36's were; its weather renderer is not. No picture of either was taken yet.

@@ -58,6 +58,7 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
 - Recognition: besides the 1.14-only classes, SRG method ids only 1.14.4 has (`Mc1144Jars.SRG_ONLY_114`, checked against the later tables by a test) decide a jar
   without a `minecraft` range. `Mc1152Jars.srgMember` also takes an id with its descriptor: `sendMessage(text)` kept its id in 1.16 with one more argument, so the old
   shape says "before 1.16". **Limit:** a 1.14 jar with no range and nothing only 1.14 has goes through the 1.15.2 stage (it uses nothing Z0 translates by reference), and
+  Since 2026-12-22 the Forge names only Forge 28 has (`ForgeIngameGui`, `ModConfig.ConfigReloading`, `getEntityPlayer()` of player events) are class evidence too.
   one that uses nothing older than 1.16 either is taken as 1.16.5; `mods/1.14.4/` decides both.
 - Render layers (`render(entity, 7 floats)`, `bindTexture`, `setLightColor`), item renderers (`renderByItem(stack)` of a TEISR, `Item.Properties.setTEISR`), calls of a model's
   `setupAnim`/`render` from a renderer, `renderToBuffer` bridged to the 1.21.1 packed-colour form (`Render1144`, `Model1144`).
