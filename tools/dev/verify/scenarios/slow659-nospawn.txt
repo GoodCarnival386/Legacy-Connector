@@ -1,7 +1,7 @@
 # A server that gets slower and slower (#659), without natural spawning (the test world has it off; the other slow659 files switch it on and take these steps):
 # Fisk's Superheroes 1.7.10 and Ripples of the Past 1.16.5. The reporter's third mod, TF2 Stuff 1.12.2, is not on Modrinth: slow659-all and slow659-tf2 have it.
 # Ten periods of 1200 ticks (a minute of game time each) in survival at view distance 12: three at one place, two in new land, five back at the first place.
-# Each period's answers are the ms per tick, entities, chunks, handlers, item stack views and heap, then the entity types; the log has the same with every
+# Each period's answers are the ms per tick, entities, chunks, handlers and heap, then the entity types; the log has the same with every
 # level. Only growth within the run is judged, never the machine's speed: a run that says "grew" has measured something, compare it with the other slow659 runs.
 # Always midnight, so that the periods are alike, and of the second day: with a full moon (first night) TF2 sends its bosses. The player cannot be hurt.
 mods: 1.7.10 FiskHeroes-1.7.10-2.4.0

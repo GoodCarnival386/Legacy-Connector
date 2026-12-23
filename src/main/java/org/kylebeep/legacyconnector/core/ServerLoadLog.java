@@ -81,17 +81,24 @@ public final class ServerLoadLog {
             blockEntities += l.blockEntities();
             chunks += l.chunks();
         }
-        return String.format(Locale.ROOT, "period %d: %.1f ms per tick, median %.1f; entities %d, block entities %d, chunks %d, handlers %d, item stack views %d, heap %d MB, gc %d ms",
-                i, p.mean, p.median, entities(p.counts), blockEntities, chunks, p.counts.handlers(), p.counts.stackViews(), p.counts.heapMb(), p.counts.gcMs());
+        return String.format(Locale.ROOT, "period %d: %.1f ms per tick, median %.1f; entities %d, block entities %d, chunks %d, handlers %d, heap %d MB, gc %d ms",
+                i, p.mean, p.median, entities(p.counts), blockEntities, chunks, p.counts.handlers(), p.counts.heapMb(), p.counts.gcMs());
     }
 
-    /** The entity types there were most of at the end of period {@code i}, all levels together. */
+    /** The entity types there were most of at the end of period {@code i}, all levels together; {@code still}: that many in chunks that do not tick entities. */
     public static synchronized String types(int i) {
         if (i > PERIODS.size()) return line(i);
-        Map<String, Integer> all = new HashMap<>();
-        for (ServerLoad.Level l : PERIODS.get(i - 1).counts.levels().values()) l.types().forEach((k, v) -> all.merge(k, v, Integer::sum));
+        Map<String, Integer> all = new HashMap<>(), still = new HashMap<>();
+        for (ServerLoad.Level l : PERIODS.get(i - 1).counts.levels().values()) {
+            l.types().forEach((k, v) -> all.merge(k, v, Integer::sum));
+            l.still().forEach((k, v) -> still.merge(k, v, Integer::sum));
+        }
         StringBuilder out = new StringBuilder("types " + i + ":");
-        for (var e : ServerLoad.most(all, 9)) out.append(' ').append(e.getKey().replace("minecraft:", "")).append(' ').append(e.getValue()).append(',');
+        for (var e : ServerLoad.most(all, 8)) {
+            out.append(' ').append(e.getKey().replace("minecraft:", "")).append(' ').append(e.getValue());
+            if (still.containsKey(e.getKey())) out.append(" (").append(still.get(e.getKey())).append(" still)");
+            out.append(',');
+        }
         return out.toString();
     }
 

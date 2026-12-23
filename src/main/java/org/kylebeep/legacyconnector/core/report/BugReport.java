@@ -132,6 +132,7 @@ public final class BugReport {
         b.append("Java: ").append(System.getProperty("java.version")).append(" (").append(System.getProperty("java.vendor")).append(')').append(nl);
         b.append("OS: ").append(System.getProperty("os.name")).append(' ').append(System.getProperty("os.version")).append(' ')
                 .append(System.getProperty("os.arch")).append(nl);
+        b.append(org.kylebeep.legacyconnector.core.HeapWatch.forFile()).append(nl);
         Runtime rt = Runtime.getRuntime();
         b.append("Memory: max ").append(rt.maxMemory() >> 20).append(" MB, committed ").append(rt.totalMemory() >> 20)
                 .append(" MB, free in committed ").append(rt.freeMemory() >> 20).append(" MB").append(nl);
