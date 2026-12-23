@@ -30,6 +30,15 @@ public final class ItemEntityAccess1122 {
         }
     }
 
+    /** Whether this is the synced value that holds an item entity's stack. */
+    static boolean isStack(net.minecraft.network.syncher.EntityDataAccessor<?> accessor) {
+        try {
+            return DATA_ITEM != null && DATA_ITEM.get(null) == accessor;
+        } catch (IllegalAccessException e) {
+            return false;
+        }
+    }
+
     public static void setAge(ItemEntity item, int age) {
         try {
             if (AGE != null) AGE.setInt(item, age);

@@ -2225,9 +2225,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return live.getEntities(except, bb.mcc$modern(), World::visibleToLegacy);
     }
 
-    /** Item entities whose stack is empty (merged, removed next tick) are not reported: 1.12 never had empty item entities. */
+    /** Item entities whose stack is empty (merged, removed next tick) are not reported: 1.12 never had empty item entities. A mod's own always is. */
     private static boolean visibleToLegacy(net.minecraft.world.entity.Entity e) {
-        return !(e instanceof net.minecraft.world.entity.item.ItemEntity item) || !item.getItem().isEmpty();
+        return e instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 || !(e instanceof net.minecraft.world.entity.item.ItemEntity item) || !item.getItem().isEmpty();
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

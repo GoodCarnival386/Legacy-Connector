@@ -727,6 +727,7 @@ public final class EventBridge1122 {
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) -> {
             if (!wants(PlayerEvent.ItemPickupEvent.class) || player(e.getPlayer()) == null) return;
+            if (e.getItemEntity() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122) return; // its own pickup posted it
             var item = EntityBridge1122.wrap(e.getItemEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem i ? i : null;
             var picked = e.getOriginalStack().copy();
             picked.setCount(e.getOriginalStack().getCount() - e.getCurrentStack().getCount());

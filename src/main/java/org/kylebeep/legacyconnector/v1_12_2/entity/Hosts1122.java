@@ -45,7 +45,9 @@ public final class Hosts1122 {
     public enum Kind {
         ENTITY, MOB, MONSTER,
         /** A non-living projectile ({@code IProjectile}, fireballs): hosted by a modern Projectile ({@link ProjectileHost1122}). */
-        PROJECTILE;
+        PROJECTILE,
+        /** A mod's subclass of the item entity: hosted by a modern ItemEntity ({@link ItemHost1122}), which hoppers and other mods look for. */
+        ITEM;
 
         /** Living kinds get attributes, spawn rules and eggs. */
         public boolean living() {
@@ -242,7 +244,7 @@ public final class Hosts1122 {
         for (Kind kind : Kind.values()) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy1122_" + kind.name().toLowerCase(java.util.Locale.ROOT));
             EntityType<?> type = builder(kind, kind == Kind.MONSTER ? MobCategory.MONSTER : MobCategory.MISC)
-                    .noSave().clientTrackingRange(8).updateInterval(kind == Kind.ENTITY ? 10 : 3).build(id.toString());
+                    .noSave().clientTrackingRange(8).updateInterval(kind == Kind.ENTITY || kind == Kind.ITEM ? 10 : 3).build(id.toString());
             FALLBACK.put(kind, type);
             LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
         }
@@ -253,6 +255,7 @@ public final class Hosts1122 {
         return switch (kind) {
             case PROJECTILE -> EntityType.Builder.<ProjectileHost1122>of((t, l) -> new ProjectileHost1122((EntityType) t, l, null), category).sized(0.25F, 0.25F);
             case ENTITY -> EntityType.Builder.<EntityHost1122>of((t, l) -> new EntityHost1122((EntityType) t, l, null), category).sized(0.6F, 1.8F);
+            case ITEM -> EntityType.Builder.<ItemHost1122>of((t, l) -> new ItemHost1122((EntityType) t, l, null), category).sized(0.25F, 0.25F);
             case MOB -> EntityType.Builder.<MobHost1122>of((t, l) -> new MobHost1122((EntityType) t, l, null), category).sized(0.6F, 1.8F);
             case MONSTER -> EntityType.Builder.<MonsterHost1122>of((t, l) -> new MonsterHost1122((EntityType) t, l, null), category).sized(0.6F, 1.8F);
         };
@@ -265,7 +268,10 @@ public final class Hosts1122 {
     }
 
     public static Kind kindOf(Class<?> cls) {
-        if (!EntityLivingBase.class.isAssignableFrom(cls)) return isProjectile(cls) ? Kind.PROJECTILE : Kind.ENTITY;
+        if (!EntityLivingBase.class.isAssignableFrom(cls)) {
+            if (legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class.isAssignableFrom(cls)) return Kind.ITEM;
+            return isProjectile(cls) ? Kind.PROJECTILE : Kind.ENTITY;
+        }
         return IMob.class.isAssignableFrom(cls) ? Kind.MONSTER : Kind.MOB;
     }
 
@@ -401,6 +407,7 @@ public final class Hosts1122 {
         return switch (kind) {
             case ENTITY -> new EntityHost1122((EntityType) type, level, legacy);
             case PROJECTILE -> new ProjectileHost1122((EntityType) type, level, legacy);
+            case ITEM -> new ItemHost1122((EntityType) type, level, legacy);
             case MOB -> new MobHost1122((EntityType) type, level, legacy);
             case MONSTER -> new MonsterHost1122((EntityType) type, level, legacy);
         };
