@@ -1922,7 +1922,7 @@ public final class Mc1201Migration {
     private static final java.util.Set<String> OBJECT_METHODS = java.util.Set.of("toString()Ljava/lang/String;", "hashCode()I", "equals(Ljava/lang/Object;)Z");
 
     /** The first rule found at the receiver type or one of its Minecraft ancestors, if no mod class declares the method. */
-    private static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
+    static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         Call rule = null;
         boolean special = call.getOpcode() == Opcodes.INVOKESPECIAL;
         boolean nativeRow = false, specialRow = false;

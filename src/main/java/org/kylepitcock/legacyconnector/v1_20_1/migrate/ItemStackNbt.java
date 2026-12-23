@@ -325,7 +325,19 @@ public final class ItemStackNbt {
         int count = tag.contains("count", Tag.TAG_ANY_NUMERIC) ? tag.getInt("count") : tag.contains("Count", Tag.TAG_ANY_NUMERIC) ? tag.getByte("Count") : 1;
         ItemStack stack = new ItemStack(item, count);
         if (tag.contains("tag", Tag.TAG_COMPOUND)) setTag(stack, tag.getCompound("tag"));
+        loaded(stack, MigrateContext.provider());
         return stack;
+    }
+
+    /** A stack was read from NBT: the injections of 1.20.1 mods into {@code ItemStack(CompoundTag)} run, given the old form of what was read. */
+    public static void loaded(ItemStack stack, HolderLookup.Provider provider) {
+        if (stack.isEmpty() || !org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.active() || !((Object) stack instanceof LegacyNbtHooks1201.Loaded l)) return;
+        CompoundTag old = new CompoundTag();
+        old.putString("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        old.putByte("Count", (byte) Math.min(stack.getCount(), 127));
+        CompoundTag tag = stack.isComponentsPatchEmpty() ? null : getTagCopy(stack, provider);
+        if (tag != null) old.put("tag", tag);
+        l.lc$loaded(old);
     }
 
     public static boolean isSameItemSameTags(ItemStack a, ItemStack b) {
