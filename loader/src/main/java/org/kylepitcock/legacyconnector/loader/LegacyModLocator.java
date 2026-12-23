@@ -119,7 +119,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     try (InputStream in = zip.getInputStream(entry); OutputStream out = Files.newOutputStream(nestedPath)) {
                         budget.copy(in, out);
                     }
-                    LegacyJar nested = LegacyJarInspector.inspect(nestedPath);
+                    LegacyJar nested = LegacyJarInspector.inspectNested(nestedPath);
                     if (nested == null || nested.version != LegacyVersion.V1_20_1) continue;
                     // a copy the translator hosts side by side next to its native build loads under its own id (NestedCopies1201)
                     boolean ownCopy = org.kylepitcock.legacyconnector.loader.transform.NestedCopies1201.decide(parent.existing(), Files.readAllBytes(nestedPath)) != null;
