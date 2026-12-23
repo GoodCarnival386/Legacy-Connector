@@ -192,4 +192,61 @@ class OldShapes1144Test implements Opcodes {
             assertNotNull(find(own, "listResourceStacks", "(Ljava/lang/String;" + predicate + ")Ljava/util/Map;"), version);
         }
     }
+
+    /** What the game called on a block entity itself, and calls again through a marker: its position (1.14), its turn in a structure (1.16). */
+    @Test
+    void aBlockEntityIsToldItsPlaceAndItsTurn() {
+        String be = "net/minecraft/world/level/block/entity/BlockEntity", turned = "org/kylebeep/legacyconnector/v1_16_5/migrate/Turned1165$";
+        for (String version : new String[] {"1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1"}) {
+            ClassNode own = cls("test/Tile", be);
+            method(own, "setPosition", "(Lnet/minecraft/core/BlockPos;)V");
+            method(own, "mirror", "(Lnet/minecraft/world/level/block/Mirror;)V");
+            method(own, "rotate", "(Lnet/minecraft/world/level/block/Rotation;)V");
+            migrate(version, own);
+            boolean turns = !version.equals("1.17.1");
+            assertEquals(turns, own.interfaces.contains("org/kylebeep/legacyconnector/v1_14_4/migrate/Placed1144"), version);
+            assertEquals(turns, own.interfaces.contains(turned + "Mirrors"), version);
+            assertEquals(turns, own.interfaces.contains(turned + "Rotates"), version);
+            assertNotNull(find(own, "setPosition", "(Lnet/minecraft/core/BlockPos;)V"), version);
+        }
+    }
+
+    /** A text box with its own moveCursorTo(pos) was never asked; its super call must reach the game's method and not itself. */
+    @Test
+    void aTextBoxsOwnCursorMoveRuns() {
+        String box = "net/minecraft/client/gui/components/EditBox", shift = "org/kylebeep/legacyconnector/v1_20_1/migrate/EditBoxShift1201";
+        for (String version : new String[] {"1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.18.2", "1.19.2", "1.20.1"}) {
+            ClassNode own = cls("test/Box", box);
+            MethodNode m = new MethodNode(ACC_PUBLIC, "moveCursorTo", "(I)V", null, null);
+            m.visitVarInsn(ALOAD, 0);
+            m.visitVarInsn(ILOAD, 1);
+            m.visitMethodInsn(INVOKESPECIAL, box, "moveCursorTo", "(I)V", false);
+            m.visitInsn(RETURN);
+            m.maxStack = 2;
+            m.maxLocals = 2;
+            own.methods.add(m);
+            migrate(version, own);
+            MethodNode now = find(own, "moveCursorTo", "(IZ)V");
+            assertNotNull(now, version);
+            assertEquals(true, calls(now, shift, "moveCursorTo"), version);
+            assertEquals(true, calls(now, box, "moveCursorTo"), version); // the marked super call goes on to the game's class
+            assertEquals(true, calls(find(own, "moveCursorTo", "(I)V"), "org/kylebeep/legacyconnector/v1_20_1/migrate/SuperCalls", "enter"), version);
+            assertEquals(true, own.interfaces.contains(shift + "$CursorTo"), version);
+        }
+    }
+
+    /** A plate played its own clicks until 1.19.2; the methods were protected and are called through a marker now. */
+    @Test
+    void aPlatesOwnClicksAreAsked() {
+        String sounds = "org/kylebeep/legacyconnector/v1_19_2/migrate/PlateSounds1192", args = "(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V";
+        for (String version : new String[] {"1.13.2", "1.14.4", "1.16.5", "1.18.2", "1.19.2", "1.20.1"}) {
+            ClassNode plate = cls("test/Plate", "net/minecraft/world/level/block/PressurePlateBlock");
+            method(plate, "playOnSound", args);
+            find(plate, "playOnSound", args).access = ACC_PROTECTED;
+            migrate(version, plate);
+            assertEquals(!version.equals("1.20.1"), plate.interfaces.contains(sounds + "$On"), version);
+            assertEquals(false, plate.interfaces.contains(sounds + "$Off"), version);
+            assertEquals(version.equals("1.20.1") ? ACC_PROTECTED : ACC_PUBLIC, find(plate, "playOnSound", args).access & (ACC_PUBLIC | ACC_PROTECTED), version);
+        }
+    }
 }
