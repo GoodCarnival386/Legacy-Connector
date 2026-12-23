@@ -94,8 +94,8 @@ public final class NetworkBridge1122 {
                         : new MessageContext(Side.CLIENT, null);
                 var answering = handler;
                 // 1.12 loaded the chunks the handler of a player's packet read (a waypoint teleport looks for the ground far away)
-                IMessage reply = toServer ? org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.action(
-                        org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.Action.REQUEST, () -> answering.onMessage(message, ctx)) : handler.onMessage(message, ctx);
+                IMessage reply = toServer ? org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.request(
+                        context.player(), () -> answering.onMessage(message, ctx)) : handler.onMessage(message, ctx);
                 if (reply != null) context.reply(encode(reply));
             } catch (Exception e) {
                 org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);

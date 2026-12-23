@@ -17,7 +17,8 @@ import org.slf4j.LoggerFactory;
  * over either bound is kept for the next questions from about the same place. One log line for each generator and structure name.
  *
  * <p>Also the bounds of one explicit action of legacy code on the server thread ({@link #action}: a command, a player's packet or click, a teleporter
- * placing a traveller), inside which a read of a chunk nobody has loaded loads it, as every read did in the old game.
+ * placing a traveller), inside which a read of a chunk nobody has loaded loads it, as every read did in the old game. What one player asks for in a row
+ * shares a second bound ({@link PlayerLoads}).
  */
 public final class LegacySearches {
     static final int MAX_CHUNKS = 64;
@@ -36,13 +37,23 @@ public final class LegacySearches {
     private static final class Budget {
         final int maxChunks;
         final long maxMillis;
+        /** The kind of action, null for a structure search. */
+        final Action kind;
+        /** The player whose packet or click it is, null when nobody's. */
+        final PlayerLoads player;
         final long start = System.nanoTime();
         int loaded;
         boolean refused;
 
         Budget(int maxChunks, long maxMillis) {
+            this(maxChunks, maxMillis, null, null);
+        }
+
+        Budget(int maxChunks, long maxMillis, Action kind, PlayerLoads player) {
             this.maxChunks = maxChunks;
             this.maxMillis = maxMillis;
+            this.kind = kind;
+            this.player = player;
         }
 
         boolean take() {
@@ -50,6 +61,7 @@ public final class LegacySearches {
                 refused = true;
                 return false;
             }
+            if (player != null && !player.take(kind)) return false; // reported there
             loaded++;
             return true;
         }
@@ -113,8 +125,8 @@ public final class LegacySearches {
         REQUEST(MAX_CHUNKS, SLOW_MILLIS),
         /** A click with an item or on a block: common, and mostly near the player; a teleporting item looks at its few destination chunks. */
         CLICK(16, 2_000),
-        /** A teleporter placing a traveller: the old game's portal search looked 128 blocks around, which is 17 by 17 chunks. */
-        ARRIVAL(400, 30_000);
+        /** A teleporter placing a traveller: the old game's portal search looked 128 blocks around (17 by 17 chunks), mods' own up to 200 (26 by 26). */
+        ARRIVAL(700, 30_000);
 
         final int chunks;
         final long millis;
@@ -127,8 +139,13 @@ public final class LegacySearches {
 
     /** Runs {@code work} with reads of unloaded chunks loading them, within the action's bounds; an action inside another one has its own. */
     public static <T> T action(Action kind, Supplier<T> work) {
+        return action(kind, (PlayerLoads) null, work);
+    }
+
+    /** An action inside one of a player's (the command or the teleporter a packet runs) counts as the player's too. */
+    static <T> T action(Action kind, PlayerLoads player, Supplier<T> work) {
         Budget outer = ACTION.get();
-        Budget budget = new Budget(kind.chunks, kind.millis);
+        Budget budget = new Budget(kind.chunks, kind.millis, kind, player != null || outer == null ? player : outer.player);
         ACTION.set(budget);
         try {
             return work.get();
@@ -149,9 +166,26 @@ public final class LegacySearches {
         });
     }
 
+    /** A packet or command of a player: what it loads counts in the player's window. */
+    public static <T> T request(net.minecraft.world.entity.player.Player player, Supplier<T> work) {
+        return action(Action.REQUEST, PlayerLoads.of(player), work);
+    }
+
+    public static void request(net.minecraft.world.entity.player.Player player, Runnable work) {
+        request(player, () -> {
+            work.run();
+            return null;
+        });
+    }
+
+    /** The player whose window a command counts in: null for an operator's, a command block's and the console's. */
+    public static net.minecraft.world.entity.player.Player asker(net.minecraft.commands.CommandSourceStack source) {
+        return source.hasPermission(2) ? null : source.getPlayer();
+    }
+
     /** A click of a real player on the server is an action; the client's, and those of the machines that click every tick, only read what is loaded. */
     public static <T> T click(net.minecraft.world.entity.player.Player player, Supplier<T> work) {
-        return isClick(player) ? action(Action.CLICK, work) : work.get();
+        return isClick(player) ? action(Action.CLICK, PlayerLoads.of(player), work) : work.get();
     }
 
     public static boolean isClick(net.minecraft.world.entity.player.Player player) {
@@ -160,6 +194,12 @@ public final class LegacySearches {
 
     public static boolean inAction() {
         return ACTION.get() != null;
+    }
+
+    /** Whether the innermost action is a click. */
+    public static boolean inClick() {
+        Budget budget = ACTION.get();
+        return budget != null && budget.kind == Action.CLICK;
     }
 
     /**
@@ -173,7 +213,7 @@ public final class LegacySearches {
         return true;
     }
 
-    static void suspended(Runnable work) {
+    public static void suspended(Runnable work) {
         Budget budget = ACTION.get();
         ACTION.remove();
         try {

@@ -786,6 +786,11 @@ public class World implements IBlockAccess {
         }
     }
 
+    /** A packet or command of a player: reads load chunks as in {@link #mcc$loadingReads}, within what one player may have loaded in a while. */
+    public static void mcc$request(net.minecraft.world.entity.player.Player player, Runnable work) {
+        org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.request(player, () -> mcc$loadingReads(work));
+    }
+
     /** A click of a real player on the server: reads load chunks as in {@link #mcc$loadingReads}, but only a few (a teleporting item's destination). */
     public static <T> T mcc$click(net.minecraft.world.entity.player.Player player, java.util.function.Supplier<T> work) {
         if (!org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.isClick(player)) return work.get();
@@ -804,6 +809,7 @@ public class World implements IBlockAccess {
         Boolean before = MCC_LOAD_ON_READ.get();
         MCC_LOAD_ON_READ.remove();
         try {
+            org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.suspended(() -> sl.getChunk(cx, cz));
             return sl.getChunk(cx, cz);
         } finally {
             if (before != null) MCC_LOAD_ON_READ.set(before);
@@ -2313,6 +2319,11 @@ public class World implements IBlockAccess {
         return MCC_LOAD_ON_READ.get() == Boolean.TRUE;
     }
 
+    /** Whether a chunk can be read: it is ready, or this explicit action may load it and has done so. */
+    public static boolean mcc$readyOrLoaded(net.minecraft.server.level.ServerLevel sl, int cx, int cz) {
+        return mcc$chunkReady(sl, cx, cz) || mcc$loadCold(sl, cx, cz) != null;
+    }
+
     /** A chunk nobody has loaded, read on the server thread: loaded now inside one explicit action ({@link #mcc$mayLoadChunks}), else null. */
     private static net.minecraft.world.level.chunk.ChunkAccess mcc$loadCold(net.minecraft.server.level.ServerLevel sl, int cx, int cz) {
         return mcc$mayLoadChunks(sl) && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) ? mcc$loadNow(sl, cx, cz) : null;
@@ -2381,11 +2392,10 @@ public class World implements IBlockAccess {
      */
     public legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition rayTraceBlocks(legacyconnector.v1_7_10.net.minecraft.util.Vec3 start,
             legacyconnector.v1_7_10.net.minecraft.util.Vec3 end, boolean liquids, boolean ignoreNoBoundingBox, boolean returnLastUncollidable) {
-        // per-tick traces (HEE's Compendium every player tick) must not load and wait for chunks; an explicit action may (see unloaded), but not a
-        // click: a wand's long trace would load all the land it passes
-        net.minecraft.world.level.BlockGetter view = lvl() instanceof ServerLevel sl && !(MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread()
-                && !org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.inAction())
-                ? new org.kylepitcock.legacyconnector.v1_7_10.adapter.ReadyChunksView(sl) : lvl();
+        // per-tick traces (HEE's Compendium every player tick) must not load and wait for chunks; an explicit action may (see unloaded), within its
+        // bounds, but not a click: a wand's long trace would load all the land it passes
+        net.minecraft.world.level.BlockGetter view = lvl() instanceof ServerLevel sl ? new org.kylepitcock.legacyconnector.v1_7_10.adapter.ReadyChunksView(sl,
+                mcc$mayLoadChunks(sl) && !org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.inClick()) : lvl();
         var hit = view.clip(new net.minecraft.world.level.ClipContext(start.mcc$modern(), end.mcc$modern(),
                 ignoreNoBoundingBox ? net.minecraft.world.level.ClipContext.Block.COLLIDER : net.minecraft.world.level.ClipContext.Block.OUTLINE,
                 liquids ? net.minecraft.world.level.ClipContext.Fluid.ANY : net.minecraft.world.level.ClipContext.Fluid.NONE,

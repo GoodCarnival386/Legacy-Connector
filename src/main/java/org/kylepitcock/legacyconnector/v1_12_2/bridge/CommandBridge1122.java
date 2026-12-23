@@ -167,7 +167,7 @@ public final class CommandBridge1122 {
 
     /** 1.12 loaded the chunks a command read (a teleport command looks for the ground far away). */
     private static int run(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args) {
-        return LegacySearches.action(LegacySearches.Action.REQUEST, () -> execute(ctx, command, args));
+        return LegacySearches.request(LegacySearches.asker(ctx.getSource()), () -> execute(ctx, command, args));
     }
 
     private static int execute(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args) {

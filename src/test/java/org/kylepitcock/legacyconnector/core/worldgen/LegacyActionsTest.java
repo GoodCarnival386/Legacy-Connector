@@ -18,7 +18,7 @@ class LegacyActionsTest {
     @Test
     void eachKindHasItsBoundAndItEndsWithTheAction() {
         for (Action kind : Action.values()) assertEquals(kind.chunks, LegacySearches.<Integer>action(kind, LegacyActionsTest::greedy));
-        assertTrue(Action.ARRIVAL.chunks >= 17 * 17, "a portal search of 128 blocks around");
+        assertTrue(Action.ARRIVAL.chunks >= 26 * 26, "a portal search of 200 blocks around");
         assertFalse(LegacySearches.inAction());
     }
 
