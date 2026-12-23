@@ -1388,6 +1388,17 @@ for (1.8's one model per set of connections: fences, panes, bars, fire, redstone
 made in code (1.8.9 to 1.12.2), except the connection shapes. Ore dictionary names map to common tags in `OreDictBridge` (`SPECIAL`
 for exact names, prefixes such as `ingot` for the rest).
 
+`tools/compat/vanilla_texture_names.py` compares the texture list of every client from 1.6.4 to 1.20.1 with 1.21.1's and fails on a name that no table maps,
+no class composes and `vanilla-textures-left.txt` does not list. Besides the renames, pictures that changed their layout are put together again:
+`LegacySplitSheets` (GUI sheets, the villagers with one picture per profession) and `LegacyChestSheets`, because 1.15 turned the chest model over: on today's
+picture front and back have changed places and every side is upside down. The double chests are served under their old names; the single ones exist under the same name
+in the new layout, so 1.12.2 and older are sent to `textures/entity/legacy_chest/` by `TextureLocations` (a 1.14.4 mod gets today's picture under that name).
+
+Sounds: 1.7.10 and older names go through `SoundBridge`, 1.8 names through `SoundNames189`. A 1.9 to 1.12.2 mod that names a vanilla sound event 1.13 renamed
+(`entity.endermen.teleport`) gets today's event (`Vanilla1122.soundId`), and a game sound shown to a mod has its 1.12 name (`legacySoundId`). Vanilla sound files that
+moved (`music/game/hal1`) are served under the old name for every version (`LegacySoundFileNames`, `vanilla-sound-files.tsv`, checked by
+`tools/compat/vanilla_sound_files.py` against the content hashes of Mojang's asset indexes).
+
 ## Energy per version
 
 Every legacy energy system is exposed as NeoForge's `Capabilities.EnergyStorage` (blocks and items) by default, in both directions: a legacy producer can feed a modern
