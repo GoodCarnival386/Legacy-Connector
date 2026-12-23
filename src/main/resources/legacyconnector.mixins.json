@@ -359,6 +359,7 @@
     "LivingTravelSideMixin",
     "EntityLegacyDataMixin",
     "BlockEntityForgeCapsMixin",
+    "BlockEntityTileData1122Mixin",
     "ItemStackForgeCapsMixin",
     "ItemStackStreamCodecCapsMixin",
     "LevelChunkForgeCapsMixin",
