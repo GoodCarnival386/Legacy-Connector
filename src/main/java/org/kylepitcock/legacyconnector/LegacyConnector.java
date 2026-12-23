@@ -284,6 +284,7 @@ public final class LegacyConnector {
         TRIGGERS.register(modBus);
         ITEM_SUB_PREDICATES.register(modBus);
         modBus.addListener(org.kylepitcock.legacyconnector.core.worldgen.BiomePlacement::onCommonSetup);
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_19_2.migrate.DataRegistries1192::onNewRegistry);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts::onAttributeCreation);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge::onModifyDefaultComponents);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122::onModifyDefaultComponents);
