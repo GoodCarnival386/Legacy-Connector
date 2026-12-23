@@ -1,0 +1,42 @@
+# Fabric 1.20.1 mods in a client, the mods of the suite fabric1201-a (docs/wiki/Fabric-1.20.1.md): the most downloaded ones that need no other mod.
+# The steps name no mod: each asks about whatever Fabric 1.20.1 mods are loaded and lists what is wrong (models, textures, tooltips, blocks, entities).
+# The other sets take the steps from here.
+# only a picture shows: whether blocks and entities look right.
+mods: fabric-1.20.1 dawn-5.0.0.jar
+mods: fabric-1.20.1 windchimes-1.2.4+1.20.jar
+mods: fabric-1.20.1 autotag-2.0.2+1.20.jar
+mods: fabric-1.20.1 compressed-blocks-1.13.jar
+mods: fabric-1.20.1 arrp-0.8.1.jar
+mods: fabric-1.20.1 polymorphic-tom-1.0.4.jar
+mods: fabric-1.20.1 Prominent_OST-GLOBAL-MC1.20.1-1.0.0.jar
+mods: fabric-1.20.1 tree-hollows-fabric-3.1.0.jar
+mods: fabric-1.20.1 spelunker-1.5.3-mc1.20.jar
+mods: fabric-1.20.1 pickup-me-1.0.3.1-1.20.jar
+mods: . connector-2.0.0-beta.17+1.21.1-full.jar
+mods: . forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar
+prop: legacyconnector.fabric1201=true
+wait 40
+# every translated Fabric mod is loaded by Sinytra Connector
+expect ^MODS [1-9]\d* bad none$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),L=[],F=Java.type('org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime').fabricModIds(),each=function(r,f){r.keySet().stream().filter(function(k){return F.contains(k.getNamespace());}).sorted().forEach(function(k){f(k,r.get(k));});},say=function(w,n){return w+' '+n+' bad '+(L.length==0?'none':L.length+': '+L.slice(0,12).join(', '));};var ML=Java.type('net.neoforged.fml.ModList').get(),n=0;F.forEach(function(i){if(i.indexOf('-')<0){n++;if(!ML.isLoaded(i))L.push(i);}});return say('MODS',n);})()
+expect ^CONTENT blocks=\d+ items=\d+ entities=\d+$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),L=[],F=Java.type('org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime').fabricModIds(),each=function(r,f){r.keySet().stream().filter(function(k){return F.contains(k.getNamespace());}).sorted().forEach(function(k){f(k,r.get(k));});},say=function(w,n){return w+' '+n+' bad '+(L.length==0?'none':L.length+': '+L.slice(0,12).join(', '));};var c=function(r){var n=0;each(r,function(){n++;});return n;};return 'CONTENT blocks='+c(R.BLOCK)+' items='+c(R.ITEM)+' entities='+c(R.ENTITY_TYPE);})()
+# models: the missing model, or the missing texture as particle texture
+expect ^BLOCKMODELS \d+ bad none$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),L=[],F=Java.type('org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime').fabricModIds(),each=function(r,f){r.keySet().stream().filter(function(k){return F.contains(k.getNamespace());}).sorted().forEach(function(k){f(k,r.get(k));});},say=function(w,n){return w+' '+n+' bad '+(L.length==0?'none':L.length+': '+L.slice(0,12).join(', '));};var S=mc.getBlockRenderer().getBlockModelShaper(),m=mc.getModelManager().getMissingModel(),n=0;each(R.BLOCK,function(k,b){n++;var done=false;b.getStateDefinition().getPossibleStates().forEach(function(s){if(done||''+s.getRenderShape()!='MODEL')return;var a=S.getBlockModel(s),w=a==m?'model':(''+a.getParticleIcon().contents().name()).indexOf('missingno')>=0?'texture':null;if(w!=null){done=true;L.push(k+' '+w);}});});return say('BLOCKMODELS',n);})()
+expect ^ITEMMODELS \d+ bad none$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),L=[],F=Java.type('org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime').fabricModIds(),each=function(r,f){r.keySet().stream().filter(function(k){return F.contains(k.getNamespace());}).sorted().forEach(function(k){f(k,r.get(k));});},say=function(w,n){return w+' '+n+' bad '+(L.length==0?'none':L.length+': '+L.slice(0,12).join(', '));};var S=mc.getItemRenderer().getItemModelShaper(),IS=Java.type('net.minecraft.world.item.ItemStack'),m=mc.getModelManager().getMissingModel(),n=0;each(R.ITEM,function(k,i){n++;var a=S.getItemModel(new IS(i)),w=a==m?'model':!a.isCustomRenderer()&&(''+a.getParticleIcon().contents().name()).indexOf('missingno')>=0?'texture':null;if(w!=null)L.push(k+' '+w);});return say('ITEMMODELS',n);})()
+expect ^TOOLTIPS \d+ bad none$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),L=[],F=Java.type('org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime').fabricModIds(),each=function(r,f){r.keySet().stream().filter(function(k){return F.contains(k.getNamespace());}).sorted().forEach(function(k){f(k,r.get(k));});},say=function(w,n){return w+' '+n+' bad '+(L.length==0?'none':L.length+': '+L.slice(0,12).join(', '));};var IS=Java.type('net.minecraft.world.item.ItemStack'),C=Java.type('net.minecraft.world.item.Item$TooltipContext').of(mc.level),N=Java.type('net.minecraft.world.item.TooltipFlag').NORMAL,n=0;each(R.ITEM,function(k,i){n++;try{new IS(i).getTooltipLines(C,mc.player,N);}catch(x){L.push(k+' '+x);}});return say('TOOLTIPS',n);})()
+cmd /gamemode creative @s
+cmd /fill -33 148 -33 33 148 33 minecraft:stone
+cmd /setblock 0 157 0 minecraft:glass
+cmd /tp @s 0.5 158 0.5 0 60
+wait 40
+# one of every block, two apart (at most 1024); what cannot stand on stone is set without asking its neighbours
+expect ^PLACED \d+ bad none$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),L=[],F=Java.type('org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime').fabricModIds(),each=function(r,f){r.keySet().stream().filter(function(k){return F.contains(k.getNamespace());}).sorted().forEach(function(k){f(k,r.get(k));});},say=function(w,n){return w+' '+n+' bad '+(L.length==0?'none':L.length+': '+L.slice(0,12).join(', '));};var n=0,at=[];each(R.BLOCK,function(k,b){if(n<1024){at.push([k,b,new (Java.type('net.minecraft.core.BlockPos'))((n%32)*2-32,149,Math.floor(n/32)*2-32)]);n++;}});server.executeBlocking(function(){var l=server.overworld();at.forEach(function(e){try{var s=e[1].defaultBlockState();l.setBlock(e[2],s,s.canSurvive(l,e[2])?3:18);if(s.hasBlockEntity()&&l.getBlockState(e[2]).is(e[1])&&l.getBlockEntity(e[2])==null)L.push(e[0]+' no block entity');}catch(x){L.push(e[0]+' '+x);}});});return say('PLACED',n);})()
+wait 100
+# how many are still there after five seconds (falling blocks and plants on stone may be gone), and on the client the block entities with a renderer
+expect ^STANDING \d+ of \d+, \d+ block entities, \d+ with a renderer$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),L=[],F=Java.type('org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime').fabricModIds(),each=function(r,f){r.keySet().stream().filter(function(k){return F.contains(k.getNamespace());}).sorted().forEach(function(k){f(k,r.get(k));});},say=function(w,n){return w+' '+n+' bad '+(L.length==0?'none':L.length+': '+L.slice(0,12).join(', '));};var n=0,at=[];each(R.BLOCK,function(k,b){if(n<1024){at.push([k,b,new (Java.type('net.minecraft.core.BlockPos'))((n%32)*2-32,149,Math.floor(n/32)*2-32)]);n++;}});var s=0,t=0,r=0;at.forEach(function(e){if(mc.level.getBlockState(e[2]).is(e[1]))s++;var b=mc.level.getBlockEntity(e[2]);if(b!=null){t++;if(mc.getBlockEntityRenderDispatcher().getRenderer(b)!=null)r++;}});return 'STANDING '+s+' of '+n+', '+t+' block entities, '+r+' with a renderer';})()
+shot fabric1201-blocks
+# one of every entity type; the client draws them
+expect ^SPAWNED \d+ bad none$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),L=[],F=Java.type('org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime').fabricModIds(),each=function(r,f){r.keySet().stream().filter(function(k){return F.contains(k.getNamespace());}).sorted().forEach(function(k){f(k,r.get(k));});},say=function(w,n){return w+' '+n+' bad '+(L.length==0?'none':L.length+': '+L.slice(0,12).join(', '));};var n=0;server.executeBlocking(function(){var l=server.overworld();each(R.ENTITY_TYPE,function(k,t){try{var e=t.create(l);if(e==null){L.push(k+' none');return;}e.moveTo((n%8)*3-10,152,Math.floor(n/8)*3+4,180,0);l.addFreshEntity(e);n++;}catch(x){L.push(k+' '+x);}});});return say('SPAWNED',n);})()
+wait 60
+shot fabric1201-entities
+logabsent (NoSuchMethodError|NoSuchFieldError|AbstractMethodError|IncompatibleClassChangeError|IllegalAccessError|VerifyError|BootstrapMethodError)
+logabsent Couldn't parse (element|data file)
