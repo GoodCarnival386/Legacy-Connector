@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """What the public Fabric API of an old version has that the Forgified Fabric API for 1.21.1 lacks, and which of it the tables answer (offline).
 
-usage: fabric_api_delta.py --work <dir> [--shapes] [--open] [--stage fabric-1.20.1]
+usage: fabric_api_delta.py --work <dir> [--shapes] [--open] [--mc 1.20.1]
 
 <dir>: as for fabric_needs.py (inter.jar, client.jar, client.txt, fabric-api.jar, ffapi.jar). One line per class or member under net/fabricmc/fabric/api:
-"class", "shape" (an abstract method of an interface: mods implement it, mostly as a lambda) or "member"; a "+" in front: forward/<stage> has a row for it.
+"class", "shape" (an abstract method of an interface: mods implement it, mostly as a lambda) or "member"; a "+" in front: a forward/fabric-* folder has a
+row for it. --mc: the version the files of <dir> are of; the class names then go through every stage from there (1.19.2: fabric-1.19.2, 1.19.2, fabric-1.20.1, 1.20.1).
 --shapes: only shapes; --open: only what has no row. Whether the row's helper is right is not checked. The whole API, not only what some mod uses.
 """
 import argparse, pathlib, re, struct, sys, zipfile
@@ -13,6 +14,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fabric_needs as needs  # noqa: E402
 
 API = "net/fabricmc/fabric/api/"
+CHAIN = ["1.18.2", "1.19.2", "1.20.1"]    # as loader ForwardStage: the Fabric rows of a version in front of its Minecraft rows
 
 
 def abstract_methods(z, cls, member, conv):
@@ -57,20 +59,33 @@ def method_flags(d):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--stage", default="fabric-1.20.1")
+    ap.add_argument("--mc", default="1.20.1", choices=CHAIN)
     ap.add_argument("--shapes", action="store_true")
     ap.add_argument("--open", action="store_true")
     a = ap.parse_args()
     work = pathlib.Path(a.work)
     names = needs.Names(work)
-    stage = needs.TABLES.parent / a.stage
+    forward = needs.TABLES.parent
+    chain = CHAIN[CHAIN.index(a.mc):]
+    fabric = [forward / f"fabric-{v}" for v in chain]
 
     def rows(folder, name):
         p = folder / name
         return [l.split("\t") for l in p.read_text(encoding="utf-8-sig").splitlines() if l and l[0] != "#"] if p.exists() else []
 
-    classmap = {q[0]: q[1] for q in rows(needs.TABLES, "mc-classes.tsv") if len(q) > 1}
-    stand_ins = {q[0]: q[1] for q in rows(stage, "mc-classes.tsv")}
+    def classes(folders):
+        """The class renames of consecutive stages as one map (ForwardStage.composeRenames)."""
+        out = {}
+        for f in folders:
+            hand = [q for q in rows(f, "mc-classes.tsv") if len(q) > 1 and q[2:3] != ["gen"]]
+            one = {q[0]: q[1] for q in rows(f, "mc-classes.tsv") + hand if len(q) > 1}
+            out = {k: one.get(v, v) for k, v in out.items()}
+            for k, v in one.items():
+                out.setdefault(k, v)
+        return out
+
+    classmap = classes([forward / v for v in chain])
+    stand_ins = classes(fabric)
     new = lambda c: needs.rename(c, classmap)
     cls = lambda c: names.cls.get(c, c)
     member = lambda n: names.id.get(n, n)
@@ -85,7 +100,7 @@ def main():
     with zipfile.ZipFile(work / "ffapi.jar") as z:
         for _, j in needs.jars_in(z):
             needs.add_classes(now, j, lambda c: c, lambda n: n, lambda c: c, "net/")
-    covered = {(q[0], q[1], q[2].split("@")[0]) for f in ("mc-calls.tsv", "mc-bridges.tsv", "lib-lambdas.tsv", "mc-members.tsv") for q in rows(stage, f)}
+    covered = {(q[0], q[1], q[2].split("@")[0]) for f in ("mc-calls.tsv", "mc-bridges.tsv", "lib-lambdas.tsv", "mc-members.tsv") for d in fabric for q in rows(d, f)}
 
     def inherited(c, m, seen=()):
         if m in now.methods.get(c, ()):
@@ -105,7 +120,7 @@ def main():
             lines.append(((c, n, final(d)) in covered or (c, n, "*") in covered, kind, f"{c}.{n}{d}"))
         for n, d in sorted(old.fields[c]):
             if (n, d) not in now.fields[c] and not n.startswith("$"):
-                lines.append((any(q[0] == c and q[1] == n for q in rows(stage, "mc-fields.tsv")), "member", f"{c}.{n}:{d}"))
+                lines.append((any(q[0] == c and q[1] == n for f in fabric for q in rows(f, "mc-fields.tsv")), "member", f"{c}.{n}:{d}"))
     for has, kind, what in lines:
         if (a.shapes and kind != "shape") or (a.open and has):
             continue
