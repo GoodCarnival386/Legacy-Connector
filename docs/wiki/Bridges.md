@@ -8,7 +8,7 @@ Libraries that were never updated are replaced by their modern equivalent instea
 installed (the same idea as Connector Extras bridging Trinkets to Curios). A bridge named for one version below serves
 that version only (1.7.10 includes 1.2.5 to 1.7.2, 1.12.2 includes 1.8.9 to 1.11.2). A build of the library for another
 version is not skipped for it: a 1.12.2 build of a mod you also have natively serves its 1.12.2 add-ons as an API library.
-The Avaritia bridge has only the extreme crafting classes; with the 1.12.2 Avaritia jar installed it steps aside when an
+The Avaritia bridge has only the extreme crafting classes, its material items and storage block; with the 1.12.2 Avaritia jar installed it steps aside when an
 add-on needs others:
 
 | Legacy library | Modern replacement | Status |
@@ -33,7 +33,7 @@ add-on needs others:
 | Thaumcraft 6 API (1.12.2) | **Thaumaturge** | TC6 addons link against a local TC6 API backed by the native mod (aspects, recipes, ancient stone and tile stairs) |
 | Better Questing quests (1.7.10, 1.12.2) | **FTB Quests / FTB Teams** | Automatic with FTB Quests installed: the legacy jar is not loaded and `config/betterquesting/DefaultQuests.json` is converted at server start ([details](#better-questing-automatic-conversion)). The offline tools in `tools/compat/betterquesting` remain the reference and import saved progress |
 | Hardcore Questing Mode quests (1.7.10) | **FTB Quests** | Automatic with FTB Quests installed: the legacy jar is not loaded and `config/hqm/quests.hqm` is converted at server start ([details](#hardcore-questing-mode-automatic-conversion)) |
-| Avaritiaddons extreme crafting (1.12.2) | **Re:Avaritia** | Extreme crafting recipes and content map to the native mod's |
+| Avaritiaddons extreme crafting (1.12.2) | **Re:Avaritia** | Extreme crafting recipes and content map to the native mod's; recipes a mod adds to the 9x9 table become recipes of the native table |
 | MineTweaker 3 API (1.7.10, `minetweaker.*`) | **CraftTweaker** (native) | The MineTweaker 3 jar is not loaded while CraftTweaker is installed; add-ons' actions run through native CraftTweaker, ingredients and stacks convert, add-on commands appear under `/ct`. ZenScript is not run: native scripts use CraftTweaker's own language |
 | Thaumcraft 4 API (1.7.10, `thaumcraft.api`) | **Thaumaturge** | Optional provider mod (`examples/thaumaturge-tc4-api`) that takes the API and Thaumcraft 4's own classes from your Thaumcraft 4 jar in `mods/1.7.10/api/` (library mode: none of its content runs): add-on arcane, crucible and infusion recipes and item aspects become Thaumaturge recipes and aspect data, TC4 essentia tiles connect to Thaumaturge's essentia transport, wand vis maps to Thaumaturge wands, `ConfigItems`/`ConfigBlocks` stacks stand for Thaumaturge items from a role table; infusion enchantment recipes are not bridged (Thaumaturge has no counterpart). Server-tested only, not in a client |
 | Tinkers' Construct 1.7.10 add-on registrations (materials, smeltery, casting, alloys, fuels, part items) | **Modern Foundry** or **Neo Tinkers'** | The old mod is not run; what its add-ons register is written as data for the installed mod (details in the 1.7.10 table below) |
@@ -638,6 +638,11 @@ adapter can pass a CraftTweaker 21 stack's `getInternal()` to the shim's `CraftT
 `CraftTweakerMC.toModern(legacyStack)` with native `IItemStack.of`. This preserves native components when a
 legacy add-on changes stack count or damage. Ore entries retain their dictionary name and can expose their item alternatives.
 
+Add-ons can also ask an ingredient or stack what CraftTweaker 4 answered: `matches`, `matchesExact`, `contains`, the script form
+(`toCommandString`), alternatives (`a | b`), marks, conditions, `transformNew`, names and lore, enchantments, liquids. A changed stack size, durability or
+hardness reaches the game only while mods load. The members that take script data (`IData`), CraftTweaker's own block, player, world or entity
+types are not there; an add-on built on those needs the original compiler (below).
+
 `CraftTweakerAPI.apply(IAction)` delegates to CraftTweaker 21 during a native script run. Calls from a Forge
 lifecycle callback validate and run synchronously, as in 1.12.2. A rejected action logs `describeInvalid()`.
 A dedicated-server check exercised Universal Tweaks' Thermal Expansion fertilizer conversion, AbyssalCraft
@@ -649,7 +654,7 @@ original CraftTweaker 4 jar in `mods/1.12.2/`, and set `bridges.crafttweaker1122
 `config/legacyconnector.properties`. The original compiler runs its own lifecycle and loads the original add-on
 registrations. It reads `legacy-scripts/1.12.2/` and writes `crafttweaker.log` in the game directory. Native
 CraftTweaker reads `scripts/` and reports results in `logs/crafttweaker.log`. Activate each recipe in one folder
-to avoid applying it twice. A pack running only the original mod continues to use its usual script directory.
+to avoid applying it twice. With the bridge on (the default) the original jar does not run beside the native one. A pack running only the original mod continues to use its usual script directory.
 
 A dedicated server with CraftTweaker 4.1.20.711 and 21.0.38 loaded ZenUtils 1.27.2, LootTweaker 0.4.1,
 AbyssalCraft Integration 1.11.3, InWorldCrafting 1.2.0 and ContentTweaker 4.10.0 through their legacy lifecycles.

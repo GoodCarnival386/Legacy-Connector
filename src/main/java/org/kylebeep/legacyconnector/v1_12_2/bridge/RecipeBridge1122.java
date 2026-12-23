@@ -43,11 +43,71 @@ public final class RecipeBridge1122 {
     /** The id each smelting input key got in the last generated pack. */
     private static volatile Map<Object, net.minecraft.resources.ResourceLocation> smeltingIds = Map.of();
     private static long generatedState;
+    private static final List<Table> TABLES = new ArrayList<>();
+
+    /**
+     * A crafting table of a native mod whose 1.12.2 recipe list legacy mods add to. The recipes become data of the mod's own recipe types.
+     *
+     * @param shapedType    the native recipe type with a pattern and a key
+     * @param shapelessType the native type with a list of ingredients
+     * @param suffix        keeps the files apart from those of ordinary recipes of the same name
+     * @param extra         numbers every recipe of the table has
+     * @param recipes       what is registered now, by registry name
+     */
+    public record Table(String shapedType, String shapelessType, String suffix, Map<String, Integer> extra,
+            Supplier<Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TableRecipe>> recipes) {}
+
+    /** A recipe of a {@link Table}: {@code source} is the registered object, {@code width} 0 for a recipe without a shape. */
+    public record TableRecipe(Object source, int width, int height, List<Ingredient> input, ItemStack result) {}
 
     private RecipeBridge1122() {}
 
     public static synchronized void add(IRecipe recipe) {
         RECIPES.add(recipe);
+    }
+
+    public static synchronized void addTable(Table table) {
+        TABLES.add(table);
+    }
+
+    /** Whether a recipe of the game was made from one of the table's registered recipes. */
+    public static boolean isGenerated(Table table, net.minecraft.resources.ResourceLocation id) {
+        for (var name : table.recipes().get().keySet()) if (id.equals(tableId(table, name))) return true;
+        return false;
+    }
+
+    private static net.minecraft.resources.ResourceLocation tableId(Table table, legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Ids.modernModId(name.getNamespace()),
+                Ids.normalizePath(name.getPath()).replace('/', '_') + "_" + table.suffix() + "_code");
+    }
+
+    private static void generateTables(Map<String, Supplier<byte[]>> out) {
+        for (Table table : TABLES) {
+            table.recipes().get().forEach((name, recipe) -> {
+                try {
+                    JsonObject json = tableJson(table, recipe);
+                    if (json == null) {
+                        dropped(name, "an ingredient cannot be expressed (missing item or empty ore name), or the recipe lists none");
+                        return;
+                    }
+                    var id = tableId(table, name);
+                    byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
+                    out.put("data/" + id.getNamespace() + "/recipe/" + id.getPath() + ".json", () -> bytes);
+                } catch (RuntimeException e) {
+                    LOG.warn("Could not translate legacy recipe {}: {}", name, e.toString());
+                    dropped(name, e.toString());
+                }
+            });
+        }
+    }
+
+    /** The recipe as data; null when an ingredient has no form there or there is none at all (a craft for nothing). */
+    static JsonObject tableJson(Table table, TableRecipe recipe) {
+        if (recipe.input().isEmpty()) return null;
+        JsonObject json = recipe.width() > 0 ? pattern(null, table.shapedType(), recipe.width(), recipe.height(), recipe.input(), recipe.result())
+                : list(null, table.shapelessType(), recipe.input(), recipe.result());
+        if (json != null) table.extra().forEach(json::addProperty);
+        return json;
     }
 
     /** The result a mod registered for a smelting input (empty when none; vanilla's own smelting recipes are not listed here). */
@@ -146,6 +206,7 @@ public final class RecipeBridge1122 {
             }
         }
         smeltingIds = ids;
+        generateTables(out);
         generateTags(out);
     }
 
@@ -153,6 +214,7 @@ public final class RecipeBridge1122 {
     private static long state() {
         long h = RECIPES.size() * 31L + SMELTING.size();
         for (IRecipe r : Registries1122.RECIPES.getValues()) h = h * 31 + System.identityHashCode(r);
+        for (Table table : TABLES) for (var e : table.recipes().get().entrySet()) h = (h * 31 + e.getKey().hashCode()) * 31 + System.identityHashCode(e.getValue().source());
         var listed = legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList();
         return h * 31 + SmeltingContent.digest(smeltingEntries(listed));
     }
@@ -174,7 +236,7 @@ public final class RecipeBridge1122 {
     }
 
     public static boolean changedSinceGenerate() {
-        return (!RECIPES.isEmpty() || !SMELTING.isEmpty()) && state() != generatedState;
+        return (!RECIPES.isEmpty() || !SMELTING.isEmpty() || !TABLES.isEmpty()) && state() != generatedState;
     }
 
     /** Whether a data pack or KubeJS removed the modern smelting recipe made from this legacy input key. */
@@ -187,27 +249,35 @@ public final class RecipeBridge1122 {
 
     private static void dropped(IRecipe r, String why) {
         try {
-            var name = r.getRegistryName();
-            org.kylebeep.legacyconnector.core.problems.LegacyProblems.record(org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_RECIPE,
-                    name == null ? "(unnamed)" : Ids.modernModId(name.getNamespace()), String.valueOf(name), why);
+            dropped(r.getRegistryName(), why);
         } catch (RuntimeException e) {
             // a recipe that cannot name itself is not worth more than the warning already logged
         }
     }
 
+    private static void dropped(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name, String why) {
+        org.kylebeep.legacyconnector.core.problems.LegacyProblems.record(org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_RECIPE,
+                name == null ? "(unnamed)" : Ids.modernModId(name.getNamespace()), String.valueOf(name), why);
+    }
+
     private static JsonObject shaped(ShapedRecipes s) {
+        return pattern(s, "minecraft:crafting_shaped", s.recipeWidth, s.recipeHeight, s.recipeItems, s.getRecipeOutput());
+    }
+
+    /** {@code owner}: the crafting recipe a mod's own ingredient is asked through ({@link #ingredient(IRecipe, List, int)}), or null. */
+    private static JsonObject pattern(IRecipe owner, String type, int width, int height, List<Ingredient> input, ItemStack output) {
         JsonObject o = new JsonObject();
-        o.addProperty("type", "minecraft:crafting_shaped");
+        o.addProperty("type", type);
         o.addProperty("category", "misc");
         Map<String, Character> letters = new LinkedHashMap<>();
         JsonObject key = new JsonObject();
         JsonArray pattern = new JsonArray();
         char next = 'A';
-        for (int y = 0; y < s.recipeHeight; y++) {
+        for (int y = 0; y < height; y++) {
             StringBuilder row = new StringBuilder();
-            for (int x = 0; x < s.recipeWidth; x++) {
-                Ingredient ing = s.recipeItems.get(x + y * s.recipeWidth);
-                JsonElement j = ingredient(s, s.recipeItems, x + y * s.recipeWidth);
+            for (int x = 0; x < width; x++) {
+                Ingredient ing = input.get(x + y * width);
+                JsonElement j = owner == null ? ingredient(ing) : ingredient(owner, input, x + y * width);
                 if (j == null) {
                     if (ing != Ingredient.EMPTY && ing.getMatchingStacks().length > 0) return null; // an ingredient that cannot be expressed
                     row.append(' ');
@@ -227,22 +297,26 @@ public final class RecipeBridge1122 {
         if (key.size() == 0) return null;
         o.add("pattern", pattern);
         o.add("key", key);
-        o.add("result", result(s.getRecipeOutput()));
+        o.add("result", result(output));
         return o;
     }
 
     private static JsonObject shapeless(ShapelessRecipes s) {
+        return list(s, "minecraft:crafting_shapeless", s.recipeItems, s.getRecipeOutput());
+    }
+
+    private static JsonObject list(IRecipe owner, String type, List<Ingredient> input, ItemStack output) {
         JsonObject o = new JsonObject();
-        o.addProperty("type", "minecraft:crafting_shapeless");
+        o.addProperty("type", type);
         o.addProperty("category", "misc");
         JsonArray ings = new JsonArray();
-        for (int i = 0; i < s.recipeItems.size(); i++) {
-            JsonElement j = ingredient(s, s.recipeItems, i);
+        for (int i = 0; i < input.size(); i++) {
+            JsonElement j = owner == null ? ingredient(input.get(i)) : ingredient(owner, input, i);
             if (j == null) return null;
             ings.add(j);
         }
         o.add("ingredients", ings);
-        o.add("result", result(s.getRecipeOutput()));
+        o.add("result", result(output));
         return o;
     }
 

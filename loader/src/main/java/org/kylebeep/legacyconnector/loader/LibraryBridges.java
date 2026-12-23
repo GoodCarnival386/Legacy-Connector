@@ -83,6 +83,24 @@ public final class LibraryBridges {
             new Bridge("crafttweaker", "crafttweaker/api/oredict/IOreDictEntry", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
             new Bridge("crafttweaker", "crafttweaker/api/item/IItemStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
             new Bridge("crafttweaker", "crafttweaker/api/minecraft/CraftTweakerMC", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            // The types that the members above take and give: an add-on's call links only when every type in its signature is moved too.
+            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientOr", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientItem", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientAny", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientAnyAdvanced", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IItemCondition", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IItemTransformerNew", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/ItemStackUnknown", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/WeightedItemStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/liquid/ILiquidStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/liquid/ILiquidDefinition", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/oredict/IngredientOreDict", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/enchantments/IEnchantment", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/enchantments/IEnchantmentDefinition", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/item/MCItemStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/liquid/MCLiquidStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/enchantments/MCEnchantment", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/enchantments/MCEnchantmentDefinition", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
             // Patchouli's API (1.12.2: books, multiblocks, custom components) runs on the modern Patchouli; books legacy mods ship as
             // resources are converted into its data/<mod>/patchouli_books format by the runtime.
             new Bridge("patchouli", "vazkii/patchouli/api/", "patchouli", "patchouli", LegacyVersion.V1_12_2),
@@ -515,6 +533,15 @@ public final class LibraryBridges {
             }
         }
         return p;
+    }
+
+    /** Whether the pack's config switched off a bridge that would replace this jar's mod: the pack wants the legacy jar itself to run. */
+    static boolean switchedOff(LegacyJar jar, Properties config) {
+        for (Bridge b : KNOWN) {
+            if (b.legacyModId == null || !b.serves(jar.version) || enabled(config, b)) continue;
+            for (LegacyModDecl m : jar.mods) if (b.legacyModId.equalsIgnoreCase(m.legacyId)) return true;
+        }
+        return false;
     }
 
     private static boolean enabled(Properties config, Bridge b) {
