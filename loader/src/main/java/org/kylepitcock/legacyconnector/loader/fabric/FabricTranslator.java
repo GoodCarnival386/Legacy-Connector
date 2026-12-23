@@ -17,12 +17,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
+import org.kylepitcock.legacyconnector.loader.ArchiveBudget;
+import org.kylepitcock.legacyconnector.loader.ArchivePaths;
 import org.kylepitcock.legacyconnector.loader.LegacyJar;
 import org.kylepitcock.legacyconnector.loader.LegacyModDecl;
 import org.kylepitcock.legacyconnector.loader.LegacyVersion;
@@ -47,6 +48,10 @@ public final class FabricTranslator {
     /** The empty refmap every mixin config names: Connector resolves the annotation strings itself for a config without one. */
     static final String REFMAP = "legacyconnector-empty.refmap.json";
     private static final String AT = "META-INF/accesstransformer.cfg";
+    /** Jars in jars in jars, as deep as the 1.20.1 lane looks. */
+    private static final int MAX_DEPTH = 3;
+    /** One entry and one jar with all that is nested in it, unpacked: held in memory here, so less than the loader allows for unpacking to disk. */
+    private static final long MAX_ENTRY = 256L << 20, MAX_JAR = 1L << 30;
 
     /** One jar (or nested jar) of the set. */
     private static final class Unit {
@@ -59,6 +64,8 @@ public final class FabricTranslator {
         final Map<String, Unit> nested = new LinkedHashMap<>();
         final Set<String> classes = new LinkedHashSet<>();
         List<ClassInfo> scan = List.of();
+        /** Lines for the report, from reading the jar. */
+        final List<String> report = new ArrayList<>();
     }
 
     public static final class Result {
@@ -67,6 +74,8 @@ public final class FabricTranslator {
         public final List<LegacyJarTransformer.Result> units = new ArrayList<>();
         /** Why the jar was not translated ({@link #output} does not exist then); null when it was. */
         public Exception failure;
+        /** What the player should know: nested jars left out. */
+        public final List<String> report = new ArrayList<>();
 
         Result(String file, Path output) {
             this.file = file;
@@ -100,15 +109,29 @@ public final class FabricTranslator {
         return this;
     }
 
-    /** Reads a jar into the set and runs the name step on it. */
+    /** Reads a jar into the set and runs the name step on it. A jar that cannot be read (or is larger than the limits) leaves nothing in the set. */
     public void add(Path jar) throws IOException {
-        tops.put(jar, unit(jar.getFileName().toString(), Files.readAllBytes(jar)));
+        add(jar, new ArchiveBudget(MAX_ENTRY, MAX_JAR));
     }
 
-    private Unit unit(String file, byte[] data) throws IOException {
-        Map<String, byte[]> entries = read(data);
+    void add(Path jar, ArchiveBudget budget) throws IOException {
+        int before = units.size();
+        try {
+            byte[] data;
+            try (InputStream in = Files.newInputStream(jar)) {
+                data = budget.read(in);
+            }
+            tops.put(jar, unit(jar.getFileName().toString(), data, read(data, budget), 0, budget));
+        } catch (IOException | RuntimeException e) {
+            units.subList(before, units.size()).clear();
+            throw e;
+        }
+    }
+
+    /** @param file a plain file name */
+    private Unit unit(String file, byte[] data, Map<String, byte[]> entries, int depth, ArchiveBudget budget) throws IOException {
         Unit u = new Unit();
-        u.file = file.substring(file.lastIndexOf('/') + 1);
+        u.file = file;
         byte[] json = entries.remove(FabricMetadata.FILE);
         u.meta = json == null ? null : FabricMetadata.parse(json);
         FabricNames names = new FabricNames(table);
@@ -117,12 +140,19 @@ public final class FabricTranslator {
         if (u.meta != null) {
             for (String path : u.meta.nested()) {
                 byte[] inner = entries.remove(path);
-                if (inner == null) continue;
-                if (fabricApiModule(inner)) {
+                String name = ArchivePaths.plainArchiveName(path);
+                String why = name == null ? "not a usable file name" : inner == null ? "not in the jar" : depth == MAX_DEPTH ? "nested too deep" : null;
+                if (why != null) {
+                    u.meta.removeNested(path);
+                    u.report.add("the nested jar " + path.replaceAll("\\p{Cntrl}", "?") + " is left out: " + why);
+                    continue;
+                }
+                Map<String, byte[]> content = read(inner, budget);
+                if (fabricApiModule(content.keySet())) {
                     u.meta.removeNested(path); // the installed Forgified Fabric API is the API
                     continue;
                 }
-                u.nested.put(path, unit(path, inner));
+                u.nested.put(path, unit(name, inner, content, depth + 1, budget));
             }
             for (String config : u.meta.mixins()) {
                 JsonObject c = json(entries.get(config));
@@ -151,7 +181,8 @@ public final class FabricTranslator {
         if (!access.isEmpty()) out.put(AT, (String.join("\n", access) + "\n").getBytes(StandardCharsets.UTF_8));
         if (!u.usesMinecraft && u.nested.isEmpty() && access.isEmpty()) u.unchanged = data;
         // a folder of its own: the file name goes into the translation's provenance, and nested jars of two mods may share one
-        u.named = Files.createDirectories(work.resolve("unit" + counter++)).resolve(u.file);
+        u.named = ArchivePaths.child(Files.createDirectories(work.resolve("unit" + counter++)), u.file);
+        if (u.named == null) throw new IOException("not a usable file name: " + u.file);
         Files.write(u.named, zip(out));
         units.add(u);
         return u;
@@ -182,12 +213,13 @@ public final class FabricTranslator {
     }
 
     private byte[] translate(Unit u, Result result) throws IOException {
+        result.report.addAll(u.report);
         Map<String, byte[]> out;
         if (u.unchanged != null) out = read(u.unchanged);
         else {
             Map<String, ClassInfo> peers = new HashMap<>(platform);
             for (Unit other : units) if (other != u) for (ClassInfo c : other.scan) if (!u.classes.contains(c.name)) peers.putIfAbsent(c.name, c);
-            Path translated = u.named.resolveSibling("translated.jar");
+            Path translated = Files.createDirectories(u.named.resolveSibling("out")).resolve("translated.jar");
             LegacyJarTransformer.Result unit = transformer().transform(legacyJar(u), translated, peers);
             result.units.add(unit);
             out = read(Files.readAllBytes(translated));
@@ -305,15 +337,9 @@ public final class FabricTranslator {
     }
 
     /** A module of Fabric API itself nested in a mod: its classes sit in Fabric API's packages (a library that only calls itself fabric-... does not). */
-    private static boolean fabricApiModule(byte[] jar) throws IOException {
-        Set<String> packages = new TreeSet<>();
-        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(jar))) {
-            for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
-                String n = e.getName();
-                if (n.endsWith(".class") && !n.startsWith("META-INF/")) packages.add(n.startsWith("net/fabricmc/fabric/") ? "api" : "other");
-            }
-        }
-        return packages.equals(Set.of("api"));
+    private static boolean fabricApiModule(Set<String> entries) {
+        List<String> classes = entries.stream().filter(n -> n.endsWith(".class") && !n.startsWith("META-INF/")).toList();
+        return !classes.isEmpty() && classes.stream().allMatch(n -> n.startsWith("net/fabricmc/fabric/"));
     }
 
     private static boolean signature(String name) {
@@ -330,9 +356,16 @@ public final class FabricTranslator {
     }
 
     static Map<String, byte[]> read(byte[] jar) throws IOException {
+        return read(jar, new ArchiveBudget(MAX_ENTRY, MAX_JAR));
+    }
+
+    /** The files of a jar; an entry whose name leads out of it is left out. */
+    private static Map<String, byte[]> read(byte[] jar, ArchiveBudget budget) throws IOException {
         Map<String, byte[]> out = new LinkedHashMap<>();
         try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(jar))) {
-            for (ZipEntry e; (e = in.getNextEntry()) != null; ) if (!e.isDirectory()) out.put(e.getName(), in.readAllBytes());
+            for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                if (!e.isDirectory() && ArchivePaths.staysInside(e.getName())) out.put(e.getName(), budget.read(in));
+            }
         }
         return out;
     }

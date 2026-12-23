@@ -17,6 +17,8 @@ import java.util.Properties;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import org.kylepitcock.legacyconnector.loader.ArchiveBudget;
+import org.kylepitcock.legacyconnector.loader.ArchivePaths;
 import org.kylepitcock.legacyconnector.loader.LoaderFlags;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
@@ -37,6 +39,9 @@ public final class FabricLane {
     /** Connector's own setting: files or folders with more Fabric mods, separated by commas. */
     static final String CONNECTOR_LOCATIONS = "connector.additionalModLocations";
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
+
+    /** Limit for a text file that is only looked at. */
+    static final long MAX_TEXT = 64L << 20;
 
     private static volatile boolean configured;
 
@@ -157,8 +162,11 @@ public final class FabricLane {
             }
             List<String> failed = Files.readAllLines(done);
             for (String line : failed) notLoaded.add(line);
+            List<String> report = Files.readAllLines(out.resolve("report.txt"));
             for (Path jar : archives(out)) {
-                loaded.add(jar.getFileName() + ": translated for Minecraft 1.21.1, loaded by Sinytra Connector (experimental)");
+                String name = jar.getFileName() + ": ";
+                loaded.add(name + "translated for Minecraft 1.21.1, loaded by Sinytra Connector (experimental)");
+                for (String line : report) if (line.startsWith(name)) loaded.add("  " + line.substring(name.length()));
             }
             String before = System.getProperty(CONNECTOR_LOCATIONS);
             // the folder, not the files: the setting is split at commas, which a jar's name may hold
@@ -184,24 +192,29 @@ public final class FabricLane {
                 failed.add(jar.getFileName() + ": could not be read (" + e + ")");
             }
         }
+        List<String> report = new ArrayList<>();
         for (FabricTranslator.Result r : translator.translate(out)) {
+            for (String line : r.report) report.add(r.file + ": " + line);
             if (r.failure == null) continue;
             LOG.error("Legacy Connector: could not translate the Fabric mod {}", r.file, r.failure);
             failed.add(r.file + ": could not be translated (" + r.failure + ")");
         }
+        Files.write(out.resolve("report.txt"), report);
         return failed;
     }
 
     /** The modules of Fabric API (nested jars), unpacked: the translation reads their classes. */
     public static List<Path> modules(Path api, Path dir) throws IOException {
         List<Path> out = new ArrayList<>();
+        ArchiveBudget budget = new ArchiveBudget();
         try (ZipFile zip = new ZipFile(api.toFile())) {
             for (var en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 if (!e.getName().endsWith(".jar")) continue;
-                Path target = dir.resolve(e.getName().substring(e.getName().lastIndexOf('/') + 1));
+                Path target = ArchivePaths.child(dir, ArchivePaths.plainArchiveName(e.getName()));
+                if (target == null) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    Files.write(target, in.readAllBytes());
+                    budget.copyTo(in, target);
                 }
                 out.add(target);
             }
@@ -282,7 +295,7 @@ public final class FabricLane {
         ZipEntry e = zip.getEntry(entry);
         if (e == null) return "";
         try (InputStream in = zip.getInputStream(e)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(new ArchiveBudget(MAX_TEXT, MAX_TEXT).read(in), StandardCharsets.UTF_8);
         }
     }
 }

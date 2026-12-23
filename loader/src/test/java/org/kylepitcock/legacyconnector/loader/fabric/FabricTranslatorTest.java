@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
@@ -238,6 +239,66 @@ class FabricTranslatorTest {
         assertEquals(1, node(FabricTranslator.forConnector(mixin(), java.util.Set.of("my/mod/BeforeFoo"), notes)).methods.get(0).visibleAnnotations.size());
     }
 
+    private static byte[] nesting(String id, String path, byte[] inner) throws Exception {
+        return FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"" + id + "\",\"version\":\"1\",\"jars\":[{\"file\":"
+                + new JsonPrimitive(path) + "}]}"), path, inner));
+    }
+
+    @Test
+    void namesOfNestedJarsDoNotLeadOutOfTheFolder(@TempDir Path temp) throws Exception {
+        byte[] lib = FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"lib\",\"version\":\"1\"}"), "x.txt", bytes("x")));
+        for (String path : List.of("..\\..\\evil.jar", "META-INF/jars/..\\..\\..\\evil.jar", "../../evil.jar", "C:evil.jar", "C:\\evil.jar", "META-INF/jars/", "jars/con.jar",
+                "jars/x.jar:s")) {
+            Path base = Files.createTempDirectory(temp, "t");
+            Path work = Files.createDirectories(base.resolve("a/b/work"));
+            Path jar = Files.write(base.resolve("mod.jar"), nesting("mod", path, lib));
+            FabricTranslator t = new FabricTranslator(ShimIndex.empty(), work, table());
+            t.add(jar);
+            var r = t.translate(base.resolve("a/b/out")).get(0);
+            assertNull(r.failure, path);
+            Map<String, byte[]> out = FabricTranslator.read(Files.readAllBytes(r.output));
+            assertFalse(new String(out.get("fabric.mod.json"), StandardCharsets.UTF_8).contains("evil"), path);
+            try (var files = Files.walk(base)) {
+                assertEquals(List.of(), files.filter(f -> f.getFileName().toString().contains("evil")).toList(), path);
+            }
+        }
+        assertFalse(Files.exists(Path.of("evil.jar")));
+        // the modules of Fabric API
+        Path api = Files.write(temp.resolve("api.jar"), FabricTranslator.zip(Map.of("META-INF/jars/..\\..\\evil.jar", lib, "META-INF/jars/ok.jar", lib)));
+        Path dir = Files.createDirectories(temp.resolve("x/y/api"));
+        assertEquals(List.of(dir.resolve("ok.jar")), FabricLane.modules(api, dir));
+        assertFalse(Files.exists(temp.resolve("x/evil.jar")));
+    }
+
+    @Test
+    void depthAndUnpackedSizeAreBounded(@TempDir Path temp) throws Exception {
+        byte[] jar = FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"deepest\",\"version\":\"1\"}")));
+        for (int i = 0; i < 6; i++) jar = nesting("m" + i, "jars/n" + i + ".jar", jar);
+        Path deep = Files.write(temp.resolve("deep.jar"), jar);
+        FabricTranslator t = new FabricTranslator(ShimIndex.empty(), Files.createDirectory(temp.resolve("work")), table());
+        t.add(deep);
+        var r = t.translate(temp.resolve("out")).get(0);
+        assertNull(r.failure);
+        assertEquals(1, r.report.size(), r.report.toString());
+        assertTrue(r.report.get(0).contains("n2.jar") && r.report.get(0).contains("too deep"), r.report.get(0));
+
+        // 4 MB of zeros in a few KB, nested: the bytes that come out count, over all levels
+        Path bomb = Files.write(temp.resolve("bomb.jar"), nesting("bomb", "jars/b.jar", FabricTranslator.zip(Map.of("a", new byte[2 << 20], "b", new byte[2 << 20]))));
+        assertThrows(java.io.IOException.class, () -> t.add(bomb, new org.kylepitcock.legacyconnector.loader.ArchiveBudget(1 << 20, 64 << 20)));
+        assertThrows(java.io.IOException.class, () -> t.add(bomb, new org.kylepitcock.legacyconnector.loader.ArchiveBudget(3 << 20, 3 << 20)));
+        assertEquals(1, t.translate(temp.resolve("out2")).size(), "a refused jar leaves nothing in the set");
+    }
+
+    private static void installConnector(Path mods) throws Exception {
+        Files.write(mods.resolve("connector.jar"), FabricTranslator.zip(Map.of("META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator",
+                bytes("org.sinytra.connector.locator.ConnectorLocator"), "mappings/mappings.tiny", bytes("tiny\t2\t0\nc\ta\tnet/minecraft/class_2248\n"))));
+        Files.write(mods.resolve("api.jar"), FabricTranslator.zip(Map.of("META-INF/neoforge.mods.toml",
+                bytes("[[mods]]\nmodId = \"fabric_api\"\ndisplayName = \"Forgified Fabric API\"\n"))));
+        Properties on = new Properties();
+        on.setProperty(FabricLane.CONFIG_KEY, "true");
+        FabricLane.configure(on);
+    }
+
     @Test
     void onlyModsOfThe1201NamesAreTaken() {
         assertTrue(FabricVersions.admits("~1.20", "1.20.1"));
@@ -258,13 +319,7 @@ class FabricTranslatorTest {
     @Test
     void handsTheTranslationToConnectorInTheSameLaunch(@TempDir Path mods) throws Exception {
         Files.write(mods.resolve("my, mod.jar"), jar("1.20.1"));
-        Files.write(mods.resolve("connector.jar"), FabricTranslator.zip(Map.of("META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator",
-                bytes("org.sinytra.connector.locator.ConnectorLocator"))));
-        Files.write(mods.resolve("api.jar"), FabricTranslator.zip(Map.of("META-INF/neoforge.mods.toml",
-                bytes("[[mods]]\nmodId = \"fabric_api\"\ndisplayName = \"Forgified Fabric API\"\n"))));
-        Properties on = new Properties();
-        on.setProperty(FabricLane.CONFIG_KEY, "true");
-        FabricLane.configure(on);
+        installConnector(mods);
         System.setProperty(FabricLane.CONNECTOR_LOCATIONS, "elsewhere");
         String first = null;
         for (int launch = 0; launch < 2; launch++) { // the second one takes the cache

@@ -49,7 +49,7 @@ public final class FabricMetadata {
             ZipEntry e = zip.getEntry(FILE);
             if (e == null) return null;
             try (InputStream in = zip.getInputStream(e)) {
-                return parse(in.readAllBytes());
+                return parse(new org.kylepitcock.legacyconnector.loader.ArchiveBudget(FabricLane.MAX_TEXT, FabricLane.MAX_TEXT).read(in));
             }
         } catch (IOException | RuntimeException e) {
             return null;
