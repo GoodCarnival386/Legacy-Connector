@@ -165,6 +165,7 @@ public class LegacyBiomeSource extends BiomeSource {
                                 legacy[(dz << TILE_SHIFT) | dx] = biome;
                             }
                         }
+                        LegacyGeneration.tidy(m);
                     }
                 }
             }

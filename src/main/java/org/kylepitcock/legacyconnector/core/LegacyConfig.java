@@ -244,6 +244,9 @@ public final class LegacyConfig {
             # then as Forge 1.14.4 mods; first tables only, most mods do not load yet). false hands such jars to the later versions' rules (read by the
             # loader at startup; needs experimental.forge1201).
             versions.minecraft1132 = true
+            # Fabric mods of Minecraft 1.20.1 (mods/fabric-1.20.1/; Fabric 1.20.1 jars in mods/ are moved there): translated for 1.21.1 and handed to Sinytra
+            # Connector. Needs Sinytra Connector and Forgified Fabric API in mods/. Experimental, not tried in a game yet (read by the loader at startup).
+            versions.fabric1201 = false
             # A reference to a missing Minecraft 1.21.1 class, method or field no longer keeps a Forge 1.20.1 mod from loading; the
             # stand-in throws only when it runs (read by the loader at startup).
             experimental.forge1201.softlink = true

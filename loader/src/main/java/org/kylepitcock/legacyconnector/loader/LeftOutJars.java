@@ -36,7 +36,7 @@ final class LeftOutJars {
                 String mc = LegacyJarInspector.dependencyRange(text, "minecraft"), forge = LegacyJarInspector.dependencyRange(text, "forge");
                 return "a Forge mod for " + (mc != null ? "Minecraft " + mc : forge != null ? "Forge " + forge : "an unnamed Minecraft version") + ", which is no version Legacy Connector hosts";
             }
-            if (zip.getEntry("fabric.mod.json") != null || zip.getEntry("quilt.mod.json") != null) return "a Fabric or Quilt mod, not a Forge mod" + (versionFolder ? "" : " (a loader for those may still take it)");
+            if (zip.getEntry("fabric.mod.json") != null || zip.getEntry("quilt.mod.json") != null) return "a Fabric or Quilt mod, not a Forge mod" + (versionFolder ? "" : " (a loader for those may still take it)" + org.kylepitcock.legacyconnector.loader.fabric.FabricLane.hint(archive));
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 if (en.nextElement().getName().endsWith(".class")) return "it has code, but nothing in it is a Forge or ModLoader mod Legacy Connector recognises";
             }

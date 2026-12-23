@@ -77,6 +77,8 @@ A	net/minecraft/world/entity/Mob	finalizeSpawn	(Lnet/minecraft/world/level/Serve
 # disconnect(nextScreen, keepResourcePacks) (its clearClientLevel only drops the level when the server reconfigures the connection)
 # (the two-argument one: every way out reaches it; the one-argument disconnect is skipped when leaving a server)
 M	net/minecraft/client/Minecraft	clearLevel	(Lnet/minecraft/client/gui/screens/Screen;)V	(Lnet/minecraft/client/gui/screens/Screen;Z)V	0		name=disconnect
+# clearLevel() put up the progress screen and called that one (leaving a server from the pause screen): disconnect() does the same
+M	net/minecraft/client/Minecraft	clearLevel	()V	()V			name=disconnect
 # Forge 1.20.1 VanillaInventoryCodeHooks.getItemHandler(level, x, y, z, side) found the item handler a hopper or dropper works with (block entities only; mods
 # add entities at its Optional.empty()); NeoForge 1.21.1 getItemHandlerAt: same parameters and answer, block capability first, then automation entities
 R	net/neoforged/neoforge/items/VanillaInventoryCodeHooks	getItemHandler	getItemHandlerAt
@@ -499,6 +501,10 @@ E	net/minecraft/client/renderer/LevelRenderer	playStreamingMusic	(Lnet/minecraft
 K	net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 K	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 K	net/minecraft/world/item/trading/MerchantOffers	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
+# the dragon fight up to 1.19.4 was made from and saved as a CompoundTag, a record since 1.20: the constructor's hooks run on the put-back method with the
+# old tag, and what a saveData hook adds to the returned tag is kept in level.dat (DragonFightNbt1201)
+K	net/minecraft/world/level/dimension/end/EndDragonFight	<init>	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/nbt/CompoundTag;)V	lc$loaded
+M	net/minecraft/world/level/dimension/end/EndDragonFight	saveData	()Lnet/minecraft/nbt/CompoundTag;	()Lnet/minecraft/world/level/dimension/end/EndDragonFight$Data;		Lnet/minecraft/nbt/CompoundTag;	retOld=DragonFightNbt1201.savedTag,retNew=DragonFightNbt1201.savedData
 # offer costs are ItemCosts (the stack of each is what 1.20.1 passed)
 M	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V	Merchant1201.costStack@0,Merchant1201.optionalCostStack@1,2,3,4,5,6,7
 # 1.18.2-1.19.2 FenceGateBlock(Properties): 1.21.1 builds every fence gate in (Optional<WoodType>, Properties, Optional<SoundEvent>, Optional<SoundEvent>),
@@ -786,6 +792,10 @@ W	net/minecraft/world/item/alchemy/Potion	getName	(Ljava/lang/String;)Ljava/lang
 # renderEntityInInventoryFollowsMouse (GuiGraphics first), 1.20.2 gave it the box x1, y1, x2, y2 and a y offset; 1.21.1's renderEntityInInventory is the
 # raw draw of another shape. The old feet point and relative mouse are rebuilt (InventoryEntityTarget1201); name= renames this descriptor only.
 M	net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInventory	(IIIFFLnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V	InventoryEntityTarget1201.centre@1+3,InventoryEntityTarget1201.feet@2+4+5+6+9,5,InventoryEntityTarget1201.towards@1+3+7,InventoryEntityTarget1201.towards@2+4+8,9		name=renderEntityInInventoryFollowsMouse
+# Forge's variant with the angles instead of the mouse, 1.18.2-1.19.2 renderEntityInInventoryRaw(x, y, scale, angleX, angleY, entity) and 1.20.1
+# renderEntityInInventoryFollowsAngle(graphics, x, y, scale, angleX, angleY, entity): the mouse one ends in it, then as now
+M	net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInventoryRaw	(IIIFFLnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V	InventoryEntityTarget1201.centre@1+3,InventoryEntityTarget1201.feet@2+4+5+6+9,5,7,8,9		name=renderEntityInInventoryFollowsAngle
+M	net/minecraft/client/gui/screens/inventory/InventoryScreen	renderEntityInInventoryFollowsAngle	(Lnet/minecraft/client/gui/GuiGraphics;IIIFFLnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V	0,InventoryEntityTarget1201.centre@1+3,InventoryEntityTarget1201.feet@2+4+5+6+9,5,7,8,9
 # Forge 1.16's Item.getItemStackTileEntityRenderer() (the item renderer Forge 36 drew a built-in model item with; Forge 37 moved it to the client
 # extensions), put back by LegacyItemStackRendererMixin and asked by the item renderer (ItemRendererLegacyGetterMixin) and 1.16 callers (Client1165)
 E	net/minecraft/world/item/Item	getItemStackTileEntityRenderer	()Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	public
@@ -1006,8 +1016,8 @@ E	net/minecraft/world/item/Item	lc$getRarity	(Lnet/minecraft/world/item/ItemStac
 R	net/minecraft/world/item/Item	getRarity	lc$getRarity
 # --- 1.16.5 hooks of methods whose types changed only
 M	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	fillFromWorld	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/level/block/Block;)V	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Vec3i;ZLnet/minecraft/world/level/block/Block;)V	0,1,MixinTargetCompat.blockPosOf@2,3,4
-# (the first BlockState variable is the rotated state in both, one slot further: the list of placed blocks 1.18 added comes before it)
-M	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	placeInWorld	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Ljava/util/Random;I)Z	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Lnet/minecraft/util/RandomSource;I)Z	0,1,2,3,org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.random@4,5		sameLocals=Lnet/minecraft/world/level/block/state/BlockState;,vars=21:22
+# (the first BlockState variable is the rotated state in both: slot 21 in 1.16.5, 22 since 1.18, which added the list of placed blocks before it)
+M	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	placeInWorld	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Ljava/util/Random;I)Z	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Lnet/minecraft/util/RandomSource;I)Z	0,1,2,3,org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.random@4,5		sameLocals=Lnet/minecraft/world/level/block/state/BlockState;,vars=21:22+22:22
 # the sapling asks one TreeGrower since 1.20.3 (AbstractTreeGrower before, with a java.util.Random to 1.18)
 A	net/minecraft/world/level/block/grower/AbstractTreeGrower	growTree	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Ljava/util/Random;)Z	growTree	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)Z	net/minecraft/world/level/block/grower/TreeGrower
 A	net/minecraft/world/level/block/grower/AbstractTreeGrower	growTree	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)Z	growTree	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)Z	net/minecraft/world/level/block/grower/TreeGrower
@@ -1145,3 +1155,55 @@ M	net/minecraft/world/level/block/DispenserBlock	dispenseFrom	(Lnet/minecraft/se
 E	net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z	public
 # 1.16 ChunkManager.checkerboardDistance(pos, x, z), the distance the other one answers, of two chunks
 E	net/minecraft/server/level/ChunkMap	checkerboardDistance	(Lnet/minecraft/world/level/ChunkPos;II)I	static	private
+# --- renamed or moved by 1.20.5 and 1.21, the body asked the same question
+# DecoratedPotPatterns.getResourceKey(item) (the pattern a sherd puts on a pot) is getPatternFromItem(item)
+R	net/minecraft/world/level/block/entity/DecoratedPotPatterns	getResourceKey	getPatternFromItem
+# WrittenBookItem.getPageCount(stack) was asked by the lectern alone, which counts the pages itself now
+C	net/minecraft/world/item/WrittenBookItem	getPageCount	net/minecraft/world/level/block/entity/LecternBlockEntity	-
+# a connection tells its listener of the end at the same place, with the reason in its DisconnectionDetails
+A	net/minecraft/network/PacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	onDisconnect	(Lnet/minecraft/network/DisconnectionDetails;)V
+# ServerPlayer.updateOptions took the packet; 1.20.2 hands over the ClientInformation in it
+M	net/minecraft/server/level/ServerPlayer	updateOptions	(Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V	(Lnet/minecraft/server/level/ClientInformation;)V	ClientInformation1201.packet@0
+# the wandering trader's spawn(level, null, null, null, pos, reason, false, false) is spawn(level, pos, reason) in 1.20.1 already (an item's spawn(level,
+# stack, player, ..) is another overload, so a hook at that call stays unproven)
+A	net/minecraft/world/entity/EntityType	spawn	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/MobSpawnType;ZZ)Lnet/minecraft/world/entity/Entity;	spawn	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/MobSpawnType;)Lnet/minecraft/world/entity/Entity;
+# Connection.doSendPacket took the protocol the packet belongs to and the connection's own one; 1.18.2 took netty's listener
+M	net/minecraft/network/Connection	doSendPacket	(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/ConnectionProtocol;)V	(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;Z)V	0,1,SentPackets1201.protocol@0,SentPackets1201.protocol@0
+M	net/minecraft/network/Connection	doSendPacket	(Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;Lnet/minecraft/network/ConnectionProtocol;Lnet/minecraft/network/ConnectionProtocol;)V	(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;Z)V	0,SentPackets1201.futureListener@1,SentPackets1201.protocol@0,SentPackets1201.protocol@0
+# JukeboxBlockEntity.tick(level, pos, state) ran on the instance; 1.21.1's is static. The layer calls the old one after it (JukeboxLegacyTick1201Mixin)
+E	net/minecraft/world/level/block/entity/JukeboxBlockEntity	lc$tick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	layer
+M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	tick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	0,1,2		name=lc$tick
+# the hotbar slot takes the frame's DeltaTracker (1.18.2-1.19.2 also had no graphics parameter)
+M	net/minecraft/client/gui/Gui	renderSlot	(Lnet/minecraft/client/gui/GuiGraphics;IIFLnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V	(Lnet/minecraft/client/gui/GuiGraphics;IILnet/minecraft/client/DeltaTracker;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V	0,1,2,MixinTargetCompat.partialTick@3,4,5,6
+M	net/minecraft/client/gui/Gui	renderSlot	(IIFLnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V	(Lnet/minecraft/client/gui/GuiGraphics;IILnet/minecraft/client/DeltaTracker;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V	1,2,MixinTargetCompat.partialTick@3,4,5,6
+# Forge 1.18.2's global loot modifiers took and answered a List; the ObjectArrayList of 1.19+ is one
+M	net/neoforged/neoforge/common/CommonHooks	modifyLoot	(Lnet/minecraft/resources/ResourceLocation;Ljava/util/List;Lnet/minecraft/world/level/storage/loot/LootContext;)Ljava/util/List;	(Lnet/minecraft/resources/ResourceLocation;Lit/unimi/dsi/fastutil/objects/ObjectArrayList;Lnet/minecraft/world/level/storage/loot/LootContext;)Lit/unimi/dsi/fastutil/objects/ObjectArrayList;	0,MixinTargetCompat.lootList@1,2	Ljava/util/List;	retOld=MixinTargetCompat.same,retNew=MixinTargetCompat.lootAnswer
+# a model cube takes the packed colour, as the part above
+M	net/minecraft/client/model/geom/ModelPart$Cube	compile	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4		rewrap4=MixinTargetCompat.withRed,rewrap5=MixinTargetCompat.withGreen,rewrap6=MixinTargetCompat.withBlue,rewrap7=MixinTargetCompat.withAlpha
+# the hovered item's tooltip: a 1.19.2 container screen drew it with its own renderTooltip, 1.20+ with the graphics object
+M	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderTooltip	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	(Lnet/minecraft/client/gui/GuiGraphics;II)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.poseOf@0,1,2
+W	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderTooltip	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/item/ItemStack;II)V	net/minecraft/client/gui/GuiGraphics	renderTooltip	(Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;II)V	this,org/kylepitcock/legacyconnector/v1_16_5/migrate/MixinTargets1165.poseOf@0,4,5,6		in=renderTooltip
+# the player's input tick also takes the sneaking speed (1.20+)
+W	net/minecraft/client/player/Input	tick	(Z)V	net/minecraft/client/player/Input	tick	(ZF)V	0,1	MixinTargetCompat.inputTick@2
+# ModelBakery.cacheAndQueueDependencies(location, model) took every block state and item model in 1.20.1; 1.21.1 hands them to registerModel(location, model)
+# with their dependencies loaded (a grass library wraps the models there and cancels; what it puts in the cache is baked, promoteLegacyLocations)
+R	net/minecraft/client/resources/model/ModelBakery	cacheAndQueueDependencies	registerModel
+M	net/minecraft/client/resources/model/ModelBakery	cacheAndQueueDependencies	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelLocationCompat.legacy@0,1
+# until 1.19.2 ModelBakery.uploadTextures(textures, profiler) uploaded the atlases and then baked the top-level models; the upload is the atlases' own
+# reload now and the bakery bakes in bakeModels (fence libraries add their diagonal parts to the models right before)
+R	net/minecraft/client/resources/model/ModelBakery	uploadTextures	bakeModels
+M	net/minecraft/client/resources/model/ModelBakery	uploadTextures	(Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/util/profiling/ProfilerFiller;)Lnet/minecraft/client/resources/model/AtlasSet;	(Lnet/minecraft/client/resources/model/ModelBakery$TextureGetter;)V	MixinTargetClientCompat.textureManager@,MixinTargetClientCompat.profiler@	Lnet/minecraft/client/resources/model/AtlasSet;
+# 1.19 to 1.20.1 WorldOpenFlows.loadLevel(lastScreen, levelId) is openWorld(levelId, onFail), called while that screen is still open
+R	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	openWorld
+M	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;)V	(Ljava/lang/String;Ljava/lang/Runnable;)V	MixinTargetClientCompat.openScreen@,0
+# 1.20.1 LivingEntity.addEatEffect(stack, level, entity) (the effects of what it eats); 1.21.1 passes only the food values
+M	net/minecraft/world/entity/LivingEntity	addEatEffect	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/world/food/FoodProperties;)V	MixinTargetCompat.eatenStack@this,MixinTargetCompat.levelOf@this,MixinTargetCompat.living@this
+# 1.19.2 mobs and their projectiles exploded with a BlockInteraction chosen from the mob griefing rule; since 1.19.3 with the kind of explosion
+A	net/minecraft/world/level/Level	explode	(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;)Lnet/minecraft/world/level/Explosion;	explode	(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)Lnet/minecraft/world/level/Explosion;
+# 1.20.1 ChatComponent.render(graphics, tick, mouseX, mouseY) asked itself whether the chat is open; that is the last parameter now
+M	net/minecraft/client/gui/components/ChatComponent	render	(Lnet/minecraft/client/gui/GuiGraphics;III)V	(Lnet/minecraft/client/gui/GuiGraphics;IIIZ)V	0,1,2,3
+# 1.20.1 PotionBrewing.mix filled a new stack with PotionUtils.setPotion(stack, potion); PotionContents.createItemStack(item, potion) makes both
+W	net/minecraft/world/item/alchemy/PotionUtils	setPotion	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/alchemy/Potion;)Lnet/minecraft/world/item/ItemStack;	net/minecraft/world/item/alchemy/PotionContents	createItemStack	(Lnet/minecraft/world/item/Item;Lnet/minecraft/core/Holder;)Lnet/minecraft/world/item/ItemStack;	MixinTargetCompat.stackOf@0,MixinTargetCompat.potionOf@1	MixinTargetCompat.setPotion@	in=mix,oldStatic,static
+# 1.20.1 ModelBakery.loadTopLevel(location) ran for the missing model first, then for every block state and item; registerModel(location, model) does
+R	net/minecraft/client/resources/model/ModelBakery	loadTopLevel	registerModel
+M	net/minecraft/client/resources/model/ModelBakery	loadTopLevel	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;)V	(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelLocationCompat.topLevel@0

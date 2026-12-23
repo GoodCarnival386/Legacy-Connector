@@ -1,0 +1,21 @@
+# LootJS changes the loot the game itself rolls (1.18.2): its hook in the old LootContext.Builder.create marks every context, and its hook in Forge's modifyLoot(List) works on the result.
+# One block's drop is replaced by a script, another block's stays.
+# Run quiet and off the system drive:
+#   NOPERF=1 SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh lootjs1182
+mods: 1.18.2 lootjs-forge-1.18.2
+mods: 1.18.2 kubejs-forge-1802
+mods: 1.18.2 rhino-forge-1802
+mods: 1.18.2 architectury-4
+wait 60
+js (function(){var F=java.nio.file.Files,P=java.nio.file.Paths;F.createDirectories(P.get('kubejs/server_scripts'));F.write(P.get('kubejs/server_scripts/lc_loot.js'),new java.lang.String("onEvent('lootjs', function (event) { event.addBlockLootModifier('minecraft:sand').removeLoot('minecraft:sand').addLoot(['minecraft:diamond']); });").getBytes());return 'script written';})()
+cmd /reload
+wait 200
+cmd /gamemode survival
+cmd /clear
+cmd /setblock 0 100 0 minecraft:sand
+cmd /setblock 2 100 0 minecraft:dirt
+cmd /loot give @s mine 0 100 0
+cmd /loot give @s mine 2 100 0
+expect within 10 ^sand 0 diamond 1 dirt 1$ :: 'sand '+mc.player.getInventory().countItem(Java.type('net.minecraft.world.item.Items').SAND)+' diamond '+mc.player.getInventory().countItem(Java.type('net.minecraft.world.item.Items').DIAMOND)+' dirt '+mc.player.getInventory().countItem(Java.type('net.minecraft.world.item.Items').DIRT)
+logabsent InvalidInjectionException|MixinApplyError|InjectionError|ClassCastException|NoSuchMethodError|NoSuchFieldError|AbstractMethodError|Reported exception thrown
+logabsent LootContext has no data

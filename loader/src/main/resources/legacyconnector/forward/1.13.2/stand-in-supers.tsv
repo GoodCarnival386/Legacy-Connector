@@ -2,5 +2,6 @@
 # 1.13.2 class to, as its source declares it (forward stage Y0). Columns: stand-in, super class.
 org/kylepitcock/legacyconnector/v1_13_2/migrate/BlockFaceShape1132	java/lang/Enum
 org/kylepitcock/legacyconnector/v1_13_2/migrate/Food1132	net/minecraft/world/item/Item
+org/kylepitcock/legacyconnector/v1_13_2/migrate/LegacyHarvestDrops1132	net/neoforged/neoforge/event/level/BlockEvent
 org/kylepitcock/legacyconnector/v1_13_2/migrate/InteractionObject1132	java/lang/Object
 org/kylepitcock/legacyconnector/v1_13_2/migrate/OpenContainer1132	java/lang/Object

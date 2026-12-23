@@ -161,3 +161,44 @@ check: lanes-1165
 suite: mc1165
 expect: mods_failed == 0
 ```
+
+# Fourth round (branch b21-lanes4, merged since 6050a21d14, up to a337f0360e)
+
+Changed. Unit tests and `quick_check.py` only; nothing was run in a game.
+
+| Merged fix | Lane | Result |
+|---|---|---|
+| bb484e2cac drawing after the level | 1.14.4, 1.13.2 | was missing: the event has no pose there. `v1_14_4/client/RenderWorldLast1144` turns the GL model-view for the listeners |
+| the same | 1.15.2 to 1.17.1; 1.7.10, 1.12.2; Beta | the pose covers it; already turned; no such event |
+| 3c4726da76 mob colours | 1.14.4, 1.13.2 | `getOverlayColor` had no row; the white part shows now, a coloured one does not |
+| the same | 1.15.2 and later | not affected: `getWhiteOverlayProgress` |
+| 3e54ce39cd GuiCheckBox | 1.13.2 | Forge 25's constructor with an id: row added, no local user |
+| 82a2e12068 spawner data | 1.13.2 to 1.17.1 | data a mod loads into a spawner in the shape before 1.18 was refused and nothing spawned (Dungeon Crawl 1.14.4's armed spawners): `SpawnerOldDataMixin` |
+| the same | 1.18.2 and later; Beta | not affected: the present shape; Beta not checked |
+
+Settled without a change:
+
+- 1.7.10 `LegacyChunkGenerator`: one provider under locks, no parallel lanes, so no lane check. `ModernTerrain1710.probe` runs at server start or first use, only
+  with `worldgen.modernDimensionTerrain` on (off by default). The 1.15.2, 1.16.5 and Beta generators have no second instances.
+- `CapturedUse`: 1.13.2 shares the 1.18.2 rows; Forge 1.19.2 and 1.20.1 captured changes as NeoForge does.
+- Raw metal through HarvestDropsEvent: Forge never posted it in 1.14.4 and 1.15.2.
+- `isSkyColored` 1.14.4: the one mod that answers false (The Midnight) draws its own sky.
+- `getServerSupplier`: only a 1.14.4 mod calls it in the local jars.
+- Empty item tag (6534118372): 1.13.2 shares `ItemStackNbt`; the two shims hold the mod's own tag.
+- n189's round (careers, missing mappings, JEI 2/3, connection models, 64 KB methods, renamed members): lane lines read; the in-place lanes have the missing
+  mappings event through the 1.18.2 rows. Nothing else to settle.
+
+Open, or with others:
+
+- 1.13.2's RenderWorldLastEvent measured from the entity's feet, the event now from the camera. No local 1.13.2 jar listens.
+- 1.13.2 (Forge 25) did post HarvestDropsEvent; the layer does not. No local jar.
+- Raw metal in `Block.getDrops` of 1.13.2 to 1.16.5, class path files in later lanes: nretest.
+- `getSpawnPosInChunk`, `getValidSpawnPosition`, `mayRespawn` of 1.14.4/1.15.2 and leaves' drops on 1.13.2: ncopy. Riding and travel 1.7.10/1.12.2: n1152. Beta: n11.
+- Attribute names in spawner data of 1.13.2 to 1.15.2 (`generic.maxHealth`) are not renamed.
+
+quick_check in CI: first step of the `check` job. A pull request is compared with its base commit and fails on a finding; a push only gets a warning. Without a build
+the runtime resource check is skipped, without a game jar the mixin target check. Tried in a clean clone on Linux (WSL Ubuntu, Python 3.12): 20 s for batch 21. The
+workflow itself has not run.
+
+Client checks owed: XNet, Botania or Ping on 1.14.4, turning the camera while something is drawn in the world (once with Sodium and Iris); Tropicraft 8's creeper about to
+explode. In a world with Dungeon Crawl 1.14.4: a dungeon spawner spawns its armed mobs, and no "Invalid SpawnData" in the log.

@@ -450,6 +450,7 @@ public final class ModernTerrain1710 {
                     synchronized (manager) {
                         BiomeGenBase[] biomes = manager.loadBlockGeneratorData(null, cx * 16, cz * 16, 16, 16);
                         if (biomes != null) System.arraycopy(biomes, 0, out, 0, Math.min(256, biomes.length));
+                        LegacyGeneration.tidy(manager);
                     }
                 }
             }

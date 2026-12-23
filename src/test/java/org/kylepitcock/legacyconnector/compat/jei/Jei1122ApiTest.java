@@ -216,8 +216,12 @@ class Jei1122ApiTest {
     @Test
     void layoutsCarryTheScreenPositionAndCategoriesThatReadItAreRemembered() {
         java.util.List<String> seen = new java.util.ArrayList<>();
-        IRecipeWrapper placed = ingredients -> { };
-        IRecipeWrapper plain = ingredients -> { };
+        IRecipeWrapper placed = new IRecipeWrapper() {
+            @Override public void getIngredients(legacyconnector.v1_12_2.mezz.jei.api.ingredients.IIngredients ingredients) { }
+        };
+        IRecipeWrapper plain = new IRecipeWrapper() {
+            @Override public void getIngredients(legacyconnector.v1_12_2.mezz.jei.api.ingredients.IIngredients ingredients) { }
+        };
         legacyconnector.v1_12_2.mezz.jei.api.recipe.IRecipeCategory<IRecipeWrapper> legacy = new legacyconnector.v1_12_2.mezz.jei.api.recipe.IRecipeCategory<>() {
             @Override public String getUid() { return "mod.scene"; }
             @Override public String getTitle() { return "Scenes"; }

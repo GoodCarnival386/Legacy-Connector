@@ -657,8 +657,9 @@ public final class Legacy1122BlockCore {
         boolean done;
         AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(player, h);
         try {
-            done = legacy.onBlockActivated(world(level), pos(pos), state(state, level, pos), p, hand == InteractionHand.OFF_HAND ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND,
-                    EnumFacing.mcc$of(hit.getDirection()), (float) (h.x - pos.getX()), (float) (h.y - pos.getY()), (float) (h.z - pos.getZ()));
+            done = org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.click(player, () -> legacy.onBlockActivated(world(level), pos(pos), state(state, level, pos), p,
+                    hand == InteractionHand.OFF_HAND ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND, EnumFacing.mcc$of(hit.getDirection()), (float) (h.x - pos.getX()),
+                    (float) (h.y - pos.getY()), (float) (h.z - pos.getZ())));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("useItemOn", legacy, e, null);
             failure("onBlockActivated", e);
@@ -1944,6 +1945,21 @@ public final class Legacy1122BlockCore {
                 P = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class;
         return overrides(block, "getLightValue", S, A, P) || overrides(block, "getLightValue", S)
                 || overrides(block, "getLightValue", A, P) || overrides(block, "getLightValue");
+    }
+
+    /**
+     * How much the block darkens the smooth light of the faces beside it: 1.12's {@code getAmbientOcclusionLightValue}, 0.2 for a normal cube and 1 for any
+     * other block. The game's own answer goes by the collision shape asked without a world, a full cube for a block whose boxes only a world tells
+     * (stairs): the slabs beside a mod's stairs were almost black.
+     */
+    @HostOverride
+    protected float getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        try {
+            return legacy.getAmbientOcclusionLightValue(state(state));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getShadeBrightness", legacy, e, null);
+            return host.mcc$super$getShadeBrightness(state, level, pos);
+        }
     }
 
     @HostOverride

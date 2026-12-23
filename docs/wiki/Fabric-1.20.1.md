@@ -1,0 +1,120 @@
+# Fabric mods of Minecraft 1.20.1
+
+Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on) and **not tried in a game yet**: what is described
+here as working was checked offline only (see [Status](#status)).
+
+Sinytra Connector loads Fabric mods of 1.21.1 on NeoForge 1.21.1. This lane turns a Fabric mod of 1.20.1 into one of 1.21.1 and hands it to Connector, which
+then does what it always does: mixin adaptation, entrypoints, the Fabric Loader API, metadata. The player installs
+[Sinytra Connector](https://modrinth.com/mod/connector) and [Forgified Fabric API](https://modrinth.com/mod/forgified-fabric-api) for 1.21.1; without them each
+Fabric jar gets one line in the log and the report that says what to install, and nothing is loaded.
+
+## Which jars
+
+- A jar with `fabric.mod.json` whose `depends.minecraft` admits 1.20 or 1.20.1 **and not 1.21.1**. It is moved from `mods/` to `mods/fabric-1.20.1/`
+  (`legacy.autoSortMods`): Connector reads every jar lying in `mods/` itself and would stop at the unsatisfied Minecraft version.
+- A jar that admits 1.21.1 (`>=1.20`) is Connector's own business and stays where it is. Many 1.20.1 mods declare such an open range, although their code only
+  runs on 1.20.1: put those into `mods/fabric-1.20.1/` by hand, the folder then says what they are. The report has a line for such a jar when its classes use
+  intermediary names that are not in the list Connector's own jar carries for 1.21.1.
+- A jar that also has a Forge or NeoForge part goes the way of that part.
+- Left out with a line in the report: Fabric API for 1.20.1 itself, a mod whose 1.21.1 build is installed, the older of two versions of one mod.
+
+## The way of a jar
+
+Code: loader package `fabric/`; `FabricLane` (game), `tools/TranslateFabric` (offline), both on `FabricTranslator`. The jars of the folder are one set.
+
+1. **Names** (`FabricNames`): intermediary to Mojang 1.20.1 names in classes, descriptors, string constants (reflection, `MappingResolver` arguments) and access
+   wideners. The refmap is written into the mixin annotations, also for `@Accessor`/`@Invoker` methods whose target is only implied by their name, and is not
+   needed afterwards. The table joins FabricMC's intermediary (CC0) with Mojang's `client.txt` at build time (`FabricNameTable`, Gradle task
+   `:loader:genFabricNames1201`) and is never committed. Every class and member of 1.20.1 is in it; ten ids stand for two members and are told apart by descriptor.
+2. **Nested jars** (`jars`) are units of their own and go back to their place. A nested module of Fabric API itself is left out: the installed one is used. A
+   nested library without a reference to Minecraft stays as it is. Left out with a report line: a nested jar whose name is no plain file name (`..`, a drive,
+   a device name), one that is not there, and one more than three levels deep. A jar with all that is nested in it may unpack to 1 GiB, one entry to 256 MiB.
+3. **Minecraft 1.20.1 to 1.21.1**: the existing [1.20.1 pipeline](Legacy-1.20.1-Estimate.md) (`Forge1201Transformer`), with the stage `F_1201` in front. Rules
+   for Forge classes find nothing to act on in a Fabric jar.
+4. **Fabric API 1.20.1 to 1.21.1**: the rows of `legacyconnector/forward/fabric-1.20.1/` (stage `F_1201`), same file formats as `forward/1.20.1/`, keyed by Mojang
+   names; helpers in `org/kylepitcock/legacyconnector/fabric/v1_20_1/` (a helper column without a `/` means that package). Methods Fabric API adds to Minecraft
+   classes are read from the mixins of the installed Forgified Fabric API, so calls to them link.
+5. **Common tags** (`FabricTags`, before step 3): `c:iron_ingots` is `c:ingots/iron` in 1.21.1. Tag files, references in data and the keys code makes
+   (`TagKey.create`, runtime `FabricConventionTags`) get the new names from `legacyconnector/fabric/c-tag-names.tsv`; what has no row goes on through the
+   names of the Forge lane (`DataConverter1201.mapTag`). `c:axes`, `hoes`, `pickaxes`, `shovels` and `swords` have no counterpart: a jar whose data uses one
+   brings it along with vanilla's items.
+6. **Mixins for Connector** (`ConnectorMixins`): see the traps below.
+7. **Metadata**: `minecraft` becomes 1.21.1, dependencies on single Fabric API modules become one on `fabric-api` (some modules are gone), version ranges of other
+   mods are opened. The access widener is now `META-INF/accesstransformer.cfg`, which Connector uses when a jar has one.
+8. **Hand-over**: each translated jar goes to a folder of its own, `.legacyconnector/cache/fabric/<key>/mods/`, which is added to Connector's setting
+   `connector.additionalModLocations`. Connector reads it after all mod locators have run, so in the same start.
+
+The cache is per jar. The key holds the jar, the loader build, the installed game and the translation switches; `deps.txt` holds what the translation asked about
+the other jars and the native mods, with the answers (`TranslationDeps`, as in the 1.20.1 Forge lane). `facts.txt` answers those questions for the other jars
+without opening them. When an answer changed, all jars are read and only those concerned are translated.
+
+## Why the jar stays in Mojang names
+
+The first plan was to rename back to 1.21.1 intermediary, so that Connector gets an ordinary Fabric mod. Compared:
+
+| | Back to intermediary | Mojang names (chosen) |
+|---|---|---|
+| NeoForge's own members, the layer's stand-ins and helpers | have no intermediary name and must be recognised and left alone | pass as they are |
+| Member names | need the owner's hierarchy (`getName` is many members); a miss breaks a call | nothing to do |
+| Connector's renaming | undoes ours | acts only on `net/minecraft/class_`, `method_`, `field_`, `comp_` names, so finds nothing |
+| Connector's mixin adaptation | runs on Mojang names after its renaming | the same |
+| Metadata generated by ourselves instead | not needed | not needed |
+
+Traps handled in `ConnectorMixins`:
+
+- Connector resolves annotation strings itself in a config that names no refmap, or with `remap = false`, and writes `null` for a field it does not know. Every
+  config therefore names an empty refmap, and `remap = false` is taken off.
+- Connector asks Mixin for an injection point class of the mod's own (`@At("my.mod.BeforeFoo")`) before any mod class can be loaded, which stops the whole
+  launch. Such an injector is taken off its method, with a report line.
+- An injector whose place is gone in 1.21.1 makes Connector stop the first start with a list (its mixin safeguard). It is taken off with a report line
+  when the target method exists and neither Mojang's nor NeoForge's code of it holds the call, field access or construction the `@At` names. A place that is in
+  Mojang's code only is left to Connector's adapter. Read from the game jars in `libraries/`; where they are not found (a development launch) nothing is taken
+  off. The feature behind such an injector is missing in the game: the lines are the worklist for real replacements.
+
+## Status
+
+Checked offline (2026-12-23), with Connector 2.0.0-beta.17 and Forgified Fabric API 0.116.15:
+
+- The translator runs on the 16 jars of the local Fabric corpus as one set without a failure. 31 symbols are left without a counterpart, most of them Fabric API
+  (networking channels by id, `FabricItemSettings`, resource conditions in code, `ExtendedScreenHandlerType`): the rows of `forward/fabric-1.20.1/`.
+- Connector's own transformer (its MIT command line runner, not part of this project) took the output of the 16 jars in two halves. It reports success for the
+  one with MC Dungeons Weapons and Armors, Friends&Foes, Farmer's Delight, More Hitboxes, Shield Overhaul, Dark Waters and Fabric API. Before the third
+  trap was handled it reported failure because of four injectors of MC Dungeons Weapons, all at calls 1.21.1 no longer makes.
+- The other half (CrosshairBobbing, Custom Entity/Item Attributes, Eldritch End, Origins, ReBalance, Beautify, Continuity) does not pass; see the limits.
+- In an earlier run over four mods Connector also changed three ordinary classes: one lost its server-only method (the run was for a client), in two only the
+  constant pool was written anew.
+- The 156 `c:` tags of Fabric API 0.85.0 for 1.20.1: all but the five tool tags and the block tag `c:shulker_boxes` get a name that Forgified Fabric API has.
+- `FabricTranslatorTest`: a small mod made in the test, through every step; the version ranges; the hand-over to a stand-in Connector jar (setting, cache per jar);
+  hostile names and sizes of nested jars; injections with and without a place; tags; the report lines.
+
+Not checked: anything in a running game, the Gradle tasks `genFabricNames1201` and `translateFabric`.
+
+Limits known so far:
+
+- **Connector's adapter can break on a handler**: an index error on the captured locals of Architectury 9's `MixinLevel` (nested in Eldritch End) and on the removed
+  parameters of Apoli's `ElytraFeatureRendererMixin` (in Origins). Connector passes such an error on, so it is expected to stop the start. Not handled yet.
+- A few injectors of that half still count as failing (Architectury's `MixinNaturalSpawner`, `MixinEffectInstance`, Apoli's `GrindstoneScreenHandlerOutputSlotMixin`,
+  Additional Entity Attributes' `BackgroundRendererMixin`): the safeguard would stop the first start (`enableMixinSafeguard=false` in Connector's config turns it off).
+- The set is translated on one thread.
+- Libraries (Cloth Config, Architectury, GeckoLib, Trinkets...) need their Fabric or NeoForge 1.21.1 build; calls to API they changed are not adapted beyond the
+  `lib-*` rows of the 1.20.1 stage.
+
+## Offline
+
+`TranslateFabric <shim-index.txt> <output folder> [api=<forgified-fabric-api jar>] [game=<Mojang's 1.21.1 jar>;<NeoForge's>] <jar>...` (or `@list.txt`), Gradle:
+`./gradlew translateFabric -PfabricJars=a.jar,b.jar -PfabricOut=<folder>`. Prints the notes per jar and each Minecraft, or with `api=` Fabric API, symbol without a
+counterpart.
+
+## Older versions
+
+1.19.2, 1.18.2 and 1.16.5 take the same way with a longer chain. For each:
+
+- the name table: intermediary of that version joined with its `client.txt` (`FabricNameTable` takes any version; add the Gradle task);
+- a stage of its own (`fabric-1.19.2`, target `fabric-1.20.1`) for what Fabric API changed up to 1.20.1. The chain is walked by source and target, so the Minecraft
+  stages of the Forge lane (`C_1192`, `B_1182`, ...) must run as well: `ForwardStage.chainFrom` needs a chain with both kinds in it, and the passes that ask
+  "does the chain contain `C_1192`" then apply by themselves. 1.16.5 needs no MCP name step (its stage's rows are keyed by Mojang's 1.16.5 names already), so
+  the check for `A1_1165` in `Forge1201Transformer.mcpNames` must leave Fabric jars out;
+- recognition: the version in `for1201` and a folder `mods/fabric-<version>/`.
+
+Most of the remaining work per version is the Fabric API rows: 1.19.2 has the registry and item group changes of 1.19.3 in front of it, 1.18.2 also the
+text and command changes of 1.19, 1.16.5 the 1.17 rendering and the old networking and tag modules.

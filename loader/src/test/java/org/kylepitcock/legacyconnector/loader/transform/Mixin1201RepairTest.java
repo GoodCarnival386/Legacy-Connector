@@ -586,6 +586,36 @@ class Mixin1201RepairTest implements Opcodes {
         assertEquals(1, st.refmapSpellings);
     }
 
+    /** Yarn selectors of members without an SRG id: what a refmap value of the annotation string makes of the selector. */
+    private static String spelled(String mixinTarget, String yarn, String value) {
+        ClassNode n = mixin("m/NoIdHook", mixinTarget);
+        MethodNode h = new MethodNode(ACC_PRIVATE, "hook", "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", null, null);
+        h.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", yarn));
+        AnnotationNode inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("tick")), "at", new ArrayList<Object>(List.of(at))));
+        h.visibleAnnotations = new ArrayList<>(List.of(inject));
+        n.methods.add(h);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of("m/NoIdHook", Map.of(yarn, value));
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        return String.valueOf(at.values.get(3));
+    }
+
+    @Test
+    void aYarnSelectorOfAMemberWithoutAnSrgIdIsReadThroughTheRefmap() {
+        // Forge's own method (Shulker Box Tooltip 1.20.1), and an override of a Java method (Debugify 1.18.2)
+        String forge = "Lnet/minecraft/client/gui/screens/inventory/tooltip/TooltipRenderUtil;renderTooltipBackground(Lnet/minecraft/client/gui/GuiGraphics;IIIIIIIII)V";
+        assertEquals(forge, spelled("net/minecraft/client/gui/GuiGraphics",
+                "Lnet/minecraft/client/gui/tooltip/TooltipBackgroundRenderer;renderTooltipBackground(Lnet/minecraft/client/gui/DrawContext;IIIIIIIII)V", forge));
+        String java = "Lnet/minecraft/core/NonNullList;get(I)Ljava/lang/Object;";
+        assertEquals(java, spelled("net/minecraft/world/inventory/AbstractContainerMenu", "Lnet/minecraft/util/collection/DefaultedList;get(I)Ljava/lang/Object;", java));
+        // a value in Fabric's intermediary (the other loader's refmap of a jar for both) is not read
+        String yarn = "Lnet/minecraft/server/world/ServerWorld;close()V";
+        assertEquals(yarn, spelled("net/minecraft/server/MinecraftServer", yarn, "Lnet/minecraft/class_3218;close()V"));
+    }
+
     @Test
     void aYarnStringTargetIsReadThroughTheRefmap() {
         AnnotationNode mixin = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");

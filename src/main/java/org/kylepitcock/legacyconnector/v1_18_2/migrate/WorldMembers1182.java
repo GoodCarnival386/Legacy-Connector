@@ -340,4 +340,10 @@ public final class WorldMembers1182 {
             BlockPos pos, net.minecraft.core.Direction face, java.util.Random random, boolean postProcess) {
         return block.getSpreader().spreadFromFaceTowardRandomDirection(state, level, pos, face, Random1182.source(random), postProcess).isPresent();
     }
+
+    /** {@code MultifaceBlock.spreadFromRandomFaceTowardRandomDirection(...)}, what bone meal does to glow lichen: whether it spread. */
+    public static boolean multifaceSpreadAnyFace(net.minecraft.world.level.block.MultifaceBlock block, BlockState state,
+            net.minecraft.server.level.ServerLevel level, BlockPos pos, java.util.Random random) {
+        return block.getSpreader().spreadFromRandomFaceTowardRandomDirection(state, level, pos, Random1182.source(random)).isPresent();
+    }
 }

@@ -32,6 +32,7 @@ public final class FieldAccessRows1201 {
             new String[] {"1.17.1", "org.kylepitcock.legacyconnector.v1_17_1.migrate."},
             new String[] {"1.18.2", "org.kylepitcock.legacyconnector.v1_18_2.migrate."},
             new String[] {"1.19.2", "org.kylepitcock.legacyconnector.v1_19_2.migrate."},
+            new String[] {"fabric-1.20.1", "org.kylepitcock.legacyconnector.fabric.v1_20_1."},
             new String[] {"1.20.1", "org.kylepitcock.legacyconnector.v1_20_1.migrate."});
 
     /** A field's helpers: class and method names, and the method descriptor when the row gives one (null: by name and argument count). */

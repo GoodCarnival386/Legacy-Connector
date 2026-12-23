@@ -938,8 +938,8 @@ public final class LegacyBlockCore {
         Vec3 h = hit.getLocation();
         AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(player, h);
         try {
-            return org.kylepitcock.legacyconnector.v1_6_4.bridge.SingleWorldUse.run(legacy, level, () -> legacy.onBlockActivated(world(level), pos.getX(), pos.getY(), pos.getZ(), player(player),
-                    hit.getDirection().get3DDataValue(), (float) (h.x - pos.getX()), (float) (h.y - pos.getY()), (float) (h.z - pos.getZ())));
+            return org.kylepitcock.legacyconnector.v1_6_4.bridge.SingleWorldUse.run(legacy, level, () -> legacyconnector.v1_7_10.net.minecraft.world.World.mcc$click(player, () -> legacy.onBlockActivated(world(level), pos.getX(), pos.getY(), pos.getZ(), player(player),
+                    hit.getDirection().get3DDataValue(), (float) (h.x - pos.getX()), (float) (h.y - pos.getY()), (float) (h.z - pos.getZ()))));
         } finally {
             org.kylepitcock.legacyconnector.core.ClickAim.end(aim);
         }

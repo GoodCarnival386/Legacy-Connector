@@ -177,11 +177,12 @@ public final class VanillaFeatures1171 {
         }
         // 1.16's double lava springs (its mountains): 40 a chunk for 20
         if (old.equals("spring_lava_double")) return Features1171.count(resolve("SPRING_LAVA"), 2);
-        // 1.17's blobs of deepslate near its bottom (1.18's surface rules lay the whole layer instead, so there is no feature to look up)
+        // 1.17's two blobs of deepslate a chunk between y 0, its bottom, and 16; down to today's bottom they would spread over 80 blocks
+        // (1.18's surface rules lay the whole layer instead, so there is no feature to look up)
         if (old.equals("ore_deepslate")) {
             return Features1171.decorated(new ConfiguredFeature<>(Feature.ORE, new OreConfiguration(new TagMatchTest(BlockTags.BASE_STONE_OVERWORLD),
                     Blocks.DEEPSLATE.defaultBlockState(), 64)), ConfiguredDecorator1171.of(CountPlacement.of(2), InSquarePlacement.spread(),
-                    HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(16))));
+                    HeightRangePlacement.uniform(VerticalAnchor.absolute(0), VerticalAnchor.absolute(16))));
         }
         Ore ore = ORES.get(old);
         if (ore != null) return ore(lookup, ore);

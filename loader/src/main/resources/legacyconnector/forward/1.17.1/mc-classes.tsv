@@ -190,3 +190,4 @@ net/minecraft/world/level/levelgen/feature/stateproviders/PlainFlowerProvider	or
 net/minecraft/world/level/levelgen/feature/stateproviders/ForestFlowerProvider	org/kylepitcock/legacyconnector/v1_16_5/world/ForestFlowers1165	hand
 # the ticks of a chunk that is being generated
 net/minecraft/world/level/chunk/ProtoTickList	org/kylepitcock/legacyconnector/v1_17_1/migrate/ProtoTickList1171	hand
+net/minecraft/world/level/levelgen/BaseStoneSource	org/kylepitcock/legacyconnector/v1_17_1/world/BaseStoneSource1171	hand

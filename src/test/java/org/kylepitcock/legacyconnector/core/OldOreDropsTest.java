@@ -32,6 +32,32 @@ class OldOreDropsTest {
         assertEquals(3, OldOreDrops.asNow(iron).getCount());
     }
 
+    /** A mod of 1.13.2 to 1.16.5 that multiplies what is not the ore itself leaves iron alone, as when iron ore dropped itself. */
+    @Test
+    void inPlaceHandlersSeeTheOreThatDroppedItself() {
+        for (var ore : java.util.List.of(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE)) {
+            var out = OldOreDrops.through(ore.defaultBlockState(), it.unimi.dsi.fastutil.objects.ObjectArrayList.of(new ItemStack(Items.RAW_IRON, 2)), shown -> {
+                for (var s : shown) if (s.getItem() != ore.asItem()) s.setCount(s.getCount() * 3);
+                shown.add(new ItemStack(Items.DIAMOND));
+                return shown;
+            });
+            assertEquals(2, out.size());
+            assertSame(Items.RAW_IRON, out.get(0).getItem());
+            assertEquals(2, out.get(0).getCount());
+            assertSame(Items.DIAMOND, out.get(1).getItem());
+        }
+    }
+
+    @Test
+    void aReplacedOreStaysReplacedAndOtherDropsAreHandedOverAsTheyAre() {
+        var smelted = OldOreDrops.through(Blocks.GOLD_ORE.defaultBlockState(), it.unimi.dsi.fastutil.objects.ObjectArrayList.of(new ItemStack(Items.RAW_GOLD)),
+                shown -> it.unimi.dsi.fastutil.objects.ObjectArrayList.of(new ItemStack(shown.get(0).is(Items.GOLD_ORE) ? Items.GOLD_INGOT : Items.DIRT)));
+        assertSame(Items.GOLD_INGOT, smelted.get(0).getItem());
+        var coal = it.unimi.dsi.fastutil.objects.ObjectArrayList.of(new ItemStack(Items.COAL));
+        assertSame(coal, OldOreDrops.through(Blocks.COAL_ORE.defaultBlockState(), coal, shown -> shown));
+        assertSame(coal, OldOreDrops.through(null, coal, shown -> shown));
+    }
+
     @Test
     void otherDropsStay() {
         assertNull(OldOreDrops.asBefore(Blocks.COAL_ORE.defaultBlockState(), new ItemStack(Items.COAL)));

@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext;
 
 /**
@@ -62,8 +63,8 @@ public final class BlockEntity1165 {
     }
 
     /**
-     * The block state for the legacy constructor: the recorded one when the type accepts it, else the default state of one of the type's blocks (1.21.1's
-     * constructor refuses a state the type does not list), else air. {@code typeOrClass} is the constructor's type argument, or the vanilla block entity
+     * The block state for the legacy constructor: the recorded one when the type accepts it or the block is an in-place mod's ({@link #holds}), else the
+     * default state of one of the type's blocks (1.21.1's constructor refuses a state the type does not list), else air. {@code typeOrClass} is the constructor's type argument, or the vanilla block entity
      * class being made when the constructor has none ({@code new ChestBlockEntity()}: its type is found among {@code BlockEntityType}'s constants).
      * Consumes the record.
      */
@@ -71,11 +72,88 @@ public final class BlockEntity1165 {
         Place p = NEXT.get();
         NEXT.remove();
         BlockEntityType<?> type = typeOrClass instanceof BlockEntityType<?> t ? t : typeOrClass instanceof Class<?> c ? typeOf(c) : null;
-        if (p != null && p.state() != null && (type == null || type.isValid(p.state()))) return p.state();
+        if (p != null && p.state() != null && holds(type, p.state(), Forge1201Runtime.modIds())) return p.state();
         if (type != null) {
             for (Block b : type.getValidBlocks()) return b.defaultBlockState();
         }
         return p != null && p.state() != null ? p.state() : Blocks.AIR.defaultBlockState();
+    }
+
+    /**
+     * Whether a block entity of the type is made with this state. 1.16 did not ask the type when a block made its block entity, so mods forgot blocks in
+     * the type's list (Immersive Engineering's reinforced crate, a second block of the crate's type). Such a block entity made with another block's state
+     * was refused by {@code LevelChunk.setBlockEntity} and handed out without a level, a new one at every call. With its own state the constructor adds the
+     * block to the type (BlockEntityNullStateMixin), as for a 1.20.1 mod.
+     */
+    static boolean holds(BlockEntityType<?> type, BlockState state, java.util.Set<String> inPlace) {
+        return type == null || type.isValid(state)
+                || inPlace.contains(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace());
+    }
+
+    /**
+     * Whether 1.16 left this block entity out of its ticks: {@code World.tickBlockEntities} asked the type for the block, so the block entity of a block the
+     * mod's type does not list was kept, saved and found, but never ticked. So did 1.14.4 and 1.15.2; 1.13.2's types had no list to ask.
+     */
+    public static boolean neverTicked(BlockEntityType<?> type, BlockState state) {
+        return type instanceof org.kylepitcock.legacyconnector.util.BlockEntityTypeExtras extras && extras.legacyconnector$addedBlock(state.getBlock())
+                && askedOnTick(Forge1201Runtime.sourceVersion(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace()));
+    }
+
+    /** Whether the version's block entity types had a list of blocks and its tick asked it. */
+    static boolean askedOnTick(String version) {
+        return version != null && (version.startsWith("1.14") || version.startsWith("1.15") || version.startsWith("1.16"));
+    }
+
+    /** Whether the version's chunks told their block entities only {@code onChunkUnloaded} when they unloaded: 1.13.2 to 1.16.5, unlike {@link #askedOnTick}. */
+    static boolean upTo1165(String version) {
+        return askedOnTick(version) || version != null && version.startsWith("1.13");
+    }
+
+    /** Per block entity class: whether it comes from a mod written for 1.13.2 to 1.16.5. */
+    private static final ClassValue<Boolean> WRITTEN_UP_TO_1165 = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return upTo1165(org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(type));
+        }
+    };
+
+    /** {@code BlockEntity.setRemoved()} itself, whatever the block entity's class overrides. Looked up at the first unload, not when the helper loads. */
+    private static final class GameSetRemoved {
+        static final java.lang.invoke.MethodHandle HANDLE = find();
+
+        private static java.lang.invoke.MethodHandle find() {
+            try {
+                return java.lang.invoke.MethodHandles.privateLookupIn(BlockEntity.class, java.lang.invoke.MethodHandles.lookup())
+                        .findSpecial(BlockEntity.class, "setRemoved", java.lang.invoke.MethodType.methodType(void.class), BlockEntity.class);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+    }
+
+    /**
+     * The second half of a chunk's unload, after {@code onChunkUnloaded}: 1.17 began to call {@code setRemoved} on every block entity of the chunk. Until
+     * 1.16 the level put them in {@code blockEntitiesToUnload} and Forge told them {@code onChunkUnloaded}, nothing more (Forge's patches of
+     * {@code World.tickBlockEntities}, 1.13.2 to 1.16.5), so those mods' {@code setRemoved} means that the block is gone: Immersive Engineering's connectors
+     * take their wires down in it and ask for the chunk at the other end, for which an unloading level may wait for ever. Such a block entity is only marked
+     * as removed, as the game itself does; every other one gets {@code setRemoved}.
+     */
+    public static void leaveWithChunk(BlockEntity be, java.util.function.Consumer<? super BlockEntity> setRemoved) {
+        leaveWithChunk(be, setRemoved, WRITTEN_UP_TO_1165.get(be.getClass()));
+    }
+
+    static void leaveWithChunk(BlockEntity be, java.util.function.Consumer<? super BlockEntity> setRemoved, boolean upTo1165) {
+        if (!upTo1165) {
+            setRemoved.accept(be);
+            return;
+        }
+        try {
+            GameSetRemoved.HANDLE.invokeExact(be);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
     }
 
     private static final java.util.Map<Class<?>, BlockEntityType<?>> VANILLA_TYPES = new java.util.concurrent.ConcurrentHashMap<>();

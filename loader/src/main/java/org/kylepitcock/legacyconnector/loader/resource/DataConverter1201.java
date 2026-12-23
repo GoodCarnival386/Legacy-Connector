@@ -676,7 +676,18 @@ public final class DataConverter1201 {
         dropSelfTagReferences(out, stats);
         emptyTagsForUnknownReferences(out, stats);
         bannerPatternsOfMods(out, stats);
+        removedVanillaModels(out, stats);
         return out;
+    }
+
+    /** The vanilla models these files name (a variant, a parent, an override) that 1.21.1 no longer has, as files of the jar ({@link VanillaModelShims}). */
+    private static void removedVanillaModels(Map<String, byte[]> out, Stats stats) {
+        Set<String> refs = new java.util.LinkedHashSet<>();
+        for (var e : out.entrySet()) {
+            String n = e.getKey();
+            if (n.startsWith("assets/") && n.endsWith(".json") && (n.contains("/models/") || n.contains("/blockstates/"))) VanillaModelShims.collect(e.getValue(), refs);
+        }
+        for (int i = VanillaModelShims.add(refs, true, out); i > 0; i--) stats.add("vanilla_models");
     }
 
     /**
@@ -1091,7 +1102,9 @@ public final class DataConverter1201 {
      * Vanilla textures a model may name that 1.20.2 to 1.21.1 moved (1.21.1 has no texture under the old name); keys are paths without namespace. The
      * player skin moved under {@code entity/player/wide/} in 1.20.2.
      */
-    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass", "entity/steve", "entity/player/wide/steve");
+    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass", "entity/steve", "entity/player/wide/steve",
+            "item/scute", "item/turtle_scute", "item/sign", "item/oak_sign", "item/cactus_green", "item/green_dye", "item/rose_red", "item/red_dye",
+            "item/dandelion_yellow", "item/yellow_dye");
     /** Forge's textures that NeoForge ships under its own namespace ({@code forge:white}, the plain white sprite, is {@code neoforge:white}). */
     private static final java.util.Set<String> LOADER_TEXTURES = java.util.Set.of("white", "block/milk_still", "block/milk_flowing", "item/mask/bucket_fluid",
             "item/mask/bucket_fluid_cover", "item/mask/bucket_fluid_drip", "item/mask/bucket_fluid_cover_drip");

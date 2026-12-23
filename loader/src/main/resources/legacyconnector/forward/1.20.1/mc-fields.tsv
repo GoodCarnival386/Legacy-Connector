@@ -614,3 +614,5 @@ net/neoforged/neoforge/common/Tags$Items	STORAGE_BLOCKS_AMETHYST	Lnet/minecraft/
 net/neoforged/neoforge/common/Tags$Blocks	STORAGE_BLOCKS_AMETHYST	Lnet/minecraft/tags/TagKey;	-	none-name	TagStandIns1201.blockTag
 net/minecraft/advancements/critereon/DistancePredicate	ANY	Lnet/minecraft/advancements/critereon/DistancePredicate;	-	none	RemovedMembers1201.distanceAny
 net/minecraft/advancements/critereon/DamagePredicate	ANY	Lnet/minecraft/advancements/critereon/DamagePredicate;	-	none	RemovedMembers1201.damageAny
+# the default marker of a treasure map, a holder since 1.20.5 (read through a mixin's shadow)
+net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction	DEFAULT_DECORATION	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;	-	none	LegacyShadowFields1201.defaultDecoration

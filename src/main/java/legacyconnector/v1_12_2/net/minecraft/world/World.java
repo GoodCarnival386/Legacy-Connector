@@ -680,10 +680,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /**
      * A server level that has not loaded the chunk: 1.12 read such blocks as air, while the modern level would load the chunk and
-     * wait for it (a deadlock when asked from another thread or while the chunk unloads).
+     * wait for it (a deadlock when asked from another thread or while the chunk unloads). Inside one explicit action the chunk is loaded.
      */
     private boolean unloaded(net.minecraft.core.BlockPos p) {
-        return acc() instanceof ServerLevel sl && !sl.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4);
+        if (!(acc() instanceof ServerLevel sl)) return false;
+        mcc$loadForAction(sl, p.getX() >> 4, p.getZ() >> 4);
+        return !sl.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4);
+    }
+
+    /**
+     * Loads the chunk when legacy code runs for one explicit action (a command, a player's packet or click, a teleporter: {@code LegacySearches.action}),
+     * where 1.12 loaded what it read; never on a thread that generates. Everything run every tick keeps reading without waiting.
+     */
+    public static void mcc$loadForAction(ServerLevel sl, int cx, int cz) {
+        if (!org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.inAction() || !mcc$notGenerating()) return;
+        if (sl.getChunkSource().getChunkNow(cx, cz) == null) org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.loadForAction(sl, cx, cz);
     }
 
     /** A block read off the server thread: only a chunk that is fully loaded right now is read. Null on the server thread. */
@@ -934,12 +945,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private void mcc$generatedBlockAdded(BlockPos pos, IBlockState state) {
         if (state == null) return;
         Block block = state.getBlock();
-        if (block == null) return;
-        boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.overrides(block,
-                "onBlockAdded", World.class, BlockPos.class, IBlockState.class));
-        // a mod's rail inherits the method that connects it to its neighbours, a furnace, dispenser or chest the one that turns it
-        if (!own && !(block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase)
-                && !mcc$modFrontBlock(block, state)) return;
+        if (block == null || !mcc$addedInGeneration(block, state)) return;
         try {
             block.onBlockAdded(this, pos, state);
         } catch (RuntimeException | LinkageError e) {
@@ -948,6 +954,22 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                         block.getClass().getName(), e);
             }
         }
+    }
+
+    /** Whether a generated block of this class runs its {@code onBlockAdded}: it has its own, or inherits one that turns or connects it. */
+    public static boolean mcc$addedInGeneration(Block block, IBlockState state) {
+        boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.overrides(block,
+                "onBlockAdded", World.class, BlockPos.class, IBlockState.class));
+        // a mod's rail inherits the method that connects it to its neighbours, a furnace, dispenser or chest the one that turns it
+        return own || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase || mcc$modFrontBlock(block, state);
+    }
+
+    /** The {@code onBlockAdded} of a mod block whose write waited for its chunk and was placed through that chunk's generation region. */
+    public static void mcc$deferredAdded(net.minecraft.server.level.WorldGenRegion region, net.minecraft.core.BlockPos p, BlockState placed) {
+        IBlockState state = StatesBridge1122.toLegacy(placed);
+        if (state == null || state.getBlock() == null || !mcc$addedInGeneration(state.getBlock(), state)) return;
+        ensureGeneratedBlockEntity(region, p, placed);
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(region).mcc$generatedBlockAdded(new BlockPos(p.getX(), p.getY(), p.getZ()), state);
     }
 
     /**
@@ -2828,12 +2850,37 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return mcc$get$provider(this).isNether() ? 128 : getHeight();
     }
 
+    private boolean mcc$askingSpawn;
+
+    /** 1.12.2 asked the world provider; a mod's may keep a spawn point of its own for its dimension. */
     public BlockPos getSpawnPoint() {
         if (level == null) return new BlockPos(0, 64, 0);
+        if (!mcc$askingSpawn) {
+            WorldProvider p = mcc$get$provider(this);
+            if (p != null && p.world != null && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(p.getClass(), "getSpawnPoint")) {
+                mcc$askingSpawn = true;
+                try {
+                    BlockPos own = p.getSpawnPoint();
+                    if (own != null) return own;
+                } finally {
+                    mcc$askingSpawn = false;
+                }
+            }
+        }
         return BlockPos.mcc$of(level.getSharedSpawnPos());
     }
 
     public void setSpawnPoint(BlockPos pos) {
+        WorldProvider p = level == null || mcc$askingSpawn ? null : mcc$get$provider(this);
+        if (p != null && p.world != null && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(p.getClass(), "setSpawnPoint", BlockPos.class)) {
+            mcc$askingSpawn = true;
+            try {
+                p.setSpawnPoint(pos); // a mod's provider keeps the spawn point of its dimension itself
+            } finally {
+                mcc$askingSpawn = false;
+            }
+            return;
+        }
         if (level instanceof ServerLevel sl) sl.setDefaultSpawnPos(modern(pos), 0.0F);
     }
 

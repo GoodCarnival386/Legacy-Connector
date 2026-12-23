@@ -502,6 +502,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc1152Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1144Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1132Jars.configure(LibraryBridges.readConfig(modsDir));
+            org.kylepitcock.legacyconnector.loader.fabric.FabricLane.configure(LibraryBridges.readConfig(modsDir));
             // addons' class patches (loader API LegacyClassPatcher): read before any jar is translated, part of each patched jar's cache key
             org.kylepitcock.legacyconnector.loader.transform.AddonClassPatchers.init(modsDir, LibraryBridges.readConfig(modsDir));
             if (Mc125Jars.enabled()) {
@@ -538,6 +539,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
+            // Fabric 1.20.1 mods go to Sinytra Connector (fabric/FabricLane; off by default): out of mods/ before anything else reads it
+            var fabric = new org.kylepitcock.legacyconnector.loader.fabric.FabricLane();
+            fabric.collect(modsDir, autoSortMods(modsDir));
             List<Path> modDirs = scannedFolders(modsDir);
             prefetchInspections(modDirs, context);
             for (Path dir : modDirs) {
@@ -723,6 +727,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     }
                 }
             }
+            fabric.run(cacheDir, index, nativeModArchives, loaderBuildId());
+            fabricNotes = List.copyOf(fabric.loaded);
+            notSupportedNotes.addAll(fabric.notLoaded);
             // a native mod that backs a legacy mod's API with another mod stays out when the pack holds the real legacy mod
             LegacyApiProviders.standDown(legacy, nativeModArchives, context::addLocated);
             // a provider that takes classes from the user's own copy of the legacy mod (mods/<version>/api/): merged below, once translated
@@ -742,6 +749,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
             }
             if (legacy.isEmpty()) {
+                if (!fabric.loaded.isEmpty() || !fabric.notLoaded.isEmpty()) writeReport(gameDir, Map.of(), null);
                 if (runtimeJar == null) return;
                 if (moduleConflicts.jars().isEmpty()) {
                     pipeline.addPath(runtimeJar, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
@@ -2788,7 +2796,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         byte[] whole = runtime.sha256();
         String hash = HexFormat.of().formatHex(whole).substring(0, 16);
         Path target = cacheDir.resolve("legacyconnector-runtime-" + hash + ".jar");
-        if (!Files.exists(target)) runtime.extract(target);
+        if (!Files.exists(target)) {
+            long started = System.nanoTime();
+            runtime.extract(target);
+            // tools/dev/packaged-smoke.sh reads this line
+            LOG.info("Legacy Connector: runtime unpacked in {} ms ({})", (System.nanoTime() - started) / 1_000_000,
+                    runtime.readDirectly() ? "read from the jar" : "read through the class loader");
+        }
         // like a development run: the key holds what translation reads of the runtime (RuntimeReads), not the whole jar, so a new
         // build whose shim index and coremod-visible classes are unchanged keeps every translation (each build used to re-translate all)
         embeddedRuntime = true;
@@ -3126,6 +3140,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     /** Archives of the mods folders that are not loaded, with the reason (a section of the report). */
     private static final List<String> leftOutNotes = new ArrayList<>();
 
+    /** The Fabric mods the Fabric lane translated (a section of the report). */
+    private static volatile List<String> fabricNotes = List.of();
+
     /** One line in the log and in the report for an archive that is not loaded. */
     private static void leftOut(Path archive, Path dir, Path modsDir, String reason) {
         String name = dir.equals(modsDir) ? archive.getFileName().toString() : dir.getFileName() + "/" + archive.getFileName();
@@ -3169,7 +3186,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     w.write(System.lineSeparator());
                 }
                 if (!notSupportedNotes.isEmpty()) {
-                    w.write("Mods of a Minecraft version that is not supported yet:" + System.lineSeparator());
+                    w.write("Mods that are not loaded (a Minecraft version that is not supported yet, or something is missing):" + System.lineSeparator());
                     for (String n : notSupportedNotes) w.write("  " + n + System.lineSeparator());
                     w.write(System.lineSeparator());
                 }
@@ -3193,7 +3210,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     for (String n : libraryNotes) w.write("  " + n + "\n");
                     w.write("\n");
                 }
-                if (!split.sharedPackages().isEmpty()) {
+                if (!fabricNotes.isEmpty()) {
+                    w.write("Fabric mods handed to Sinytra Connector:" + System.lineSeparator());
+                    for (String n : fabricNotes) w.write("  " + n + System.lineSeparator());
+                    w.write(System.lineSeparator());
+                }
+                if (split != null && !split.sharedPackages().isEmpty()) {
                     w.write("Packages shared by several jars (moved to " + split.sharedLibrary().getFileName() + "):\n");
                     for (String p : split.sharedPackages()) w.write("  " + p.replace('/', '.') + "\n");
                     if (!split.libraries().isEmpty()) {

@@ -73,6 +73,30 @@ public final class MixinTargetClientCompat {
         return net.minecraft.client.Minecraft.getInstance().screen;
     }
 
+    /** The open screen, for a hook whose method took the screen to return to. */
+    public static net.minecraft.client.gui.screens.Screen openScreen() {
+        return net.minecraft.client.Minecraft.getInstance().screen;
+    }
+
+    public static net.minecraft.client.renderer.texture.TextureManager textureManager() {
+        return net.minecraft.client.Minecraft.getInstance().getTextureManager();
+    }
+
+    /** A profiler for a hook that runs on a worker thread now (the game's own belongs to the render thread). */
+    public static net.minecraft.util.profiling.ProfilerFiller profiler() {
+        return net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
+    }
+
+    /** {@code Screen.font} for a screen's hook that runs in {@code GuiGraphics} now. */
+    public static net.minecraft.client.gui.Font screenFont(net.minecraft.client.gui.GuiGraphics graphics) {
+        return net.minecraft.client.Minecraft.getInstance().font;
+    }
+
+    /** Forge's {@code Screen.tooltipFont}: null, the value it had unless the caller named a font (its readers fall back to the item's or the screen's font). */
+    public static net.minecraft.client.gui.Font tooltipFont(net.minecraft.client.gui.GuiGraphics graphics) {
+        return null;
+    }
+
     public static net.minecraft.client.renderer.entity.ItemRenderer itemRendererOf(Object graphics) {
         if (graphics instanceof net.minecraft.client.gui.GuiGraphics g) org.kylepitcock.legacyconnector.v1_19_2.migrate.Gui1192.pose(g);
         return net.minecraft.client.Minecraft.getInstance().getItemRenderer();

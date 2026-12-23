@@ -217,3 +217,72 @@ Checks owed (nothing here ran in a game):
 
 Left: 1.14 and 1.15 `getSpawnPosInChunk` and `getValidSpawnPosition` of a mod's dimension (Futurepack, Tropicraft, The Midnight) are not asked, nor is `mayRespawn`
 for a player without a bed. The Midnight's `isSkyColored` (1.14.4). `isSkyColored` true, the default, had a darker plane in 1.12.2: not drawn, those worlds keep the modern look.
+
+# Seventh round: reads of unloaded chunks, respawning, drops (branch b21-ncopy7)
+
+Places where the layer runs a mod's code (or its own copy of an old method) on the server thread with a position that may be unloaded. The old game loaded
+the chunk in all of them. "Scope" is `LegacySearches.action`: a read loads the chunk, within the bounds of the kind of action, never on a generating thread.
+
+| Place | 1.12.2 (hosts 1.8.9 on) | 1.7.10 (hosts 1.6.4 and older) | Beta |
+| --- | --- | --- | --- |
+| Teleporter placing a traveller | only 5 x 5 chunks were loaded; now a scope of 400 chunks or 30 s | had its scope (no bound) | had its scope |
+| Command | read air; now 64 chunks or 5 s | had it | no commands of mods |
+| Packet of a player | read air; now 64 chunks or 5 s | had it | not checked |
+| Right click with an item or on a block, item used up | read air; now 16 chunks or 2 s, real players only | same; long ray traces still stop at loaded chunks | not changed |
+| Respawn without a bed, first join (`getRandomizedSpawnPoint`) | never asked; now asked in a scope | same | has its own respawn |
+| Bed search | reads the modern level, which loads | same | same |
+| First spawn (`canCoordinateBeSpawn`) | round 6 | round 6 | no such search |
+| `getTopSolidOrLiquidBlock` | loads | loads in a scope | - |
+| Structure search | round 6 | round 6 | none |
+| Villages, sieges, village golems | near players or on the modern level: loaded | same | none |
+| Mob spawners | the modern spawner | same | same |
+| Map items | the modern map's scan | same | same |
+| World, player, entity and tile entity ticks, events | left alone on purpose: a load per tick froze servers (SRParasites, LOTR) | same | same |
+
+1.13.2 to 1.20.1 mods hold the real level, whose reads load; not affected. While the server thread waits for a chunk the scope is lifted, so chunk events do not
+load in turn. A kind of action that runs out of chunks is logged once ("read more unloaded chunks than it may load").
+
+| Other fixes | Lanes |
+| --- | --- |
+| Respawn in a mod's dimension: `mayRespawn`, `getRespawnDimension`, `getValidSpawnPosition` (`ModDimensions1152`). `getSpawnPosInChunk` was only asked for the overworld's first spawn: nothing to do | 1.13.2 to 1.15.2 |
+| `World.getSpawnPoint` asks a provider that overrides it; `getRandomizedSpawnPoint` is asked by `ServerPlayer.adjustSpawnLocation` | 1.7.10, 1.12.2 |
+| The plain stand-in provider's `canRespawnHere` (true) no longer keeps players in dimensions of modern or 1.13+ mods | 1.7.10, 1.12.2 listeners |
+| Blocks without a loot table drop by their class; leaves, ore counts with fortune, `dropApple`, `dropBlockAsItemWithChance` (`Blocks1132`) | 1.13.2 |
+| A block's own `dropBlockAsItemWithChance`; 0.3 in explosions with drop decay | Beta; its leaves were right |
+| `Entity.burn(amount)`: call rows moved to 1.16.5. Its game has the method and no caller, so its fire does not ask an override | 1.16.5 |
+
+Nothing of this has run in a game. Checks owed: a teleporter of a 1.12.2 mod into an unvisited dimension and back (finds its portal, how long it takes); a
+waypoint or `/tp`-like command far away; death without a bed in a 1.12.2, a 1.14.4 (Tropicraft) and a modern mod's dimension; a skyblock map with a provider of
+its own; breaking blocks and leaves of a 1.13.2 mod; IndustrialCraft's rubber wood in Beta.
+
+Left: `WorldProvider.setSpawnPoint` overrides and `getSpawnCoordinate` are not asked; a 1.13.2 leaf that names no sapling drops an oak's, from memory of the
+old rules; no 1.13.2 jar is here to try. Tests: `LegacyActionsTest`, `PlayerSpot1152Test`, `BlockDrops1132Test`, `BlockHarvestBaselineB173Test`, `EntityMembers1152Test`.
+
+# Eighth round: one budget for each player, the End's entrance (branch b21-ncopy8)
+
+`core/worldgen/PlayerLoads`: every packet, click and command had its own bound (seventh round), so a client that sends them in a row kept the server loading.
+
+| Asked by | What it may load |
+| --- | --- |
+| Packets, clicks and commands of one player (commands: who is no operator) | together 64 chunks in any 10 s, besides the bound of each |
+| Teleporters those set off | together 1400 chunks in any 60 s, besides 700 chunks or 30 s each |
+| A command of an operator, the console, a command block | 1.12.2: 64 chunks or 5 s each; 1.7.10: no bound, as before |
+| A portal somebody walks into, the spawn place of a joining or respawning player | the bound of its kind only; not counted for the player |
+
+An action inside a player's action (a command that a packet runs) counts for the player. The window goes when the player leaves; a used-up one is logged once per
+stay. 1.7.10: packets, other players' commands and teleporters had no bound and have those of the table now; ray traces in them load within the bound and read
+stone behind it, and what runs while a chunk is awaited no longer counts as the action. A teleporter's 400 chunks became 700: Twilight Forest's looks 200 blocks
+around. 1.13.2 to 1.20.1 have no such scope (mods read the real level, as in their own game, without a limit); Beta only has it for portals.
+
+| Other fixes | Lanes |
+| --- | --- |
+| `World.setSpawnPoint` / `setSpawnLocation` ask a provider that overrides `setSpawnPoint`. No mod in the local jars does, except a stand-in world | 1.7.10, 1.12.2 |
+| Who goes to dimension 1 from elsewhere arrives where its provider says (`getSpawnCoordinate`, `getEntrancePortalLocation`: 100, 50, 0) and the game's own teleporter builds the platform there. The coordinates were kept, which is mostly over the void. A mod's teleporter still places the traveller itself | 1.7.10, 1.12.2; 1.13.2 with a mod's teleporter; 1.14.4 to 1.20.1 had it |
+| The old game asked for that place in dimension 1 only, so the overrides of other dimensions (AE2's storage cells, Extra Utilities' Underdark) need nothing | - |
+
+`Entity.changeDimension(1, teleporter)` of 1.12.2 builds the platform also when the teleporter is a mod's. The modern End portal still uses 100, 50, 0 when a mod
+replaced the End's provider. The old rules of the End's entrance are from memory of the old game.
+
+Nothing of this has run in a game. Checks owed: a waypoint teleport (1.7.10 and 1.12.2) as the first thing after joining; a mod's item or command that leads to
+the End, with and without a teleporter of its own; Twilight Forest's portal in both versions; a long scan command as an operator. Tests: `PlayerLoadsTest`,
+`LegacyActionsTest`, `ProviderHooks1122Test`.

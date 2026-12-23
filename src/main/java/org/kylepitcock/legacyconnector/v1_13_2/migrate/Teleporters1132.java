@@ -36,7 +36,10 @@ public final class Teleporters1132 {
         if (to == null) return null;
         float yaw = entity.getYRot();
         double scale = DimensionType.getTeleportationScale(from.dimensionType(), to.dimensionType());
-        Entity moved = entity.changeDimension(new DimensionTransition(to, new Vec3(entity.getX() * scale, entity.getY(), entity.getZ() * scale),
+        // the End has an entrance, whatever the teleporter does then
+        Vec3 at = org.kylepitcock.legacyconnector.core.LegacyTravel.entersEnd(from, to) ? ServerLevel.END_SPAWN_POINT.getBottomCenter()
+                : new Vec3(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
+        Entity moved = entity.changeDimension(new DimensionTransition(to, at,
                 entity.getDeltaMovement(), yaw, entity.getXRot(), DimensionTransition.DO_NOTHING));
         if (moved == null) return null; // refused
         Vec3 before = moved.position();

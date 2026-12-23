@@ -259,3 +259,4 @@ net/minecraftforge/client/model/pipeline/BlockInfo	org/kylepitcock/legacyconnect
 net/minecraftforge/client/ItemModelMesherForge	net/minecraft/client/renderer/ItemModelShaper	hand
 # nested classes whose outer class has a row in an earlier or this stage: the copy keeps the outer row from deciding
 net/minecraftforge/client/event/TextureStitchEvent$Pre	org/kylepitcock/legacyconnector/v1_18_2/client/TextureStitchPre1182	hand
+net/minecraftforge/fluids/capability/TileFluidHandler	net/minecraftforge/fluids/capability/FluidHandlerBlockEntity	hand

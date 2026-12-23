@@ -139,6 +139,8 @@ public class LegacyBiomeSource1122 extends BiomeSource {
         try {
             synchronized (p) { // legacy layers and their cache keep per-call state
                 biome = p.getBiome(new BlockPos((qx << 2) + 2, 0, (qz << 2) + 2));
+                // 1.12.2's world tick did this; here the generator's threads fill the cache under this lock (it looks at the clock itself)
+                p.cleanupCache();
             }
         } catch (RuntimeException | LinkageError e) {
             int n = FAILURES.incrementAndGet();

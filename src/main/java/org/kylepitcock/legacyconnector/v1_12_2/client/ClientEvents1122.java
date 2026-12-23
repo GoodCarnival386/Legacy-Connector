@@ -67,6 +67,7 @@ public final class ClientEvents1122 {
 
     public static void register() {
         var bus = NeoForge.EVENT_BUS;
+        org.kylepitcock.legacyconnector.client.WorldLastDepth.listens(() -> wants(RenderWorldLastEvent.class));
         bus.addListener(ClientEvents1122::onHudPre);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ClientEvents1122::onHudPost);
         bus.addListener(ClientEvents1122::onLayerPre);
@@ -224,6 +225,27 @@ public final class ClientEvents1122 {
 
     private static RenderGameOverlayEvent root(float partial) {
         return new RenderGameOverlayEvent(partial, new ScaledResolution(legacyMc()));
+    }
+
+    /** GuiIngameForge.renderHelmet for an item of the layer: drawn with blending on, not while the HUD is hidden. */
+    static void helmetOverlay(net.minecraft.world.item.ItemStack worn, GuiGraphics graphics, float partial) {
+        if (Minecraft.getInstance().options.hideGui && Minecraft.getInstance().screen == null) return;
+        var stack = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(worn);
+        if (stack == null || stack.isEmpty()) return;
+        RenderContext.beginGui(graphics);
+        try {
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableBlend();
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.blendFunc(770, 771);
+            stack.getItem().renderHelmetOverlay(stack, legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$player(legacyMc()),
+                    new ScaledResolution(legacyMc()), partial);
+        } catch (RuntimeException | LinkageError ex) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 helmet overlay", null, ex);
+            if (FAILURES.merge("helmet " + ex, 1, Integer::sum) == 1) {
+                LOG.warn("The helmet overlay of {} failed (reported once): {}", stack.getItem().getClass().getName(), ex.toString());
+            }
+        } finally {
+            RenderContext.end();
+        }
     }
 
     private static void onHudPre(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) {
@@ -465,12 +487,17 @@ public final class ClientEvents1122 {
         pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         try {
-            RenderShift1122.worldLast = true;
-            post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
+            org.kylepitcock.legacyconnector.client.WorldLastDepth.draw(() -> {
+                try {
+                    RenderShift1122.worldLast = true;
+                    post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
+                } finally {
+                    RenderShift1122.worldLast = false;
+                    RenderContext.end();
+                    buffers.endBatch();
+                }
+            });
         } finally {
-            RenderShift1122.worldLast = false;
-            RenderContext.end();
-            buffers.endBatch();
             setCamera(cam);
             Particle.interpPosX = saved[0];
             Particle.interpPosY = saved[1];
@@ -999,10 +1026,8 @@ public final class ClientEvents1122 {
     /** The tooltip's lines as 1.12 formatted strings. */
     private static List<String> tooltipLines(net.minecraft.world.item.ItemStack stack) {
         List<String> out = new ArrayList<>();
-        Minecraft mc = Minecraft.getInstance();
         try {
-            var flag = mc.options.advancedItemTooltips ? net.minecraft.world.item.TooltipFlag.Default.ADVANCED : net.minecraft.world.item.TooltipFlag.Default.NORMAL;
-            for (var line : stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc.level), mc.player, flag)) out.add(ClientGui1122.legacyText(line));
+            out.addAll(ClientGui1122.tooltipLines(stack));
         } catch (RuntimeException | LinkageError e) {
             // a tooltip that fails to build has no lines here
         }

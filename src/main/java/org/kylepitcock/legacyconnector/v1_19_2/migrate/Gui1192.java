@@ -109,6 +109,39 @@ public final class Gui1192 {
         return graphics(null);
     }
 
+    /** {@code Gui.renderTextureOverlay(texture, alpha)}: a texture over the whole screen (the frost of powder snow, mods' own vignettes). */
+    public static void textureOverlay(net.minecraft.client.gui.Gui gui, net.minecraft.resources.ResourceLocation texture, float alpha) {
+        GuiGraphics g = frameGraphics();
+        int width = g.guiWidth(), height = g.guiHeight();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor(1, 1, 1, alpha);
+        g.blit(texture, 0, 0, -90, 0, 0, width, height, width, height);
+        g.setColor(1, 1, 1, 1);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+    }
+
+    /** {@code Gui.renderSpyglassOverlay(scale)}: the scope of the item in use in a square of the screen, black around it. */
+    public static void spyglassOverlay(net.minecraft.client.gui.Gui gui, float scale) {
+        GuiGraphics g = frameGraphics();
+        int width = g.guiWidth(), height = g.guiHeight();
+        int size = net.minecraft.util.Mth.floor(Math.min(width, height) * scale);
+        int left = (width - size) / 2, top = (height - size) / 2, right = left + size, bottom = top + size;
+        net.minecraft.world.entity.player.Player player = Minecraft.getInstance().player;
+        net.minecraft.world.item.ItemStack used = player == null ? net.minecraft.world.item.ItemStack.EMPTY : player.getUseItem();
+        RenderSystem.enableBlend();
+        g.blit(net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(used).getScopeOverlayTexture(used), left, top, -90, 0, 0, size, size, size, size);
+        RenderSystem.disableBlend();
+        var type = net.minecraft.client.renderer.RenderType.guiOverlay();
+        g.fill(type, 0, bottom, width, height, -90, 0xFF000000);
+        g.fill(type, 0, 0, width, top, -90, 0xFF000000);
+        g.fill(type, 0, top, left, bottom, -90, 0xFF000000);
+        g.fill(type, right, top, width, bottom, -90, 0xFF000000);
+    }
+
     // ------------------------------------------------------------------ blit offset (GuiComponent's z level, per object)
 
     private static final Map<Object, Integer> BLIT_OFFSETS = Collections.synchronizedMap(new WeakHashMap<>());

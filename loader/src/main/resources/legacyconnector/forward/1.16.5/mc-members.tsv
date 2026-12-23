@@ -134,8 +134,6 @@ net/minecraft/client/model/RabbitModel	earRight	:Lnet/minecraft/client/model/geo
 # 1.17 split GameType's display name into a long and a short one (the old one is the long "gameMode.<name>"), 1.18 renamed LevelSummary's conversion check
 net/minecraft/world/level/GameType	getDisplayName	()Lnet/minecraft/network/chat/Component;	getLongDisplayName	hand
 net/minecraft/world/level/storage/LevelSummary	isRequiresConversion	()Z	requiresManualConversion	hand
-# ContainerEventHandler.magicalSpecialHackyFocus(listener) only called setFocused(listener); 1.17 dropped the alias
-net/minecraft/client/gui/components/events/ContainerEventHandler	magicalSpecialHackyFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V	setFocused	hand
 # Forge 36's own ParticleManager.renderParticles(..., ClippingHelper) overload is Forge 40's (and 1.20.1 Forge's) ParticleEngine.render (same parameters)
 net/minecraft/client/particle/ParticleEngine	renderParticles	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;)V	render	hand
 # --- member rows are looked up by the source name of their class: the same members under the name this version had

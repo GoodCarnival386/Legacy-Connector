@@ -39,9 +39,6 @@ net/minecraft/world/level/storage/loot/providers/number/NumberProvider	CONSTANT	
 net/minecraft/world/level/storage/loot/providers/number/NumberProvider	UNIFORM	Lnet/minecraft/resources/ResourceLocation;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootRanges1165.typeId
 net/minecraft/world/level/storage/loot/providers/number/NumberProvider	BINOMIAL	Lnet/minecraft/resources/ResourceLocation;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/migrate/LootRanges1165.typeId
 # worldgen round 2 (2026-12-17): 1.16 Carvers.X (the game's configured carvers; data since 1.18): the game's own carver, named by id in a biome (VanillaCarvers1165)
-net/minecraft/data/worldgen/Carvers	CAVE	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
-net/minecraft/data/worldgen/Carvers	CANYON	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
-net/minecraft/data/worldgen/Carvers	NETHER_CAVE	Lnet/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/VanillaCarvers1165.field
 # batch other-mc-members (2026-12-17, round 3): 1.16's ProcessorLists constants were the lists; the world's list of the 1.19.3 key (ProcessorLists1165)
 # Client fields 1.17 to 1.21.1 removed, read directly or by static mixin accessors (session mc1165-forge-client): RemovedFields1165
 net/minecraft/client/renderer/blockentity/TheEndPortalRenderer	RENDER_TYPES	Ljava/util/List;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.endPortalLayers
@@ -51,56 +48,12 @@ net/minecraft/client/renderer/blockentity/SkullBlockRenderer	modelByType	Ljava/u
 # a mixin accessor of it (Botania's @Accessor("MODELS")) resolves through the refmap to 1.16's name, before the member rename
 net/minecraft/client/renderer/blockentity/SkullBlockRenderer	MODEL_BY_TYPE	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/RemovedFields1165.skullModels
 # world generation data round 3 (2026-12-17): 1.16's ProcessorLists.X and <Village>Pools.START were registered objects; 1.21.1's are registry keys (WorldgenData1165)
-net/minecraft/data/worldgen/ProcessorLists	EMPTY	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	ZOMBIE_PLAINS	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	ZOMBIE_SAVANNA	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	ZOMBIE_SNOWY	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	ZOMBIE_TAIGA	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	ZOMBIE_DESERT	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	MOSSIFY_10_PERCENT	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	MOSSIFY_20_PERCENT	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	MOSSIFY_70_PERCENT	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	STREET_PLAINS	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	STREET_SAVANNA	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	STREET_SNOWY_OR_TAIGA	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	FARM_PLAINS	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	FARM_SAVANNA	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	FARM_SNOWY	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	FARM_TAIGA	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	FARM_DESERT	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	OUTPOST_ROT	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	BOTTOM_RAMPART	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	TREASURE_ROOMS	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	HOUSING	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	SIDE_WALL_DEGRADATION	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	STABLE_DEGRADATION	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	BASTION_GENERIC_DEGRADATION	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	RAMPART_DEGRADATION	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	ENTRANCE_REPLACEMENT	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	BRIDGE	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	ROOF	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	HIGH_WALL	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	HIGH_RAMPART	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	FOSSIL_COAL	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	FOSSIL_DIAMONDS	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/ProcessorLists	FOSSIL_ROT	Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.processorList
-net/minecraft/data/worldgen/PlainVillagePools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.plainsStart
-net/minecraft/data/worldgen/DesertVillagePools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.desertStart
-net/minecraft/data/worldgen/SavannaVillagePools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.savannaStart
-net/minecraft/data/worldgen/SnowyVillagePools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.snowyStart
-net/minecraft/data/worldgen/TaigaVillagePools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165.taigaStart
 # world generation data round 3 (2026-12-17): 1.16's ConfiguredFeature.CODEC decoded Supplier<ConfiguredFeature>s (PoolElements1165)
-net/minecraft/world/level/levelgen/feature/ConfiguredFeature	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/PoolElements1165.configuredSupplierCodec
 # ConfiguredFeature.DIRECT_CODEC: 1.16 code decodes its own JSON in 1.16's form with plain ops (Features1165.directCodec converts it, adds the registries)
-net/minecraft/world/level/levelgen/feature/ConfiguredFeature	DIRECT_CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.directCodec
 # batch data-maps (2026-12-18, round 4, wide rows): 1.16 GiveGiftToHero.gifts (profession to loot table location); NeoForge gives the gifts
 # from its raid_hero_gifts data map, which the generated pack fills with what mods put here (DataMaps1165)
 net/minecraft/world/entity/ai/behavior/GiveGiftToHero	gifts	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/DataMaps1165.gifts
 # world generation round 5 (2026-12-18): 1.16's registry file codecs decoded Suppliers (RegistrySuppliers1165)
-net/minecraft/world/level/levelgen/NoiseGeneratorSettings	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.noiseSettingsCodec
-net/minecraft/world/level/dimension/DimensionType	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionTypeCodec
-net/minecraft/world/level/biome/Biome	CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.biomeCodec
-net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType	LIST_CODEC	Lcom/mojang/serialization/Codec;	-	none	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.processorListCodec
 # Forge 36's STATIC ForgeIngameGui members (left_height/right_height, renamed to leftHeight/rightHeight by the 1.18.2 rows, and the render* flags): a 1.16
 # static read goes to IngameGui1165 (the game's bar heights, the vanilla elements' enabled state); 1.18.2's instance fields stay as they are. Writes: $put$ rows in mc-calls.tsv
 org/kylepitcock/legacyconnector/v1_18_2/client/gui/ForgeIngameGui1182	leftHeight	I	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/gui/IngameGui1165.leftHeight
@@ -129,8 +82,6 @@ com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	-	none	org/kylepitc
 # 1.16 FilePackResources.LOGGER (a zip pack mixin logs through it): log4j there, slf4j and package-private in 1.21.1
 net/minecraft/server/packs/FilePackResources	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/PackFiles1165.filePackLogger
 # 1.16 bastion gilded blackstone rules (1.21.1 keeps them private) and the bastion and outpost start pools (1.21.1: keys of data pools; Processors1165)
-net/minecraft/data/worldgen/BastionPieces	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.bastionStart
-net/minecraft/data/worldgen/PillagerOutpostPools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Processors1165.outpostStart
 # 1.16 Feature.NO_SURFACE_ORE: a marker the layer configures as the game's ore discarding on air exposure (Features1165)
 net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/Features1165.noSurfaceOre
 # r10-other-mc: GameType.NOT_SET (the previous game mode of a player who never changed it) is null since 1.17

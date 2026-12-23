@@ -139,6 +139,29 @@ public class LegacyLootContextBuilder1192 {
     /** {@code builder.create(paramSet)}: the parameters checked against the set, then a 1.21.1 context with this builder's random. */
     public LootContext create(LootContextParamSet set) {
         passLuck();
-        return new LootContext.Builder(params.create(set)).withOptionalRandomSource(random()).create(java.util.Optional.empty());
+        LootParams.Builder outer = CREATING.get();
+        CREATING.set(params);
+        try {
+            return new LootContext.Builder(params.create(set)).withOptionalRandomSource(random()).create(java.util.Optional.empty());
+        } finally {
+            if (outer == null) CREATING.remove();
+            else CREATING.set(outer);
+        }
+    }
+
+    /** The parameters a {@link #create} is making right now: its hooks ran already. */
+    private static final ThreadLocal<LootParams.Builder> CREATING = new ThreadLocal<>();
+
+    /**
+     * The game makes a loot roll's parameters itself ({@code LootParams.Builder.create}), where 1.19.2 went through {@code LootContext.Builder.create}: a
+     * mod's hooks there (a loot scripting mod adds a parameter to every context, and leaves loot without it alone) run on an old builder around the game's
+     * one, so what they put in is part of the roll. Nothing to do when no mod has mixed into this class.
+     */
+    public static void vanillaCreates(LootParams.Builder params, LootContextParamSet set) {
+        if (org.kylepitcock.legacyconnector.v1_20_1.migrate.MixedIn1201.any(LegacyLootContextBuilder1192.class)) runCreateHooks(params, set);
+    }
+
+    static void runCreateHooks(LootParams.Builder params, LootContextParamSet set) {
+        if (CREATING.get() != params) new LegacyLootContextBuilder1192(params).create(set);
     }
 }

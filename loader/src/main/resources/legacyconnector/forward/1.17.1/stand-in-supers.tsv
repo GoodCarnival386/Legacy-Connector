@@ -69,3 +69,4 @@ org/kylepitcock/legacyconnector/v1_17_1/world/CarvingMaskDecoratorConfiguration1
 org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171	java/lang/Object
 # an interface over the tick list
 org/kylepitcock/legacyconnector/v1_17_1/migrate/ProtoTickList1171	java/lang/Object
+org/kylepitcock/legacyconnector/v1_17_1/world/BaseStoneSource1171	java/lang/Object

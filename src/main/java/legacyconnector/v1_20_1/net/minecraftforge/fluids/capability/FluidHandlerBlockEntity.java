@@ -16,17 +16,19 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.BlockEntity1165;
 
-/** Forge's {@code FluidHandlerBlockEntity} ({@code TileFluidHandler} until 1.16; NeoForge removed it): a block entity with one tank of a bucket. */
+/**
+ * Forge's {@code FluidHandlerBlockEntity} (1.16.5 to 1.18.2: {@code TileFluidHandler}; NeoForge removed it): a block entity with one tank of a bucket, saved
+ * in its own tag and offered on every side. A subclass may put another tank in the field, so the capability reads it when asked.
+ */
 public class FluidHandlerBlockEntity extends BlockEntity implements ICapabilityProvider {
     protected FluidTank tank = new FluidTank(FluidType.BUCKET_VOLUME);
-
     private final LazyOptional<IFluidHandler> holder = LazyOptional.of(() -> tank);
 
     public FluidHandlerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
-    /** {@code TileFluidHandler(type)} of 1.14 to 1.16: the place comes from the call that makes the block entity. */
+    /** 1.16.5's constructor: the place is the one the factory recorded ({@link BlockEntity1165}). */
     public FluidHandlerBlockEntity(BlockEntityType<?> type) {
         this(type, BlockEntity1165.pos(type), BlockEntity1165.state(type));
     }
@@ -44,8 +46,8 @@ public class FluidHandlerBlockEntity extends BlockEntity implements ICapabilityP
     }
 
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction facing) {
-        if (capability == ForgeCapabilities.FLUID_HANDLER) return holder.cast();
-        return legacyconnector.v1_20_1.Caps1201.objectGetCapability(this, capability, facing);
+    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+        if (cap == ForgeCapabilities.FLUID_HANDLER) return holder.cast();
+        return ICapabilityProvider.super.getCapability(cap, side);
     }
 }
