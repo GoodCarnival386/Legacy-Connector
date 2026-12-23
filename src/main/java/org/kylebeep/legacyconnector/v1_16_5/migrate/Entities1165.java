@@ -342,7 +342,7 @@ public final class Entities1165 {
     // ---- passengers of a vehicle removed by 1.16 code
 
     /** The direct passengers each vehicle had when 1.16 code removed it (weak keys; only vehicles that had any). */
-    private static final java.util.Map<Entity, List<Entity>> PASSENGERS_AT_REMOVAL = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final java.util.Map<Entity, List<Entity>> PASSENGERS_AT_REMOVAL = new com.google.common.collect.MapMaker().weakKeys().makeMap(); // by identity: both sides' objects of an entity are equal (same id)
 
     /**
      * 1.16's {@code Entity.remove()} only marked the entity removed: its passengers stayed on it until the world's next tick dismounted them, so a mod

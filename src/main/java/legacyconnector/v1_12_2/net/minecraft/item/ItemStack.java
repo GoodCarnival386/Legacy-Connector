@@ -713,15 +713,17 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         return !a.isEmpty() && !b.isEmpty() && a.isItemEqualIgnoreDurability(b);
     }
 
+    /** Forge: the tags each stack's item sends to clients. */
     public static boolean areItemStackShareTagsEqual(ItemStack a, ItemStack b) {
-        return areItemStackTagsEqual(a, b);
+        NBTTagCompound mine = a.getItem().getNBTShareTag(a), other = b.getItem().getNBTShareTag(b);
+        return mine == null ? other == null : other != null && mine.equals(other);
     }
 
     /** Forge: equal as the client sees them (the share tag instead of the full tag). */
     public static boolean areItemStacksEqualUsingNBTShareTag(ItemStack a, ItemStack b) {
         if (a.isEmpty() && b.isEmpty()) return true;
         return !a.isEmpty() && !b.isEmpty() && a.getCount() == b.getCount() && a.getItem() == b.getItem() && a.getItemDamage() == b.getItemDamage()
-                && areItemStackShareTagsEqual(a, b);
+                && mcc$sameVariant(a, b) && areItemStackShareTagsEqual(a, b);
     }
 
     /**

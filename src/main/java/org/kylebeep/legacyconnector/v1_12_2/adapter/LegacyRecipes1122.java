@@ -106,12 +106,24 @@ public final class LegacyRecipes1122 {
         return BY_NAME.get(id);
     }
 
+    /** The container the grid lies in (a recipe asks it for its crafting table or player: {@code inv.eventHandler}), or null. */
+    private static Container window() {
+        var menu = org.kylebeep.legacyconnector.core.CraftingWindow.current();
+        if (menu == null) return null;
+        try {
+            return org.kylebeep.legacyconnector.v1_12_2.entity.MenuView1122.of(menu);
+        } catch (RuntimeException | LinkageError e) {
+            failed("(its window " + menu.getClass().getName() + ")", e);
+            return null;
+        }
+    }
+
     /** The grid as the legacy code expects it: a crafting table's 3x3 (or larger), the trimmed input at the given offset (upper left by default). */
     private static InventoryCrafting grid(CraftingInput input, int offsetX, int offsetY) {
-        InventoryCrafting grid = new InventoryCrafting((Container) null, Math.max(3, input.width() + offsetX), Math.max(3, input.height() + offsetY));
+        InventoryCrafting grid = new InventoryCrafting(window(), Math.max(3, input.width() + offsetX), Math.max(3, input.height() + offsetY));
         for (int y = 0; y < input.height(); y++) {
             for (int x = 0; x < input.width(); x++) {
-                grid.setInventorySlotContents(x + offsetX + (y + offsetY) * grid.getWidth(), Stacks1122.fromModern(input.getItem(x, y)));
+                grid.mcc$fill(x + offsetX + (y + offsetY) * grid.getWidth(), Stacks1122.fromModern(input.getItem(x, y)));
             }
         }
         return grid;
@@ -442,17 +454,21 @@ public final class LegacyRecipes1122 {
     }
 
     /** Asks the ingredient in a slot of the legacy recipe {@code legacy}, whose class is a mod's own; shows {@code stacks}. */
-    public record OwnIngredient(String legacy, int slot, List<ItemStack> stacks) implements ICustomIngredient {
+    public record OwnIngredient(String legacy, int slot, int part, List<ItemStack> stacks) implements ICustomIngredient {
         public static final MapCodec<OwnIngredient> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.STRING.fieldOf("legacy").forGetter(OwnIngredient::legacy),
                 Codec.INT.fieldOf("slot").forGetter(OwnIngredient::slot),
+                Codec.INT.optionalFieldOf("part", -1).forGetter(OwnIngredient::part),
                 Codec.list(ItemStack.STRICT_CODEC).fieldOf("stacks").forGetter(OwnIngredient::stacks)).apply(i, OwnIngredient::new));
 
         private legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient own() {
             IRecipe r = LegacyRecipes1122.legacy(legacy);
             var slots = r instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes s ? s.recipeItems
                     : r instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes s ? s.recipeItems : null;
-            return slots == null || slot < 0 || slot >= slots.size() ? null : slots.get(slot);
+            var all = slots == null || slot < 0 || slot >= slots.size() ? null : slots.get(slot);
+            if (part < 0) return all;
+            return all instanceof legacyconnector.v1_12_2.net.minecraftforge.common.crafting.CompoundIngredient c
+                    ? c.getChildren().stream().skip(part).findFirst().orElse(null) : null;
         }
 
         @Override

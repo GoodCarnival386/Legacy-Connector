@@ -1272,6 +1272,16 @@ final class Mixin1201 {
                     continue;
                 }
             }
+            MethodNode bridge = newShape(node, m, lk.declared());
+            if (bridge != null) {
+                // the layer already gave the class the 1.21.1 shape of this method, which calls the mod's (mc-bridges.tsv): Mixin puts it in the target's place, so
+                // the mod's method stays, as one of the mixin's own (without it the bridge would leave the target an empty method)
+                for (List<AnnotationNode> l : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) if (l != null) l.remove(ow);
+                if (m.name.equals("defineSynchedData") && m.desc.equals("()V")) defineAfterTheTarget(node, m, bridge);
+                st.repair.handlersChanged++;
+                st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + m.name + m.desc + " kept, called by the 1.21.1 method " + bridge.name + bridge.desc);
+                continue;
+            }
             it.remove();
             removed++;
             String cover = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.covered(targets.get(0) + "." + m.name + m.desc, null, m);
@@ -1301,6 +1311,49 @@ final class Mixin1201 {
         for (MethodNode o : node.methods) if (o != m && (o.access & bridge) == 0 && o.name.equals(m.name) && calls(m, node.name, o.name, o.desc)) return true;
         return false;
     }
+
+    /** The synthetic method of a mixin that has a descriptor the target declares and calls the overwrite {@code old} of the same name; null without one. */
+    private static MethodNode newShape(ClassNode node, MethodNode old, java.util.Collection<String> declared) {
+        for (MethodNode m : node.methods)
+            if (m != old && (m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 && m.name.equals(old.name) && declared.contains(m.desc)
+                    && calls(m, node.name, old.name, old.desc)) return m;
+        return null;
+    }
+
+    /**
+     * An overwritten {@code defineSynchedData()} defines the entity data 1.20.1 knew, and 1.21.1's entity has more (the wolf's variant): it runs after the
+     * target's own method instead of in its place, without its call of the superclass's, and an id both define takes the mod's default.
+     */
+    private static void defineAfterTheTarget(ClassNode node, MethodNode old, MethodNode bridge) {
+        String name = old.name + "$mcc1201overwrite";
+        for (org.objectweb.asm.tree.AbstractInsnNode in : old.instructions.toArray()) {
+            if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi)) continue;
+            if (mi.name.equals("defineSynchedData") && mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL && !mi.owner.equals(node.name)) {
+                for (org.objectweb.asm.Type t : org.objectweb.asm.Type.getArgumentTypes(mi.desc))
+                    old.instructions.insertBefore(mi, new org.objectweb.asm.tree.InsnNode(t.getSize() == 2 ? org.objectweb.asm.Opcodes.POP2 : org.objectweb.asm.Opcodes.POP));
+                old.instructions.set(mi, new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+            } else if (mi.name.equals("define") && (mi.owner.equals("net/minecraft/network/syncher/SynchedEntityData") || mi.owner.equals(MISC_COMPAT))) {
+                old.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, MISC_COMPAT, "defineOver",
+                        "(Lnet/minecraft/network/syncher/SynchedEntityData;Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V", false));
+            }
+        }
+        for (org.objectweb.asm.tree.AbstractInsnNode in : bridge.instructions)
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(old.name) && mi.desc.equals(old.desc)) mi.name = name;
+        old.name = name;
+        bridge.name = "defineSynchedData$mcc1201after";
+        bridge.access = org.objectweb.asm.Opcodes.ACC_PRIVATE;
+        bridge.desc = "(" + BUILDER + CALLBACK + ")V";
+        bridge.signature = null;
+        bridge.localVariables = null;
+        bridge.maxLocals++;
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "TAIL"));
+        AnnotationNode inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("defineSynchedData(" + BUILDER + ")V")), "at", new ArrayList<>(List.of(at))));
+        bridge.visibleAnnotations = new ArrayList<>(List.of(inject));
+    }
+
+    private static final String MISC_COMPAT = "org/kylebeep/legacyconnector/v1_20_1/migrate/MiscCompat";
 
     private static boolean calls(MethodNode m, String owner, String name, String desc) {
         for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {

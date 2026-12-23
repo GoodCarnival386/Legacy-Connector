@@ -1,6 +1,6 @@
 # 1.12.2's EntityPlayerSP.respawnPlayer (mods with their own death screen call it) brings a dead player back, and Forge's FluidUtil moves the fluid of held
 # containers exactly once: a bucket into a tank and back, a stack of buckets one at a time; getFluidHandler(stack) works on the stack it was given.
-mods: 1.12.2 industrialcraft-2-2.8
+mods: 1.12.2 industrialcraft-2-2.8.222-ex112.jar
 cmd /gamerule fallDamage false
 cmd /gamemode survival
 cmd /gamerule doImmediateRespawn false

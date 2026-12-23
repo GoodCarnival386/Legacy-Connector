@@ -43,6 +43,16 @@ public final class MixinTargetCompat {
         return (argb >>> 24) / 255.0F;
     }
 
+    /** {@code renderHeart}'s {@code yOffset}, the texture row: 1.20.1 drew hardcore hearts 5 rows of 9 pixels below the others. */
+    public static int heartRow(boolean hardcore) {
+        return hardcore ? 45 : 0;
+    }
+
+    /** {@code setTame}'s argument, read back from the animal once it is set. */
+    public static boolean isTame(Object animal) {
+        return animal instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame();
+    }
+
     /** The packed colour with a channel a mixin replaced ({@code rewrap} rows); unchanged while the channel's float is the one it was read as. */
     public static int withRed(int argb, float red) {
         return red == colorRed(argb) ? argb : argb & 0xFF00FFFF | channel(red) << 16;

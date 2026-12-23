@@ -71,6 +71,7 @@ public final class ClientMenus1132 {
     /** Shows the mod's screen without slots in its place, or closes the container when there is none. */
     private static final class NoScreen extends AbstractContainerScreen<AbstractContainerMenu> {
         private final Screen next;
+        private boolean shown;
 
         NoScreen(AbstractContainerMenu menu, Inventory inventory, Component title, Screen next) {
             super(menu, inventory, title);
@@ -82,8 +83,13 @@ public final class ClientMenus1132 {
             Minecraft mc = Minecraft.getInstance();
             mc.tell(() -> {
                 if (mc.screen != this) return;
-                if (next != null) mc.setScreen(next);
-                else if (mc.player != null) mc.player.closeContainer();
+                // shown again: the way back of a screen that noted, as it was set up, which one was open; that closes the container as Escape does
+                if (next != null && !shown) {
+                    shown = true;
+                    mc.setScreen(next);
+                } else if (mc.player != null) {
+                    mc.player.closeContainer();
+                }
             });
         }
 

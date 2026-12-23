@@ -3036,3 +3036,6 @@ net/minecraft/world/level/block/entity/CampfireBlockEntity	getCookableRecipe	(Ln
 # RegistryDataLoader step by step: the pair of a new registry and its loader became a private record (Veil loads its particles this way)
 net/minecraft/resources/RegistryDataLoader$RegistryData	create	(Lcom/mojang/serialization/Lifecycle;Ljava/util/Map;)Lcom/mojang/datafixers/util/Pair;	RegistryLoaders1201	create	-
 net/minecraft/resources/RegistryDataLoader	createContext	(Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)Lnet/minecraft/resources/RegistryOps$RegistryInfoLookup;	RegistryLoaders1201	createContext	-
+# --- Fabric round 17: Horse.equipArmor(player, stack) is AbstractHorse.equipBodyArmor; PacketListener.shouldPropagateHandlingExceptions() is gone
+net/minecraft/world/entity/animal/horse/Horse	equipArmor	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	equipHorseArmor	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/network/PacketListener	shouldPropagateHandlingExceptions	()Z	RemovedCalls1201	propagatesHandlingExceptions	-

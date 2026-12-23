@@ -508,7 +508,8 @@ public final class TargetRemap {
         return CALLBACK_ONLY.containsKey(s);
     }
 
-    /** Column 15 of an {@code S} row: {@code source=<version>}, {@code source=!<version>} and {@code nolocals}, joined by {@code ;}. */
+    /** Column 15 of an {@code S} row: {@code source=<version>}, {@code source=!<version>}, {@code nolocals} and {@code fabric} (a jar for Fabric: Forge's
+     * own class ran instead of the vanilla method, whose hooks never ran there), joined by {@code ;}. */
     private static final Map<Scoped, String> CONDITIONS = new java.util.IdentityHashMap<>();
 
     /**
@@ -518,10 +519,12 @@ public final class TargetRemap {
     public static synchronized boolean holds(Scoped s, String source, boolean capturesLocals) {
         String all = CONDITIONS.get(s);
         if (all == null) return true;
+        boolean fabric = source != null && source.startsWith("fabric-");
         // a Fabric jar of a version calls the same vanilla methods in the same order as a Forge jar of it
         if (source != null && source.startsWith("fabric-")) source = source.substring("fabric-".length());
         for (String c : all.split(";")) {
             if (c.equals("nolocals") && capturesLocals) return false;
+            if (c.equals("fabric") && !fabric) return false;
             if (!c.startsWith("source=")) continue;
             String v = c.substring("source=".length());
             if (v.startsWith("!") ? v.substring(1).equals(source) : !v.equals(source)) return false;

@@ -9,7 +9,6 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.stream.Collectors;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -102,7 +101,7 @@ public final class EntityAi1165 {
     // ------------------------------------------------------------------ entities and mobs
 
     private static final VarHandle PLAYER_HURT_DIR = field(Player.class, "hurtDir", float.class);
-    private static final Map<Entity, Boolean> FORCED_LOADING = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Entity, Boolean> FORCED_LOADING = new com.google.common.collect.MapMaker().weakKeys().makeMap(); // by identity: both sides' objects of an entity are equal (same id)
 
     /** {@code entity.setSlot(slot, stack)} (1.16; 1.17 answers a slot access: {@code getSlot(slot).set(stack)}): the same slot numbers. */
     public static boolean setSlot(Entity entity, int slot, ItemStack stack) {
