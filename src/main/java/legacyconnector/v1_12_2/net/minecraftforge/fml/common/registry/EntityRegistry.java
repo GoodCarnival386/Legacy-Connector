@@ -146,7 +146,8 @@ public class EntityRegistry {
     private static Class<? extends Entity> mcc$classByName(String name) {
         if (name == null) return null;
         for (EntityEntry e : ForgeRegistries.ENTITIES.getValues()) {
-            if (name.equals(e.getName()) || e.getRegistryName() != null && name.equals(e.getRegistryName().toString())) return e.getEntityClass();
+            if (name.equals(e.getName()) || e.getRegistryName() != null && (name.equals(e.getRegistryName().toString())
+                    || "minecraft".equals(e.getRegistryName().getNamespace()) && name.equals(e.getRegistryName().getPath()))) return e.getEntityClass();
         }
         return null;
     }

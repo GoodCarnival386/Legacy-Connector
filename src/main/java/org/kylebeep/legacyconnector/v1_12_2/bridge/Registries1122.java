@@ -117,6 +117,36 @@ public final class Registries1122 {
         return legacyconnector.v1_12_2.net.minecraft.entity.Entity.class;
     }
 
+    /**
+     * 1.12's entity entries kept the names from before the ids ({@code EntityEntry.getName}, {@code EntityList.getEntityString} and
+     * {@code getTranslationName}: "entity.Zombie.name"). Mods look entities up by them (Thaumcraft's aspects of each mob).
+     */
+    private static final Map<String, String> ENTITY_NAMES = new java.util.HashMap<>();
+
+    static {
+        String[] names = ("Item item XPOrb xp_orb AreaEffectCloud area_effect_cloud ElderGuardian elder_guardian WitherSkeleton wither_skeleton "
+            + "Stray stray ThrownEgg egg LeashKnot leash_knot Painting painting Arrow arrow Snowball snowball Fireball fireball "
+            + "SmallFireball small_fireball ThrownEnderpearl ender_pearl EyeOfEnderSignal eye_of_ender_signal ThrownPotion potion "
+            + "ThrownExpBottle xp_bottle ItemFrame item_frame WitherSkull wither_skull PrimedTnt tnt FallingSand falling_block "
+            + "FireworksRocketEntity fireworks_rocket Husk husk SpectralArrow spectral_arrow ShulkerBullet shulker_bullet "
+            + "DragonFireball dragon_fireball ZombieVillager zombie_villager SkeletonHorse skeleton_horse ZombieHorse zombie_horse "
+            + "ArmorStand armor_stand Donkey donkey Mule mule EvocationFangs evocation_fangs EvocationIllager evocation_illager Vex vex "
+            + "VindicationIllager vindication_illager IllusionIllager illusion_illager MinecartCommandBlock commandblock_minecart Boat boat "
+            + "MinecartRideable minecart MinecartChest chest_minecart MinecartFurnace furnace_minecart MinecartTNT tnt_minecart "
+            + "MinecartHopper hopper_minecart MinecartSpawner spawner_minecart Creeper creeper Skeleton skeleton Spider spider Giant giant "
+            + "Zombie zombie Slime slime Ghast ghast PigZombie zombie_pigman Enderman enderman CaveSpider cave_spider Silverfish silverfish "
+            + "Blaze blaze LavaSlime magma_cube EnderDragon ender_dragon WitherBoss wither Bat bat Witch witch Endermite endermite "
+            + "Guardian guardian Shulker shulker Pig pig Sheep sheep Cow cow Chicken chicken Squid squid Wolf wolf MushroomCow mooshroom "
+            + "SnowMan snowman Ozelot ocelot VillagerGolem villager_golem Horse horse Rabbit rabbit PolarBear polar_bear Llama llama "
+            + "LlamaSpit llama_spit Parrot parrot Villager villager EnderCrystal ender_crystal").split(" ");
+        for (int i = 0; i < names.length; i += 2) ENTITY_NAMES.put(names[i + 1], names[i]);
+    }
+
+    /** The name of a vanilla entry by its 1.12 path; one 1.12 did not have goes by its path. */
+    static String vanillaEntityName(String path) {
+        return ENTITY_NAMES.getOrDefault(path, path);
+    }
+
     /** Vanilla entity types as legacy entries (Bountiful lists them by name), under their 1.12 ids. */
     private static void vanillaEntities(Reg<legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry> reg) {
         Map<String, String> legacyName = new java.util.HashMap<>();
@@ -127,7 +157,7 @@ public final class Registries1122 {
             String path = legacyName.getOrDefault(id.getPath(), id.getPath());
             var concrete = vanillaEntityClass(type);
             var entry = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry(
-                    concrete != null ? concrete : entityBase(type), path);
+                    concrete != null ? concrete : entityBase(type), vanillaEntityName(path));
             entry.mcc$setConcreteVanillaClass(concrete != null);
             entry.setRegistryName(new ResourceLocation("minecraft", path));
             reg.registerVanilla(entry);

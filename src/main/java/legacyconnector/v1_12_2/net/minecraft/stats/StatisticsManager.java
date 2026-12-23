@@ -6,7 +6,8 @@ import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 
 /**
  * 1.12.2's statistics of a player. A view of a modern stats counter ({@link #mcc$of}, the client player's) reads and writes the modern
- * values of the statistics that became modern ones; other statistics (mods' own) are counted here.
+ * values of the statistics that became modern ones; other statistics (mods' own) are kept with the player on the server, and with the
+ * modern counter on the client, which the server's values reach through {@link org.kylebeep.legacyconnector.v1_12_2.entity.ModStats1122}.
  */
 public class StatisticsManager {
     private final Map<StatBase, Integer> mcc$values = new ConcurrentHashMap<>();
@@ -94,6 +95,20 @@ public class StatisticsManager {
         }
     }
 
+    /** Every statistic mods made that is counted for the player, by id. */
+    public static Map<String, Integer> mcc$recorded(net.minecraft.world.entity.player.Player player) {
+        Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        var tag = mcc$tag(player, false);
+        for (String id : tag.getAllKeys()) out.put(id, tag.getInt(id));
+        return out;
+    }
+
+    /** Sets a mod's own statistic of a player back to nothing ({@code EntityPlayer.takeStat}). */
+    public static void mcc$reset(net.minecraft.world.entity.player.Player player, StatBase stat) {
+        if (player == null || stat == null || !mcc$tag(player, false).contains(stat.statId)) return;
+        mcc$tag(player, true).putInt(stat.statId, 0);
+    }
+
     private void mcc$store(StatBase stat, int value) {
         if (mcc$owner != null) {
             try {
@@ -103,7 +118,8 @@ public class StatisticsManager {
                 // fall through to the view's own map
             }
         }
-        mcc$values.put(stat, value);
+        if (mcc$modern != null) org.kylebeep.legacyconnector.v1_12_2.entity.ModStats1122.of(mcc$modern).put(stat.statId, value);
+        else mcc$values.put(stat, value);
     }
 
     private int mcc$load(StatBase stat) {
@@ -115,7 +131,7 @@ public class StatisticsManager {
                 // fall through
             }
         }
-        Integer v = mcc$values.get(stat);
+        Integer v = mcc$modern != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModStats1122.of(mcc$modern).get(stat.statId) : mcc$values.get(stat);
         return v == null ? 0 : v;
     }
 

@@ -109,6 +109,59 @@ class CoremodConstructorTailsTest {
         assertEquals(8, tails.get(0).code().size());
     }
 
+    private static InsnList newMap(String field) {
+        InsnList l = new InsnList();
+        l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/google/common/collect/Maps", "newHashMap", "()Ljava/util/HashMap;", false));
+        l.add(new FieldInsnNode(Opcodes.PUTFIELD, OWNER, field, "Ljava/util/Map;"));
+        return l;
+    }
+
+    /** Nether API's TransformerBiome: this.blocks = newHashMap(), this.entities = newHashMap() inserted around the constructor's first instruction. */
+    @Test
+    void fieldsFilledBeforeTheSuperCallAreFilled() {
+        for (boolean afterFirst : new boolean[] {true, false}) {
+            for (boolean tail : new boolean[] {false, true}) {
+                ClassNode after = player(tail, false);
+                var code = after.methods.get(0).instructions;
+                AbstractInsnNode first = code.getFirst(); // aload 0 of the super call (no debug label), or the place before it (a label is first)
+                InsnList maps = newMap("blocks");
+                maps.add(newMap("entities"));
+                if (afterFirst) code.insert(first, maps);
+                else code.insertBefore(first, maps);
+                List<String> why = new ArrayList<>();
+                var tails = CoremodConstructorTails.find(player(false, false), after, why);
+                assertEquals(1, tails.size(), why.toString());
+                List<String> does = new ArrayList<>();
+                for (var i : tails.get(0).code()) {
+                    if (i instanceof FieldInsnNode f) does.add(f.name);
+                    if (i instanceof MethodInsnNode m) does.add(m.name);
+                }
+                List<String> expected = new ArrayList<>(List.of("newHashMap", "blocks", "newHashMap", "entities"));
+                if (tail) expected.add("afterLocalConstructing");
+                assertEquals(expected, does);
+                assertEquals(Opcodes.ALOAD, tails.get(0).code().getFirst().getOpcode(), "whole statements");
+            }
+        }
+    }
+
+    @Test
+    void anArgumentOfTheSuperCallIsNotAPieceOfItsOwn() {
+        ClassNode before = new ClassNode(), after = new ClassNode();
+        for (ClassNode c : List.of(before, after)) {
+            c.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, OWNER, null, "a/Base", null);
+            MethodNode init = (MethodNode) c.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null);
+            init.visitVarInsn(Opcodes.ALOAD, 0);
+            init.visitVarInsn(Opcodes.ALOAD, 1);
+            if (c == after) init.visitMethodInsn(Opcodes.INVOKESTATIC, "api/Api", "other", "(Ljava/lang/String;)Ljava/lang/String;", false);
+            init.visitMethodInsn(Opcodes.INVOKESPECIAL, "a/Base", "<init>", "(Ljava/lang/String;)V", false);
+            init.visitInsn(Opcodes.RETURN);
+        }
+        List<String> why = new ArrayList<>();
+        assertTrue(CoremodConstructorTails.find(before, after, why).isEmpty());
+        assertTrue(why.get(0).contains("changed before its end"), why.toString());
+    }
+
     @Test
     void anythingElseIsLeftAlone() {
         List<String> why = new ArrayList<>();
@@ -118,7 +171,7 @@ class CoremodConstructorTailsTest {
         // a change before the end
         ClassNode after = player(false, false);
         var init = after.methods.get(0);
-        init.instructions.insert(init.instructions.getFirst(), new org.objectweb.asm.tree.InsnNode(Opcodes.NOP));
+        for (var i : init.instructions.toArray()) if (i.getOpcode() == Opcodes.ILOAD) init.instructions.insert(i, new org.objectweb.asm.tree.InsnNode(Opcodes.NOP));
         why.clear();
         assertTrue(CoremodConstructorTails.find(player(false, false), after, why).isEmpty());
         assertTrue(why.get(0).contains("changed before its end"), why.toString());

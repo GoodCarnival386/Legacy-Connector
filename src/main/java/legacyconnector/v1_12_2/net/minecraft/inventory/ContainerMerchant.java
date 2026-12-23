@@ -12,6 +12,13 @@ public class ContainerMerchant extends Container {
     private final InventoryMerchant merchantInventory;
     private final World world;
 
+    /** A view of an open modern trading menu: its slots are added by the view. */
+    protected ContainerMerchant(IMerchant merchant, InventoryMerchant inventory) {
+        this.merchant = merchant;
+        this.world = merchant.getWorld();
+        this.merchantInventory = inventory;
+    }
+
     public ContainerMerchant(InventoryPlayer playerInventory, IMerchant merchant, World worldIn) {
         this.merchant = merchant;
         this.world = worldIn;

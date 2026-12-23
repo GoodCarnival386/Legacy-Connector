@@ -1321,8 +1321,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public String getName() {
         if (mcc$entity == null) {
-            String s = getEntityString();
-            return s == null ? "generic" : s;
+            String s = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getEntityString(this);
+            return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal("entity." + (s == null ? "generic" : s) + ".name");
         }
         return mcc$entity.getName().getString();
     }

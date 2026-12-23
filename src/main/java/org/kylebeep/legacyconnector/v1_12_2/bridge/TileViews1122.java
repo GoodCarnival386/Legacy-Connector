@@ -36,14 +36,27 @@ public final class TileViews1122 {
     public static TileEntity view(World world, BlockEntity be) {
         if (be == null) return null;
         TileEntity view;
+        boolean made = false;
         synchronized (VIEWS) {
-            view = VIEWS.computeIfAbsent(be, TileViews1122::create);
+            view = VIEWS.get(be);
+            if (view == null && (view = create(be)) != null) {
+                VIEWS.put(be, view);
+                made = true;
+            }
         }
         if (view == null) return null;
         var p = be.getBlockPos();
         view.mcc$bind(world, new BlockPos(p.getX(), p.getY(), p.getZ()), be);
+        if (made) TileViewData1122.load(view, be);
         refresh(view);
         return view;
+    }
+
+    /** The view already made for a block entity, or null (none is made). */
+    static TileEntity existing(BlockEntity be) {
+        synchronized (VIEWS) {
+            return VIEWS.get(be);
+        }
     }
 
     private static void refresh(TileEntity view) {

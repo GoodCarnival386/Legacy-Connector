@@ -265,6 +265,11 @@ public final class PlayerGuis1122 {
             this.trading = player;
         }
 
+        /** The mod's trader. */
+        public IMerchant legacy() {
+            return legacy;
+        }
+
         @Override
         public void setTradingPlayer(net.minecraft.world.entity.player.Player player) {
             this.trading = player;
