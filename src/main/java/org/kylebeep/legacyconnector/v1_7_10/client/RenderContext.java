@@ -2227,7 +2227,10 @@ public final class RenderContext {
             } else if (!s.lighting && gui(s) == null) {
                 // in a flat slot the full light comes from the front
                 if (s.flatSlot != null) vc.setNormal(s.flatSlot, 0.0F, 0.0F, 1.0F);
-                else vc.setNormal(0.0F, 1.0F, 0.0F);
+                else {
+                    float[] n = unlitNormal(s);
+                    vc.setNormal(n[0], n[1], n[2]);
+                }
             }
             else vc.setNormal(last, nx, ny, nz);
         }
@@ -2469,17 +2472,18 @@ public final class RenderContext {
 
     /**
      * The normal of what is drawn with GL_LIGHTING off outside a screen, as vertex emission sets it: the front of a
-     * flat slot, else straight up, not turned by the pose, which takes the full diffuse light.
+     * flat slot, else straight up, not turned by the pose, which takes the full diffuse light of the level; under other lights (the figure in the
+     * inventory) the normal that takes it there ({@link UnlitNormal}). A list that is baked is drawn under other lights later and keeps straight up.
      */
     private static float[] unlitNormal(State s) {
         if (s.flatSlot != null) {
             org.joml.Vector3f n = s.flatSlot.normal().transform(new org.joml.Vector3f(0.0F, 0.0F, 1.0F)).normalize();
             return new float[] {n.x, n.y, n.z};
         }
-        return UP;
+        if (s.bakeColor != 0 || !RenderSystem.isOnRenderThread()) return UnlitNormal.UP;
+        org.joml.Vector3f[] lights = BakedLists.lights();
+        return lights == null ? UnlitNormal.UP : UnlitNormal.of(lights[0], lights[1]);
     }
-
-    private static final float[] UP = {0.0F, 1.0F, 0.0F};
 
     private static VertexConsumer modelBuffer(State s) {
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
