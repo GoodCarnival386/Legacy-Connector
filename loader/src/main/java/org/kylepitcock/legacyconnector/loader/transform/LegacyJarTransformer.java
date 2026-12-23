@@ -966,6 +966,8 @@ public final class LegacyJarTransformer {
             org.kylepitcock.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
             org.kylepitcock.legacyconnector.loader.transform.compat.TinkersTraitHooks1710.apply(node, version);
             org.kylepitcock.legacyconnector.loader.transform.compat.TinkersStationHooks1710.apply(node, version);
+            org.kylepitcock.legacyconnector.loader.transform.compat.TinkersProjectileHooks1710.apply(node, version);
+            org.kylepitcock.legacyconnector.loader.transform.compat.TinkersOverlayHooks1710.apply(node, version);
             org.kylepitcock.legacyconnector.loader.transform.compat.MagicBeesRailcraftRemaps1122.apply(node);
             org.kylepitcock.legacyconnector.loader.transform.compat.RailcraftOriginalCertificate.apply(node, version);
             org.kylepitcock.legacyconnector.loader.transform.compat.AoaParticleAtlas1122.apply(node, version);

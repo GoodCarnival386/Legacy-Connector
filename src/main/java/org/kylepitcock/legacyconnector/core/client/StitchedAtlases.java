@@ -30,6 +30,7 @@ public final class StitchedAtlases {
         modBus.addListener(EventPriority.HIGHEST, (TextureAtlasStitchedEvent e) -> {
             STITCHED.put(e.getAtlas().location(), e.getAtlas());
             tooEarly = false;
+            AtlasSprites.invalidate();
         });
     }
 

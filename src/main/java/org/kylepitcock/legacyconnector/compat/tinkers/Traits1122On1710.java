@@ -37,6 +37,7 @@ import org.slf4j.LoggerFactory;
  *     ({@link #tick}, {@link #critical}, {@link #knockback}, {@link #afterBlockBreak});</li>
  * <li>damage, before and after the hit, and damage to the tool: calls the loader puts into the 1.7.10 mod's {@code AbilityHelper}
  *     ({@link #attack}, {@link #toolDamage}), because its own hooks only know whole numbers and never the hit itself;</li>
+ * <li>a repair at a station: a call the loader puts into {@code ModToolRepair} ({@link #repaired}), which fires the original {@code OnRepair} event;</li>
  * <li>mining speed, before a block break, drops, blocking and being hurt: the original {@code TraitEvents} on the 1.12.2 event bus, which the
  *     1.12.2 mod registers when it runs itself.</li>
  * </ul>
@@ -47,7 +48,7 @@ public final class Traits1122On1710 {
     private static final String API = "legacyconnector_relocated.sbs_1_12_2.slimeknights.tconstruct.";
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
     private static volatile boolean installed;
-    private static Method traitsOrdered, toolEffective;
+    private static Method traitsOrdered, toolEffective, repairEvent;
 
     private Traits1122On1710() {}
 
@@ -61,13 +62,17 @@ public final class Traits1122On1710 {
             traitsOrdered = Class.forName(API + "library.utils.TinkerUtil", true, loader).getMethod("getTraitsOrdered", stack);
             toolEffective = Class.forName(API + "library.utils.ToolHelper", true, loader)
                     .getMethod("isToolEffective2", stack, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class);
+            repairEvent = Class.forName(API + "library.events.TinkerToolEvent$OnRepair", true, loader).getMethod("fireEvent", stack, int.class);
             legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS
                     .register(Class.forName(API + "tools.TraitEvents", true, loader).getConstructor().newInstance());
+            particles(loader);
             Class<?> mod = Class.forName("tconstruct.library.ActiveToolMod", true, loader);
             Class<?> registry = Class.forName("tconstruct.library.TConstructRegistry", true, loader);
             registry.getMethod("registerActiveToolMod", mod).invoke(null, ToolModClasses1710.create("TraitsToolMod1122", mod, Traits1122On1710.class,
                     Map.of("updateTool", "tick", "afterBlockBreak", "afterBlockBreak", "doesCriticalHit", "critical", "knockback", "knockback"), null));
             Modifiers1122On1710.install(loader);
+            Projectiles1122On1710.install(loader);
+            Overlays1122On1710.install(loader);
             installed = true;
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) -> {
                 for (String line : tooltip(event.getItemStack())) event.getToolTip().add(text(line));
@@ -76,6 +81,25 @@ public final class Traits1122On1710 {
             LOG.info("Traits of Tinkers' Construct 1.12.2 add-ons run on the tools of Tinkers 1.7.10 ({} tools)", tools);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             LOG.warn("Traits of Tinkers' Construct 1.12.2 add-ons do not run on the tools of Tinkers 1.7.10", e);
+        }
+    }
+
+    /**
+     * What the original traits draw their particles with: the side proxies, which FML sets in a mod that runs itself, and the original's channel, over which a
+     * dedicated server sends them. As an API library nobody does either.
+     */
+    private static void particles(ClassLoader loader) throws ReflectiveOperationException {
+        boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
+        for (var e : Map.of("tools.TinkerTools", "tools.ToolClientProxy", "tools.ranged.TinkerRangedWeapons", "tools.ranged.RangedClientProxy").entrySet()) {
+            var proxy = Class.forName(API + e.getKey(), true, loader).getField("proxy");
+            if (proxy.get(null) == null)
+                proxy.set(null, Class.forName(API + (client ? e.getValue() : "common.CommonProxy"), true, loader).getConstructor().newInstance());
+        }
+        try {
+            Class<?> network = Class.forName(API + "common.TinkerNetwork", true, loader);
+            network.getMethod("setup").invoke(network.getField("instance").get(null));
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            LOG.warn("The network channel of Tinkers' Construct 1.12.2 could not be opened: a dedicated server shows no particles of its traits", e.getCause() == null ? e : e.getCause());
         }
     }
 
@@ -111,14 +135,15 @@ public final class Traits1122On1710 {
     private static boolean listed(net.minecraft.world.item.ItemStack modern, CompoundTag tag, String name, int type) {
         if (tag.contains("Traits", Tag.TAG_LIST)) return !tag.getList(name, type).isEmpty();
         // made before this layer carried traits, by a command, or found in a chest
-        if (!ToolStandIns1122.carried(tag.getCompound(ToolStats1710.INFI))) return false;
+        if (!ToolStandIns1122.carried(tag.getCompound(ToolStats1710.INFI),
+                org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.legacyItemOf(modern))) return false;
         var view = Stacks1122.fromModern(modern);
         if (view.getItem().mcc$stackView == null || view.getTagCompound() == null) return false;
         modern.set(DataComponents.CUSTOM_DATA, CustomData.of(view.getTagCompound().mcc$modern()));
         return true;
     }
 
-    private static Held held(ItemStack stack) {
+    static Held held(ItemStack stack) {
         return installed && stack != null ? held(stack.mcc$modern()) : null;
     }
 
@@ -126,7 +151,7 @@ public final class Traits1122On1710 {
         return LegacyTraits1122.call(trait, trait.getClass().getName(), method, arity, args);
     }
 
-    private static legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living(Entity e) {
+    static legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living(Entity e) {
         return e != null && e.mcc$entity() instanceof LivingEntity l
                 && EntityBridge1122.wrap(l) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase legacy ? legacy : null;
     }
@@ -203,10 +228,18 @@ public final class Traits1122On1710 {
      * they see what it did. Without traits it is the plain call that stood here.
      */
     public static boolean attack(Entity target, DamageSource source, float amount, ItemStack stack, EntityLivingBase attacker, boolean critical) {
-        Held held = held(stack);
+        return attack(target, amount, held(stack), attacker, critical, damage -> target.attackEntityFrom(source, damage));
+    }
+
+    /** How a hit is dealt: by hand, or by a projectile's own code. */
+    interface Hit {
+        boolean deal(float damage);
+    }
+
+    static boolean attack(Entity target, float amount, Held held, EntityLivingBase attacker, boolean critical, Hit plain) {
         var by = living(attacker);
         var to = living(target);
-        if (held == null || by == null || to == null) return target.attackEntityFrom(source, amount);
+        if (held == null || by == null || to == null) return plain.deal(amount);
         LivingEntity victim = (LivingEntity) target.mcc$entity();
         float damage = amount;
         for (Object trait : held.traits()) {
@@ -220,7 +253,7 @@ public final class Traits1122On1710 {
             victim.invulnerableTime = invulnerable; // a trait's own damage does not use up the hit
         }
         Stacks1122.flushViews();
-        boolean hit = target.attackEntityFrom(source, damage);
+        boolean hit = plain.deal(damage);
         if (hit) {
             float dealt = health - victim.getHealth();
             for (Object trait : held.traits()) call(trait, "afterHit", 6, held.tool(), by, to, dealt, critical, true);
@@ -241,6 +274,24 @@ public final class Traits1122On1710 {
             if (call(trait, heal ? "onToolHeal" : "onToolDamage", 4, held.tool(), asked, now, by) instanceof Integer i) now = Math.max(0, i);
         Stacks1122.flushViews();
         return heal ? -now : now;
+    }
+
+    /** A repair with parts takes {@code amount} off the damage: 1.12.2's event for it, then {@code ITrait.onToolHeal}, in the order of its {@code repairTool}. */
+    public static int repaired(int amount, ItemStack stack) {
+        Held held = amount <= 0 ? null : held(stack);
+        if (held == null) return amount;
+        try {
+            repairEvent.invoke(null, held.tool(), amount);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            fail("repair", e);
+        }
+        Stacks1122.flushViews();
+        return -toolDamage(stack, -amount, null);
+    }
+
+    /** The tool's {@code InfiTool} tag as it is now, see {@link #tags}. */
+    public static NBTTagCompound toolTagsOf(ItemStack stack, NBTTagCompound before) {
+        return !installed || stack == null ? before : toolTags(stack.getTagCompound(), before);
     }
 
     /** The tool's tag as it is now; {@code AbilityHelper} goes on with the one it read before the traits ran. */

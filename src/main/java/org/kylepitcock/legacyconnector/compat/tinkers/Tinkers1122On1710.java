@@ -310,6 +310,15 @@ public final class Tinkers1122On1710 {
             tag.setInteger("Attack", numbers.attack());
             tag.setFloat("HandleModifier", numbers.handleModifier());
             tag.setInteger("Reinforced", 0);
+            Object bow = stats.invoke(material, "bow");
+            if (bow != null) {
+                tag.setInteger("Bow_DrawSpeed", TinkersStats1710.bowDraw((Float) field(bow, "drawspeed")));
+                tag.setFloat("Bow_ProjectileSpeed", TinkersStats1710.bowShot((Float) field(bow, "range")));
+            }
+            if (stats.invoke(material, "projectile") != null) {
+                tag.setFloat("Projectile_Mass", TinkersStats1710.ARROW_MASS);
+                tag.setFloat("Projectile_Fragility", TinkersStats1710.ARROW_FRAGILITY);
+            }
             tag.setString("Style", "");
             Object color = field(material, "materialTextColor");
             tag.setInteger("Color", color instanceof Integer c ? c & 0xFFFFFF : 0xFFFFFF);

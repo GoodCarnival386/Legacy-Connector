@@ -54,6 +54,8 @@ final class ToolStandIns1122 {
             Map.entry("AmmoWeapon", "tools.ranged.item.Shuriken"), Map.entry("AmmoItem", "tools.ranged.item.Arrow"),
             Map.entry("ToolCore", "tools.tools.Pickaxe"));
 
+    private static final Set<String> SIMILAR = Set.of("Weapon", "DualHarvestTool", "HarvestTool", "ProjectileWeapon", "AmmoWeapon", "AmmoItem", "ToolCore");
+
     /** 1.7.10 material id to the 1.12.2 material it was made from (add-ons' materials only). */
     private static final Map<Integer, Object> MATERIALS = new ConcurrentHashMap<>();
     private static final Set<Integer> TRAITS_ONLY = ConcurrentHashMap.newKeySet();
@@ -79,9 +81,10 @@ final class ToolStandIns1122 {
         return TRAITS_ONLY.contains(id) ? null : MATERIALS.get(id);
     }
 
-    /** Whether one of the tool's parts is made of an add-on's material. */
-    static boolean carried(CompoundTag infi) {
+    /** Whether one of the parts of {@code tool1710} is made of an add-on's material. */
+    static boolean carried(CompoundTag infi, Object tool1710) {
         for (String slot : new String[] {"Head", "Handle", "Accessory", "Extra"}) {
+            if (statTypes(slot, tool1710).isEmpty()) continue; // a number of another list
             if (infi.contains(slot, Tag.TAG_ANY_NUMERIC) && MATERIALS.containsKey(infi.getInt(slot))) return true;
         }
         return false;
@@ -141,6 +144,16 @@ final class ToolStandIns1122 {
             if (kind != null) return kind;
         }
         return KINDS.get("ToolCore");
+    }
+
+    /** The name 1.12.2's models give the tool of this kind, or null when 1.12.2 has only a similar one. */
+    static String pictureKind(Class<?> type) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            String kind = KINDS.get(c.getSimpleName());
+            if (kind == null) continue;
+            return SIMILAR.contains(c.getSimpleName()) ? null : kind.substring(kind.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
+        }
+        return null;
     }
 
     private static void remove(ClassLoader loader, Object tool) throws ReflectiveOperationException {
@@ -203,12 +216,15 @@ final class ToolStandIns1122 {
         List<Object[]> traits = new ArrayList<>();
         for (String slot : new String[] {"Handle", "Head", "Accessory", "Extra"}) { // the order of 1.12.2's parts
             if (!infi.contains(slot, Tag.TAG_ANY_NUMERIC)) continue;
-            Object material = MATERIALS.get(infi.getInt(slot));
+            List<String> types = statTypes(slot, tool1710);
+            Object material = types.isEmpty() ? null : MATERIALS.get(infi.getInt(slot));
             materials.add(material == null ? unknown : material);
             names.add(net.minecraft.nbt.StringTag.valueOf(String.valueOf(Tinkers1122On1710.field(material == null ? unknown : material, "identifier"))));
             if (material == null) continue;
             Object color = Tinkers1122On1710.field(material, "materialTextColor");
-            for (Object trait : (Collection<?>) traitsForStats.invoke(material, statType(slot, tool1710)))
+            Set<Object> once = new java.util.LinkedHashSet<>();
+            for (String type : types) once.addAll((Collection<?>) traitsForStats.invoke(material, type));
+            for (Object trait : once)
                 traits.add(new Object[] {trait, color instanceof Integer c ? c : 0xFFFFFF});
         }
         CompoundTag base = tag.getCompound("TinkerData");
@@ -233,7 +249,39 @@ final class ToolStandIns1122 {
         return tag;
     }
 
-    /** The 1.12.2 stat type of a 1.7.10 part: the tool class says whether an accessory or extra part counts as a head, a handle or neither. */
+    /**
+     * The 1.12.2 stat types of a 1.7.10 part, as the 1.12.2 tool of its kind asks for them; empty for a bowstring, an arrow shaft and a fletching, which
+     * are not made of a tool material in 1.7.10: their numbers belong to lists of their own.
+     */
+    static List<String> statTypes(String slot, Object tool1710) {
+        for (Class<?> c = tool1710 == null ? null : tool1710.getClass(); c != null; c = c.getSuperclass()) {
+            switch (c.getSimpleName()) {
+                case "ArrowAmmo" -> {
+                    return slot.equals("Head") ? List.of("head", "projectile") : List.of();
+                }
+                case "BoltAmmo" -> {
+                    return slot.equals("Head") ? List.of("head") : slot.equals("Handle") ? List.of("shaft") : List.of();
+                }
+                case "ShortBow", "Shortbow", "LongBow" -> {
+                    return slot.equals("Handle") ? List.of() : slot.equals("Extra") ? List.of("extra") : List.of("bow", "head");
+                }
+                case "Crossbow" -> {
+                    return slot.equals("Accessory") ? List.of() : slot.equals("Head") ? List.of("bow", "head")
+                            : slot.equals("Handle") ? List.of("handle", "extra") : List.of("extra");
+                }
+                case "Shuriken" -> {
+                    return List.of("head", "extra", "projectile");
+                }
+                case "Javelin", "ThrowingKnife" -> {
+                    if (slot.equals("Head")) return List.of("head", "projectile");
+                }
+                default -> {}
+            }
+        }
+        return List.of(statType(slot, tool1710));
+    }
+
+    /** For a tool in the hand: its class says whether an accessory or extra part counts as a head, a handle or neither. */
     private static String statType(String slot, Object tool1710) {
         if (slot.equals("Head")) return "head";
         if (slot.equals("Handle")) return "handle";
@@ -253,7 +301,7 @@ final class ToolStandIns1122 {
                 ToolStats1710.show(tag);
                 return;
             }
-            if (carried(tag.getCompound(ToolStats1710.INFI))) start(tag);
+            if (carried(tag.getCompound(ToolStats1710.INFI), tool1710)) start(tag);
         }
 
         /** Makes the lists. @return false when that failed */

@@ -10,7 +10,7 @@ import org.objectweb.asm.commons.GeneratorAdapter;
 
 /**
  * Compat label, keyed by mod id {@code tconstruct}: subclasses of the 1.7.10 mod's extension classes ({@code ActiveToolMod}, {@code ItemModifier}),
- * which are not on this project's class path. Each overridden method calls a public static method that takes the same arguments.
+ * which are not on this project's class path. Each overridden method calls a public static method that takes the same arguments, or the object first.
  */
 final class ToolModClasses1710 {
     private ToolModClasses1710() {}
@@ -53,10 +53,15 @@ final class ToolModClasses1710 {
                 Method hook = null;
                 for (Method h : hooks.getMethods())
                     if (h.getName().equals(e.getValue()) && Modifier.isStatic(h.getModifiers()) && h.getParameterCount() == m.getParameterCount()) hook = h;
+                boolean self = hook == null;
+                if (self) for (Method h : hooks.getMethods())
+                    if (h.getName().equals(e.getValue()) && Modifier.isStatic(h.getModifiers()) && h.getParameterCount() == m.getParameterCount() + 1
+                            && h.getParameterTypes()[0] == Object.class) hook = h;
                 if (hook == null) continue;
                 String desc = Type.getMethodDescriptor(m);
                 GeneratorAdapter g = new GeneratorAdapter(cw.visitMethod(Opcodes.ACC_PUBLIC, m.getName(), desc, null, null), Opcodes.ACC_PUBLIC, m.getName(), desc);
                 g.visitCode();
+                if (self) g.loadThis();
                 g.loadArgs();
                 g.visitMethodInsn(Opcodes.INVOKESTATIC, Type.getInternalName(hooks), hook.getName(), Type.getMethodDescriptor(hook), false);
                 g.returnValue();

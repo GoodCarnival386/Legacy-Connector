@@ -37,6 +37,17 @@ class TinkersStats1710Test {
     }
 
     @Test
+    void aBowDrawsAndShootsAsItsFactorsSay() {
+        // the wood of both releases
+        assertEquals(18, TinkersStats1710.bowDraw(1.0F));
+        assertEquals(3.0F, TinkersStats1710.bowShot(1.0F));
+        // twice the time to draw, half as far again
+        assertEquals(36, TinkersStats1710.bowDraw(0.5F));
+        assertEquals(4.5F, TinkersStats1710.bowShot(1.5F));
+        assertEquals(1, TinkersStats1710.bowDraw(100.0F));
+    }
+
+    @Test
     void handleStaysInRange() {
         assertEquals(0.1F, TinkersStats1710.handle(0.1F, -500));
         assertEquals(2.5F, TinkersStats1710.handle(0.5F, 500));
