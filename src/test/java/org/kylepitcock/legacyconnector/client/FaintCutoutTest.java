@@ -125,4 +125,25 @@ class FaintCutoutTest {
         assertFalse(FaintCutout.shows(empty, null, false, new HashMap<>()), "no face, nothing faint");
         assertTrue(FaintCutout.shows(new IsbrhBlockModel(empty, null, 0), null, false, new HashMap<>()), "it has faces only while a chunk is meshed");
     }
+
+    /** A shim block's layers are known when its model is baked: only those of the cutout layers are looked at. */
+    @Test
+    void onlyCutOutBlocksAreLookedAt() {
+        assertTrue(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.cutout()), false));
+        assertTrue(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutout()), true));
+        assertTrue(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.cutoutMipped()), true));
+        assertFalse(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.cutoutMipped()), false));
+        assertFalse(FaintCutout.cutOut(ChunkRenderTypeSet.of(RenderType.solid(), RenderType.translucent()), true));
+        for (RenderType type : List.of(RenderType.cutout(), RenderType.solid())) {
+            boolean[] asked = {false};
+            BakedModel model = (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class}, (self, method, args) -> {
+                if (method.getName().equals("getRenderTypes")) return ChunkRenderTypeSet.of(type);
+                if (!method.getName().equals("getQuads")) return null;
+                asked[0] = true;
+                return List.of();
+            });
+            FaintCutout.shows(model, null, true, new HashMap<>());
+            assertEquals(type == RenderType.cutout(), asked[0], type.toString());
+        }
+    }
 }

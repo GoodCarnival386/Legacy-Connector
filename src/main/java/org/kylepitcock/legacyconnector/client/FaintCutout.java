@@ -103,7 +103,7 @@ public final class FaintCutout {
     static boolean shows(BakedModel model, BlockState state, boolean layerKnown, Map<TextureAtlasSprite, Boolean> sprites) {
         try {
             RandomSource random = RandomSource.create(42);
-            if (layerKnown && !model.getRenderTypes(state, random, ModelData.EMPTY).asList().stream().noneMatch(t -> t == RenderType.cutout() || t == RenderType.cutoutMipped() && mippedMoves())) return false;
+            if (layerKnown && !cutOut(model.getRenderTypes(state, random, ModelData.EMPTY), mippedMoves())) return false;
             if (model instanceof IsbrhBlockModel) return true; // its renderer picks the icons while a chunk is meshed: each face is asked then
             for (int i = -1; i < 6; i++) {
                 random.setSeed(42);
@@ -115,6 +115,11 @@ public final class FaintCutout {
             // a model that needs a world to answer: drawn as it is
         }
         return false;
+    }
+
+    /** Whether a block of these layers can have faces the old limit cut: the plain cutout layer, and with Sodium the mipped one. */
+    static boolean cutOut(ChunkRenderTypeSet types, boolean mippedMoves) {
+        return types.contains(RenderType.cutout()) || mippedMoves && types.contains(RenderType.cutoutMipped());
     }
 
     private static boolean faint(BakedQuad quad, Map<TextureAtlasSprite, Boolean> sprites) {
