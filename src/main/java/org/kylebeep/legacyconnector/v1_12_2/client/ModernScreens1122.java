@@ -117,24 +117,23 @@ public final class ModernScreens1122 {
 
     /** The modern "Open to LAN" screen as GuiShareToLan, which mods replace with their own (they take the parent from it). */
     public static final class ShareToLanView extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiShareToLan implements ScreenEvents1122.Modern {
-        private final java.lang.ref.WeakReference<Screen> modern;
+        private final Screen modern;
 
         ShareToLanView(Screen modern) {
             super(Fields1122.get(net.minecraft.client.gui.screens.ShareToLanScreen.class, modern, "lastScreen") instanceof Screen last
                     ? ScreenEvents1122.legacyOf(last) : null);
-            this.modern = new java.lang.ref.WeakReference<>(modern);
+            this.modern = modern;
             init(this, modern);
         }
 
         @Override
         public Screen mcc$modern() {
-            return modern.get();
+            return modern;
         }
 
         @Override
         public void mcc$sync() {
-            Screen s = modern.get();
-            if (s != null) setGuiSize(s.width, s.height);
+            setGuiSize(modern.width, modern.height);
         }
     }
 
