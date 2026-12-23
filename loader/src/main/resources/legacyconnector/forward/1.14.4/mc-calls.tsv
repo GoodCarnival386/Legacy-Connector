@@ -589,3 +589,5 @@ net/minecraft/client/renderer/texture/TextureAtlasSprite	init	(IIII)V	org/kylepi
 net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
 net/minecraft/client/renderer/entity/layers/ElytraLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
 net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderFoil	(Ljava/util/function/Consumer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/model/EntityModel;FFFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ArmorGlint1144	renderFoil	-
+# before 1.15 the level render took no pose
+net/minecraft/client/renderer/GameRenderer	renderLevel	(FJ)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	renderLevel	-

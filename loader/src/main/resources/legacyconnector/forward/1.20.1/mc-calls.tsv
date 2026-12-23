@@ -2246,6 +2246,8 @@ net/minecraft/client/multiplayer/ClientPacketListener	sendCommand	(Ljava/lang/St
 net/minecraft/client/multiplayer/ClientPacketListener	sendUnsignedCommand	(Ljava/lang/String;)Z	SentCommands1201	sendUnsignedCommand	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
 net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	MissingMembersClient1201	renderLevel	-
+# a mod draws the level again from its own camera (a portal, a mirror); 1.15.2 to 1.20.1 have the same call
+net/minecraft/client/renderer/LevelRenderer	renderLevel	(Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	renderLevel	-
 # 1.16-1.20.1 code that runs its own frame timer (Timer is the game's DeltaTracker.Timer, see mc-classes): the old constructor and advanceTime
 net/minecraft/client/DeltaTracker$Timer	<init>	(FJ)V	Timer1201	timer	(FJ)Lnet/minecraft/client/DeltaTracker$Timer;
 net/minecraft/client/DeltaTracker$Timer	advanceTime	(J)I	Timer1201	advanceTime	(Lnet/minecraft/client/DeltaTracker$Timer;J)I
