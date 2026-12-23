@@ -87,6 +87,12 @@ public final class FabricMetadata {
         return old && (placed || !FabricVersions.admits(mc, HOST));
     }
 
+    /** Whether the mod names a range that holds both 1.20(.1) and 1.21.1 ({@code >=1.20}). */
+    boolean openRange() {
+        JsonElement mc = minecraft();
+        return mc != null && FabricVersions.admits(mc, HOST) && TAKEN_1201.stream().anyMatch(v -> FabricVersions.admits(mc, v));
+    }
+
     /** Paths of the nested jars ({@code jars}). */
     List<String> nested() {
         List<String> out = new ArrayList<>();

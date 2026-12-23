@@ -373,6 +373,67 @@ class FabricTranslatorTest {
         assertEquals("{\"tag\":\"c:axes\"}", out.get("assets/my/a.json"));
     }
 
+    /** A class of {@code id}'s own package, calling into {@code other}. */
+    private static byte[] small(String id, String other, String text) throws Exception {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, id + "/Main", null, other == null ? "java/lang/Object" : other + "/Main", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "run", "(Lnet/minecraft/class_2248;)V", null, null);
+        m.visitCode();
+        m.visitLdcInsn(text);
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return FabricTranslator.zip(Map.of(id + "/Main.class", w.toByteArray(), "fabric.mod.json",
+                bytes("{\"id\":\"" + id + "\",\"version\":\"1\",\"depends\":{\"minecraft\":\"1.20.1\"}}")));
+    }
+
+    private static FabricLane launch(Path mods, int translated) throws Exception {
+        System.clearProperty(FabricLane.CONNECTOR_LOCATIONS);
+        FabricLane lane = new FabricLane(table());
+        lane.collect(mods, true);
+        lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertEquals(List.of(), lane.notLoaded);
+        assertEquals(translated, lane.translated);
+        return lane;
+    }
+
+    @Test
+    void onlyJarsWhoseAnswersChangedAreTranslatedAgain(@TempDir Path mods) throws Exception {
+        installConnector(mods);
+        Path folder = Files.createDirectories(mods.resolve(FabricLane.FOLDER));
+        Files.write(folder.resolve("lib.jar"), small("lib", null, "1"));
+        Files.write(folder.resolve("addon.jar"), small("addon", "lib", "1"));
+        Files.write(folder.resolve("alone.jar"), small("alone", null, "1"));
+        launch(mods, 3);
+        launch(mods, 0);
+        Files.write(folder.resolve("alone.jar"), small("alone", null, "2"));
+        launch(mods, 1);
+        Files.write(folder.resolve("new.jar"), small("fresh", null, "1"));
+        launch(mods, 1);
+        // the add-on's super class is in it
+        Files.write(folder.resolve("lib.jar"), small("lib", null, "2"));
+        launch(mods, 2);
+        Files.delete(folder.resolve("new.jar"));
+        assertEquals(3, launch(mods, 0).loaded.size());
+        assertEquals(3, System.getProperty(FabricLane.CONNECTOR_LOCATIONS).split(",").length);
+        try (var left = Files.list(mods.resolve("cache/fabric"))) {
+            assertEquals(5, left.count(), "three jars, Fabric API's modules, the native mods' facts");
+        }
+    }
+
+    @Test
+    void aJarForBothVersionsWithNamesOf1201IsPointedOut(@TempDir Path mods) throws Exception {
+        installConnector(mods);
+        Files.write(mods.resolve("open.jar"), jar(">=1.20"));
+        FabricLane lane = new FabricLane(table());
+        lane.collect(mods, true);
+        assertTrue(Files.exists(mods.resolve("open.jar")), "Connector's own business");
+        assertEquals(1, lane.loaded.size(), lane.loaded.toString());
+        assertTrue(lane.loaded.get(0).startsWith("open.jar: left to Sinytra Connector") && lane.loaded.get(0).contains(FabricLane.FOLDER), lane.loaded.get(0));
+    }
+
     private static void installConnector(Path mods) throws Exception {
         Files.write(mods.resolve("connector.jar"), FabricTranslator.zip(Map.of("META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator",
                 bytes("org.sinytra.connector.locator.ConnectorLocator"), "mappings/mappings.tiny", bytes("tiny\t2\t0\nc\ta\tnet/minecraft/class_2248\n"))));

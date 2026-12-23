@@ -31,6 +31,7 @@ import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
 import org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer;
 import org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer;
+import org.kylepitcock.legacyconnector.loader.transform.TranslationDeps;
 
 /**
  * Translates Fabric mods of Minecraft 1.20.1 into Fabric mods of 1.21.1 that Sinytra Connector loads (docs/wiki/Fabric-1.20.1.md): the name step
@@ -58,7 +59,8 @@ public final class FabricTranslator {
         boolean usesMinecraft;
         final Map<String, Unit> nested = new LinkedHashMap<>();
         final Set<String> classes = new LinkedHashSet<>();
-        List<ClassInfo> scan = List.of();
+        /** Set by {@link #scan}. */
+        List<ClassInfo> scan;
         /** Lines for the report, from reading the jar. */
         final List<String> report = new ArrayList<>();
     }
@@ -193,29 +195,55 @@ public final class FabricTranslator {
 
     /** Translates the set; one output jar per added jar, under its own file name. */
     public List<Result> translate(Path outputDir) throws IOException {
-        Files.createDirectories(outputDir);
-        for (Unit u : units) if (u.unchanged == null) u.scan = transformer().scan(legacyJar(u));
         List<Result> out = new ArrayList<>();
-        for (var top : tops.entrySet()) {
-            Result r = new Result(top.getValue().file, outputDir.resolve(top.getValue().file));
-            out.add(r);
-            try {
-                byte[] data = translate(top.getValue(), r);
-                Path tmp = r.output.resolveSibling(r.output.getFileName() + ".tmp");
-                Files.write(tmp, data);
-                Files.move(tmp, r.output, StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException | RuntimeException e) {
-                r.failure = e;
-            }
-        }
+        for (Path jar : tops.keySet()) out.add(translate(jar, outputDir, null, null));
         return out;
+    }
+
+    /**
+     * Translates one jar of the set.
+     *
+     * @param deps    records what the translation asks about the rest of the set (null: nothing does)
+     * @param answers what the records say about the other jars' classes ({@link FabricFacts#answer})
+     */
+    Result translate(Path jar, Path outputDir, TranslationDeps deps, TranslationDeps.Answers answers) throws IOException {
+        Files.createDirectories(outputDir);
+        scan();
+        Unit top = tops.get(jar);
+        Result r = new Result(top.file, outputDir.resolve(top.file));
+        try {
+            byte[] data = deps == null ? translate(top, r, null) : deps.during(() -> translate(top, r, answers));
+            Path tmp = r.output.resolveSibling(r.output.getFileName() + ".tmp");
+            Files.write(tmp, data);
+            Files.move(tmp, r.output, StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            r.failure = e;
+        }
+        return r;
+    }
+
+    /** What the other jars' translations may ask about this one. */
+    FabricFacts facts(Path jar, String stamp) throws IOException {
+        scan();
+        List<ClassInfo> all = new ArrayList<>();
+        collect(tops.get(jar), all);
+        return FabricFacts.of(all, stamp);
+    }
+
+    private static void collect(Unit u, List<ClassInfo> into) {
+        into.addAll(u.scan);
+        for (Unit n : u.nested.values()) collect(n, into);
+    }
+
+    private void scan() throws IOException {
+        for (Unit u : units) if (u.scan == null) u.scan = u.unchanged != null ? List.of() : transformer().scan(legacyJar(u));
     }
 
     private Forge1201Transformer transformer() {
         return new Forge1201Transformer(shim).source("fabric-1.20.1");
     }
 
-    private byte[] translate(Unit u, Result result) throws IOException {
+    private byte[] translate(Unit u, Result result, TranslationDeps.Answers answers) throws IOException {
         result.report.addAll(u.report);
         Map<String, byte[]> out;
         if (u.unchanged != null) out = read(u.unchanged);
@@ -223,7 +251,7 @@ public final class FabricTranslator {
             Map<String, ClassInfo> peers = new HashMap<>(platform);
             for (Unit other : units) if (other != u) for (ClassInfo c : other.scan) if (!u.classes.contains(c.name)) peers.putIfAbsent(c.name, c);
             Path translated = Files.createDirectories(u.named.resolveSibling("out")).resolve("translated.jar");
-            LegacyJarTransformer.Result unit = transformer().transform(legacyJar(u), translated, peers);
+            LegacyJarTransformer.Result unit = transformer().transform(legacyJar(u), translated, new FabricFacts.Peers(peers, answers));
             result.units.add(unit);
             out = read(Files.readAllBytes(translated));
             Files.delete(translated);
@@ -236,7 +264,7 @@ public final class FabricTranslator {
             if (u.meta != null) mixinConfigs(u.meta, out);
             manifest(out);
         }
-        for (var n : u.nested.entrySet()) out.put(n.getKey(), translate(n.getValue(), result));
+        for (var n : u.nested.entrySet()) out.put(n.getKey(), translate(n.getValue(), result, answers));
         if (u.meta != null) out.put(FabricMetadata.FILE, u.meta.hosted());
         return zip(out);
     }
