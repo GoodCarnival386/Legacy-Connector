@@ -2328,6 +2328,9 @@ final class Mixin1201 {
     static final java.util.Set<String> REKEYED_FIELDS = java.util.Set.of("net/minecraft/client/color/block/BlockColors.blockColors",
             "net/minecraft/client/color/item/ItemColors.itemColors", "net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy");
 
+    /** The same for methods: descriptor unchanged, other elements expected. A mixin's own call of such a shadow takes the call row as in any other class. */
+    static final java.util.Set<String> REKEYED_METHODS = java.util.Set.of("net/minecraft/world/level/block/state/StateHolder.populateNeighbours(Ljava/util/Map;)V");
+
     /**
      * A mixin that adds a mod interface to a Minecraft class, where 1.21.1 gives that class an interface (NeoForge's extension interfaces) with a default
      * method of the same name and descriptor: the class then inherits two defaults and every call of the method throws IncompatibleClassChangeError
@@ -3440,7 +3443,7 @@ final class Mixin1201 {
             // class as it was): such a shadow still goes through the call row, whose helper asks the put-back
             boolean putBackOnly = McMembers1201.get(target) != null && !McMembers1201.get(target).methods().contains(s.name + s.desc)
                     && org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(target, s.name).contains(s.desc);
-            if (!putBackOnly && !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
+            if (!putBackOnly && !REKEYED_METHODS.contains(target + "." + s.name + s.desc) && !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
             Mc1201Tables.Call call = null;
             List<String> owners = new ArrayList<>();
             owners.add(target);

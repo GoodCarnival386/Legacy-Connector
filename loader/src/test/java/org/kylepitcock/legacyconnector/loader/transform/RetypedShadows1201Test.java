@@ -66,6 +66,26 @@ class RetypedShadows1201Test {
         assertEquals("ClientGaps1192.selectedTabIndex", read(NM + "client/gui/screens/inventory/CreativeModeInventoryScreen", "selectedTab", "I", "1.19.2", true));
     }
 
+    /** The method is still there, but its table is keyed in another way: the mixin's call goes to the helper as a call in any other class does. */
+    @Test
+    void aCallOfARekeyedShadowMethodGoesToItsHelper() {
+        ClassNode n = new ClassNode();
+        n.name = "mod/StateMixin";
+        MethodNode shadow = new MethodNode(Opcodes.ACC_ABSTRACT, "populateNeighbours", "(Ljava/util/Map;)V", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(shadow);
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "fill", "(Ljava/util/Map;)V", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, n.name, shadow.name, shadow.desc, false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        assertEquals(1, Mixin1201.rerouteShadowedCalls(n, List.of(NM + "world/level/block/state/StateHolder"), new Mc1201Hierarchy(), Mc1201Tables.get()));
+        MethodInsnNode call = (MethodInsnNode) m.instructions.get(2);
+        assertTrue(call.getOpcode() == Opcodes.INVOKESTATIC && call.owner.endsWith("/MiscCompat"), call.owner);
+        assertEquals("(L" + NM + "world/level/block/state/StateHolder;Ljava/util/Map;)V", call.desc);
+    }
+
     /** A static field 1.21.1 renamed and retyped is read under its new name and handed over in the old type (Athena's and Fusion's bakery hooks). */
     @Test
     void aRenamedStaticFieldIsReadAndConverted() {

@@ -1585,6 +1585,8 @@ net/minecraft/world/level/block/state/StateHolder	<init>	(Ljava/lang/Object;Lcom
 # a mod that builds block states itself calls the factory (Statement, nested in AutoSlabs)
 net/minecraft/world/level/block/state/StateDefinition$Factory	create	(Ljava/lang/Object;Lcom/google/common/collect/ImmutableMap;Lcom/mojang/serialization/MapCodec;)Ljava/lang/Object;	=args	0,MiscCompat.stateValueMap@1,2	(Ljava/lang/Object;Lit/unimi/dsi/fastutil/objects/Reference2ObjectArrayMap;Lcom/mojang/serialization/MapCodec;)Ljava/lang/Object;
 net/minecraft/world/level/block/state/StateHolder	getValues	()Lcom/google/common/collect/ImmutableMap;	EntityCompat	holderValues	-
+# the table of all states is keyed by the state's values, which hash differently in 1.21.1 (Mixin1201.REKEYED_METHODS: a mixin's call of its shadow too)
+net/minecraft/world/level/block/state/StateHolder	populateNeighbours	(Ljava/util/Map;)V	MiscCompat	populateNeighbours	-
 net/minecraft/world/level/block/state/StateHolder	$get$values	()Lcom/google/common/collect/ImmutableMap;	EntityCompat	holderValues	-
 net/minecraft/world/level/block/state/StateHolder	$set$values	(Lcom/google/common/collect/ImmutableMap;)V	EntityCompat	setHolderValues	-
 # ItemAttributeModifierEvent: 1.20.1 read and removed modifiers by Attribute (the event is per stack now; the main hand, as attrEventAdd)
