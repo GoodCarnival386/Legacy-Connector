@@ -94,6 +94,12 @@ public class EntityPlayerSP extends AbstractClientPlayer {
                 net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.OPEN_INVENTORY));
     }
 
+    /** Asks the server to respawn the (dead) player. */
+    @Override
+    public void respawnPlayer() {
+        if (mcc$entity instanceof net.minecraft.client.player.LocalPlayer local) local.respawn();
+    }
+
     private net.minecraft.client.player.LocalPlayer mcc$local() {
         return (net.minecraft.client.player.LocalPlayer) mcc$player();
     }
