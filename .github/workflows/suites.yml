@@ -61,10 +61,14 @@ jobs:
         with:
           cache-read-only: true
 
+      # Sinytra Connector (suites with Fabric mods) needs Minecraft without NeoForge's patches
       - name: Build the game this commit makes
+        env:
+          SUITE: ${{ matrix.suite }}
         run: |
           chmod +x gradlew
-          python3 tools/dev/verify/ci_build.py writeServerSubTestLaunch
+          clean=(); if grep -q '^fabric-' "tools/dev/verify/suites/$SUITE.txt"; then clean=(-PvanillaClean); fi
+          python3 tools/dev/verify/ci_build.py writeServerSubTestLaunch "${clean[@]}"
 
       - name: Run the suite
         env:

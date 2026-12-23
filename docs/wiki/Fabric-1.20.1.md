@@ -1,7 +1,7 @@
 # Fabric mods of Minecraft 1.20.1
 
-Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on) and **not tried in a game yet**: what is described
-here as working was checked offline only (see [Status](#status)).
+Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on). One mod, Windchimes, has run in a
+client; everything else described here as working was checked offline only (see [Status](#status)).
 
 Sinytra Connector loads Fabric mods of 1.21.1 on NeoForge 1.21.1. This lane turns a Fabric mod of 1.20.1 into one of 1.21.1 and hands it to Connector, which
 then does what it always does: mixin adaptation, entrypoints, the Fabric Loader API, metadata. The player installs
@@ -51,8 +51,8 @@ without opening them. When an answer changed, all jars are read and only those c
 The lane passes the ids of the translated mods to the runtime (`legacyconnector.fabric1201.mods`). They start the 1.20.1 runtime (`Forge1201Runtime.needed`: payload
 types, data components, enchantments, item modifiers) also when no Forge mod is there, and count where a mod's data, shaders and recipes are read leniently
 (`contentModIds`). They are not in `modIds()`: load guard, `@ObjectHolder`, config screens, quarantine and the addon API's list are for Forge mod containers.
-Nested mods are not listed. Not run in a game. The client scenarios `fabric1201-start` (with a Forge mod of 1.20.1 beside it) and `fabric1201-start-alone` are the first
-start: Connector, Forgified Fabric API and Windchimes from Modrinth (Development, "Client scenarios on GitHub's runners", group `new`).
+Nested mods are not listed. The client scenarios `fabric1201-start` (with a Forge mod of 1.20.1 beside it) and `fabric1201-start-alone` are the first
+start: Connector, Forgified Fabric API and Windchimes from Modrinth (Development, "Client scenarios on GitHub's runners").
 
 ## Why the jar stays in Mojang names
 
@@ -93,7 +93,23 @@ Checked offline (2026-12-23), with Connector 2.0.0-beta.17 and Forgified Fabric 
 - `FabricTranslatorTest`: a small mod made in the test, through every step; the version ranges; the hand-over to a stand-in Connector jar (setting, cache per jar);
   hostile names and sizes of nested jars; injections with and without a place; tags; the report lines.
 
-Not checked: anything in a running game, the Gradle tasks `genFabricNames1201` and `translateFabric`.
+In a running game (GitHub's runners, 2026-12-23): `fabric1201-start` and `fabric1201-start-alone` pass. Windchimes registers its content, its recipes and models load, its block
+entities are drawn, with and without a Forge mod of 1.20.1 beside it.
+
+**More mods** (written, not run yet): 35 mods without an official NeoForge 1.21.1 build and, by the offline check, with no or few open names, in four sets.
+
+| Set | Server suite | Client scenario | Mods |
+|---|---|---|---|
+| a | `fabric1201-a` | `fabric1201-blocks-a` | the 10 most downloaded that need no other mod |
+| b | `fabric1201-b` | `fabric1201-blocks-b` | the next 10 of that kind |
+| c | `fabric1201-c` | `fabric1201-blocks-c` | 10 that need a library (the library's 1.21.1 build is installed) |
+| d | `fabric1201-d` | `fabric1201-blocks-d` | 5 found risky while reading their code, apart so that they do not stop the others |
+
+- Suites: a line `fabric-1.20.1 <jar>` goes to `mods/fabric-1.20.1/`, Connector, Forgified Fabric API and libraries are `lib` lines. `verify.sh` then builds with
+  `-PvanillaClean` and turns the lane on. `mods_loaded_fabric` counts the mods the runtime names at the end of loading, `mods_failed_fabric` every other jar of the
+  folder, with FML's reason where it gives one. One mod that fails ends the start for all, so a first failure hides later ones.
+- The client scenarios share their steps, which name no mod: all loaded, block and item models and particle textures, tooltips, one of every block placed, block entities, one of
+  every entity type. Each step lists the ids that are wrong. How things look only the two pictures show.
 
 Limits known so far:
 
