@@ -39,6 +39,11 @@ public final class EnchantmentTags {
         IDS.forEach((path, id) -> BY_ID.put(id, ResourceLocation.withDefaultNamespace(path)));
     }
 
+    /** The modern id of vanilla's enchantment with this 1.7.10 number, or null. */
+    static ResourceLocation vanillaId(int id) {
+        return BY_ID.get(id);
+    }
+
     private static final EnchantmentLists.Names NAMES = new EnchantmentLists.Names() {
         @Override
         public ResourceLocation modern(int id) {

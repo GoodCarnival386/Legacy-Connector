@@ -140,6 +140,7 @@ public final class Enchantments1710 {
                     put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/table/" + id.getPath() + ".json", itemTag(table));
                     definition.addProperty("primary_items", "#" + tableTag);
                 }
+                org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeExclusive(definition, excluded(enchantment));
                 boolean books = safe(enchantment::isAllowedOnBooks, true);
                 if (!books) org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeNotOnBooks(definition);
                 put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", definition);
@@ -163,6 +164,18 @@ public final class Enchantments1710 {
             put(out, "data/minecraft/tags/enchantment/" + e.getKey() + ".json", tag);
         }
         if (n > 0) LOG.info("1.4.7-1.7.10: generated {} mod enchantment(s)", n);
+    }
+
+    /** The modern ids of the enchantments (vanilla's and mods') that may not be on one item with this one; 1.7.10 asked both sides. */
+    private static Set<String> excluded(Enchantment enchantment) {
+        Set<String> out = new java.util.TreeSet<>();
+        for (Enchantment other : Enchantment.enchantmentsList) {
+            if (other == null || other == enchantment
+                    || safe(() -> enchantment.canApplyTogether(other) && other.canApplyTogether(enchantment), true)) continue;
+            ResourceLocation id = vanilla(other) ? EnchantmentTags.vanillaId(other.effectId) : modernId(other);
+            if (id != null) out.add(id.toString());
+        }
+        return out;
     }
 
     private static JsonObject json(Enchantment enchantment, String itemsTag) {

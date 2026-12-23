@@ -56,6 +56,7 @@ public final class Enchantments1122 {
                     put(out, "data/" + id.getNamespace() + "/tags/item/enchantable/table/" + id.getPath() + ".json", itemTag(table));
                     definition.addProperty("primary_items", "#" + tableTag);
                 }
+                org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeExclusive(definition, excluded(enchantment));
                 boolean books = safe(enchantment::isAllowedOnBooks, true);
                 if (!books) org.kylepitcock.legacyconnector.core.data.CompatEnchantments.writeNotOnBooks(definition);
                 put(out, "data/" + id.getNamespace() + "/enchantment/" + id.getPath() + ".json", definition);
@@ -82,6 +83,19 @@ public final class Enchantments1122 {
             put(out, "data/minecraft/tags/enchantment/" + e.getKey() + ".json", tag);
         }
         if (n > 0) LOG.info("1.12.2: generated {} mod enchantment(s)", n);
+    }
+
+    /** The modern ids of the registered enchantments (vanilla's and mods') that may not be on one item with this one. */
+    private static Set<String> excluded(Enchantment enchantment) {
+        Set<String> out = new java.util.TreeSet<>();
+        Enchantment.getEnchantmentByLocation("minecraft:sharpness"); // vanilla's register when their holder class loads
+        for (Enchantment other : Registries1122.ENCHANTMENTS.getValues()) {
+            if (other == null || other == enchantment || other.getRegistryName() == null || safe(() -> enchantment.isCompatibleWith(other), true)) continue;
+            ResourceLocation id = modernId(other.getRegistryName());
+            if (id == null) continue;
+            out.add(id.toString().equals("minecraft:sweeping") ? "minecraft:sweeping_edge" : id.toString());
+        }
+        return out;
     }
 
     private static JsonObject json(Enchantment enchantment, String itemsTag) {

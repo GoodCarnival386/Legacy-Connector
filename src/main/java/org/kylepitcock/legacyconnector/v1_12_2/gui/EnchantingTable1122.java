@@ -47,11 +47,17 @@ public final class EnchantingTable1122 {
 
     /** What the table at {@code pos} opens: 1.12.2's container when a mod needs it, else {@code modern}. */
     public static MenuProvider provider(MenuProvider modern, Level level, net.minecraft.core.BlockPos pos) {
-        if (modern == null || level.isClientSide || GuiBridge1122.menuType() == null || !Hooked.OWN_CONTAINER) return modern;
-        return new Legacy(modern, level, pos);
+        return provider(modern, level, pos, null);
     }
 
-    private record Legacy(MenuProvider modern, Level level, net.minecraft.core.BlockPos pos) implements MenuProvider {
+    /** The same for a table a mod opens itself ({@code displayGui}, a portable table): {@code own} is the container the mod made for it, or null. */
+    public static MenuProvider provider(MenuProvider modern, Level level, net.minecraft.core.BlockPos pos,
+            legacyconnector.v1_12_2.net.minecraft.inventory.Container own) {
+        if (modern == null || level.isClientSide || GuiBridge1122.menuType() == null || !Hooked.OWN_CONTAINER) return modern;
+        return new Legacy(modern, level, pos, own instanceof ContainerEnchantment table ? table : null);
+    }
+
+    private record Legacy(MenuProvider modern, Level level, net.minecraft.core.BlockPos pos, ContainerEnchantment own) implements MenuProvider {
         @Override
         public Component getDisplayName() {
             return modern.getDisplayName();
@@ -61,7 +67,8 @@ public final class EnchantingTable1122 {
         public AbstractContainerMenu createMenu(int windowId, Inventory inventory, Player player) {
             try {
                 if (EntityBridge1122.wrap(player) instanceof EntityPlayer p) {
-                    var container = new ContainerEnchantment(EntityPlayer.mcc$get$inventory(p), WorldBridge1122.wrap(level), BlockPos.mcc$of(pos));
+                    var container = own != null ? own
+                            : new ContainerEnchantment(EntityPlayer.mcc$get$inventory(p), WorldBridge1122.wrap(level), BlockPos.mcc$of(pos));
                     return new LegacyMenu1122(GuiBridge1122.menuType(), windowId, inventory, container, null);
                 }
             } catch (RuntimeException | LinkageError e) {
