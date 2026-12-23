@@ -561,8 +561,6 @@ S	net/minecraft/server/network/ServerGamePacketListenerImpl	handleCustomPayload	
 # lc$postHurtEffects makes the old call at the old place (PlayerPostHurtEffectsLegacy1201Mixin)
 E	net/minecraft/world/entity/player/Player	lc$postHurtEffects	(Lnet/minecraft/world/entity/Entity;)V	layer
 S	net/minecraft/world/entity/player/Player	attack	(Lnet/minecraft/world/entity/Entity;)V	lc$postHurtEffects	(Lnet/minecraft/world/entity/Entity;)V	Lnet/minecraft/world/item/enchantment/EnchantmentHelper;doPostHurtEffects(	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/ApiCompat;doPostHurtEffects(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V							nolocals
-# Forge 1.20.1's doLoadLevel(lastScreen, levelId, safeMode, askForBackup, confirmWarning), which every opened world passed (WorldOpenFlowsLoadLegacy1201Mixin)
-E	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	doLoadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;ZZZ)V	private
 # 1.20.1 ServerPlayer.<init> ended with fudgeSpawnLocation(level), which searched the spawn spot and moved there; 1.21.1 writes that out in the constructor.
 # The layer puts the method back and, when a mod hooks it, the constructor asks it (ServerPlayerFudgeSpawnLegacy1201Mixin)
 E	net/minecraft/server/level/ServerPlayer	fudgeSpawnLocation	(Lnet/minecraft/server/level/ServerLevel;)V	public source=private
