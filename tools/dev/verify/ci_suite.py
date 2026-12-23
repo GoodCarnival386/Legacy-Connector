@@ -8,6 +8,7 @@ Header lines of a suite file only this script reads (verify.sh takes them for co
   # script: [lib+]<name> <autostop ticks> <first tick>    a file of tools/dev/server-scripts (or its scenarios/), run on every server tick
   # answers: <note file> / <check>                        that owed check is judged on this run although the note names other jars (the header says which differ)
   # expect: | expect-log: | reject-log: | control-log:    a check of the suite itself, as in the notes' check blocks
+(`# fresh-world: yes` and `# env:` are verify.sh's own: a new world per launch, whose fingerprints this script compares and reports, world_compare.py)
 
 A jar without a public source is named, the suite then runs without it and is NOT compared with its baseline (it was recorded with that jar).
 Always a failure, whatever the baseline says: no result, a timeout, an exit code other than 0, a crash report, a server that did not finish its self
@@ -28,6 +29,7 @@ import owed_checks  # noqa: E402
 import picker  # noqa: E402
 import suite_jars  # noqa: E402
 import verify  # noqa: E402
+import world_compare  # noqa: E402
 
 LINE_CHARS, FRAMES, SCRIPT_LINES, TEST_LINES, LOG_BYTES, AFTER, HITS = 300, 12, 200, 40, 2 << 20, 5, 40
 STAMPED = re.compile(r"^\[[^\]]{4,40}\] \[")
@@ -292,6 +294,13 @@ def main(argv):
     status, problems, notes, rows = judge(suite, doc, entry, read(os.path.join(work, "verify-%s-exit.txt" % suite)).split(),
                                           verify.load(os.path.join(HERE, "baseline.json"), {}), checks, log, suites)
     metrics = (entry or {}).get("metrics") or {}
+    worlds = []
+    if headers(text, "fresh-world") == ["yes"]:
+        launches = int((headers(text, "launches") or ["1"])[0])
+        logs = [read(os.path.join(work, "verify-%s-gradle%s.log" % (suite, "" if n == 1 else "-launch%d" % n))) for n in range(1, launches + 1)]
+        bad, worlds = world_compare.compare(os.path.join(run, "fingerprint"), launches, logs)
+        problems, status = problems + bad, "FAIL" if bad else status
+        notes = notes + worlds
     summary = report(suite, status, problems, notes, rows, metrics)
     with open(os.path.join(out, "metrics.json"), "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=1, sort_keys=True)
@@ -302,7 +311,7 @@ def main(argv):
                        for p in sorted(glob.glob(os.path.join(work, "verify-%s-taken-out-*.txt" % suite))))
     build = "" if game else read(os.path.join(work, "verify-launch-gradle.log"))[-20000:]
     with open(os.path.join(out, "log.txt"), "w", encoding="utf-8") as f:
-        f.write(left_out + complaints(log, checks) + trim(game) + script_logs(run) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
+        f.write(left_out + "".join("two worlds, one seed: %s\n" % w for w in worlds) + complaints(log, checks) + trim(game) + script_logs(run) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(summary)

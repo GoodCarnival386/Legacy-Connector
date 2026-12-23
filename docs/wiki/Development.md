@@ -542,6 +542,11 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 - **Header lines** only this runner reads: `# script: [lib+]<name> <autostop ticks> <first tick>` (a file of `tools/dev/server-scripts`, run without the sprint),
   `# answers: <note> / <check>` (that check is judged on this run although it names other jars), `# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:` (a
   check of the suite itself).
+- **Two worlds, one seed** (`owed-samegen1122`, `owed-samegen1710`): `# launches: 2` with `# fresh-world: yes` gives each launch a new world of the same seed;
+  the script `world-fingerprint` writes the block counts per chunk and the structure starts of a fixed area, and `tools/dev/verify/world_compare.py` lists what
+  differs in the job's summary (also after a local run: `world_compare.py run-verify/<suite>/fingerprint <log 1> <log 2>`). A difference is no failure
+  ([World generation](World-Generation.md), "Same seed, same place?"); a chunk that never gets finished or a missing fingerprint is. `# env: LC_NAME=value` (here
+  `LC_POPULATE_AUDIT=1`) sets a diagnostic variable for the game.
 - **Fabric mods**: suite lines `fabric-1.20.1 <jar>`, with Sinytra Connector and Forgified Fabric API as `lib` lines ([Fabric 1.20.1](Fabric-1.20.1.md), "More mods").
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
