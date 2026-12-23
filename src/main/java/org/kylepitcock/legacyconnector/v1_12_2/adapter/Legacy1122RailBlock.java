@@ -586,6 +586,12 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     }
 
     @Override
+    protected float getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getShadeBrightness(state, level, pos) : c.getShadeBrightness(state, level, pos);
+    }
+
+    @Override
     public float getFriction(BlockState state, LevelReader level, BlockPos pos, Entity entity) {
         Legacy1122BlockCore c = core;
         return c == null ? super.getFriction(state, level, pos, entity) : c.getFriction(state, level, pos, entity);
@@ -935,6 +941,11 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     @Override
     public int mcc$super$getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         return super.getLightBlock(state, level, pos);
+    }
+
+    @Override
+    public float mcc$super$getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return super.getShadeBrightness(state, level, pos);
     }
 
     @Override

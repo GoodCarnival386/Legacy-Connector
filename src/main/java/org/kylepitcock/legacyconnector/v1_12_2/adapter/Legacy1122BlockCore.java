@@ -1958,6 +1958,20 @@ public final class Legacy1122BlockCore {
         }
     }
 
+    /**
+     * How much the block darkens the corners of the faces beside it: 1.12 asked {@code getAmbientOcclusionLightValue}, dark only for a normal cube. The
+     * modern default goes by the collision box, which is a full one for a mod's stairs, and the slabs beside those were almost black (#316).
+     */
+    @HostOverride
+    protected float getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        try {
+            return legacy.getAmbientOcclusionLightValue(state(state));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getShadeBrightness", legacy, e, null);
+            return host.mcc$super$getShadeBrightness(state, level, pos);
+        }
+    }
+
     @HostOverride
     public float getFriction(BlockState state, LevelReader level, BlockPos pos, Entity entity) {
         if (!slipperiness) return legacy.slipperiness; // read live, as in 1.12: a mod may change the field at any time
