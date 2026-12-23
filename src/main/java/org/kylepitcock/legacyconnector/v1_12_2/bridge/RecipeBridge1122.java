@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_12_2.bridge;
 
+import org.kylepitcock.legacyconnector.core.pack.SmeltingContent;
 import org.kylepitcock.legacyconnector.v1_12_2.adapter.LegacyRecipes1122;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -54,10 +55,15 @@ public final class RecipeBridge1122 {
     /** The result a mod registered for a smelting input (empty when none; vanilla's own smelting recipes are not listed here). */
     public static synchronized Object[] smeltingFor(ItemStack stack) {
         var listed = legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList();
+        Set<SmeltingContent.Entry> smelts = null;
         for (Object[] s : SMELTING) {
             ItemStack in = (ItemStack) s[0];
             if (in.getItem() == stack.getItem() && (in.getMetadata() == 32767 || in.getMetadata() == stack.getMetadata())
-                    && listed.containsKey(in) && !removedByDataPack(in)) return s;
+                    && !removedByDataPack(in)) {
+                if (listed.containsKey(in)) return s;
+                if (smelts == null) smelts = SmeltingContent.set(smeltingEntries(listed));
+                if (smelts.contains(entry(in, (ItemStack) s[1]))) return s;
+            }
         }
         return null;
     }
@@ -70,6 +76,7 @@ public final class RecipeBridge1122 {
         TAG_NAMES.clear();
         generatedState = state();
         var listed = legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList();
+        Set<SmeltingContent.Entry> smelts = SmeltingContent.set(smeltingEntries(listed));
         Map<Object, net.minecraft.resources.ResourceLocation> ids = new java.util.IdentityHashMap<>();
         Set<String> used = new java.util.HashSet<>();
         int emptyResults = 0;
@@ -114,7 +121,7 @@ public final class RecipeBridge1122 {
             LOG.warn("{} legacy recipes were dropped because their result is empty (items or blocks that are not registered; usually a mod whose required library is missing: see MISSING DEPENDENCY in the load report)", emptyResults);
         }
         for (Object[] s : SMELTING) {
-            if (!listed.containsKey(s[0])) continue;
+            if (!listed.containsKey(s[0]) && !smelts.contains(entry((ItemStack) s[0], (ItemStack) s[1]))) continue;
             try {
                 JsonObject o = new JsonObject();
                 o.addProperty("type", "minecraft:smelting");
@@ -149,10 +156,23 @@ public final class RecipeBridge1122 {
         long h = RECIPES.size() * 31L + SMELTING.size();
         for (IRecipe r : Registries1122.RECIPES.getValues()) h = h * 31 + System.identityHashCode(r);
         var listed = legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList();
-        synchronized (listed) {
-            for (var e : listed.entrySet()) h += System.identityHashCode(e.getKey()) * 31L + System.identityHashCode(e.getValue());
+        return h * 31 + SmeltingContent.digest(smeltingEntries(listed));
+    }
+
+    /** The furnace list by content (see {@link SmeltingContent}: a mod's list may hand out copies). */
+    static List<SmeltingContent.Entry> smeltingEntries(Map<ItemStack, ItemStack> list) {
+        List<SmeltingContent.Entry> out = new ArrayList<>();
+        synchronized (list) {
+            list.forEach((in, result) -> {
+                if (in != null && result != null) out.add(entry(in, result));
+            });
         }
-        return h;
+        return out;
+    }
+
+    static SmeltingContent.Entry entry(ItemStack in, ItemStack result) {
+        return new SmeltingContent.Entry(new SmeltingContent.Side(in.getItem(), in.getMetadata(), 1, in.getTagCompound()),
+                new SmeltingContent.Side(result.getItem(), result.getMetadata(), result.getCount(), result.getTagCompound()));
     }
 
     public static boolean changedSinceGenerate() {

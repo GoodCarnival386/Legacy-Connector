@@ -31,6 +31,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
+import org.kylepitcock.legacyconnector.core.pack.SmeltingContent;
 import org.kylepitcock.legacyconnector.core.data.CompatComponents;
 import org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710;
 import org.slf4j.Logger;
@@ -310,6 +311,8 @@ public final class RecipeBridge {
         TAG_NAMES.clear();
         generatedState = state();
         Set<Object> crafting = liveCrafting();
+        Map<?, ?> smelting = FurnaceRecipes.smelting().getSmeltingList();
+        Set<SmeltingContent.Entry> smelts = SmeltingContent.set(smeltingEntries(smelting));
         Map<Object, ResourceLocation> ids = new IdentityHashMap<>();
         Map<ResourceLocation, JsonObject> jsons = new java.util.HashMap<>();
         Set<String> used = new HashSet<>();
@@ -322,7 +325,7 @@ public final class RecipeBridge {
                     case Smelting s -> s.source;
                     case Custom c -> c.source;
                 };
-                if (spec instanceof Smelting ? !FurnaceRecipes.smelting().getSmeltingList().containsKey(source) : !crafting.contains(source)) {
+                if (spec instanceof Smelting s ? !smelting.containsKey(source) && !smelts.contains(entry(s.input, s.output)) : !crafting.contains(source)) {
                     removed++;
                     continue;
                 }
@@ -401,20 +404,30 @@ public final class RecipeBridge {
         return live;
     }
 
+    /** The furnace list by content (see {@link SmeltingContent}: a mod's list may hand out copies). */
+    static List<SmeltingContent.Entry> smeltingEntries(Map<?, ?> list) {
+        List<SmeltingContent.Entry> out = new ArrayList<>();
+        for (Object o : new ArrayList<>(list.entrySet())) {
+            Map.Entry<?, ?> e = (Map.Entry<?, ?>) o;
+            if (e.getKey() instanceof ItemStack in && e.getValue() instanceof ItemStack result) out.add(entry(in, result));
+        }
+        return out;
+    }
+
+    static SmeltingContent.Entry entry(ItemStack in, ItemStack result) {
+        return new SmeltingContent.Entry(new SmeltingContent.Side(in.getItem(), in.getItemDamage(), 1, in.getTagCompound()),
+                new SmeltingContent.Side(result.getItem(), result.getItemDamage(), result.mcc$count(), result.getTagCompound()));
+    }
+
     /**
-     * A digest of the legacy crafting and smelting lists (which recipe objects they hold). It differs from the one the last
+     * A digest of the legacy crafting list (which recipe objects it holds) and the smelting list (what its entries are). It differs from the one the last
      * generation saw when recipes were added or removed since, e.g. by MineTweaker scripts that run when the server starts.
      */
     private static synchronized long state() {
         try {
             long h = RECIPES.size();
             for (Object o : CraftingManager.getInstance().mcc$snapshot()) h = h * 31 + System.identityHashCode(o);
-            long smelting = 0;
-            for (Object o : new ArrayList<>(FurnaceRecipes.smelting().getSmeltingList().entrySet())) {
-                Map.Entry<?, ?> e = (Map.Entry<?, ?>) o;
-                smelting += System.identityHashCode(e.getKey()) * 31L + System.identityHashCode(e.getValue());
-            }
-            return h * 31 + smelting;
+            return h * 31 + SmeltingContent.digest(smeltingEntries(FurnaceRecipes.smelting().getSmeltingList()));
         } catch (java.util.ConcurrentModificationException e) {
             return generatedState; // being edited: looked at again on the next check
         }
