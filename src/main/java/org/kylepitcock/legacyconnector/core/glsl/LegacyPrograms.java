@@ -463,6 +463,23 @@ public final class LegacyPrograms {
         if (p != null) p.drawsThroughUploader = true;
     }
 
+    /**
+     * Whether the vertex stage of program {@code id} reads its vertices only through attributes the mod declared (and points itself), not GL's own
+     * ({@code gl_Vertex}, {@code ftransform()}): such a program draws a kept buffer as it is, no vertex format of the game fits it. Also true for a
+     * program the translator could not read, which only the driver knows.
+     */
+    public static boolean readsOwnVertices(int id) {
+        Program p = PROGRAMS.get(id);
+        if (p == null) return true;
+        return readsOwnVertices(p.translated);
+    }
+
+    static boolean readsOwnVertices(GlslTranslator.Linked l) {
+        if (l == null) return true;
+        if (l.fixedVertex()) return false;
+        return l.userAttributes().contains("Position") || !l.vertex().contains("in vec3 Position;");
+    }
+
     /** The shader a {@code BufferUploader} draw of {@code format} uses because such a program is bound now (render thread), or null. */
     public static LegacyProgramShader shaderForUploaderDraw(VertexFormat format) {
         Program p = currentUsable();
