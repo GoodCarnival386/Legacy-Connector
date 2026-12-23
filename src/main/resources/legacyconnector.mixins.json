@@ -579,6 +579,7 @@
     "ForeignMultipartMixin",
     "ClientPacketListenerBlockEntityDataLegacy1165Mixin",
     "ClientLevelChunkPosLegacy1165Mixin", "SendBlockActionLegacy1182Mixin", "GameRendererFovCall1165Mixin",
+    "CameraViewGuardMixin", "FrustumViewGuardMixin", "GameRendererViewGuardMixin",
     "MeshDataSortedIndex1201Mixin", "MeshDataIndexAccess",
     "ClientPacketListenerDisconnectLegacy1201Mixin", "ClientPacketListenerWinGameReturnLegacyMixin", "WorldListEntryLoadWorldLegacy1201Mixin",
     "WorldOpenFlowsLoadLegacy1201Mixin", "ClientHooksPingInfoLegacy1201Mixin", "OnlineServerEntryPingInfoLegacy1201Mixin", "ParticleEngineLegacyEnd1201Mixin", "AbstractWidgetLegacyTooltip1201Mixin", "WidgetTooltipHolderLegacyPositioner1201Mixin",
