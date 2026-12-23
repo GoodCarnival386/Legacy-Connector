@@ -138,6 +138,9 @@ net/minecraft/network/play/client/C01PacketChatMessage	net/minecraft/network/pla
 net/minecraft/network/play/client/C02PacketUseEntity	net/minecraft/network/play/client/CPacketUseEntity
 net/minecraft/network/play/client/C02PacketUseEntity$Action	net/minecraft/network/play/client/CPacketUseEntity$Action
 net/minecraft/network/play/client/C03PacketPlayer	net/minecraft/network/play/client/CPacketPlayer
+net/minecraft/network/play/client/C03PacketPlayer$C04PacketPlayerPosition	net/minecraft/network/play/client/CPacketPlayer$Position
+net/minecraft/network/play/client/C03PacketPlayer$C05PacketPlayerLook	net/minecraft/network/play/client/CPacketPlayer$Rotation
+net/minecraft/network/play/client/C03PacketPlayer$C06PacketPlayerPosLook	net/minecraft/network/play/client/CPacketPlayer$PositionRotation
 net/minecraft/network/play/client/C07PacketPlayerDigging	net/minecraft/network/play/client/CPacketPlayerDigging
 net/minecraft/network/play/client/C07PacketPlayerDigging$Action	net/minecraft/network/play/client/CPacketPlayerDigging$Action
 net/minecraft/network/play/client/C08PacketPlayerBlockPlacement	net/minecraft/network/play/client/CPacketPlayerTryUseItemOnBlock
@@ -156,6 +159,7 @@ net/minecraft/network/play/client/C13PacketPlayerAbilities	net/minecraft/network
 net/minecraft/network/play/client/C14PacketTabComplete	net/minecraft/network/play/client/CPacketTabComplete
 net/minecraft/network/play/client/C15PacketClientSettings	net/minecraft/network/play/client/CPacketClientSettings
 net/minecraft/network/play/client/C16PacketClientStatus	net/minecraft/network/play/client/CPacketClientStatus
+net/minecraft/network/play/client/C16PacketClientStatus$EnumState	net/minecraft/network/play/client/CPacketClientStatus$State
 net/minecraft/network/play/client/C17PacketCustomPayload	net/minecraft/network/play/client/CPacketCustomPayload
 net/minecraft/network/play/client/C18PacketSpectate	net/minecraft/network/play/client/CPacketSpectate
 net/minecraft/network/play/client/C19PacketResourcePackStatus	net/minecraft/network/play/client/CPacketResourcePackStatus
@@ -285,6 +289,7 @@ net/minecraft/util/Rotations	net/minecraft/util/math/Rotations
 net/minecraft/util/StatCollector	net/minecraft/util/text/translation/I18n
 net/minecraft/util/Vec3	net/minecraft/util/math/Vec3d
 net/minecraft/util/Vec3i	net/minecraft/util/math/Vec3i
+net/minecraft/util/Vec4b	net/minecraft/world/storage/MapDecoration
 net/minecraft/util/Vector3d	net/minecraft/client/renderer/Vector3d
 net/minecraft/world/ChunkCoordIntPair	net/minecraft/util/math/ChunkPos
 net/minecraft/world/IWorldAccess	net/minecraft/world/IWorldEventListener

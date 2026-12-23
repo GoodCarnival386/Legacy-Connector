@@ -12,6 +12,38 @@ import legacyconnector.v1_12_2.net.minecraftforge.registries.RegistryBuilder;
 public final class PersistentRegistryManager {
     private PersistentRegistryManager() {}
 
+    /** The registries of 1.8 mods by the class of their objects: one class of a family could have one. */
+    private static final java.util.Map<Class<?>, ResourceLocation> OBJECT_REGISTRIES = new java.util.LinkedHashMap<>();
+    static {
+        OBJECT_REGISTRIES.put(legacyconnector.v1_12_2.net.minecraft.block.Block.class, new ResourceLocation("minecraft:blocks"));
+        OBJECT_REGISTRIES.put(legacyconnector.v1_12_2.net.minecraft.item.Item.class, new ResourceLocation("minecraft:items"));
+        OBJECT_REGISTRIES.put(legacyconnector.v1_12_2.net.minecraft.potion.Potion.class, new ResourceLocation("minecraft:potions"));
+    }
+
+    /**
+     * 1.8's form, for objects of any class: the highest id comes before the lowest, and nobody but the mod knows the registry. 1.8 saved the ids with the
+     * world; here they are given anew each start, in the order the mod registers, so a mod that lets the registry choose them may see others in an old world.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static synchronized FMLControlledNamespacedRegistry createRegistry(ResourceLocation registryName, Class registryType, ResourceLocation defaultObjectKey,
+            int maxId, int minId, boolean isDelegated, FMLControlledNamespacedRegistry.AddCallback addCallback) {
+        for (var known : OBJECT_REGISTRIES.entrySet()) {
+            if (!known.getKey().isAssignableFrom(registryType)) continue;
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.12.2").error("Registry {} of {} not made: {} already holds {}", registryName, registryType.getName(),
+                    known.getValue(), known.getKey().getName());
+            throw new IllegalArgumentException("Duplicate registry parent type found - you can only have one registry for a particular super type");
+        }
+        OBJECT_REGISTRIES.put(registryType, registryName);
+        return new ObjectRegistry189(registryType, defaultObjectKey, maxId, minId, addCallback);
+    }
+
+    /** 1.8's form without a callback. */
+    @SuppressWarnings("rawtypes")
+    public static FMLControlledNamespacedRegistry createRegistry(ResourceLocation registryName, Class registryType, ResourceLocation defaultObjectKey, int maxId, int minId,
+            boolean isDelegated) {
+        return createRegistry(registryName, registryType, defaultObjectKey, maxId, minId, isDelegated, null);
+    }
+
     public static <I extends IForgeRegistryEntry<I>> FMLControlledNamespacedRegistry<I> createRegistry(ResourceLocation registryName, Class<I> registryType,
             ResourceLocation defaultObjectKey, int minId, int maxId, boolean persist, IForgeRegistry.AddCallback<I> addCallback, IForgeRegistry.ClearCallback<I> clearCallback,
             IForgeRegistry.CreateCallback<I> createCallback) {

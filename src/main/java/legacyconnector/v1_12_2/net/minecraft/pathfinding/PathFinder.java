@@ -33,8 +33,8 @@ public class PathFinder {
         path.clearPath();
         nodeProcessor.init(worldIn, entity);
         try {
-            PathPoint start = nodeProcessor.getStart();
-            PathPoint end = nodeProcessor.getPathPointToCoords(x, y, z);
+            PathPoint start = nodeProcessor.getPathPointTo(entity);   // the 1.8 forms, which pass on to 1.12's
+            PathPoint end = nodeProcessor.getPathPointToCoords(entity, x, y, z);
             return start == null || end == null ? null : findPath(start, end, maxDistance);
         } finally {
             nodeProcessor.postProcess();
@@ -59,7 +59,7 @@ public class PathFinder {
             }
             if (current.distanceManhattan(to) < best.distanceManhattan(to)) best = current;
             current.visited = true;
-            int n = nodeProcessor.findPathOptions(pathOptions, current, to, maxDistance);
+            int n = nodeProcessor.findPathOptions(pathOptions, nodeProcessor.entity, current, to, maxDistance);
             for (int k = 0; k < n; k++) {
                 PathPoint option = pathOptions[k];
                 float d = current.distanceManhattan(option);

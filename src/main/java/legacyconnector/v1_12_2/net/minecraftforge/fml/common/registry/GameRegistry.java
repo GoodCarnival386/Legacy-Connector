@@ -100,6 +100,13 @@ public class GameRegistry {
             this.name = name;
         }
 
+        /** {@code modId:name}; without a colon it failed with this exception too. */
+        public UniqueIdentifier(String string) {
+            String[] parts = string.split(":");
+            this.modId = parts[0];
+            this.name = parts[1];
+        }
+
         @Override
         public boolean equals(Object o) {
             return o instanceof UniqueIdentifier u && u.modId.equals(modId) && u.name.equals(name);
@@ -162,6 +169,8 @@ public class GameRegistry {
     private static final java.util.List<legacyconnector.v1_12_2.net.minecraftforge.fml.common.IFuelHandler> FUEL_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static final java.util.List<legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator> WORLD_GENERATORS = new java.util.ArrayList<>();
     private static final java.util.Map<legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator, Integer> WORLD_GENERATOR_WEIGHTS = new java.util.IdentityHashMap<>();
+    /** Forge's name of the list in the order they run: mods read it by reflection. */
+    private static java.util.List<legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator> sortedGeneratorList = WORLD_GENERATORS;
 
     /** The handler is asked for every fuel the modern furnaces look up (see {@code Fuel1122}). */
     public static void registerFuelHandler(legacyconnector.v1_12_2.net.minecraftforge.fml.common.IFuelHandler handler) {

@@ -16,7 +16,6 @@ net/minecraft/command/ICommand	addTabCompletionOptions	(Lnet/minecraft/command/I
 net/minecraft/command/ICommand	canCommandSenderUseCommand	(Lnet/minecraft/command/ICommandSender;)Z	checkPermission	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/command/ICommandSender;)Z	1
 net/minecraft/tileentity/TileEntity	writeToNBT	(Lnet/minecraft/nbt/NBTTagCompound;)V	writeToNBT	(Lnet/minecraft/nbt/NBTTagCompound;)Lnet/minecraft/nbt/NBTTagCompound;	0
 net/minecraft/world/storage/WorldSavedData	writeToNBT	(Lnet/minecraft/nbt/NBTTagCompound;)V	writeToNBT	(Lnet/minecraft/nbt/NBTTagCompound;)Lnet/minecraft/nbt/NBTTagCompound;	0
-net/minecraft/tileentity/TileEntity	getDescriptionPacket	()Lnet/minecraft/network/Packet;	getUpdatePacket	()Lnet/minecraft/network/play/server/SPacketUpdateTileEntity;		declarations
 net/minecraft/inventory/Container	slotClick	(IIILnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;	slotClick	(IILnet/minecraft/inventory/ClickType;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;
 net/minecraft/block/Block	onNeighborBlockChange	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/block/Block;)V	neighborChanged	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Lnet/minecraft/util/math/BlockPos;)V	1,2,0,3
 net/minecraft/block/Block	addCollisionBoxesToList	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/math/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;)V	addCollisionBoxToList	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/AxisAlignedBB;Ljava/util/List;Lnet/minecraft/entity/Entity;Z)V	1,2,0,3,4,5
@@ -114,6 +113,8 @@ net/minecraft/item/Item	isValidArmor	(Lnet/minecraft/item/ItemStack;ILnet/minecr
 net/minecraft/item/ItemBucket	tryPlaceContainedLiquid	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z	tryPlaceContainedLiquid	(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z	1,2
 net/minecraft/dispenser/BehaviorProjectileDispense	getProjectileEntity	(Lnet/minecraft/world/World;Lnet/minecraft/dispenser/IPosition;)Lnet/minecraft/entity/IProjectile;	getProjectileEntity	(Lnet/minecraft/world/World;Lnet/minecraft/dispenser/IPosition;Lnet/minecraft/item/ItemStack;)Lnet/minecraft/entity/IProjectile;	0,1
 net/minecraft/entity/Entity	writeToNBT	(Lnet/minecraft/nbt/NBTTagCompound;)V	writeToNBT	(Lnet/minecraft/nbt/NBTTagCompound;)Lnet/minecraft/nbt/NBTTagCompound;	0
+net/minecraft/entity/Entity	travelToDimension	(I)V	changeDimension	(I)Lnet/minecraft/entity/Entity;
+net/minecraft/pathfinding/NodeProcessor	initProcessor	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/entity/Entity;)V	init	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/entity/EntityLiving;)V
 net/minecraft/entity/EntityLiving	allowLeashing	()Z	canBeLeashedTo	(Lnet/minecraft/entity/player/EntityPlayer;)Z
 # owners were the text of the id
 net/minecraft/entity/IEntityOwnable	getOwnerId	()Ljava/lang/String;	getOwnerId	()Ljava/util/UUID;

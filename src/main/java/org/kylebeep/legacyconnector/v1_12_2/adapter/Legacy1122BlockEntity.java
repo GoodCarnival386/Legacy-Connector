@@ -422,15 +422,21 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     /**
      * The tile entity's own update packet when it makes one (its data and type travel in the modern block entity packet and reach
-     * its {@code onDataPacket} on the client), else the update tag.
+     * its {@code onDataPacket} on the client), else the update tag. A 1.8 tile entity may answer another packet (its mod's channel): that one is sent as it is.
      */
     @Override
+    @SuppressWarnings("unchecked")
     public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
         TileEntity te = legacy();
         if (te != null) {
             try {
-                var packet = te.getUpdatePacket();
-                if (packet != null) {
+                var description = te.mcc$getDescriptionPacket();
+                if (description != null && !(description instanceof legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity)) {
+                    // the connection takes any clientbound packet, the type only names the usual listener
+                    var modern = description.mcc$modern();
+                    if (modern != null) return (net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener>) modern;
+                }
+                if (description instanceof legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity packet) {
                     CompoundTag tag = new CompoundTag();
                     tag.putInt("mcc$type", packet.getTileEntityType());
                     if (packet.getNbtCompound() != null) tag.put("mcc$packet", packet.getNbtCompound().mcc$modern().copy());

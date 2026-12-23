@@ -15,6 +15,10 @@ public class ExtendedBlockStorage {
     private NibbleArray blockLight = new NibbleArray();
     private NibbleArray skyLight;
     private int blockRefCount;
+    /** The states as 1.8's char array, when they were read and whether that still holds ({@code StateIds189.data}). */
+    public char[] mcc$chars;
+    public long mcc$charsAt;
+    public boolean mcc$charsRead;
 
     public ExtendedBlockStorage(int y, boolean storeSkylight) {
         this.yBase = y;
@@ -42,6 +46,7 @@ public class ExtendedBlockStorage {
     }
 
     public void set(int x, int y, int z, IBlockState state) {
+        mcc$charsRead = false;
         if (mcc$chunk != null) {
             mcc$chunk.setBlockState(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos((mcc$chunk.x << 4) + (x & 15), yBase + (y & 15),
                     (mcc$chunk.z << 4) + (z & 15)), state);

@@ -17,6 +17,43 @@ public class FMLControlledNamespacedRegistry<I extends IForgeRegistryEntry<I>> i
         this.registry = registry;
     }
 
+    /** 1.8's callback, told every object with its id ({@link PersistentRegistryManager#createRegistry(ResourceLocation, Class, ResourceLocation, int, int, boolean, AddCallback)}). */
+    public interface AddCallback<T> {
+        void onAdd(T object, int id);
+    }
+
+    /** 1.8 gave the objects numbers here; a registry of 1.12 has its own ({@link ObjectRegistry189} keeps them). */
+    public Object getObjectById(int id) {
+        return registry instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.ForgeRegistry<I> f ? f.getValue(id) : null;
+    }
+
+    @SuppressWarnings("unchecked")
+    public int getIDForObject(Object value) {
+        return value != null && registry instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.ForgeRegistry<I> f ? f.getID((I) value) : -1;
+    }
+
+    /** 1.8's names of the lookups by number. */
+    public int getId(Object value) {
+        return getIDForObject(value);
+    }
+
+    public int getId(ResourceLocation name) {
+        return getIDForObject(getObject((Object) name));
+    }
+
+    /** {@link #getObjectById} without the default object. */
+    public Object getRaw(int id) {
+        return getObjectById(id);
+    }
+
+    /** {@code id} is a wish 1.8 also only granted when it was free: a registry of 1.12 gives its own. */
+    @SuppressWarnings("unchecked")
+    public void register(int id, ResourceLocation name, Object value) {
+        I entry = (I) value;
+        if (entry.getRegistryName() == null) entry.setRegistryName(name);
+        registry.register(entry);
+    }
+
     public ResourceLocation getNameForObject(I value) {
         if (value == null) return null;
         ResourceLocation key = registry.getKey(value);

@@ -43,6 +43,9 @@ public final class ForwardMembers {
     private final Map<String, String[]> calls = new HashMap<>();
     private final Map<String, String[]> fieldCalls = new HashMap<>();
     private final Map<String, String[]> fieldSets = new HashMap<>();
+    /** The G and S rows by {@code owner.field:desc}: a later version may use an old name for a field of another type (1.8.9's list and map of loaded chunks). */
+    private final Map<String, String[]> typedFieldCalls = new HashMap<>();
+    private final Map<String, String[]> typedFieldSets = new HashMap<>();
     private final Map<String, String[]> ctors = new HashMap<>();
     private final LegacyVersion version;
 
@@ -91,11 +94,15 @@ public final class ForwardMembers {
         else if (p[0].equals("F") && p.length >= 4) fields.put(p[1] + "." + p[2], p[3].strip());
         else if (p[0].equals("I") && p.length >= 3) ids.put(p[1], p[2].strip());
         else if (p[0].equals("R") && p.length >= 5) calls.put(p[1] + "." + p[2] + p[3], p);
-        else if (p[0].equals("G") && p.length >= 4) fieldCalls.put(p[1] + "." + p[2], p);
+        else if (p[0].equals("G") && p.length >= 4) {
+            fieldCalls.put(p[1] + "." + p[2], p);
+            typedFieldCalls.put(p[1] + "." + p[2] + ":" + p[3], p);
+        }
         else if (p[0].equals("S") && p.length >= 7) {
             // S owner field desc helperOwner helper helperDesc: a stray keyword column ("static", copied from a G row) made the helper owner "static"
             if (p[4].indexOf('/') < 0 || !p[6].startsWith("(")) throw new IllegalStateException("Corrupt S rule in a forward member table: " + line);
             fieldSets.put(p[1] + "." + p[2], p);
+            typedFieldSets.put(p[1] + "." + p[2] + ":" + p[3], p);
         }
         else if (p[0].equals("C") && p.length >= 4) ctors.put(p[1] + ".<init>" + p[2], p);
     }
@@ -112,6 +119,16 @@ public final class ForwardMembers {
 
     public Map<String, String[]> fieldCallRules() {
         return fieldCalls;
+    }
+
+    /** The G row for a read of {@code owner.field} as {@code desc}, or null. */
+    public String[] fieldCallRule(String owner, String field, String desc) {
+        return typedFieldCalls.get(owner + "." + field + ":" + desc);
+    }
+
+    /** The S row for a write of {@code owner.field} as {@code desc}, or null. */
+    public String[] fieldSetRule(String owner, String field, String desc) {
+        return typedFieldSets.get(owner + "." + field + ":" + desc);
     }
 
     public Map<String, String[]> constructorRules() {

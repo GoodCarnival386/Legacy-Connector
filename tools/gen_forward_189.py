@@ -98,6 +98,13 @@ MANUAL = {
     M + "network/play/server/S29PacketSoundEffect": M + "network/play/server/SPacketCustomSound",
     M + "network/play/server/S3FPacketCustomPayload": M + "network/play/server/SPacketCustomPayload",
     M + "network/play/client/C17PacketCustomPayload": M + "network/play/client/CPacketCustomPayload",
+    # 1.8 numbered the inner packets too, and called the state of the status packet EnumState
+    M + "network/play/client/C03PacketPlayer$C04PacketPlayerPosition": M + "network/play/client/CPacketPlayer$Position",
+    M + "network/play/client/C03PacketPlayer$C05PacketPlayerLook": M + "network/play/client/CPacketPlayer$Rotation",
+    M + "network/play/client/C03PacketPlayer$C06PacketPlayerPosLook": M + "network/play/client/CPacketPlayer$PositionRotation",
+    M + "network/play/client/C16PacketClientStatus$EnumState": M + "network/play/client/CPacketClientStatus$State",
+    # an icon on a map: type, x, z, rotation
+    M + "util/Vec4b": M + "world/storage/MapDecoration",
     "net/minecraftforge/common/ChestGenHooks": "net/minecraftforge/common/ChestGenHooks",
     "net/minecraftforge/fluids/FluidContainerRegistry": "net/minecraftforge/fluids/FluidContainerRegistry",
     "net/minecraftforge/client/ClientCommandHandler": "net/minecraftforge/client/ClientCommandHandler",

@@ -58,10 +58,7 @@ public final class ForwardCalls {
                 } else if (insn instanceof FieldInsnNode f && f.getOpcode() == Opcodes.PUTFIELD) {
                     // S owner field desc helperOwner helper helperDesc: the write of a field the shim lacks becomes helper(receiver, value)
                     String desc = norm.strip(f.desc);
-                    String[] rule = walk(f.owner, c -> {
-                        String[] r = table.fieldSetRules().get(norm.strip(c) + "." + f.name);
-                        return r != null && r[3].equals(desc) ? r : null;
-                    }, norm);
+                    String[] rule = walk(f.owner, c -> table.fieldSetRule(norm.strip(c), f.name, desc), norm);
                     if (rule != null) {
                         MethodInsnNode helper = new MethodInsnNode(Opcodes.INVOKESTATIC, rule[4], rule[5], norm.linkDesc(rule[6]), false);
                         method.instructions.set(f, helper);
@@ -304,10 +301,7 @@ public final class ForwardCalls {
 
     private static String[] findField(FieldInsnNode f, ForwardMembers table, Normalizer norm) {
         String desc = norm.strip(f.desc);
-        return walk(f.owner, c -> {
-            String[] r = table.fieldCallRules().get(norm.strip(c) + "." + f.name);
-            return r != null && r[3].equals(desc) ? r : null;
-        }, norm);
+        return walk(f.owner, c -> table.fieldCallRule(norm.strip(c), f.name, desc), norm);
     }
 
     private static String[] walk(String owner, java.util.function.Function<String, String[]> lookup, Normalizer norm) {
