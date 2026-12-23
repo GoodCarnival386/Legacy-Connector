@@ -10,7 +10,8 @@ import java.util.WeakHashMap;
 public final class MenuViews {
     public static final int V1_7_10 = 0;
     public static final int V1_12_2 = 1;
-    private static final int FAMILIES = 2;
+    public static final int B1_7_3 = 2;
+    private static final int FAMILIES = 3;
 
     /** A menu with room for its views. */
     public interface Holder {
