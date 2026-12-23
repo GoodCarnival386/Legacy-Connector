@@ -36,6 +36,7 @@ fabric1201-blocks-f
 fabric1201-blocks-g
 fabric1201-blocks-h
 fabric1201-blocks-veil
+fabric1192-blocks-a
 fisk1710-suits
 fisk1710-beam
 biomancy1201-bioforge

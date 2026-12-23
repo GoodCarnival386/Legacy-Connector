@@ -150,6 +150,20 @@ class ClientStartsAgain(unittest.TestCase):
         finally:
             client.run_scenarios, fabric_drop.take_out = old
 
+    def test_the_folder_of_each_version_is_asked(self):
+        sc = client.parse_scenario("x", "mods: fabric-1.19.2 a.jar\nmods: fabric-1.18.2 b.jar\nmods: . lib.jar\nwait 1\n")
+        answers, asked = [("FAIL", "the game crashed: x before the world loaded"), ("PASS", "")], []
+        old = client.run_scenarios, fabric_drop.take_out
+        client.run_scenarios = lambda scs, out_root, without=(): [answers.pop(0)]
+        fabric_drop.take_out = lambda folder, *a: asked.append(os.path.basename(folder)) or ({"a.jar": "why"} if folder.endswith("1.19.2") else {})
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                result = client.run_group([sc], "out")
+        finally:
+            client.run_scenarios, fabric_drop.take_out = old
+        self.assertEqual(["fabric-1.18.2", "fabric-1.19.2"], asked)
+        self.assertIn("a.jar (why)", result[0][1])
+
     def test_without_the_mod_that_ended_it(self):
         crash = ("FAIL", "the game crashed: x before the world loaded")
         results, starts = self.run_with([crash, ("PASS", "")], [{"a.jar": "why"}])

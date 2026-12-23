@@ -159,7 +159,7 @@ final class AccessorCalls {
         return Type.getMethodDescriptor(Type.getReturnType(call.desc), withSelf);
     }
 
-    private static MethodNode helperMethod(String name, String desc, Plan p, boolean staticCall) {
+    static MethodNode helperMethod(String name, String desc, Plan p, boolean staticCall) {
         MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, name, desc, null, null);
         Type[] args = Type.getArgumentTypes(desc);
         Type ret = Type.getReturnType(desc);
@@ -215,7 +215,7 @@ final class AccessorCalls {
     }
 
     /** The plans of an accessor-only interface mixin, or null when any method is not an accessor/invoker (then it is left alone). */
-    private static Map<String, Plan> plan(ClassNode n, String target, Map<String, String> refs) {
+    static Map<String, Plan> plan(ClassNode n, String target, Map<String, String> refs) {
         Map<String, Plan> out = new HashMap<>();
         for (MethodNode m : n.methods) {
             if (m.name.startsWith("<")) continue;

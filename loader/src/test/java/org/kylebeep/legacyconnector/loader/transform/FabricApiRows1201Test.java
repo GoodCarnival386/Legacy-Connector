@@ -18,13 +18,15 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/** The rows of {@code forward/fabric-1.20.1} and {@code forward/fabric-1.19.2}: Fabric API callbacks and calls of an old mod in the shape of the 1.21.1 API. */
+/** The rows of {@code forward/fabric-1.20.1}, {@code forward/fabric-1.19.2} and {@code forward/fabric-1.18.2}: Fabric API callbacks and calls of an old mod in the shape of the 1.21.1 API. */
 class FabricApiRows1201Test {
     private static final String HELPERS = "org/kylebeep/legacyconnector/fabric/v1_20_1/";
     private static final Mc1201Tables OWN = Mc1201Tables.load(ForwardStage.F_1201);
     private static final Mc1201Tables CHAIN = Mc1201Tables.forSource("fabric-1.20.1");
     private static final Mc1201Tables OWN_1192 = Mc1201Tables.load(ForwardStage.F_1192);
     private static final Mc1201Tables CHAIN_1192 = Mc1201Tables.forSource("fabric-1.19.2");
+    private static final Mc1201Tables OWN_1182 = Mc1201Tables.load(ForwardStage.F_1182);
+    private static final Mc1201Tables CHAIN_1182 = Mc1201Tables.forSource("fabric-1.18.2");
     private static final Handle METAFACTORY = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
             "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
                     + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
@@ -69,6 +71,7 @@ class FabricApiRows1201Test {
         everyLambdaRowGivesTheNewShape(OWN, CHAIN);
         everyLambdaRowGivesTheNewShape(OWN_1192, CHAIN_1192);
         everyLambdaRowGivesTheNewShape(OWN, CHAIN_1192);
+        everyLambdaRowGivesTheNewShape(OWN_1192, CHAIN_1182);
     }
 
     private static void everyLambdaRowGivesTheNewShape(Mc1201Tables own, Mc1201Tables chain) {
@@ -94,6 +97,7 @@ class FabricApiRows1201Test {
     void aClassImplementingACallbackGetsTheNewMethod() {
         aClassImplementingACallbackGetsTheNewMethod(OWN, CHAIN);
         aClassImplementingACallbackGetsTheNewMethod(OWN_1192, CHAIN_1192);
+        aClassImplementingACallbackGetsTheNewMethod(OWN_1182, CHAIN_1182);
     }
 
     private static void aClassImplementingACallbackGetsTheNewMethod(Mc1201Tables own, Mc1201Tables chain) {
@@ -138,6 +142,39 @@ class FabricApiRows1201Test {
         String helpers = "org/kylebeep/legacyconnector/fabric/v1_19_2/FabricObjects1192";
         assertTrue(calls(renamed.methods.get(0), helpers, "of"));
         assertTrue(calls(renamed.methods.get(0), helpers, "group"));
+    }
+
+    @Test
+    void theApisDeprecatedBefore1201HaveStandInsInEveryLane() {
+        for (Mc1201Tables chain : List.of(CHAIN, CHAIN_1192, CHAIN_1182)) {
+            assertEquals(HELPERS + "LegacyLootLoadingCallback", chain.classes.get("net/fabricmc/fabric/api/loot/v1/event/LootTableLoadingCallback"));
+            assertEquals(HELPERS + "LegacyCommandCallback", chain.classes.get("net/fabricmc/fabric/api/command/v1/CommandRegistrationCallback"));
+            assertEquals(HELPERS + "LegacyServerPacketRegistry", chain.classes.get("net/fabricmc/fabric/api/network/ServerSidePacketRegistry"));
+            // ((FabricLootPool) pool).getEntries(): the interface is the pool itself, the method a helper
+            String pool = chain.classes.get("net/fabricmc/fabric/api/loot/v1/FabricLootPool");
+            ClassNode n = cls();
+            MethodNode m = method(n, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "entries", "(L" + pool + ";)Ljava/util/List;");
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, pool, "getEntries", "()Ljava/util/List;", true));
+            m.instructions.add(new InsnNode(Opcodes.ARETURN));
+            migrate(chain, n);
+            assertTrue(calls(n.methods.get(0), HELPERS + "FabricLoot", "getEntries"));
+        }
+    }
+
+    @Test
+    void aFluidStorageOf1182KeepsItsOwnMethods() {
+        String api = "net/fabricmc/fabric/api/transfer/v1/", storage = api + "fluid/base/SingleFluidStorage", variant = "L" + api + "fluid/FluidVariant;";
+        ClassNode n = cls();
+        n.superName = storage;
+        body(method(n, Opcodes.ACC_PROTECTED, "getCapacity", "(" + variant + ")J"));
+        MethodNode m = method(n, Opcodes.ACC_PUBLIC, "stored", "()" + variant);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, n.name, "fluidVariant", variant));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        migrate(CHAIN_1182, n);
+        assertTrue(calls(m, "org/kylebeep/legacyconnector/fabric/v1_18_2/FabricTransfer1182", "variant"));
+        assertTrue(n.methods.stream().anyMatch(b -> b.name.equals("getCapacity") && b.desc.equals("(L" + api + "storage/TransferVariant;)J")));
     }
 
     @Test
