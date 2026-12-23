@@ -1,0 +1,16 @@
+# Failures of the first run of the new client scenarios (nench, 2026-12-23)
+
+Branch `b21-nench5`. Runs read: 51281881053 (57 scenarios, dc8999cd6a), 51285318778 (master f110722875), 51309111862 (37f26adce2). Nothing here ran in a
+game after the changes.
+
+| Scenario | At fault | Cause and change |
+|---|---|---|
+| securitycraft1122-watched-chunks, securitycraft1122-feed-server | layer | A far chunk that the watch itself has to load was never sent. `ChunkMap.onChunkReadyToSend` runs inside the chunk's ticking future; `FarChunkSets.ready` asked `getChunkToSend`, which answers null until that future is complete. Came with 4fed851dd0, which stopped passing the chunk on. "holds 30" was no limit: `/forceload` covers 4x3 chunks, with their loaded border 6x5 = 30, and only chunks loaded before the watch arrived. The ready chunk is passed on again, also to 1.16's tracked chunks |
+| botania1165-terra-pick | test client | The game mines only while the mouse is grabbed, which a hidden test client never does: `attack` pressed the key and nothing was hit. `MinecraftTestWindowAttackMixin` counts the hidden client as focused |
+| botania1144-world-last | pin | The fragment `Botania` matched aiotbotania, an add-on. Now `Botania+r1.11`; `suite_jars.py check` and `ci_client.py --check` refuse a pin whose fragment stands only inside a longer word |
+| lootjs1182, lootjs1192 | scenario, rest open | Sand set in the air had fallen before `/loot` asked for it. Why the dirt gave nothing is not known: the translated classes (1.19.2 jar, read after an offline translation) look right, and a command hides its exception. The scenarios now roll the drops directly before and after the script and answer with the exception |
+| ie1165-wire-unload | race, not changed | No commit between the crash and the passing run touches it. The wire packet asks for model data of a connector whose own `onLoad` has not run: 1.21.1 delays `onLoad` to the next block entity tick, Forge 1.8.9 to 1.16.5 ran it when the chunk packet made the block entity. A frame drawn in between crashes. Cure to try: after `ClientChunkCache.replaceWithPacketData` run `onLoad` of the waiting block entities (`Level.freshBlockEntities`) whose mod was written for 1.16.5 or older |
+| adastra1201-clouds | none | passes on master |
+
+Groups: `default` got the passed scenarios that cover what it lacked (28 clients, about 130 runner minutes, 28 on the clock); the other passed ones are the new
+group `more` (18 clients, 80 and 17). Five passed ones whose text batch 21 changed since (he633-blind, -portal, -sprint, -injections, lucraft635-probe) stay in `new`.

@@ -71,4 +71,9 @@ public final class Leftovers1144 {
         int octaves = noise.noiseLevels.length;
         return Math.pow(2.0, octaves) - 1.0;
     }
+
+    /** {@code ForgeConfig.CLIENT.forgeLightPipelineEnabled}; here because a server has that configuration object too. */
+    public static net.neoforged.neoforge.common.ModConfigSpec.BooleanValue lightPipeline(net.neoforged.neoforge.common.NeoForgeConfig.Client config) {
+        return config.experimentalForgeLightPipelineEnabled;
+    }
 }

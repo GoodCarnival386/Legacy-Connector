@@ -129,6 +129,14 @@ class Manifests(unittest.TestCase):
                 suite_jars.fetch("mc189", d)
             self.assertEqual([], [f for _, _, files in os.walk(d) for f in files])
 
+    def test_a_name_inside_a_longer_word_is_another_mod(self):
+        self.assertTrue(suite_jars.other_mod("Botania", "aiotbotania-1.14.4-1.1.1.jar"))
+        for fragment, file in (("Botania", "Botania+r1.9-341.jar"), ("SecurityCraft", "[1.12.2] SecurityCraft v1.10.jar"), ("[1.12.2] SecurityCraft", "[1.12.2] SecurityCraft v1.jar"),
+                               ("Swords_Mod_2.4.4", "More_Swords_Mod_2.4.4_For_1.5.2.jar"), ("botania", "AIOT-Botania-botania-1.jar"), ("Foo", "bar.jar")):
+            self.assertFalse(suite_jars.other_mod(fragment, file), file)
+        entry = {"line": ["1.14.4", "Botania"], "file": "aiotbotania.jar", "project": "p", "url": suite_jars.CDN + "p/versions/v/f.jar", "sha512": "0" * 128, "size": 1}
+        self.assertEqual(1, len(suite_jars.bad_entries("s", {"jars": [entry]})))
+
     def test_the_suite_copy_names_the_exact_files(self):
         doc = {"jars": [{"line": ["1.7.10", "Foo"], "file": "Foo-1.7.10-2.jar"}], "missing": [{"line": ["1.7.10", "Bar"]}]}
         self.assertEqual("# launches: 2\n1.7.10 Foo-1.7.10-2.jar\n", ci_suite.suite_copy("# launches: 2\n1.7.10 Foo\n1.7.10 Bar\n", doc))

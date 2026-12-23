@@ -423,8 +423,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         }
 
         public static ToolMaterial valueOf(String name) {
-            for (ToolMaterial v : values()) if (v.name().equals(name)) return v;
-            throw new IllegalArgumentException("No enum constant " + name);
+            return org.kylepitcock.legacyconnector.core.LegacyEnums.valueOf(ToolMaterial.class, values(), ToolMaterial::name, name);
         }
     }
 

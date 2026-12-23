@@ -295,6 +295,25 @@ class CompareTest(unittest.TestCase):
     def test_new(self):
         self.assertEqual(verify.compare(None, {"reached_selftest": 1})[0], "NEW")
 
+    def test_fabric_mods(self):
+        import tempfile
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            jars = ""
+            for name in ("tree-hollows", "dawn", "gone"):
+                path = os.path.join(d, name + "-1.0.jar").replace("\\", "/")
+                with zipfile.ZipFile(path, "w") as z:
+                    z.writestr("fabric.mod.json", '{"id": "%s"}' % name)
+                jars += "  jar [ok] fabric-1.20.1 %s-1.0.jar -> %s\n" % (name, path)
+            m = verify.fabric_mods("x: Fabric 1.20.1 mods: 1 loaded, 1 failed; loaded [tree_hollows]; not loaded [dawn]\n", jars, {})
+            self.assertEqual((1, 2), (m["mods_loaded_fabric"], m["mods_failed_fabric"]))
+            self.assertEqual("not handed to Sinytra Connector", m["failed_mods_fabric"]["gone"])
+            self.assertIn("gone", verify.failures_note(m))
+            m = verify.fabric_mods("no such line", jars, {"tree-hollows": "java.lang.Error: boom"})
+            self.assertEqual((0, 3), (m["mods_loaded_fabric"], m["mods_failed_fabric"]))
+            self.assertEqual("java.lang.Error: boom", m["failed_mods_fabric"]["tree_hollows"])
+        self.assertEqual({}, verify.fabric_mods("no Fabric mod", "  jar [ok] 1.20.1 a -> /x/a.jar\n", {}))
+
     def test_failed_mods_1201(self):
         log = "[x] Loading errors encountered:" + chr(10) + chr(9) + "- Mekanism (mekanism) has failed to load correctly" + chr(10) + chr(9) + "  java.lang.IncompatibleClassChangeError: boom" + chr(10) + chr(9) + "- Mod foo requires bar 0 or above" + chr(10) * 2 + chr(9) + "at x.y(Z.java)" + chr(10)
         m = verify.parse_log(log)

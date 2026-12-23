@@ -758,6 +758,7 @@
     "GeometryBakeContainMixin",
     "ItemOverridesSourceMixin",
     "GeometryHelperBakeContainMixin",
+    "MinecraftTestWindowAttackMixin",
     "MouseHandlerTestWindowMixin",
     "WindowTestHiddenMixin",
     "AdvancementToastAchievementMixin",

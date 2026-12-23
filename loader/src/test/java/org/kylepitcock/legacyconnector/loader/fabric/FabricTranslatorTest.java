@@ -265,6 +265,19 @@ class FabricTranslatorTest {
         return Files.write(file, FabricTranslator.zip(Map.of("net/minecraft/world/entity/Entity.class", w.toByteArray())));
     }
 
+    @Test
+    void aDevelopmentLaunchNamesTheGamesClassesItself(@TempDir Path dir) throws Exception {
+        Path clean = gameJar(Files.createDirectories(dir.resolve("a b")).resolve("clean.jar"), "both"), host = gameJar(dir.resolve("a b/host.jar"), "both");
+        java.net.URL at = java.net.URI.create("jar:" + host.toUri() + "!/net/minecraft/world/entity/Entity.class").toURL();
+        try (GameCode game = GameCode.development(clean.toString(), at)) {
+            assertTrue(game.known());
+            assertEquals("clean.jar|host.jar", game.id());
+        }
+        assertEquals(GameCode.NONE, GameCode.development(null, at));
+        assertEquals(GameCode.NONE, GameCode.development(dir.resolve("none.jar").toString(), at));
+        assertEquals(GameCode.NONE, GameCode.development(clean.toString(), null));
+    }
+
     /** The handler of {@link #mixin} with an {@code INVOKE} point in {@code method}; whether its injection is kept. */
     private static boolean kept(GameCode game, String method, String target, int ordinal) {
         ClassNode n = node(mixin());
