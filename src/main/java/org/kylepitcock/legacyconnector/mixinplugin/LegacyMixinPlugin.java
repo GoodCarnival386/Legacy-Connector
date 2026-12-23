@@ -151,7 +151,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"BlockEntityCache1165Mixin", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
         {"LootModifierOldOreDropsMixin", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
         // Don't rewrite the ServerLevel constructor arguments under native NEW wrappers without a possible withSeed override.
-        {"MinecraftServerReseedLevels1165Mixin", "1.18.2", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
+        {"MinecraftServerReseedLevels1165Mixin", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
     };
 
     static boolean sourceMissing(String simpleMixinName) {

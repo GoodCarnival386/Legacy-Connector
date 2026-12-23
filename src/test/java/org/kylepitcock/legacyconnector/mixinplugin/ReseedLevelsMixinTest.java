@@ -16,7 +16,7 @@ class ReseedLevelsMixinTest {
             assertTrue(LegacyMixinPlugin.sourceMissing(mixin));
             System.setProperty(key, "newer=1.19.2");
             assertTrue(LegacyMixinPlugin.sourceMissing(mixin));
-            for (String version : List.of("1.18.2", "1.16.5", "1.15.2", "1.14.4", "1.13.2")) {
+            for (String version : List.of("1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2")) {
                 System.setProperty(key, "newer=1.19.2,older=" + version);
                 assertFalse(LegacyMixinPlugin.sourceMissing(mixin), version);
             }
