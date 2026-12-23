@@ -58,7 +58,6 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpiderAttackGoal	org/kylep
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMelonBlock	net/minecraft/world/level/block/Block
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMendingEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobType	java/lang/Object
-org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMobSpellProvider	java/lang/Object
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation	net/minecraft/resources/ResourceLocation
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMultiShotEnchantment	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyMultipartBuilder	java/lang/Object
