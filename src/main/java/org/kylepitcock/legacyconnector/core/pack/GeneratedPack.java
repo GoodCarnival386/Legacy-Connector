@@ -68,7 +68,9 @@ public final class GeneratedPack implements PackResources {
         }
         List<Contributor> all = new java.util.ArrayList<>(recipes ? RECIPE_CONTRIBUTORS : CONTRIBUTORS);
         if (!recipes) all.addAll(LATE_CONTRIBUTORS);
-        BUILDING.incrementAndGet();
+        // a data pack holds no textures and is built on the server thread while the game draws: it must not put off what is drawn
+        boolean resources = type == PackType.CLIENT_RESOURCES;
+        if (resources) BUILDING.incrementAndGet();
         StringBuilder slow = new StringBuilder();
         long started = System.nanoTime();
         try {
@@ -83,7 +85,7 @@ public final class GeneratedPack implements PackResources {
                 if (ms >= 100) slow.append(' ').append(contributorName(c)).append('=').append(ms);
             }
         } finally {
-            BUILDING.decrementAndGet();
+            if (resources) BUILDING.decrementAndGet();
         }
         if (type == PackType.CLIENT_RESOURCES && !recipes) {
             addLegacyAtlasFolders(files);
@@ -257,7 +259,7 @@ public final class GeneratedPack implements PackResources {
     private static final java.util.concurrent.atomic.AtomicInteger BUILDING = new java.util.concurrent.atomic.AtomicInteger();
 
     /**
-     * Whether a generated pack is being built right now. Legacy mods' TextureStitchEvent.Pre handlers run then (the sprites they
+     * Whether a generated resource pack (not a data pack) is being built right now. Legacy mods' TextureStitchEvent.Pre handlers run then (the sprites they
      * register become atlas sources), before the resources being reloaded are visible: a texture they bind or load at that
      * moment (OpenComputers preloads its model textures) could not be found (FileNotFoundException logged for files that exist).
      */
