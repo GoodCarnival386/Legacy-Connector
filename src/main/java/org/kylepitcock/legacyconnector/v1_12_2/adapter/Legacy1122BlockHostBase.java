@@ -146,6 +146,8 @@ public interface Legacy1122BlockHostBase {
 
     boolean mcc$super$canConnectRedstone(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.core.Direction direction);
 
+    boolean mcc$super$shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, net.minecraft.core.Direction side);
+
     BlockState mcc$super$rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation);
 
     BlockState mcc$super$mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror);
