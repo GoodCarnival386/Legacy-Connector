@@ -62,9 +62,16 @@ jobs:
           cache-read-only: true
 
       - name: Build the game this commit makes
+        shell: bash  # with pipefail
         run: |
           chmod +x gradlew
-          ./gradlew writeServerSubTestLaunch --console=plain
+          # a Maven repository that turns the runner away (429) is asked again; any other failure stands
+          for wait in 60 180 0; do
+            if ./gradlew writeServerSubTestLaunch --console=plain 2>&1 | tee build-output.txt; then exit 0; fi
+            grep -qE "Received status code (429|5[0-9][0-9])|Read timed out|Connection reset" build-output.txt || exit 1
+            sleep "$wait"
+          done
+          exit 1
 
       - name: Run the suite
         env:
