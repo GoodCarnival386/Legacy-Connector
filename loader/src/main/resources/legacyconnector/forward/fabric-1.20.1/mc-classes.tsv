@@ -8,3 +8,5 @@ net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking$PlayPacketHandler	org
 net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking$PlayPacketHandler	org/kylepitcock/legacyconnector/fabric/v1_20_1/ClientPacketHandler	hand
 net/fabricmc/fabric/api/networking/v1/FabricPacket	org/kylepitcock/legacyconnector/fabric/v1_20_1/LegacyFabricPacket	hand
 net/fabricmc/fabric/api/networking/v1/PacketType	org/kylepitcock/legacyconnector/fabric/v1_20_1/LegacyPacketType	hand
+# --- FabricItemSettings (gone since 1.20.5)
+net/fabricmc/fabric/api/item/v1/FabricItemSettings	org/kylepitcock/legacyconnector/fabric/v1_20_1/LegacyFabricItemSettings	hand

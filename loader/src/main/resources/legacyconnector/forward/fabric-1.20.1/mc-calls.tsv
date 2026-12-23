@@ -43,3 +43,9 @@ net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	canSend	(Lorg/
 net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	createC2SPacket	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/network/protocol/Packet;	FabricClientNetworking	createC2SPacket	-
 net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	send	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/network/FriendlyByteBuf;)V	FabricClientNetworking	send	-
 net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking	send	(Lorg/kylepitcock/legacyconnector/fabric/v1_20_1/LegacyFabricPacket;)V	FabricClientNetworking	send	-
+# --- item and block settings
+net/fabricmc/fabric/api/object/builder/v1/block/FabricBlockSettings	drops	(Lnet/minecraft/resources/ResourceLocation;)Lnet/fabricmc/fabric/api/object/builder/v1/block/FabricBlockSettings;	FabricObjects	drops	-
+# BlockBehaviour.Properties.copy called through the subclass (the 1.20.1 stage has the row of the class itself)
+net/fabricmc/fabric/api/object/builder/v1/block/FabricBlockSettings	copy	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/MiscCompat	copyProperties	-
+# FabricItemStack.getRecipeRemainder: NeoForge's method of the stack
+net/minecraft/world/item/ItemStack	getRecipeRemainder	()Lnet/minecraft/world/item/ItemStack;	=	getCraftingRemainingItem	()Lnet/minecraft/world/item/ItemStack;
