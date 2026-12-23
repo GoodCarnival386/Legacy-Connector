@@ -227,8 +227,17 @@ Rows stand in the table of the last version that had the member, so 1.13.2 gets 
   `Tag.getTagTypeName`, `PoiType.getUseSound` (the sound of the profession that has the workplace), `JumpGoal.rotlerp`, `ShieldModel.render`, `BlockModel.makeBakedQuad`, `EntityRenderDispatcher.setSolidRendering`, `Item.getTileEntityItemStackRenderer`, the default of `Block.getRayTraceResult`.
 - Loader, all versions of the in-place pipeline: a method reference to a renamed method of the game (`FluidTags::getCollection`) follows the member rows after the class names changed, as a direct call did.
 
-Left: `HashCache.oldCache` and `LootTableProblemCollector` (data generation only), `ShareToLanScreen`'s two buttons (they are no `Button` any more), `HumanoidArmorLayer.render`/`renderFoil` called by a mod, a mod's own `Block.getRayTraceResult` (nothing asks it),
-`IAnimationStateMachine`, `Language.storage`, `StructureFeatureIO`, `EndDragonFight`'s constructor.
+Left: `HashCache.oldCache`, `LootTableProblemCollector` and `HAS_SHEARS_OR_SILK_TOUCH`: read by the jars' data generators only, a normal start never loads those classes. `Language.storage`.
+
+## Slice 17 (2026-12-23, n1144): the rest of that list. Written and read through, not compiled, not run
+
+- `Attributes.DEFAULT_BAKED_FORMAT` (block format; also 1.13.2) and the structures by their saved names (MCP `Structures`, also 1.15.2).
+- Slots: Forge 28's `backgroundLocation` and `backgroundName`. A texture under `textures/item` or `textures/block` is shown as the atlas sprite it is; one elsewhere is kept but not drawn. `TextureAtlasSprite.init`.
+- `IAnimationStateMachine` (to 1.16.5): `loadASM` (to 1.14.4) knows the states and transitions of the mod's file, the model stands still.
+- Armor layers: `super.render` of a mod's own armor or elytra layer, `renderFoil` (1.13.2 `renderEnchantedGlint`; no glint on a model with a drawing method of its own), and a layer's own `getArmorResource` (all in-place versions).
+- A mod's own dragon fight constructs (also 1.15.2). A replaced factory of the End is still not used, so such a fight does not run.
+- The LAN screen's `modeButton` and `commandsButton` (to 1.16.5): a button takes the place of the cycle button on the screen when a mod asks for it.
+- `Block.getRayTraceResult`: Forge 28 and 31 kept the method but never called it, so a 1.14.4 or 1.15.2 block's own version was not asked there either. Forge 25 did call it: 1.13.2 blocks are asked now.
 
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
