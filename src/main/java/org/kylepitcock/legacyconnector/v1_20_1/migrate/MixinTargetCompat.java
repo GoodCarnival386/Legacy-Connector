@@ -1449,4 +1449,19 @@ public final class MixinTargetCompat {
     public static net.minecraft.network.protocol.Packet<?>[] noChunkPackets() {
         return new net.minecraft.network.protocol.Packet<?>[2];
     }
+
+    /** The sound of 1.21.1's holder (1.19.2's {@code ServerLevel.playSeededSound} took the sound itself). */
+    public static net.minecraft.sounds.SoundEvent soundOf(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound) {
+        return sound.value();
+    }
+
+    /**
+     * Whether 1.20.1's {@code Entity.handleNetherPortal} would be at work for this entity: 1.21.1's {@code handlePortal} also carries it through end portals and
+     * gateways, which 1.20.1 did in their blocks. True without a portal, since the old method ran every tick.
+     */
+    public static boolean notInEndPortal(Object entity) {
+        net.minecraft.world.entity.PortalProcessor p = ((net.minecraft.world.entity.Entity) entity).portalProcess;
+        return p == null || !p.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_PORTAL)
+                && !p.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_GATEWAY);
+    }
 }

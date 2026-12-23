@@ -909,11 +909,24 @@ public final class InjectionRepair {
         for (String owner : owners) {
             TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target);
             if (s == null || s.head()) continue;
-            int open = s.atNew().indexOf('('), oldOpen = target.indexOf('(');
-            if (open < 0 || oldOpen < 0 || !Type.getReturnType(s.atNew().substring(open)).equals(Type.getReturnType(target.substring(oldOpen)))) continue;
+            int open = s.atNew().indexOf('('), oldOpen = target.indexOf('('), colon = target.indexOf(':');
+            // a field read that is a getter's call now (Options.renderDebug): the handler takes the same value
+            boolean read = "FIELD".equals(string(at, "value")) && oldOpen < 0 && colon > 0;
+            if (open < 0 || oldOpen < 0 && !read) continue;
+            Type was = read ? Type.getType(target.substring(colon + 1)) : Type.getReturnType(target.substring(oldOpen));
+            if (!Type.getReturnType(s.atNew().substring(open)).equals(was)) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
             setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
             setString(at, "target", s.atNew());
+            if (read) {
+                setString(at, "value", "INVOKE");
+                for (int k = 0; at.values != null && k + 1 < at.values.size(); k += 2) {
+                    if (!"opcode".equals(at.values.get(k))) continue;
+                    at.values.remove(k + 1);
+                    at.values.remove(k);
+                    break;
+                }
+            }
             counts.notes.add("Mixin " + id + ": @ModifyExpressionValue in " + sel + " moved with its call to " + s.newName() + s.newDesc() + " at " + s.atNew());
             return true;
         }
@@ -2212,7 +2225,7 @@ public final class InjectionRepair {
         if (INJECT.equals(injector)) {
             String same = desc != null ? desc : lk.declared().size() == 1 ? lk.declared().get(0) : null;
             TargetRemap.Entry re = same == null || !lk.declared().contains(same) ? null : TargetRemap.method(owner, name, same, idx.allSupers(owner));
-            if (re != null && re.adapt() && re.newDesc().equals(same)) return Outcome.remap(prefix + name + same, re);
+            if (re != null && re.adapt() && re.newDesc().equals(same)) return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + same, re);
         }
         if (desc != null && lk.declared().contains(desc)) return Outcome.EXACT;
         boolean inject = INJECT.equals(injector);
@@ -2237,7 +2250,8 @@ public final class InjectionRepair {
                 // a @Redirect or @WrapOperation handler that also captures the target's old parameters is refused by 1.21.1's (Valkyrien Skies' block damage in
                 // renderLevel); one that takes the call's values alone fits as it is
                 String o = hint != null ? hint : TargetRemap.uniqueOldDescriptor(owner, name, List.of(), idx.allSupers(owner));
-                if ((REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector)) && o != null && !lk.declared().contains(o)) {
+                boolean variable = MODIFY_VARIABLE.equals(injector) && Type.getArgumentTypes(handler.desc).length > 1;
+                if ((REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || variable) && o != null && !lk.declared().contains(o)) {
                     Outcome moved = movedByTable(idx, injector, handler, a, owner, prefix, name, o, lk);
                     if (moved != null && moved.entry() != null && moved.entry().capture() >= 0) return moved;
                 }
@@ -2259,6 +2273,8 @@ public final class InjectionRepair {
                 if (kept != null) return Outcome.repair(prefix + name + kept, List.of());
                 String widened = widenedOverload(injector, handler, desc, decl, idx::allSupers);
                 if (widened != null) return Outcome.repair(prefix + name + widened, List.of());
+                String drawn = seesNoGraphics(handler) ? graphicsOverload(desc, decl, Type.getReturnType(desc).getSort() == Type.VOID) : null;
+                if (drawn != null) return Outcome.repair(prefix + name + drawn, List.of());
                 return Outcome.dead("signature of " + name + desc + " changed in 1.21.1 and no overload is the old one with parameters added");
             }
             List<ParamAlignment.Insert> ins = ParamAlignment.pureInsertions(desc, c.get(0));
@@ -2474,6 +2490,9 @@ public final class InjectionRepair {
             if (followed != null) return followed;
             // a @ModifyVariable of a value selected by type and ordinal only (no index, name or argsOnly; the handler takes the value alone) where the
             // row says the new body holds that type's variables in the old order (sameLocals): the same variable at the same point
+            // a handler that also takes the old parameters gets them from a wrapper (TargetRemap.wrapCapture), as a @Redirect's does; whether its point
+            // still exists (a call with a parameter added does) is judged with the other points
+            if (capturesOldParameters(handler, a, ha, desc, re)) return Outcome.remap(selector, re.capturing(1));
             int slot = value(a, "index") instanceof Integer old ? re.movedSlot(old) : -1;
             if (ha.length != 1 || has(a, "index") && slot < 0 || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.sameLocals(ha[0])) return null;
             AnnotationNode mvAt = singleAt(a);
@@ -2509,6 +2528,20 @@ public final class InjectionRepair {
         if (!REDIRECT.equals(injector) && !WRAP_OPERATION.equals(injector) || captured > oldArgs.length || handler.invisibleParameterAnnotations != null || handler.visibleParameterAnnotations != null) return null;
         for (int i = 0; i < captured; i++) if (!ha[natural + i].equals(oldArgs[i])) return null;
         return Outcome.remap(selector, re.capturing(natural));
+    }
+
+    /**
+     * A {@code @ModifyVariable} selecting a body variable by type and ordinal whose handler also takes a prefix of the target's old parameters
+     * ({@code DispenserBlock.dispenseFrom}: the behaviour, then the level and the position, which 1.21.1 has the state between). The row must say that the
+     * new body holds that type's variables in the old order (sameLocals), and no parameter may be of the type, so the selection cannot move.
+     */
+    private static boolean capturesOldParameters(MethodNode handler, AnnotationNode a, Type[] ha, String desc, TargetRemap.Entry re) {
+        Type[] old = Type.getArgumentTypes(desc);
+        if (ha.length < 2 || ha.length - 1 > old.length || !ha[0].equals(Type.getReturnType(handler.desc)) || !re.sameLocals(ha[0])) return false;
+        if (has(a, "index") || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || hasParamAnnotations(handler, 0, ha.length)) return false;
+        if (Arrays.asList(old).contains(ha[0]) || Arrays.asList(Type.getArgumentTypes(re.newDesc())).contains(ha[0])) return false;
+        for (int i = 1; i < ha.length; i++) if (!ha[i].equals(old[i - 1])) return false;
+        return true;
     }
 
     /**
@@ -2890,6 +2923,15 @@ public final class InjectionRepair {
             if (!matched) return null;
         }
         return swapped ? out : null;
+    }
+
+    /**
+     * Neither a pose stack nor a graphics object among the handler's parameters: such an injector (a value, constant, call or variable of a 1.19.2 GUI method)
+     * does not notice that the method's {@code PoseStack} is a {@code GuiGraphics} now. Both take one slot, so other variables keep theirs.
+     */
+    private static boolean seesNoGraphics(MethodNode handler) {
+        for (Type t : Type.getArgumentTypes(handler.desc)) if (isPose(t) || isGraphics(t)) return false;
+        return true;
     }
 
     /** The one overload that is {@code oldDesc} with some {@code PoseStack} parameters now {@code GuiGraphics}, or null. */
