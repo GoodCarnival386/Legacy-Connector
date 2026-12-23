@@ -812,21 +812,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return p.getSleepTimer();
     }
 
-    private static final java.lang.invoke.VarHandle SLEEP_COUNTER = mcc$sleepCounter();
-
-    private static java.lang.invoke.VarHandle mcc$sleepCounter() {
-        try {
-            return java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.player.Player.class, java.lang.invoke.MethodHandles.lookup())
-                    .findVarHandle(net.minecraft.world.entity.player.Player.class, "sleepCounter", int.class);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return null;
-        }
-    }
-
     /** The modern player's sleep counter (mods reset it to keep a player asleep or to wake them sooner). */
     public static void mcc$set$sleepTimer(EntityPlayer p, int v) {
-        var player = p.mcc$player();
-        if (player != null && SLEEP_COUNTER != null) SLEEP_COUNTER.set(player, v);
+        org.kylepitcock.legacyconnector.core.InPlaceSleep.setTimer(p.mcc$player(), v);
     }
 
     /** Awards a statistic (vanilla statistics count as their modern ones; a mod's own statistic has no modern counter). */
@@ -1141,19 +1129,10 @@ public abstract class EntityPlayer extends EntityLivingBase {
      */
     public static void mcc$set$sleeping(EntityPlayer p, boolean v) {
         Player m = p.mcc$player();
-        if (m == null || m.isSleeping() == v) return;
-        var at = m.position();
-        if (v) {
-            m.startSleeping(m.blockPosition());
-            m.setPos(at.x, at.y, at.z);
-            mcc$set$sleepTimer(p, 0);
-        } else {
-            // the flag alone, no wake-up event and no move out of the bed; the bed is free again
-            var bed = m.getSleepingPos().orElse(null);
-            m.stopSleeping();
-            m.setPos(at.x, at.y, at.z);
-            if (bed != null) p.mcc$bed = BlockPos.mcc$of(bed);
-        }
+        if (m == null) return;
+        var bed = m.getSleepingPos().orElse(null);
+        org.kylepitcock.legacyconnector.core.InPlaceSleep.set(m, v);
+        if (!v && bed != null) p.mcc$bed = BlockPos.mcc$of(bed);
     }
 
     /** Unlocks recipes in the player's recipe book (the modern recipes of the same names). */
