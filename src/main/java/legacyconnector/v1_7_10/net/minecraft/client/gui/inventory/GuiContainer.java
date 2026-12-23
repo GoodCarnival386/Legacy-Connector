@@ -79,6 +79,13 @@ public abstract class GuiContainer extends GuiScreen {
         return null;
     }
 
+    /** 1.7.10's private field of the slot under the pointer, for mods that read it by reflection; kept by {@link #mcc$pointAt}. */
+    private Slot theSlot;
+
+    public final void mcc$pointAt(Slot slot) {
+        theSlot = slot;
+    }
+
     /** The slot under the pointer, as the hosting modern screen tracks it (1.7.10's private {@code theSlot}). */
     public java.util.function.Supplier<legacyconnector.v1_7_10.net.minecraft.inventory.Slot> mcc$hovered;
 

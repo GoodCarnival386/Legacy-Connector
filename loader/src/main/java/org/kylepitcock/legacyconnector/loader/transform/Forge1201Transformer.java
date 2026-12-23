@@ -1670,6 +1670,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RegistryCodec1165Pass.apply(node);
                 // 1.16.5: static Level.isInWorldBounds / isOutsideBuildHeight answer the height of the level the calling method holds
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += LevelHeight1165Pass.apply(node);
+                // 1.17.1 and older: a position's hard-coded 0..255 check (pos.getY() >= 0) asks the level the calling method holds for its real range
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += PosHeightChecks.apply(node, PosHeightChecks.MODERN);
                 // 1.17.1 and older: the text of a biome's name in the spelling the mod knows (1.18 renamed twelve vanilla biomes)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += OldBiomeNames1171Pass.apply(node, ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152));
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
@@ -2038,6 +2040,8 @@ public final class Forge1201Transformer {
         }
         if (collapsedTypeTests.get() > 0) result.notes.add("Collapsed type tests: " + collapsedTypeTests.get() + " instanceof / class literals of a Forge class that maps onto a broader class (strict/partial NBT ingredient onto Ingredient) test or name what the class meant");
         if (scalaPickles > 0) result.notes.add("Scala signatures: " + scalaPickles + " class reference(s) in pickled Scala signatures renamed like the class files (code that checks the pickle against the class finds the same classes)");
+        List<String> unnamed = ModConstructors1201.dropUnnamed(nodes);
+        if (!unnamed.isEmpty()) result.notes.add("@Mod without an id value (a Forge 1.12 main class in a jar read as a newer one): not loaded as a mod: " + String.join(", ", unnamed));
         int fixedIds = ModIdChars1201.apply(nodes);
         if (fixedIds > 0) result.notes.add("Mod id with - or . (Forge 1.16 allowed them, NeoForge does not): " + fixedIds + " @Mod/@EventBusSubscriber id(s) made valid (- and . as _); the original id stays the mod's namespace");
         if (forgeToml != null && ClientOnlyMods1201.clientOnly(new String(forgeToml, StandardCharsets.UTF_8)) && !ClientOnlyMods1201.shipsServerData(other.keySet())) {

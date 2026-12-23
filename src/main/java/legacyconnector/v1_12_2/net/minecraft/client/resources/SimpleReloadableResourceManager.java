@@ -44,6 +44,15 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         /** Listeners told at the start of a reload, per manager (see {@link #mcc$reloading}). */
         static final java.util.Map<SimpleReloadableResourceManager, Set<IResourceManagerReloadListener>> TOLD =
                 java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+        /** How often each listener was told, by class name (see {@link #mcc$listenerRuns}). */
+        static final java.util.Map<String, Integer> RUNS = new java.util.concurrent.ConcurrentHashMap<>();
+    }
+
+    /** The registered listeners' classes and how often each was told, for tests and diagnosis: {@code [name=times, ...]}. */
+    public List<String> mcc$listenerRuns() {
+        List<String> out = new ArrayList<>();
+        for (var l : reloadListeners) out.add(l.getClass().getName() + "=" + Mcc.RUNS.getOrDefault(l.getClass().getName(), 0));
+        return out;
     }
 
     /** Whether a pack was added for one of its domains (not a 1.12 method). */
@@ -111,6 +120,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
                     if (toldBeforeStitch().contains(listener)) return;
                 }
             }
+            Mcc.RUNS.merge(listener.getClass().getName(), 1, Integer::sum);
             try {
                 listener.onResourceManagerReload(this);
             } catch (RuntimeException | LinkageError e) {
@@ -136,7 +146,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
             if (answer != null && answer[0] instanceof IResource resource) return resource;
         }
         FallbackResourceManager added = domainResourceManagers.get(location.getNamespace());
-        if (added != null) {
+        if (added != null && added.mcc$serves()) {
             try {
                 return added.getResource(location);
             } catch (IOException e) {
@@ -152,7 +162,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
     public List<IResource> getAllResources(ResourceLocation location) throws IOException {
         List<IResource> all = find(location, false);
         FallbackResourceManager added = domainResourceManagers.get(location.getNamespace());
-        if (added != null) {
+        if (added != null && added.mcc$serves()) {
             try {
                 all.addAll(added.getAllResources(location));
             } catch (IOException e) {

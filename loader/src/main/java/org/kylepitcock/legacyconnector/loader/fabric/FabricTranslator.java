@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,6 +28,7 @@ import org.kylepitcock.legacyconnector.loader.ArchivePaths;
 import org.kylepitcock.legacyconnector.loader.LegacyJar;
 import org.kylepitcock.legacyconnector.loader.LegacyModDecl;
 import org.kylepitcock.legacyconnector.loader.LegacyVersion;
+import org.kylepitcock.legacyconnector.loader.fabric.compat.FabricAsmEnums;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
 import org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer;
@@ -289,13 +291,20 @@ public final class FabricTranslator {
             out.remove("META-INF/neoforge.mods.toml"); // Connector writes it from fabric.mod.json, and skips a jar that has one
             out.remove("META-INF/mods.toml");
             List<String> dropped = new ArrayList<>();
-            for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorMixins.fit(withoutOtherSide(e.getValue(), side), u.classes, game, dropped));
+            Set<String> clientOnly = clientMixins(u.meta, out);
+            for (var e : out.entrySet()) {
+                if (!e.getKey().endsWith(".class")) continue;
+                byte[] c = withoutOtherSide(e.getValue(), side);
+                if ("SERVER".equals(side) && !clientOnly.contains(e.getKey())) c = ConnectorMixins.withoutClientCode(c, dropped);
+                e.setValue(ConnectorMixins.fit(c, u.classes, game, dropped));
+            }
             withoutSuper(out, u.classes, set, dropped);
             unit.notes.addAll(dropped);
             result.report.addAll(dropped);
             if (u.meta != null) mixinConfigs(u.meta, out);
             manifest(out);
         }
+        for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorCode.fit(FabricAsmEnums.fit(e.getKey(), e.getValue())));
         for (var n : u.nested.entrySet()) out.put(n.getKey(), translate(n.getValue(), result, answers));
         if (u.meta != null) out.put(FabricMetadata.FILE, u.meta.hosted());
         return zip(out);
@@ -333,6 +342,17 @@ public final class FabricTranslator {
         ClassWriter out = new ClassWriter(0);
         node.accept(out);
         return out.toByteArray();
+    }
+
+    /** The mixin classes (as entries) that the jar's configs list for the client alone. */
+    private static Set<String> clientMixins(FabricMetadata meta, Map<String, byte[]> out) {
+        Set<String> found = new HashSet<>();
+        if (meta != null) for (String config : meta.mixins()) {
+            JsonObject c = json(out.get(config));
+            if (c == null || !c.has("package") || !c.has("client") || !c.get("client").isJsonArray()) continue;
+            for (var name : c.getAsJsonArray("client")) found.add((c.get("package").getAsString() + "." + name.getAsString()).replace('.', '/') + ".class");
+        }
+        return found;
     }
 
     private static void mixinConfigs(FabricMetadata meta, Map<String, byte[]> out) {

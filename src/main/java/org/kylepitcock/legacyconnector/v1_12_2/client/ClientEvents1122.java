@@ -797,10 +797,31 @@ public final class ClientEvents1122 {
                 e.setCanceled(true);
                 return;
             }
+            if (renderer != null && renderer.getMainModel() instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped biped) {
+                hideParts(biped, e.getRenderer().getModel());
+            }
             if (wants(RenderPlayerEvent.Specials.Pre.class)) post(new RenderPlayerEvent.Specials.Pre(player, renderer, partial), "player specials");
         } finally {
             RenderContext.end();
         }
+    }
+
+    /**
+     * Parts a {@code RenderPlayerEvent.Pre} handler hid with {@code isHidden} or by an offset out of sight. ({@code showModel} does not count: 1.12.2's
+     * RenderPlayer set it for every part after the event.)
+     */
+    private static void hideParts(legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped legacy, net.minecraft.client.model.PlayerModel<?> model) {
+        if (gone(legacy.bipedHead)) model.head.visible = false;
+        if (gone(legacy.bipedHeadwear)) model.hat.visible = false;
+        if (gone(legacy.bipedBody)) model.body.visible = model.jacket.visible = false;
+        if (gone(legacy.bipedRightArm)) model.rightArm.visible = model.rightSleeve.visible = false;
+        if (gone(legacy.bipedLeftArm)) model.leftArm.visible = model.leftSleeve.visible = false;
+        if (gone(legacy.bipedRightLeg)) model.rightLeg.visible = model.rightPants.visible = false;
+        if (gone(legacy.bipedLeftLeg)) model.leftLeg.visible = model.leftPants.visible = false;
+    }
+
+    private static boolean gone(legacyconnector.v1_12_2.net.minecraft.client.model.ModelRenderer part) {
+        return part != null && (part.isHidden || org.kylepitcock.legacyconnector.client.LegacyArmorPose.outOfSight(part.offsetX, part.offsetY, part.offsetZ));
     }
 
     private static void onPlayerPost(net.neoforged.neoforge.client.event.RenderPlayerEvent.Post e) {
@@ -1007,9 +1028,10 @@ public final class ClientEvents1122 {
         if (entity == null) return;
         var legacy = new EntityViewRenderEvent.CameraSetup(entityRenderer(), entity, stateAt(e.getCamera()), e.getPartialTick(), e.getYaw(), e.getPitch(), e.getRoll());
         post(legacy, "camera setup");
-        e.setYaw(legacy.getYaw());
-        e.setPitch(legacy.getPitch());
-        e.setRoll(legacy.getRoll());
+        // an angle that is no number would turn the whole picture black and never let the frustum search end (client/CameraWatch)
+        if (Float.isFinite(legacy.getYaw())) e.setYaw(legacy.getYaw());
+        if (Float.isFinite(legacy.getPitch())) e.setPitch(legacy.getPitch());
+        if (Float.isFinite(legacy.getRoll())) e.setRoll(legacy.getRoll());
     }
 
     private static void onFov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) {
@@ -1018,7 +1040,7 @@ public final class ClientEvents1122 {
         if (entity == null) return;
         var legacy = new EntityViewRenderEvent.FOVModifier(entityRenderer(), entity, stateAt(e.getCamera()), e.getPartialTick(), (float) e.getFOV());
         post(legacy, "field of view");
-        e.setFOV(legacy.getFOV());
+        if (Float.isFinite(legacy.getFOV())) e.setFOV(legacy.getFOV());
     }
 
     // ---------------------------------------------------------------- tooltips, input, screenshots

@@ -166,6 +166,33 @@ public class FMLClientHandler {
     /** FML's packs by mod id: one per mod, also in {@link #resourcePackList} (mods insert their own packs next to theirs by index). */
     private final java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> resourcePackMap = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * Lists the pack of every loaded mod, as FML did before it constructed them: mods read {@link #resourcePackList} by reflection and walk each pack's
+     * files (its {@code File}, or the open {@code ZipFile} of a jar) to find what they load, since 1.12's resource manager lists nothing.
+     */
+    public static void mcc$addModPacks() {
+        FMLClientHandler handler = instance();
+        int listed = 0;
+        for (var container : legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance().getIndexedModList().values()) {
+            String modId = container.getModId();
+            try {
+                if (container.getSource() == null || !container.getSource().exists()) continue; // Forge itself, or a mod another version of the layer runs and serves
+                var pack = handler.getResourcePackFor(modId);
+                if (pack == null) continue;
+                pack.getResourceDomains(); // opens a jar's ZipFile, which 1.12's first resource load had done before a mod could read the field
+                listed++;
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Client").warn("No resource pack for {}: {}", modId, e.toString());
+            }
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Client").info("1.12.2: {} mod resource pack(s) listed", listed);
+    }
+
+    /** Whether this is the plain pack of a mod's own files, which the game serves already (translated): the layer's lookups in added packs skip it. */
+    public static boolean mcc$isModPack(Object pack) {
+        return pack != null && (pack.getClass() == FMLFileResourcePack.class || pack.getClass() == FMLFolderResourcePack.class);
+    }
+
     /** The resource pack of a mod's files (its jar or folder), or null for an unknown mod. */
     public legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack getResourcePackFor(String modId) {
         if (modId == null) return null;

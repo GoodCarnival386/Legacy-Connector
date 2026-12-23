@@ -138,16 +138,20 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     /** The loader's list of the in-place mods of older versions ({@code id=version,...}), set before any mixin config is read. */
     static final String SOURCES_PROPERTY = "legacyconnector.forge1201.sources";
 
-    /** {mixin simple name, versions...}: mixins that serve only mods of these source versions, on methods the game runs often (every entity it draws, every loot roll). */
+    /** {mixin simple name, versions...}: mixins that serve only mods of these source versions. */
     static final String[][] ONLY_WITH_SOURCE = {
         {"LivingRenderParts1144Mixin", "1.14.4", "1.13.2"},
         {"EntityNameParts1144Mixin", "1.14.4", "1.13.2"},
+        {"EntityLight1144Mixin", "1.14.4", "1.13.2"},
         {"BlockGetterTrace1132Mixin", "1.13.2"},
         {"EntityFireImmunity1132Mixin", "1.13.2"},
         {"PlayerOldFields1132Mixin", "1.13.2"},
         {"PlayerSleepOffset1132Mixin", "1.13.2"},
         {"EnderDragonParts1132Mixin", "1.13.2"},
+        {"BlockEntityCache1165Mixin", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
         {"LootModifierOldOreDropsMixin", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
+        // Don't rewrite the ServerLevel constructor arguments under native NEW wrappers without a possible withSeed override.
+        {"MinecraftServerReseedLevels1165Mixin", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
     };
 
     static boolean sourceMissing(String simpleMixinName) {

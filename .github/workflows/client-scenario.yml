@@ -14,6 +14,10 @@ on:
         description: "Upload the screenshots (they show mod textures) as an artifact for 3 days"
         default: false
         type: boolean
+      macos:
+        description: "Run on a Mac (Apple's OpenGL 4.1, a real screen) instead of Linux with software OpenGL"
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -48,7 +52,7 @@ jobs:
     name: ${{ matrix.first }}
     needs: plan
     if: needs.plan.outputs.count != '0'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.macos && 'macos-15' || 'ubuntu-latest' }}
     timeout-minutes: 80
     strategy:
       fail-fast: false
@@ -71,6 +75,7 @@ jobs:
 
       # the packages of tools/docker/Dockerfile
       - name: Install the virtual screen and software OpenGL
+        if: ${{ !inputs.macos }}
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 libglu1-mesa libopenal1 \
@@ -95,7 +100,12 @@ jobs:
           VERIFY_CLIENT_MIN_FREE_GB: '4'
         run: |
           read -r -a names <<< "$SCENARIOS"
-          xvfb-run -a -s "-screen 0 854x480x24 +extension GLX -nolisten tcp" python3 tools/dev/verify/ci_client.py "${names[@]}"
+          if [ "$RUNNER_OS" = macOS ]; then
+            unset LIBGL_ALWAYS_SOFTWARE MESA_GL_VERSION_OVERRIDE MESA_GLSL_VERSION_OVERRIDE
+            python3 tools/dev/verify/ci_client.py "${names[@]}"
+          else
+            xvfb-run -a -s "-screen 0 854x480x24 +extension GLX -nolisten tcp" python3 tools/dev/verify/ci_client.py "${names[@]}"
+          fi
 
       - name: Upload result, report and trimmed log
         if: always()

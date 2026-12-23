@@ -28,6 +28,10 @@ public final class LegacyMixinRegistration {
     public static void init() {
     }
 
+    /** {@code MixinEnvironment.setObfuscationContext} of a LaunchWrapper plugin: the names in the translated refmaps are the game's, and the environment is shared by all mods. */
+    public static void setObfuscationContext(MixinEnvironment environment, String context) {
+    }
+
     /** Mixin 0.7's {@code GlobalProperties.get(String)}: tweakers ask for {@code mixin.initialised} to learn whether Mixin runs already. */
     public static Object getProperty(String name) {
         return org.spongepowered.asm.launch.GlobalProperties.get(org.spongepowered.asm.launch.GlobalProperties.Keys.of(name));

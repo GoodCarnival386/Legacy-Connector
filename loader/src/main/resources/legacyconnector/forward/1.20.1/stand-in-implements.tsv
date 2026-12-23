@@ -1,6 +1,11 @@
 # Methods of the mc-defaults.tsv rows (of any forward stage, their "requires" included) that a stand-in class of the layer declares with a body itself.
 # Mc1201Hierarchy asks it before a default is added to a mod class below the stand-in: the loader cannot read the layer's classes while it translates.
 # Kept equal to the compiled classes by StandInImplements1201Test. Columns: stand-in, name and descriptor.
+org/kylepitcock/legacyconnector/v1_14_4/client/DefaultRenderer1144	getTextureLocation(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/resources/ResourceLocation;
+org/kylepitcock/legacyconnector/v1_14_4/client/EndCrystalModel1144	renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
+org/kylepitcock/legacyconnector/v1_14_4/client/EndCrystalModel1144	setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V
+org/kylepitcock/legacyconnector/v1_14_4/migrate/BedModel1144	renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
+org/kylepitcock/legacyconnector/v1_14_4/migrate/ChestModel1144	renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 org/kylepitcock/legacyconnector/v1_15_2/client/gui/GuiCheckBox1152	renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimension1152	getHeight()I
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimension1152	getSeaLevel()I
@@ -11,6 +16,8 @@ org/kylepitcock/legacyconnector/v1_15_2/world/LegacyChunkGenerator1152	getMinY()
 org/kylepitcock/legacyconnector/v1_15_2/world/LegacyChunkGenerator1152	getSeaLevel()I
 org/kylepitcock/legacyconnector/v1_15_2/world/LegacyChunkGenerator1152	spawnOriginalMobs(Lnet/minecraft/server/level/WorldGenRegion;)V
 org/kylepitcock/legacyconnector/v1_15_2/world/LegacyOverworldSettings1152	getSeaLevel()I
+org/kylepitcock/legacyconnector/v1_16_5/client/ColorableListModel1165	renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
+org/kylepitcock/legacyconnector/v1_16_5/client/RealmsBridge1165	init()V
 org/kylepitcock/legacyconnector/v1_16_5/client/TooltipPost1165	getHeight()I
 org/kylepitcock/legacyconnector/v1_16_5/client/gui/Slider1165	renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 org/kylepitcock/legacyconnector/v1_16_5/client/model/BakedItemModel1165	usesBlockLight()Z
@@ -22,10 +29,13 @@ org/kylepitcock/legacyconnector/v1_16_5/world/ChunkDelegate1165	getMinBuildHeigh
 org/kylepitcock/legacyconnector/v1_17_1/world/DecorationContext1171	getGenDepth()I
 org/kylepitcock/legacyconnector/v1_17_1/world/DecorationContext1171	getMinBuildHeight()I
 org/kylepitcock/legacyconnector/v1_17_1/world/DecorationContext1171	getSeaLevel()I
+org/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStart1171	isValid()Z
 org/kylepitcock/legacyconnector/v1_18_2/world/BiomeCategory1182	getSerializedName()Ljava/lang/String;
+org/kylepitcock/legacyconnector/v1_18_2/world/BiomeDictionary1182	init()V
 org/kylepitcock/legacyconnector/v1_18_2/world/structure/PieceGeneratorSupplier1182$Context	registryAccess()Lnet/minecraft/core/RegistryAccess;
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyArmorMaterials	getSerializedName()Ljava/lang/String;
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCheckbox	renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyCheckbox	updateWidgetNarration(Lnet/minecraft/client/gui/narration/NarrationElementOutput;)V
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyImageButton	renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTextAndImageButton	renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	init()V

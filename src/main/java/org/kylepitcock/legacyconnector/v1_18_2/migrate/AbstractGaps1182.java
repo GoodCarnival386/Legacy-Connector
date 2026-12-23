@@ -19,4 +19,13 @@ public final class AbstractGaps1182 {
     public static net.minecraft.world.level.block.MultifaceSpreader getSpreader(Object block) {
         return new net.minecraft.world.level.block.MultifaceSpreader((net.minecraft.world.level.block.MultifaceBlock) block);
     }
+
+    public static net.minecraft.world.item.Item cartDrop(Object cart) {
+        return net.minecraft.world.item.Items.MINECART;
+    }
+
+    /** The sender of a system message (1.16 to 1.18 gave {@code sendMessage} one). */
+    public static java.util.UUID nobody(net.minecraft.network.chat.Component message) {
+        return net.minecraft.Util.NIL_UUID;
+    }
 }

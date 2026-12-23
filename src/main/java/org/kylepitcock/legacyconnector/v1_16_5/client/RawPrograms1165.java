@@ -266,6 +266,7 @@ public final class RawPrograms1165 {
     }
 
     private static void use(int program) {
+        if (org.kylepitcock.legacyconnector.core.glsl.UniformCache.ON) org.kylepitcock.legacyconnector.core.glsl.UniformCache.rawProgram();
         if (!RenderSystem.isOnRenderThread()) return;
         Prog p = program == 0 ? null : PROGRAMS.get(program);
         current = p == null ? 0 : program;

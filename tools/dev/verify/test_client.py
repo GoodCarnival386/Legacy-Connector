@@ -47,6 +47,15 @@ class ParseTest(unittest.TestCase):
         # nested references are followed and listed
         self.assertEqual(client.parse_scenario("outer", "steps: inner", d).steps_from, ["inner", "shared"])
 
+    def test_failures_all_goes_on_after_a_check_only(self):
+        steps = "expect ^a :: 1\nwait 5\nlogabsent x"
+        sc = client.parse_scenario("s", "failures: all\n" + steps)
+        self.assertEqual([True, False, True], [client.goes_on(sc, st) for st in sc.steps])
+        sc = client.parse_scenario("s", steps)
+        self.assertEqual([False] * 3, [client.goes_on(sc, st) for st in sc.steps])
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("s", "failures: some\n" + steps)
+
     def test_steps_from_a_missing_scenario_fails(self):
         d = self._dir({})
         with self.assertRaisesRegex(client.ScenarioError, "steps from nope: no such scenario"):
@@ -597,6 +606,74 @@ class CrashTest(unittest.TestCase):
             self.assertLess(time.time() - t0, 5)
             self.assertIn("crash-fml.txt", str(e.exception))
             self.assertIn("Mod sodium_extra requires sodium", str(e.exception))
+
+    BROKEN = """[11:48:08.183] [Worker-Main-4/INFO] [LegacyConnector/Render/]: textures
+java.util.concurrent.CompletionException: java.lang.AbstractMethodError: Receiver class mod.Model does not define resolveParents
+\tat java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:315) ~[?:?]
+Caused by: java.lang.AbstractMethodError: Receiver class mod.Model does not define resolveParents
+\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.client.renderer.block.model.MultiVariant.resolveParents(MultiVariant.java:59) ~[?:?]
+[11:48:08.872] [modloading-worker-0/FATAL] [net.neoforged.fml.ModLoader/LOADING]: Failed to wait for future Registration events, 1 errors found
+[11:48:08.983] [Worker-Main-10/ERROR] [net.neoforged.fml.ModLoader/]: Cowardly refusing to send event net.x.ModelEvent$RegisterAdditional to a broken mod state
+"""
+
+    def with_log(self, d, text, stamp=None):
+        os.makedirs(os.path.join(d, "logs"), exist_ok=True)
+        path = os.path.join(d, "logs", "latest.log")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        if stamp is not None:
+            os.utime(path, (stamp, stamp))
+
+    def test_a_broken_mod_state_in_the_log_ends_the_start(self):
+        import time
+        grace, client.BROKEN_GRACE = client.BROKEN_GRACE, 0.5
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                cl = client.Client(d)
+                self.with_log(d, self.BROKEN)
+                t0 = time.time()
+                with self.assertRaises(RuntimeError) as e:
+                    cl.send("js 1", 60)
+                self.assertLess(time.time() - t0, 10)
+                # "the game crashed" is what run_group repeats a start with a failed Fabric mod on
+                self.assertRegex(str(e.exception), "^the game crashed: mod loading failed .java.lang.AbstractMethodError: Receiver class mod.Model")
+                self.assertIn("Failed to wait for future Registration events", str(e.exception))
+        finally:
+            client.BROKEN_GRACE = grace
+
+    def test_a_crash_report_wins_over_the_log(self):
+        with tempfile.TemporaryDirectory() as d:
+            cl = client.Client(d)
+            self.with_log(d, self.BROKEN)
+            os.makedirs(os.path.join(d, "crash-reports"))
+            with open(os.path.join(d, "crash-reports", "crash-fml.txt"), "w", encoding="utf-8") as f:
+                f.write("Description: Mod loading failures have occurred\n")
+            with self.assertRaisesRegex(RuntimeError, "crash-fml.txt"):
+                cl.send("js 1", 60)
+
+    def test_the_log_counts_only_for_this_start_and_before_the_world(self):
+        grace, client.BROKEN_GRACE = client.BROKEN_GRACE, 0
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                cl = client.Client(d)
+                self.with_log(d, self.BROKEN, 1000)
+                cl.check_broken()
+                self.with_log(d, "[Render thread/INFO]: fine\n")
+                cl.log_checked = 0
+                cl.check_broken()
+                cl.starting = False
+                self.with_log(d, self.BROKEN)
+                cl.log_checked = 0
+                cl.check_broken()
+        finally:
+            client.BROKEN_GRACE = grace
+
+    def test_what_broke_the_state(self):
+        self.assertIsNone(client.broken_start("[main/ERROR] [x/]: something else\n"))
+        self.assertIsNone(client.broken_start("[main/INFO] [x/]: Failed to wait for future A, 0 errors found\n"))
+        line = "[w/FATAL] [net.neoforged.fml.ModLoader/LOADING]: Failed to wait for future Registration events, 2 errors found"
+        self.assertEqual("Failed to wait for future Registration events, 2 errors found", client.broken_start(line))
+        self.assertIn("Registry x is frozen; Failed", client.broken_start("[main/ERROR] [x/]: Registry x is frozen\n" + line))
 
     def test_an_older_crash_report_is_ignored(self):
         with tempfile.TemporaryDirectory() as d:
