@@ -528,7 +528,12 @@ lid from each) is hit and outlined by that whole box where the look meets it, as
   projection, fog and the block entity and entity dispatchers' cameras are restored, and its own visibility and compile passes are skipped
   for the frame (`LevelRendererSecondViewMixin`). A second view inside a second view draws nothing. Under Sodium, Sodium's own render lists
   are built for the second camera, and the next main frame has Sodium search again from the main camera (`compat/SodiumSecondView`,
-  reached reflectively; it does nothing without Sodium). On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
+  reached reflectively; it does nothing without Sodium). Under a shader pack the view has its own frame in Iris: its own shadow map pass and
+  its own previous camera, and the ground Sodium holds is drawn by Sodium only. A place outside the player's view distance: 1.12.2 mods add
+  the player to its chunks (`PlayerChunkMap.getOrCreateEntry(x, z).addPlayer`), and 1.12's client kept every chunk it was sent. The server
+  tracks those chunks (`core/ExtraChunkTracking.watch`) and names them to the client, whose chunk cache keeps them beside its own square
+  (`core/FarChunks`, `ClientChunkCacheFarChunksMixin`) until the mod removes the player or the player has been there and leaves. The mod has
+  to keep the chunks loaded itself (its forced-chunk ticket). Scenario `securitycraft1122-feed-far`: a camera 400 blocks away. On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
   bound itself, often a raw one made with GL calls, at the viewport it set (`client/BoundGlTarget`, `v1_7_10/client/SecondView1710`);
   with the main target bound, or from a coremod hook of the main frame's world draw, the call does nothing, since the game draws its own
   view. 1.7.10's chunk lists (`RenderGlobal.sortedWorldRenderers`) are not read there: the view picks the game's sections in its

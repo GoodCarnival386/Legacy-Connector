@@ -13,3 +13,4 @@
 - **1.16.5 to 1.20.1:** many more of the changes mods make to the game's own code apply again, also with Sodium 0.8 installed.
 - **1.8.9:** world types, chunk generators and dimensions of 1.8 mods run, and blocks and items that name themselves are registered under the right name.
 - **Worlds start again with mods that replace vanilla biomes with files in an old format** (1.14.4 to 1.20.1).
+- **1.12.2 camera monitors show places far away**, and their picture is lit right under a shader pack. Tried in a game client with SecurityCraft and Complementary Reimagined.

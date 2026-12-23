@@ -25,6 +25,10 @@ public final class SodiumSecondView {
     private static Method instanceNullable, createViewport, update, finalizeLists, updateChunks, markGraphDirty, needsUpdate, sectionAt;
     private static Field manager;
     private static boolean failureLogged;
+    /** Sodium's chunk tracker of a level and its call for a chunk that arrived; {@code HAS_BLOCK_DATA} is its flag for the blocks (2 is the light). */
+    private static Method trackerOf, chunkAdded;
+    private static boolean trackerResolved;
+    private static final int HAS_BLOCK_DATA = 1;
 
     private SodiumSecondView() {}
 
@@ -144,6 +148,30 @@ public final class SodiumSecondView {
             logOnce(e);
         } finally {
             resolved = true;
+        }
+    }
+
+    /**
+     * A chunk the client took in outside its own range: Sodium hears of a chunk inside the game's packet method, which does not run for it, and
+     * builds sections only for chunks it heard of. It learns of the chunk's light and its unload where it always does.
+     */
+    public static void chunkTaken(net.minecraft.client.multiplayer.ClientLevel level, int x, int z) {
+        if (!trackerResolved) {
+            trackerResolved = true;
+            try {
+                Class<?> holder = Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTrackerHolder");
+                Method get = holder.getMethod("get", net.minecraft.client.multiplayer.ClientLevel.class);
+                chunkAdded = get.getReturnType().getMethod("onChunkStatusAdded", int.class, int.class, int.class);
+                trackerOf = get;
+            } catch (ReflectiveOperationException | LinkageError e) {
+                trackerOf = null; // no Sodium, or one that keeps its chunks another way: the far view draws them itself
+            }
+        }
+        if (trackerOf == null) return;
+        try {
+            chunkAdded.invoke(trackerOf.invoke(null, level), x, z, HAS_BLOCK_DATA);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            logOnce(e);
         }
     }
 

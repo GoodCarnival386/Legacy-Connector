@@ -26,6 +26,9 @@ public final class ExtraChunkTracking {
     public interface Holder {
         Map<ServerPlayer, LongSet> legacyconnector$extraTracked();
 
+        /** The chunks a 1.12 mod added a player to ({@link #watch}), per player. */
+        Map<ServerPlayer, LongSet> legacyconnector$watched();
+
         /** 1.21.1's send with the chunk watch event ({@code ChunkMap.markChunkPendingToSend(player, chunk)}). */
         void legacyconnector$send(ServerPlayer player, LevelChunk chunk);
 
@@ -63,10 +66,49 @@ public final class ExtraChunkTracking {
         if (!player.getChunkTrackingView().contains(pos)) h.legacyconnector$forget(player, pos);
     }
 
-    /** Whether the player tracks {@code pos} beyond its view (the chunks given to {@link #track}). */
+    /**
+     * 1.12's {@code PlayerChunkMapEntry.addPlayer}: the player watches a chunk its view does not hold, and its client keeps it ({@link FarChunks}).
+     * Nothing for a chunk of the view, which 1.12 refused too (the player was already in the entry's list). Unlike {@link #track} the watch ends
+     * when the chunk was in the view and leaves it: 1.12 had one list per chunk and took a moving player off it.
+     */
+    public static void watch(ChunkMap map, ServerPlayer player, ChunkPos pos) {
+        if (player.getChunkTrackingView().contains(pos)) return;
+        Holder h = (Holder) map;
+        if (!h.legacyconnector$watched().computeIfAbsent(player, p -> new LongOpenHashSet()).add(pos.toLong())) return;
+        FarChunks.tell(player, pos.toLong(), true);
+        LevelChunk chunk = map.getChunkToSend(pos.toLong());
+        if (chunk != null) h.legacyconnector$send(player, chunk); // else when it is ready (chunkReady)
+    }
+
+    /** 1.12's {@code PlayerChunkMapEntry.removePlayer} for a chunk of {@link #watch}; the player's own view stays the game's. */
+    public static void unwatch(ChunkMap map, ServerPlayer player, ChunkPos pos) {
+        if (endWatch(map, player, pos.toLong()) && !player.getChunkTrackingView().contains(pos)) ((Holder) map).legacyconnector$forget(player, pos);
+    }
+
+    private static boolean endWatch(ChunkMap map, ServerPlayer player, long pos) {
+        Map<ServerPlayer, LongSet> watched = ((Holder) map).legacyconnector$watched();
+        LongSet set = watched.get(player);
+        if (set == null || !set.remove(pos)) return false;
+        if (set.isEmpty()) watched.remove(player);
+        FarChunks.tell(player, pos, false);
+        return true;
+    }
+
+    /** A chunk became ready to send: it goes to the players watching it from outside their view (the game sends it to the others). */
+    public static void chunkReady(ChunkMap map, LevelChunk chunk) {
+        Holder h = (Holder) map;
+        if (h.legacyconnector$watched().isEmpty()) return;
+        for (var e : h.legacyconnector$watched().entrySet()) {
+            if (e.getValue().contains(chunk.getPos().toLong()) && !e.getKey().getChunkTrackingView().contains(chunk.getPos())) h.legacyconnector$send(e.getKey(), chunk);
+        }
+    }
+
+    /** Whether the player tracks {@code pos} beyond its view (the chunks given to {@link #track} or {@link #watch}). */
     public static boolean tracks(ChunkMap map, ServerPlayer player, long pos) {
         LongSet set = ((Holder) map).legacyconnector$extraTracked().get(player);
-        return set != null && set.contains(pos);
+        if (set != null && set.contains(pos)) return true;
+        LongSet watched = ((Holder) map).legacyconnector$watched().get(player);
+        return watched != null && watched.contains(pos);
     }
 
     /**
@@ -83,15 +125,19 @@ public final class ExtraChunkTracking {
         return h.legacyconnector$legacyDistance(new ChunkPos(x, z), player) <= h.legacyconnector$viewDistance(player) + 1;
     }
 
-    /** Whether the chunk stays on the client when 1.21.1 drops it from the player's view. */
+    /** Whether the chunk stays on the client when 1.21.1 drops it from the player's view; a {@link #watch} of it ends there. */
     public static boolean keeps(ServerPlayer player, ChunkPos pos) {
         if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return false;
-        return tracks(level.getChunkSource().chunkMap, player, pos.toLong());
+        ChunkMap map = level.getChunkSource().chunkMap;
+        endWatch(map, player, pos.toLong());
+        return tracks(map, player, pos.toLong());
     }
 
     /** The player leaves the map (logout, other level): the chunks it tracked beyond its view are forgotten as the view's own are. */
     public static void release(ChunkMap map, ServerPlayer player) {
         Holder h = (Holder) map;
+        LongSet watched = h.legacyconnector$watched().get(player);
+        if (watched != null) for (long p : watched.toLongArray()) unwatch(map, player, new ChunkPos(p));
         LongSet set = h.legacyconnector$extraTracked().remove(player);
         if (set == null) return;
         for (long p : set) {
