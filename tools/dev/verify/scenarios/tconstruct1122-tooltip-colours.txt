@@ -4,6 +4,8 @@
 #   SEARCH_EXTRA=<folder with TConstruct-1.12.2-2.13.0.183.jar and Mantle-1.12-1.3.3.55.jar> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh tconstruct1122-tooltip-colours
 mods: 1.12.2 Mantle-1.12
 mods: 1.12.2 TConstruct-1.12.2
+# the player starts in the air: without this the picture shows the death screen
+cmd /gamerule fallDamage false
 cmd /gamemode survival
 wait 20
 expect ^GIVEN 36 :: (function(){var out='not run';server.executeBlocking(function(){try{var TR=Java.type('slimeknights.tconstruct.library.TinkerRegistry');var TH=Java.type('slimeknights.tconstruct.tools.harvest.TinkerHarvestTools');var S=Java.type('org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122');var L=Java.type('java.util.List');var iron=TR.getMaterial('iron'),cobalt=TR.getMaterial('cobalt'),tool=TH.pickaxe.buildItem(L.of(iron,cobalt,iron));var p=server.getPlayerList().getPlayers().get(0);for(var i=0;i<36;i++)p.getInventory().setItem(i,S.toModern(tool));out='GIVEN '+i;}catch(e){out='error '+e;}});return out;})()
@@ -14,5 +16,6 @@ js mc.setScreen(new (Java.type("net.minecraft.client.gui.screens.inventory.Inven
 wait 20
 mouse 320 200
 wait 10
+expect ^OPEN InventoryScreen :: "OPEN " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName())
 shot tconstruct1122-tooltip-colours
 logabsent A legacy item font .* failed
