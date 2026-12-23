@@ -152,7 +152,8 @@ public final class RenderContext {
         boolean fog = true;
         /**
          * GL_CULL_FACE as legacy code set it in this context, with glCullFace and glFrontFace: carried by the render types (see stated). Off when a
-         * context starts, as the emulation always drew legacy geometry from both sides; only legacy code that switches it on itself culls.
+         * context starts, as the emulation always drew legacy geometry from both sides; an item drawn by an item renderer or a block handler starts with
+         * 1.7.10's value (LegacyItemRenderer.culls).
          */
         boolean cull;
         int cullFace = 1029; // GL_BACK
@@ -1202,7 +1203,7 @@ public final class RenderContext {
         s.blend = on;
     }
 
-    static boolean cull() {
+    public static boolean cull() {
         return st().cull;
     }
 
