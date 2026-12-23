@@ -52,6 +52,11 @@ class Names(unittest.TestCase):
         self.assertEqual(rn.mc_in("1.4.7 (planned)"), "1.4.7")
         self.assertEqual(rn.mc_in("Beta 1.7.3 (alpha, ModLoader)"), "b1.7.3")
         self.assertEqual(rn.mc_in("Other (1.8 - 1.11.2 are not supported)"), "")
+        for v in ("1.14.4", "1.13.2", "1.3.2", "1.1", "1.0"):
+            self.assertEqual(rn.mc_in(v), v)
+            self.assertEqual(rn.mc_in(f"Crayfish Mod 2.6 ({v})"), v)
+        self.assertEqual(rn.mc_in("Foo 1.1 (1.7.10)"), "1.7.10")   # a mod's own version
+        self.assertEqual(rn.mc_in("Foo 1.0"), "")
 
     def test_versions_match_site(self):
         js = (pathlib.Path(__file__).resolve().parents[2] / "docs" / "assets" / "site.js").read_text(encoding="utf-8")
