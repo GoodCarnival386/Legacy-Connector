@@ -560,6 +560,14 @@ public final class BridgeMethods {
         return null;
     }
 
+    /** Whether a mod class below {@code owner} that declares the old method gets a bridge for it: a call of the new method then reaches that override. */
+    static boolean carries(String owner, String name, String desc, Hierarchy h, LegacyVersion version) {
+        for (Rule r : rules(version, h)) {
+            if (r.oldName().equals(name) && r.oldDesc().equals(desc) && h.isSubclassOf(owner, r.owner())) return true;
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ call sites
 
     /** The call's receiver type is a shim type (or a mod class inheriting the shim's method) below the rule's owner, and no mod class declares the old method on the way. */
