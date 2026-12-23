@@ -264,9 +264,10 @@ public final class SecondWorldView {
             }
             return false;
         } finally {
-            if (sodiumRestore != null) sodiumRestore.run();
+            // first: whatever fails below, the player's own view must not stay at this camera
             wholeView = false;
             viewCamera = null;
+            if (sodiumRestore != null) sodiumRestore.run();
             org.kylepitcock.legacyconnector.compat.IrisState.newFrame();
             modelView.popMatrix();
             RenderSystem.applyModelViewMatrix();
