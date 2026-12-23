@@ -56,10 +56,12 @@ class MethodSplitterTest {
                     mv.visitVarInsn(Opcodes.LLOAD, 2);
                     mv.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Long", "valueOf", "(J)Ljava/lang/Long;", false);
                 });
+            } else if (i % 5 == 4) {
+                add(mv, () -> mv.visitVarInsn(Opcodes.ALOAD, 4)); // read all over the method, before and behind the condition
             } else {
                 add(mv, () -> mv.visitLdcInsn(text));
             }
-            if (i == STATEMENTS / 2) {
+            if (i == STATEMENTS / 20) {
                 mv.visitVarInsn(Opcodes.LLOAD, 2);
                 mv.visitInsn(Opcodes.LCONST_0);
                 mv.visitInsn(Opcodes.LCMP);
@@ -103,8 +105,8 @@ class MethodSplitterTest {
         for (long n : new long[] {0, 3}) {
             List<Object> expected = new ArrayList<>();
             for (int i = 0; i < STATEMENTS; i++) {
-                expected.add(i % 100 == 8 ? (Object) n : "s" + i);
-                if (i == STATEMENTS / 2 && n != 0) expected.add("condition");
+                expected.add(i % 100 == 8 ? (Object) n : i % 100 != 7 && i % 5 == 4 ? "kept" : "s" + i);
+                if (i == STATEMENTS / 20 && n != 0) expected.add("condition");
             }
             expected.add("kept");
             assertEquals(expected, run(bytes, n));

@@ -72,12 +72,14 @@ public final class BridgeMethods {
         int n = 0;
         for (MethodNode method : List.copyOf(node.methods)) {
             if (method.instructions == null || method.instructions.size() == 0) continue;
+            SpillSlots spill = new SpillSlots(method);
             for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (!(insn instanceof MethodInsnNode m) || m.owner.startsWith("[")) continue;
                 List<Rule> candidates = byOld.get(m.name + m.desc);
                 if (candidates == null) continue;
                 for (Rule rule : candidates) {
                     if (!callApplies(m, rule, h)) continue;
+                    spill.next();
                     AbstractInsnNode last = rewriteCall(method, m, rule, h);
                     if (last != null) {
                         insn = last;
@@ -86,6 +88,7 @@ public final class BridgeMethods {
                     }
                 }
             }
+            spill.close();
         }
 
         if ((node.access & Opcodes.ACC_INTERFACE) == 0) {

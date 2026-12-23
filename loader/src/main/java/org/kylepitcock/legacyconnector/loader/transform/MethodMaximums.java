@@ -116,8 +116,18 @@ public final class MethodMaximums {
     }
 
     private static int stack(MethodNode m) {
+        return stack(m, new int[m.instructions.size()]);
+    }
+
+    /** The stack's height before each instruction, plus one; 0 = not reached. */
+    static int[] heights(MethodNode m) {
+        int[] height = new int[m.instructions.size()];
+        stack(m, height);
+        return height;
+    }
+
+    private static int stack(MethodNode m, int[] height) {
         AbstractInsnNode[] insns = m.instructions.toArray();
-        int[] height = new int[insns.length]; // before the instruction, plus one; 0 = not reached
         Walk w = new Walk(m, height, new int[insns.length]);
         w.reach(0, 0);
         if (m.tryCatchBlocks != null) for (TryCatchBlockNode t : m.tryCatchBlocks) w.reach(t.handler, 1);
