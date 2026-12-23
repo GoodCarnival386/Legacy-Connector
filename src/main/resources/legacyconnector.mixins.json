@@ -331,6 +331,7 @@
     "CrossCollisionHookMixin",
     "LiquidCollisionHookMixin",
     "LargeCollisionShapeHookMixin",
+    "PackRepositoryOrderMixin",
     "EntityLightProbeHookMixin",
     "UnloadedChunkSlowFallHookMixin",
     "CollisionGetterHookMixin",
@@ -559,6 +560,7 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "ForeignMultipartMixin",
     "ClientPacketListenerBlockEntityDataLegacy1165Mixin",
     "ClientLevelChunkPosLegacy1165Mixin", "SendBlockActionLegacy1182Mixin", "GameRendererFovCall1165Mixin",
     "MeshDataSortedIndex1201Mixin", "MeshDataIndexAccess",

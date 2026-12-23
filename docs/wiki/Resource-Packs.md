@@ -21,8 +21,8 @@ The namespace is the one of the mod's **assets**. It is nearly always the mod id
 
 ## Order
 
-The pack `Legacy Connector: legacy mod content` in the resource pack screen holds the files the layer generates. It cannot be switched off, but it can
-be moved: your pack has to be **above** it for everything in the list below. A pack you select is put on top by the game. The textures a mod ships are
+The pack `Legacy Connector: legacy mod content` in the resource pack screen holds the files the layer generates. It cannot be switched off, and it
+always lies above the resources of the mods; among your own packs it can be moved: your pack has to be **above** it for everything in the list below. A pack you select is put on top by the game. The textures a mod ships are
 in its jar, below every pack.
 
 The generated pack holds, among others:
@@ -43,7 +43,7 @@ These differ from the old layout, so an old pack's files do not carry over as th
   ```
 
   1.12.2 names such as `facing=north,active=true`, and Forge's `forge_marker` format, are translated when they come from the mod's jar, not when they
-  come from a pack.
+  come from a pack. In a pack such a file is left out (the log says so for a multipart file) and the block keeps the translated one.
 - **1.7.10 and older:** mods had no block model files. The layer writes one model per metadata value, `models/block/<block>_m<meta>.json` (a value
   that looks the same uses the earlier one's model), and the blockstate for them. Replace the texture where that is enough; to replace a model, put the
   blockstate and your own models into the pack.
