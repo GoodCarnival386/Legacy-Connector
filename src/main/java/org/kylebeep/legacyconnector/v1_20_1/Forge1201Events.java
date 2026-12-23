@@ -6,18 +6,15 @@ import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingEven
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingHurtEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LootingLevelEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.ShieldBlockEvent;
-import legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent;
 import net.neoforged.neoforge.event.level.block.CropGrowEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -30,7 +27,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  *   <li>{@code LivingDamageEvent} (1.20.1: after armor) from {@code LivingDamageEvent.Pre};</li>
  *   <li>{@code LivingSetAttackTargetEvent} (removed) from {@code LivingChangeTargetEvent};</li>
  *   <li>{@code LivingTickEvent} from {@code EntityTickEvent.Pre}; {@code ShieldBlockEvent} from {@code LivingShieldBlockEvent};</li>
- *   <li>{@code EntityItemPickupEvent} from {@code ItemEntityPickupEvent.Pre}; {@code PlayerSleepInBedEvent} from {@code CanPlayerSleepEvent};</li>
+ *   <li>{@code EntityItemPickupEvent}, {@code PlayerEvent.ItemPickupEvent} and {@code BonemealEvent}: {@link PlayerItemEvents1201}; {@code PlayerSleepInBedEvent} from {@code CanPlayerSleepEvent};</li>
  *   <li>{@code EntityEvent.EyeHeight} from {@code EntityEvent.Size} (the eye height is part of the dimensions now);</li>
  *   <li>{@code PotionColorCalculationEvent} from {@code EffectParticleModificationEvent} (per effect instead of per entity);</li>
  *   <li>the result (ALLOW/DENY/DEFAULT) a mod set with Forge's {@code Event.setResult} on {@code CropGrowEvent.Pre} and {@code CreateFluidSourceEvent}
@@ -50,7 +47,9 @@ final class Forge1201Events {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.EntityTickSwitch1201::onTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onEntityTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onShieldBlock);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onItemPickup);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, PlayerItemEvents1201::onPickup);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, PlayerItemEvents1201::onPickedUp);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, PlayerItemEvents1201::onBonemeal);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onCanSleep);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onSleepingTime);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Forge1201Events::onEntitySize);
@@ -173,14 +172,6 @@ final class Forge1201Events {
         }
         e.setBlockedDamage(old.getBlockedDamage());
         if (!old.shieldTakesDamage()) e.setShieldDamage(0);
-    }
-
-    private static void onItemPickup(ItemEntityPickupEvent.Pre e) {
-        EntityItemPickupEvent old = new EntityItemPickupEvent(e.getPlayer(), e.getItemEntity());
-        NeoForge.EVENT_BUS.post(old);
-        Event$Result result = old.getResult();
-        if (old.isCanceled() || result == Event$Result.DENY) e.setCanPickup(TriState.FALSE);
-        else if (result == Event$Result.ALLOW) e.setCanPickup(TriState.TRUE);
     }
 
     /**
