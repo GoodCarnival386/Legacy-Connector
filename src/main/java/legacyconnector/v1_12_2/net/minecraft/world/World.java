@@ -1070,7 +1070,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
         var level = acc();
-        boolean placed = level.setBlock(p, modernState, flags);
+        boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(level, p, modernState, flags);
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(level, p, flags);
         return placed;
     }
@@ -1729,7 +1729,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateChange(BlockPos pos, Block blockType, boolean updateObservers) {
         Level live = mcc$liveLevel();
-        if (live != null) live.updateNeighborsAt(modern(pos), modernBlock(blockType));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAt(modern(pos), modernBlock(blockType)));
     }
 
     public void notifyNeighborsRespectDebug(BlockPos pos, Block blockType, boolean updateObservers) {
@@ -1738,12 +1738,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateExcept(BlockPos pos, Block blockType, EnumFacing skipSide) {
         Level live = mcc$liveLevel();
-        if (live != null) live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skipSide == null ? null : skipSide.mcc$modern());
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skipSide == null ? null : skipSide.mcc$modern()));
     }
 
     public void neighborChanged(BlockPos pos, Block blockIn, BlockPos fromPos) {
         Level live = mcc$liveLevel();
-        if (live != null) live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(fromPos), () -> live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos)));
     }
 
     public void observedNeighborChanged(BlockPos pos, Block changedBlock, BlockPos changedBlockPos) {
@@ -1756,6 +1756,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var p = modern(pos);
         for (Direction d : Direction.values()) {
             var other = p.relative(d);
+            if (live instanceof net.minecraft.server.level.ServerLevel server && !org.kylebeep.legacyconnector.core.ReadyChunks.ready(server, other.getX() >> 4, other.getZ() >> 4)) continue; // never waits for one
             var state = live.getBlockState(other);
             if (state.getBlock() instanceof net.minecraft.world.level.block.ObserverBlock) live.neighborChanged(other, modernBlock(blockType), p);
         }

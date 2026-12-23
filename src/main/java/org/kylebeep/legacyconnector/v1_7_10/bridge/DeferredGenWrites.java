@@ -570,6 +570,15 @@ public final class DeferredGenWrites {
         }
     }
 
+    /** The block at {@code pos} gets the neighbour update of {@code source} beside it when its chunk is loaded ({@link org.kylebeep.legacyconnector.core.NeighbourUpdates}); asked for again, once. */
+    public static void updateWhenLoaded(ServerLevel level, BlockPos pos, BlockState source) {
+        BlockPos at = pos.immutable();
+        queue(level, key(at), w -> {
+            for (Write o : w.others) if (o.meta == REDSTONE_UPDATE && o.durable == 0 && o.pos.equals(at)) return false;
+            return w.others.add(new Write(at, source, REDSTONE_UPDATE));
+        });
+    }
+
     public static void meta(ServerLevel level, BlockPos pos, int meta) {
         if (level.isOutsideBuildHeight(pos) || overIntercepted(level, pos, null, meta)) return;
         // a generator that reads the block back sees the new metadata: a waiting block takes it on
@@ -1215,7 +1224,8 @@ public final class DeferredGenWrites {
                 if(w.durable!=0){applyIntercepted(level,level,w,key);continue;}
                 if (w.meta == REDSTONE_UPDATE) {
                     BlockState there = level.getBlockState(w.pos);
-                    there.handleNeighborChanged(level, w.pos, there.getBlock(), w.pos, false);
+                    there.handleNeighborChanged(level, w.pos, w.state == null ? there.getBlock() : w.state.getBlock(), w.pos, false);
+                    if (w.state != null) refreshShapes(level, w.pos); // a fence connects to the one beside it
                     continue;
                 }
                 if (w.attach != null) {
