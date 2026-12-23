@@ -23,7 +23,7 @@ public abstract class ExplosionProtectionGettersMixin {
     @WrapOperation(method = "explode", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;getAttributeValue(Lnet/minecraft/core/Holder;)D"), require = 0)
     private double legacyconnector$hookedKnockback(LivingEntity entity, Holder<Attribute> attribute, Operation<Double> original, @Local(index = 24) double factor) {
-        double resistance = original.call(entity, attribute);
+        double resistance = EnchantmentQueries1201.attribute(entity, attribute, original.call(entity, attribute));
         if (LegacyMods.hasFamily("1.12.2")) resistance = EnchantmentGetters1122.blastResistance(entity, factor, resistance);
         return EnchantmentQueries1201.blastResistance(entity, factor, resistance);
     }

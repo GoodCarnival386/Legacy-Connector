@@ -609,7 +609,8 @@ class MovedHooks1182Test implements Opcodes {
         handler(orb, "(" + filter + ")" + filter, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "repairPlayerItems", at("INVOKE",
                 "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getRandomItemWith(" + enchantment + "Lnet/minecraft/world/entity/LivingEntity;" + filter
                         + ")Ljava/util/Map$Entry;"));
-        assertTrue(point(moved(orb)).contains("getRandomItemWith(Lnet/minecraft/core/component/DataComponentType;"));
+        String landed = point(moved(orb));
+        assertTrue(landed.contains("getRandomItemWith(Lnet/minecraft/core/component/DataComponentType;"), landed);
     }
 
     /** Shoulder Surfing's redirect of the camera's step back, with setup's own arguments after the call's. */
@@ -652,5 +653,107 @@ class MovedHooks1182Test implements Opcodes {
                 at("INVOKE", "Lnet/minecraft/world/item/alchemy/PotionUtils;setPotion(" + STACK + potion + ")" + STACK));
         MethodNode m = moved(n);
         assertEquals("(" + WORLD + "item/Item;Lnet/minecraft/core/Holder;" + OPERATION + ")" + STACK, m.desc);
+    }
+
+    private static final String WRAP = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
+    private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
+    private static final String LIVING = "Lnet/minecraft/world/entity/LivingEntity;";
+
+    /** The layer's copy of an old method spells only a class with a stand-in otherwise: a handler with captured parameters goes to it as it is. */
+    @Test
+    void theItemsOfAnEntitysEnchantmentLevelAreHookedInTheLayersCopy() {
+        String legacy = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;";
+        ClassNode n = mixin("net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode h = handler(n, "(Ljava/util/Map;" + OPERATION + legacy + LIVING + ")Ljava/util/Collection;", WRAP,
+                "getEnchantmentLevel(Lnet/minecraft/world/item/enchantment/Enchantment;" + LIVING + ")I", at("INVOKE", "Ljava/util/Map;values()Ljava/util/Collection;"));
+        h.access |= ACC_STATIC;
+        List<AnnotationNode> local = List.of(new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Local;"));
+        h.invisibleParameterAnnotations = new List[] {null, null, local, local};
+        MethodNode w = moved(n);
+        assertEquals("hook", w.name);
+        assertEquals("getEnchantmentLevel(" + legacy + LIVING + ")I", selector(w));
+        assertEquals("Ljava/util/Map;values()Ljava/util/Collection;", value(where(w), "target"));
+    }
+
+    private static AnnotationNode where(MethodNode m) {
+        Object at = value(injector(m), "at");
+        return (AnnotationNode) (at instanceof List<?> l ? l.get(0) : at);
+    }
+
+    @Test
+    void theArmourOfTheMagicAbsorptionIsAskedInTheLayersMethod() {
+        ClassNode n = mixin("net/minecraft/world/entity/LivingEntity");
+        handler(n, "(" + LIVING + OPERATION + ")Ljava/lang/Iterable;", WRAP, "getDamageAfterMagicAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F",
+                at("INVOKE", LIVING + "getArmorSlots()Ljava/lang/Iterable;"));
+        assertEquals("lc$legacyArmorSlots()Ljava/lang/Iterable;", selector(moved(n)));
+    }
+
+    /** A replaced generator gets the eight old arguments; a wrapper's operation passes 1.21's three on. */
+    @Test
+    void thePiecesOfAJigsawStructureKeepTheOldCall() {
+        String placement = "Lnet/minecraft/world/level/levelgen/structure/pools/JigsawPlacement;";
+        String args = "Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;Lnet/minecraft/core/Holder;Ljava/util/Optional;"
+                + "ILnet/minecraft/core/BlockPos;ZLjava/util/Optional;I";
+        String modern = "Lnet/minecraft/world/level/levelgen/structure/pools/alias/PoolAliasLookup;Lnet/minecraft/world/level/levelgen/structure/pools/DimensionPadding;"
+                + "Lnet/minecraft/world/level/levelgen/structure/templatesystem/LiquidSettings;";
+        for (String injector : List.of(REDIRECT, WRAP)) {
+            ClassNode n = mixin("net/minecraft/world/level/levelgen/structure/structures/JigsawStructure");
+            handler(n, "(" + args + (injector.equals(WRAP) ? OPERATION : "") + ")Ljava/util/Optional;", injector,
+                    "findGenerationPoint(Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;)Ljava/util/Optional;",
+                    at("INVOKE", placement + "addPieces(" + args + ")Ljava/util/Optional;"));
+            MethodNode w = moved(n);
+            assertEquals(placement + "addPieces(" + args + modern + ")Ljava/util/Optional;", value(where(w), "target"));
+            assertTrue(w.desc.startsWith("(" + args + modern), w.desc);
+            assertEquals(injector.equals(WRAP) ? List.of("addPieces", "hook") : List.of("hook"), calls(w));
+        }
+    }
+
+    @Test
+    void aButtonsBackgroundIsStillACutOfTheSheet() {
+        String id = "Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode n = mixin("net/minecraft/client/gui/components/AbstractButton");
+        handler(n, "(" + GRAPHICS + id + "IIIIIIIIII" + OPERATION + ")V", WRAP, "renderWidget(" + GRAPHICS + "IIF)V", at("INVOKE", GRAPHICS + "blitNineSliced(" + id + "IIIIIIIIII)V"));
+        MethodNode w = moved(n);
+        assertEquals(GRAPHICS + "blitSprite(" + id + "IIII)V", value(where(w), "target"));
+        assertEquals("(" + GRAPHICS + id + "IIII" + OPERATION + ")V", w.desc);
+        assertTrue(calls(w).containsAll(List.of("sheet", "v", "blit", "hook")), calls(w).toString());
+    }
+
+    @Test
+    void theBreakEventOfASlotIsTheBrokenItemsCall() {
+        String slot = "Lnet/minecraft/world/entity/EquipmentSlot;";
+        ClassNode n = mixin("net/minecraft/world/entity/LivingEntity");
+        handler(n, "(" + slot + CI + ")V", INJECT, "broadcastBreakEvent(" + slot + ")V", at("HEAD", null), "cancellable", true);
+        MethodNode w = moved(n);
+        assertEquals("onEquippedItemBroken(Lnet/minecraft/world/item/Item;" + slot + ")V", selector(w));
+        assertEquals("(Lnet/minecraft/world/item/Item;" + slot + CI + ")V", w.desc);
+    }
+
+    /** One end of 1.20.1's use for filling and emptying the pot; a hook at another call of it stays where it was. */
+    @Test
+    void theEndOfAFlowerPotsUseIsTheLayersMethod() {
+        String args = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;"
+                + "Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;";
+        String result = "Lnet/minecraft/world/InteractionResult;";
+        ClassNode n = mixin("net/minecraft/world/level/block/FlowerPotBlock");
+        handler(n, "(" + args + CIR + ")V", INJECT, "use(" + args + ")" + result, at("INVOKE", result + "sidedSuccess(Z)" + result));
+        assertEquals("lc$legacyUsed(" + args + ")" + result, selector(moved(n)));
+        ClassNode other = mixin("net/minecraft/world/level/block/FlowerPotBlock");
+        handler(other, "(" + args + CIR + ")V", INJECT, "use(" + args + ")" + result,
+                at("INVOKE", "Lnet/minecraft/world/entity/player/Player;awardStat(Lnet/minecraft/resources/ResourceLocation;)V"));
+        assertTrue(selector(moved(other)).startsWith("useItemOn("));
+    }
+
+    /** 1.21.1 streams the entities over a pressed button without keeping the list: the hook of that local changes the call's answer. */
+    @Test
+    void theEntitiesOverAButtonAreTheCallsAnswer() {
+        String find = "Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;";
+        ClassNode n = mixin("net/minecraft/world/level/block/ButtonBlock");
+        handler(n, "(Ljava/util/List;)Ljava/util/List;", MODIFY_VARIABLE,
+                "checkPressed(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at("INVOKE_ASSIGN", find));
+        MethodNode w = moved(n);
+        assertEquals("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", injector(w).desc);
+        assertEquals("INVOKE", value(where(w), "value"));
+        assertEquals(find, value(where(w), "target"));
     }
 }

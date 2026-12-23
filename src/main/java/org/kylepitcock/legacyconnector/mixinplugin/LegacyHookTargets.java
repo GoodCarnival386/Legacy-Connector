@@ -53,6 +53,8 @@ public final class LegacyHookTargets {
             "net/minecraft/world/level/block/PressurePlateBlock",
             "net/minecraft/world/entity/Entity",
             "net/minecraft/world/level/block/EnchantingTableBlock",
+            // the old call of the pieces of a jigsaw structure, without 1.21's aliases and padding (JigsawAddPiecesLegacy1201Mixin)
+            "net/minecraft/world/level/levelgen/structure/structures/JigsawStructure",
             // 1.18.2's sculk sensor and its listener (SensorListener1182)
             "net/minecraft/world/level/block/entity/SculkSensorBlockEntity",
             "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192",

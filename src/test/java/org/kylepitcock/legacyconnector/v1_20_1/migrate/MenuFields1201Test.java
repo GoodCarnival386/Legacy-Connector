@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 

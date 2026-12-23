@@ -2777,6 +2777,9 @@ public final class InjectionRepair {
         if (at0 == null || !at0.declared().contains(re.newDesc()) || re.instance() || re.argMap().size() != Type.getArgumentTypes(desc).length) return null;
         Type[] ha = Type.getArgumentTypes(handler.desc);
         String selector = prefix + (re.newName() != null ? re.newName() : name) + re.newDesc();
+        // the layer's own copy of the old method (E row): only a class with a stand-in is spelled otherwise, so every point, local and capture is the old one
+        if (re.newName() == null && inOrder(re) && TargetRemap.emulated(owner, name).contains(re.newDesc()) && standInDescriptor(desc, idx).equals(re.newDesc()))
+            return Outcome.repair(selector, List.of());
         if (MODIFY_VARIABLE.equals(injector)) {
             if (headParameter(a, handler, desc, re)) return Outcome.repair(selector, List.of());
             Outcome followed = paramLocalsVariable(idx, handler, a, name, desc, re, selector);
@@ -3366,6 +3369,12 @@ public final class InjectionRepair {
             out.add(Type.getType(standInDescriptor(t.getDescriptor(), idx)));
         }
         return out;
+    }
+
+    /** Whether the row passes the new parameters as the old ones, each in its place. */
+    private static boolean inOrder(TargetRemap.Entry e) {
+        for (int i = 0; i < e.argMap().size(); i++) if (!String.valueOf(i).equals(e.argMap().get(i))) return false;
+        return true;
     }
 
     /** {@code desc} (a method's, or {@code :type} of a field) with every class the host maps to a stand-in replaced by it, array elements included. */

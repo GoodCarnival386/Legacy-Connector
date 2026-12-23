@@ -271,6 +271,8 @@ public final class GapCompat {
 
     public static java.util.Map.Entry<net.minecraft.world.entity.EquipmentSlot, ItemStack> randomItemWith(LegacyEnchantment enchantment,
             net.minecraft.world.entity.LivingEntity entity, java.util.function.Predicate<ItemStack> filter) {
+        var hooked = org.kylepitcock.legacyconnector.v1_20_1.EnchantmentQueries1201.randomItem(enchantment, entity, filter);
+        if (hooked != null) return hooked.orElse(null);
         List<java.util.Map.Entry<net.minecraft.world.entity.EquipmentSlot, ItemStack>> found = new java.util.ArrayList<>();
         for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
             ItemStack stack = entity.getItemBySlot(slot);
