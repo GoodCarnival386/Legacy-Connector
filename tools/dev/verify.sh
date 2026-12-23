@@ -156,6 +156,7 @@ run_suite() {
   # the dimension self test of big packs blocks the main thread for longer than the 60 s watchdog: never let it kill the test run
   sed -i '/^max-tick-time=/d' "$D/server.properties"; echo "max-tick-time=-1" >> "$D/server.properties"
 
+  rm -f "build/devtools/verify-$s-exit.txt"
   for ((k=1; k<=launches; k++)); do
   glog="build/devtools/verify-$s-gradle.log"; [ "$k" -gt 1 ] && glog="build/devtools/verify-$s-gradle-launch$k.log"
   # a report left by the launch before must not name jars for this one
@@ -178,7 +179,7 @@ run_suite() {
     sleep 5
   done
   if [ -n "$timedout" ]; then if [ "$mode" = parallel ]; then kill $gpid 2>/dev/null; else kill_server; sleep 5; kill $gpid 2>/dev/null; fi; fi
-  wait $gpid 2>/dev/null
+  wait $gpid 2>/dev/null; echo "$?" >> "build/devtools/verify-$s-exit.txt"  # one line per launch (recorded, judged by ci_suite.py only)
   [ "$mode" = parallel ] || kill_server
   drop_slot
 
