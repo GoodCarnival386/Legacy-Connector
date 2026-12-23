@@ -776,6 +776,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             List<SideBySide.Unit> apiUnits = SideBySide.enabled(LibraryBridges.readConfig(modsDir))
                     ? LegacyApiLibraries1122.discover(modsDir, gameDir.resolve(".legacyconnector/api"), LibraryBridges.seenModernIds(), legacy, LegacyApiDonors.sources(donors))
                     : List.of();
+            org.kylepitcock.legacyconnector.loader.transform.compat.TinkersLoaded1122.prepare(legacy, tinkersReplaced);
             crossVersionUnits = new ArrayList<>(crossVersionUnits);
             crossVersionUnits.addAll(apiUnits);
             SideBySide.setCurrent(SideBySide.NONE);

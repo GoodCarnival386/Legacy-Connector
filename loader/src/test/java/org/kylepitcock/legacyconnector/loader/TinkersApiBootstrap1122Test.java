@@ -70,6 +70,21 @@ class TinkersApiBootstrap1122Test {
         assertEquals(4, method.instructions.size(), "ALOAD 0, ALOAD 1, the record call, RETURN");
     }
 
+    @Test void castsNoToolPartsOfItsOwnWhenTheInstalledModDoes() {
+        ClassNode node = new ClassNode(Opcodes.ASM9);
+        node.name = "slimeknights/tconstruct/smeltery/TinkerSmeltery";
+        MethodNode method = new MethodNode(Opcodes.ASM9, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "registerToolpartMeltingCasting",
+                "(Lslimeknights/tconstruct/library/materials/Material;)V", null, null);
+        method.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "slimeknights/tconstruct/library/TinkerRegistry", "getToolParts", "()V", false));
+        method.instructions.add(new InsnNode(Opcodes.RETURN));
+        node.methods.add(method);
+
+        TinkersApiBootstrap1122.isolate("tconstruct", node);
+
+        assertTrue(method.instructions.getFirst() instanceof MethodInsnNode ask && ask.name.equals("ownParts"), "asked first");
+        assertTrue(hasCall(method, "slimeknights/tconstruct/library/TinkerRegistry", "getToolParts"), "the original body stays for the other replacements");
+    }
+
     @Test void leavesOtherNativeReplacementsAlone() {
         ClassNode node = new ClassNode(Opcodes.ASM9);
         node.name = TCONSTRUCT;

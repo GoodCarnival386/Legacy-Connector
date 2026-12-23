@@ -229,6 +229,7 @@ public final class CheckJar {
             org.kylepitcock.legacyconnector.loader.SideBySide.setCurrent(org.kylepitcock.legacyconnector.loader.SideBySidePlanner.plan(
                     jars, java.util.Set.of(), new java.util.Properties(), units).plan());
             units.forEach(u -> System.out.println("API library " + u.modId() + ": " + u.roots()));
+            org.kylepitcock.legacyconnector.loader.transform.compat.TinkersLoaded1122.prepare(jars, false);
         }
         // a set of several legacy versions: each version's copy of a shared package and the calls between them, as in the game
         if (jars.stream().map(j -> j.version.family()).distinct().count() > 1 && !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get())) {
