@@ -41,6 +41,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <li>A place that only Mojang's code still has: finding what NeoForge's patch made of it is what Connector's adapter is for, so the injector stays. It is
  * marked as not required, because where the adapter finds nothing the mod goes without that one injection instead of the game without its start; the report names
  * it. A redirect among them loses the parameters it never reads.</li>
+ * <li>A place that NeoForge's code has: the adapter gives up on a few of them all the same. They are marked as not required too; Mixin still applies them.</li>
  * <li>Handlers whose local variable table lacks parameters (compiled without it, or parameters the translation added): the adapter counts by that table.</li>
  * </ul>
  */
@@ -79,7 +80,12 @@ final class ConnectorMixins {
             for (AnnotationNode a : m.visibleAnnotations) {
                 if (!FabricNames.mixinAnnotation(a.desc)) continue;
                 boolean ownPoint = ownPoint(a, own);
-                Fit fit = ownPoint || !game.known() ? Fit.HERE : fitOf(a, a.desc.equals(VARIABLE) ? Type.getArgumentTypes(m.desc) : null, targets, game);
+                Fit fit = ownPoint || !game.known() ? Fit.UNKNOWN : fitOf(a, a.desc.equals(VARIABLE) ? Type.getArgumentTypes(m.desc) : null, targets, game);
+                // Mixin applies it whatever Connector's adapter thinks of it, whose doubts must not stop the start (not with captured variables: they can differ)
+                if (fit == Fit.HERE && value(a, "locals") == null && !Integer.valueOf(0).equals(value(a, "require"))) {
+                    set(a, "require", 0);
+                    removed[0]++;
+                }
                 if (fit == Fit.MOVED) {
                     set(a, "require", 0);
                     dropUnread(node, m, a);
@@ -134,38 +140,39 @@ final class ConnectorMixins {
         return out;
     }
 
-    private enum Fit { HERE, MOVED, NOWHERE }
+    private enum Fit { HERE, UNKNOWN, MOVED, NOWHERE }
 
-    /** Where 1.21.1 has the injector's places: HERE also when that cannot be told, MOVED when only Mojang's code has them, NOWHERE when neither code does. */
+    /** Where 1.21.1 has the injector's places: HERE when NeoForge's code has one of them, UNKNOWN when that cannot be told, MOVED when only Mojang's code has them, NOWHERE when neither code does. */
     private static Fit fitOf(AnnotationNode injector, Type[] variable, List<String> targets, GameCode game) {
         List<?> methods = list(value(injector, "method")), ats = list(value(injector, "at"));
-        if (methods.isEmpty() || ats.isEmpty()) return Fit.HERE;
+        if (methods.isEmpty() || ats.isEmpty()) return Fit.UNKNOWN;
         boolean mojang = false;
         for (Object at : ats) {
-            if (!(at instanceof AnnotationNode a) || !a.desc.equals(AT)) return Fit.HERE;
+            if (!(at instanceof AnnotationNode a) || !a.desc.equals(AT)) return Fit.UNKNOWN;
             boolean looked = false;
             for (Object selector : methods) {
                 Matcher m = METHOD.matcher(String.valueOf(selector));
-                if (!m.matches()) return Fit.HERE;
+                if (!m.matches()) return Fit.UNKNOWN;
                 for (String owner : m.group(1) != null ? List.of(m.group(1)) : targets) {
                     ClassNode clean = game.clean(owner), host = game.host(owner);
                     for (ClassNode c : new ClassNode[] {clean, host}) {
-                        if (c == null) return Fit.HERE;
+                        if (c == null) return Fit.UNKNOWN;
                         boolean found = false;
                         for (MethodNode code : c.methods) {
                             if (!code.name.equals(m.group(2)) || m.group(3) != null && !code.desc.equals(m.group(3))) continue;
                             found = true;
                             Boolean there = place(a, variable == null || variable.length == 0 ? null : variable[0], code);
-                            if (there == null || there && c == host) return Fit.HERE;
+                            if (there == null) return Fit.UNKNOWN;
+                            if (there && c == host) return Fit.HERE;
                             mojang |= there;
                         }
                         // a method that is not there is not this rule's: Mixin and Connector pass over it
-                        if (!found) return Fit.HERE;
+                        if (!found) return Fit.UNKNOWN;
                         looked = true;
                     }
                 }
             }
-            if (!looked) return Fit.HERE;
+            if (!looked) return Fit.UNKNOWN;
         }
         return mojang ? Fit.MOVED : Fit.NOWHERE;
     }

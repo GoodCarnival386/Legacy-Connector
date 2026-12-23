@@ -77,6 +77,8 @@ Traps handled in `ConnectorMixins`:
   Mojang's code only is left to Connector's adapter, but made optional (`require = 0`), so that a failed adaptation loses the feature and not the start. A `@ModifyVariable` at
   a `STORE` or `LOAD` is taken off when the method has no variable of that kind at all. Read from the game jars in `libraries/` (a development run: next section); where they are not found nothing is taken
   off. The feature behind such an injector is missing in the game: the lines are the worklist for real replacements.
+- The adapter gives up on a few injectors whose place NeoForge's code does have (a grindstone handler of Origins' library; the cause was not found). Injectors like that are marked
+  `require = 0` as well: Mixin still applies them, and Connector's list no longer stops the start. Not those that capture local variables, which can differ.
 - The adapter expects a name and a local variable entry for every parameter of a handler and fails on jars whose build left them out. Missing ones are added.
 - A redirect whose call moved into a NeoForge method with fewer values loses the trailing parameters it never reads.
 
@@ -126,12 +128,16 @@ written to `.legacyconnector/fabric-failed.tsv` and the next start leaves them o
 missing class or dependency also when the installed files change. A mod that has finished loading once in this game folder (`fabric-worked.txt`) is never left out, because a world may hold
 its content; the log then says which jar to take out by hand. Checked by unit tests only.
 
+To turn it off, set `versions.fabric1201.leaveOutFailed = false` in Legacy Connector's config file: every start then tries all jars. To try the left out ones once more, delete
+`.legacyconnector/fabric-failed.tsv`.
+
 ## Libraries
 
-- **Fabric Language Kotlin**: 1.13.x (tested offline: 1.13.14). The 1.14 builds are made for a Fabric Loader newer than Connector's 0.19.3 and are not in intermediary names; Connector refuses them
-  ("unsupported mapping official").
+- **Fabric Language Kotlin**: 1.13.x (1.13.14 is the one in the test sets). The 1.14 builds are made for a Fabric Loader newer than Connector's 0.19.3 and are not in intermediary names; Connector refuses them
+  ("unsupported mapping official", without naming the jar). The lane says it first, in the log, the report and the game's list of loading problems: any Fabric jar that asks for a newer
+  Fabric Loader than Connector's or is in other names is named with what to install instead. Such a jar has to be replaced by hand.
 - **Porting Lib** of 1.20.1: a mod that nests it brings its own copy, which is translated with the mod. A mod that relies on another mod to bring it (Nether's Delight, from the old Fabric
-  Farmer's Delight) does not load. It is not bridged to NeoForge's classes: its events, transfer and model API are too wide for that.
+  Farmer's Delight) is left out with a line that says so. It is found by the package its code uses (`legacyconnector/fabric/library-hints.tsv`), because such mods do not declare it. It is not bridged to NeoForge's classes: its events, transfer and model API are too wide for that.
 
 Limits known so far:
 
