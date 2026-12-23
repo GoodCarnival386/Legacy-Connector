@@ -2542,18 +2542,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     /** Level event ids are the same as 1.12's; the block-break event's data is a block state id, translated. */
-    private static int eventData(int type, int data) {
-        if (type == 2001) {
-            try {
-                IBlockState state = Block.getStateById(data);
-                return net.minecraft.world.level.block.Block.getId(StatesBridge1122.toModern(state));
-            } catch (RuntimeException | LinkageError e) {
-                return 0;
-            }
-        }
-        return data;
-    }
-
     public void playEvent(int type, BlockPos pos, int data) {
         playEvent(null, type, pos, data);
     }
@@ -2562,41 +2550,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         mcc$dispatch(l -> l.playEvent(player, type, pos, data));
         Level live = mcc$liveLevel();
         if (live == null) return;
-        net.minecraft.world.entity.player.Player except = player == null ? null : player.mcc$player();
-        if (type == 1010) {
-            // 1.12's record event carried the disc's item id (0 stops); the modern one carries the jukebox song's registry id and stops with 1011.
-            // Passed through, the item id named an unrelated song (id 0, the first song, is "11").
-            if (data == 0) {
-                live.levelEvent(except, 1011, modern(pos), 0);
-                return;
-            }
-            int song = org.kylebeep.legacyconnector.v1_12_2.bridge.Records1122.songId(live, data);
-            if (song >= 0) live.levelEvent(except, 1010, modern(pos), song);
-            return;
-        }
-        // 1.12 played door, trapdoor and gate sounds as level events; modern dropped them (and reuses 1011 to stop a record)
-        net.minecraft.sounds.SoundEvent door = mcc$doorSound(type);
-        if (door != null) {
-            live.playSound(except, modern(pos), door, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, live.random.nextFloat() * 0.1F + 0.9F);
-            return;
-        }
-        live.levelEvent(except, type, modern(pos), eventData(type, data));
-    }
-
-    private static net.minecraft.sounds.SoundEvent mcc$doorSound(int type) {
-        return switch (type) {
-            case 1005 -> net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN;
-            case 1011 -> net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE;
-            case 1006 -> net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN;
-            case 1012 -> net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE;
-            case 1007 -> net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_OPEN;
-            case 1013 -> net.minecraft.sounds.SoundEvents.WOODEN_TRAPDOOR_CLOSE;
-            case 1008 -> net.minecraft.sounds.SoundEvents.FENCE_GATE_OPEN;
-            case 1014 -> net.minecraft.sounds.SoundEvents.FENCE_GATE_CLOSE;
-            case 1036 -> net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE;
-            case 1037 -> net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN;
-            default -> null;
-        };
+        int[] modern = org.kylebeep.legacyconnector.v1_12_2.bridge.LevelEvents1122.toModern(live, type, data);
+        if (modern != null) live.levelEvent(player == null ? null : player.mcc$player(), modern[0], modern(pos), modern[1]);
     }
 
     public void playBroadcastSound(int id, BlockPos pos, int data) {
