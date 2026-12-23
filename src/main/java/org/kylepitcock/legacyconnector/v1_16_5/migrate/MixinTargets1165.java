@@ -85,14 +85,15 @@ public final class MixinTargets1165 {
      * lightmap on unit 2 (it only disabled the latter for the fixed pipeline), and mods that draw their own geometry after each layer with their own
      * shaders sample those units (instancing renderers). 1.21.1's {@code ShaderInstance.clear()} unbinds every sampler first, so the handler would
      * sample nothing: the layer's texture ({@code setShaderTexture(0)}, which the texture shard's clear keeps) and the lightmap are bound again, the
-     * active unit left at 0 as 1.16's {@code turnOffLightLayer} left it.
+     * active unit left at 0 as 1.16's {@code turnOffLightLayer} left it. The lightmap's shader slot stays as it was: a handler may also sit right after
+     * the layer's {@code setupRenderState}, and the layer is then drawn with that slot (PortalMod: every block was black).
      */
     public static PoseStack chunkLayerPose(Matrix4f view) {
         int atlas = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(0);
-        var lightTexture = net.minecraft.client.Minecraft.getInstance().gameRenderer.lightTexture();
-        lightTexture.turnOnLightLayer();
+        int slot = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(2);
+        net.minecraft.client.Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
         int lightmap = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(2);
-        lightTexture.turnOffLightLayer();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(2, slot);
         com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE2);
         com.mojang.blaze3d.platform.GlStateManager._bindTexture(lightmap);
         com.mojang.blaze3d.platform.GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
