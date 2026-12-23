@@ -1137,18 +1137,22 @@ public class World implements IBlockAccess {
     private static final java.util.Set<Class<?>> FAILED_GENERATED_ADDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
-     * 1.7.10 ran {@code onBlockAdded} for every block written, in world generation too: a Forge fluid schedules its first flow
-     * tick there, a mod's crystal takes the side it grows from, a mod's placeholder block replaces itself. A generation region
-     * calls nothing, so it runs here for fluids and for mod blocks that have their own.
+     * A mod block whose write waited for its chunk and is placed while that chunk generates: its {@code onBlockAdded}, as in {@code setBlock}. A furnace,
+     * dispenser or chest that only inherits the game's turns itself when its direction comes from the walls.
      */
-    /** A mod's furnace, dispenser or chest whose write waited for its chunk and is placed while that chunk generates: turned as in {@code setBlock}. */
-    public static void mcc$deferredFrontAdded(LevelAccessor region, BlockPos p, BlockState placed) {
-        Block block = placed.hasBlockEntity() ? BlockBridge.rawLegacyBlock(placed) : null;
-        if (block == null || block.mcc$vanilla != null || !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFurnace
+    public static void mcc$deferredBlockAdded(LevelAccessor region, BlockPos p, BlockState placed, boolean fromWalls) {
+        Block block = BlockBridge.rawLegacyBlock(placed);
+        if (block == null || block.mcc$vanilla != null) return;
+        if (!fromWalls && (block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFurnace
                 || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest)) return;
         mcc$wrap(region).mcc$generatedBlockAdded(block, p.getX(), p.getY(), p.getZ());
     }
 
+    /**
+     * 1.7.10 ran {@code onBlockAdded} for every block written, in world generation too: a Forge fluid schedules its first flow
+     * tick there, a mod's crystal takes the side it grows from, a mod's placeholder block replaces itself. A generation region
+     * calls nothing, so it runs here for fluids and for mod blocks that have their own.
+     */
     private void mcc$generatedBlockAdded(Block block, int x, int y, int z) {
         boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
                 || org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(block, "onBlockAdded", World.class, int.class, int.class, int.class));

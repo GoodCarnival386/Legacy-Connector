@@ -925,6 +925,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static final java.util.Map<Class<?>, Boolean> GENERATED_ON_ADDED = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<Class<?>> FAILED_GENERATED_ADDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** A mod block whose write waited for its chunk and is placed while that chunk generates: its {@code onBlockAdded}, as for a block written directly. */
+    public static void mcc$deferredBlockAdded(net.minecraft.server.level.WorldGenRegion region, net.minecraft.core.BlockPos p, BlockState placed) {
+        IBlockState state = StatesBridge1122.toLegacy(placed);
+        if (state != null) org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(region).mcc$generatedBlockAdded(BlockPos.mcc$of(p), state);
+    }
+
     /**
      * 1.12 ran {@code onBlockAdded} for every block a generator wrote (Chunk.setBlockState, when the block changed): a Forge fluid schedules
      * its first flow tick there, a mod's marker block schedules the tick that builds what it marks (ApocalypseCraft's city slots, #339), a
