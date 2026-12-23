@@ -67,7 +67,7 @@ class StartupClassesLinkWithoutModsTest {
 
     @Test
     void everyStartLinksWithoutTheMods() throws IOException {
-        assertTrue(optional.contains("io.redspace.ironsspellbooks.item.ArcaneSalvageItem"), "the optional mods are not known (build.gradle: legacyconnector.optionalLibs)");
+        assertTrue(optional.contains("io.redspace.ironsspellbooks.item.ArcaneSalvageItem"), "the optional mods are not known (build.gradle: legacytest.optionalLibs)");
         Map<String, String> places = new HashMap<>();
         Set<String> reached = reach(LAYER + "LegacyConnector", places);
         assertTrue(reached.contains(LAYER + "v1_20_1/compat/ironsspells/DroppedItems1201"), "the start of the 1.20.1 layer is not followed: " + reached.size() + " classes");
@@ -175,7 +175,7 @@ class StartupClassesLinkWithoutModsTest {
     /** What the layer compiles against and a game without optional mods does not have. */
     private static Set<String> optionalClasses() throws IOException {
         Set<String> out = new HashSet<>();
-        for (String path : System.getProperty("legacyconnector.optionalLibs", "").split(File.pathSeparator)) {
+        for (String path : System.getProperty("legacytest.optionalLibs", "").split(File.pathSeparator)) {
             // MixinExtras and the compile-time annotations are in every game or never asked for
             if (!path.endsWith(".jar") || !Files.isRegularFile(Path.of(path)) || new File(path).getName().startsWith("mixinextras")) continue;
             try (ZipFile zip = new ZipFile(path)) {
