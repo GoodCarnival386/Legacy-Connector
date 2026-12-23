@@ -548,9 +548,9 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     private final java.util.Set<Object> toldPacks = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     /** Domains of the runtime packs added by legacy mods, for the modern resource-pack bridge. */
-    public java.util.Set<String> mcc$runtimeExtraPackDomains() {
+    public java.util.Set<String> mcc$runtimeExtraPackDomains(boolean forced) {
         java.util.Set<String> domains = new java.util.HashSet<>();
-        for (var pack : mcc$runtimeExtraPacks(null)) {
+        for (var pack : mcc$runtimeExtraPacks(null, forced)) {
             try {
                 var names = pack.getResourceDomains();
                 if (names != null) domains.addAll(names);
@@ -562,8 +562,8 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     /** Newest runtime pack with this resource, excluding mod jar packs already present in the modern stack. */
-    public boolean mcc$runtimeExtraPackExists(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation location) {
-        var packs = mcc$runtimeExtraPacks(location.getResourceDomain());
+    public boolean mcc$runtimeExtraPackExists(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation location, boolean forced) {
+        var packs = mcc$runtimeExtraPacks(location.getResourceDomain(), forced);
         for (int i = packs.size() - 1; i >= 0; i--) {
             try {
                 if (legacyconnector.v1_12_2.net.minecraft.client.resources.RuntimePackGuard.exists(packs.get(i), location)) return true;
@@ -574,8 +574,8 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return false;
     }
 
-    public java.io.InputStream mcc$runtimeExtraPackStream(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation location) {
-        var packs = mcc$runtimeExtraPacks(location.getResourceDomain());
+    public java.io.InputStream mcc$runtimeExtraPackStream(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation location, boolean forced) {
+        var packs = mcc$runtimeExtraPacks(location.getResourceDomain(), forced);
         for (int i = packs.size() - 1; i >= 0; i--) {
             var pack = packs.get(i);
             try {
@@ -588,8 +588,13 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return null;
     }
 
-    private java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> mcc$runtimeExtraPacks(String domain) {
+    /** The packs added at run time (oldest first): those below the player's, or those hooks put behind them ({@code forced}). */
+    private java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> mcc$runtimeExtraPacks(String domain, boolean forced) {
         var packs = new java.util.ArrayList<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack>();
+        if (forced) {
+            for (var pack : MccPacks.forced) if (domain == null || mcc$servesDomain(pack, domain)) mcc$addExtraPack(packs, pack);
+            return packs;
+        }
         if (resourceManager instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager m) {
             if (domain == null) {
                 for (var manager : m.domainResourceManagers.values()) for (var pack : manager.mcc$packs()) mcc$addExtraPack(packs, pack);
@@ -601,6 +606,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         synchronized (defaultResourcePacks) {
             for (var pack : defaultResourcePacks) if (!legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$isModPack(pack) && (domain == null || mcc$servesDomain(pack, domain))) mcc$addExtraPack(packs, pack);
         }
+        packs.removeAll(MccPacks.forced);
         return packs;
     }
 
@@ -650,18 +656,52 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return null;
     }
 
+    /** What coremod hooks in {@code refreshResources} added at the last load; not fields of the game's class, which mods search by type. */
+    private static final class MccPacks {
+        /** Behind the default packs. */
+        static volatile java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> hooked = java.util.List.of();
+        /** Behind the player's packs. */
+        static volatile java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> forced = java.util.List.of();
+    }
+
+    /**
+     * What each {@code refreshResources} did with its list of packs: packs mods put into {@code defaultResourcePacks} are added to the legacy lookups, then
+     * those of coremod hooks, which are asked again each time. Runs when the game starts to load its resources and when a mod asks for a reload.
+     */
+    public void mcc$listPacks() {
+        if (!(resourceManager instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager m)) return;
+        synchronized (defaultResourcePacks) {
+            m.mcc$remove(MccPacks.hooked);
+            m.mcc$remove(MccPacks.forced);
+            for (var pack : defaultResourcePacks.stream().filter(java.util.Objects::nonNull).toList()) mcc$load(m, pack);
+            MccPacks.hooked = mcc$hooked(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_PACKS);
+            for (var pack : MccPacks.hooked) mcc$load(m, pack);
+            MccPacks.forced = mcc$hooked(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_PACKS_FORCED);
+            for (var pack : MccPacks.forced) mcc$load(m, pack);
+        }
+    }
+
+    private static void mcc$load(legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager m, legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack pack) {
+        try {
+            if (!legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$isModPack(pack) && !m.mcc$has(pack)) m.reloadResourcePack(pack);
+        } catch (RuntimeException | LinkageError e) {
+            // a broken pack serves nothing
+        }
+    }
+
+    /** The packs the hooks of a place add to the game's list. */
+    private java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> mcc$hooked(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Site site) {
+        if (!site.listed()) return java.util.List.of(); // coremod hook site (no-op unless listed)
+        java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> packs = new java.util.ArrayList<>(defaultResourcePacks);
+        java.util.Set<Object> before = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        before.addAll(packs);
+        org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(site, packs);
+        return packs.stream().filter(p -> p != null && !before.contains(p)).toList();
+    }
+
     /** Reloads the resources; packs mods put into {@code defaultResourcePacks} are added to the legacy lookups first. */
     public void refreshResources() {
-        if (resourceManager instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager m) {
-            synchronized (defaultResourcePacks) {
-                java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> packs = defaultResourcePacks;
-                if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_PACKS.listed()) { // coremod hook site (no-op unless listed): hooks add packs to 1.12's working list
-                    packs = new java.util.ArrayList<>(defaultResourcePacks);
-                    org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_PACKS, packs);
-                }
-                for (var pack : packs) if (pack != null && !legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$isModPack(pack) && !m.mcc$has(pack)) m.reloadResourcePack(pack);
-            }
-        }
+        mcc$listPacks();
         if (client()) org.kylepitcock.legacyconnector.v1_12_2.client.Minecraft1122.refreshResources();
     }
 
