@@ -354,4 +354,19 @@ public final class Entities1165 {
         }
         return entity.getPassengers();
     }
+
+    /** {@code entity.resetPos()} (gone since 1.17): out of the blocks it is in, upwards, and at rest; a player also stands up, healed. */
+    public static void resetPos(Entity entity) {
+        if (entity instanceof Player) entity.setPose(net.minecraft.world.entity.Pose.STANDING);
+        for (double y = entity.getY(); y > entity.level().getMinBuildHeight() && y < entity.level().getMaxBuildHeight(); y++) {
+            entity.setPos(entity.getX(), y, entity.getZ());
+            if (entity.level().noCollision(entity)) break;
+        }
+        entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        entity.setXRot(0.0F);
+        if (entity instanceof Player player) {
+            player.setHealth(player.getMaxHealth());
+            player.deathTime = 0;
+        }
+    }
 }

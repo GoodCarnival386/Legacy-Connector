@@ -97,12 +97,27 @@ public abstract class RendererLivingEntity extends Render {
             if (m.isBaby()) swing *= 3.0F;
             if (swingAmount > 1.0F) swingAmount = 1.0F;
             mainModel.setLivingAnimations(entity, swing, swingAmount, partialTicks);
-            renderModel(entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
+            // the old game drew the tinted passes once more in the colour; here the colour is mixed in as they are drawn
+            int tint = getColorMultiplier(entity, m.getLightLevelDependentMagicValue(), partialTicks);
+            boolean tinted = RenderContext.beginTint(tint);
+            try {
+                renderModel(entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
+            } finally {
+                if (tinted) RenderContext.endTint();
+            }
             for (int pass = 0; pass < 4; pass++) {
-                int result = shouldRenderPass(entity, pass, partialTicks);
+                boolean passTinted = tinted && inheritRenderPass(entity, pass, partialTicks) >= 0 && RenderContext.beginTint(tint);
+                int result;
+                try {
+                    result = shouldRenderPass(entity, pass, partialTicks);
+                    if (result > 0 && renderPassModel != null) {
+                        renderPassModel.setLivingAnimations(entity, swing, swingAmount, partialTicks);
+                        mcc$passRender(0, entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
+                    }
+                } finally {
+                    if (passTinted) RenderContext.endTint();
+                }
                 if (result > 0 && renderPassModel != null) {
-                    renderPassModel.setLivingAnimations(entity, swing, swingAmount, partialTicks);
-                    mcc$passRender(0, entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
                     // 1.7.10 reads the result as flags: 15 in the low bits = draw the pass again with the enchantment glint,
                     // 16 in the high nibble = func_82408_c (colour/overlay hook) and one more draw
                     if ((result & 240) == 16) {
@@ -269,6 +284,7 @@ public abstract class RendererLivingEntity extends Render {
         }
     }
 
+    /** Whether a tinted entity's pass is tinted too (0 or more). */
     protected int inheritRenderPass(EntityLivingBase entity, int pass, float partialTicks) {
         return shouldRenderPass(entity, pass, partialTicks);
     }
@@ -284,6 +300,7 @@ public abstract class RendererLivingEntity extends Render {
         return 90.0F;
     }
 
+    /** An ARGB colour laid over the model (a creeper's flash); without alpha none. */
     protected int getColorMultiplier(EntityLivingBase entity, float brightness, float partialTicks) {
         return 0;
     }

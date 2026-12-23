@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.v1_14_4.migrate;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.LightLayer;
@@ -44,6 +45,11 @@ public final class Occlusion1144 {
         default boolean hasDynamicLightEmission(BlockState state) {
             return true;
         }
+    }
+
+    /** A block class that overrides Forge 28's {@code Block.doesSideBlockRendering(state, level, pos, face)}. */
+    public interface OldSideRendering {
+        boolean doesSideBlockRendering(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction face);
     }
 
     private static final int FULL_BRIGHT = 0xF000F0;
@@ -108,6 +114,27 @@ public final class Occlusion1144 {
     /** {@code super.getLightValue(state, level, pos)}: the state's own light, as Forge answered. */
     public static int superLightValue(Object block, BlockState state, BlockAndTintGetter level, BlockPos pos) {
         return state.getLightEmission();
+    }
+
+    /** NeoForge's {@code hidesNeighborFace} of a marked block: asked before the shapes are compared, as Forge 28 did. */
+    public static boolean hidesNeighborFace(Object block, net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state, BlockState neighbour,
+            Direction face) {
+        return block instanceof OldSideRendering old && level instanceof BlockAndTintGetter view && old.doesSideBlockRendering(state, view, pos, face);
+    }
+
+    /** {@code state.doesSideBlockRendering(level, pos, face)}. */
+    public static boolean hidesSide(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction face) {
+        return hidesSide(state.getBlock(), state, level, pos, face);
+    }
+
+    /** {@code block.doesSideBlockRendering(state, level, pos, face)}. */
+    public static boolean hidesSide(Block block, BlockState state, BlockAndTintGetter level, BlockPos pos, Direction face) {
+        return block instanceof OldSideRendering old ? old.doesSideBlockRendering(state, level, pos, face) : superHidesSide(block, state, level, pos, face);
+    }
+
+    /** {@code super.doesSideBlockRendering(...)}: a full opaque cube hides every side. */
+    public static boolean superHidesSide(Object block, BlockState state, BlockAndTintGetter level, BlockPos pos, Direction face) {
+        return state.isSolidRender(level, pos);
     }
 
     /** {@code state.getLightColor(level, pos)}. */

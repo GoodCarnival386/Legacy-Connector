@@ -651,6 +651,25 @@ public final class LegacyJarTransformer {
         return dropped;
     }
 
+    /** {@code [super, interfaces...]} of the classes of the jar and of the other jars, so a renamed member is found through a mod's own superclass. */
+    private static Map<String, String[]> supers(Map<String, byte[]> classes, Map<String, ClassInfo> peers) {
+        Map<String, String[]> supers = new java.util.HashMap<>();
+        for (ClassInfo peer : peers.values()) if (peer.originalSupers != null) supers.put(peer.originalName != null ? peer.originalName : peer.name, peer.originalSupers);
+        for (byte[] data : classes.values()) {
+            try {
+                ClassReader r = new ClassReader(data);
+                String[] ifaces = r.getInterfaces();
+                String[] all = new String[1 + ifaces.length];
+                all[0] = r.getSuperName();
+                System.arraycopy(ifaces, 0, all, 1, ifaces.length);
+                supers.put(r.getClassName(), all);
+            } catch (RuntimeException ignored) {
+                // reported when the class is translated
+            }
+        }
+        return supers;
+    }
+
     private static void notchLocals(Map<String, byte[]> classes, LegacyRemapper remapper, Map<String, ClassInfo> peers) {
         if (remapper.version() == LegacyVersion.V1_12_2) {
             java.util.Set<String> bare = new java.util.HashSet<>();
@@ -658,6 +677,7 @@ public final class LegacyJarTransformer {
             for (String name : peers.keySet()) if (name.indexOf('/') < 0) bare.add(name);
             remapper.bareLocals(bare);
         }
+        if (remapper.hasSourceMembers()) remapper.notchLocals(supers(classes, peers));
         if (!remapper.version().numericIds()) return;
         dropBundledVanilla(classes, remapper.version());
         Map<String, String[]> locals = new java.util.HashMap<>();

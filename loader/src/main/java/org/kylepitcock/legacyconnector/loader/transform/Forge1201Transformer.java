@@ -1721,6 +1721,8 @@ public final class Forge1201Transformer {
                 alienEvoMolangMixinDropped++;
             } else {
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, tables(), mixinStats, this::mapClass);
+                // hooks into the classes of other translated mods, at calls the passes above turned into the layer's static helpers
+                mixinResigned += ModTargetCalls1201.apply(node, hierarchy, peerNames::contains, tables(), ForgeApiRewrites1201.table(source), shim, result.notes);
             }
             // a shadow field whose value is spelt differently in 1.21.1 (TagLoader.directory "tags/item"): the mixin reads the 1.20.1 value
             mixinResigned += ShadowFieldValues1201.apply(node);

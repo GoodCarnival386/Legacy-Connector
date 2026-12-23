@@ -11,9 +11,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagEntry;
 import net.minecraft.tags.TagLoader;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.food.Foods;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
@@ -88,6 +90,20 @@ public final class FoodMeat1201 {
         boolean known = vanillaMeat(food);
         if (known == meatItem(item)) return food;
         return known ? copy(PLAIN_COPIES, food, withSeconds(food, food.eatSeconds())) : copy(MEAT_COPIES, food, mark(food));
+    }
+
+    /** {@code stack.getFoodProperties(entity)}: as {@link #ofItem} when the stack has its item's default food; a food of its own is answered as it is. */
+    public static FoodProperties ofStack(ItemStack stack, LivingEntity entity) {
+        return ofDefault(stack.getItem(), stack.getFoodProperties(entity));
+    }
+
+    /** {@code item.getFoodProperties(stack, entity)}. */
+    public static FoodProperties ofStack(Item item, ItemStack stack, LivingEntity entity) {
+        return ofDefault(item, item.getFoodProperties(stack, entity));
+    }
+
+    private static FoodProperties ofDefault(Item item, FoodProperties food) {
+        return food != null && food == item.components().get(DataComponents.FOOD) ? ofItem(item) : food;
     }
 
     private static FoodProperties copy(Map<FoodProperties, FoodProperties> copies, FoodProperties food, FoodProperties made) {

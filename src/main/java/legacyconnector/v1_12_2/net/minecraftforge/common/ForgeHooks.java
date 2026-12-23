@@ -53,7 +53,7 @@ public class ForgeHooks {
         }
         if (picked == null || picked.isEmpty()) return false;
         if (copied != null) legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().storeTEInStack(picked, copied);
-        var inventory = player.inventory;
+        var inventory = EntityPlayer.mcc$get$inventory(player);
         if (creative) {
             inventory.setPickedItemStack(picked);
             int slot = legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$currentItem(inventory);

@@ -62,11 +62,17 @@ public final class ClickAim {
      * (forward/1.18.2/mc-calls.tsv), those of 1.19.2 and 1.20.1 do not, whose own game took such blocks back as well.
      */
     public static void wrote(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, int flags) {
-        if (unconfirmed(clicking(), flags) && level instanceof net.minecraft.server.level.ServerLevel server) server.getChunkSource().blockChanged(pos);
+        if (level instanceof net.minecraft.server.level.ServerLevel server && unconfirmed(clicking(), flags, server.captureBlockSnapshots)) {
+            server.getChunkSource().blockChanged(pos);
+        }
     }
 
-    static boolean unconfirmed(boolean clicking, int flags) {
-        return clicking && (flags & net.minecraft.world.level.block.Block.UPDATE_CLIENTS) == 0;
+    /**
+     * {@code captured}: the write is recorded for the placement event of an item's use, and no client is told of it until that use says it did something.
+     * An item that changes blocks and answers "nothing done" left the old blocks standing on every client (#721).
+     */
+    static boolean unconfirmed(boolean clicking, int flags, boolean captured) {
+        return captured || clicking && (flags & net.minecraft.world.level.block.Block.UPDATE_CLIENTS) == 0;
     }
 
     public static void end(AutoCloseable handle) {

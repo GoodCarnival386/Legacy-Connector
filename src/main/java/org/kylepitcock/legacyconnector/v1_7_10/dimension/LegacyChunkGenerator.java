@@ -349,7 +349,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             for (var entry : byName.entrySet()) {
                 legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition at;
                 try {
-                    at = provider.findClosestStructure(world, entry.getKey(), pos.getX(), pos.getY(), pos.getZ());
+                    at = org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.run(provider, entry.getKey(), pos.getX(), pos.getZ(), true,
+                            () -> provider.findClosestStructure(world, entry.getKey(), pos.getX(), pos.getY(), pos.getZ()));
                 } catch (RuntimeException | LinkageError failure) {
                     org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy findClosestStructure", provider, failure);
                     continue;

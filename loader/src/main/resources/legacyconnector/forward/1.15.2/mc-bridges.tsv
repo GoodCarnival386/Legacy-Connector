@@ -73,3 +73,7 @@ net/minecraft/client/renderer/entity/LivingEntityRenderer	getRenderType	(Lnet/mi
 net/minecraft/world/entity/LivingEntity	knockback	(Lnet/minecraft/world/entity/Entity;FDD)V	knockback	(DDD)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/EntityMembers1152.attacker@this,org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.strength@0,1,2	-	-
 # a falling block that broke: 1.16 added the falling entity
 net/minecraft/world/level/block/FallingBlock	onBroken	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V	onBroken	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/item/FallingBlockEntity;)V	0,1	-	-
+# mods override it to have no sprinting particles
+net/minecraft/world/entity/Entity	updateSprintingState	()V	spawnSprintParticle	()V	-	-	-
+# fire burnt an entity through its own burn(amount); since 1.16 the fire block hurts it (BaseFireBlockBurns1152Mixin asks the override)
+net/minecraft/world/entity/Entity	burn	(I)V	burn	(I)V	-	mark:org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152$Burns	-

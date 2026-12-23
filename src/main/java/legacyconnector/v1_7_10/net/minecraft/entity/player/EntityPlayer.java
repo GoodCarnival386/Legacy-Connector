@@ -667,7 +667,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public ChunkCoordinates getBedLocation() {
-        return null;
+        return mcc$entity == null ? null : getBedLocation(mcc$get$dimension(this));
     }
 
     /** Ticks the player has been asleep (0 when awake). */
@@ -933,18 +933,25 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return new ChunkCoordinates(p.getX(), y, p.getZ());
     }
 
+    /** The particles of an enchanted hit around the target. */
     public void onEnchantmentCritical(legacyconnector.v1_7_10.net.minecraft.entity.Entity target) {
+        if (mcc$entity != null && target != null && target.mcc$entity != null) mcc$player().magicCrit(target.mcc$entity);
     }
 
+    /** The player's spawn point in that dimension; the modern player has one, so none in the others. */
     public legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates getBedLocation(int dimension) {
         if (mcc$entity instanceof net.minecraft.server.level.ServerPlayer sp && sp.getRespawnPosition() != null) {
+            var level = org.kylepitcock.legacyconnector.v1_7_10.bridge.DimensionBridge.loaded(sp.server, dimension);
+            if (level == null || level.dimension() != sp.getRespawnDimension()) return null;
             var pos = sp.getRespawnPosition();
             return new legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates(pos.getX(), pos.getY(), pos.getZ());
         }
         return null;
     }
 
+    /** The particles of a critical hit around the target. */
     public void onCriticalHit(legacyconnector.v1_7_10.net.minecraft.entity.Entity target) {
+        if (mcc$entity != null && target != null && target.mcc$entity != null) mcc$player().crit(target.mcc$entity);
     }
 
     /** Drops a stack from the player (the legacy dropPlayerItem): thrown forward, or scattered when {@code scatter}. */

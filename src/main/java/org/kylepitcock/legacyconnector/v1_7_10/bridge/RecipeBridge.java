@@ -796,6 +796,16 @@ public final class RecipeBridge {
      * of its own ({@link BlockFlattening1710}), so every one is asked.
      */
     private static void oreGroundTags(CommonTags items, CommonTags blockTags, Set<String> oreItems, Map<String, Set<String>> oreNamesOf) {
+        // ores their mod never named in the ore dictionary: a deepslate item is only made for ores, so they are ores all the same (no metal is known)
+        Set<String> unnamed = new LinkedHashSet<>();
+        for (var t : TwinOreItems1710.all()) {
+            String base = BuiltInRegistries.ITEM.getKey(t.base()).toString();
+            if (oreItems.contains(base)) continue;
+            unnamed.add(base);
+            unnamed.add(BuiltInRegistries.ITEM.getKey(t.item()).toString());
+        }
+        items.add("c:ores", unnamed);
+        oreItems.addAll(unnamed);
         blockTags.add("c:ores", BlockTagMirror.blocksOf(oreItems));
         Set<String> stone = new LinkedHashSet<>();
         Set<String> deepslate = new LinkedHashSet<>();

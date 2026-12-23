@@ -740,7 +740,7 @@ public class World implements IBlockAccess {
     private boolean unloaded(int x, int z) {
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) return !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4);
         if (!(lvl() instanceof net.minecraft.server.level.ServerLevel sl) || mcc$chunkReady(sl, x >> 4, z >> 4)) return false;
-        if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread()) {
+        if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread() && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) {
             // inside a teleporter's placeInPortal: 1.7.10 loaded (and generated) the chunk a block read touched, which is how a portal search
             // finds the portal of a dimension nobody has visited yet (Thaumcraft's Outer Lands entrance, found by scanning 128 blocks around)
             sl.getChunk(x >> 4, z >> 4);
@@ -1032,7 +1032,13 @@ public class World implements IBlockAccess {
         }
     }
 
+    /** The flags of a block change; while {@link #editingBlocks} is set no neighbour hears of it (nor checks its own shape). */
+    private int mcc$flags(int flags) {
+        return editingBlocks ? flags & ~net.minecraft.world.level.block.Block.UPDATE_NEIGHBORS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE : flags;
+    }
+
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
+        flags = mcc$flags(flags);
         // this thread's level (or generation region) and deep pass, looked up once: every write asked for them again, a thread-local
         // lookup each, in legacy generators' tight loops
         LevelAccessor genLevel = lvl();
@@ -1320,6 +1326,7 @@ public class World implements IBlockAccess {
     }
 
     public boolean setBlockMetadataWithNotify(int x, int y, int z, int meta, int flags) {
+        flags = mcc$flags(flags);
         BlockPos p = pos(x, y, z);
         if (outsideRegion(p)) {
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
@@ -1349,7 +1356,7 @@ public class World implements IBlockAccess {
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), pos(x, y, z), Blocks.AIR.defaultBlockState())) return false;
         mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
-        return lvl().setBlock(pos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
+        return lvl().setBlock(pos(x, y, z), Blocks.AIR.defaultBlockState(), mcc$flags(3));
     }
 
     /** {@code func_147480_a}: break a block, optionally dropping its items. */
@@ -1465,7 +1472,7 @@ public class World implements IBlockAccess {
         // one explicit action (MCC_LOAD_ON_READ: a teleporter, a command, a player's packet), where 1.7.10 loaded the chunk and the player
         // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
         if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
-            if (!mcc$mayLoadChunks(sl)) return sl.getSeaLevel();
+            if (!mcc$mayLoadChunks(sl) || !org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) return sl.getSeaLevel();
             sl.getChunk(x >> 4, z >> 4);
         }
         if (type == Heightmap.Types.OCEAN_FLOOR) {
@@ -1719,7 +1726,7 @@ public class World implements IBlockAccess {
         markTileEntityChunkModified(x, y, z, te);
     }
 
-    /** 1.4.7: true while blocks are being edited in bulk (structure generation); nothing in this world sets it, mods read and write it. */
+    /** Up to 1.4.7: while a mod has this set (a portal built block by block), block changes and notifications do not reach the neighbours. */
     public boolean editingBlocks;
 
     public void markTileEntityChunkModified(int x, int y, int z, TileEntity te) {
@@ -1728,10 +1735,12 @@ public class World implements IBlockAccess {
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block) {
+        if (editingBlocks) return;
         lvl().blockUpdated(pos(x, y, z), BlockBridge.modernBlock(block));
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block, int skipSide) {
+        if (editingBlocks) return;
         Level level = mcc$liveLevel();
         if (level == null) return;
         Direction skip = skipSide >= 0 && skipSide < 6 ? Direction.from3DDataValue(skipSide) : null;
@@ -1739,6 +1748,7 @@ public class World implements IBlockAccess {
     }
 
     public void notifyBlockOfNeighborChange(int x, int y, int z, Block block) {
+        if (editingBlocks) return;
         Level level = mcc$liveLevel();
         if (level != null) level.neighborChanged(pos(x, y, z), BlockBridge.modernBlock(block), pos(x, y, z));
     }
@@ -2277,7 +2287,7 @@ public class World implements IBlockAccess {
 
     /** A chunk nobody has loaded, read on the server thread: loaded now inside one explicit action ({@link #mcc$mayLoadChunks}), else null. */
     private static net.minecraft.world.level.chunk.ChunkAccess mcc$loadCold(net.minecraft.server.level.ServerLevel sl, int cx, int cz) {
-        return mcc$mayLoadChunks(sl) ? sl.getChunk(cx, cz) : null;
+        return mcc$mayLoadChunks(sl) && org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) ? sl.getChunk(cx, cz) : null;
     }
 
     public boolean chunkExists(int cx, int cz) {
@@ -3260,7 +3270,7 @@ public class World implements IBlockAccess {
         var legacy = org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.legacyProviderOf(this);
         if (legacy != null && org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.providerOverridesLocate(legacy)) {
             try {
-                return legacy.findClosestStructure(this, name, x, y, z);
+                return name == null ? null : org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.run(legacy, name, x, z, true, () -> legacy.findClosestStructure(this, name, x, y, z));
             } catch (RuntimeException | LinkageError failure) {
                 org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("legacy findClosestStructure", legacy, failure);
                 return null;

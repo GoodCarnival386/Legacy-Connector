@@ -563,7 +563,16 @@ public class CompatBufferBuilder implements VertexConsumer {
             sortingPoints = null;
             sortState = null;
         }
+        if (mesh == null) EMPTY.set(new MeshData.DrawState(format, 0, 0, mode, VertexFormat.IndexType.SHORT));
         return mesh;
+    }
+
+    /** What the last builder of this thread that ended without a vertex was started with. */
+    private static final ThreadLocal<MeshData.DrawState> EMPTY = ThreadLocal.withInitial(() ->
+            new MeshData.DrawState(com.mojang.blaze3d.vertex.DefaultVertexFormat.BLOCK, 0, 0, VertexFormat.Mode.QUADS, VertexFormat.IndexType.SHORT));
+
+    static MeshData.DrawState emptyDrawState() {
+        return EMPTY.get();
     }
 
     /** {@code BufferBuilder.endOrDiscardIfEmpty()}: the mesh, or null when nothing was written (1.21.1's {@code build()} answers null for an empty mesh, and frees it). */
