@@ -22,13 +22,14 @@ final class DimensionTables {
     static byte[] patch(byte[] bytes) {
         ClassReader reader = new ClassReader(bytes);
         if (!reader.getClassName().equals(CLASS)) return null;
-        boolean[] seen = new boolean[4];
+        boolean[] seen = new boolean[5];
         reader.accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
             public org.objectweb.asm.FieldVisitor visitField(int access, String name, String desc, String signature, Object value) {
                 boolean isStatic = (access & Opcodes.ACC_STATIC) != 0;
                 if (isStatic && name.equals("providerMap")) seen[0] = true;
                 if (!isStatic && name.equals("number") && desc.equals("I")) seen[1] = true;
+                if (!isStatic && name.equals("teleporter") && desc.equals("Ljava/lang/Class;")) seen[4] = true;
                 if (!isStatic && name.equals("worldProvider") && desc.equals("Ljava/lang/Class;")) seen[2] = true;
                 return null;
             }
@@ -39,7 +40,8 @@ final class DimensionTables {
                 return null;
             }
         }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        for (boolean s : seen) if (!s) return null;
+        for (int i = 0; i < 4; i++) if (!seen[i]) return null;
+        boolean teleporter = seen[4];
         ClassWriter out = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9, out) {
             @Override
@@ -49,14 +51,14 @@ final class DimensionTables {
                     return new MethodVisitor(Opcodes.ASM9, mv) {
                         @Override
                         public void visitInsn(int opcode) {
-                            if (opcode == Opcodes.RETURN) call(mv, "register");
+                            if (opcode == Opcodes.RETURN) call(mv, "register", false);
                             super.visitInsn(opcode);
                         }
                     };
                 }
                 if (name.equals("usePortal") && desc.equals("()V") && (access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0) {
                     mv.visitCode();
-                    call(mv, "use");
+                    call(mv, "use", teleporter);
                     mv.visitInsn(Opcodes.RETURN);
                     mv.visitMaxs(0, 0);
                     mv.visitEnd();
@@ -68,12 +70,16 @@ final class DimensionTables {
         return out.toByteArray();
     }
 
-    /** {@code PortalDimensions.<method>(this.number, this.worldProvider)}. */
-    private static void call(MethodVisitor mv, String method) {
+    /** {@code PortalDimensions.<method>(this.number, this.worldProvider)}, with {@code this.teleporter} as well when asked for. */
+    private static void call(MethodVisitor mv, String method, boolean teleporter) {
         mv.visitVarInsn(Opcodes.ALOAD, 0);
         mv.visitFieldInsn(Opcodes.GETFIELD, CLASS, "number", "I");
         mv.visitVarInsn(Opcodes.ALOAD, 0);
         mv.visitFieldInsn(Opcodes.GETFIELD, CLASS, "worldProvider", "Ljava/lang/Class;");
-        mv.visitMethodInsn(Opcodes.INVOKESTATIC, RUNTIME, method, "(ILjava/lang/Class;)V", false);
+        if (teleporter) {
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitFieldInsn(Opcodes.GETFIELD, CLASS, "teleporter", "Ljava/lang/Class;");
+        }
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, RUNTIME, method, teleporter ? "(ILjava/lang/Class;Ljava/lang/Class;)V" : "(ILjava/lang/Class;)V", false);
     }
 }
