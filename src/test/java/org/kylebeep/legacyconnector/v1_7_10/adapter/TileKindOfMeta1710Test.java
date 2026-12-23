@@ -39,9 +39,9 @@ class TileKindOfMeta1710Test {
 
     @Test void onlyAnotherKindReplacesTheTile() {
         var tables = new Tables();
-        assertTrue(LegacyBlockEntity.sameKind(new Table(), tables, null, 3));
-        assertFalse(LegacyBlockEntity.sameKind(new Table(), tables, null, 7));
-        assertTrue(LegacyBlockEntity.sameKind(new Research(), tables, null, 8));
-        assertFalse(LegacyBlockEntity.sameKind(new Research(), tables, null, 12));
+        assertTrue(LegacyBlockEntity.sameKind(new Table(), tables, null, 0, 3));
+        assertFalse(LegacyBlockEntity.sameKind(new Table(), tables, null, 0, 7));
+        assertTrue(LegacyBlockEntity.sameKind(new Research(), tables, null, 7, 8));
+        assertFalse(LegacyBlockEntity.sameKind(new Research(), tables, null, 7, 12));
     }
 }
