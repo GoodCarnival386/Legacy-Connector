@@ -53,5 +53,15 @@ if grep -qE "task ':(loader:)?compileJava'|Compilation failed" "$LOG"; then fail
 elif grep -qE "task ':generateShimIndex'|phantom field" "$LOG"; then failed=index; fi
 echo "gate ${steps[*]}: FAILED ($(( $(date +%s) - start )) s)"
 grep -E "error:|FAILED|What went wrong|phantom field|mod-specific|AssertionFailedError|expected:" -A4 "$LOG" | grep -v -E "^\s*$|warning:" | head -60
+# the failing tests by name with the first lines of their message (Gradle's own output names only the task)
+python3 - 2>/dev/null <<'PY' || true
+import glob, xml.etree.ElementTree as ET
+for path in glob.glob('build/test-results/*/*.xml') + glob.glob('loader/build/test-results/*/*.xml'):
+    for case in ET.parse(path).getroot().iter('testcase'):
+        for bad in list(case.findall('failure')) + list(case.findall('error')):
+            lines = [l for l in (bad.get('message') or bad.text or '').splitlines() if l.strip()][:12]
+            print('failed test: %s.%s' % (case.get('classname', '').rsplit('.', 1)[-1], case.get('name')))
+            for l in lines: print('    ' + ascii(l)[1:-1][:300])
+PY
 echo "gate: FAILED ($failed)"
 exit 1
