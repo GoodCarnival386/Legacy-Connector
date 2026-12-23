@@ -351,7 +351,7 @@ public final class JavaCompatRedirects {
         staticToStatic("org/lwjgl/opengl/EXTFramebufferObject", "glCheckFramebufferStatusEXT", "(I)I", gl, "glCheckFramebufferStatusEXT");
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glGenVertexArrays", "()I", gl, "glGenVertexArraysARB");
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glBindVertexArray", "(I)V", gl, "glBindVertexArrayARB");
-        // the names above are the emulation's: deleting or asking for one in real GL would hit another program's vertex array
+        // the names above are the emulation's (0x50000000 and up): real GL does not know them, so a delete did nothing and glIsVertexArray said no
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glGenVertexArrays", "(Ljava/nio/IntBuffer;)V", gl, "glGenVertexArraysARB");
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glDeleteVertexArrays", "(I)V", gl, "glDeleteVertexArraysARB");
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glDeleteVertexArrays", "(Ljava/nio/IntBuffer;)V", gl, "glDeleteVertexArraysARB");
@@ -364,6 +364,10 @@ public final class JavaCompatRedirects {
         staticToStatic(apple, "glDeleteVertexArraysAPPLE", "(I)V", gl, "glDeleteVertexArraysARB");
         staticToStatic(apple, "glDeleteVertexArraysAPPLE", "(Ljava/nio/IntBuffer;)V", gl, "glDeleteVertexArraysARB");
         staticToStatic(apple, "glIsVertexArrayAPPLE", "(I)Z", gl, "glIsVertexArrayARB");
+        INVOKES.put("org/lwjgl/opengl/EXTGpuShader4.glVertexAttribIPointerEXT(IIIIJ)V",
+                new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL30", "glVertexAttribIPointer", "(IIIIJ)V", false));
+        staticToStatic("org/lwjgl/LWJGLUtil", "getPlatform", "()I", COMPAT + "LibraryCompat", "lwjglPlatform");
+        staticToStatic("org/lwjgl/LWJGLUtil", "getPlatformName", "()Ljava/lang/String;", COMPAT + "LibraryCompat", "lwjglPlatformName");
         // LWJGL 2's org.lwjgl.MemoryUtil and BufferChecks (LWJGL 3: org.lwjgl.system.MemoryUtil and Checks, under other names)
         String mem = "org/lwjgl/system/MemoryUtil";
         for (String b : new String[] {"Ljava/nio/ByteBuffer;", "Ljava/nio/ShortBuffer;", "Ljava/nio/CharBuffer;", "Ljava/nio/IntBuffer;", "Ljava/nio/LongBuffer;",

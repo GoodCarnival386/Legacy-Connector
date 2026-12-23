@@ -18,6 +18,20 @@ public final class LibraryCompat {
         GL20.glShaderSource(shader, new String(bytes, StandardCharsets.UTF_8));
     }
 
+    /** LWJGL 2's {@code LWJGLUtil.getPlatform()}: 1 Linux (and other Unixes), 2 macOS, 3 Windows. */
+    public static int lwjglPlatform() {
+        String os = System.getProperty("os.name", "");
+        return os.startsWith("Windows") ? 3 : os.startsWith("Mac OS X") || os.startsWith("Darwin") ? 2 : 1;
+    }
+
+    public static String lwjglPlatformName() {
+        return switch (lwjglPlatform()) {
+            case 3 -> "windows";
+            case 2 -> "macosx";
+            default -> "linux";
+        };
+    }
+
     /** LWJGL 2's check of a GL function pointer. */
     public static void checkFunctionAddress(long pointer) {
         if (pointer == 0L) throw new IllegalStateException("Function is not supported");
