@@ -2293,6 +2293,8 @@ net/minecraft/world/item/Item	$set$isFireResistant	(Z)V	ItemComponentFields1201	
 net/minecraft/world/item/Item	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	ItemComponentFields1201	setRarity	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Rarity;)V
 net/minecraft/world/item/Item	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	ItemComponentFields1201	setFoodProperties	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/food/FoodProperties;)V
 net/minecraft/world/entity/ai/sensing/TemptingSensor	$get$temptations	()Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PredicateIngredient1201	temptations	(Lnet/minecraft/world/entity/ai/sensing/TemptingSensor;)Lnet/minecraft/world/item/crafting/Ingredient;
+net/minecraft/client/multiplayer/PlayerInfo	$get$pendingTextures	()Z	Round15ClientCompat	pendingTextures	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Z
+net/minecraft/client/multiplayer/PlayerInfo	$set$pendingTextures	(Z)V	Round15ClientCompat	setPendingTextures	(Lnet/minecraft/client/multiplayer/PlayerInfo;Z)V
 net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/Map;	Round15ClientCompat	playerTextureLocations	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Ljava/util/Map;
 # mods' accessors of fields 1.21.1 retyped: Mob.lootTable (a resource key) and AbstractCauldronBlock.interactions (a named record around the item map)
 net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	mobLootTable	(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;
