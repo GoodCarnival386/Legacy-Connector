@@ -981,15 +981,24 @@ public final class LegacyBlockCore {
             for (Direction d : Direction.values()) {
                 BlockPos at = pos.relative(d);
                 if (!server.isLoaded(at)) continue;
-                if (server.getBlockState(at).getBlock() instanceof LegacyBlockAdapter neighbour) {
-                    try {
-                        neighbour.mcc$core().legacy.onNeighborChange(world(server), at.getX(), at.getY(), at.getZ(), pos.getX(), pos.getY(), pos.getZ());
-                    } catch (RuntimeException | LinkageError e) {
-                        legacyFailure("onNeighborChange", e);
-                    }
-                }
+                BlockState beside = server.getBlockState(at);
+                if (beside.getBlock() instanceof LegacyBlockAdapter neighbour) tileChanged(neighbour, server, at, pos, false);
+                if (!beside.isRedstoneConductor(server, at)) continue;
+                BlockPos behind = at.relative(d);
+                if (server.isLoaded(behind) && server.getBlockState(behind).getBlock() instanceof LegacyBlockAdapter far) tileChanged(far, server, behind, pos, true);
             }
         }));
+    }
+
+    /** {@code through}: the block sits behind a solid one and hears of the change only when its {@code getWeakChanges} says so. */
+    private void tileChanged(LegacyBlockAdapter listener, net.minecraft.server.level.ServerLevel server, BlockPos at, BlockPos tile, boolean through) {
+        try {
+            var block = listener.mcc$core().legacy;
+            if (through && !block.getWeakChanges(world(server), at.getX(), at.getY(), at.getZ())) return;
+            block.onNeighborChange(world(server), at.getX(), at.getY(), at.getZ(), tile.getX(), tile.getY(), tile.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            legacyFailure("onNeighborChange", e);
+        }
     }
 
     @HostOverride
