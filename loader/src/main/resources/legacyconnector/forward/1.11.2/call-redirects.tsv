@@ -26,3 +26,7 @@ special	*	renderTileEntityAt	(L{S}net/minecraft/tileentity/TileEntity;DDDFI)V	or
 virtual	*	renderTileEntityFast	(L{S}net/minecraft/tileentity/TileEntity;DDDFIL{S}net/minecraft/client/renderer/BufferBuilder;)V	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	renderTileEntityFast
 special	*	renderTileEntityFast	(L{S}net/minecraft/tileentity/TileEntity;DDDFIL{S}net/minecraft/client/renderer/BufferBuilder;)V	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	superRenderTileEntityFast
 virtual	*	getFunctionValue	(Ljava/lang/Class;Ljava/lang/Class;)Lcom/google/common/base/Optional;	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	imcFunction
+virtual	*	getMapColor	()L{S}net/minecraft/block/material/MapColor;	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	getMapColor
+virtual	*	hasAchievement	(L{S}net/minecraft/stats/Achievement;)Z	org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112	hasAchievement
+# the tooltip flag object is new in 1.12
+virtual	*	isShowAdvancedItemTooltips	()Z	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	isShowAdvancedItemTooltips
