@@ -5,6 +5,7 @@ he633-portal
 he633-portal-nether
 he633-sprint
 lucraft634-size
+sonicraft1201-portal
 fabric1201-start
 fabric1201-start-alone
 infinitevoid1201-portal
