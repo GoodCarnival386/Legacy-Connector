@@ -33,6 +33,23 @@ class ForgeIds1201Test {
     }
 
     @Test
+    void vanillaIdsOfOlderVersionsResolve() {
+        for (var registry : ForgeIds1201.VANILLA.entrySet()) {
+            ForgeIds1201.aliasVanilla(registry.getKey());
+            var reg = BuiltInRegistries.REGISTRY.get(registry.getKey().location());
+            for (var e : registry.getValue().entrySet()) {
+                var from = net.minecraft.resources.ResourceLocation.withDefaultNamespace(e.getKey());
+                var to = net.minecraft.resources.ResourceLocation.withDefaultNamespace(e.getValue());
+                assertTrue(!reg.containsKey(from), "1.21.1 has no " + from);
+                assertTrue(reg.containsKey(to), "1.21.1 has " + to);
+                assertEquals(reg.getOptional(to), reg.getOptional(from), from.toString());
+            }
+        }
+        var dye = BuiltInRegistries.ITEM.byNameCodec().parse(JsonOps.INSTANCE, JsonParser.parseString("\"minecraft:rose_red\"")).getOrThrow();
+        assertEquals(Items.RED_DYE, dye);
+    }
+
+    @Test
     void aForgePartialNbtIngredientDecodes() {
         var json = JsonParser.parseString("{\"item\": \"minecraft:diamond_sword\", \"nbt\": \"{Damage: 0}\"}");
         var decoded = ForgeIds1201.nbtCodec("forge:partial_nbt").codec().parse(JsonOps.INSTANCE, json).getOrThrow();

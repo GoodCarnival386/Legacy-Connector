@@ -30,6 +30,9 @@ import org.kylepitcock.legacyconnector.v1_20_1.migrate.MiscCompat;
  * types of the layer, decoded as the data converter decodes them ({@link MiscCompat#legacyNbtIngredient}, a data component ingredient), so the
  * decoded ingredient is a NeoForge one and encodes and syncs as such.</li>
  * </ul>
+ * <p>The same for vanilla's own ids that a version after 1.13.2 renamed ({@link #VANILLA}): Forge and the game resolved them in the version the mod was made
+ * for, in recipes, loot, tags and a lookup by name alike. 1.13.2's {@code minecraft:stone_slab} (today's smooth stone slab) is not among them: the name is
+ * another block's now.
  * Aliases resolve only names the registry does not hold, so a mod that registers one of these names itself keeps it.
  */
 public final class ForgeIds1201 {
@@ -48,6 +51,17 @@ public final class ForgeIds1201 {
     static final Map<String, String> LOOT_CONDITIONS = Map.of("forge:loot_table_id", "neoforge:loot_table_id",
             "forge:can_tool_perform_action", "neoforge:can_item_perform_ability");
 
+    /** Vanilla's renamed ids, by registry: the old path and the 1.21.1 one. */
+    static final Map<net.minecraft.resources.ResourceKey<? extends Registry<?>>, Map<String, String>> VANILLA = Map.of(
+            net.minecraft.core.registries.Registries.BLOCK, Map.of("grass", "short_grass", "grass_path", "dirt_path", "sign", "oak_sign", "wall_sign", "oak_wall_sign"),
+            net.minecraft.core.registries.Registries.ITEM, Map.of("grass", "short_grass", "grass_path", "dirt_path", "sign", "oak_sign", "scute", "turtle_scute",
+                    "rose_red", "red_dye", "dandelion_yellow", "yellow_dye", "cactus_green", "green_dye", "zombie_pigman_spawn_egg", "zombified_piglin_spawn_egg"),
+            net.minecraft.core.registries.Registries.ENTITY_TYPE, Map.of("zombie_pigman", "zombified_piglin"),
+            net.minecraft.core.registries.Registries.SOUND_EVENT, Map.of("entity.zombie_pigman.ambient", "entity.zombified_piglin.ambient",
+                    "entity.zombie_pigman.angry", "entity.zombified_piglin.angry", "entity.zombie_pigman.death", "entity.zombified_piglin.death",
+                    "entity.zombie_pigman.hurt", "entity.zombified_piglin.hurt"),
+            net.minecraft.core.registries.Registries.CUSTOM_STAT, Map.of("play_one_minute", "play_time"));
+
     static final ResourceLocation STRICT_NBT = ResourceLocation.fromNamespaceAndPath("legacyconnector", "forge_nbt");
     static final ResourceLocation PARTIAL_NBT = ResourceLocation.fromNamespaceAndPath("legacyconnector", "forge_partial_nbt");
     static final Map<String, ResourceLocation> INGREDIENTS = Map.of(
@@ -59,6 +73,7 @@ public final class ForgeIds1201 {
 
     /** Mod bus listener. */
     public static void onRegister(RegisterEvent event) {
+        aliasVanilla(event.getRegistryKey());
         if (event.getRegistryKey().equals(NeoForgeRegistries.Keys.INGREDIENT_TYPES)) {
             event.register(NeoForgeRegistries.Keys.INGREDIENT_TYPES, STRICT_NBT, () -> STRICT_TYPE);
             event.register(NeoForgeRegistries.Keys.INGREDIENT_TYPES, PARTIAL_NBT, () -> PARTIAL_TYPE);
@@ -68,6 +83,13 @@ public final class ForgeIds1201 {
         } else if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.LOOT_CONDITION_TYPE)) {
             for (var e : LOOT_CONDITIONS.entrySet()) alias(BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.parse(e.getKey()), ResourceLocation.parse(e.getValue()));
         }
+    }
+
+    static void aliasVanilla(net.minecraft.resources.ResourceKey<? extends Registry<?>> key) {
+        Map<String, String> renamed = VANILLA.get(key);
+        Registry<?> registry = renamed == null ? null : BuiltInRegistries.REGISTRY.get(key.location());
+        if (registry == null) return;
+        renamed.forEach((from, to) -> alias(registry, ResourceLocation.withDefaultNamespace(from), ResourceLocation.withDefaultNamespace(to)));
     }
 
     static void aliasAttributes() {
