@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** Every way a watch of a far chunk ends gives the chunk's ticket back, once: when the last watcher is gone. */
+/** Every way a watch of a far chunk ends gives the player's ticket back, once. */
 class FarChunkSetsTest {
     private static final long FAR = 1000;
     private static final long OTHER = 2000;
@@ -18,7 +18,7 @@ class FarChunkSetsTest {
     /** One level: a ticket taken twice or given back without being held fails the test, as does a client told twice. */
     private static final class Level implements FarChunkSets.Game<String> {
         final FarChunkSets<String> sets = new FarChunkSets<>(this);
-        final Set<Long> tickets = new HashSet<>();
+        final Set<String> tickets = new HashSet<>();
         final Set<String> kept = new HashSet<>();
         final Set<String> view = new HashSet<>();
         final Set<String> gone = new HashSet<>();
@@ -40,8 +40,13 @@ class FarChunkSetsTest {
         }
 
         @Override
-        public void load(long pos, boolean load) {
-            assertTrue(load ? tickets.add(pos) : tickets.remove(pos), (load ? "a second ticket for " : "no ticket to give back for ") + pos);
+        public void hold(String player, long pos) {
+            assertTrue(tickets.add(key(player, pos)), "a second ticket for " + key(player, pos));
+        }
+
+        @Override
+        public void free(String player, long pos) {
+            assertTrue(tickets.remove(key(player, pos)), "no ticket to give back for " + key(player, pos));
         }
 
         @Override
@@ -80,7 +85,7 @@ class FarChunkSetsTest {
     @Test
     void aWatchHoldsTheChunkUntilItIsTakenBack() {
         level.sets.watch("a", FAR);
-        assertEquals(Set.of(FAR), level.tickets);
+        assertEquals(Set.of("a@1000"), level.tickets);
         assertTrue(level.sets.contains("a", FAR));
         level.sets.unwatch("a", FAR);
         level.sets.unwatch("a", FAR);
@@ -103,9 +108,9 @@ class FarChunkSetsTest {
         assertEquals(1, level.tickets.size());
     }
 
-    /** Whichever of the two goes first, and however: the ticket stays for the other and goes with it. */
+    /** Whichever of the two goes first, and however: the other keeps its ticket until it goes. */
     @Test
-    void twoWatchersShareTheTicket() {
+    void twoWatchersHaveATicketEach() {
         List<java.util.function.BiConsumer<Level, String>> ends = List.of(
                 (l, p) -> l.sets.unwatch(p, FAR),
                 (l, p) -> l.sets.leave(p),
@@ -119,11 +124,12 @@ class FarChunkSetsTest {
                     Level l = new Level();
                     l.sets.watch("a", FAR);
                     l.sets.watch("b", FAR);
-                    assertEquals(Set.of("a@1000", "b@1000"), l.kept);
+                    assertEquals(Set.of("a@1000", "b@1000"), l.tickets);
+                    String other = one.equals("a") ? "b" : "a";
                     first.accept(l, one);
-                    assertEquals(Set.of(FAR), l.tickets);
-                    assertEquals(1, l.kept.size());
-                    second.accept(l, one.equals("a") ? "b" : "a");
+                    assertEquals(Set.of(other + "@1000"), l.tickets);
+                    assertEquals(Set.of(other + "@1000"), l.kept);
+                    second.accept(l, other);
                     l.nothingLeft();
                 }
             }
@@ -161,7 +167,7 @@ class FarChunkSetsTest {
         level.sets.watch("b", FAR);
         level.sets.leave("a");
         level.sets.leave("a");
-        assertEquals(Set.of(FAR), level.tickets);
+        assertEquals(Set.of("b@1000"), level.tickets);
         assertEquals(2, level.log.stream().filter(l -> l.startsWith("forget a@")).count());
         level.sets.leave("b");
         level.nothingLeft();
@@ -214,7 +220,7 @@ class FarChunkSetsTest {
         level.sets.track("a", FAR);
         level.sets.watch("a", FAR);
         level.sets.untrack("a", FAR);
-        assertEquals(Set.of(FAR), level.tickets);
+        assertEquals(Set.of("a@1000"), level.tickets);
         assertTrue(level.sets.contains("a", FAR));
         level.sets.track("a", FAR);
         level.sets.unwatch("a", FAR);

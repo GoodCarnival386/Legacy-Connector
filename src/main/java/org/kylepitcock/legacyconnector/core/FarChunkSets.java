@@ -10,7 +10,7 @@ import java.util.WeakHashMap;
 /**
  * The chunks each player of one level has beyond its own view, without the game: which are held, sent and forgotten, and when. Two kinds, a chunk may be
  * both: tracked ones (1.16) stay until they are untracked, watched ones (1.7.10 to 1.12) also end when the chunk leaves the player's view. A watched chunk
- * is held loaded from its first watcher to the end of the last watch, whichever way that comes. {@link ExtraChunkTracking} is the game's side; server thread only.
+ * is held loaded for each of its watchers, from {@link #watch} to the end of the watch, whichever way that comes. {@link ExtraChunkTracking} is the game's side; server thread only.
  */
 public final class FarChunkSets<P> {
     /** What the sets ask of the game. {@code forget} may call {@link #leftView} again, as the game's own drop does. */
@@ -20,8 +20,11 @@ public final class FarChunkSets<P> {
         /** The player is on its way out of the level, or out already: a watch would never end. */
         boolean gone(P player);
 
-        /** Takes the ticket that keeps the chunk loaded, or gives it back: one per chunk, however many watch it (1.7.10 and 1.12). */
-        void load(long pos, boolean load);
+        /** Takes the player's ticket that keeps the chunk loaded. */
+        void hold(P player, long pos);
+
+        /** Gives it back. */
+        void free(P player, long pos);
 
         /** Tells the client to keep the chunk outside its range, or no longer. */
         void tell(P player, long pos, boolean keep);
@@ -50,7 +53,7 @@ public final class FarChunkSets<P> {
 
     void watch(P player, long pos) {
         if (game.gone(player) || game.inView(player, pos) || !add(watched, player, pos)) return;
-        if (watchers(pos) == 1) game.load(pos, true);
+        game.hold(player, pos);
         game.tell(player, pos, true);
         game.send(player, pos);
     }
@@ -95,13 +98,9 @@ public final class FarChunkSets<P> {
         return contains(tracked, player, pos) || contains(watched, player, pos);
     }
 
-    private long watchers(long pos) {
-        return watched.values().stream().filter(set -> set.contains(pos)).count();
-    }
-
     private boolean endWatch(P player, long pos) {
         if (!remove(watched, player, pos)) return false;
-        if (watchers(pos) == 0) game.load(pos, false);
+        game.free(player, pos);
         game.tell(player, pos, false);
         return true;
     }

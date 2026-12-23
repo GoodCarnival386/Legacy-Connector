@@ -260,7 +260,7 @@ Checked: small javac runs and unit tests. Not run: Gradle, a server, a client.
 
 ## Round 12: the open points of round 11
 
-- **Far chunks, the bookkeeping** (`core/FarChunkSets`, apart from the game so that it can be tested): the fork's form, one ticket per chunk. Two ways to lose the ticket's count were closed: a player
+- **Far chunks, the bookkeeping** (`core/FarChunkSets`, apart from the game so that it can be tested): one ticket per player and watch, radius 2, as in the fork. Two ways to lose count were closed: a player
   who has left the level already (a mod's late `addPlayer`) no longer begins a watch, which nothing would have ended; and untracking a chunk that is watched too no longer ends the watch. The 1.7.10 and 1.12.2 shims
   use the watch, 1.16.5 the tracking.
 - **1.13.2**: `PlayerChunkMap.getEntry` and `PlayerChunkMapEntry.addPlayer` have no counterpart here (1.14 replaced both), so a mod that calls them fails to link there. None of the 299 jars of the

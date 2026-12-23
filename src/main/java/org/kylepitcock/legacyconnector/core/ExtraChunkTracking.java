@@ -1,9 +1,7 @@
 package org.kylepitcock.legacyconnector.core;
 
-import java.util.Comparator;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.kylepitcock.legacyconnector.mixinplugin.LegacyHookTargets;
@@ -39,18 +37,22 @@ public final class ExtraChunkTracking {
         /** 1.16's {@code checkerboardDistance(pos, player, true)} as the put-back answers it, with any legacy mixin's changes. */
         int legacyconnector$legacyDistance(ChunkPos pos, ServerPlayer player);
 
-        /** Adds or takes back the ticket that keeps a watched chunk loaded. */
-        void legacyconnector$load(ChunkPos pos, boolean load);
+        net.minecraft.server.level.ServerLevel legacyconnector$level();
 
         /** The player's view distance as 1.21.1's chunk map applies it. */
         int legacyconnector$viewDistance(ServerPlayer player);
     }
 
+    /**
+     * Holds a watched chunk, one ticket per player: 1.7.10 and 1.12 loaded a chunk when its first watcher came and kept it while it had one. Radius
+     * {@link #WATCH_RADIUS}: with 0 it would be loaded but never ready to send, with 1 its entities would stand still.
+     */
+    private static final net.minecraft.server.level.TicketType<java.util.UUID> WATCHED = net.minecraft.server.level.TicketType.create("legacyconnector_watched",
+            java.util.Comparator.<java.util.UUID>naturalOrder());
+    private static final int WATCH_RADIUS = 2;
+
     private static final String CHUNK_MAP = "net/minecraft/server/level/ChunkMap";
     private static final String DISTANCE_DESC = "(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/server/level/ServerPlayer;Z)I";
-
-    /** Keeps the chunks of {@link #watch} loaded; one per chunk, however many players watch it (1.7.10 and 1.12). */
-    public static final TicketType<ChunkPos> WATCHED = TicketType.create("legacyconnector_watched", Comparator.comparingLong(ChunkPos::toLong));
 
     /** 0 not asked yet, 1 no translated mixin hooks the 1.16 distance test, 2 one does; decided once ({@link LegacyHookTargets}). */
     private static byte distanceHooked;
@@ -65,12 +67,17 @@ public final class ExtraChunkTracking {
 
             @Override
             public boolean gone(ServerPlayer player) {
-                return player.isRemoved() || !(player.level() instanceof net.minecraft.server.level.ServerLevel level) || level.getChunkSource().chunkMap != map;
+                return player.isRemoved() || player.level() != ((Holder) map).legacyconnector$level();
             }
 
             @Override
-            public void load(long pos, boolean load) {
-                ((Holder) map).legacyconnector$load(new ChunkPos(pos), load);
+            public void hold(ServerPlayer player, long pos) {
+                ((Holder) map).legacyconnector$level().getChunkSource().addRegionTicket(WATCHED, new ChunkPos(pos), WATCH_RADIUS, player.getUUID());
+            }
+
+            @Override
+            public void free(ServerPlayer player, long pos) {
+                ((Holder) map).legacyconnector$level().getChunkSource().removeRegionTicket(WATCHED, new ChunkPos(pos), WATCH_RADIUS, player.getUUID());
             }
 
             @Override

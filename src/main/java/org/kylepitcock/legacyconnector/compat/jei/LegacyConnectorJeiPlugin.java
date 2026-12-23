@@ -153,6 +153,15 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         return height;
     }
 
+    /** What mods registered with NEI to move a recipe into their GUI. */
+    @Override
+    public void registerRecipeTransferHandlers(mezz.jei.api.registration.IRecipeTransferRegistration registration) {
+        if (NeiBridge.emiNative()) return;
+        List<RecipeType<NeiBridge.Recipe>> types = new ArrayList<>();
+        for (Category c : categories) types.add(c.type);
+        NeiTransfer.register(registration, types);
+    }
+
     /** The machines that run each category's recipes (JEI lists them beside the category and under the machine's uses). */
     @Override
     public void registerRecipeCatalysts(mezz.jei.api.registration.IRecipeCatalystRegistration registration) {

@@ -2,7 +2,9 @@ package org.kylepitcock.legacyconnector.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -24,12 +26,35 @@ public final class SecondPasses {
         void draw(PoseStack pose, MultiBufferSource buffers);
     }
 
-    private record Kept(PoseStack pose, Matrix4f view, Pass pass) {}
+    record Kept(PoseStack pose, Matrix4f view, Pass pass) {}
 
-    /** By entity: a shader pack's shadow pass draws the entity too, before the view does. */
-    private static final Map<Entity, Kept> KEPT = new LinkedHashMap<>();
+    /** The passes of one level's drawing. */
+    static final class Collector {
+        private final Map<Object, Kept> kept = new LinkedHashMap<>();
+        private boolean collecting;
+
+        void start() {
+            kept.clear();
+            collecting = true;
+        }
+
+        /** Keeps one pass per entity, the last one asked for; nothing outside a level's drawing. */
+        void add(Object entity, PoseStack pose, Matrix4f view, Pass pass) {
+            if (collecting) kept.put(entity, new Kept(copy(pose), new Matrix4f(view), pass));
+        }
+
+        /** Ends the collecting: the passes drawn in {@code view}. One drawn in another view (a second camera, a shadow map) is dropped. */
+        List<Kept> finish(Matrix4f view) {
+            collecting = false;
+            List<Kept> out = new ArrayList<>();
+            for (Kept k : kept.values()) if (k.view().equals(view, 1.0E-4F)) out.add(k);
+            kept.clear();
+            return out;
+        }
+    }
+
+    private static final Collector COLLECTOR = new Collector();
     private static boolean installed;
-    private static boolean collecting;
 
     private SecondPasses() {}
 
@@ -39,36 +64,32 @@ public final class SecondPasses {
             installed = true; // the first frame goes without
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, SecondPasses::onStage);
         }
-        if (collecting) KEPT.put(entity, new Kept(copy(pose), new Matrix4f(RenderSystem.getModelViewMatrix()), pass));
+        COLLECTOR.add(entity, pose, RenderSystem.getModelViewMatrix(), pass);
     }
 
-    static PoseStack copy(PoseStack pose) {
+    private static PoseStack copy(PoseStack pose) {
         PoseStack copy = new PoseStack();
         copy.last().pose().set(pose.last().pose());
         copy.last().normal().set(pose.last().normal());
         return copy;
     }
 
+    /** Iris draws its shadow map before the sky, so nothing of it is collected. */
     private static void onStage(RenderLevelStageEvent e) {
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            KEPT.clear();
-            collecting = true;
+            COLLECTOR.start();
         } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
-            collecting = false;
-            if (!KEPT.isEmpty()) run();
+            List<Kept> passes = COLLECTOR.finish(RenderSystem.getModelViewMatrix());
+            if (!passes.isEmpty()) run(passes);
         }
     }
 
-    private static void run() {
-        var kept = new java.util.ArrayList<>(KEPT.values());
-        KEPT.clear();
+    private static void run(List<Kept> passes) {
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        buffers.endLastBatch();
-        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
-        for (Kept k : kept) {
-            // drawn in the shadow pass only: the entity is not in view
-            if (k.view().equals(view, 1.0E-4F)) k.pass().draw(k.pose(), buffers);
-        }
-        buffers.endLastBatch();
+        // the entities must be on screen before a pass that writes depth alone. Iris keeps all of them until just before the water, with or without a
+        // shader pack, and draws them early for endBatch() only (its endLastBatch() has nothing to end)
+        buffers.endBatch();
+        for (Kept k : passes) k.pass().draw(k.pose(), buffers);
+        buffers.endBatch();
     }
 }

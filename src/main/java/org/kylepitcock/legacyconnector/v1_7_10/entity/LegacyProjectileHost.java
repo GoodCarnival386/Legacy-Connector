@@ -50,6 +50,12 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         return (legacy != null && legacy.isImmuneToFire) || super.fireImmune();
     }
 
+    /** Forge {@code getPickedResult}: the stack the middle click gives. */
+    @Override
+    public net.minecraft.world.item.ItemStack getPickResult() {
+        return LegacyHosts.customPick(legacy) ? LegacyHosts.pick(legacy) : super.getPickResult();
+    }
+
     @Override
     public float maxUpStep() {
         return legacy != null ? legacy.mcc$localStepHeight() : super.maxUpStep();
