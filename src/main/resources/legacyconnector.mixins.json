@@ -6,6 +6,14 @@
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
     "JukeboxOtherItemStop1201Mixin",
+    "PressurePlateEntityListLegacy1192Mixin",
+    "SculkSensorLegacy1182Mixin", "SculkSensorUserLegacy1182Mixin", "SculkListenerLegacy1182Mixin", "CatTypesLegacy1182Mixin", "CatVariantKeyAccessor",
+    "EntityStepSoundLegacy1192Mixin",
+    "PlayerStepSoundLegacy1192Mixin",
+    "EnchantingTableEmptyLegacy1192Mixin",
+    "MapExtendingRecipeLegacy1201Mixin", "SmithingMenuSelectedRecipeLegacyMixin",
+    "EffectNbtLegacy1201Mixin", "WalkNodeCacheLegacy1201Mixin", "ExperienceOrbMendingInvoker1201",
+    "FluidAttributesLegacy1182Mixin",
     "ForgeSerializable1201Mixin",
     "ServerPlayerGameModeStartBreak1201Mixin",
     "ExplosionSourceAccess1152",
@@ -572,6 +580,10 @@
     "OldWallNbt1152Mixin"
   ],
   "client": [
+    "PageButtonDrawLegacy1201Mixin",
+    "SignRendererMaterialLegacy1192Mixin",
+    "InventoryPreviewLegacy1201Mixin",
+    "GuiExperienceLevelLegacyMixin", "ServerListSelectionLegacy1192Mixin", "CreateWorldPacksInvoker1192", "WorldCreationStateInvoker1192",
     "LocalPlayerPushOut1165Mixin",
     "BiomeColorsAccess1144",
     "OldWallCondition1152Mixin",

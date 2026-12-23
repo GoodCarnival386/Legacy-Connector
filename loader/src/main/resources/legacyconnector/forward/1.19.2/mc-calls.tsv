@@ -2136,3 +2136,8 @@ net/minecraft/world/entity/player/Player	openTextEdit	(Lnet/minecraft/world/leve
 # members 1.19.2 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/server/level/ServerPlayer	doCheckFallDamage	(DZ)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	doCheckFallDamage	(Lnet/minecraft/server/level/ServerPlayer;DZ)V
 net/minecraft/data/recipes/SingleItemRecipeBuilder	stonecutting	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/SingleItemRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	stonecutting	-
+# the effect packet clamped long durations to 32767 ticks and named that value (1.19.4 dropped the limit)
+net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	isSuperLongDuration	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/PacketCompat1201	superLongDuration	(Lnet/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket;)Z
+# the create world screen's data pack choice (CreateWorldPacks1192)
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	getDataPackSelectionSettings	()Lcom/mojang/datafixers/util/Pair;	org/kylepitcock/legacyconnector/v1_19_2/client/CreateWorldPacks1192	packSettings	(Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;)Lcom/mojang/datafixers/util/Pair;
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	tryApplyNewDataPacks	(Lnet/minecraft/server/packs/repository/PackRepository;)V	org/kylepitcock/legacyconnector/v1_19_2/client/CreateWorldPacks1192	tryApply	(Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;Lnet/minecraft/server/packs/repository/PackRepository;)V

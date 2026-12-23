@@ -116,3 +116,5 @@ net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/m
 net/minecraft/client/gui/screens/options/AccessibilityOptionsScreen	OPTIONS	[Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165.accessibilityOptions
 net/minecraft/server/MinecraftServer	USERID_CACHE_FILE	Ljava/io/File;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.userIdCacheFile
 net/minecraft/world/level/levelgen/feature/Feature	ICE_PATCH	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/world/IcePatchFeature1171.field
+# the numbered cat types and the textures mods add to them
+net/minecraft/world/entity/animal/Cat	TEXTURE_BY_TYPE	Ljava/util/Map;	-	none	org/kylepitcock/legacyconnector/v1_18_2/migrate/CatTypes1182.textures

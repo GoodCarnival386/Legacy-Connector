@@ -1589,4 +1589,51 @@ public final class MixinTargetCompat {
         return p == null || !p.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_PORTAL)
                 && !p.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_GATEWAY);
     }
+
+    /** A handler's {@code Operation} of a call that took a {@code MobEffect}: the 1.21.1 call takes its holder. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Object> effectCall(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Object> original) {
+        return args -> original.call(args[0], args[1] == null ? null
+                : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder((net.minecraft.world.effect.MobEffect) args[1]));
+    }
+
+    /** The effect 1.19.2's {@code calculateFallDamage} asked for. */
+    public static net.minecraft.world.effect.MobEffect jumpEffect() {
+        return net.minecraft.world.effect.MobEffects.JUMP.value();
+    }
+
+    /** The safe fall distance with the levels of the effect a hook answered in place of the entity's own jump boost, which the attribute holds. */
+    public static double safeFallFor(net.minecraft.world.effect.MobEffectInstance answered, net.minecraft.world.entity.LivingEntity entity,
+            net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+        return safeFall(entity.getAttributeValue(attribute), levels(answered), levels(entity.getEffect(net.minecraft.world.effect.MobEffects.JUMP)));
+    }
+
+    static double safeFall(double attribute, int answered, int own) {
+        return attribute + answered - own;
+    }
+
+    private static int levels(net.minecraft.world.effect.MobEffectInstance effect) {
+        return effect == null ? 0 : effect.getAmplifier() + 1;
+    }
+
+    /** An {@code IntList} of 1.21.1 as the {@code int[]} of 1.20.1. */
+    public static int[] ints(it.unimi.dsi.fastutil.ints.IntList list) {
+        return list == null ? null : list.toIntArray();
+    }
+
+    /** 1.21.1's found item (an optional {@code EnchantedItemInUse}) as 1.20.1's entry of slot and stack; null when none, as the old getter answered. */
+    public static Object enchantedEntry(Object optional) {
+        if (!(optional instanceof java.util.Optional<?> o) || !(o.orElse(null) instanceof net.minecraft.world.item.enchantment.EnchantedItemInUse in)) return null;
+        return new java.util.AbstractMap.SimpleImmutableEntry<>(in.inSlot(), in.itemStack());
+    }
+
+    /** The entry a handler answered: the found item itself when it is the same one. */
+    @SuppressWarnings("unchecked")
+    public static Object enchantedItem(Object result, Object original) {
+        if (!(result instanceof java.util.Map.Entry<?, ?> e)) return java.util.Optional.empty();
+        var in = (net.minecraft.world.item.enchantment.EnchantedItemInUse) ((java.util.Optional<Object>) original).orElse(null);
+        // (1.21.1 found nothing: there is no owner to break an item for)
+        if (in == null || in.owner() == null || in.inSlot() == e.getKey() && in.itemStack() == e.getValue()) return original;
+        return java.util.Optional.of(new net.minecraft.world.item.enchantment.EnchantedItemInUse((net.minecraft.world.item.ItemStack) e.getValue(),
+                (net.minecraft.world.entity.EquipmentSlot) e.getKey(), in.owner()));
+    }
 }

@@ -497,6 +497,17 @@ public final class TargetRemap {
      */
     private static final Map<Scoped, String> ARGS_ONLY = new java.util.IdentityHashMap<>();
 
+    /** {@code S} rows with {@code callbackOnly} in column 14. */
+    private static final Map<Scoped, Boolean> CALLBACK_ONLY = new java.util.IdentityHashMap<>();
+
+    /**
+     * Whether an {@code @Inject} handler that takes its callback alone may follow this row into a method with other parameters. Only a row that says so: other
+     * rows name a point another kind of injector reads there, where such a handler would run at another moment than the old one.
+     */
+    public static synchronized boolean callbackOnly(Scoped s) {
+        return CALLBACK_ONLY.containsKey(s);
+    }
+
     /** The {@code argsOnly} sources of an {@code S} row ({@code T:Helper.method}, {@code ;}-separated), or null. */
     public static synchronized String argsOnlySources(Scoped s) {
         return ARGS_ONLY.get(s);
@@ -752,6 +763,7 @@ public final class TargetRemap {
                 if (f[0].equals("S") && f.length >= 8) {
                     Scoped sc = Scoped.parse(f);
                     SCOPED.add(sc);
+                    if (f.length > 13 && f[13].trim().equals("callbackOnly")) CALLBACK_ONLY.put(sc, Boolean.TRUE);
                     if (f.length > 13 && f[13].trim().startsWith("argsOnly=")) ARGS_ONLY.put(sc, f[13].trim().substring("argsOnly=".length()));
                     continue;
                 }
@@ -844,9 +856,15 @@ public final class TargetRemap {
                             .add(new String[] {f[4].trim(), (cls.contains("/") ? cls : HELPER_PACKAGE + cls) + helper.substring(dot)});
                     continue;
                 }
+                if (f[0].equals("V") && f.length >= 9 && f[8].trim().startsWith("value=")) {
+                    RETYPED_LOCALS.computeIfAbsent(f[1] + "." + f[2] + f[3], k -> new ArrayList<>())
+                            .add(new String[] {f[4].trim(), f[5].trim(), null, null, f[8].trim()});
+                    continue;
+                }
                 if (f[0].equals("V") && f.length >= 8) {
                     RETYPED_LOCALS.computeIfAbsent(f[1] + "." + f[2] + f[3], k -> new ArrayList<>())
-                            .add(new String[] {f[4].trim(), f[5].trim(), helperRef(f[6].trim()), helperRef(f[7].trim())});
+                            .add(new String[] {f[4].trim(), f[5].trim(), helperRef(f[6].trim()), helperRef(f[7].trim()),
+                                    f.length > 8 && f[8].trim().startsWith("slot=") ? f[8].trim().substring(5) : null});
                     continue;
                 }
                 if (f[0].equals("E") && f.length >= 4) {

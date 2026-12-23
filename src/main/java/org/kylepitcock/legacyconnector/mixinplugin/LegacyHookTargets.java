@@ -48,7 +48,19 @@ public final class LegacyHookTargets {
             // the put-back ItemStack(CompoundTag): the old form of a stack is made only when hooked (ItemStackNbt.loaded)
             "net/minecraft/world/item/ItemStack",
             // zip packs: 1.21.1 reads through the put-back 1.19.2 reads only when hooked (FilePackResourcesLegacy1201Mixin, LegacyPackReads1201)
-            "net/minecraft/server/packs/FilePackResources");
+            "net/minecraft/server/packs/FilePackResources",
+            // 1.19.2's bodies answer only when hooked: the entities on a pressure plate, the step sound's look upwards, the empty block before a bookshelf
+            "net/minecraft/world/level/block/PressurePlateBlock",
+            "net/minecraft/world/entity/Entity",
+            "net/minecraft/world/level/block/EnchantingTableBlock",
+            // 1.18.2's sculk sensor and its listener (SensorListener1182)
+            "net/minecraft/world/level/block/entity/SculkSensorBlockEntity",
+            "org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192",
+            // 1.20.1's own search for the map, and 1.19.2's choice of a sign's material with the block entity
+            "net/minecraft/world/item/crafting/MapExtendingRecipe",
+            "net/minecraft/client/renderer/blockentity/SignRenderer",
+            // Forge 40's Fluid.getAttributes(): the fluids' client extensions ask it only when hooked (HookedFluids1182)
+            "net/minecraft/world/level/material/Fluid");
 
     /**
      * Put-back mixins of the layer applied only when a translated mixin hooks the method they put back: mixin class name -> {owner, name, desc}.

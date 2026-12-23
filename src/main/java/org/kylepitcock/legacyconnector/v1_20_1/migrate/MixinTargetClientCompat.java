@@ -175,4 +175,9 @@ public final class MixinTargetClientCompat {
     public static int effectiveDistance(int answer, net.minecraft.client.Options options) {
         return answer == options.renderDistance().get() ? options.getEffectiveRenderDistance() : answer;
     }
+
+    /** 1.20.1's {@code gameRenderer.render(partialTick, nanoTime, renderLevel)} as 1.21.1's call. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> gameRender(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original, DeltaTracker tracker) {
+        return args -> original.call(args[0], withPartialTick(tracker, (Float) args[1]), args[3]);
+    }
 }

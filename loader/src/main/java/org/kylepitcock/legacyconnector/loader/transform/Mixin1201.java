@@ -4738,6 +4738,7 @@ final class Mixin1201 {
 
     static String[] movedRow(List<String[]> rows, String name, String selectorDesc, String handlerDesc) {
         String[] byName = null;
+        List<String[]> byDesc = new ArrayList<>();
         for (String[] r : rows) {
             int paren = r[0].indexOf('(');
             if (paren < 0) {
@@ -4747,8 +4748,15 @@ final class Mixin1201 {
             if (!r[0].substring(0, paren).equals(name)) continue;
             String desc = r[0].substring(paren);
             if (selectorDesc != null ? selectorDesc.equals(desc) : handlerTakes(handlerDesc, desc)) return r;
+            byDesc.add(r);
         }
-        return byName;
+        // a handler that takes its callback alone says nothing of the method's parameters: it goes with the one row of the name
+        return byName == null && selectorDesc == null && byDesc.size() == 1 && callbackAlone(handlerDesc) ? byDesc.get(0) : byName;
+    }
+
+    private static boolean callbackAlone(String handlerDesc) {
+        Type[] args = Type.getArgumentTypes(handlerDesc);
+        return args.length == 1 && args[0].getInternalName().startsWith("org/spongepowered/asm/mixin/injection/callback/CallbackInfo");
     }
 
     /** True when the handler's parameters begin with the target method's (an injector handler's own parameters follow them). */

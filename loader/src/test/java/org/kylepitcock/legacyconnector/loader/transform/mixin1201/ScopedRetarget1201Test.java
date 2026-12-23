@@ -128,9 +128,13 @@ class ScopedRetarget1201Test {
         AnnotationNode byType = modifyArg(TOOLTIP, NAMES_AT, null);
         assertTrue(InjectionRepair.scopedRetarget(tagHandler, List.of(byType), List.of(STACK), "test", new InjectionRepair.Counts()));
         assertEquals(List.of(NAMES), value(byType, "method"));
-        // without the refmap's descriptor nothing is proven
+        // without the refmap's descriptor the one row of that name and that call says which method it was (names written into the class, remap=false)
         AnnotationNode bare = modifyArg("getTooltipLines", NAMES_AT, 0);
-        assertFalse(InjectionRepair.scopedRetarget(linesHandler, List.of(bare), List.of(STACK), "test", new InjectionRepair.Counts()));
+        assertTrue(InjectionRepair.scopedRetarget(linesHandler, List.of(bare), List.of(STACK), "test", new InjectionRepair.Counts()));
+        assertEquals(List.of(NAMES), value(bare, "method"));
+        // ... and a call no row names proves nothing
+        AnnotationNode other = modifyArg("getTooltipLines", "Ljava/util/List;add(Ljava/lang/Object;)Z", 0);
+        assertFalse(InjectionRepair.scopedRetarget(linesHandler, List.of(other), List.of(STACK), "test", new InjectionRepair.Counts()));
     }
 
     private static final String SERVER = "net/minecraft/server/network/ServerGamePacketListenerImpl";
@@ -310,5 +314,22 @@ class ScopedRetarget1201Test {
         assertEquals("Lnet/minecraft/server/level/ChunkMap;isChunkOnTrackedBorder(Lnet/minecraft/server/level/ServerPlayer;II)Z",
                 value((AnnotationNode) points.get(0), "target"));
         assertEquals("Lnet/minecraft/server/level/ChunkMap;isChunkTracked(Lnet/minecraft/server/level/ServerPlayer;II)Z", value((AnnotationNode) points.get(1), "target"));
+    }
+
+    @Test
+    void aHandlerOfItsCallbackAloneFollowsOnlyARowThatSaysSo() {
+        String ci = "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V";
+        MethodNode handler = new MethodNode(2, "hook", ci, null, null);
+        org.objectweb.asm.tree.ClassNode mixin = new org.objectweb.asm.tree.ClassNode();
+        mixin.name = "example/LeashMixin";
+        AnnotationNode leash = inject("tickLeash()V",
+                "Lnet/minecraft/world/entity/ai/goal/GoalSelector;enableControlFlag(Lnet/minecraft/world/entity/ai/goal/Goal$Flag;)V");
+        assertTrue(InjectionRepair.scopedInject(leash, mixin, handler, List.of("net/minecraft/world/entity/PathfinderMob"), null, "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("closeRangeLeashBehaviour(Lnet/minecraft/world/entity/Entity;)V"), value(leash, "method"));
+        // the loom's row is for the value read there: containerChanged runs once per change, renderBg every frame
+        AnnotationNode loom = inject("containerChanged()V", "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;");
+        assertFalse(InjectionRepair.scopedInject(loom, mixin, handler, List.of("net/minecraft/client/gui/screens/inventory/LoomScreen"), null, "test",
+                new InjectionRepair.Counts()));
+        assertEquals(List.of("containerChanged()V"), value(loom, "method"));
     }
 }

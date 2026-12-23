@@ -95,6 +95,7 @@ def listed_mixins():
 
 
 mixins = []
+put_back = collections.defaultdict(set)
 missing = []
 for cfg, cls in listed_mixins():
     fn = cls.rsplit(".", 1)[-1] + ".java"
@@ -135,6 +136,10 @@ for cfg, cls in listed_mixins():
         line = src[:im.start()].count("\n") + 1
         injs.append((im.group(1), methods, tg, line))
     mixins.append((fn, targets, injs, pseudo))
+    # methods a mixin of this layer puts back into its target (lc$...): another of its mixins may hook them
+    for nm_ in re.findall(r"^    (?!return\b|new\b)(?:[\w.<>\[\]]+ )+(lc\$\w+)\([^;=]*\{\s*$", src, re.M):
+        for t in targets:
+            put_back[t].add(nm_)
 
 classes = sorted({t for _, ts, _, _ in mixins for t in ts if not t.startswith("?") and t in jar_classes()})
 out = subprocess.run([JAVAP, "-c", "-p", "-s", "-cp", jar] + classes, capture_output=True, text=True, errors="replace").stdout
@@ -212,6 +217,8 @@ for fn, targets, injs, pseudo in mixins:
                     bodies.setdefault(t, []).extend("\n".join(m[2]) for m in cands)
         for ms in methods or []:
             # a @Pseudo mixin may target a member another mod adds to a game class (it is not in the game jar)
+            if any(re.match(r"[\w$]*", ms).group(0) in put_back[t] for t in known):
+                continue
             if ms not in matched and known and not pseudo:
                 report(f"{fn}:{line} @{kind}: method {ms} not in {', '.join(known)}")
         for t in known:
