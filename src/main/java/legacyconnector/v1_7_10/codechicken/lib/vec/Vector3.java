@@ -340,4 +340,34 @@ public class Vector3 implements Cloneable {
     public String toString() {
         return "Vector3(" + x + ", " + y + ", " + z + ")";
     }
+
+    public Vector3(BlockCoord c) {
+        this(c.x, c.y, c.z);
+    }
+
+    public Vector3(double[] axes) {
+        this(axes[0], axes[1], axes[2]);
+    }
+
+    public static Vector3 fromAxes(double[] axes) {
+        return new Vector3(axes);
+    }
+
+    public double dotProduct(double dx, double dy, double dz) {
+        return dx * x + dy * y + dz * z;
+    }
+
+    /** The library's own form: turns this vector around, whatever the argument is. */
+    public Vector3 negate(Vector3 unused) {
+        return negate();
+    }
+
+    /** Equal but for rounding. */
+    public boolean equalsT(Vector3 v) {
+        return Math.abs(x - v.x) < 1.0E-5 && Math.abs(y - v.y) < 1.0E-5 && Math.abs(z - v.z) < 1.0E-5;
+    }
+
+    public void glVertex() {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glVertex3d(x, y, z);
+    }
 }

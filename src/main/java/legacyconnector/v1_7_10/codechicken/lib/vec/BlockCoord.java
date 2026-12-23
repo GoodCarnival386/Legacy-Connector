@@ -152,4 +152,36 @@ public class BlockCoord implements Comparable<BlockCoord> {
     public String toString() {
         return "(" + x + ", " + y + ", " + z + ")";
     }
+
+    public BlockCoord sub(int dx, int dy, int dz) {
+        return add(-dx, -dy, -dz);
+    }
+
+    public BlockCoord set(int[] axes) {
+        return set(axes[0], axes[1], axes[2]);
+    }
+
+    public BlockCoord set(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {
+        return set(tile.xCoord, tile.yCoord, tile.zCoord);
+    }
+
+    public static BlockCoord fromAxes(int[] axes) {
+        return new BlockCoord(axes[0], axes[1], axes[2]);
+    }
+
+    /** Replaces the coordinate of the side's axis. */
+    public BlockCoord setSide(int side, int value) {
+        switch (side) {
+            case 0, 1 -> y = value;
+            case 2, 3 -> z = value;
+            case 4, 5 -> x = value;
+            default -> throw new IndexOutOfBoundsException("Switch Falloff");
+        }
+        return this;
+    }
+
+    /** Whether at most one coordinate is not 0. */
+    public boolean isAxial() {
+        return x == 0 ? y == 0 || z == 0 : y == 0 && z == 0;
+    }
 }
