@@ -26,9 +26,7 @@ import legacyconnector.v1_7_10.net.minecraft.item.crafting.ShapelessRecipes;
 import legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary;
 import legacyconnector.v1_7_10.net.minecraftforge.oredict.ShapedOreRecipe;
 import legacyconnector.v1_7_10.net.minecraftforge.oredict.ShapelessOreRecipe;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import org.kylepitcock.legacyconnector.core.pack.SmeltingContent;
@@ -736,8 +734,7 @@ public final class RecipeBridge {
         modern = org.kylepitcock.legacyconnector.v1_6_4.bridge.VanillaReplacements.result(modern);
         // 1.7.10 allowed a recipe to make several of an item that does not stack; the modern recipe loader rejects the whole recipe then.
         if (modern.getCount() > modern.getMaxStackSize()) modern.setCount(modern.getMaxStackSize());
-        var ops = RegistryOps.create(JsonOps.INSTANCE, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
-        return net.minecraft.world.item.ItemStack.CODEC.encodeStart(ops, modern).getOrThrow();
+        return org.kylepitcock.legacyconnector.core.pack.RecipeStacks.encode(modern);
     }
 
     /** One item tag per ore dictionary name used by legacy registrations or recipes. */

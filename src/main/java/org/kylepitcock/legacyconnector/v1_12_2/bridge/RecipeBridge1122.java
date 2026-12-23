@@ -6,7 +6,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -22,9 +21,7 @@ import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes;
 import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary;
 import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreIngredient;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.RegistryOps;
 import org.kylepitcock.legacyconnector.core.Ids;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.OreDictBridge;
 import org.slf4j.Logger;
@@ -252,8 +249,7 @@ public final class RecipeBridge1122 {
         net.minecraft.world.item.ItemStack modern = Stacks1122.toModern(output).copy();
         if (modern.isEmpty()) throw new IllegalArgumentException("empty result");
         if (modern.getCount() > modern.getMaxStackSize()) modern.setCount(modern.getMaxStackSize());
-        var ops = RegistryOps.create(JsonOps.INSTANCE, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
-        return net.minecraft.world.item.ItemStack.CODEC.encodeStart(ops, modern).getOrThrow();
+        return org.kylepitcock.legacyconnector.core.pack.RecipeStacks.encode(modern);
     }
 
     /** Ingredient JSON, or null for an empty or inexpressible ingredient. */
@@ -268,7 +264,7 @@ public final class RecipeBridge1122 {
             var modern = Stacks1122.toModern(nbt.mcc$stack());
             if (!modern.isEmpty() && !modern.getComponentsPatch().isEmpty()) {
                 try {
-                    var ops = RegistryOps.create(JsonOps.INSTANCE, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+                    var ops = org.kylepitcock.legacyconnector.core.pack.RecipeStacks.ops();
                     return net.minecraft.world.item.crafting.Ingredient.CODEC.encodeStart(ops,
                             net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, modern)).getOrThrow();
                 } catch (RuntimeException e) {
@@ -324,7 +320,7 @@ public final class RecipeBridge1122 {
         }
         if (!tagged) return null;
         try {
-            var ops = RegistryOps.create(JsonOps.INSTANCE, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+            var ops = org.kylepitcock.legacyconnector.core.pack.RecipeStacks.ops();
             return net.minecraft.world.item.crafting.Ingredient.CODEC.encodeStart(ops, LegacyRecipes1122.ShownStacks.of(stacks)).getOrThrow();
         } catch (RuntimeException e) {
             return null; // the plain item
