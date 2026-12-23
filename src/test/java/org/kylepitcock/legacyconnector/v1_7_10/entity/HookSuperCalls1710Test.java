@@ -88,7 +88,20 @@ class HookSuperCalls1710Test {
         f.set(target, value);
     }
 
-    private static final class Host extends LegacyEntityHost {
+    /** The mixin that gives entities their view slot is not applied in a unit test. */
+    private static final class Host extends LegacyEntityHost implements org.kylepitcock.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
+        }
+
         private Host(net.minecraft.world.entity.EntityType<? extends LegacyEntityHost> type, net.minecraft.world.level.Level level, Entity legacy) {
             super(type, level, legacy);
         }

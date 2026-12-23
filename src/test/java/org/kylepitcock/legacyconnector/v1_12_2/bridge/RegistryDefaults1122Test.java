@@ -23,6 +23,7 @@ class RegistryDefaults1122Test {
     @BeforeAll
     static void boot() {
         org.kylepitcock.legacyconnector.GameForTests.boot();
+        Registries1122R.registerVanillaPotionTypes(); // as the platform does before the mods' registry events
     }
 
     @Test
