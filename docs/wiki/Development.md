@@ -373,6 +373,17 @@ To run the same check locally with JDK 21, review the [Minecraft EULA](https://a
 `MINECRAFT_EULA=true bash tools/dev/server-smoke.sh`. Each run keeps its world and logs in a fresh directory under
 `build/devtools/server-smoke/`. Use the regression suites below to verify individual legacy mods.
 
+## Packaged jar smoke test
+
+Development runs load the loader and the runtime from the build folders. `MINECRAFT_EULA=true bash tools/dev/packaged-smoke.sh` (Linux or macOS;
+job **Packaged Jar Smoke Test** of the `Check` workflow) tests the jar players get: it builds `bundleJar`, installs the NeoForge server of
+`gradle.properties` with the official installer into a new folder under `build/devtools/packaged-smoke/`, and starts and stops it three times: with an
+empty `.legacyconnector` folder, again with what the first start kept, and with the jar in a game folder named with a space, a `#` and an accented letter.
+The repository's own 1.7.10 fixture mod (`testmods`) is in `mods`, so a legacy jar is translated by the packaged loader too.
+It fails when the server does not come up or save, on a crash report, when the unpacked runtime is missing, not loaded or unpacked again on
+the second start, when the fixture mod does not load, and on errors of the loader. It prints the start times and the unpacking time. `SMOKE_JAR=<jar>` tests a jar built before.
+TerraBlender, the required dependency, is installed next to it from the jar Gradle resolves for the build (task `syncRequiredMods`).
+
 ## Dimension tour (would the watchdog have fired?)
 
 `-Dlegacyconnector.dimensionTour=true` on a server run visits every dimension in turn for `legacyconnector.dimensionTourSeconds` (75)
