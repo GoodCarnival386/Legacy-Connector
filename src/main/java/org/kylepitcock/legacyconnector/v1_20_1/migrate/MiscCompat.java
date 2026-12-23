@@ -1617,7 +1617,7 @@ public final class MiscCompat {
         // the base class's own save(): its codec (a call to effect.save() would reach a subclass bridge for the mod's save(CompoundTag), which calls super.save)
         Tag saved = net.minecraft.world.effect.MobEffectInstance.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, effect).getOrThrow();
         if (saved instanceof CompoundTag c) {
-            ((EffectNbt1201.Details) effect).legacyconnector$written(c);
+            if ((Object) effect instanceof EffectNbt1201.Details details) details.legacyconnector$written(c);
             tag.merge(c);
         }
         return tag;
@@ -1626,7 +1626,7 @@ public final class MiscCompat {
     /** {@code MobEffectInstance.load(CompoundTag)}: the 1.20.1 form (numbered from 1, as items and saves hold it) or the one {@link #saveEffect} writes. */
     public static net.minecraft.world.effect.MobEffectInstance loadEffect(CompoundTag tag) {
         net.minecraft.world.effect.MobEffectInstance effect = ItemTagKeys.effect(tag, MigrateContext.provider());
-        return effect == null ? null : ((EffectNbt1201.Details) effect).legacyconnector$read(tag);
+        return (Object) effect instanceof EffectNbt1201.Details details ? details.legacyconnector$read(tag) : effect;
     }
 
     private static int cauldronMaps;

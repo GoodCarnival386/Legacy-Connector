@@ -44,7 +44,8 @@ public final class Mc1201Tables {
      * mod ancestor must declare for the default to apply (the helper calls it), or null.
      */
     /** {@code also}: a second type the class must extend, whose own chain must not implement the method either (null: none); see mc-defaults.tsv. */
-    record Default(String owner, String name, String desc, String helper, String requires, String also) {}
+    /** {@code superHelper}: the helper of a super call, when {@code helper} first looks for the class's own old form, which made that call (null: the same). */
+    record Default(String owner, String name, String desc, String helper, String requires, String also, String superHelper) {}
 
     final Map<String, String> classes = new HashMap<>();
     /** key: owner.name+desc (desc "*" for any) to the new name. */
@@ -293,7 +294,8 @@ public final class Mc1201Tables {
         }
         for (String[] f : rows(stage, "coremod-targets.tsv", 6)) t.coremodTargets.put(f[0] + "." + f[1] + f[2], new String[] {f[3], f[4], f[5]});
         for (String[] f : rows(stage, "mc-defaults.tsv", 4)) {
-            t.defaults.add(new Default(f[0], f[1], f[2], f[3], f.length > 4 && !f[4].equals("-") ? f[4] : null, f.length > 5 && !f[5].equals("-") ? f[5] : null));
+            t.defaults.add(new Default(f[0], f[1], f[2], f[3], f.length > 4 && !f[4].equals("-") ? f[4] : null, f.length > 5 && !f[5].equals("-") ? f[5] : null,
+                    f.length > 6 && !f[6].equals("-") ? f[6] : null));
         }
         return t;
     }

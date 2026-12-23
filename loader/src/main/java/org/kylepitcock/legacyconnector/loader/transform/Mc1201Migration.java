@@ -2610,7 +2610,7 @@ public final class Mc1201Migration {
                     if (!Boolean.FALSE.equals(h.implementedBelowInClasses(node.name, d.owner(), d.name() + d.desc()))) continue;
                     if (d.requires() != null && !declaresConcrete(node, d.requires()) && !h.implementedBelow(node.name, d.owner(), d.requires())) continue;
                     if (oldFormAbove(node, h, t, d)) continue;
-                    m.instructions.insertBefore(call, defaultCall(d));
+                    m.instructions.insertBefore(call, defaultCall(d, d.superHelper() != null ? d.superHelper() : d.helper()));
                     m.instructions.remove(call);
                     c.calls++;
                     break;
@@ -2629,14 +2629,14 @@ public final class Mc1201Migration {
     }
 
     /** The call of the row's helper with the receiver and the parameters on the stack. */
-    private static org.objectweb.asm.tree.InsnList defaultCall(Mc1201Tables.Default d) {
+    private static org.objectweb.asm.tree.InsnList defaultCall(Mc1201Tables.Default d, String helper) {
         StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
         for (Type a : Type.getArgumentTypes(d.desc())) desc.append(knownType(a) ? a.getDescriptor() : "Ljava/lang/Object;");
         Type ret = Type.getReturnType(d.desc());
         boolean known = knownType(ret) || ret.getSort() == Type.VOID;
-        int dot = d.helper().lastIndexOf('.');
+        int dot = helper.lastIndexOf('.');
         org.objectweb.asm.tree.InsnList out = new org.objectweb.asm.tree.InsnList();
-        out.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helperClass(d.helper().substring(0, dot)), d.helper().substring(dot + 1),
+        out.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helperClass(helper.substring(0, dot)), helper.substring(dot + 1),
                 desc.append(')').append(known ? ret.getDescriptor() : "Ljava/lang/Object;").toString(), false));
         if (!known) out.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, ret.getInternalName()));
         return out;
@@ -2667,7 +2667,7 @@ public final class Mc1201Migration {
             slot += a.getSize();
         }
         Type ret = Type.getReturnType(d.desc());
-        out.instructions.add(defaultCall(d));
+        out.instructions.add(defaultCall(d, d.helper()));
         out.visitInsn(ret.getOpcode(Opcodes.IRETURN));
         out.maxStack = Math.max(slot, 2) + 1;
         out.maxLocals = slot;

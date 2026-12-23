@@ -316,18 +316,24 @@ public final class ClientGaps1192 {
      */
     public static void renderWidget(Object self, GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (!(self instanceof AbstractWidget w)) return;
-        Minecraft mc = Minecraft.getInstance();
-        PoseStack ps = Gui1192.pose(graphics);
         // a mod superclass's own drawing (its render/renderButton, bridged when that class is translated) wins over the default
         Method own = RENDER_BUTTON.get(w.getClass());
         if (own != null) {
             try {
-                own.invoke(w, ps, mouseX, mouseY, partialTick);
+                own.invoke(w, Gui1192.pose(graphics), mouseX, mouseY, partialTick);
             } catch (ReflectiveOperationException e) {
                 throw new RuntimeException(e.getCause() != null ? e.getCause() : e);
             }
             return;
         }
+        drawDefault(w, graphics, mouseX, mouseY, partialTick);
+    }
+
+    /** The body itself, which a class's own {@code render} or {@code renderButton} calls as its super method. */
+    public static void drawDefault(Object self, GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!(self instanceof AbstractWidget w)) return;
+        Minecraft mc = Minecraft.getInstance();
+        PoseStack ps = Gui1192.pose(graphics);
         float alpha = alpha(w);
         int yImage = !w.active ? 0 : w.isHoveredOrFocused() ? 2 : 1;
         Method yi = Y_IMAGE.get(w.getClass());

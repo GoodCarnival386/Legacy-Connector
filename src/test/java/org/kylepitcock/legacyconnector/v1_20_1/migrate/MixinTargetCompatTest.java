@@ -69,6 +69,7 @@ class MixinTargetCompatTest {
     }
 
     private static String standIn(java.util.Map<String, String> standIns, Type type) {
+        if (type.getSort() == Type.ARRAY) return "[".repeat(type.getDimensions()) + standIn(standIns, type.getElementType());
         if (type.getSort() != Type.OBJECT) return type.getDescriptor();
         String to = standIns.get(type.getInternalName());
         return to == null ? type.getDescriptor() : "L" + to + ";";
@@ -84,7 +85,8 @@ class MixinTargetCompatTest {
     private static Class<?> helperClass(String token) throws ClassNotFoundException {
         int at = token.indexOf('@');
         String cls = token.substring(0, token.lastIndexOf('.', at));
-        return Class.forName(cls.contains("/") ? cls.replace('/', '.') : MixinTargetCompat.class.getPackageName() + "." + cls);
+        // not initialised: a helper may read the registries, which this test does not start
+        return Class.forName(cls.contains("/") ? cls.replace('/', '.') : MixinTargetCompat.class.getPackageName() + "." + cls, false, MixinTargetCompat.class.getClassLoader());
     }
 
     private static boolean exists(Class<?> owner, String name, String desc) {
