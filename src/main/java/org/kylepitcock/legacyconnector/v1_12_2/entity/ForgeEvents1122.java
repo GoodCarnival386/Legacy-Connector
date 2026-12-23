@@ -65,6 +65,7 @@ public final class ForgeEvents1122 {
     public static void register(net.neoforged.bus.api.IEventBus game) {
         PotionEvents1122.register(game);
         EnteringChunk1122.register(game);
+        org.kylepitcock.legacyconnector.v1_11_2.bridge.Achievements1112.register(game);
         org.kylepitcock.legacyconnector.core.GameRuleChanges.add((server, rule) -> legacyconnector.v1_12_2.net.minecraft.command.CommandGameRule.mcc$changed(
                 legacyconnector.v1_12_2.net.minecraft.world.GameRules.mcc$of(server.getGameRules(), server), rule,
                 legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance()));
