@@ -176,6 +176,7 @@ public final class ApiCompat {
 
     /** {@code BlockEntity.invalidateCaps()}: capabilities are queried live now; the cache of NeoForge is told to forget the position. */
     public static void invalidateCaps(BlockEntity be) {
+        legacyconnector.v1_20_1.Caps1201.invalidate(be);
         Level level = be.getLevel();
         if (level != null && !level.isClientSide) be.invalidateCapabilities();
     }
