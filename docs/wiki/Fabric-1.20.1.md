@@ -192,7 +192,8 @@ Limits known so far:
 - The set is translated on one thread.
 - Libraries (Cloth Config, Architectury, GeckoLib, Trinkets...) need their Fabric or NeoForge 1.21.1 build; calls to API they changed are not adapted beyond the
   `lib-*` rows of the 1.20.1 stage.
-- Trinkets 3.10 names attribute modifiers of a trinket by id instead of UUID: a mod's own `getModifiers` with the UUID is not called, so its trinkets give no attributes.
+- Trinkets 3.10 names the slot of a trinket by id instead of UUID and takes attribute holders. A mod's own `getModifiers` with the UUID is called through a bridge (rows in
+  `forward/1.20.1/lib-*.tsv`, runtime `AccessoryModifiers`, shared with Curios); `TrinketInventory.getModifiers()` still answers with ids as keys.
 
 ## Development runs
 
