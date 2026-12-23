@@ -752,6 +752,18 @@ public final class LegacyJarInspector {
         String evidence1171 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1182 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1192 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        // last word: the SRG ids in the classes, which only the version the jar was compiled against has all of (SrgIdVersion)
+        if (evidence1132 == null && evidence1144 == null && evidence1152 == null) {
+            LegacyVersion chosen = evidence1165 != null ? LegacyVersion.V1_16_5 : evidence1171 != null ? LegacyVersion.V1_17_1
+                    : evidence1182 != null ? LegacyVersion.V1_18_2 : evidence1192 != null ? LegacyVersion.V1_19_2 : LegacyVersion.V1_20_1;
+            SrgIdVersion.Found better = SrgIdVersion.better(zip, path, chosen, dependencyRange(text, "minecraft"), forgeMajor(text));
+            if (better != null) {
+                evidence1165 = null;
+                evidence1171 = better.version() == LegacyVersion.V1_17_1 ? better.evidence() : null;
+                evidence1182 = better.version() == LegacyVersion.V1_18_2 ? better.evidence() : null;
+                evidence1192 = better.version() == LegacyVersion.V1_19_2 ? better.evidence() : null;
+            }
+        }
         // a data pack in a jar has no code to go by: its pack format names the version its files are written for. It also corrects a loaderVersion with no
         // dependency beside it, which is only a lower bound there (converters write [40,) into every jar)
         LegacyVersion packed = dependencyRange(text, "minecraft") != null ? null : DataPackJars.version(zip);
