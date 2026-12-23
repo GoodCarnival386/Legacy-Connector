@@ -227,7 +227,9 @@ def pick(ver, frag, roots, lib_root=None):
 
 
 def parse_suite(path):
-    for line in open(path, encoding="utf-8", errors="replace").read().splitlines():
+    with open(path, encoding="utf-8", errors="replace") as f:
+        lines = f.read().splitlines()
+    for line in lines:
         # the fragment is the rest of the line: jar names may hold spaces ("Botania r1.10-363.jar" read as "Botania" matched another jar)
         p = line.strip().split(None, 1)
         if len(p) < 2 or p[0].startswith("#"):

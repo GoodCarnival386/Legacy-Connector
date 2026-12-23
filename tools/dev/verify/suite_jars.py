@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""The mod jars of the regression suites from their public source (Modrinth), for a machine without our gitignored jar folders (GitHub's runners).
+
+  suite_jars.py pin <resolved.txt>   writes jars/<suite>.json from `tools/dev/verify.sh --list` output of a machine that has the jars
+  suite_jars.py check [suite ...]                    offline: the manifests still say what the suite files ask for (exit 1 when not)
+  suite_jars.py table                                offline: suite, jars with a source, jars without
+  suite_jars.py matrix                               reads $SUITES, prints matrix=<json> of the known suites in it (exit 2 for any other word)
+  suite_jars.py fetch <suite> <dir>                  downloads the suite's jars to <dir>/<version>/, every one checked against size and SHA-512
+
+A manifest names a file by project, version id and hashes and holds nothing of the mod itself; a jar whose exact bytes are not on Modrinth is listed
+under "missing" and never fetched from elsewhere. A suite with less than half of its jars there gets no manifest: such a game says nothing about the suite. Pinned files only: nothing here asks for "the newest". Standard library only.
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import picker  # noqa: E402
+
+SUITES = os.path.join(HERE, "suites")
+JARS = os.path.join(HERE, "jars")
+API = "https://api.modrinth.com/v2"
+CDN = "https://cdn.modrinth.com/data/"
+AGENT = {"User-Agent": "mod-suite-fetch/1.0"}
+VERSION = re.compile(r"^(?:lib|b1\.7\.3|1\.\d{1,2}(?:\.\d{1,2})?)$")
+NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+FILE = re.compile(r"^[^/\\:*?\"<>|\x00-\x1f]{1,200}\.(?:jar|zip|litemod)$", re.I)
+MAX_BYTES = 300 << 20
+MAX_SUITES = 40
+# what an empty input means: complete suites that cover most owed checks (docs/wiki/Development.md, "Suites on GitHub's runners")
+DEFAULT = os.path.join(JARS, "default.txt")
+
+
+def request(url, data=None):
+    for attempt in range(4):
+        try:
+            headers = dict(AGENT, **({"Content-Type": "application/json"} if data else {}))
+            return urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers), timeout=120)
+        except OSError:
+            if attempt == 3:
+                raise
+            time.sleep(3 * (attempt + 1))
+
+
+def suite_lines(suite):
+    return [list(p) for p in picker.parse_suite(os.path.join(SUITES, suite + ".txt"))]
+
+
+def manifest(suite):
+    with open(os.path.join(JARS, suite + ".json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def known():
+    return sorted(n[:-5] for n in os.listdir(JARS) if n.endswith(".json") and os.path.isfile(os.path.join(SUITES, n[:-5] + ".txt")))
+
+
+def digest(path, kind):
+    h = hashlib.new(kind)
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def parse_list(text):
+    """{suite: [(status, version, fragment, path)]} of `verify.sh --list` output (fixed columns)."""
+    out = {}
+    for line in text.splitlines():
+        hit = re.match(r"^(\S+)\s+(ok|missing|setup)\s+(\S+)\s+(.*)$", line)
+        if not hit:
+            continue
+        suite, status, ver, rest = hit.groups()
+        rest = rest.split("   NOTE: ")[0]
+        path = re.search(r"\s((?:[A-Za-z]:)?/.*)$", rest)
+        out.setdefault(suite, []).append((status, ver, (rest[:path.start()] if path else rest).strip(), path.group(1).strip() if path else ""))
+    return out
+
+
+def lookup(hashes):
+    """{sha1: Modrinth version object}."""
+    found = {}
+    for i in range(0, len(hashes), 200):
+        body = json.dumps({"hashes": hashes[i:i + 200], "algorithm": "sha1"}).encode()
+        with request(API + "/version_files", body) as r:
+            found.update(json.load(r))
+    return found
+
+
+def pin(listing):
+    rows, hashes = parse_list(listing), {}
+    for lines in rows.values():
+        for status, _, _, path in lines:
+            if status == "ok" and path not in hashes:
+                hashes[path] = digest(path, "sha1")
+    found = lookup(sorted(set(hashes.values())))
+    os.makedirs(JARS, exist_ok=True)
+    written = []
+    for suite, lines in sorted(rows.items()):
+        jars, missing = [], []
+        for status, ver, frag, path in lines:
+            sha1 = hashes.get(path) if status == "ok" else None
+            version = found.get(sha1)
+            entry = next((f for f in version["files"] if f["hashes"]["sha1"] == sha1), None) if version else None
+            if not entry:
+                why = "not on Modrinth" if sha1 else "not on the machine that wrote this"
+                missing.append({"line": [ver, frag], "file": os.path.basename(path) if sha1 else "", "why": why})
+                continue
+            jars.append({"line": [ver, frag], "file": os.path.basename(path), "project": version["project_id"], "version": version["id"],
+                         "size": entry["size"], "sha1": sha1, "sha512": entry["hashes"]["sha512"], "url": entry["url"]})
+        path = os.path.join(JARS, suite + ".json")
+        if len(jars) * 2 < len(lines) or not jars:
+            if os.path.isfile(path):
+                os.remove(path)
+            continue
+        written.append(suite)
+        # one line per jar, so a changed pin is one line of a diff
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write('{"suite": %s,\n "jars": [\n  %s\n ],\n "missing": [%s]}\n' % (json.dumps(suite), ",\n  ".join(map(json.dumps, jars)),
+                                                                              "".join("\n  " + json.dumps(m) + ("," if m is not missing[-1] else "\n ") for m in missing)))
+    return written
+
+
+def problems(suite):
+    """What is wrong with a suite's manifest, offline."""
+    if not NAME.match(suite) or suite not in known():
+        return ["%s: no manifest" % suite]
+    doc, out = manifest(suite), []
+    have = sorted(e["line"] for e in doc["jars"] + doc["missing"])
+    if have != sorted(suite_lines(suite)):
+        out.append("%s: the suite file changed since its jars were pinned (suite_jars.py pin)" % suite)
+    names = {}
+    for e in doc["jars"]:
+        if not FILE.match(e["file"]) or not VERSION.match(e["line"][0]):
+            out.append("%s: bad file or version: %s" % (suite, e["file"]))
+        if not (e["url"].startswith(CDN + e["project"] + "/versions/") and re.match(r"^[0-9a-f]{128}$", e["sha512"]) and 0 < e["size"] <= MAX_BYTES):
+            out.append("%s: bad source, hash or size: %s" % (suite, e["file"]))
+        if names.setdefault((e["line"][0], e["file"].lower()), e["sha512"]) != e["sha512"]:
+            out.append("%s: two different files named %s" % (suite, e["file"]))
+    return out
+
+
+def default_suites():
+    with open(DEFAULT, encoding="utf-8") as f:
+        return [l.split("#")[0].strip() for l in f if l.split("#")[0].strip()]
+
+
+def chosen(text):
+    """The suites named in the input (spaces or commas), none twice; ValueError for a name that is not known."""
+    words = [w for w in re.split(r"[\s,]+", text.strip()) if w] or ["default"]
+    out = []
+    for w in words:
+        for suite in default_suites() if w == "default" else [w]:
+            if not NAME.match(suite) or suite not in known():
+                raise ValueError("unknown suite %r; known: %s" % (suite[:80], " ".join(known())))
+            if suite not in out:
+                out.append(suite)
+    if len(out) > MAX_SUITES:
+        raise ValueError("%d suites, at most %d in one run" % (len(out), MAX_SUITES))
+    return out
+
+
+def fetch(suite, dest):
+    """Downloads into <dest>/<version>/<file>; [(version, path)] in the order of the suite. A file that does not match raises."""
+    bad = problems(suite)
+    if bad:
+        raise ValueError("; ".join(bad))
+    out = []
+    for e in manifest(suite)["jars"]:
+        folder = os.path.join(dest, e["line"][0])
+        path = os.path.join(folder, e["file"])
+        os.makedirs(folder, exist_ok=True)
+        if not (os.path.isfile(path) and digest(path, "sha512") == e["sha512"]):
+            part = path + ".part"
+            h, size = hashlib.sha512(), 0
+            with request(e["url"]) as r, open(part, "wb") as f:
+                for block in iter(lambda: r.read(1 << 20), b""):
+                    size += len(block)
+                    if size > e["size"]:
+                        break
+                    h.update(block)
+                    f.write(block)
+            if size != e["size"] or h.hexdigest() != e["sha512"]:
+                os.remove(part)
+                raise ValueError("%s: not the pinned file (size or SHA-512 differs)" % e["file"])
+            os.replace(part, path)
+            time.sleep(0.2)
+        out.append((e["line"][0], path))
+    return out
+
+
+def main(argv):
+    command = argv[1] if len(argv) > 1 else ""
+    if command == "pin" and len(argv) == 3:
+        with open(argv[2], encoding="utf-8", errors="replace") as f:
+            print("%d manifests written" % len(pin(f.read())))
+        return 0
+    if command == "check":
+        bad = [p for s in (argv[2:] or known()) for p in problems(s)]
+        bad += ["default.txt: %s" % s for s in default_suites() if s not in known()] if not argv[2:] else []
+        print("\n".join(bad) or "ok")
+        return 1 if bad else 0
+    if command == "table":
+        for s in known():
+            doc = manifest(s)
+            print("%-22s %3d of %3d%s" % (s, len(doc["jars"]), len(doc["jars"]) + len(doc["missing"]),
+                                          "" if not doc["missing"] else "   missing: " + ", ".join(m["file"] or m["line"][1] for m in doc["missing"])))
+        return 0
+    if command == "matrix":
+        try:
+            print("matrix=" + json.dumps({"suite": chosen(os.environ.get("SUITES", ""))}))
+            return 0
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 2
+    if command == "fetch" and len(argv) == 4:
+        for ver, path in fetch(argv[2], argv[3]):
+            print(ver, os.path.basename(path))
+        return 0
+    sys.stderr.write(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
