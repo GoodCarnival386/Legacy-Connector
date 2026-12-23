@@ -34,11 +34,20 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
         if (modern == null) return null;
         ModernMenuView1122 view;
         synchronized (VIEWS) {
-            view = VIEWS.computeIfAbsent(modern, m -> m instanceof net.minecraft.world.inventory.InventoryMenu
-                    ? new ModernPlayerContainer1122(m) : new ModernContainer1122(m));
+            view = VIEWS.get(modern);
+            if (view == null) VIEWS.put(modern, view = create(modern));
         }
         view.mcc$sync();
         return (Container) view;
+    }
+
+    /** The game's own containers mods test for by class keep that class: {@code player.openContainer instanceof ContainerMerchant}. */
+    private static ModernMenuView1122 create(AbstractContainerMenu modern) {
+        if (modern instanceof net.minecraft.world.inventory.InventoryMenu m) return new ModernPlayerContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.ChestMenu m) return new ModernChestContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.CraftingMenu m) return new ModernWorkbenchContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.MerchantMenu m) return new ModernMerchantContainer1122(m);
+        return new ModernContainer1122(modern);
     }
 
     @Override
