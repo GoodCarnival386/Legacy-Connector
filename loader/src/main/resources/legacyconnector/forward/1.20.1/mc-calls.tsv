@@ -2856,3 +2856,6 @@ net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getRecipesToAw
 
 # a scoreboard objective built in code: 1.20.3 added the automatic display name update (off) and the number format (none)
 net/minecraft/world/scores/Objective	<init>	(Lnet/minecraft/world/scores/Scoreboard;Ljava/lang/String;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria$RenderType;)V	=args	0,1,2,3,4,false,MemberGaps1201.noNumberFormat@	(Lnet/minecraft/world/scores/Scoreboard;Ljava/lang/String;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria$RenderType;ZLnet/minecraft/network/chat/numbers/NumberFormat;)V
+
+# 1.20.2 replaced the row of the widget texture by sprites: OBTAINED 0, UNOBTAINED 1
+net/minecraft/client/gui/screens/advancements/AdvancementWidgetType	getIndex	()I	=	ordinal	-

@@ -24,6 +24,14 @@ public abstract class BlockEntityRenderer1165<T extends BlockEntity> implements 
         this(net.minecraft.client.Minecraft.getInstance().getBlockEntityRenderDispatcher());
     }
 
+    /** A 1.14 renderer that extends one of the game's and has an {@code init(dispatcher)} of its own, called when it is registered. */
+    public interface OldInit {
+        void init(BlockEntityRenderDispatcher dispatcher);
+    }
+
+    /** 1.14's {@code init(dispatcher)}, called when the renderer is registered; this class has its dispatcher from the constructor. */
+    public void init(BlockEntityRenderDispatcher dispatcher) {}
+
     /** 1.14's {@code bindTexture(location)}: the texture the next draw samples. */
     public void bindTexture(net.minecraft.resources.ResourceLocation location) {
         Render1165.bind(net.minecraft.client.Minecraft.getInstance().getTextureManager(), location);

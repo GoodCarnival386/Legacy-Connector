@@ -275,4 +275,9 @@ public final class Client1152 {
     public static void setNowPlaying(net.minecraft.client.gui.Gui gui, String record) {
         gui.setNowPlaying(net.minecraft.network.chat.Component.literal(record));
     }
+
+    /** The flag 1.16 added to {@code LivingEntityRenderer.getRenderType(entity, visible, ghost)}: whether the entity is drawn with an outline. */
+    public static boolean glows(net.minecraft.world.entity.LivingEntity entity) {
+        return net.minecraft.client.Minecraft.getInstance().shouldEntityAppearGlowing(entity);
+    }
 }

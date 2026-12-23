@@ -69,6 +69,9 @@ public final class ClientRegistry1165 {
         synchronized (BOUND_BY_CLASS) {
             BOUND_BY_CLASS.put(blockEntityClass, renderer);
         }
+        BlockEntityRenderDispatcher game = net.minecraft.client.Minecraft.getInstance().getBlockEntityRenderDispatcher();
+        if (renderer instanceof BlockEntityRenderer1165<?> old) old.init(game);
+        else if (renderer instanceof BlockEntityRenderer1165.OldInit old) old.init(game);
         for (BlockEntityType<?> type : net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE) {
             Class<?> made = TYPE_CLASSES.computeIfAbsent(type, ClientRegistry1165::classOf);
             if (made == Void.class || !blockEntityClass.isAssignableFrom(made)) continue;

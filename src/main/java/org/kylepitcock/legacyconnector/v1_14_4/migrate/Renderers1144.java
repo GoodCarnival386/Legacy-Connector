@@ -81,9 +81,7 @@ public final class Renderers1144 {
     private Renderers1144() {}
 
     private static void drawn(Consumer<MultiBufferSource> draw) {
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        draw.accept(buffers);
-        buffers.endBatch();
+        Render1144.immediate(draw);
     }
 
     private static PoseStack at(double x, double y, double z) {
@@ -204,7 +202,7 @@ public final class Renderers1144 {
     }
 
     /** {@code super.<name>(arguments)} of the mod's class that extends the game's. */
-    private static void superCall(Object renderer, String name, MethodType type, Object... arguments) {
+    static void superCall(Object renderer, String name, MethodType type, Object... arguments) {
         Class<?> caller = renderer.getClass();
         while (caller.getSuperclass() != null && !caller.getSuperclass().getName().startsWith("net.minecraft.")) caller = caller.getSuperclass();
         try {
@@ -225,15 +223,15 @@ public final class Renderers1144 {
 
     /** {@code dispatcher.xOff/yOff/zOff}: the camera's position while entities are drawn. */
     public static double xOff(Object dispatcher) {
-        return Draw1144.xOff();
+        return Draw1144.cameraX();
     }
 
     public static double yOff(Object dispatcher) {
-        return Draw1144.yOff();
+        return Draw1144.cameraY();
     }
 
     public static double zOff(Object dispatcher) {
-        return Draw1144.zOff();
+        return Draw1144.cameraZ();
     }
 
     /** A 1.14.4 living renderer with its own {@code setupRotations(entity, age, bodyYaw, partialTicks)}. */
