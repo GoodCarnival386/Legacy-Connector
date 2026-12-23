@@ -74,7 +74,7 @@ public final class CreativeTabBridge {
             }
             if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) continue;
             CreativeModeTab.Builder builder = CreativeModeTab.builder()
-                    .title(tabTitle(tab))
+                    .title(new org.kylepitcock.legacyconnector.core.LiveTitle(Component.literal(String.valueOf(tab.getTabLabel())), () -> tabTitle(tab)))
                     .icon(() -> icon(tab).copy())
                     .displayItems((params, output) -> {
                         List<net.minecraft.world.item.ItemStack> listing = new ArrayList<>();

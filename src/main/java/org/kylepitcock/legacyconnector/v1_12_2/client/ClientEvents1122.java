@@ -797,10 +797,31 @@ public final class ClientEvents1122 {
                 e.setCanceled(true);
                 return;
             }
+            if (renderer != null && renderer.getMainModel() instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped biped) {
+                hideParts(biped, e.getRenderer().getModel());
+            }
             if (wants(RenderPlayerEvent.Specials.Pre.class)) post(new RenderPlayerEvent.Specials.Pre(player, renderer, partial), "player specials");
         } finally {
             RenderContext.end();
         }
+    }
+
+    /**
+     * Parts a {@code RenderPlayerEvent.Pre} handler hid with {@code isHidden} or by an offset out of sight. ({@code showModel} does not count: 1.12.2's
+     * RenderPlayer set it for every part after the event.)
+     */
+    private static void hideParts(legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped legacy, net.minecraft.client.model.PlayerModel<?> model) {
+        if (gone(legacy.bipedHead)) model.head.visible = false;
+        if (gone(legacy.bipedHeadwear)) model.hat.visible = false;
+        if (gone(legacy.bipedBody)) model.body.visible = model.jacket.visible = false;
+        if (gone(legacy.bipedRightArm)) model.rightArm.visible = model.rightSleeve.visible = false;
+        if (gone(legacy.bipedLeftArm)) model.leftArm.visible = model.leftSleeve.visible = false;
+        if (gone(legacy.bipedRightLeg)) model.rightLeg.visible = model.rightPants.visible = false;
+        if (gone(legacy.bipedLeftLeg)) model.leftLeg.visible = model.leftPants.visible = false;
+    }
+
+    private static boolean gone(legacyconnector.v1_12_2.net.minecraft.client.model.ModelRenderer part) {
+        return part != null && (part.isHidden || org.kylepitcock.legacyconnector.client.LegacyArmorPose.outOfSight(part.offsetX, part.offsetY, part.offsetZ));
     }
 
     private static void onPlayerPost(net.neoforged.neoforge.client.event.RenderPlayerEvent.Post e) {
