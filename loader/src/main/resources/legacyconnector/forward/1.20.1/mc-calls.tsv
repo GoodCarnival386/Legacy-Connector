@@ -2867,6 +2867,7 @@ net/minecraft/world/entity/Crackiness$Level	byFraction	(F)Lnet/minecraft/world/e
 net/minecraft/server/level/ServerPlayerGameMode	removeBlock	(Lnet/minecraft/core/BlockPos;Z)Z	RemovedMembers1201	removeBlock	-
 net/minecraft/world/entity/TamableAnimal	reassessTameGoals	()V	RemovedMembers1201	reassessTameGoals	-
 net/minecraft/world/entity/ai/goal/FollowOwnerGoal	teleportToOwner	()V	RemovedMembers1201	teleportToOwner	-
+net/minecraft/client/gui/screens/inventory/tooltip/ClientBundleTooltip	<init>	(Lnet/minecraft/world/inventory/tooltip/BundleTooltip;)V	=args	RemovedMembers1201.contents@0	(Lnet/minecraft/world/item/component/BundleContents;)V
 net/minecraft/network/protocol/game/ClientboundRespawnPacket	getDimension	()Lnet/minecraft/resources/ResourceKey;	RemovedMembers1201	respawnDimension	-
 net/minecraft/network/protocol/game/ClientboundRespawnPacket	getDimensionType	()Lnet/minecraft/resources/ResourceKey;	RemovedMembers1201	respawnDimensionType	-
 net/minecraft/network/protocol/game/ClientboundRespawnPacket	getPlayerGameType	()Lnet/minecraft/world/level/GameType;	RemovedMembers1201	respawnGameType	-
