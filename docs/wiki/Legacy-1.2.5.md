@@ -428,6 +428,15 @@ What blocks "playable" (the 0.5.0 condition, a handful of playable 1.2.5 content
 reload), the most common mod type with custom block sheets (a `getTextureFile` that points at a sheet the jar lacks, More Pistons) still draws missing textures, and the big Forge-era mods (IC2,
 BuildCraft, Forestry, Railcraft, Thaumcraft) are only link-probed.
 
+## One world in single player: GUIs and stacks (2026-12-22, unit-tested, not run in a game)
+
+A 1.2.5 or older mod had one world, one player and one object per stack. The layer has a server's and a client's:
+
+- **GUIs** a mod opens from a right click (`ModLoader.openGUI`, `displayGUIScreen`) open on the client over the server's inventories (`bridge/SingleWorldGuis`): the container is made
+  a second time as the menu of the server, the client's slots mirror it, and clicks go to the server. The client's own run of a block or entity click opens nothing (`SingleWorldUse`).
+- **Stacks** a GUI, a key handler or a tick hook writes into the player's inventory on the client reach the server when the call ends (`SharedStacks125`; 1.3.2 to 1.4.7: `SharedStacks147`).
+- Limits: a container GUI loses what its GUI code writes with `setInventorySlotContents` (clicks are fine); shift-clicks are not predicted, the slots follow the server's answer.
+
 ## Survival sessions (2026-11-17)
 
 Real client (`tools/dev/session125.sh <jar...>` starts a control session with `-Pmappings125`; `tools/dev/ctl.sh` sends player verbs, `tools/dev/jsl.sh` evaluates JavaScript with crafting/inventory helpers), survival mode, superflat world, one mod set at a time. "Playable" means craft, use, place/break and save/reload all worked.
