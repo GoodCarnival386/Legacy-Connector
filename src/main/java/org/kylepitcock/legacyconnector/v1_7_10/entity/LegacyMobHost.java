@@ -63,6 +63,12 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return (legacy != null && legacy.isImmuneToFire) || super.fireImmune();
     }
 
+    /** Forge {@code getPickedResult}: the stack the middle click gives. */
+    @Override
+    public net.minecraft.world.item.ItemStack getPickResult() {
+        return LegacyHosts.customPick(legacy) ? LegacyHosts.pick(legacy) : super.getPickResult();
+    }
+
     /**
      * Modern ground navigation refuses lava and burning blocks (malus -1 / 16) for every mob but the types that set a malus themselves. A 1.7.10 mob with
      * {@code isImmuneToFire} (Witchery's Elle, sent into a lava pool) gets no path into lava and stutters at its edge, so such a mob treats them as plain ground.

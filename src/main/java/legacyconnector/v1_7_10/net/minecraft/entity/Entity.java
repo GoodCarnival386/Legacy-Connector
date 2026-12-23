@@ -1739,6 +1739,7 @@ public abstract class Entity implements ICommandSender {
 
     /** Forge: the stack middle-click picks for this entity: its spawn egg (damage = entity id) when it has one, else nothing. */
     public ItemStack getPickedResult(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition target) {
+        if (this instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart cart) return cart.getCartItem();
         Integer id = EntityList.classToIDMapping.get(getClass());
         if (id != null && EntityList.entityEggs.containsKey(id)) return new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.spawn_egg, 1, id);
         return null;
