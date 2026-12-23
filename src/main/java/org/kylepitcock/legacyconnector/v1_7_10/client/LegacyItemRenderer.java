@@ -278,6 +278,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
+        if (legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.mcc$hasItemShape(renderId)) return false; // the game's own shape, no handler was asked
         var handler = legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(renderId);
         if (handler == null) return false;
         boolean itemLock = RenderContext.holdItemLock(); // capture lock first, then the renderer's monitor (RenderContext.holdItemLock)

@@ -124,6 +124,8 @@ public final class RenderContext {
         final Deque<GuiMatrices> guiMatrices = new ArrayDeque<>();
         Capture capture;
         final Deque<float[]> itemBrightness = new ArrayDeque<>();
+        /** See {@link RenderContext#keepNormal}. */
+        boolean keepNormal;
         /** The slot's own pose while an item renderer draws a flat slot icon, else null (see {@link #setFlatSlot}). */
         PoseStack.Pose flatSlot;
         /** The 1.4.7 sprite sheet path last bound by string (null when a texture was bound by location). */
@@ -1081,6 +1083,14 @@ public final class RenderContext {
     }
 
     /** glColor4f: components are clamped to [0, 1] as GL did (Thaumcraft's crystals pass 255 / 220; unclamped they wrapped dark). */
+    /** While on, a draw of several quads with one normal keeps it inside an item renderer too (LegacyVertices lights those by their faces otherwise); the state before. */
+    public static boolean keepNormal(boolean keep) {
+        State s = st();
+        boolean before = s.keepNormal;
+        s.keepNormal = keep;
+        return before;
+    }
+
     public static void color(float red, float green, float blue, float alpha) {
         red = Math.max(0.0F, Math.min(1.0F, red));
         green = Math.max(0.0F, Math.min(1.0F, green));

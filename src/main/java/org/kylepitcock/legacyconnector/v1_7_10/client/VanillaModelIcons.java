@@ -25,7 +25,8 @@ public final class VanillaModelIcons {
         long key = (long) net.minecraft.world.level.block.Block.getId(state) << 3 | (side & 7);
         String cached = CACHE.get(key);
         if (cached != null) return cached.isEmpty() ? null : cached;
-        var models = Minecraft.getInstance().getModelManager();
+        var client = Minecraft.getInstance();
+        var models = client == null ? null : client.getModelManager();
         // The model manager does not exist yet while mods stitch their icons (Twilight Forest's plants and giant blocks ask then).
         var model = models == null ? null : models.getBlockModelShaper().getBlockModel(state);
         if (model == null || model == models.getMissingModel()) {

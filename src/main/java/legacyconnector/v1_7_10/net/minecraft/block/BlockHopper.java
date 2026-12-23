@@ -25,6 +25,25 @@ public class BlockHopper extends legacyconnector.v1_7_10.net.minecraft.block.Blo
         return facing == 1 ? 0 : facing;
     }
 
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$outside, mcc$top;
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0) return super.getIcon(side, meta);
+        return side == 1 ? mcc$top : mcc$outside;
+    }
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerBlockIcons(register);
+            return;
+        }
+        mcc$outside = register.registerIcon("hopper_outside");
+        mcc$top = register.registerIcon("hopper_top");
+        register.registerIcon("hopper_inside"); // read through getHopperIcon
+    }
+
     /** The facing of a hopper's output (0 down, 2-5 sides) from its metadata. */
     public static int getDirectionFromMetadata(int meta) {
         return meta & 7;

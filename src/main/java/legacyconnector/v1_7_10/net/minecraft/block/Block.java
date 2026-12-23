@@ -940,12 +940,21 @@ public class Block {
         return org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.mcc$icon(this, blockIndexInTexture + offset);
     }
 
+    /**
+     * The icon of a vanilla block for a 1.4.7 caller. Its furnaces, the lit one too, answered the unlit front for side 3 whatever the metadata
+     * (BlockFurnace had only the method that takes a side); from 1.5 on the front is the side equal to the metadata.
+     */
+    public final IIcon mcc$icon147(int side, int meta) {
+        boolean furnace = this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lit_furnace;
+        return furnace ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace.getIcon(side, 3) : getIcon(side, meta);
+    }
+
     /** Minecraft 1.4.7: the sprite sheet index of a side for a metadata value. */
     public int getBlockTextureFromSideAndMetadata(int side, int meta) {
         if (blockIndexInTexture < 0 && mcc$vanilla != null) {
             // a vanilla block: its tile of /terrain.png (RedPower's covers draw the material's texture from that sheet)
             try {
-                IIcon icon = getIcon(side, meta);
+                IIcon icon = mcc$icon147(side, meta);
                 int index = org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.terrainIndexOf(icon == null ? null : icon.getIconName());
                 if (index >= 0) return index;
             } catch (RuntimeException | LinkageError e) {

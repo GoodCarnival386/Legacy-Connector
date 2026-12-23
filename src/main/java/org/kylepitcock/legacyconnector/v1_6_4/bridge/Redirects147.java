@@ -86,7 +86,7 @@ public final class Redirects147 {
     public static int blockTextureFromSide(legacyconnector.v1_7_10.net.minecraft.block.Block block, int side) {
         if (!enter(block, 2, side)) return Math.max(block.blockIndexInTexture, 0);
         try {
-            return SpriteSheets147.indexOf(block.getBlockTextureFromSide(side), true);
+            return SpriteSheets147.indexOf(block.mcc$icon147(side, 0), true);
         } finally {
             leave();
         }

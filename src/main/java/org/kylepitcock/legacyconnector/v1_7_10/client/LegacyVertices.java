@@ -599,7 +599,7 @@ public final class LegacyVertices {
      * that single normal every face got the same light, and the block as dark as a face turned from the light. Such a draw is lit by the faces' own normals instead.
      */
     private static boolean uniformItemNormal(RenderContext.State st, Snapshot s) {
-        return !st.itemBrightness.isEmpty() && s.hasNormal() && !s.varied && s.vertices().size() > 4;
+        return !st.itemBrightness.isEmpty() && !st.keepNormal && s.hasNormal() && !s.varied && s.vertices().size() > 4;
     }
 
     private static float[] geometricNormal(double[] a, double[] b, double[] c) {
