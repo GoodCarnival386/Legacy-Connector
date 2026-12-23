@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.kylepitcock.legacyconnector.loader.transform.mixin1201.CaptureSurrogates;
 import org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectionRepair;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -952,6 +953,7 @@ final class Mixin1201 {
             st.repair.notes.add("Mixin " + node.name + ": injection into " + f[0] + " dropped: an installed mod replaces that method");
             st.repair.droppedTargets.add("method\t" + f[0] + "\tan installed mod replaces that method; Mixin allows other mods only its start and its returns\t" + f[1]);
         }
+        CaptureSurrogates.add(node);
         if (libraryTargets(node, targets, h, st)) return 0;
         return st.repair.handlersChanged - before;
     }

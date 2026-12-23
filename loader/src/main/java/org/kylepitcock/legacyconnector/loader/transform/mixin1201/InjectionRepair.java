@@ -1298,7 +1298,7 @@ public final class InjectionRepair {
      * A locals-capturing {@code @Inject} whose captured locals 1.21.1's target no longer stores ({@code L} rows of mixin-targets.tsv: 1.20.1's
      * {@code handleDisguisedChat} resolved the chat type into an {@code Optional} local, 1.21.1's packet carries it resolved): Mixin refuses the handler
      * ("Invalid descriptor"). The captured parameters go, the handler computes each value on entry with the row's helper from the target's parameters (into the
-     * slot the parameter had), and the injector captures no locals.
+     * slot the parameter had), and the injector captures no locals. A helper token that ends in {@code @this} takes the target instance instead.
      */
     static boolean restoreLostLocals(MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx, String id, Counts counts) {
         if (injectors.size() != 1 || !INJECT.equals(injectors.get(0).desc) || !hasLocalsCapture(injectors.get(0))) return false;
@@ -1331,6 +1331,7 @@ public final class InjectionRepair {
         for (int i = 0; i < lost.size(); i++) if (!ha[ta.length + 1 + i].getDescriptor().equals(lost.get(i)[0])) return false;
         if (hasParamAnnotations(handler, ta.length + 1, ha.length)) return false;
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        if (isStatic && lost.stream().anyMatch(l -> l[1].endsWith("@this"))) return false;
         int[] slots = new int[ha.length];
         int slot = isStatic ? 0 : 1;
         for (int i = 0; i < ha.length; i++) {
@@ -1341,10 +1342,16 @@ public final class InjectionRepair {
         for (int i = 0; i < lost.size(); i++) {
             String helper = lost.get(i)[1];
             int dot = helper.lastIndexOf('.');
-            for (int p = 0; p < ta.length; p++) entry.add(new VarInsnNode(ta[p].getOpcode(Opcodes.ILOAD), slots[p]));
             Type local = Type.getType(lost.get(i)[0]);
-            entry.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper.substring(0, dot), helper.substring(dot + 1),
-                    Type.getMethodDescriptor(local, ta), false));
+            if (helper.endsWith("@this")) {
+                entry.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                entry.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper.substring(0, dot), helper.substring(dot + 1, helper.length() - 5),
+                        "(Ljava/lang/Object;)" + local.getDescriptor(), false));
+            } else {
+                for (int p = 0; p < ta.length; p++) entry.add(new VarInsnNode(ta[p].getOpcode(Opcodes.ILOAD), slots[p]));
+                entry.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper.substring(0, dot), helper.substring(dot + 1),
+                        Type.getMethodDescriptor(local, ta), false));
+            }
             entry.add(new VarInsnNode(local.getOpcode(Opcodes.ISTORE), slots[ta.length + 1 + i]));
         }
         handler.instructions.insert(entry);
@@ -1367,7 +1374,7 @@ public final class InjectionRepair {
         counts.repaired++;
         counts.handlersChanged++;
         counts.notes.add("Mixin " + id + ": injection into " + m.group(2) + " re-signed for 1.21.1: captured local(s) the method no longer stores ("
-                + String.join(", ", lost.stream().map(l -> Type.getType(l[0]).getClassName()).toList()) + ") are computed from its parameters on entry");
+                + String.join(", ", lost.stream().map(l -> Type.getType(l[0]).getClassName()).toList()) + ") are computed on entry");
         return true;
     }
 
@@ -3006,7 +3013,7 @@ public final class InjectionRepair {
         return true;
     }
 
-    private static boolean hasLocalsCapture(AnnotationNode a) {
+    static boolean hasLocalsCapture(AnnotationNode a) {
         if (a.values == null) return false;
         for (int i = 0; i + 1 < a.values.size(); i += 2) {
             if ("locals".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String[] e && e.length == 2 && !"NO_CAPTURE".equals(e[1])) return true;

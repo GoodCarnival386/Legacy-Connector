@@ -606,7 +606,12 @@ T	net/minecraft/server/packs/resources/ReloadableResourceManager	reload	(Ljava/u
 # MapRenderer.MapInstance.draw: Forge 1.20.1 asked each decoration's render(int) before drawing its icon; 1.21.1 asks the NeoForge decoration renderers at
 # the same point (MapDecoration1201Mixin puts render(int) back and a renderer per legacy subclass type calls it)
 # L TAB owner TAB name TAB descriptor TAB local type TAB Helper.method: a local the 1.20.1 method stored that 1.21.1's does not, which a locals-capturing @Inject
-#   received; the helper takes the method's parameters and gives the value (InjectionRepair.restoreLostLocals). One row per local, in capture order.
+#   received; the helper takes the method's parameters (Helper.method@this: the target instance) and gives the value
+#   (InjectionRepair.restoreLostLocals). One row per local, in capture order.
+# up to 1.18.2 Entity.updateInWaterStateAndDoFluidPushing kept the push of lava in this dimension and whether the entity is in lava until it returned;
+# the fluid types of 1.19 do that work in the method it calls
+L	net/minecraft/world/entity/Entity	updateInWaterStateAndDoFluidPushing	()Z	D	MixinTargetCompat.lavaPush@this
+L	net/minecraft/world/entity/Entity	updateInWaterStateAndDoFluidPushing	()Z	Z	MixinTargetCompat.touchesLava@this
 # 1.20.1 resolved the disguised chat type into an Optional (empty: unknown chat type); 1.21.1's packet carries it resolved
 L	net/minecraft/client/multiplayer/ClientPacketListener	handleDisguisedChat	(Lnet/minecraft/network/protocol/game/ClientboundDisguisedChatPacket;)V	Ljava/util/Optional;	MixinTargetCompat.disguisedChatType
 # V TAB owner TAB name TAB descriptor TAB old local type TAB new local type TAB toOld Helper.method (Object)Object TAB toNew Helper.method (Object old result, Object new original)Object:

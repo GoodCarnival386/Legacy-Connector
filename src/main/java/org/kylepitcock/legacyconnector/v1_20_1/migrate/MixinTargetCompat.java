@@ -1048,6 +1048,16 @@ public final class MixinTargetCompat {
         return java.util.Optional.ofNullable(packet.chatType());
     }
 
+    /** Local of {@code Entity.updateInWaterStateAndDoFluidPushing} up to 1.18.2: how strongly lava pushes in the entity's dimension. */
+    public static double lavaPush(Object entity) {
+        return ((net.minecraft.world.entity.Entity) entity).level().dimensionType().ultraWarm() ? 0.007 : 0.0023333333333333335;
+    }
+
+    /** Its second local: whether lava touches the entity. */
+    public static boolean touchesLava(Object entity) {
+        return ((net.minecraft.world.entity.Entity) entity).getFluidHeight(net.minecraft.tags.FluidTags.LAVA) > 0;
+    }
+
     /** A retyped local (mixin-targets.tsv {@code V}): the recipe of a 1.21.1 recipe holder, for a handler of the 1.20.1 recipe local. */
     public static Object localRecipe(Object holder) {
         return holder instanceof net.minecraft.world.item.crafting.RecipeHolder<?> h ? h.value() : holder;
