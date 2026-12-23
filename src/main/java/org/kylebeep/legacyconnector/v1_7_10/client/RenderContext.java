@@ -176,6 +176,10 @@ public final class RenderContext {
         boolean lighting = true;
         /** In a slot: the lights it is drawn with (see {@link #beginSlotItem}), else null. */
         SlotLight slotLight;
+        /** The old lights as RenderHelper set them under a matrix of the item or screen being drawn; null: those of the item's slot. */
+        SlotLight.Lights oldLights;
+        /** Legacy code switched GL lighting on or off in this screen; until then the flag says nothing (screens began with it off). */
+        boolean guiLighting;
         int forcedLight = -1;
         /** The overlay (hurt red, flash white) of the living model being drawn in place of the frame's, or -1 ({@link #beginTint}). */
         int tintOverlay = -1;
@@ -456,7 +460,7 @@ public final class RenderContext {
         boolean isolated = !s.guiMatrices.isEmpty();
         if (isolated) beginMatrixScope(s, pose);
         if (s.frames.isEmpty()) s.activeUnit = 0; // 1.7.10's renderer selected the default texture unit again every frame: a mod that left the lightmap unit active must not drop later binds (DragonAPI binds its GUI art by raw id)
-        s.frames.push(new Frame(null, pose, buffers, light, overlay, pose.last(), locked, KIND_WORLD, false, new int[1], isolated));
+        s.frames.push(new Frame(null, pose, plain(buffers), light, overlay, pose.last(), locked, KIND_WORLD, false, new int[1], isolated));
         resetColor(s);
     }
 
@@ -495,7 +499,7 @@ public final class RenderContext {
         boolean isolated = !s.guiMatrices.isEmpty();
         if (isolated) beginMatrixScope(s, pose);
         if (s.frames.isEmpty()) s.activeUnit = 0; // 1.7.10's renderer selected the default texture unit again every frame: a mod that left the lightmap unit active must not drop later binds (DragonAPI binds its GUI art by raw id)
-        s.frames.push(new Frame(null, pose, buffers, light, overlay, pose.last(), locked, kind, exactDepthState, new int[1], isolated));
+        s.frames.push(new Frame(null, pose, plain(buffers), light, overlay, pose.last(), locked, kind, exactDepthState, new int[1], isolated));
         // 1.7.10 entered renderSky with the sky fog on; a sky renderer turns it off for its sun, moon and stars
         if (kind == KIND_SKY) {
             s.fog = true;
@@ -990,6 +994,7 @@ public final class RenderContext {
     /** The context light, or the light a mod forced with OpenGlHelper.setLightmapTextureCoords / Tessellator.setBrightness (glow parts of a model). */
     public static int lightOrForced() {
         State s = st();
+        if (s.slotLight != null && !s.lightmap) return LightTexture.FULL_BRIGHT;
         return s.forcedLight >= 0 ? s.forcedLight : light();
     }
 
@@ -1552,23 +1557,106 @@ public final class RenderContext {
         if (RenderSystem.isOnRenderThread()) RenderSystem.lineWidth(width);
     }
 
+    private record Slot(SlotLight light, SlotLight.Lights old, boolean lighting, boolean lightmap) {}
+
     /**
-     * An item starts drawing in a slot: its surfaces get the brightness the old slot lights gave them ({@link SlotLight}). Returns what
-     * {@link #endSlotItem} puts back (an item renderer may draw another slot item).
+     * An item starts drawing in a slot: its surfaces get the brightness the old slot lights gave them ({@link SlotLight}). GL lighting is on for a
+     * block-like item and off for a flat one ({@code lit}), and the lightmap unit is off, as in every screen and the hotbar: the brightness a renderer
+     * gives its vertices for the world (setBrightness, setLightmapTextureCoords) has no effect. Returns what {@link #endSlotItem} puts back (an item
+     * renderer may draw another slot item).
      */
-    public static Object beginSlotItem() {
+    public static Object beginSlotItem(boolean lit) {
         State s = st();
-        Object before = s.slotLight;
-        s.slotLight = SlotLight.current();
+        Slot before = new Slot(s.slotLight, s.oldLights, s.lighting, s.lightmap);
+        s.slotLight = s.slotLight != null ? s.slotLight : SlotLight.current();
+        s.oldLights = null;
+        s.lighting = lit;
+        s.lightmap = false;
         return before;
     }
 
     public static void endSlotItem(Object before) {
-        st().slotLight = (SlotLight) before;
+        State s = st();
+        Slot b = (Slot) before;
+        s.slotLight = b.light;
+        s.oldLights = b.old;
+        s.lighting = b.lighting;
+        s.lightmap = b.lightmap;
+    }
+
+    /** The lights of the slot a legacy renderer is drawing now, or null. */
+    static SlotLight slotLight() {
+        return st().slotLight;
+    }
+
+    /** The old lights lit surfaces are drawn with now. */
+    static SlotLight.Lights oldLights() {
+        return oldLights(st());
+    }
+
+    private static SlotLight.Lights oldLights(State s) {
+        return s.oldLights != null ? s.oldLights : SlotLight.itemLights();
+    }
+
+    /** The lights the shader has where the old game had others: in slots, and in screens whose code set the lighting; else null. */
+    private static SlotLight shaderLight(State s) {
+        if (gui(s) == null) return s.slotLight;
+        return s.guiLighting && RenderSystem.isOnRenderThread() ? SlotLight.current() : null;
+    }
+
+    /**
+     * A buffer the game's own code draws block or item quads to, for legacy code in the middle of a drawing of its own: the quads take the old light, as
+     * the legacy vertices beside them do (in a slot or screen the old lights', with GL lighting off the full light).
+     */
+    public static VertexConsumer legacyLit(VertexConsumer buffer) {
+        State s = st();
+        if (s.frames.isEmpty() || s.capture != null || !RenderSystem.isOnRenderThread()) return buffer;
+        // a buffer of modelBuffer() has it already
+        if (buffer instanceof SlotNormalConsumer || buffer instanceof UnlitNormalConsumer || buffer instanceof TextureMatrixConsumer) return buffer;
+        SlotLight slot = shaderLight(s);
+        if (slot != null) return new SlotNormalConsumer(buffer, slot, s.lighting, oldLights(s));
+        return s.lighting || gui(s) != null ? buffer : new UnlitNormalConsumer(buffer, unlitNormal(s));
+    }
+
+    /** {@link #buffers} through {@link #legacyLit}. */
+    public static MultiBufferSource legacyLitBuffers() {
+        return legacyLit(buffers());
+    }
+
+    /** Buffers whose quads take the old light. A legacy renderer that is handed them draws to the plain ones, its vertices have it already. */
+    private record LitBuffers(MultiBufferSource plain) implements MultiBufferSource {
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            return legacyLit(plain.getBuffer(type));
+        }
+    }
+
+    static MultiBufferSource legacyLit(MultiBufferSource buffers) {
+        return buffers == null || buffers instanceof LitBuffers ? buffers : new LitBuffers(buffers);
+    }
+
+    private static MultiBufferSource plain(MultiBufferSource buffers) {
+        return buffers instanceof LitBuffers lit ? lit.plain : buffers;
+    }
+
+    /**
+     * RenderHelper's lights switched on: GL turned them by the model-view matrix of the call and kept them there. Followed in slots and screens; the
+     * world's lights are where the old game had them.
+     */
+    public static void standardLights(boolean slotLights) {
+        setLighting(true);
+        State s = st();
+        if (gui(s) == null && s.slotLight == null) return;
+        PoseStack p = pose(s);
+        if (p == null) return;
+        org.joml.Matrix4f m = p.last().pose();
+        s.oldLights = slotLights ? SlotLight.Lights.underGui(m) : SlotLight.Lights.under(m);
     }
 
     public static void setLighting(boolean on) {
-        st().lighting = on;
+        State s = st();
+        s.lighting = on;
+        if (gui(s) != null) s.guiLighting = true;
     }
 
     /**
@@ -2216,13 +2304,13 @@ public final class RenderContext {
             // In a slot the item lights (flat or 3D) are neither the world's nor 1.7.10's: SlotLight finds the normal that takes the old
             // brightness, full for an unlit draw (straight up it took only the ambient light: Reika's sprite-sheet items at 40 %).
             // Lit without a normal of its own: GL's current normal, facing the viewer (0.84; ChromatiCraft's info fragments).
-            SlotLight slot = gui(s) == null ? s.slotLight : null;
+            SlotLight slot = shaderLight(s);
             if (slot != null) {
                 if (!s.lighting) slot.unlit(vc);
-                else if (s.noOwnNormal) slot.lit(vc, 0.0F, 0.0F, 1.0F);
+                else if (s.noOwnNormal) slot.lit(vc, oldLights(s), 0.0F, 0.0F, 1.0F);
                 else {
                     org.joml.Vector3f n = last.transformNormal(nx, ny, nz, new org.joml.Vector3f());
-                    slot.lit(vc, n.x, n.y, n.z);
+                    slot.lit(vc, oldLights(s), n.x, n.y, n.z);
                 }
             } else if (!s.lighting && gui(s) == null) {
                 // in a flat slot the full light comes from the front
@@ -2255,6 +2343,8 @@ public final class RenderContext {
         s.additive = false;
         s.additiveAlpha = false;
         s.lighting = true;
+        s.guiLighting = false;
+        s.oldLights = null;
         s.forcedLight = -1;
         s.activeUnit = 0;
         s.lightmap = true;
@@ -2446,7 +2536,8 @@ public final class RenderContext {
         if (buffer == DISCARD) return buffer;
         // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
         // normals, which the entity shader shaded (a blade core drawn white with lighting off showed a grey side)
-        if (s.slotLight != null && gui(s) == null) buffer = new SlotNormalConsumer(buffer, s.slotLight, s.lighting);
+        SlotLight slot = shaderLight(s);
+        if (slot != null) buffer = new SlotNormalConsumer(buffer, slot, s.lighting, oldLights(s));
         else if (!s.lighting && gui(s) == null) buffer = new UnlitNormalConsumer(buffer, unlitNormal(s));
         // while the square skin itself is bound: 64x32 boxes find their parts in its upper half (a part that binds a texture of its own keeps its UVs)
         if (s.squareSkin != null && s.squareSkin.equals(s.texture)) buffer = new TextureMatrixConsumer(buffer, UPPER_HALF);

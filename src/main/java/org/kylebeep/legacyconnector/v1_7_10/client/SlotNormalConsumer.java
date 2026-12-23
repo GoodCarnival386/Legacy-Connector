@@ -8,7 +8,14 @@ final class SlotNormalConsumer implements VertexConsumer {
     private final SlotLight light;
     private final boolean lit;
 
+    private final SlotLight.Lights old;
+
     SlotNormalConsumer(VertexConsumer delegate, SlotLight light, boolean lit) {
+        this(delegate, light, lit, SlotLight.OLD);
+    }
+
+    SlotNormalConsumer(VertexConsumer delegate, SlotLight light, boolean lit, SlotLight.Lights old) {
+        this.old = old;
         this.delegate = delegate;
         this.light = light;
         this.lit = lit;
@@ -46,7 +53,7 @@ final class SlotNormalConsumer implements VertexConsumer {
 
     @Override
     public VertexConsumer setNormal(float x, float y, float z) {
-        if (lit) light.lit(delegate, x, y, z);
+        if (lit) light.lit(delegate, old, x, y, z);
         else light.unlit(delegate);
         return this;
     }
