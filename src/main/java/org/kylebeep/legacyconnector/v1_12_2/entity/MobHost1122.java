@@ -871,7 +871,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
                 && Hosts1122.overrides(legacy.getClass(), "getItemStackFromSlot", legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.class)) {
             inEquipment = true;
             try {
-                return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(l.getItemStackFromSlot(EntityLivingBase.mcc$slot(slot)));
+                return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernRead(l.getItemStackFromSlot(EntityLivingBase.mcc$slot(slot)));
             } catch (RuntimeException e) {
                 Hosts1122.failed(legacy.getClass(), "getItemStackFromSlot", e);
             } finally {
@@ -905,17 +905,16 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     private boolean inEquipment;
 
     /**
-     * Runs the shim's own slot access (the {@code super} of a legacy {@code getItemStackFromSlot}/{@code setItemStackToSlot}) on the host's
-     * own slots: the override must not be asked again, or a legacy override that calls super for a slot it does not keep would recurse.
+     * While set, the slots answer as the host's own: the shim's own slot access (the {@code super} of a legacy {@code getItemStackFromSlot} or
+     * {@code setItemStackToSlot}, {@link LiveStacks1122.Equipment}) must not ask the override again, or one that calls super for a slot it does
+     * not keep would recurse.
+     *
+     * @return what it was, to put back afterwards
      */
-    public <T> T mcc$ownSlots(java.util.function.Supplier<T> access) {
+    public boolean mcc$ownSlots(boolean own) {
         boolean was = inEquipment;
-        inEquipment = true;
-        try {
-            return access.get();
-        } finally {
-            inEquipment = was;
-        }
+        inEquipment = own;
+        return was;
     }
 
     @Override

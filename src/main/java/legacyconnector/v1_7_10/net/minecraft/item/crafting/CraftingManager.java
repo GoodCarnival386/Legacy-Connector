@@ -276,6 +276,24 @@ public class CraftingManager {
             backingMods = backing.mcc$mods();
         }
 
+        /**
+         * Before a change through this list: a mod may keep the list it got, register recipes another way ({@code GameRegistry}, the ore recipes) and
+         * go on adding to the kept one, which was live in 1.7.10 (Applied Energistics of 1.6.4 stopped in postInit: its position was past the copy's end).
+         */
+        private void fresh() {
+            if (backingMods != backing.mcc$mods()) sync(vanilla);
+        }
+
+        /** {@link #fresh} for a change at an index: the entry the mod sees there now, wherever the refresh puts it. */
+        private int fresh(int index) {
+            if (backingMods == backing.mcc$mods()) return index;
+            Object o = get(index);
+            fresh();
+            if (index < size() && get(index) == o) return index;
+            for (int i = 0; i < size(); i++) if (get(i) == o) return i;
+            return index;
+        }
+
         private boolean isVanilla(int index) {
             return index >= 0 && index < vanillaSize || index >= modsEnd();
         }
@@ -287,6 +305,7 @@ public class CraftingManager {
 
         @Override
         public boolean add(Object o) {
+            fresh();
             int at = modsEnd();
             backing.add(o);
             super.add(at, o);
@@ -296,6 +315,7 @@ public class CraftingManager {
 
         @Override
         public void add(int index, Object o) {
+            fresh();
             int at = Math.min(Math.max(vanillaSize, index), modsEnd());
             backing.add(at - vanillaSize, o);
             super.add(at, o);
@@ -317,6 +337,7 @@ public class CraftingManager {
 
         @Override
         public Object remove(int index) {
+            index = fresh(index);
             if (isVanilla(index)) {
                 Object o = super.remove(index);
                 if (index < vanillaSize) vanillaSize--;
@@ -342,6 +363,7 @@ public class CraftingManager {
 
         @Override
         public Object set(int index, Object o) {
+            index = fresh(index);
             if (isVanilla(index)) return get(index);
             backing.set(index - vanillaSize, o);
             Object old = super.set(index, o);

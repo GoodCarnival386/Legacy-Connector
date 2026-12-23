@@ -813,7 +813,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** Containers mods put in place of a player's inventory container (the modern inventory menu is final). */
     private static final java.util.Map<Player, legacyconnector.v1_12_2.net.minecraft.inventory.Container> INVENTORY_CONTAINERS =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+            new com.google.common.collect.MapMaker().weakKeys().makeMap(); // by identity: both sides' objects of a player are equal (same id)
 
     public static legacyconnector.v1_12_2.net.minecraft.inventory.Container mcc$get$inventoryContainer(EntityPlayer p) {
         Player m = p.mcc$player();

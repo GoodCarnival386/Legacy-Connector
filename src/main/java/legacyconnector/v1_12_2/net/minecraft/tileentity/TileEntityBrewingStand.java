@@ -4,10 +4,10 @@ import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer;
 import legacyconnector.v1_12_2.net.minecraft.init.Items;
 import legacyconnector.v1_12_2.net.minecraft.inventory.Container;
+import legacyconnector.v1_12_2.net.minecraft.inventory.ContainerBrewingStand;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ISidedInventory;
 import legacyconnector.v1_12_2.net.minecraft.inventory.InventoryHelper;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ItemStackHelper;
-import legacyconnector.v1_12_2.net.minecraft.inventory.Slot;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
@@ -55,12 +55,20 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
         } catch (ReflectiveOperationException | RuntimeException e) {
             mcc$data = null;
         }
+        mcc$refresh();
+    }
+
+    /** Copies a view's progress values from the modern stand. */
+    public void mcc$refresh() {
+        if (mcc$data == null) return;
+        brewTime = mcc$data.get(0);
+        fuel = mcc$data.get(1);
     }
 
     @Override
     public String getName() {
-        if (customName != null && !customName.isEmpty()) return customName;
-        return mcc$stand != null && mcc$stand.hasCustomName() ? mcc$stand.getCustomName().getString() : "container.brewing";
+        if (mcc$stand != null && mcc$stand.hasCustomName()) return mcc$stand.getCustomName().getString();
+        return hasCustomName() ? customName : "container.brewing";
     }
 
     @Override
@@ -68,9 +76,10 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
         return mcc$stand != null && mcc$stand.hasCustomName() || customName != null && !customName.isEmpty();
     }
 
-    /** The name the GUI shows. On a view it names the view (what is saved from it carries the name), not the game's stand. */
+    /** The name the GUI shows; a view names the game's stand. */
     public void setName(String name) {
         this.customName = name;
+        org.kylebeep.legacyconnector.core.TileNames.set(mcc$stand, name);
     }
 
     @Override
@@ -159,10 +168,10 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
         if (mcc$stand == null) brewingItemStacks = NonNullList.withSize(getSizeInventory(), ItemStack.EMPTY);
-        ItemStackHelper.loadAllItems(compound, brewingItemStacks);
-        setField(0, compound.getShort("BrewTime"));
-        if (compound.hasKey("CustomName", 8)) customName = compound.getString("CustomName");
-        setField(1, compound.getByte("Fuel"));
+        org.kylebeep.legacyconnector.v1_12_2.bridge.ModernStackList1122.load(compound, brewingItemStacks);
+        if (mcc$stand == null || compound.hasKey("BrewTime")) setField(0, compound.getShort("BrewTime"));
+        if (compound.hasKey("CustomName", 8)) setName(compound.getString("CustomName"));
+        if (mcc$stand == null || compound.hasKey("Fuel")) setField(1, compound.getByte("Fuel"));
     }
 
     @Override
@@ -177,7 +186,7 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
 
     @Override
     public int getInventoryStackLimit() {
-        return 64;
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesModern1122b.brewingStandLimit(64); // coremod hook site (no-op unless listed)
     }
 
     @Override
@@ -226,105 +235,7 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
 
     @Override
     public Container createContainer(InventoryPlayer playerInventory, EntityPlayer playerIn) {
-        return new StandContainer(playerInventory, this);
-    }
-
-    /** A bottle place (0 to 2), the ingredient's or the powder's. */
-    private static final class StandSlot extends Slot {
-        private final int place;
-
-        StandSlot(TileEntityBrewingStand stand, int place, int x, int y) {
-            super(stand, place, x, y);
-            this.place = place;
-        }
-
-        @Override
-        public boolean isItemValid(ItemStack stack) {
-            if (place == 3) return BrewingRecipeRegistry.isValidIngredient(stack);
-            return place == 4 ? stack.getItem() == Items.BLAZE_POWDER : BrewingRecipeRegistry.isValidInput(stack);
-        }
-
-        @Override
-        public int getSlotStackLimit() {
-            return place < 3 ? 1 : 64;
-        }
-
-        /** Taking a bottle tells the loader's event, today's and through it 1.12's, and the advancement. */
-        @Override
-        public ItemStack onTake(EntityPlayer player, ItemStack stack) {
-            if (place < 3 && player.mcc$modern() instanceof net.minecraft.server.level.ServerPlayer server) {
-                var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
-                net.neoforged.neoforge.event.EventHooks.onPlayerBrewedPotion(server, modern);
-                modern.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY).potion()
-                        .ifPresent(p -> net.minecraft.advancements.CriteriaTriggers.BREWED_POTION.trigger(server, p));
-            }
-            super.onTake(player, stack);
-            return stack;
-        }
-    }
-
-    /** The slots of the stand's GUI in the original's order and places. */
-    private static final class StandContainer extends Container {
-        private final TileEntityBrewingStand stand;
-        private final int[] sent = new int[2];
-
-        StandContainer(InventoryPlayer player, TileEntityBrewingStand stand) {
-            this.stand = stand;
-            int[][] places = {{56, 51}, {79, 58}, {102, 51}, {79, 17}, {17, 17}};
-            for (int i = 0; i < places.length; i++) addSlotToContainer(new StandSlot(stand, i, places[i][0], places[i][1]));
-            for (int i = 0; i < 3; ++i) {
-                for (int j = 0; j < 9; ++j) addSlotToContainer(new Slot(player, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
-            }
-            for (int k = 0; k < 9; ++k) addSlotToContainer(new Slot(player, k, 8 + k * 18, 142));
-        }
-
-        @Override
-        public void addListener(legacyconnector.v1_12_2.net.minecraft.inventory.IContainerListener listener) {
-            super.addListener(listener);
-            listener.sendAllWindowProperties(this, stand);
-        }
-
-        @Override
-        public void detectAndSendChanges() {
-            super.detectAndSendChanges();
-            for (int i = 0; i < sent.length; i++) {
-                int now = stand.getField(i);
-                if (sent[i] != now) for (var l : listeners) l.sendWindowProperty(this, i, now);
-                sent[i] = now;
-            }
-        }
-
-        @Override
-        public void updateProgressBar(int id, int data) {
-            stand.setField(id, data);
-        }
-
-        @Override
-        public boolean canInteractWith(EntityPlayer player) {
-            return stand.isUsableByPlayer(player);
-        }
-
-        @Override
-        public ItemStack transferStackInSlot(EntityPlayer player, int index) {
-            Slot slot = inventorySlots.get(index);
-            if (slot == null || !slot.getHasStack()) return ItemStack.EMPTY;
-            ItemStack stack = slot.getStack();
-            ItemStack before = stack.copy();
-            // where a stack belongs decides: it is not tried elsewhere when there is no room
-            boolean moved;
-            if (index < 5) moved = mergeItemStack(stack, 5, 41, true);
-            else if (inventorySlots.get(3).isItemValid(stack)) moved = mergeItemStack(stack, 3, 4, false);
-            else if (stack.getCount() == 1 && inventorySlots.get(0).isItemValid(stack)) moved = mergeItemStack(stack, 0, 3, false);
-            else if (inventorySlots.get(4).isItemValid(stack)) moved = mergeItemStack(stack, 4, 5, false);
-            else moved = index < 32 ? mergeItemStack(stack, 32, 41, false) : mergeItemStack(stack, 5, 32, false);
-            if (!moved) return ItemStack.EMPTY;
-            if (index < 5) slot.onSlotChange(stack, before);
-            if (stack.isEmpty()) slot.putStack(ItemStack.EMPTY);
-            else slot.onSlotChanged();
-            if (stack.getCount() == before.getCount()) return ItemStack.EMPTY;
-            slot.onTake(player, stack);
-            return before;
-        }
+        return new ContainerBrewingStand(playerInventory, this);
     }
 
     @Override
@@ -335,13 +246,10 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
 
     @Override
     public void setField(int id, int value) {
-        if (mcc$data != null) {
-            if (id == 0 || id == 1) mcc$data.set(id, value);
-        } else if (id == 0) {
-            brewTime = value;
-        } else if (id == 1) {
-            fuel = value;
-        }
+        if (id == 0) brewTime = value;
+        else if (id == 1) fuel = value;
+        else return;
+        if (mcc$data != null) mcc$data.set(id, value);
     }
 
     @Override
@@ -351,7 +259,7 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
 
     @Override
     public void clear() {
-        brewingItemStacks.clear();
+        for (int i = 0; i < brewingItemStacks.size(); i++) brewingItemStacks.set(i, ItemStack.EMPTY);
     }
 
     @Override

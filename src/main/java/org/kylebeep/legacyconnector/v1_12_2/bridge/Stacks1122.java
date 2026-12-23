@@ -202,8 +202,18 @@ public final class Stacks1122 {
         return root;
     }
 
-    /** Live views by the modern stack they stand for (modern stacks compare by identity). */
+    /** Views of stacks that cannot carry them ({@link org.kylebeep.legacyconnector.core.LegacyViewHolder}): only in a unit test, where no mixin runs. */
     private static final java.util.Map<net.minecraft.world.item.ItemStack, ItemStack> VIEWS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static ItemStack known(net.minecraft.world.item.ItemStack stack) {
+        return (Object) stack instanceof org.kylebeep.legacyconnector.core.LegacyViewHolder h ? (ItemStack) h.legacyconnector$legacyView() : VIEWS.get(stack);
+    }
+
+    private static void know(net.minecraft.world.item.ItemStack stack, ItemStack view) {
+        if ((Object) stack instanceof org.kylebeep.legacyconnector.core.LegacyViewHolder h) h.legacyconnector$legacyView(view);
+        else VIEWS.put(stack, view);
+    }
+
     /** Views whose tag legacy code may have changed since the last flush. */
     private static final java.util.Set<ItemStack> TOUCHED = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
 
@@ -213,11 +223,7 @@ public final class Stacks1122 {
      */
     public static ItemStack view(net.minecraft.world.item.ItemStack stack) {
         if (stack == null || stack.isEmpty()) return ItemStack.EMPTY;
-        ItemStack view = VIEWS.get(stack);
-        if (view == null && WEAK_VIEWS != null) {
-            var ref = WEAK_VIEWS.get(stack);
-            view = ref == null ? null : ref.get();
-        }
+        ItemStack view = known(stack);
         if (view != null && view.getItem() == legacyOf(stack.getItem())) {
             if (view.mcc$backing() != stack) view.mcc$rebind(stack); // it followed another stack (its capabilities)
             return view;
@@ -225,37 +231,19 @@ public final class Stacks1122 {
         view = fromModern(stack);
         if (view.isEmpty()) return view;
         view.mcc$bind(stack);
-        if (WEAK_VIEWS != null) {
-            VIEWS.remove(stack);
-            WEAK_VIEWS.put(stack, new java.lang.ref.WeakReference<>(view));
-        } else {
-            VIEWS.put(stack, view);
-        }
+        know(stack, view);
         return view;
     }
 
-    /**
-     * {@code perf.weakStackViews1122} (default off): views are held weakly, so a view nobody holds any more is collected with its
-     * modern stack (in {@link #VIEWS} a view keeps its stack, the key, so every stack ever viewed stayed in memory). A view that
-     * made capabilities ({@link #mcc$pin}) is held strongly as before: its providers may keep state that is not in the tag; so is one whose tag
-     * could not be written to its stack. A tag legacy code keeps without the stack holds the view too ({@code NBTBase.mcc$owner}).
-     */
-    private static final java.util.Map<net.minecraft.world.item.ItemStack, java.lang.ref.WeakReference<ItemStack>> WEAK_VIEWS =
-            org.kylebeep.legacyconnector.core.LegacyConfig.perfWeakStackViews1122()
-                    ? java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()) : null;
-
-    /** How many views are kept. */
-    public static int viewCount() {
-        return VIEWS.size() + (WEAK_VIEWS == null ? 0 : WEAK_VIEWS.size());
-    }
-
-    /** Keeps a view strongly from now on (it made capabilities, or holds what its modern stack cannot). */
-    public static void mcc$pin(ItemStack view) {
-        if (WEAK_VIEWS == null) return;
-        var backing = view.mcc$backing();
-        if (backing == null || backing.isEmpty()) return;
-        var ref = WEAK_VIEWS.get(backing);
-        if (ref != null && ref.get() == view) VIEWS.put(backing, view);
+    /** Makes a legacy stack the live view of a modern one: what {@link #view} answers for it from now on, unless another legacy stack is already. */
+    public static void bind(ItemStack legacy, net.minecraft.world.item.ItemStack stack) {
+        var old = legacy.mcc$backing();
+        if (old != null && old != stack) {
+            legacy.mcc$commit();
+            if (known(old) == legacy) know(old, null); // that stack gets a view of its own when it is asked for again
+        }
+        legacy.mcc$bind(stack);
+        if (known(stack) == null) know(stack, legacy);
     }
 
     /** The legacy item a modern item stands for (null when it has none). */
@@ -277,6 +265,14 @@ public final class Stacks1122 {
             return backing;
         }
         return toModern(stack);
+    }
+
+    /** {@link #toModernLive} for slots the game reads many times per tick and frame: a view's tag is looked at only when something was written to it. */
+    public static net.minecraft.world.item.ItemStack toModernRead(ItemStack stack) {
+        var backing = stack == null ? null : stack.mcc$backing();
+        if (backing == null || backing.isEmpty() || stack.isEmpty()) return toModernLive(stack);
+        stack.mcc$commitWrites();
+        return backing;
     }
 
     /**
@@ -351,9 +347,8 @@ public final class Stacks1122 {
         for (ItemStack v : views) {
             try {
                 v.mcc$commit();
-                if (v.mcc$pending()) mcc$pin(v);
             } catch (RuntimeException e) {
-                mcc$pin(v); // a tag a modern component cannot hold stays with the legacy view
+                // a tag a modern component cannot hold stays with the legacy view
             }
         }
     }

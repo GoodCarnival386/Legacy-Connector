@@ -59,7 +59,7 @@ public final class HostedVanillaDraw {
         var pose = RenderContext.pose();
         pose.pushPose();
         pose.translate(x - 0.5D, y, z - 0.5D);
-        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, RenderContext.buffers(), RenderContext.light(),
+        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, RenderContext.legacyLitBuffers(), RenderContext.light(),
                 net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }

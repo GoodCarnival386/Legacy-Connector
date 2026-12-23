@@ -62,12 +62,17 @@ public class TileEntityHopper extends TileEntityLockableLoot implements IHopper,
     }
 
     @Override
+    protected Object mcc$viewed() {
+        return mcc$hopper;
+    }
+
+    @Override
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
         if (mcc$hopper == null) inventory = NonNullList.withSize(getSizeInventory(), ItemStack.EMPTY);
-        if (!checkLootAndRead(compound)) ItemStackHelper.loadAllItems(compound, inventory);
-        if (compound.hasKey("CustomName", 8)) customName = compound.getString("CustomName");
-        transferCooldown = compound.getInteger("TransferCooldown");
+        if (!checkLootAndRead(compound)) org.kylebeep.legacyconnector.v1_12_2.bridge.ModernStackList1122.load(compound, inventory);
+        mcc$readName(compound);
+        if (mcc$hopper == null || compound.hasKey("TransferCooldown")) setTransferCooldown(compound.getInteger("TransferCooldown"));
     }
 
     @Override

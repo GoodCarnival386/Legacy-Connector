@@ -1286,10 +1286,10 @@ public class World implements IBlockAccess {
                 org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(placed ? (state.isAir() ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
                 return placed;
             }
-            state = net.minecraft.world.level.block.Block.updateFromNeighbourShapes(state, genLevel, p);
+            state = org.kylebeep.legacyconnector.core.NeighbourUpdates.connected(state, genLevel, p);
         }
         BlockState before = genLevel instanceof net.minecraft.server.level.WorldGenRegion ? genLevel.getBlockState(p) : null;
-        boolean placed = genLevel.setBlock(p, state, flags);
+        boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(genLevel, p, state, flags);
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(genLevel, p, flags);
         if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
@@ -1436,7 +1436,7 @@ public class World implements IBlockAccess {
     private void mcc$writePartner(org.kylebeep.legacyconnector.core.LegacyChestJoin.Joined joined, int flags) {
         int partnerFlags = (flags & ~net.minecraft.world.level.block.Block.UPDATE_NEIGHBORS) | net.minecraft.world.level.block.Block.UPDATE_CLIENTS
                 | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
-        lvl().setBlock(joined.partnerPos(), joined.partner(), partnerFlags);
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(lvl(), joined.partnerPos(), joined.partner(), partnerFlags);
     }
 
     /**
@@ -1582,7 +1582,7 @@ public class World implements IBlockAccess {
         next = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(mcc$pairDoorHalves(p, next), lvl(), p);
         if (next == current) return false;
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, next)) return false;
-        boolean changed = lvl().setBlock(p, next, flags);
+        boolean changed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(lvl(), p, next, flags);
         if (changed) org.kylebeep.legacyconnector.core.ClickAim.wrote(lvl(), p, flags);
         return changed;
     }
@@ -1595,7 +1595,7 @@ public class World implements IBlockAccess {
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), pos(x, y, z), Blocks.AIR.defaultBlockState())) return false;
         mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
-        return lvl().setBlock(pos(x, y, z), Blocks.AIR.defaultBlockState(), mcc$flags(3));
+        return org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(lvl(), pos(x, y, z), Blocks.AIR.defaultBlockState(), mcc$flags(3));
     }
 
     /** {@code func_147480_a}: break a block, optionally dropping its items. */
@@ -1979,7 +1979,7 @@ public class World implements IBlockAccess {
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block) {
         if (editingBlocks) return;
-        lvl().blockUpdated(pos(x, y, z), BlockBridge.modernBlock(block));
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(lvl(), pos(x, y, z), () -> lvl().blockUpdated(pos(x, y, z), BlockBridge.modernBlock(block)));
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block, int skipSide) {
@@ -1987,13 +1987,13 @@ public class World implements IBlockAccess {
         Level level = mcc$liveLevel();
         if (level == null) return;
         Direction skip = skipSide >= 0 && skipSide < 6 ? Direction.from3DDataValue(skipSide) : null;
-        level.updateNeighborsAtExceptFromFacing(pos(x, y, z), BlockBridge.modernBlock(block), skip);
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(level, pos(x, y, z), () -> level.updateNeighborsAtExceptFromFacing(pos(x, y, z), BlockBridge.modernBlock(block), skip));
     }
 
     public void notifyBlockOfNeighborChange(int x, int y, int z, Block block) {
         if (editingBlocks) return;
         Level level = mcc$liveLevel();
-        if (level != null) level.neighborChanged(pos(x, y, z), BlockBridge.modernBlock(block), pos(x, y, z));
+        if (level != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(level, pos(x, y, z), () -> level.neighborChanged(pos(x, y, z), BlockBridge.modernBlock(block), pos(x, y, z)));
     }
 
     public void notifyBlockChange(int x, int y, int z, Block block) {
@@ -2002,7 +2002,7 @@ public class World implements IBlockAccess {
 
     public void func_147453_f(int x, int y, int z, Block block) {
         Level level = mcc$liveLevel();
-        if (level != null) level.updateNeighbourForOutputSignal(pos(x, y, z), BlockBridge.modernBlock(block));
+        if (level != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(level, pos(x, y, z), () -> level.updateNeighbourForOutputSignal(pos(x, y, z), BlockBridge.modernBlock(block)));
     }
 
     public void scheduleBlockUpdate(int x, int y, int z, Block block, int delay) {
@@ -2698,13 +2698,12 @@ public class World implements IBlockAccess {
     }
 
     public List selectEntitiesWithinAABB(Class type, AxisAlignedBB box, legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
-        List<Entity> out = new ArrayList<>();
-        AABB modern = box.mcc$modern();
-        for (var e : lvl().getEntities((net.minecraft.world.entity.Entity) null, modern, World::visibleToLegacy)) {
-            if (e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity) continue; // only the query below knew the parts of multi-part entities
-            Entity legacy = EntityBridge.wrap(e);
-            if (type.isInstance(legacy) && (selector == null || selector.isEntityApplicable(legacy))) out.add(legacy);
-        }
+        List<Object> out = new ArrayList<>();
+        // only the query below knew the parts of multi-part entities
+        java.util.function.Predicate<net.minecraft.world.entity.Entity> asked = e -> !(e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity) && visibleToLegacy(e);
+        out.addAll(lvl().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(EntityBridge.modernBase(type)), box.mcc$modern(), asked));
+        org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge.wanted(type), EntityBridge.SEARCH, null,
+                selector == null ? null : e -> selector.isEntityApplicable((Entity) e));
         return out;
     }
 

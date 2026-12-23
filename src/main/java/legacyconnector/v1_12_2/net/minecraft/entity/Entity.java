@@ -249,6 +249,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** The modern entity this one stands for. */
     public net.minecraft.world.entity.Entity mcc$entity;
+    /** The 1.8.9 {@code dataWatcher}, made when first read ({@code Redirects189.dataWatcher}); held here, as it refers to its entity. */
+    public volatile DataWatcher mcc$dataWatcher;
     /** This constructor is a view of an entity that already owns its native attributes and state. */
     private boolean mcc$existingNativeView;
     protected final boolean mcc$existingNativeView(){return mcc$existingNativeView;}
@@ -3298,8 +3300,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.playSound(this, name, volume, pitch);
     }
 
-    /** Kept here and not in a map: the watcher refers to its entity, so a map keyed by the entity would keep both for good. */
-    public volatile DataWatcher mcc$dataWatcher;
+
 
     /** 1.8: the numbered view of the data manager. */
     public DataWatcher getDataWatcher() {

@@ -19,11 +19,11 @@ public abstract class ItemRendererSlotLightMixin {
     @WrapMethod(method = "render", require = 0)
     private void legacyconnector$slotLight(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers,
             int light, int overlay, BakedModel model, Operation<Void> original) {
-        if (context != ItemDisplayContext.GUI || stack.isEmpty() || !RenderSystem.isOnRenderThread()) {
+        if (stack.isEmpty() || !RenderSystem.isOnRenderThread()) {
             original.call(stack, context, leftHand, pose, buffers, light, overlay, model);
             return;
         }
-        SlotLight.Scope before = SlotLight.enter(stack, model);
+        SlotLight.Scope before = context == ItemDisplayContext.GUI ? SlotLight.enter(stack, model) : SlotLight.enterNested(model);
         try {
             original.call(stack, context, leftHand, pose, buffers, light, overlay, model);
         } finally {

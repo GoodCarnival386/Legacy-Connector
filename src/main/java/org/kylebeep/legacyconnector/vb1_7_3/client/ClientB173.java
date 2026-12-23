@@ -192,7 +192,10 @@ public final class ClientB173 implements MenusB173.Client {
             } else if(screen.getClass()==legacyconnector.vb1_7_3.net.minecraft.client.gui.screen.TitleScreen.class){
                 mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
             } else if (screen.getClass() == legacyconnector.vb1_7_3.net.minecraft.client.gui.screen.ingame.InventoryScreen.class) {
-                if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                if (mc.player != null) {
+                    if (mc.player.containerMenu instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Menu left) org.kylebeep.legacyconnector.core.client.LeftWindow.leave(left);
+                    mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                }
             } else if(org.kylebeep.legacyconnector.vb1_7_3.NativeScreenRoutesB173.route(screen)==org.kylebeep.legacyconnector.vb1_7_3.NativeScreenRoutesB173.Route.ACHIEVEMENTS){
                 if(mc.getConnection()!=null)mc.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(mc.getConnection().getAdvancements(),mc.screen));
             } else if(org.kylebeep.legacyconnector.vb1_7_3.NativeScreenRoutesB173.route(screen)==org.kylebeep.legacyconnector.vb1_7_3.NativeScreenRoutesB173.Route.STATS){

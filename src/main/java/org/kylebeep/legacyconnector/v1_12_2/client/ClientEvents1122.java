@@ -224,9 +224,9 @@ public final class ClientEvents1122 {
         return !Minecraft.getInstance().options.hideGui || Minecraft.getInstance().screen != null;
     }
 
-    private static boolean wantsHud() {
-        if (!hudShown()) return false;
-        return wants(RenderGameOverlayEvent.Pre.class) || wants(RenderGameOverlayEvent.Post.class);
+    /** Whether a mod listens to this phase of the HUD's events: most listen to one, and each of the game's layers asks for both. */
+    private static boolean wantsHud(Class<? extends RenderGameOverlayEvent> phase) {
+        return hudShown() && wants(phase);
     }
 
     private static RenderGameOverlayEvent root(float partial) {
@@ -263,7 +263,7 @@ public final class ClientEvents1122 {
             frameEnded = true;
             return;
         }
-        if (!wantsHud()) return;
+        if (!wantsHud(RenderGameOverlayEvent.Pre.class)) return;
         RenderContext.beginGui(e.getGuiGraphics());
         try {
             if (post(new RenderGameOverlayEvent.Pre(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), ElementType.ALL), "HUD")) e.setCanceled(true);
@@ -313,7 +313,7 @@ public final class ClientEvents1122 {
                 }
                 if (!cancelled) drawText(graphics, left, right);
             }
-            if (wantsHud()) {
+            if (wantsHud(RenderGameOverlayEvent.Post.class)) {
                 RenderContext.beginGui(graphics);
                 try {
                     // GuiIngameForge.renderHUDText ended with post(TEXT) after the text lines; HUD overlays that draw below the hotbar
@@ -410,7 +410,7 @@ public final class ClientEvents1122 {
             e.setCanceled(true);
             return;
         }
-        if (!wantsHud() || !drawnForMode(type)) {
+        if (!wantsHud(RenderGameOverlayEvent.Pre.class) || !drawnForMode(type)) {
             if (type == ElementType.CROSSHAIRS && hudShown() && HudElements1122.hidesCrosshair(legacyMc().ingameGUI)) e.setCanceled(true);
             return;
         }
@@ -432,7 +432,7 @@ public final class ClientEvents1122 {
         ElementType type = LAYERS.get(e.getName());
         if (type == null) return;
         countRow(type);
-        if (!wantsHud() || !drawnForMode(type)) return;
+        if (!wantsHud(RenderGameOverlayEvent.Post.class) || !drawnForMode(type)) return;
         RenderContext.beginGui(e.getGuiGraphics());
         try {
             if (type != ElementType.EXPERIENCE) bindIcons(e.getName()); // the level number left the font bound
@@ -542,9 +542,10 @@ public final class ClientEvents1122 {
                     post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
                 } finally {
                     RenderShift1122.worldLast = false;
-                    RenderContext.end();
-                    buffers.endBatch();
                 }
+            }, () -> {
+                RenderContext.end();
+                buffers.endBatch();
             });
         } finally {
             setCamera(cam);
@@ -1114,8 +1115,9 @@ public final class ClientEvents1122 {
 
     private static void onTooltip(net.neoforged.neoforge.client.event.RenderTooltipEvent.Pre e) {
         if (!wants(RenderTooltipEvent.Pre.class) || e.getItemStack().isEmpty()) return;
+        var font = e.getFont() instanceof LegacyFont1122 own ? own.legacy() : legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE;
         var legacy = new RenderTooltipEvent.Pre(Stacks1122.view(e.getItemStack()), tooltipLines(e.getItemStack()), e.getX(), e.getY(), e.getScreenWidth(),
-                e.getScreenHeight(), -1, legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE);
+                e.getScreenHeight(), -1, font);
         RenderContext.beginGui(e.getGraphics());
         try {
             if (post(legacy, "tooltip")) {
@@ -1127,6 +1129,10 @@ public final class ClientEvents1122 {
         }
         e.setX(legacy.getX());
         e.setY(legacy.getY());
+        if (legacy.getFontRenderer() != null && legacy.getFontRenderer() != font) {
+            var chosen = LegacyFont1122.of(legacy.getFontRenderer());
+            e.setFont(chosen != null ? chosen : net.minecraft.client.Minecraft.getInstance().font);
+        }
     }
 
     private static void onTooltipColor(net.neoforged.neoforge.client.event.RenderTooltipEvent.Color e) {

@@ -31,7 +31,8 @@ public class ShapedRecipes extends IForgeRegistryEntry.Impl<IRecipe> implements 
     private static NonNullList<Ingredient> mcc$ingredients(ItemStack[] stacks) {
         NonNullList<Ingredient> out = NonNullList.withSize(stacks == null ? 0 : stacks.length, Ingredient.EMPTY);
         for (int i = 0; stacks != null && i < stacks.length; i++) {
-            if (stacks[i] != null && !stacks[i].isEmpty()) out.set(i, Ingredient.fromStacks(stacks[i]));
+            ItemStack stack = org.kylebeep.legacyconnector.v1_10_2.bridge.ZeroSizeStacks1102.ingredient(stacks[i]);
+            if (stack != null && !stack.isEmpty()) out.set(i, Ingredient.fromStacks(stack));
         }
         return out;
     }

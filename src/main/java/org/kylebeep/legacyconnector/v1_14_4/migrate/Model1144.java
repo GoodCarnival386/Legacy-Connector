@@ -30,9 +30,9 @@ public final class Model1144 {
     }
 
     /** Post hook of {@code super(model, name)}. */
-    public static void adoptNamed(Object part, Object model, String name) {
+    public static void adoptNamed(Object part, Object model, Object name) {
         Parts1165.adoptSubclass(part, model);
-        if (name != null) NAMES.put((ModelPart) part, name);
+        if (name != null) NAMES.put((ModelPart) part, (String) name);
     }
 
     /** {@code part.id}: the name it was made with, or null. */
@@ -418,5 +418,10 @@ public final class Model1144 {
     /** {@code new Cube(part, u, v, x, y, z, w, h, d, grow)}: mirrored when the part is. */
     public static ModelPart.Cube cube(ModelPart part, int u, int v, float x, float y, float z, int w, int h, int d, float grow) {
         return Parts1165.cubeOf(part, u, v, x, y, z, w, h, d, grow, Parts1165.getMirror(part));
+    }
+
+    /** 1.14's {@code HumanoidArmorLayer.hideAllArmor(model)}. */
+    public static void hideAllArmor(net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<?, ?, ?> layer, net.minecraft.client.model.HumanoidModel<?> model) {
+        model.setAllVisible(false);
     }
 }

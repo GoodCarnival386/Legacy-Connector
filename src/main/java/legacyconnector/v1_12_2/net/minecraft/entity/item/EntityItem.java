@@ -156,23 +156,37 @@ public class EntityItem extends Entity {
 
     // ------------------------------------------------------------------ the stack
 
+    private GroundStack mcc$slot;
+
+    private GroundStack mcc$slot(ItemEntity i) {
+        return mcc$slot != null && mcc$slot.item() == i ? mcc$slot : (mcc$slot = new GroundStack(i));
+    }
+
+    /** The item entity's stack; a change in place is sent to the clients, which vanilla does only for another stack. */
+    private record GroundStack(ItemEntity item) implements LiveStacks1122.Slot {
+        @Override
+        public net.minecraft.world.item.ItemStack get() {
+            return item.getItem();
+        }
+
+        @Override
+        public void set(net.minecraft.world.item.ItemStack stack) {
+            item.setItem(stack);
+        }
+
+        @Override
+        public void changed() {
+            if (!item.level().isClientSide()) org.kylebeep.legacyconnector.v1_12_2.entity.ItemEntityAccess1122.resend(item);
+        }
+    }
+
     public ItemStack getItem() {
         var i = mcc$item();
         if (i == null) {
             ItemStack local = dataManager.get(ITEM);
             return local == null ? ItemStack.EMPTY : local;
         }
-        return LiveStacks1122.view(i, "item", new LiveStacks1122.Slot() {
-            @Override
-            public net.minecraft.world.item.ItemStack get() {
-                return i.getItem();
-            }
-
-            @Override
-            public void set(net.minecraft.world.item.ItemStack stack) {
-                i.setItem(stack);
-            }
-        });
+        return LiveStacks1122.view(i, "item", mcc$slot(i));
     }
 
     // Vanilla keeps an empty stack until the entity ticks; constructors and mods can fill it before spawning.
@@ -185,17 +199,7 @@ public class EntityItem extends Entity {
             mcc$loose = true;
             return;
         }
-        LiveStacks1122.put(i, "item", new LiveStacks1122.Slot() {
-            @Override
-            public net.minecraft.world.item.ItemStack get() {
-                return i.getItem();
-            }
-
-            @Override
-            public void set(net.minecraft.world.item.ItemStack s) {
-                i.setItem(s);
-            }
-        }, stack == null ? ItemStack.EMPTY : stack);
+        LiveStacks1122.put(i, "item", mcc$slot(i), stack == null ? ItemStack.EMPTY : stack);
         if (mcc$hosted()) org.kylebeep.legacyconnector.v1_12_2.entity.ItemEntityAccess1122.resend(i);
     }
 

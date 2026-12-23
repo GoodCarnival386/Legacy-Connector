@@ -311,18 +311,13 @@ public final class ClientGui1122 {
     private static final int CLIENT_ONLY = -3;
 
     /**
-     * Another container screen opens ({@code next}): the player's inventory clicks go to its own menu again, and the server closes the container that was
-     * open by hand (the mod's screen closed without {@code closeScreen}).
+     * Another container screen opens ({@code next}): the player's inventory clicks go to its own menu again, and the server closes the mod's container that
+     * was open (by hand and its screen closed without {@code closeScreen}, or its screen gives way to the inventory: {@code LeftWindow}).
      */
     static void leaveAssigned(net.minecraft.client.gui.screens.Screen next) {
-        LegacyMenu1122 left = assigned;
-        Minecraft mc = Minecraft.getInstance();
-        if (left == null || mc.player == null || !(next instanceof net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen<?>)) return;
+        if (!org.kylebeep.legacyconnector.core.client.LeftWindow.showsInventory(next)) return;
         assigned = null;
-        if (mc.player.containerMenu == left) mc.player.containerMenu = mc.player.inventoryMenu;
-        if (left.containerId > 0 && mc.getConnection() != null) {
-            mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(left.containerId));
-        }
+        if (Minecraft.getInstance().player.containerMenu instanceof LegacyMenu1122 left) org.kylebeep.legacyconnector.core.client.LeftWindow.leave(left);
     }
 
     public static void openFromServer(IGuiHandler handler, int id, int x, int y, int z) {

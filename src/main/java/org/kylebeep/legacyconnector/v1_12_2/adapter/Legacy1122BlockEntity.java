@@ -109,11 +109,57 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         return legacy;
     }
 
+    /**
+     * Whether a block's change from {@code old} to {@code now} takes the tile entity away. Forge's chunks asked {@code shouldRefresh} at every state change,
+     * also one of the same block, on both sides. Within one block the tile is only replaced by one of another class (or none): where the block would make
+     * the same class again, the old game's new tile got its state back from a description packet, which a mod may not send here.
+     */
+    static boolean replaces(TileEntity tile, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+            IBlockState old, IBlockState now) {
+        if (old == now || !tile.shouldRefresh(world, pos, old, now)) return false;
+        var block = now.getBlock();
+        if (old.getBlock() != block) return true;
+        if (!block.hasTileEntity(now)) return true;
+        TileEntity next = block.createTileEntity(world, now);
+        return next == null || next.getClass() != tile.getClass();
+    }
+
+    /** The same legacy block got another state: its tile entity goes when that state has another kind, and the new one is made at once, as in 1.12. */
+    private void refreshFor(BlockState before, BlockState after) {
+        if (legacy == null || hosted != null || level == null || before == after) return;
+        var block = StatesBridge1122.legacyBlock(after);
+        if (block == null || block != StatesBridge1122.legacyBlock(before)) return;
+        boolean refresh;
+        try {
+            IBlockState placing = mcc$placingOf(block);
+            refresh = replaces(legacy, WorldBridge1122.wrap(level), legacy.getPos(), StatesBridge1122.toLegacy(before),
+                    placing != null ? placing : StatesBridge1122.toLegacy(after));
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("shouldRefresh", legacy, e, null);
+            return;
+        }
+        if (!refresh) return;
+        try {
+            legacy.invalidate();
+        } catch (RuntimeException | LinkageError e) {
+            // replaced regardless
+        }
+        legacy = null;
+        failed = false;
+        pending = null;
+        mcc$adoptPlacing();
+        legacy();
+        setChanged();
+        tickerMayChange();
+    }
+
     /** The state changed under a kept tile entity: 1.12 called updateContainingBlockInfo for that too. */
     @Override
     @SuppressWarnings("deprecation")
     public void setBlockState(net.minecraft.world.level.block.state.BlockState state) {
+        BlockState before = getBlockState();
         super.setBlockState(state);
+        refreshFor(before, state);
         if (legacy == null) return;
         try {
             legacy.updateContainingBlockInfo();

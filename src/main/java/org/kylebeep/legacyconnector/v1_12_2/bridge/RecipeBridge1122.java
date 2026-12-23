@@ -343,18 +343,38 @@ public final class RecipeBridge1122 {
         }
         int first = 0;
         while (slots.get(first) != ing) first++;
+        // the parts of a mixed one are asked each for itself, so its ore names stay tags
+        if (ing.getClass() == CompoundIngredient.class && !((CompoundIngredient) ing).getChildren().contains(Ingredient.EMPTY)) {
+            List<JsonElement> parts = new ArrayList<>();
+            int part = 0;
+            for (Ingredient child : ((CompoundIngredient) ing).getChildren()) {
+                parts.add(child != null && ownMatching(child) ? asked(r, first, part, child) : ingredient(child));
+                part++;
+            }
+            return compound(parts);
+        }
+        return asked(r, first, -1, ing);
+    }
+
+    /** The ingredient that asks the legacy one in the recipe's slot, or one part of it. */
+    private static JsonObject asked(IRecipe r, int slot, int part, Ingredient ing) {
         JsonObject o = new JsonObject();
         o.addProperty("type", LegacyRecipes1122.ingredientType());
         o.addProperty("legacy", r.getRegistryName().toString());
-        o.addProperty("slot", first);
+        o.addProperty("slot", slot);
+        if (part >= 0) o.addProperty("part", part);
         JsonArray shown = new JsonArray();
-        for (var stack : shown(ing)) shown.add(org.kylebeep.legacyconnector.core.pack.RecipeStacks.encode(stack));
+        for (var stack : shown(ing)) shown.add(org.kylebeep.legacyconnector.core.pack.RecipeStacks.encode(stack, StoredEnchantments1122.NAMES));
         o.add("stacks", shown);
         return o;
     }
 
-    /** Whether a mod's class decides what the ingredient, or a part of it, takes (or a part takes the empty slot, which no data pack ingredient does). */
+    /**
+     * Whether a mod's class decides what the ingredient, or a part of it, takes (or a part takes the empty slot, which no data pack ingredient does).
+     * Forge's IngredientNBT too: it wants exactly the stack's tag, and a data pack ingredient can only ask for at least that.
+     */
     static boolean ownMatching(Ingredient ing) {
+        if (ing instanceof legacyconnector.v1_12_2.net.minecraftforge.common.crafting.IngredientNBT) return true;
         for (Class<?> c = ing.getClass(); c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
             if (org.kylebeep.legacyconnector.util.OwnMethods.declaresAny(c, m -> !m.isBridge() && !m.isStatic() && m.name().equals("apply") && m.count() == 1)) return true;
         }

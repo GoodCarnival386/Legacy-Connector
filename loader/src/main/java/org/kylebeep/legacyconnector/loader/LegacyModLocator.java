@@ -539,7 +539,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            // Fabric 1.20.1 and 1.19.2 mods go to Sinytra Connector (fabric/FabricLane; off by default): out of mods/ before anything else reads it
+            // Fabric 1.20.1, 1.19.2 and 1.18.2 mods go to Sinytra Connector (fabric/FabricLane; off by default): out of mods/ before anything else reads it
             var fabric = new org.kylebeep.legacyconnector.loader.fabric.FabricLane();
             fabric.collect(modsDir, autoSortMods(modsDir));
             List<Path> modDirs = scannedFolders(modsDir);

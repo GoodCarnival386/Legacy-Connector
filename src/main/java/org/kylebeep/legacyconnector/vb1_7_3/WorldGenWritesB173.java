@@ -43,6 +43,7 @@ public final class WorldGenWritesB173 {
         Object tile=DeferredGenWrites.interceptedTile(level,key,state->{
             BlockEntity view=null;
             if(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)view=new ChestBlockEntity();
+            else if(state.getBlock() instanceof net.minecraft.world.level.block.DispenserBlock)view=new legacyconnector.vb1_7_3.net.minecraft.block.entity.DispenserBlockEntity();
             else if(state.getBlock() instanceof net.minecraft.world.level.block.SpawnerBlock)view=new MobSpawnerBlockEntity();
             else if(state.getBlock() instanceof EntityBlock block&&block.newBlockEntity(key,state) instanceof LegacyB173BlockEntity host)view=host.legacy();
             if(view!=null){view.world=world;view.x=key.getX();view.y=key.getY();view.z=key.getZ();}

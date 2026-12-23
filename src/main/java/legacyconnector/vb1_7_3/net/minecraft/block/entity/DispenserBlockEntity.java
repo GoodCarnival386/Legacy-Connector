@@ -1,7 +1,6 @@
 package legacyconnector.vb1_7_3.net.minecraft.block.entity;
 
 import java.util.Random;
-
 import legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity;
 import legacyconnector.vb1_7_3.net.minecraft.inventory.Inventory;
 import legacyconnector.vb1_7_3.net.minecraft.item.ItemStack;
@@ -9,8 +8,8 @@ import legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound;
 import legacyconnector.vb1_7_3.net.minecraft.nbt.NbtList;
 
 /**
- * Beta 1.7.3 {@code TileEntityDispenser}: nine slots saved as an {@code Items} list, named "Trap". For a dispenser of the game it is a
- * writable view ({@code BlockEntityViewsB173}), as the chest is.
+ * Beta 1.7.3 {@code TileEntityDispenser}: nine slots, saved under the id {@code Trap}. For the game's own dispensers and droppers it is a view
+ * ({@code BlockEntityViewsB173}): what a mod changes is written back on {@link #markDirty()}.
  */
 public class DispenserBlockEntity extends BlockEntity implements Inventory {
     private ItemStack[] inventory = new ItemStack[9];
@@ -20,8 +19,14 @@ public class DispenserBlockEntity extends BlockEntity implements Inventory {
 
     @Override
     public void markDirty() {
-        if (!org.kylebeep.legacyconnector.vb1_7_3.WorldGenWritesB173.generation()) super.markDirty();
-        org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.flush(this);
+        boolean view = mcc$host instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity;
+        if (!view || !org.kylebeep.legacyconnector.vb1_7_3.WorldGenWritesB173.generation()) super.markDirty();
+        if (view) org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.flush(this);
+    }
+
+    /** Fills a view without writing back. */
+    public void mcc$fill(int slot, ItemStack stack) {
+        inventory[slot] = stack;
     }
 
     @Override
@@ -36,24 +41,26 @@ public class DispenserBlockEntity extends BlockEntity implements Inventory {
 
     @Override
     public ItemStack removeStack(int slot, int amount) {
-        ItemStack stack = inventory[slot];
-        if (stack == null) return null;
-        ItemStack taken = stack;
-        if (stack.count <= amount) {
+        ItemStack s = getStack(slot);
+        if (s == null) return null;
+        ItemStack taken;
+        if (s.count <= amount) {
+            taken = s;
             inventory[slot] = null;
         } else {
-            taken = stack.split(amount);
-            if (stack.count == 0) inventory[slot] = null;
+            taken = s.split(amount);
+            if (s.count == 0) inventory[slot] = null;
         }
         markDirty();
         return taken;
     }
 
-    /** One item of a filled slot picked at random, each filled slot with the same chance; null when all are empty. */
+    /** One item of a random filled slot, taken out; null when empty. */
     public ItemStack getItemToDispense() {
-        int chosen = -1, seen = 1;
-        for (int slot = 0; slot < inventory.length; slot++) {
-            if (inventory[slot] != null && random.nextInt(seen++) == 0) chosen = slot;
+        int chosen = -1;
+        int seen = 1;
+        for (int i = 0; i < inventory.length; i++) {
+            if (inventory[i] != null && random.nextInt(seen++) == 0) chosen = i;
         }
         return chosen < 0 ? null : removeStack(chosen, 1);
     }
@@ -101,7 +108,6 @@ public class DispenserBlockEntity extends BlockEntity implements Inventory {
         return 64;
     }
 
-    /** Still this dispenser and the player within 8 blocks. */
     @Override
     public boolean canPlayerUse(PlayerEntity player) {
         if (world != null && world.getBlockEntity(x, y, z) != this) return false;

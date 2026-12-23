@@ -347,7 +347,8 @@ final class BakedLists {
         return true;
     }
 
-    private static Vector3f[] lights() {
+    /** The light directions the lit shaders use now, or null when they cannot be read. */
+    static Vector3f[] lights() {
         if (LIGHTS == null) return null;
         try {
             Vector3f[] l = (Vector3f[]) LIGHTS.get(null);

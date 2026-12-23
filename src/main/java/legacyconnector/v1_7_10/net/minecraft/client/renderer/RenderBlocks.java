@@ -580,12 +580,7 @@ public class RenderBlocks {
         t.setNormal(0.0F, -1.0F, 0.0F);
         shape.run();
         // the whole plant is lit by this one normal, also inside an item renderer
-        boolean kept = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.keepNormal(true);
-        try {
-            t.draw();
-        } finally {
-            org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.keepNormal(kept);
-        }
+        t.draw();
     }
 
     /** The metadata an item's block is drawn with: 1.7.10 drew a piston (render type 16) facing up, whatever the stack's damage. */

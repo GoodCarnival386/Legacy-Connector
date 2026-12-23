@@ -819,7 +819,7 @@ public class GL11 extends GL11Guard {
         if (cap == GL_STENCIL_TEST) RenderContext.beforeClear();
         mcc$track(cap, false);
         if (DrawStats.ON) DrawStats.capability(cap, false);
-        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeGlChange(cap);
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeDisable(cap);
         switch (cap) {
             case GL_BLEND -> RenderSystem.disableBlend();
             case GL_DEPTH_TEST -> RenderSystem.disableDepthTest();
@@ -896,7 +896,7 @@ public class GL11 extends GL11Guard {
         if (DisplayLists.recording() && DisplayLists.record(() -> glDepthMask(flag))) return;
         RenderContext.setDepthWrite(flag);
         if (DrawStats.ON) DrawStats.depthMask(flag);
-        RenderContext.mcc$beforeGlChange(0x0B72); // GL_DEPTH_WRITEMASK
+        RenderContext.mcc$beforeDepthMask(flag);
         RenderSystem.depthMask(flag);
     }
 
@@ -915,7 +915,7 @@ public class GL11 extends GL11Guard {
         if (DisplayLists.recording() && DisplayLists.record(() -> glColorMask(r, g, b, a))) return;
         RenderContext.setColorWrite(r, g, b, a);
         if (DrawStats.ON) DrawStats.colorMask(r, g, b, a);
-        RenderContext.mcc$beforeGlChange(0x0C23); // GL_COLOR_WRITEMASK
+        RenderContext.mcc$beforeColorMask(r, g, b, a);
         RenderSystem.colorMask(r, g, b, a);
     }
 

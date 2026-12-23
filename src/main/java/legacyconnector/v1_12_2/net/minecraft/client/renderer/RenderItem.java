@@ -296,7 +296,7 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
         if (pose == null || buffers == null || model == null) return;
         try {
             var modern = Models1122.modern(model);
-            var buffer = buffers.getBuffer(type);
+            var buffer = RenderContext.legacyLit(buffers.getBuffer(type));
             var random = net.minecraft.util.RandomSource.create();
             float a = (color >> 24 & 255) / 255.0F, r = (color >> 16 & 255) / 255.0F, g = (color >> 8 & 255) / 255.0F, b = (color & 255) / 255.0F;
             if (color == -1) a = r = g = b = 1.0F;

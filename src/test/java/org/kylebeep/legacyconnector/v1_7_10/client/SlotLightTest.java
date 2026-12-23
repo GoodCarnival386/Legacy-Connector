@@ -76,16 +76,16 @@ class SlotLightTest {
     void aBetaBlockGetsBetasLights() {
         Matrix4f pose = new Matrix4f().scaling(1.0F, -1.0F, 1.0F).rotateXYZ((float) Math.toRadians(30), (float) Math.toRadians(315), 0.0F);
         Last out = new Last();
-        SlotLight model = SlotLight.BLOCK.beta(true), own = SlotLight.BLOCK.beta(false);
+        SlotLight.Lights model = SlotLight.BETA_MODEL, own = SlotLight.BETA;
         Vector3f top = pose.transformDirection(new Vector3f(0, 1, 0)), front = pose.transformDirection(new Vector3f(0, 0, 1)), right = pose.transformDirection(new Vector3f(1, 0, 0));
         assertTrue(front.x < 0 && right.x > 0, "the front stands on the left, side 5 on the right");
-        model.lit(out, top.x, top.y, top.z);
+        SlotLight.BLOCK.lit(out, model, top.x, top.y, top.z);
         assertEquals(1.0F, shader(BLOCK, out.normal), 0.005F);
-        model.lit(out, front.x, front.y, front.z);
+        SlotLight.BLOCK.lit(out, model, front.x, front.y, front.z);
         assertEquals(0.743F, shader(BLOCK, out.normal), 0.005F);
-        model.lit(out, right.x, right.y, right.z);
+        SlotLight.BLOCK.lit(out, model, right.x, right.y, right.z);
         assertEquals(0.503F, shader(BLOCK, out.normal), 0.005F);
-        own.lit(out, right.x, right.y, right.z);
+        SlotLight.BLOCK.lit(out, own, right.x, right.y, right.z);
         assertEquals(0.848F, shader(BLOCK, out.normal), 0.005F);
     }
 
@@ -93,14 +93,5 @@ class SlotLightTest {
     void oddLightsAreLeftAlone() {
         assertNull(SlotLight.of(new Vector3f(0, 1, 0), new Vector3f(0, -1, 0)));
         assertNotNull(SlotLight.of(new Vector3f(0, 1, 0), new Vector3f(0, 1, 0)));
-    }
-
-    @Test
-    void usualBlockAngles() {
-        assertTrue(SlotLight.usualBlockAngle(30, 225, 0));
-        assertTrue(SlotLight.usualBlockAngle(30, 45, 0));
-        assertTrue(SlotLight.usualBlockAngle(30, -45, 0));
-        assertFalse(SlotLight.usualBlockAngle(0, 0, 0));
-        assertFalse(SlotLight.usualBlockAngle(30, 225, 90));
     }
 }

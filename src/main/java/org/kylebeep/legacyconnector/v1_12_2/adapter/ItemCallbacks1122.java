@@ -485,18 +485,9 @@ public final class ItemCallbacks1122 {
         if (entity instanceof Player player && slot >= 0 && slot < 41 && !stack.isEmpty()) {
             var inv = player.getInventory();
             if (inv.getItem(slot) == stack) {
-                ItemStack live = org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.view(player, "inv:" + slot,
-                        new org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.Slot() {
-                            @Override
-                            public net.minecraft.world.item.ItemStack get() {
-                                return inv.getItem(slot);
-                            }
-
-                            @Override
-                            public void set(net.minecraft.world.item.ItemStack s) {
-                                inv.setItem(slot, s);
-                            }
-                        });
+                ItemStack live = org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.view(player,
+                        org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.InventorySlot.key(slot),
+                        new org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.InventorySlot(inv, slot));
                 if (!live.isEmpty()) return live;
             }
         }

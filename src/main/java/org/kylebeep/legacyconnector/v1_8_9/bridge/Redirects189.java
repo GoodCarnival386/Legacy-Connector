@@ -112,22 +112,31 @@ public final class Redirects189 {
 
     // ------------------------------------------------------------------ fields that became methods or objects
 
-    private static final java.util.Map<Entity, DataWatcher> WATCHERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** The legacy entity's equals is the identity of the modern one: the server's and the client's entity of one id have a watcher each.
+     * The entity itself keeps its watcher; here it is weak, because it refers to the entity and would keep it in memory as a value. */
+    private static final java.util.Map<Entity, java.lang.ref.WeakReference<DataWatcher>> WATCHERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** {@code entity.dataWatcher}: one facade per entity over its data manager. */
     public static DataWatcher dataWatcher(Entity entity) {
         if (entity == null) return null;
-        DataWatcher watcher = entity.mcc$dataWatcher;
-        if (watcher != null) return watcher;
-        synchronized (entity) {
-            if (entity.mcc$dataWatcher == null) entity.mcc$dataWatcher = new DataWatcher(entity);
-            return entity.mcc$dataWatcher;
+        if (entity.mcc$dataWatcher != null) return entity.mcc$dataWatcher;
+        synchronized (WATCHERS) {
+            // another legacy object of the same entity may have one already
+            var known = WATCHERS.get(entity);
+            DataWatcher watcher = known == null ? null : known.get();
+            if (watcher == null) {
+                watcher = new DataWatcher(entity);
+                WATCHERS.put(entity, new java.lang.ref.WeakReference<>(watcher));
+            }
+            return entity.mcc$dataWatcher = watcher;
         }
     }
 
     /** {@code entity.dataWatcher = watcher}: the entity shows another one's values from then on, both share the watcher as in 1.8. */
     public static void setDataWatcher(Entity entity, DataWatcher watcher) {
-        if (entity != null) entity.mcc$dataWatcher = watcher;
+        if (entity == null) return;
+        entity.mcc$dataWatcher = watcher;
+        if (watcher != null) WATCHERS.put(entity, new java.lang.ref.WeakReference<>(watcher));
     }
 
     /** {@code PlayerInteractEvent.action}, computed from the 1.12 subclass. */

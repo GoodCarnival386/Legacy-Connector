@@ -3,19 +3,25 @@ package org.kylebeep.legacyconnector.v1_12_2.gui;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ClickType;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ContainerBrewingStand;
+import legacyconnector.v1_12_2.net.minecraft.inventory.IInventory;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.BrewingStandMenu;
+import org.kylebeep.legacyconnector.mixin.BrewingStandMenuAccess1122;
 
-/**
- * The game's open brewing stand as 1.12.2's {@link ContainerBrewingStand} (mods look for that class in {@code openContainer} and read its inventory): the
- * game's slots, clicks and rules, the 1.12.2 type.
- */
+/** An open brewing stand as 1.12.2's {@link ContainerBrewingStand}, over the stand's tile entity on the server. Slots and clicks are the modern menu's. */
 public class ModernBrewingContainer1122 extends ContainerBrewingStand implements ModernMenuView1122 {
-    private final AbstractContainerMenu modern;
+    private final BrewingStandMenu modern;
+    private final IInventory own;
 
-    ModernBrewingContainer1122(AbstractContainerMenu modern) {
-        super(ModernInventory1122.of(modern.slots.get(0).container));
+    ModernBrewingContainer1122(BrewingStandMenu modern) {
+        this(modern, MenuParts1122.inventory(modern, modern.slots.get(0).container, ((Object) modern) instanceof BrewingStandMenuAccess1122 a ? a.legacyconnector$data() : null));
+    }
+
+    private ModernBrewingContainer1122(BrewingStandMenu modern, IInventory own) {
+        super(own);
         this.modern = modern;
+        this.own = own;
         this.windowId = modern.containerId;
         mcc$sync();
     }
@@ -27,9 +33,7 @@ public class ModernBrewingContainer1122 extends ContainerBrewingStand implements
 
     @Override
     public void mcc$sync() {
-        while (inventorySlots.size() < modern.slots.size()) {
-            addSlotToContainer(new ModernContainer1122.ViewSlot(modern.slots.get(inventorySlots.size())));
-        }
+        MenuParts1122.addSlots(this, modern, own);
     }
 
     @Override
@@ -61,6 +65,7 @@ public class ModernBrewingContainer1122 extends ContainerBrewingStand implements
         if (!listeners.isEmpty()) detectAndSendChanges();
     }
 
+    /** The modern menu gives back what lies in it. */
     @Override
     public void onContainerClosed(EntityPlayer player) {
     }

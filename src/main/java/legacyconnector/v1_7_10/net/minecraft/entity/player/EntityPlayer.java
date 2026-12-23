@@ -229,13 +229,13 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     public static legacyconnector.v1_7_10.net.minecraft.inventory.Container mcc$get$inventoryContainer(EntityPlayer p) {
         if (p.mcc$inventoryContainer == null) {
-            p.mcc$inventoryContainer = new legacyconnector.v1_7_10.net.minecraft.inventory.ContainerPlayer(p.inventory, !p.mcc$player().level().isClientSide(), p);
+            p.mcc$inventoryContainer = org.kylebeep.legacyconnector.v1_7_10.gui.ModernContainers1710.of(p.mcc$player().inventoryMenu);
         }
         return p.mcc$inventoryContainer;
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.inventory.Container mcc$get$openContainer(EntityPlayer p) {
-        // As 1.7.10: with nothing open (or a menu legacy code knows nothing about) it is the player's own container, never null.
+        // As 1.7.10: with nothing open it is the player's own container, never null; one of the game's windows is the container 1.7.10 had for it.
         if (p.mcc$player().containerMenu instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu m) return m.legacy();
         // A player that cannot host a menu (a fake player) keeps the container the mod assigned, as the 1.7.10 field did.
         if (p.mcc$unhostedContainer != null) return p.mcc$unhostedContainer;
@@ -244,10 +244,17 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             var detached = org.kylebeep.legacyconnector.v1_7_10.client.ClientGui.detachedContainer(p.mcc$player());
             if (detached != null) return detached;
         }
+        var menu = p.mcc$player().containerMenu;
+        if (menu != null && menu != p.mcc$player().inventoryMenu) return org.kylebeep.legacyconnector.v1_7_10.gui.ModernContainers1710.of(menu);
         return mcc$get$inventoryContainer(p);
     }
 
     public static void mcc$set$openContainer(EntityPlayer p, legacyconnector.v1_7_10.net.minecraft.inventory.Container c) {
+        // One of the game's own windows put back by a mod that kept the container it had read here.
+        if (c instanceof org.kylebeep.legacyconnector.v1_7_10.gui.ModernMenuView1710 view && p.mcc$entity instanceof Player m && !(c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerPlayer)) {
+            m.containerMenu = view.mcc$modern();
+            return;
+        }
         // Legacy code assigned this when opening containers by hand (FML's openGui went through the GUI bridge): the server hosts it in a menu.
         if (p instanceof EntityPlayerMP mp && mp.mcc$entity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             org.kylebeep.legacyconnector.v1_7_10.bridge.GuiBridge.openManual(sp, mp.currentWindowId, c);

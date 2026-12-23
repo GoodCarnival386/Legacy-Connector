@@ -23,7 +23,8 @@ import org.slf4j.LoggerFactory;
  *   <li>100 ticks run in less than half their time: a server that was behind runs its missed ticks without a pause as soon as they are cheap, so
  *       everything counted in ticks (an effect, a mod's five second ability) is over in a moment for the player.</li>
  * </ul>
- * A normal tick costs two array writes and a volatile write; nothing is sampled while the server keeps up. The
+ * The first line also says how much memory the game has and how long it stood still to clear it ({@link HeapWatch}); a lack of memory is told
+ * without a server that lags, too. A normal tick costs two array writes and a volatile write; nothing is sampled while the server keeps up. The
  * things in the levels are counted once per session and once per report, on the server thread. The same text goes into the layer's report file.
  */
 public final class ServerLagLog {
@@ -100,15 +101,22 @@ public final class ServerLagLog {
     }
 
     private static void watch(long limitNanos) {
-        for (int reports = 0; reports < MAX_REPORTS; ) {
+        int reports = 0;
+        long next = Util.getNanos();
+        while (true) {
             try {
                 Thread.sleep(1000);
+                String memory = HeapWatch.look();
+                if (memory != null) {
+                    LOG.warn(memory);
+                    tell(memory);
+                }
                 Thread server = serverThread;
                 long late = behind;
-                if (server == null || late < limitNanos) continue;
+                if (server == null || late < limitNanos || reports >= MAX_REPORTS || Util.getNanos() - next < 0) continue;
                 if (report(server, "The server is " + late / 1_000_000 + " ms behind.") == null) continue;
                 reports++;
-                Thread.sleep(60_000);
+                next = Util.getNanos() + 60_000_000_000L;
             } catch (InterruptedException e) {
                 return;
             } catch (Throwable t) {
@@ -132,11 +140,16 @@ public final class ServerLagLog {
         if (server != serverThread) return null;
         ServerLoad.Counts counts = now, start = atStart;
         String text = why + " What it was busy with, in " + tree.total() + " samples over "
-                + SAMPLES * SAMPLE_MS / 1000 + " s:" + tree.text() + shares.text() + (counts == null ? "" : counts.text(start));
+                + SAMPLES * SAMPLE_MS / 1000 + " s:" + tree.text() + shares.text() + (counts == null ? "" : counts.text(start))
+                + "\n  " + HeapWatch.forReport();
         LOG.warn(text);
+        tell(text);
+        return text;
+    }
+
+    private static void tell(String text) {
         TOLD.add(java.time.LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS) + " " + text);
         org.kylebeep.legacyconnector.core.problems.LegacyProblems.writeReport();
-        return text;
     }
 
     /** The same report of a server that keeps up, for a test: made on a thread of its own, then in {@link #asked}. */

@@ -350,6 +350,11 @@ public class World implements BlockView {
         else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.DispenserBlockEntity dispenser&&nativeEntity instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity nativeDispenser){
             dispenser.world=this;org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.attachDispenser(dispenser,nativeDispenser);org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.flush(dispenser);
         }
+        else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.FurnaceBlockEntity furnace&&nativeEntity instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity nativeFurnace){
+            furnace.world=this;org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.attachFurnace(furnace,nativeFurnace);
+            furnace.mcc$seenBurn=furnace.mcc$seenFuel=furnace.mcc$seenCook=Integer.MIN_VALUE; // the times it brings are all new to this furnace
+            org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.flush(furnace);
+        }
         else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.MobSpawnerBlockEntity spawner&&nativeEntity instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity nativeSpawner){
             spawner.world=this;spawner.x=x;spawner.y=y;spawner.z=z;spawner.mcc$host=nativeSpawner;spawner.mcc$apply();
         }
@@ -439,18 +444,20 @@ public class World implements BlockView {
                 &&!override.canReplaceBlock(this,x,y,z,id))return override.getReplacedSuccess();
         if(inferDoorHalf&&BlocksB173.legacyId(previous)==id
                 &&org.kylebeep.legacyconnector.vb1_7_3.VanillaBlockStatesB173.isTorch(id,previous))return false;
-        BlockState next = BlocksB173.modernState(id, meta);
+        // Chunk.setBlockID wrote nothing where the block had that id already: its metadata and tile entity stay
+        boolean sameBlock=inferDoorHalf&&keepsBlock(previous,id);
+        BlockState next = sameBlock?previous:BlocksB173.modernState(id, meta);
         BlockState torch=BlocksB173.legacyId(previous)==id?null:
                 org.kylebeep.legacyconnector.vb1_7_3.VanillaTorchPlacementB173.resolve(id,meta,next,
                         direction->torchSupport(x,y,z,direction));
         boolean unsupportedTorch=torch!=null&&torch.isAir();
         if(torch!=null&&!unsupportedTorch)next=torch;
         // furnaces and dispensers turned away from the walls in onBlockAdded; a chest had no facing and was drawn that way
-        boolean fromWalls=!mcc$level.isClientSide&&next.hasBlockEntity()&&(BlocksB173.legacyId(previous)!=id||id!=54&&BlocksB173.legacyMeta(previous)!=meta);
+        boolean fromWalls=!sameBlock&&!mcc$level.isClientSide&&next.hasBlockEntity()&&(BlocksB173.legacyId(previous)!=id||id!=54&&BlocksB173.legacyMeta(previous)!=meta);
         if(fromWalls)next=org.kylebeep.legacyconnector.core.LegacyFrontFacing.ignoringWritten(next,side->solidWall(p.relative(side)));
         // Beta builders commonly place each door id first and write its metadata afterwards.
         // A temporary native LOWER above LOWER would delete its partner during shape updates.
-        if (inferDoorHalf && (id == 64 || id == 71) && next.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) {
+        if (inferDoorHalf && !sameBlock && (id == 64 || id == 71) && next.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) {
             BlockState below = state(x,y-1,z);
             if (below.is(next.getBlock()) && below.getValue(net.minecraft.world.level.block.DoorBlock.HALF)
                     == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)
@@ -463,7 +470,12 @@ public class World implements BlockView {
         boolean chestChange=previous.is(net.minecraft.world.level.block.Blocks.CHEST)||next.is(net.minecraft.world.level.block.Blocks.CHEST);
         if(org.kylebeep.legacyconnector.vb1_7_3.WorldGenWritesB173.defer(this,p,next,fromWalls)){if(chestChange)chestChanged(p);return true;}
         var access=mcc$access();if(!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(access,p,next))return false;
-        boolean changed=access.setBlock(p,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
+        // Chunk.setBlockIDWithMetadata: the same block with other metadata was removed and added again, which made a tile entity for the new metadata
+        var again=!mcc$level.isClientSide&&!(access instanceof net.minecraft.server.level.WorldGenRegion)
+                ?org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block.placedAgain(previous,next):null;
+        if(again!=null)again.mcc$removedFor(mcc$level,p);
+        boolean changed=org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(access,p,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
+        if(again!=null&&changed&&state(x,y,z)==next)again.mcc$addedFor(mcc$level,p);
         if(changed&&chestChange)chestChanged(p);
         if(changed&&skipsShapes(access,flags))org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.refreshShapes(access,p);
         // Beta's rails connected in onBlockAdded, which a generation region does not run
@@ -475,6 +487,15 @@ public class World implements BlockView {
         if(changed&&access instanceof net.minecraft.server.level.WorldGenRegion&&next.getBlock() instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block hosted
                 &&state(x,y,z)==next)mcc$generationAdded(hosted.legacy(),x,y,z);
         return changed;
+    }
+
+    /**
+     * Whether writing that id alone leaves the block as it is. A modern block that only reads as the id is replaced,
+     * and so is a liquid, whose flowing and still blocks had two ids.
+     */
+    static boolean keepsBlock(BlockState previous,int id){
+        return id!=0&&!(previous.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)&&BlocksB173.legacyId(previous)==id
+                &&BlocksB173.modernState(id,BlocksB173.legacyMeta(previous)).getBlock()==previous.getBlock();
     }
 
     private static final java.util.Set<Class<?>> GENERATION_ADDED_FAILED=java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -571,7 +592,7 @@ public class World implements BlockView {
         if(chest)next=org.kylebeep.legacyconnector.vb1_7_3.VanillaChestPlacementB173.metadata(pos,state(pos.getX(),pos.getY(),pos.getZ()),next,
                 p->state(p.getX(),p.getY(),p.getZ()),this::writeChestState);
         if(org.kylebeep.legacyconnector.vb1_7_3.WorldGenWritesB173.defer(this,pos,next)){if(chest)chestChanged(pos);return true;}
-        var access=mcc$access();boolean changed=org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(access,pos,next)&&access.setBlock(pos,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
+        var access=mcc$access();boolean changed=org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(access,pos,next)&&org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(access,pos,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
         if(changed&&chest)chestChanged(pos);
         // a metadata write rebuilds a fence or pane from its unconnected default state (Millenaire writes metadata after placing its fences)
         if(changed&&skipsShapes(access,flags))org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.refreshShapes(access,pos);
@@ -609,7 +630,7 @@ public class World implements BlockView {
     /** MCP {@code notifyBlocksOfNeighborChange}. */
     public void notifyNeighbors(int x, int y, int z, int id) {
         if (mcc$level == null || pauseTicking) return;
-        mcc$level.updateNeighborsAt(pos(x, y, z), id > 0 ? BlocksB173.modernBlock(id) : state(x, y, z).getBlock());
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(mcc$level, pos(x, y, z), () -> mcc$level.updateNeighborsAt(pos(x, y, z), id > 0 ? BlocksB173.modernBlock(id) : state(x, y, z).getBlock()));
     }
 
     /** MCP {@code scheduleBlockUpdate}. */

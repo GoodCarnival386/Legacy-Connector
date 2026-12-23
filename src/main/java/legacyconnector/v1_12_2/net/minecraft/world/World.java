@@ -1128,7 +1128,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
         var level = acc();
-        boolean placed = level.setBlock(p, modernState, flags);
+        boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(level, p, modernState, flags);
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(level, p, flags);
         return placed;
     }
@@ -1797,7 +1797,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateChange(BlockPos pos, Block blockType, boolean updateObservers) {
         Level live = mcc$liveLevel();
-        if (live != null) live.updateNeighborsAt(modern(pos), modernBlock(blockType));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAt(modern(pos), modernBlock(blockType)));
     }
 
     public void notifyNeighborsRespectDebug(BlockPos pos, Block blockType, boolean updateObservers) {
@@ -1806,12 +1806,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateExcept(BlockPos pos, Block blockType, EnumFacing skipSide) {
         Level live = mcc$liveLevel();
-        if (live != null) live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skipSide == null ? null : skipSide.mcc$modern());
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skipSide == null ? null : skipSide.mcc$modern()));
     }
 
     public void neighborChanged(BlockPos pos, Block blockIn, BlockPos fromPos) {
         Level live = mcc$liveLevel();
-        if (live != null) live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(fromPos), () -> live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos)));
     }
 
     public void observedNeighborChanged(BlockPos pos, Block changedBlock, BlockPos changedBlockPos) {
@@ -1824,6 +1824,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var p = modern(pos);
         for (Direction d : Direction.values()) {
             var other = p.relative(d);
+            if (live instanceof net.minecraft.server.level.ServerLevel server && !org.kylebeep.legacyconnector.core.ReadyChunks.ready(server, other.getX() >> 4, other.getZ() >> 4)) continue; // never waits for one
             var state = live.getBlockState(other);
             if (state.getBlock() instanceof net.minecraft.world.level.block.ObserverBlock) live.neighborChanged(other, modernBlock(blockType), p);
         }
@@ -2336,33 +2337,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 if (e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity && !withParts) continue;
                 out.add(e);
             }
-            int kept = 0;
-            for (int read = 0; read < out.size(); read++) {
-                Entity legacy = EntityBridge1122.wrap((net.minecraft.world.entity.Entity) out.get(read));
-                if (legacy != null && legacy != except && type.isInstance(legacy) && (filter == null || filter.apply(legacy))) out.set(kept++, legacy);
-            }
-            while (out.size() > kept) out.remove(out.size() - 1);
+            org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge1122.wanted(type), EntityBridge1122.SEARCH, except, filter);
             return out;
         }
         if (live == null || bb == null) return out;
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return out;
 
         // Keep a snapshot in the result list, but leave Level's own filtered result empty.
-        live.getEntities(modernExcept, bb.mcc$modern(), e -> {
+        java.util.function.Predicate<net.minecraft.world.entity.Entity> collect = e -> {
             // only the "every entity but this one" query knew the parts of multi-part entities, not those of the excluded one
             if (e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && (!withParts || part.getParent() == modernExcept || !part.stands())) return false;
             if (visibleToLegacy(e)) out.add(e);
             return false;
-        });
-
-        int write = 0;
-        for (int read = 0; read < out.size(); read++) {
-            Entity legacy = EntityBridge1122.wrap((net.minecraft.world.entity.Entity) out.get(read));
-            if (legacy != null && legacy != except && type.isInstance(legacy) && (filter == null || filter.apply(legacy))) {
-                out.set(write++, legacy);
-            }
-        }
-        while (out.size() > write) out.remove(out.size() - 1);
+        };
+        var base = EntityBridge1122.modernBase(type);
+        if (base == net.minecraft.world.entity.Entity.class) live.getEntities(modernExcept, bb.mcc$modern(), collect);
+        else live.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(base), bb.mcc$modern(), e -> e != modernExcept && collect.test(e));
+        org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge1122.wanted(type), EntityBridge1122.SEARCH, except, filter);
         return out;
     }
 

@@ -63,12 +63,22 @@ public abstract class LegacyTagWrapper1152<T> implements Tag1171.Named<T> {
         public Items(ResourceLocation id) {
             super(Tags1171.itemOptional(id));
         }
+
+        @Override
+        public boolean contains(Item value) {
+            return super.contains(value);
+        }
     }
 
     /** 1.15's {@code BlockTags.Wrapper}. */
     public static class Blocks extends LegacyTagWrapper1152<Block> {
         public Blocks(ResourceLocation id) {
             super(Tags1171.blockOptional(id));
+        }
+
+        @Override
+        public boolean contains(Block value) {
+            return super.contains(value);
         }
     }
 
@@ -77,12 +87,22 @@ public abstract class LegacyTagWrapper1152<T> implements Tag1171.Named<T> {
         public Fluids(ResourceLocation id) {
             super(Tags1171.fluidOptional(id));
         }
+
+        @Override
+        public boolean contains(Fluid value) {
+            return super.contains(value);
+        }
     }
 
     /** 1.15's {@code EntityTypeTags.Wrapper}. */
     public static class EntityTypes extends LegacyTagWrapper1152<EntityType<?>> {
         public EntityTypes(ResourceLocation id) {
             super(Tags1171.entityTypeOptional(id));
+        }
+
+        @Override
+        public boolean contains(EntityType<?> value) {
+            return super.contains(value);
         }
     }
 

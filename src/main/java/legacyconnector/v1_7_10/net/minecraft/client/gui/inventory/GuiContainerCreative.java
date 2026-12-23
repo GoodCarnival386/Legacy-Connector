@@ -16,6 +16,11 @@ public class GuiContainerCreative extends legacyconnector.v1_7_10.net.minecraft.
         return selectedTabIndex;
     }
 
+    /** The game's own screen shows this tab. */
+    public static void mcc$shown(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab) {
+        selectedTabIndex = tab.getTabIndex();
+    }
+
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
     }

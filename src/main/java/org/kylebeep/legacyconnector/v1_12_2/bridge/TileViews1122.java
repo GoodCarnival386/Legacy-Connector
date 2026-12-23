@@ -63,10 +63,19 @@ public final class TileViews1122 {
         try {
             if (view instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityChest c) c.mcc$refresh();
             else if (view instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace f) f.mcc$refresh();
+            else if (view instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBrewingStand b) b.mcc$refresh();
             else if (view instanceof Refreshable r) r.mcc$refresh();
         } catch (RuntimeException e) {
             // a view shows what it last read
         }
+    }
+
+    /** The id a tile entity is saved under: its class's; a view of a block entity 1.12.2 had no class for (a barrel, another mod's machine) has that one's own id. */
+    public static String idOf(TileEntity tile, BlockEntity host) {
+        String name = TileEntityBridge1122.nameOf(tile.getClass());
+        if (host == null || name == null || !name.startsWith(TileEntityBridge1122.VIEW)) return name;
+        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(host.getType());
+        return id == null ? name : id.toString();
     }
 
     /** A view that reads state from its block entity when handed out. */
@@ -225,6 +234,27 @@ public final class TileViews1122 {
         @Override
         public int getSizeInventory() {
             return modern.getContainerSize();
+        }
+
+        /** Mods that carry a block with its contents save the tile entity and load it again at the new place. */
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound writeToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound compound) {
+            super.writeToNBT(compound);
+            legacyconnector.v1_12_2.net.minecraft.inventory.ItemStackHelper.saveAllItems(compound, items);
+            if (hasCustomName()) compound.setString("CustomName", getName());
+            return compound;
+        }
+
+        @Override
+        public void readFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound compound) {
+            super.readFromNBT(compound);
+            ModernStackList1122.load(compound, items);
+            mcc$readName(compound);
+        }
+
+        @Override
+        protected Object mcc$viewed() {
+            return modern;
         }
 
         /** 1.12.2's limit was 64 (the modern default is 99). */

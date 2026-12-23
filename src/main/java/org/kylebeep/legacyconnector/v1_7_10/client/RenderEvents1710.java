@@ -112,9 +112,12 @@ public final class RenderEvents1710 {
                         e.getPartialTick().getGameTimeDeltaPartialTick(false)));
             } catch (RuntimeException | LinkageError ex) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("A RenderWorldLastEvent handler failed: {}", ex.toString());
-            } finally {
+            }
+        }, () -> {
+            try {
                 RenderContext.end();
                 buffers.endBatch();
+            } finally {
                 renderPosition(cam);
                 unpinEye();
             }

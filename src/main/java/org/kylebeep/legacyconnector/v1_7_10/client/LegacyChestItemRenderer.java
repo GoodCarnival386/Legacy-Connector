@@ -36,11 +36,18 @@ public class LegacyChestItemRenderer extends BlockEntityWithoutLevelRenderer {
         if (TileEntityRendererChestHelper.instance.getClass() == TileEntityRendererChestHelper.class) {
             // no mod installed its own chest helper: 1.7.10's default helper drew a vanilla chest here (blocks that extend BlockChest or
             // BlockEnderChest and bring no renderer of their own, such as Witchery's refilling chest)
-            renderVanillaChest(block, pose, buffers, light, overlay);
+            RenderContext.beginWorld(pose, buffers, light, overlay);
+            Object chestSlot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem(true) : null;
+            try {
+                renderVanillaChest(block, pose, RenderContext.legacyLitBuffers(), light, overlay);
+            } finally {
+                if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem(chestSlot);
+                RenderContext.end();
+            }
             return;
         }
         RenderContext.beginWorld(pose, buffers, light, overlay);
-        Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem() : null;
+        Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem(true) : null;
         try {
             TileEntityRendererChestHelper.instance.renderChest(block, view.getItemDamage(), 0.0F);
         } catch (RuntimeException | LinkageError e) {
@@ -81,7 +88,7 @@ public class LegacyChestItemRenderer extends BlockEntityWithoutLevelRenderer {
         // The legacy chest without a world faced south, and so does the game's: its renderer asks a chest without a level for no block state.
         // Both chest renderers of 1.7.10 set white before the model and left white behind.
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        renderVanillaChest(block, pose, RenderContext.buffers(), RenderContext.light(), RenderContext.overlay());
+        renderVanillaChest(block, pose, RenderContext.legacyLitBuffers(), RenderContext.light(), RenderContext.overlay());
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 

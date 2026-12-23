@@ -313,7 +313,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
             }
             var vc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.text(r.locationFontTexture.mcc$modern()));
             float u = index % 16 * 8, v = index / 16 * 8, k = italic ? 1.0F : 0.0F, f = width - 0.01F;
-            int color = r.mcc$color();
+            int color = gui != null ? -1 : r.mcc$color(); // in a screen the GL colour multiplies what is drawn
             float x = r.posX, y = r.posY;
             vc.addVertex(matrix, x + k, y, 0.0F).setColor(color).setUv(u / 128.0F, v / 128.0F).setLight(light);
             vc.addVertex(matrix, x - k, y + 7.99F, 0.0F).setColor(color).setUv(u / 128.0F, (v + 7.99F) / 128.0F).setLight(light);
@@ -336,7 +336,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
 
     /** Forge: after a character, the underline and strikethrough of its advance (in the current colour), then the pen moves on. */
     protected void doDraw(float f) {
-        int color = mcc$color();
+        int color = RenderContext.gui() != null ? -1 : mcc$color(); // as the glyphs: the GL colour of a screen multiplies it
         if (strikethroughStyle) Gui.drawRect((int) posX, (int) (posY + FONT_HEIGHT / 2.0F), (int) (posX + f), (int) (posY + FONT_HEIGHT / 2.0F) + 1, color);
         if (underlineStyle) Gui.drawRect((int) posX - 1, (int) (posY + FONT_HEIGHT), (int) (posX + f), (int) (posY + FONT_HEIGHT) + 1, color);
         posX += (float) (int) f;
@@ -397,6 +397,8 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         mcc$g = g;
         mcc$b = b;
         mcc$a = a;
+        // a renderer that draws its glyphs itself (glBegin over its own sheet) draws them in the GL colour
+        RenderContext.color(r, g, b, a);
     }
 
     protected void bindTexture(ResourceLocation location) {
@@ -463,6 +465,9 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
             mcc$readSheet();
             return charWidth[sheetIndex];
         }
+        // 1.12: a unicode glyph's width from the glyph sizes, which a renderer with a sheet of its own draws by
+        int size = mcc$ownSheet() ? glyphWidth[character] & 255 : 0;
+        if (size != 0) return ((size & 15) + 1 - (size >>> 4)) / 2 + 1;
         if (font() == null) return mcc$defaultWidth(character);
         // measured here, never through getStringWidth: vanilla's getCharWidth read its width tables, and a mod's renderer that overrides
         // getStringWidth to add up getCharWidth would otherwise recurse until the stack overflows

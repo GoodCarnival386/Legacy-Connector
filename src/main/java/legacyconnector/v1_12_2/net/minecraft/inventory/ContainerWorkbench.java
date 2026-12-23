@@ -14,13 +14,6 @@ public class ContainerWorkbench extends Container {
     private final BlockPos pos;
     private final EntityPlayer player;
 
-    /** A view of an open modern crafting table: its slots, grid and result are the view's. */
-    protected ContainerWorkbench(World worldIn, BlockPos posIn) {
-        this.world = worldIn;
-        this.pos = posIn;
-        this.player = null;
-    }
-
     public ContainerWorkbench(InventoryPlayer playerInventory, World worldIn, BlockPos posIn) {
         this.world = worldIn;
         this.pos = posIn;
@@ -37,6 +30,13 @@ public class ContainerWorkbench extends Container {
             for (int i1 = 0; i1 < 9; ++i1) addSlotToContainer(new Slot(playerInventory, i1 + k * 9 + 9, 8 + i1 * 18, 84 + k * 18));
         }
         for (int l = 0; l < 9; ++l) addSlotToContainer(new Slot(playerInventory, l, 8 + l * 18, 142));
+    }
+
+    /** A view of an open modern crafting table: its slots, grid and result are the view's. */
+    protected ContainerWorkbench(World worldIn, BlockPos posIn) {
+        this.world = worldIn;
+        this.pos = posIn;
+        this.player = null;
     }
 
     @Override

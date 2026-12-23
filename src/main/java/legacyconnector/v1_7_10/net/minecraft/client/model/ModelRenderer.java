@@ -144,23 +144,36 @@ public class ModelRenderer {
         }
         var buffer = RenderContext.modelBuffer();
         int light = RenderContext.lightOrForced(), overlay = RenderContext.overlay(), color = RenderContext.argb();
-        boolean own = false;
+        boolean own = false, apart = RenderContext.flatBoxesApart(), flat = false;
         for (Object o : cubeList) {
             ModelBox box = (ModelBox) o;
             if (box.mcc$drawsItself()) own = true;
+            else if (apart && box.mcc$flat) flat = true;
             else box.mcc$cube.compile(pose.last(), buffer, light, overlay, color);
         }
         if (rescale) pose.popPose();
-        if (!own) return;
+        if (!own && !flat) return;
         // a mod's own kind of box (Tabula 5 models have fractional sizes, which 1.7.10's box has not) carries the scale in its vertices
         boolean immediate = false;
-        for (Object o : cubeList) {
+        if (own) for (Object o : cubeList) {
             ModelBox box = (ModelBox) o;
             if (!box.mcc$drawsItself()) continue;
             if (box.mcc$record(scale)) box.mcc$drawRecorded(pose.last(), buffer, light, overlay, color);
             else immediate = true;
         }
-        // last: these end the buffer the others are written to
+        // from here on each one ends the buffer the boxes before were written to
+        if (flat) {
+            if (rescale) {
+                pose.pushPose();
+                pose.scale(scale * 16.0F, scale * 16.0F, scale * 16.0F);
+            }
+            var flats = RenderContext.flatModelBuffer();
+            for (Object o : cubeList) {
+                ModelBox box = (ModelBox) o;
+                if (box.mcc$flat && !box.mcc$drawsItself()) box.mcc$cube.compile(pose.last(), flats, light, overlay, color);
+            }
+            if (rescale) pose.popPose();
+        }
         if (immediate) for (Object o : cubeList) {
             ModelBox box = (ModelBox) o;
             if (box.mcc$drawsItself() && !box.mcc$record(scale)) box.mcc$drawImmediate(scale);

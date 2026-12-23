@@ -406,4 +406,15 @@ public final class Caps1201 {
             }
         };
     }
+
+    /** Forge's protected {@code getCapabilities()} of a mod's own block entity: the providers attached to it, null when there are none. */
+    public static CapabilityDispatcher blockEntityCapabilities(BlockEntity blockEntity) {
+        return gather(blockEntity, null);
+    }
+
+    /** Forge's protected {@code serializeCaps()} of a mod's own block entity: what its attached providers save, null when there are none. */
+    public static net.minecraft.nbt.CompoundTag blockEntitySerializeCaps(BlockEntity blockEntity) {
+        CapabilityDispatcher caps = gather(blockEntity, null);
+        return caps == null ? null : caps.serializeNBT();
+    }
 }

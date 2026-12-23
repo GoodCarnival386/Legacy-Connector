@@ -210,6 +210,10 @@ public final class EventBridge1710 {
             }
         });
         gameBus.addListener((PlayerTickEvent.Post e) -> armorTick(e.getEntity()));
+        // EntityPlayerMP.onUpdate told the open container's listeners about changed slots
+        gameBus.addListener((PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) org.kylebeep.legacyconnector.v1_7_10.gui.ModernContainers1710.tick(sp.containerMenu);
+        });
         gameBus.addListener((PlayerTickEvent.Post e) -> specialArmorDisplay(e.getEntity()));
         gameBus.addListener((PlayerTickEvent.Post e) -> {
             if (wants(fml(), TickEvent.PlayerTickEvent.class)) fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player(e.getEntity())));
