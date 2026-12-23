@@ -39,7 +39,23 @@ public class LegacyScreen1122 extends Screen implements ScreenGuard.Host {
     protected void init() {
         if (initGuard.running()) return;
         failed = false;
-        initGuard.run(() -> guard(() -> legacy.setWorldAndResolution(Minecraft.getMinecraft(), width, height)));
+        initGuard.run(() -> guard(() -> {
+            if (resizing) legacy.onResize(Minecraft.getMinecraft(), width, height);
+            else legacy.setWorldAndResolution(Minecraft.getMinecraft(), width, height);
+        }));
+    }
+
+    /** The window changed its size: 1.12 called {@code onResize} then, whose base sets the screen up again (a mod keeps its typed text or page there). */
+    private boolean resizing;
+
+    @Override
+    public void resize(net.minecraft.client.Minecraft minecraft, int width, int height) {
+        resizing = true;
+        try {
+            super.resize(minecraft, width, height);
+        } finally {
+            resizing = false;
+        }
     }
 
     @Override
