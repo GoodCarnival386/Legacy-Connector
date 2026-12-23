@@ -541,6 +541,11 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     }
 
     @Override
+    public boolean canDisableShield(ItemStack stack, ItemStack shield, net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.entity.LivingEntity attacker) {
+        return cb().disablesShield(stack, shield, entity, attacker);
+    }
+
+    @Override
     public boolean onLeftClickEntity(ItemStack stack, net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.Entity entity) {
         return cb().leftClick ? cb().leftClickEntity(stack, player, entity) : super.onLeftClickEntity(stack, player, entity);
     }

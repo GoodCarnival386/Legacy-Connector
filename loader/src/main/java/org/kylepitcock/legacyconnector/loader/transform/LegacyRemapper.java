@@ -575,6 +575,13 @@ public final class LegacyRemapper extends Remapper {
         return out == null ? internalName : out.append(internalName, end + 1, internalName.length()).toString();
     }
 
+    /** LWJGL 2 OpenGL classes whose signatures LWJGL 3 changed, by their 1.12.2 shims (on top of the ones every version relocates). */
+    private static final java.util.Set<String> LWJGL2_GL_1122 = java.util.Set.of(
+            "org/lwjgl/opengl/KHRDebug", "org/lwjgl/opengl/KHRDebugCallback", "org/lwjgl/opengl/GL43",
+            "org/lwjgl/opengl/ARBDebugOutput", "org/lwjgl/opengl/ARBDebugOutputCallback",
+            "org/lwjgl/opengl/AMDDebugOutput", "org/lwjgl/opengl/AMDDebugOutputCallback",
+            "org/lwjgl/opengl/GL32", "org/lwjgl/opengl/ARBSync", "org/lwjgl/opengl/GLSync");
+
     /**
      * Names relocated into the shim (or the synthesized API) for this version only, on top of {@link LegacyVersion#isRelocatedRoot}.
      * A jar that bundles such a class itself (a Beta library shipping TWL) keeps its copy under its private root unless the shim has
@@ -582,10 +589,11 @@ public final class LegacyRemapper extends Remapper {
      * package and the module layer refuses to boot (#220).
      */
     boolean relocatedForVersion(String internalName) {
-        // 1.12.2 mods enable GL debug output with LWJGL 2's callback object (OpenModsLib, RenderLib); the shim adapts it onto LWJGL 3's
+        // 1.12.2 mods enable GL debug output with LWJGL 2's callback objects (OpenModsLib, RenderLib) and hold GL sync objects in its GLSync; the
+        // shim adapts both onto LWJGL 3's native callbacks and long handles
         if (version == LegacyVersion.V1_12_2 && internalName.startsWith("org/lwjgl/opengl/")) {
             String n = internalName.indexOf('$') < 0 ? internalName : internalName.substring(0, internalName.indexOf('$'));
-            if (n.equals("org/lwjgl/opengl/KHRDebug") || n.equals("org/lwjgl/opengl/KHRDebugCallback") || n.equals("org/lwjgl/opengl/GL43")) return true;
+            if (LWJGL2_GL_1122.contains(n)) return true;
         }
         // LWJGL 2's GLSync-typed sync objects (MCHeli): LWJGL 3 uses long handles, the shim wraps them (1.4.7 to 1.7.10 only)
         if ((version == LegacyVersion.V1_7_10 || version == LegacyVersion.V1_6_4 || version == LegacyVersion.V1_5_2 || version == LegacyVersion.V1_4_7)
