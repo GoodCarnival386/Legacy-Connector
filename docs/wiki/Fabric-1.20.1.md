@@ -232,14 +232,15 @@ counterpart.
 
 ## Older versions
 
-1.19.2, 1.18.2 and 1.16.5 take the same way with a longer chain. For each:
+1.19.2 has its first tables ([Fabric 1.19.2](Fabric-1.19.2-Estimate.md), `versions.fabric1192`, off by default, not tried in a game). 1.18.2 and 1.16.5 would take the
+same way with a longer chain. For each:
 
-- the name table: intermediary of that version joined with its `client.txt` (`FabricNameTable` takes any version; add the Gradle task);
-- a stage of its own (`fabric-1.19.2`, target `fabric-1.20.1`) for what Fabric API changed up to 1.20.1. The chain is walked by source and target, so the Minecraft
-  stages of the Forge lane (`C_1192`, `B_1182`, ...) must run as well: `ForwardStage.chainFrom` needs a chain with both kinds in it, and the passes that ask
-  "does the chain contain `C_1192`" then apply by themselves. 1.16.5 needs no MCP name step (its stage's rows are keyed by Mojang's 1.16.5 names already), so
-  the check for `A1_1165` in `Forge1201Transformer.mcpNames` must leave Fabric jars out;
-- recognition: the version in `for1201` and a folder `mods/fabric-<version>/`.
+- the name table: intermediary of that version joined with its `client.txt` (`FabricNameTable` takes any version; add the Gradle task), and the comparison with
+  the names the Minecraft stage's rows expect (the 1.19.2 page says why);
+- a stage of its own (`fabric-1.18.2`, in front of `1.18.2`) for what Fabric API changed up to the next version. `ForwardStage.chainFrom` puts the Fabric stage
+  of every later version into the chain, and the passes that ask "does the chain contain `B_1182`" then apply by themselves. 1.16.5 needs no MCP name step (its
+  stage's rows are keyed by Mojang's 1.16.5 names already), so the check for `A1_1165` in `Forge1201Transformer.mcpNames` must leave Fabric jars out;
+- recognition, switch and folder: a constant of `FabricSource`.
 
 Most of the remaining work per version is the Fabric API rows: 1.19.2 has the registry and item group changes of 1.19.3 in front of it, 1.18.2 also the
 text and command changes of 1.19, 1.16.5 the 1.17 rendering and the old networking and tag modules.
