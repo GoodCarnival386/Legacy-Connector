@@ -514,7 +514,8 @@ org/kylepitcock/legacyconnector/v1_16_5/client/gui/SliderButton1165	getTooltip	(
 net/minecraft/client/gui/components/OptionsList$Entry	big	(Lnet/minecraft/client/Options;ILorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;)Lnet/minecraft/client/gui/components/OptionsList$Entry;	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165	bigRow	-
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyTreeGrower	growTree	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Ljava/util/Random;)Z	=args	0,1,2,3,org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.source@4	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)Z
 net/minecraft/world/level/biome/TheEndBiomeSource	getHeightValue	(Lnet/minecraft/world/level/levelgen/synth/SimplexNoise;II)F	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoises1165	endHeight	-
-net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	org/kylepitcock/legacyconnector/v1_16_5/world/FeatureConfigs1165	leaveVine
+# 1.16's to 1.18's no-argument leaf vine decorator: 1.21.1's takes the chance per leaf side 1.16 used (one in four)
+net/minecraft/world/level/levelgen/feature/treedecorators/LeaveVineDecorator	<init>	()V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.leaveVineProbability@	(F)V
 # ATM 7 lane (2026-12-18): Forge 40 client API whose shape Forge 41 to NeoForge 1.21.1 changed
 # Block.RANDOM, Forge 36 to 40's per-block Random (NeoForge has none: blocks take a RandomSource per call), read through a mod's subclass
 # (Mob Grinding Utils' dreadful dirt, in updateShape)
