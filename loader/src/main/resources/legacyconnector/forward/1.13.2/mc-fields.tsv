@@ -46,7 +46,7 @@ net/minecraft/world/level/biome/Biome	field_201930_y	Lorg/kylepitcock/legacyconn
 net/minecraft/world/level/biome/Biome	field_201931_z	Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylepitcock/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_201881_A	Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171.MAGMA	-	-
 net/minecraft/world/level/biome/Biome	field_201882_B	Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171.EMERALD_ORE	-	-
-net/minecraft/world/level/biome/Biome	field_201883_C	Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171.LAVA_LAKE	-	-
+net/minecraft/world/level/biome/Biome	field_201883_C	Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171.LAVA_LAKE_1165	-	-
 net/minecraft/world/level/biome/Biome	field_201884_D	Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171.WATER_LAKE	-	-
 net/minecraft/world/level/biome/Biome	field_201885_E	Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylepitcock/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_201886_F	Lorg/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylepitcock/legacyconnector/v1_17_1/world/FeatureDecorator1171.DARK_OAK_TREE	-	-
