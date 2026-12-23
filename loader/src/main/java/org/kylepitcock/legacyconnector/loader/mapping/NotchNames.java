@@ -14,7 +14,7 @@ import java.util.Map;
  * {@code legacy/1.6.4/notch.txt}, written by {@code tools/extract_legacy_signatures.py 1.6.4} from the client jar and the MCP joined.srg:
  * <pre>
  * C notchClass mcpClass notchSuper notchInterfaces,...
- * F notchOwner notchName srgName
+ * F notchOwner notchName srgName [notchDescriptor]
  * M notchOwner notchName notchDescriptor srgName
  * </pre>
  * A member is looked up on its owner and then up the owner's supertypes, which for a mod's own subclass of a vanilla class
@@ -30,6 +30,8 @@ public final class NotchNames {
     private org.kylepitcock.legacyconnector.loader.synth.LegacyHierarchyData hierarchy;
     private org.kylepitcock.legacyconnector.loader.LegacyVersion version;
     private final Map<String, String> fields = new HashMap<>();
+    /** SRG field name to its obfuscated descriptor, in the tables that carry it (1.8.9, which has no field list of its own in {@code LegacyFields}). */
+    private final Map<String, String> fieldTypes = new HashMap<>();
     private final Map<String, String> methods = new HashMap<>();
 
     /** The 1.6.4 table. */
@@ -68,6 +70,7 @@ public final class NotchNames {
                     }
                     case "F" -> {
                         if (p.length >= 4) n.fields.put(p[1] + "." + p[2], p[3]);
+                        if (p.length >= 5) n.fieldTypes.put(p[3], p[4]);
                     }
                     case "M" -> {
                         if (p.length >= 5) n.methods.put(p[1] + "." + p[2] + p[3], p[4]);
@@ -202,6 +205,8 @@ public final class NotchNames {
 
     /** Whether the field with this SRG name has the type of the (obfuscated) descriptor; true when its type is not known. */
     private boolean sameType(String srg, String desc) {
+        String listed = fieldTypes.get(srg);
+        if (listed != null) return listed.equals(desc);
         var known = version == null ? null : org.kylepitcock.legacyconnector.loader.synth.LegacyFields.bySrg(version, srg);
         if (known == null) return true;
         StringBuilder readable = new StringBuilder();

@@ -198,6 +198,8 @@ public final class LegacyJarTransformer {
 
     private Contents readPatched(LegacyJar jar) throws IOException {
         Contents c = read(jar);
+        // Forge gave obfuscated names their SRG names before any coremod or access transformer saw the class
+        c.notes.addAll(ObfuscatedNames.apply(jar, c.classes));
         if (accessTransformers != null && jar.version != LegacyVersion.V1_20_1) {
             int[] opened = {0};
             c.classes.replaceAll((name, bytes) -> {
