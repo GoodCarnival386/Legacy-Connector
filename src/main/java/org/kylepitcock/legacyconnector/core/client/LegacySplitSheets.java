@@ -274,6 +274,7 @@ public final class LegacySplitSheets {
                 throw new java.io.UncheckedIOException(e);
             }
         });
+        LegacyChestSheets.contribute(out);
     }
 
     /** 1.20.1's dark tile behind the tabs of a menu: the dirt block at 30 percent. */
