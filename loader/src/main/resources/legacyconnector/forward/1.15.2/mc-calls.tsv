@@ -1258,3 +1258,6 @@ net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecorator	$get$typ
 # more members of 1.15 and Forge 31 the link check of 2026-12-23 found missing
 net/minecraft/world/entity/player/Player	drop	(Z)Z	org/kylebeep/legacyconnector/v1_15_2/migrate/Wrappers1152	dropSelected	-
 net/neoforged/neoforge/client/event/RenderNameTagEvent	getOriginalContent	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/Client1152	nameTagOriginalContent	-
+# a vehicle placing its riders by a callback of the caller
+net/minecraft/world/entity/Entity	positionRider	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	positionRider	-
+net/minecraft/world/entity/Entity	repositionDirectPassengers	(Lnet/minecraft/world/entity/Entity$MoveFunction;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	repositionDirectPassengers	-

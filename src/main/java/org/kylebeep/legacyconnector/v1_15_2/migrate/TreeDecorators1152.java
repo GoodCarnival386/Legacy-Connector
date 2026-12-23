@@ -29,4 +29,9 @@ public final class TreeDecorators1152 {
     public static TreeDecoratorType<?> typeField(TreeDecorator decorator) {
         return type(decorator);
     }
+
+    /** The level of 1.15's {@code place(level, random, logs, leaves, decorations, box)}, from 1.21.1's context. */
+    public static net.minecraft.world.level.LevelAccessor level(TreeDecorator.Context context) {
+        return (net.minecraft.world.level.LevelAccessor) context.level();
+    }
 }

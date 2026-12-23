@@ -512,4 +512,17 @@ public final class Misc1152 {
             net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
         return state.getOffset(level, pos);
     }
+
+    /** 1.15's {@code vehicle.positionRider(rider, move)}: only one that rides it is placed, where it sits, by the callback given. */
+    public static void positionRider(net.minecraft.world.entity.Entity vehicle, net.minecraft.world.entity.Entity rider,
+            net.minecraft.world.entity.Entity.MoveFunction move) {
+        if (vehicle.hasPassenger(rider)) {
+            ((org.kylebeep.legacyconnector.mixin.EntityPositionRiderInvoker) vehicle).legacyconnector$positionRider(rider, move);
+        }
+    }
+
+    /** 1.15's {@code vehicle.repositionDirectPassengers(move)}: each one that rides it. */
+    public static void repositionDirectPassengers(net.minecraft.world.entity.Entity vehicle, net.minecraft.world.entity.Entity.MoveFunction move) {
+        for (net.minecraft.world.entity.Entity rider : vehicle.getPassengers()) positionRider(vehicle, rider, move);
+    }
 }

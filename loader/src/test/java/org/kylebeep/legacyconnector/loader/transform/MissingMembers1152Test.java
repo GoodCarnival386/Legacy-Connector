@@ -74,6 +74,16 @@ class MissingMembers1152Test implements Opcodes {
     }
 
     @Test
+    void aVehiclePlacesItsRidersByTheCallersCallback() {
+        // the class is renamed (mc-classes.tsv) before the calls are read
+        String entity = "Lnet/minecraft/world/entity/Entity;", move = "Lnet/minecraft/world/entity/Entity$MoveFunction;";
+        goesTo(call("1.15.2", INVOKEVIRTUAL, "net/minecraft/world/entity/player/Player", "positionRider", "(" + entity + move + ")V"),
+                LC + "v1_15_2/migrate/Misc1152.positionRider(");
+        goesTo(call("1.15.2", INVOKEVIRTUAL, "net/minecraft/world/entity/player/Player", "repositionDirectPassengers", "(" + move + ")V"),
+                LC + "v1_15_2/migrate/Misc1152.repositionDirectPassengers(");
+    }
+
+    @Test
     void aBlockAsksItsStateForTheOffset() {
         String desc = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;";
         goesTo(after("1.15.2", cls("test/Plant", "net/minecraft/world/level/block/Block"), new MethodInsnNode(INVOKEVIRTUAL, "test/Plant", "getOffset", desc, false)),
@@ -129,6 +139,13 @@ class MissingMembers1152Test implements Opcodes {
         assertEquals(List.of(base + ".<init>()V", LC + "v1_15_2/migrate/TreeDecorators1152.made(Ljava/lang/Object;Ljava/lang/Object;)V"), made);
         assertTrue(c.methods.stream().anyMatch(m -> m.name.equals("type") && m.desc.equals("()" + type)), "type() for 1.21.1");
         assertTrue(c.methods.stream().anyMatch(m -> m.name.equals("place") && m.desc.equals("(L" + base + "$Context;)V")), "place(Context) for 1.21.1");
+        List<String> bridged = new ArrayList<>();
+        for (MethodNode m : c.methods) {
+            if (!m.name.equals("place") || !m.desc.equals("(L" + base + "$Context;)V")) continue;
+            for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode call) bridged.add(call.owner + "." + call.name + call.desc);
+        }
+        goesTo(bridged, LC + "v1_15_2/migrate/TreeDecorators1152.level(L" + base + "$Context;)Lnet/minecraft/world/level/LevelAccessor;");
+        assertTrue(bridged.stream().anyMatch(b -> b.startsWith("test/Nest.place(Lnet/minecraft/world/level/LevelAccessor;")), bridged.toString());
     }
 
     @Test
