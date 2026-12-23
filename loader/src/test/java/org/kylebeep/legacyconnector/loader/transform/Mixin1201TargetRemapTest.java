@@ -1673,4 +1673,24 @@ class Mixin1201TargetRemapTest implements Opcodes {
         Mixin1201.Stats st = run(n);
         assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
     }
+
+    /** Forge's render stage hook: 1.20.1 handed on the pose stack, 1.21.1 the view matrix it held. */
+    @Test
+    void hooksOfTheRenderStageFollowItsNewArguments() {
+        String hooks = "net/neoforged/neoforge/client/ClientHooks", stage = "Lnet/neoforged/neoforge/client/event/RenderLevelStageEvent$Stage;";
+        String type = "Lnet/minecraft/client/renderer/RenderType;", renderer = "Lnet/minecraft/client/renderer/LevelRenderer;";
+        String rest = "ILnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;";
+        for (String[] f : new String[][] {{type, M4}, {stage, POSE + M4}}) {
+            String old = "(" + f[0] + renderer + POSE + M4 + rest, now = "(" + f[0] + renderer + f[1] + M4 + rest;
+            ClassNode n = mixin("mod/mixin/StageMixin", hooks);
+            MethodNode m = handler(n, "stage", old + CI + ")V", "dispatchRenderStage" + old + ")V");
+            m.access |= ACC_STATIC;
+            m.instructions.clear();
+            m.instructions.add(new InsnNode(RETURN));
+            Mixin1201.Stats st = run(n);
+            assertEquals(List.of(), st.dropped);
+            MethodNode placed = n.methods.stream().filter(x -> x.desc.equals(now + CI + ")V")).findFirst().orElseThrow();
+            assertEquals(1, calls(placed, "viewPose"), "the mod's handler still gets a pose stack");
+        }
+    }
 }
