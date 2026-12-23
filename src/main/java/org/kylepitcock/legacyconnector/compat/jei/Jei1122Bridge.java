@@ -730,13 +730,33 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
         try (var recipes = runtime.getRecipeManager().createRecipeLookup(category.getRecipeType()).limitFocus(List.of(focus)).get()) {
             for (T recipe : (Iterable<T>) recipes::iterator) {
                 var supplier = runtime.getRecipeManager().getRecipeIngredients(category, recipe);
+                var in = supplier.getIngredients(RecipeIngredientRole.INPUT);
+                var made = supplier.getIngredients(RecipeIngredientRole.OUTPUT);
+                // a recipe of one of the fluid's tagged stacks (a real potion) says nothing about the bare one
+                if (java.util.stream.Stream.concat(in.stream(), made.stream()).noneMatch(i -> i.getIngredient() instanceof net.neoforged.neoforge.fluids.FluidStack f
+                        && f.getFluid() == placeholder.getFluid() && f.getComponentsPatch().isEmpty())) continue;
+                var kept = FluidUseRule.onBothSides(itemsOf(in), itemsOf(made));
                 List<FluidUseRule.Part> parts = new ArrayList<>();
-                for (var role : new RecipeIngredientRole[] {RecipeIngredientRole.INPUT, RecipeIngredientRole.OUTPUT}) {
-                    for (var ingredient : supplier.getIngredients(role)) parts.add(partOf(ingredient, placeholder));
+                for (var side : List.of(in, made)) {
+                    for (var ingredient : side) {
+                        parts.add(ingredient.getIngredient() instanceof net.minecraft.world.item.ItemStack item && kept.contains(item.getItem())
+                                ? FluidUseRule.Part.CONTAINER : partOf(ingredient, placeholder));
+                    }
+                }
+                if (!FluidUseRule.onlyMovesBetweenContainers(parts)) {
+                    LOG.info("The plain {} stays in the item list: a recipe of {} uses it, {} -> {}", net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(placeholder.getFluid()),
+                            category.getRecipeType().getUid(), in.stream().map(i -> i.getIngredient()).toList(), made.stream().map(i -> i.getIngredient()).toList());
                 }
                 out.add(parts);
+                if (!FluidUseRule.onlyMovesBetweenContainers(parts)) return;
             }
         }
+    }
+
+    private static List<net.minecraft.world.item.Item> itemsOf(List<? extends mezz.jei.api.ingredients.ITypedIngredient<?>> side) {
+        List<net.minecraft.world.item.Item> out = new ArrayList<>();
+        for (var ingredient : side) if (ingredient.getIngredient() instanceof net.minecraft.world.item.ItemStack s && !s.isEmpty()) out.add(s.getItem());
+        return out;
     }
 
     private static FluidUseRule.Part partOf(mezz.jei.api.ingredients.ITypedIngredient<?> ingredient, net.neoforged.neoforge.fluids.FluidStack placeholder) {
