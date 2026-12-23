@@ -184,4 +184,13 @@ class ForwardCallsTest {
         }
     }
 
+    @Test
+    void aStackReadBy18KnowsNumericIds() {
+        String s = "legacyconnector/v1_12_2/", stack = s + "net/minecraft/item/ItemStack", desc = "(L" + s + "net/minecraft/nbt/NBTTagCompound;)V";
+        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, stack, "readFromNBT", desc));
+        assertEquals(1, ForwardCalls.apply(node, new Hierarchy(ShimIndex.empty(), null, Map.of(), LegacyVersion.V1_8_9), LegacyVersion.V1_8_9));
+        assertEquals(List.of("184 org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189.readFromNBT(L" + stack + ";" + desc.substring(1)), body(node));
+        ClassNode later = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, stack, "readFromNBT", desc));
+        assertEquals(0, ForwardCalls.apply(later, new Hierarchy(ShimIndex.empty(), null, Map.of(), LegacyVersion.V1_9_4), LegacyVersion.V1_9_4));
+    }
 }

@@ -50,6 +50,23 @@ public final class SavedDataFiles {
                 || name.startsWith("minecraft") || name.startsWith("neoforge");
     }
 
+    /** The folder a storage keeps its files in, or null. */
+    static Path folder(DimensionDataStorage storage) throws IllegalAccessException {
+        for (var f : DimensionDataStorage.class.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            Path folder = null;
+            if (f.getType() == java.io.File.class) {
+                f.setAccessible(true);
+                folder = ((java.io.File) f.get(storage)).toPath();
+            } else if (f.getType() == Path.class) {
+                f.setAccessible(true);
+                folder = (Path) f.get(storage);
+            }
+            if (folder != null) return folder;
+        }
+        return null;
+    }
+
     /**
      * Renames {@code legacy_<name>.dat} to {@code <name>.dat} in the data folder of {@code storage} (once per folder), for every
      * name {@link #file} would not prefix. A file that exists under the new name wins and the old one is left alone; a file that
@@ -58,18 +75,7 @@ public final class SavedDataFiles {
     public static void migrate(DimensionDataStorage storage) {
         if (storage == null) return;
         try {
-            Path folder = null;
-            for (var f : DimensionDataStorage.class.getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-                if (f.getType() == java.io.File.class) {
-                    f.setAccessible(true);
-                    folder = ((java.io.File) f.get(storage)).toPath();
-                } else if (f.getType() == Path.class) {
-                    f.setAccessible(true);
-                    folder = (Path) f.get(storage);
-                }
-                if (folder != null) break;
-            }
+            Path folder = folder(storage);
             if (folder == null || !Files.isDirectory(folder) || !MIGRATED.add(folder.toAbsolutePath().normalize())) return;
             java.util.List<Path> candidates;
             try (var files = Files.list(folder)) {

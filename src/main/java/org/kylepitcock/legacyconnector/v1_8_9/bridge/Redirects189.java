@@ -432,6 +432,13 @@ public final class Redirects189 {
         return new ItemStack(nbt);
     }
 
+    /** {@code stack.readFromNBT(nbt)}: an id that is no string is the item's number. */
+    public static void readFromNBT(ItemStack stack, NBTTagCompound nbt) {
+        if (stack == null || stack == ItemStack.EMPTY) throw new NullPointerException(); // a null stack arrives here as the shared empty one
+        if (nbt.hasKey("id", 8)) stack.readFromNBT(nbt);
+        else stack.mcc$readFromNBT(nbt, legacyconnector.v1_12_2.net.minecraft.item.Item.getItemById(nbt.getShort("id")));
+    }
+
     /** {@code markBlockForUpdate(pos)} of the world; world listeners (the renderer) and the chunk map have the same method. */
     public static void markBlockForUpdate(Object receiver, BlockPos pos) {
         if (receiver instanceof legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener listener) {

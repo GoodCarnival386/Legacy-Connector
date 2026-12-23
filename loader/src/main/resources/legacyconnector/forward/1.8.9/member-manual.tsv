@@ -379,3 +379,5 @@ I	func_70694_bm	getHeldItemMainhand
 # the item that repairs a tool material: a field in 1.8, a stack behind a setter since
 G	net/minecraft/item/Item$ToolMaterial	customCraftingMaterial	Lnet/minecraft/item/Item;	=	getRepairItem	()Lnet/minecraft/item/Item;
 S	net/minecraft/item/Item$ToolMaterial	customCraftingMaterial	Lnet/minecraft/item/Item;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setCraftingMaterial	(Lnet/minecraft/item/Item$ToolMaterial;Lnet/minecraft/item/Item;)V
+# 1.8 read a numeric item id too (zx.c(dn); 1.9: names only)
+R	net/minecraft/item/ItemStack	readFromNBT	(Lnet/minecraft/nbt/NBTTagCompound;)V	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	readFromNBT	(Lnet/minecraft/item/ItemStack;Lnet/minecraft/nbt/NBTTagCompound;)V

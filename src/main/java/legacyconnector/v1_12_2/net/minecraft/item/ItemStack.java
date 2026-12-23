@@ -1058,6 +1058,38 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.mcc$deepslate = parsed.mcc$deepslate;
     }
 
+    /**
+     * Up to 1.10.2 (1.11 made it the constructor): reads the item, count, damage and tag into this stack. Data without a tag leaves the tag the stack has;
+     * an unknown item leaves the stack without one, with the count and damage of the data. The item may change the tag it was given.
+     */
+    public void readFromNBT(NBTTagCompound nbt) {
+        mcc$readFromNBT(nbt, Item.getByNameOrId(nbt.getString("id")));
+    }
+
+    /** {@link #readFromNBT} with the item already looked up (1.8 also knew numeric ids). */
+    public void mcc$readFromNBT(NBTTagCompound nbt, Item found) {
+        setItem(found);
+        setCount(nbt.getByte("Count"));
+        int damage = Math.max(0, nbt.getShort("Damage"));
+        // an item that keeps its damage in the tag: not into the tag that is replaced below
+        if (found != null && found.mcc$stackView != null) this.itemDamage = damage;
+        else mcc$setRawDamage(damage);
+        // what writeToNBT and the constructor of this class keep beside them
+        this.mcc$capNbt = nbt.hasKey("ForgeCaps", 10) ? nbt.getCompoundTag("ForgeCaps") : null;
+        this.mcc$capabilitiesMade = false;
+        this.mcc$capabilities = null;
+        this.mcc$capMaker = null;
+        this.mcc$deepslate = nbt.getBoolean("mcc$deepslate");
+        if (nbt.hasKey("tag", 10)) {
+            NBTTagCompound tag = nbt.getCompoundTag("tag");
+            setTagCompound(tag);
+            if (found != null) {
+                found.updateItemStackNBT(tag); // the answer was dropped
+                if (mcc$backing != null) mcc$commit();
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ more 1.12.2 / Forge stack API
 
     /** Forge: a stack with capability data (item capabilities keep their data in the stack tag, so the data is not needed). */

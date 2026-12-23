@@ -64,6 +64,18 @@ public class MapStorage {
         if (storage != null) storage.save();
     }
 
+    /** Writes one saved data to its file at once, changed or not (private in the game, mods open it with an access transformer). The dirty mark stays the caller's. */
+    public synchronized void saveData(WorldSavedData data) {
+        if (storage == null) return;
+        try {
+            NBTTagCompound tag = new NBTTagCompound();
+            NBTTagCompound written = data.writeToNBT(tag);
+            org.kylepitcock.legacyconnector.core.LayerSavedData.write(storage, file(data.mapName), VERSION, (written != null ? written : tag).mcc$modern());
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SavedData").warn("Cannot save legacy saved data {}", data == null ? null : data.mapName, e);
+        }
+    }
+
     public synchronized int getUniqueDataId(String key) {
         WorldSavedData counts = getOrLoadData(IdCounts.class, "idcounts");
         if (counts == null) {

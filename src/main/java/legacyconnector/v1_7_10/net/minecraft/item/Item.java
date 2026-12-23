@@ -285,6 +285,38 @@ public class Item {
         stack.mcc$setLegacyDamage(Math.max(0, damage));
     }
 
+    // Forge 1.5.2's deprecated twins of the five methods above. There each new form called its old one, so a 1.5.2 mod overrides or calls these; its overrides
+    // reach the new forms through forward/1.5.2/bridge-methods.tsv. 1.6.4 removed them: nothing here may call them.
+    /** Forge 1.5.2: the stack's itemDamage field, whatever item this is called on. */
+    @Deprecated
+    public int getItemDamageFromStack(ItemStack stack) {
+        return stack.mcc$legacyDamage();
+    }
+
+    /** Forge 1.5.2: the damage the bar shows; the itemDamage field by default. */
+    @Deprecated
+    public int getItemDamageFromStackForDisplay(ItemStack stack) {
+        return stack.mcc$legacyDamage();
+    }
+
+    /** Forge 1.5.2: the item's own maximum by default. */
+    @Deprecated
+    public int getItemMaxDamageFromStack(ItemStack stack) {
+        return getMaxDamage();
+    }
+
+    /** Forge 1.5.2: whether the itemDamage field is above 0 by default. */
+    @Deprecated
+    public boolean isItemStackDamaged(ItemStack stack) {
+        return stack.mcc$legacyDamage() > 0;
+    }
+
+    /** Forge 1.5.2: stores the itemDamage field, never below 0. */
+    @Deprecated
+    public void setItemDamageForStack(ItemStack stack, int damage) {
+        stack.mcc$setLegacyDamage(Math.max(0, damage));
+    }
+
     public int getMetadata(int damage) {
         return 0;
     }
