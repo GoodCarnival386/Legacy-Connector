@@ -115,10 +115,10 @@ public final class SelfTest1201 {
             }
         }
         clear(level, pos);
-        StringBuilder sb = new StringBuilder();
-        problems.forEach((k, v) -> sb.append("\n  ").append(k).append(": ").append(v));
+        // a line each, so a log cut down to the lines with a time keeps them
+        problems.forEach((k, v) -> LOG.warn("In-place problem, {}: {}", k, v));
         if (!gone.isEmpty()) LOG.info("In-place blocks that did not stay on a bare stone block: {}", gone);
-        LOG.info("IN-PLACE BLOCKS: {} placed, {} with a block entity, {} did not stay, {} with problems{}", placed, blockEntities, gone.size(), problems.size(), sb);
+        LOG.info("IN-PLACE BLOCKS: {} placed, {} with a block entity, {} did not stay, {} with problems", placed, blockEntities, gone.size(), problems.size());
     }
 
     @SuppressWarnings("unchecked")
@@ -180,9 +180,9 @@ public final class SelfTest1201 {
         }
         clear(level, pos);
         level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        StringBuilder sb = new StringBuilder();
-        problems.forEach((k, v) -> sb.append("\n  ").append(k).append(": ").append(v));
-        LOG.info("IN-PLACE ENTITIES: {} types, {} still there after {} ticks, {} with problems{}", types, alive, TICKS, problems.size(), sb);
+        // a line each, so a log cut down to the lines with a time keeps them
+        problems.forEach((k, v) -> LOG.warn("In-place problem, {}: {}", k, v));
+        LOG.info("IN-PLACE ENTITIES: {} types, {} still there after {} ticks, {} with problems", types, alive, TICKS, problems.size());
     }
 
     /** The root cause and the first frame outside the game and the JDK. */
@@ -191,8 +191,9 @@ public final class SelfTest1201 {
         while (root.getCause() != null && root.getCause() != root) root = root.getCause();
         for (StackTraceElement e : root.getStackTrace()) {
             String c = e.getClassName();
-            if (c.startsWith("net.minecraft.") || c.startsWith("net.neoforged.") || c.startsWith("java.") || c.startsWith("jdk.") || c.startsWith("com.mojang.")) continue;
-            return root + " at " + c + "." + e.getMethodName() + ":" + e.getLineNumber();
+            if (c.startsWith("net.minecraft.") || c.startsWith("net.neoforged.") || c.startsWith("java.") || c.startsWith("jdk.") || c.startsWith("com.mojang.")
+                    || c.startsWith("cpw.")) continue;
+            return "at " + c + "." + e.getMethodName() + ":" + e.getLineNumber() + ": " + root;
         }
         return root.toString();
     }

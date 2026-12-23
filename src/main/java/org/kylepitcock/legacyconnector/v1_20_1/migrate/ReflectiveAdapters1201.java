@@ -89,6 +89,11 @@ public final class ReflectiveAdapters1201 {
             if (owner == net.minecraft.world.level.storage.loot.BuiltInLootTables.class && "register".equals(name) && params.length == 1
                     && params[0] == net.minecraft.resources.ResourceLocation.class)
                 return ReflectiveAdapters1201.class.getMethod("lootTableRegister", Object.class, net.minecraft.resources.ResourceLocation.class);
+            // CriteriaTriggers.register(trigger), private up to 1.13 and in every version called through reflection by mods without an access transformer
+            // (1.21.1's takes a name): what a direct call gets (mc-calls.tsv of 1.20.1, MiscCompat.registerTrigger), under the id the trigger gives itself
+            if (owner == net.minecraft.advancements.CriteriaTriggers.class && "register".equals(name) && params.length == 1
+                    && params[0] == net.minecraft.advancements.CriterionTrigger.class)
+                return ReflectiveAdapters1201.class.getMethod("criteriaRegister", Object.class, net.minecraft.advancements.CriterionTrigger.class);
             if (owner == net.minecraft.world.item.crafting.ShapedRecipe.class) {
                 Method shaped = shapedStatic(name, params);
                 if (shaped != null) return shaped;
@@ -126,6 +131,11 @@ public final class ReflectiveAdapters1201 {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Legacy Connector: LivingEntity.dropAllDeathLoot is not callable", e);
         }
+    }
+
+    /** {@code CriteriaTriggers.register(trigger)} (static: the receiver is null). */
+    public static net.minecraft.advancements.CriterionTrigger<?> criteriaRegister(Object none, net.minecraft.advancements.CriterionTrigger<?> trigger) {
+        return MiscCompat.registerTrigger(trigger);
     }
 
     /** {@code ThrowableItemProjectile.getItemRaw()}: the thrown stack, as 1.21.1's {@code getItem()} answers it. */
