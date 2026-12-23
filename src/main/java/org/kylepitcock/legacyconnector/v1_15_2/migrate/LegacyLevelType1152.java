@@ -157,4 +157,9 @@ public class LegacyLevelType1152 {
     public ChunkGenerator createChunkGenerator(Level level) {
         return level instanceof net.minecraft.server.level.ServerLevel s ? s.getChunkSource().getGenerator() : null;
     }
+
+    /** Forge 31's hook for the height of the clouds. */
+    public float getCloudHeight() {
+        return 128.0F;
+    }
 }

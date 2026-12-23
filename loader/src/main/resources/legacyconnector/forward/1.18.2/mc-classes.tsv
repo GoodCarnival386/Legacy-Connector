@@ -206,3 +206,8 @@ net/minecraft/client/gui/screens/worldselection/WorldPreset$PresetEditor	org/kyl
 net/minecraft/server/commands/LocateBiomeCommand	org/kylepitcock/legacyconnector/v1_16_5/migrate/LocateBiomeCommand1165	hand
 # the setter interface of 1.17's cycle option (a class row does not cover nested classes)
 net/minecraft/client/CycleOption$OptionSetter	org/kylepitcock/legacyconnector/v1_16_5/client/CycleOption1165$OptionSetter	hand
+# the configurations of vanilla structures (1.19: part of the structure, one structure per variant)
+net/minecraft/world/level/levelgen/feature/configurations/MineshaftConfiguration	org/kylepitcock/legacyconnector/v1_18_2/world/structure/MineshaftConfiguration1182	hand
+net/minecraft/world/level/levelgen/feature/configurations/ShipwreckConfiguration	org/kylepitcock/legacyconnector/v1_18_2/world/structure/ShipwreckConfiguration1182	hand
+net/minecraft/world/level/levelgen/feature/configurations/OceanRuinConfiguration	org/kylepitcock/legacyconnector/v1_18_2/world/structure/OceanRuinConfiguration1182	hand
+net/minecraft/world/level/levelgen/structure/OceanRuinFeature$Type	net/minecraft/world/level/levelgen/structure/structures/OceanRuinStructure$Type	hand

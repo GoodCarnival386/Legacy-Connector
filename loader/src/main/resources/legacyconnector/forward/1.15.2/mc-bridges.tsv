@@ -69,3 +69,7 @@ net/minecraft/world/entity/Entity	updateInWaterState	()Z	updateInWaterStateAndDo
 net/minecraft/world/level/block/FallingBlock	onLand	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)V	onLand	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/item/FallingBlockEntity;)V	0,1,2,3	-	-
 # 1.16 tells whether the entity glows
 net/minecraft/client/renderer/entity/LivingEntityRenderer	getRenderType	(Lnet/minecraft/world/entity/LivingEntity;ZZ)Lnet/minecraft/client/renderer/RenderType;	getRenderType	(Lnet/minecraft/world/entity/LivingEntity;ZZZ)Lnet/minecraft/client/renderer/RenderType;	0,1,2	-	-
+# a hit entity: 1.16 dropped the attacker (the 1.16.5 row takes it on)
+net/minecraft/world/entity/LivingEntity	knockback	(Lnet/minecraft/world/entity/Entity;FDD)V	knockback	(FDD)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/EntityMembers1152.attacker@this,0,1,2	-	-
+# a falling block that broke: 1.16 added the falling entity
+net/minecraft/world/level/block/FallingBlock	onBroken	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V	onBroken	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/item/FallingBlockEntity;)V	0,1	-	-

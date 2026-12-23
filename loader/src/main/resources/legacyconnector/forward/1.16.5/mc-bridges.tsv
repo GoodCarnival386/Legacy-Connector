@@ -109,3 +109,5 @@ net/minecraft/world/level/block/Block	getBedSpawnPosition	(Lnet/minecraft/world/
 net/minecraft/world/level/block/Block	handleRain	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V	handlePrecipitation	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/biome/Biome$Precipitation;)V	-	self:org/kylepitcock/legacyconnector/v1_18_2/migrate/BlockAnswers1182.precipitation:org/kylepitcock/legacyconnector/v1_18_2/migrate/BlockAnswers1182$RainSource	-
 # how far away a block entity is drawn: the renderer answers since 1.17 (BlockEntityViews1165; until 1.15 the squared distance)
 net/minecraft/world/level/block/entity/BlockEntity	getViewDistance	()D	getViewDistance	()D	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntityViews1165$Distance	-
+# a mob's own answer to being knocked back (none, more, less): the strength is a double since 1.17
+net/minecraft/world/entity/LivingEntity	knockback	(FDD)V	knockback	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.strength@0,1,2	-	-

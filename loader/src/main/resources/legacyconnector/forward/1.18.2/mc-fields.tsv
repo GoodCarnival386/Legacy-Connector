@@ -115,3 +115,4 @@ net/minecraft/world/level/dimension/DimensionType	DEFAULT_NETHER	Lnet/minecraft/
 net/minecraft/world/level/dimension/DimensionType	DEFAULT_OVERWORLD_CAVES	Lnet/minecraft/world/level/dimension/DimensionType;	-	none-name	org/kylepitcock/legacyconnector/v1_16_5/world/RegistrySuppliers1165.dimensionType
 net/minecraft/client/gui/screens/options/AccessibilityOptionsScreen	OPTIONS	[Lorg/kylepitcock/legacyconnector/v1_16_5/client/Option1165;	-	none	org/kylepitcock/legacyconnector/v1_16_5/client/ScreenFields1165.accessibilityOptions
 net/minecraft/server/MinecraftServer	USERID_CACHE_FILE	Ljava/io/File;	-	none	org/kylepitcock/legacyconnector/v1_16_5/migrate/ServerLevels1165.userIdCacheFile
+net/minecraft/world/level/levelgen/feature/Feature	ICE_PATCH	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylepitcock/legacyconnector/v1_17_1/world/IcePatchFeature1171.field

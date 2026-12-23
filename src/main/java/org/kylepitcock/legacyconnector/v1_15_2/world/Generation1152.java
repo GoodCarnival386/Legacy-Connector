@@ -59,6 +59,11 @@ public final class Generation1152 {
                 .distinct().collect(Collectors.toList());
     }
 
+    /** 1.14's and 1.15's {@code BiomeSource.PLAYER_SPAWN_BIOMES}. */
+    public static List<Biome> playerSpawnBiomes() {
+        return playerSpawnBiomes(null);
+    }
+
     /** 1.15's {@code source.findBiomeHorizontal(x, y, z, radius, biomes, random)}: 1.16 takes a test instead of the list. */
     public static BlockPos findBiomeHorizontal(BiomeSource source, int x, int y, int z, int radius, List<Biome> biomes, Random random) {
         Set<Biome> wanted = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());

@@ -129,6 +129,10 @@ soft apart. Other workers' merged fixes are in these numbers too:
 The largest gaps of p5: world types (`LevelType`, 10 jars; a stand-in was added after that run), biomes built in code
 (`Biome.Builder`, 6; added after that run), the 1.15 tree configurations (6), chunk generator and biome source types with their settings (5), mod dimensions (4).
 
+Added after that run and not measured yet (batch 21): the configurations of vanilla structures and features (`MineshaftConfiguration`, `VillageConfiguration`,
+`SeagrassFeatureConfiguration`, ...; a biome that starts a vanilla structure joins that structure's biome tag), attributes by name, `BiomeSource`'s remembered
+structures and surface blocks, tags a mod builds itself, a mob's own knockback answer. Details: `docs/agent-notes/worker-n1152-2026-12-22-b21.md`.
+
 ## Limits
 
 Realms classes are not carried. Mod world types need an adapter not written yet. A mod dimension's own sky and cloud renderers are called where Forge 36's were; its weather renderer is not. No picture of either was taken yet.

@@ -4,13 +4,16 @@ import com.google.gson.JsonArray;
 import java.util.AbstractSet;
 import java.util.Collection;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagEntry;
 import net.minecraft.tags.TagLoader;
 import org.kylepitcock.legacyconnector.v1_17_1.migrate.Tag1171;
+import org.kylepitcock.legacyconnector.v1_17_1.migrate.TagCollection1171;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.TagEntries1182;
 
@@ -91,6 +94,31 @@ public final class Tags1152 {
 
     public static TagBuilder1182 addTag(TagBuilder1182 builder, Tag1171<?> tag) {
         return builder.addTag(LegacyTagWrapper1152.id(tag), SOURCE);
+    }
+
+    /** {@code builder.build(id)}: a named tag of the values given so far; an entry that names another tag needs a collection to read it from. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static Tag1171 build(TagBuilder1182 builder, ResourceLocation id) {
+        Set<Object> values = new LinkedHashSet<>();
+        for (TagLoader.EntryWithSource entry : builder) if (entry.entry() instanceof LegacyTagEntry1152 own) own.build(values);
+        return new LegacyTag1152<>(id) {
+            private final List<Object> list = List.copyOf(values);
+
+            @Override
+            public boolean contains(Object value) {
+                return values.contains(value);
+            }
+
+            @Override
+            public List<Object> getValues() {
+                return list;
+            }
+        };
+    }
+
+    /** {@code new TagCollection(idToValue, folder, ordered, name)}: a collection of a registry of the mod's own, not a subclass of it. */
+    public static <T> TagCollection1171<T> newCollection(Function<ResourceLocation, Optional<T>> idToValue, String directory, boolean ordered, String name) {
+        return new LegacyTagCollection1152<>(idToValue, directory, ordered, name);
     }
 
     /** {@code keepOrder(boolean)}: entries always keep their order now. */
