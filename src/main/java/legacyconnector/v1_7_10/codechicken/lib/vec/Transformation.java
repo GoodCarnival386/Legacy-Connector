@@ -9,6 +9,14 @@ import legacyconnector.v1_7_10.codechicken.lib.render.CCRenderState;
 public abstract class Transformation extends ITransformation<Vector3, Transformation> implements CCRenderState.IVertexOperation {
     public static final int operationIndex = CCRenderState.registerOperation();
 
+    // Declared again with the types 1.6.4's library had, from before ITransformation: calls of these shapes link, and a subclass that has only these gets the
+    // general ones from the compiler's bridges here.
+    @Override
+    public abstract void apply(Vector3 vec);
+
+    @Override
+    public abstract Transformation inverse();
+
     /** Transforms a normal (direction): the translation part is ignored. */
     public void applyN(Vector3 normal) {
         apply(normal);
