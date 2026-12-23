@@ -31,6 +31,7 @@ import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
 import org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer;
 import org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer;
+import org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201;
 import org.kylepitcock.legacyconnector.loader.transform.TranslationDeps;
 
 /**
@@ -87,6 +88,7 @@ public final class FabricTranslator {
     private final Map<Path, Unit> tops = new LinkedHashMap<>();
     private Map<String, ClassInfo> platform = Map.of();
     private GameCode game = GameCode.NONE;
+    private Map<String, String> installed = Map.of();
     private int counter;
 
     /** @param work an empty folder for intermediate jars, the caller's to delete */
@@ -110,6 +112,12 @@ public final class FabricTranslator {
     /** The installed game's code, to find injections that have no place in it. */
     public FabricTranslator game(GameCode code) {
         this.game = code;
+        return this;
+    }
+
+    /** Mod ids whose copy nested in a jar is left out, and why. */
+    public FabricTranslator installed(Map<String, String> ids) {
+        this.installed = ids;
         return this;
     }
 
@@ -156,6 +164,14 @@ public final class FabricTranslator {
                     u.meta.removeNested(path); // the installed Forgified Fabric API is the API
                     continue;
                 }
+                byte[] innerJson = content.get(FabricMetadata.FILE);
+                FabricMetadata innerMeta = innerJson == null ? null : FabricMetadata.parse(innerJson);
+                String instead = innerMeta == null ? null : installed.get(innerMeta.id());
+                if (instead != null) {
+                    u.meta.removeNested(path);
+                    u.report.add("the nested " + innerMeta.id().replaceAll("\\p{Cntrl}", "?") + " for 1.20.1 is left out: " + instead);
+                    continue;
+                }
                 u.nested.put(path, unit(name, inner, content, depth + 1, budget));
             }
             for (String config : u.meta.mixins()) {
@@ -184,7 +200,9 @@ public final class FabricTranslator {
             out.put(name, value);
         }
         if (!access.isEmpty()) out.put(AT, (String.join("\n", access) + "\n").getBytes(StandardCharsets.UTF_8));
-        if (!u.usesMinecraft && u.nested.isEmpty() && access.isEmpty()) u.unchanged = data;
+        // a jar of data or assets only (a compatibility pack) still has the folders and formats of 1.20.1
+        boolean resources = out.keySet().stream().anyMatch(n -> n.startsWith("data/") || n.startsWith("assets/"));
+        if (!u.usesMinecraft && !resources && u.nested.isEmpty() && access.isEmpty()) u.unchanged = data;
         // a folder of its own: the file name goes into the translation's provenance, and nested jars of two mods may share one
         u.named = ArchivePaths.child(Files.createDirectories(work.resolve("unit" + counter++)), u.file);
         if (u.named == null) throw new IOException("not a usable file name: " + u.file);
@@ -236,7 +254,7 @@ public final class FabricTranslator {
     }
 
     private void scan() throws IOException {
-        for (Unit u : units) if (u.scan == null) u.scan = u.unchanged != null ? List.of() : transformer().scan(legacyJar(u));
+        for (Unit u : units) if (u.scan == null) u.scan = u.classes.isEmpty() ? List.of() : transformer().scan(legacyJar(u)); // a library without Minecraft code (Kotlin's) too: its classes are there
     }
 
     private Forge1201Transformer transformer() {
@@ -251,7 +269,8 @@ public final class FabricTranslator {
             Map<String, ClassInfo> peers = new HashMap<>(platform);
             for (Unit other : units) if (other != u) for (ClassInfo c : other.scan) if (!u.classes.contains(c.name)) peers.putIfAbsent(c.name, c);
             Path translated = Files.createDirectories(u.named.resolveSibling("out")).resolve("translated.jar");
-            LegacyJarTransformer.Result unit = transformer().transform(legacyJar(u), translated, new FabricFacts.Peers(peers, answers));
+            FabricFacts.Peers set = new FabricFacts.Peers(peers, answers);
+            LegacyJarTransformer.Result unit = transformer().transform(legacyJar(u), translated, set);
             result.units.add(unit);
             out = read(Files.readAllBytes(translated));
             Files.delete(translated);
@@ -259,6 +278,7 @@ public final class FabricTranslator {
             out.remove("META-INF/mods.toml");
             List<String> dropped = new ArrayList<>();
             for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorMixins.fit(e.getValue(), u.classes, game, dropped));
+            withoutSuper(out, u.classes, set, dropped);
             unit.notes.addAll(dropped);
             result.report.addAll(dropped);
             if (u.meta != null) mixinConfigs(u.meta, out);
@@ -267,6 +287,25 @@ public final class FabricTranslator {
         for (var n : u.nested.entrySet()) out.put(n.getKey(), translate(n.getValue(), result, answers));
         if (u.meta != null) out.put(FabricMetadata.FILE, u.meta.hosted());
         return zip(out);
+    }
+
+    /**
+     * Names the classes that cannot load because an installed mod for 1.21.1 no longer has the class or interface they extend. Nothing can stand in for it here, and
+     * without the line the game only shows a NoClassDefFoundError without saying which mod changed.
+     */
+    private static void withoutSuper(Map<String, byte[]> out, Set<String> own, Map<String, ClassInfo> set, List<String> report) {
+        for (var e : new java.util.TreeMap<>(out).entrySet()) {
+            if (!e.getKey().endsWith(".class")) continue;
+            org.objectweb.asm.ClassReader c = new org.objectweb.asm.ClassReader(e.getValue());
+            List<String> supers = new ArrayList<>(List.of(c.getInterfaces()));
+            if (c.getSuperName() != null) supers.add(0, c.getSuperName());
+            for (String s : supers) {
+                if (s.startsWith("java/") || own.contains(s) || out.containsKey(s + ".class") || !Boolean.FALSE.equals(NativeClasses1201.presence(s)) || set.containsKey(s)) continue;
+                report.add("Loss: " + c.getClassName().replace('/', '.') + " cannot load: it extends " + s.replace('/', '.')
+                        + ", which the installed library for Minecraft 1.21.1 no longer has");
+                break;
+            }
+        }
     }
 
     private static void mixinConfigs(FabricMetadata meta, Map<String, byte[]> out) {

@@ -13,6 +13,7 @@ ie1165-wire-unload
 botania1165-terra-pick
 lootjs1182
 lootjs1192
+kubejs1182-reload
 ie1165-reinforced-crate
 portalmod1165-light
 securitycraft1122-feed-server

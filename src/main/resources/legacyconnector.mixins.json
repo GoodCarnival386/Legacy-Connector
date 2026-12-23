@@ -125,6 +125,7 @@
     "ScatteredOreFeatureEmulationMixin",
     "RecipeManagerEmulationMixin",
     "LootModifierListMissingEntryMixin",
+    "LootModifierLocationsLegacy1182Mixin",
     "LootModifierOldOreDropsMixin",
     "LootParamsLegacyCreateHooks1192Mixin",
     "LegacyRecipeIdBindMixin",

@@ -129,6 +129,14 @@ public final class EntityCompat {
         return ImmutableMap.copyOf(state.getValues());
     }
 
+    /** A mod's mixin that writes {@code StateHolder.values}: the state keeps its (now final) map, which gets the new content. */
+    public static void setHolderValues(net.minecraft.world.level.block.state.StateHolder<?, ?> state,
+            ImmutableMap<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>> values) {
+        java.util.Map<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>> own = state.getValues();
+        own.keySet().retainAll(values.keySet());
+        own.putAll(values);
+    }
+
     public static UUID uuidFromString(String s) {
         return UUID.fromString(s.length() == 32 ? s.replaceFirst("(\\p{XDigit}{8})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}+)", "$1-$2-$3-$4-$5") : s);
     }

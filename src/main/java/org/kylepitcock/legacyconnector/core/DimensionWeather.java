@@ -84,7 +84,7 @@ public final class DimensionWeather extends SavedData {
     public static ServerLevel commandLevel(ServerLevel overworld, net.minecraft.commands.CommandSourceStack source) {
         ServerLevel here = source == null ? null : source.getLevel();
         if (here != null && here.getLevelData() instanceof Holder holder && holder.legacyconnector$ownWeather() != null) return here;
-        return server.overworld();
+        return overworld;
     }
 
     private static DimensionWeather load(CompoundTag tag, HolderLookup.Provider registries) {
