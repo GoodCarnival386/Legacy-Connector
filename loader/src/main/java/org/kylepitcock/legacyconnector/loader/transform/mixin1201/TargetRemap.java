@@ -786,6 +786,8 @@ public final class TargetRemap {
                     String combine = null;
                     Map<Integer, Integer> ordinals = new HashMap<>();
                     List<String> params = List.of();
+                    boolean oldStatic = false;
+                    Integer ordinal = null;
                     if (f.length > 9) for (String flag : f[9].split(",")) {
                         if (flag.trim().startsWith("in=")) scope = flag.trim().substring(3);
                         else if (flag.trim().startsWith("ret=")) ret = flag.trim().substring(4);
@@ -796,10 +798,12 @@ public final class TargetRemap {
                         else if (flag.trim().startsWith("params=")) params = List.of(flag.trim().substring(7).split("\\+"));
                         else if (flag.trim().startsWith("ord=")) for (String pair : flag.trim().substring(4).split("\\+"))
                             ordinals.put(Integer.valueOf(pair.substring(0, pair.indexOf(':'))), Integer.valueOf(pair.substring(pair.indexOf(':') + 1)));
+                        else if (flag.trim().equals("oldStatic")) oldStatic = true;
+                        else if (flag.trim().startsWith("ordinal=")) ordinal = Integer.valueOf(flag.trim().substring(8));
                         else if (flag.trim().matches("arg\\d+=.+")) argBack.put(Integer.valueOf(flag.trim().substring(3, flag.trim().indexOf('='))), flag.trim().substring(flag.trim().indexOf('=') + 1));
                     }
                     CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
-                            scope, newStatic, ret, val, back, argBack, combine, ordinals, params));
+                            scope, newStatic, ret, val, back, argBack, combine, ordinals, params, oldStatic, ordinal));
                     continue;
                 }
                 if (f[0].equals("X") && f.length >= 10) {
