@@ -89,3 +89,5 @@ net/minecraft/client/resources/model/ModelState	getRotation	()Lnet/minecraft/cli
 net/minecraft/world/entity/Entity	getLightColor	()I	getLightColor	()I	-	mark:org/kylepitcock/legacyconnector/v1_14_4/migrate/EntityLight1144	-
 # whether a layer turns red with its hurt entity (1.15: each layer passes the overlay itself); the game asked before it drew the layer
 net/minecraft/client/renderer/entity/layers/RenderLayer	colorsOnDamage	()Z	colorsOnDamage	()Z	-	mark:org/kylepitcock/legacyconnector/v1_14_4/migrate/Render1144$DamageLayer	-
+# a sapling that grows its own way (1.15: a ServerLevel)
+net/minecraft/world/level/block/SaplingBlock	advanceTree	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Ljava/util/Random;)V	advanceTree	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)V	0,1,2,org/kylepitcock/legacyconnector/v1_18_2/migrate/Random1182.random@3	-	-
