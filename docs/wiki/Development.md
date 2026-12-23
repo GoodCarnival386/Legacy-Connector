@@ -654,7 +654,8 @@ exit code non-zero when a scenario failed.
 
 **One client per group.** Scenarios given in one run that load the same mods in the same world type share one client: the first runs in the
 world the client starts in, each next one in a new world (RemoteControl `newworld`, set up like the first: creative, noon, no daylight, mob or
-weather cycle, `tp @s 0 150 0`), so no scenario sees another's world. A group holds at most `VERIFY_GROUP_MAX` (default 8). A scenario runs in a
+weather cycle, `tp @s 0 150 0`), so no scenario sees another's world. The player hovers there: `/gamemode survival` before it stands on something drops it 210 blocks to its
+death, and a dead player neither walks nor keeps items (`client.py check` prints a note; a failed step says `[player: DEAD ...]`). A group holds at most `VERIFY_GROUP_MAX` (default 8). A scenario runs in a
 client of its own when it has `server:`, `script:` or `data:`, or its steps change what a new world does not reset (`mc.options`, system
 properties, config or other files of the game folder, `title`, `connect`, `quit`, `forcekey`, `forcebutton`); `--no-group` (or
 `VERIFY_NO_GROUP=1`) runs every scenario alone, and so do runs with `VERIFY_KEEP_SAVES` or `-PshotLoadWorld`. Results stay per scenario: a
