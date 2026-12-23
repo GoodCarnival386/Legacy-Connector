@@ -15,6 +15,9 @@ import org.slf4j.LoggerFactory;
  * {@code /locate} and eyes of ender run it. Its code cannot be stopped from outside, so it runs out of chunks instead: after {@link #MAX_CHUNKS} loaded
  * ones, or {@link #SLOW_MILLIS}, the chunks it still asks for read as not loaded, and it ends as over unknown land. The answer of a search that went
  * over either bound is kept for the next questions from about the same place. One log line for each generator and structure name.
+ *
+ * <p>Also the bounds of one explicit action of legacy code on the server thread ({@link #action}: a command, a player's packet or click, a teleporter
+ * placing a traveller), inside which a read of a chunk nobody has loaded loads it, as every read did in the old game.
  */
 public final class LegacySearches {
     static final int MAX_CHUNKS = 64;
@@ -24,15 +27,32 @@ public final class LegacySearches {
 
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Structures");
     private static final ThreadLocal<Budget> RUNNING = new ThreadLocal<>();
+    private static final ThreadLocal<Budget> ACTION = new ThreadLocal<>();
     private static final Map<Object, Map<String, Answer>> SLOW = new WeakHashMap<>();
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     private LegacySearches() {}
 
     private static final class Budget {
+        final int maxChunks;
+        final long maxMillis;
         final long start = System.nanoTime();
         int loaded;
         boolean refused;
+
+        Budget(int maxChunks, long maxMillis) {
+            this.maxChunks = maxChunks;
+            this.maxMillis = maxMillis;
+        }
+
+        boolean take() {
+            if (loaded >= maxChunks || millis() > maxMillis) {
+                refused = true;
+                return false;
+            }
+            loaded++;
+            return true;
+        }
 
         long millis() {
             return (System.nanoTime() - start) / 1_000_000L;
@@ -51,7 +71,7 @@ public final class LegacySearches {
                 if (known != null && Math.abs((long) known.x - x) <= NEAR && Math.abs((long) known.z - z) <= NEAR) return (T) known.found;
             }
         }
-        Budget budget = new Budget();
+        Budget budget = new Budget(MAX_CHUNKS, SLOW_MILLIS);
         RUNNING.set(budget);
         T found;
         try {
@@ -74,19 +94,92 @@ public final class LegacySearches {
         return found;
     }
 
-    /** Whether legacy code may load a chunk now: always outside such a search, and inside it while the search is within its bounds. */
+    /** Whether legacy code may load a chunk now: always outside such a search or action, and inside while it is within its bounds. */
     public static boolean mayLoad(ServerLevel level, int chunkX, int chunkZ) {
-        return RUNNING.get() == null || ReadyChunks.ready(level, chunkX, chunkZ) || take();
+        return RUNNING.get() == null && ACTION.get() == null || ReadyChunks.ready(level, chunkX, chunkZ) || take();
     }
 
     static boolean take() {
-        Budget budget = RUNNING.get();
-        if (budget == null) return true;
-        if (budget.loaded >= MAX_CHUNKS || budget.millis() > SLOW_MILLIS) {
-            budget.refused = true;
-            return false;
+        Budget search = RUNNING.get();
+        Budget action = ACTION.get();
+        return (search == null || search.take()) && (action == null || action.take());
+    }
+
+    // ------------------------------------------------------------------ one explicit action
+
+    /** What kind of action legacy code runs for, with the chunks it may load and how long that may take. */
+    public enum Action {
+        /** A command or a packet of a player. */
+        REQUEST(MAX_CHUNKS, SLOW_MILLIS),
+        /** A click with an item or on a block: common, and mostly near the player; a teleporting item looks at its few destination chunks. */
+        CLICK(16, 2_000),
+        /** A teleporter placing a traveller: the old game's portal search looked 128 blocks around, which is 17 by 17 chunks. */
+        ARRIVAL(400, 30_000);
+
+        final int chunks;
+        final long millis;
+
+        Action(int chunks, long millis) {
+            this.chunks = chunks;
+            this.millis = millis;
         }
-        budget.loaded++;
+    }
+
+    /** Runs {@code work} with reads of unloaded chunks loading them, within the action's bounds; an action inside another one has its own. */
+    public static <T> T action(Action kind, Supplier<T> work) {
+        Budget outer = ACTION.get();
+        Budget budget = new Budget(kind.chunks, kind.millis);
+        ACTION.set(budget);
+        try {
+            return work.get();
+        } finally {
+            if (outer == null) ACTION.remove();
+            else ACTION.set(outer);
+            if (budget.refused && REPORTED.add("action:" + kind)) {
+                LOG.warn("Legacy code run for one {} read more unloaded chunks than it may load ({} loaded, {} ms); the others read as empty",
+                        kind.name().toLowerCase(java.util.Locale.ROOT), budget.loaded, budget.millis());
+            }
+        }
+    }
+
+    public static void action(Action kind, Runnable work) {
+        action(kind, () -> {
+            work.run();
+            return null;
+        });
+    }
+
+    /** A click of a real player on the server is an action; the client's, and those of the machines that click every tick, only read what is loaded. */
+    public static <T> T click(net.minecraft.world.entity.player.Player player, Supplier<T> work) {
+        return isClick(player) ? action(Action.CLICK, work) : work.get();
+    }
+
+    public static boolean isClick(net.minecraft.world.entity.player.Player player) {
+        return player instanceof net.minecraft.server.level.ServerPlayer && !(player instanceof net.neoforged.neoforge.common.util.FakePlayer);
+    }
+
+    public static boolean inAction() {
+        return ACTION.get() != null;
+    }
+
+    /**
+     * Loads a chunk a read inside an action asked for; false when there is no action, it is out of bounds, or the server is not the one waiting. The
+     * action is suspended while the server thread waits: what it runs in between (chunk events, scheduled tasks) must not load chunks in turn.
+     */
+    public static boolean loadForAction(ServerLevel level, int chunkX, int chunkZ) {
+        Budget budget = ACTION.get();
+        if (budget == null || !level.getServer().isSameThread() || !level.getServer().isRunning() || !mayLoad(level, chunkX, chunkZ)) return false;
+        suspended(() -> level.getChunk(chunkX, chunkZ));
         return true;
+    }
+
+    static void suspended(Runnable work) {
+        Budget budget = ACTION.get();
+        ACTION.remove();
+        try {
+            work.run();
+        } finally {
+            if (budget != null) ACTION.set(budget);
+        }
     }
 }

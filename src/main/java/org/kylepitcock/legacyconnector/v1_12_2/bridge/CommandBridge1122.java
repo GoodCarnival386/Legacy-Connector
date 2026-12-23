@@ -25,6 +25,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import org.kylepitcock.legacyconnector.core.worldgen.LegacySearches;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -164,7 +165,12 @@ public final class CommandBridge1122 {
         }
     }
 
+    /** 1.12 loaded the chunks a command read (a teleport command looks for the ground far away). */
     private static int run(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args) {
+        return LegacySearches.action(LegacySearches.Action.REQUEST, () -> execute(ctx, command, args));
+    }
+
+    private static int execute(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args) {
         ICommandSender sender = sender(ctx.getSource());
         var lock = org.kylepitcock.legacyconnector.core.LegacyModLocks.of(command);
         lock.lock();
