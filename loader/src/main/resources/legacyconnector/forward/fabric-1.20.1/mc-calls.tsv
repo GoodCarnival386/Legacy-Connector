@@ -51,3 +51,7 @@ net/fabricmc/fabric/api/object/builder/v1/block/FabricBlockSettings	copy	(Lnet/m
 net/minecraft/world/item/ItemStack	getRecipeRemainder	()Lnet/minecraft/world/item/ItemStack;	=	getCraftingRemainingItem	()Lnet/minecraft/world/item/ItemStack;
 # --- callbacks
 net/fabricmc/fabric/api/client/rendering/v1/WorldRenderContext	tickDelta	()F	FabricClientEvents	tickDelta	-
+# screen handlers with opening data: the data is the buffer (FabricScreens)
+net/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType	<init>	(Lnet/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType$ExtendedFactory;)V	FabricScreens	type	-
+net/fabricmc/fabric/api/screenhandler/v1/ScreenHandlerRegistry	registerSimple	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/inventory/MenuType$MenuSupplier;)Lnet/minecraft/world/inventory/MenuType;	FabricScreens	registerSimple	-
+net/fabricmc/fabric/api/screenhandler/v1/ScreenHandlerRegistry	registerExtended	(Lnet/minecraft/resources/ResourceLocation;Lnet/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType$ExtendedFactory;)Lnet/minecraft/world/inventory/MenuType;	FabricScreens	registerExtended	-
