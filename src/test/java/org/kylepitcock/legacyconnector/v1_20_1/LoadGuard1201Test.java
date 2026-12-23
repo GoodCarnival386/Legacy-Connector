@@ -227,4 +227,12 @@ class LoadGuard1201Test {
         org.junit.jupiter.api.Assertions.assertEquals("", LoadGuard1201.nextLaunch(false));
         org.junit.jupiter.api.Assertions.assertTrue(LoadGuard1201.nextLaunch(true).contains("left out on the next launch"));
     }
+
+    @Test
+    void aClientClassOnADedicatedServerIsNamed() {
+        org.junit.jupiter.api.Assertions.assertEquals("net.minecraft.client.renderer.entity.EntityRenderer", LoadGuard1201.clientClassOnServer(
+                new RuntimeException("Attempted to load class net/minecraft/client/renderer/entity/EntityRenderer for invalid dist DEDICATED_SERVER")));
+        org.junit.jupiter.api.Assertions.assertNull(LoadGuard1201.clientClassOnServer(new RuntimeException("other")));
+        org.junit.jupiter.api.Assertions.assertNull(LoadGuard1201.clientClassOnServer(new RuntimeException()));
+    }
 }

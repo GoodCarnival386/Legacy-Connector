@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.GuiBridge;
 
 public abstract class EntityPlayer extends EntityLivingBase implements legacyconnector.v1_7_10.cpw.mods.fml.common.network.Player {
     /** Phantom: the cloak position of the last tick, x, the modern xCloakO (redirected to {@code mcc$get$field_71091_bM}; 1.7.10 named it only field_71091_bM). */
@@ -539,7 +538,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public void openGui(Object mod, int id, World world, int x, int y, int z) {
-        GuiBridge.openGui(this, mod, id, world, x, y, z);
+        legacyconnector.v1_7_10.cpw.mods.fml.common.network.internal.FMLNetworkHandler.openGui(this, mod, id, world, x, y, z);
     }
 
     /**
@@ -701,7 +700,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
                 && Boolean.TRUE.equals(org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.vanillaUnlocked(sp, achievement));
     }
 
+    /** Forge: a server player's achievement is announced each time, earned before or not; a handler that cancels it withholds it. */
     public void addStat(legacyconnector.v1_7_10.net.minecraft.stats.StatBase stat, int amount) {
+        if (stat instanceof legacyconnector.v1_7_10.net.minecraft.stats.Achievement achievement && mcc$player() instanceof net.minecraft.server.level.ServerPlayer
+                && legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                        new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.AchievementEvent(this, achievement))) return;
+        mcc$count(stat, amount);
+    }
+
+    /** What the statistics file did for {@link #addStat}, without Forge's event. */
+    public void mcc$count(legacyconnector.v1_7_10.net.minecraft.stats.StatBase stat, int amount) {
         if (!(stat instanceof legacyconnector.v1_7_10.net.minecraft.stats.Achievement achievement)) {
             if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) org.kylepitcock.legacyconnector.v1_7_10.bridge.StatBridge1710.award(sp, stat, amount);
             return;

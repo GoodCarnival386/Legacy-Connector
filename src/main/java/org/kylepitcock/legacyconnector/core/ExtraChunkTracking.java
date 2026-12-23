@@ -127,9 +127,12 @@ public final class ExtraChunkTracking {
         sets(map).unwatch(player, pos.toLong());
     }
 
-    /** A chunk became ready to send: it goes to the players watching it from outside their view (the game sends it to the others). */
+    /**
+     * A chunk became ready to send: it goes to the players tracking it from outside their view (the game sends it to the others). This runs inside the
+     * chunk's ticking future, before {@code ChunkMap.getChunkToSend} answers it, so the chunk itself is passed on.
+     */
     public static void chunkReady(ChunkMap map, LevelChunk chunk) {
-        sets(map).ready(chunk.getPos().toLong());
+        sets(map).ready(chunk.getPos().toLong(), player -> ((Holder) map).legacyconnector$send(player, chunk));
     }
 
     /** Whether the player tracks {@code pos} beyond its view (the chunks given to {@link #track} or {@link #watch}). */

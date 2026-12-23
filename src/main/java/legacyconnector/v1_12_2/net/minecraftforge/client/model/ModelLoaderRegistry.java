@@ -189,6 +189,20 @@ public class ModelLoaderRegistry {
         return java.util.Collections.unmodifiableSet(new java.util.LinkedHashSet<>(REQUESTED)); // not Set.copyOf: see ModelLoader.mcc$itemVariants
     }
 
+    /**
+     * Those of {@link #mcc$requested} that have a model file. A mod's model may name a blockstate file as its dependency without a variant (a wizard's
+     * bookshelves): Forge answered the missing model without a word, the game would report the missing file.
+     */
+    public static Set<ResourceLocation> mcc$requestedFiles(net.minecraft.server.packs.resources.ResourceManager resources) {
+        Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
+        for (ResourceLocation location : mcc$requested()) {
+            String path = location.getPath();
+            if (path.startsWith("builtin/") || resources.getResource(location.mcc$modern().withPath("models/" + path + ".json")).isPresent()) out.add(location);
+            else LOG.debug("No model file for {}, which a mod's model names", location);
+        }
+        return out;
+    }
+
     public static Set<ModelResourceLocation> mcc$requestedVariants() {
         return java.util.Collections.unmodifiableSet(new java.util.LinkedHashSet<>(REQUESTED_VARIANTS)); // not Set.copyOf: see ModelLoader.mcc$itemVariants
     }

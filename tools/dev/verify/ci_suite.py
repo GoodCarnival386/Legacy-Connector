@@ -65,14 +65,15 @@ def trim(text):
     out, frames, size, script = [], 0, 0, 0
     for line in text.splitlines():
         if STAMPED.match(line):
-            frames, script = 0, SCRIPT_LINES if "SERVERSCRIPT" in line else 0
+            # (Sinytra Connector lists the failing mixins on the lines after)
+            frames, script = 0, SCRIPT_LINES if "SERVERSCRIPT" in line else 40 if "incompatible Fabric mod" in line else 0
             if not WANTED.search(line):
                 continue
         elif script:  # a server script's result goes on over several lines; the scripts are ours
             script -= 1
         elif TRACE.match(line):
             frames = 0
-        elif re.match(r"^\s+at [\w.$/<>@%-]+\(", line):
+        elif re.match(r"^\s+at [\w.$/<>@%+-]+\(", line):
             frames += 1
             if frames > FRAMES:
                 continue
@@ -186,7 +187,7 @@ def judge(suite, doc, entry, exits, baseline, checks, log, suites_dir=None):
     regressions = verify.compare(base, metrics, verify.unstable_metrics(suite, suites_dir), suite)[1]
     if complete and base is None:
         notes.append("no baseline: only checked for failures")
-        regressions += ["%s: %s" % (k, verify.failures_note(metrics)) for k in ("mods_failed", "mods_failed_1201") if metrics.get(k)]
+        regressions += ["%s: %s" % (k, verify.failures_note(metrics)) for k in ("mods_failed", "mods_failed_1201", "mods_failed_fabric") if metrics.get(k)]
     if not complete:
         notes.append("NOT COMPARED with the baseline, jars without a public source: " + ", ".join(e["file"] or e["line"][1] for e in doc["missing"]))
         if verify.failures_note(metrics):
@@ -276,9 +277,11 @@ def main(argv):
     with open(os.path.join(out, "report.md"), "w", encoding="utf-8") as f:
         f.write(summary)
     crashes = "".join(trim(read(p)) for p in sorted(glob.glob(os.path.join(run, "crash-reports", "*.txt")))[:3])
+    left_out = "".join("start that ended early, %s:\n%s\n" % (os.path.basename(p), "\n".join(read(p).splitlines()[:400])[:LOG_BYTES // 8])
+                       for p in sorted(glob.glob(os.path.join(work, "verify-%s-taken-out-*.txt" % suite))))
     build = "" if game else read(os.path.join(work, "verify-launch-gradle.log"))[-20000:]
     with open(os.path.join(out, "log.txt"), "w", encoding="utf-8") as f:
-        f.write(complaints(log, checks) + trim(game) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
+        f.write(left_out + complaints(log, checks) + trim(game) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(summary)

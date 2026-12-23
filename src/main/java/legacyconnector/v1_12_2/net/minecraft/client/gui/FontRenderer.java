@@ -181,7 +181,8 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     /** 1.12: walks the text, applying {@code §} codes (colours, styles, reset) and drawing each character through {@link #renderChar(char, boolean)}. */
     protected void renderStringAtPos(String text, boolean shadow) {
         if (!mcc$perCharacter()) {
-            posX = renderString(text, posX, posY, mcc$color(), shadow);
+            // renderString calls this in 1.12, so not through it: a mod's renderer may override it with a call back here
+            posX = mcc$drawModern(text, posX, posY, mcc$color(), shadow);
             return;
         }
         for (int i = 0; i < text.length(); i++) {

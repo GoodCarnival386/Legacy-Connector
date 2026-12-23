@@ -50,6 +50,7 @@ public final class Forge1201Runtime {
         if (!modIds.isEmpty()) LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         if (!FABRIC.isEmpty()) LOG.info("1.20.1 helpers active for {} Fabric mod(s): {}", FABRIC.size(), FABRIC);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
+        SelfTest1201.register();
         // NeoForge's milk fluid exists only when a mod enables it: a legacy mod whose data or code names it (MilkFluid1201)
         org.kylepitcock.legacyconnector.v1_20_1.migrate.MilkFluid1201.enableIfNamed();
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
@@ -224,6 +225,7 @@ public final class Forge1201Runtime {
                     + "incomplete): {}", kept);
         }
         LOG.info("Legacy 1.20.1 mods: {} loaded, {} failed", modIds().size() - contained, contained);
+        logFabricMods();
         // a block item registered before its block resolved (a supplier read too early) answers getBlock() null: other mods iterating the items throw
         java.util.List<String> blockless = new java.util.ArrayList<>();
         for (var item : BuiltInRegistries.ITEM) {
@@ -238,6 +240,36 @@ public final class Forge1201Runtime {
             }
         }
         LOG.info("1.20.1 content registered: {} blocks, {} items, {} entity types, {} block entity types in {} mod(s){}", blocks, items, entities, blockEntities, modIds().size(), sb);
+    }
+
+    /** Which of the translated Fabric mods Sinytra Connector loaded, and what each registered; tools/dev/verify/verify.py reads the first line. */
+    private static void logFabricMods() {
+        if (FABRIC.isEmpty()) return;
+        // a mod is listed by its own id and, when that has a '-', also by the id its container has
+        Map<String, Set<String>> mods = new java.util.TreeMap<>();
+        for (String id : FABRIC) mods.computeIfAbsent(id.replace('-', '_'), k -> new java.util.TreeSet<>()).add(id);
+        java.util.List<String> loaded = new java.util.ArrayList<>(), missing = new java.util.ArrayList<>();
+        mods.forEach((key, ids) -> (ids.stream().anyMatch(ModList.get()::isLoaded) ? loaded : missing).add(key));
+        LOG.info("Fabric 1.20.1 mods: {} loaded, {} failed; loaded {}; not loaded {}", loaded.size(), missing.size(), loaded, missing);
+        // the loader (fabric/FailedStarts) never leaves out a mod that has worked in this game folder: a world may hold its content
+        try {
+            java.nio.file.Path file = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve(".legacyconnector").resolve("fabric-worked.txt");
+            Set<String> worked = new java.util.TreeSet<>(loaded);
+            if (java.nio.file.Files.isRegularFile(file)) worked.addAll(java.nio.file.Files.readAllLines(file));
+            java.nio.file.Files.write(file, worked);
+        } catch (java.io.IOException | RuntimeException e) {
+            LOG.warn("Could not note the Fabric mods that work: {}", e.toString());
+        }
+        for (String key : loaded) {
+            int[] n = new int[4];
+            for (String ns : mods.get(key)) {
+                n[0] += count(BuiltInRegistries.BLOCK, ns);
+                n[1] += count(BuiltInRegistries.ITEM, ns);
+                n[2] += count(BuiltInRegistries.ENTITY_TYPE, ns);
+                n[3] += count(BuiltInRegistries.BLOCK_ENTITY_TYPE, ns);
+            }
+            LOG.info("Fabric 1.20.1 mod {}: {} blocks, {} items, {} entity types, {} block entity types", key, n[0], n[1], n[2], n[3]);
+        }
     }
 
     private static int count(net.minecraft.core.Registry<?> registry, String namespace) {
