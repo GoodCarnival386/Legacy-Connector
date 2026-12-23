@@ -43,6 +43,12 @@ def field(sec, prefix):
     return ""
 
 
+def today_names(s):
+    """Issue texts from before the renames quote the account and the packages of that time; the site shows today's."""
+    s = re.sub(r"\borg([./])kyle(?!beep\b)[a-z]+\1legacyconnector\b", r"org\1kylebeep\1legacyconnector", s)
+    return re.sub(r"(?i)\bkyle(?!beep\b)[a-z]+(\.github\.io)?/Legacy-Connector\b", r"KyleBeep\1/Legacy-Connector", s)
+
+
 def clip(s, n):
     s = re.sub(r"\s+", " ", s).strip()
     return s if len(s) <= n else s[: n - 1] + "…"
@@ -159,7 +165,7 @@ def main():
     issues = [i for i in issues if "pull_request" not in i]
     reports = build(issues, rn.known_names(), rn.load_aliases(), label_dates_of(repo, issues))
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"reports": reports}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    out.write_text(today_names(json.dumps({"reports": reports}, indent=1, ensure_ascii=False)) + "\n", encoding="utf-8")
     print(f"{len(reports)} report(s) of {len(issues)} issue(s) -> {out}")
 
 
