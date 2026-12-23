@@ -43,11 +43,15 @@ class Plan(unittest.TestCase):
         self.assertEqual(ci_client.group("default"), ci_client.chosen(""))
         self.assertEqual(["thermal1201", "lootr1165-lid"], ci_client.chosen("thermal1201, lootr1165-lid\nthermal1201"))
         self.assertEqual(ci_client.known(), ci_client.chosen("all"))
-        for word in ("nosuch", "../thermal1201", "thermal1201;id", "$(id)", "default.txt", "-x"):
+        self.assertIn("thermal1201", ci_client.chosen("1.20.1"))
+        self.assertNotIn("lootr1165-lid", ci_client.chosen("1.20.1"))
+        for word in ("nosuch", "../thermal1201", "thermal1201;id", "$(id)", "default.txt", "-x", "1.99.1"):
             with self.assertRaises(ValueError):
                 ci_client.chosen(word)
 
     def test_one_client_holds_one_set_of_jars_and_one_world_type(self):
+        for word in ci_client.GROUPS + ("1.20.1", "1.19.2", "1.18.2", "1.16.5", "1.12.2", "1.7.10"):
+            self.assertLessEqual(len(ci_client.jobs(ci_client.chosen(word))), ci_client.MAX_JOBS, word)
         plan = ci_client.jobs(ci_client.known())
         self.assertEqual(ci_client.known(), sorted(n for names in plan for n in names))
         for names in plan:

@@ -1,5 +1,5 @@
 # fabric1201-start without any Forge mod of 1.20.1: the layer has nothing but the Fabric jar to translate, and its 1.20.1 runtime has to start all the same.
-# Not in a group of ci_client.py until the runtime starts then (known to be missing on 2026-12-23).
+# Before batch 21 it did not (Forge1201Runtime.init waited for a Forge mod); fabric1201-start has a Forge mod beside it to tell the two apart.
 mods: fabric-1.20.1 windchimes-1.2.4
 mods: . connector-2.0.0
 mods: . forgified-fabric-api-0.116
