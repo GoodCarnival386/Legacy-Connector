@@ -13,9 +13,9 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-224 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+225 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
-### Debug (38)
+### Debug (39)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -51,6 +51,7 @@ How they behave:
 | `legacyconnector.placementDiag` | string | `unset` | runtime | Any value: the 1.12.2 placement self test adds the legacy checks to every failure line. |
 | `legacyconnector.realLevelGuard` | flag | `false` | runtime | Guards against legacy code reaching the real ServerLevel from generation threads (also on with legacytest.autostop). |
 | `legacyconnector.secondViewProbe` | flag | `false` | runtime | Whole second views (a mod's EntityRenderer.renderWorld) record what each frame drew and where its first block entity landed (SecondWorldView.lastFrameReport; reads the depth buffer back). |
+| `legacyconnector.serverLagMs` | int | `3000` | runtime | A server further behind than this many milliseconds is logged with what its thread is busy with, at most once a minute; also logged: 100 ticks that ran in less than half their time when it caught up (0 = off). |
 | `legacyconnector.skyDiag` | flag | `false` | runtime | 1.7.10 client: logs which legacy sky, cloud and weather renderers a dimension uses and the camera they get. |
 | `legacyconnector.softlink` | string | `degrade` | runtime | 1.20.1 soft link: strict makes the no-op and default stand-ins of missing 1.21.1 members throw (our tests); anything else degrades quietly and counts. |
 | `legacyconnector.soundDebug` | flag | `false` | runtime | Logs every legacy sound handed to the sound engine. |
