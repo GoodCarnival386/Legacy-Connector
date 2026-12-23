@@ -84,7 +84,7 @@ public final class SelfTest1201 {
                     gone.add(id.toString());
                     continue;
                 }
-                state.getBlock().setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block));
+                placedBy(level, pos, player, block);
                 BlockEntity tile = level.getBlockEntity(pos);
                 if (tile != null) {
                     blockEntities++;
@@ -119,6 +119,17 @@ public final class SelfTest1201 {
         problems.forEach((k, v) -> LOG.warn("In-place problem, {}: {}", k, v));
         if (!gone.isEmpty()) LOG.info("In-place blocks that did not stay on a bare stone block: {}", gone);
         LOG.info("IN-PLACE BLOCKS: {} placed, {} with a block entity, {} did not stay, {} with problems", placed, blockEntities, gone.size(), problems.size());
+    }
+
+    /** A mod looks the player who placed the block up by its id (an owner's name): the level knows the test's player meanwhile, as it knows a real one. */
+    private static void placedBy(ServerLevel level, BlockPos pos, FakePlayer player, Block block) {
+        List<net.minecraft.server.level.ServerPlayer> players = level.players();
+        boolean added = !players.contains(player) && players.add(player);
+        try {
+            block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block));
+        } finally {
+            if (added) players.remove(player);
+        }
     }
 
     @SuppressWarnings("unchecked")

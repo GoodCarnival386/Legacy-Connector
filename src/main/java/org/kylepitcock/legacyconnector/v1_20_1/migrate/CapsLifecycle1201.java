@@ -1,9 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import org.kylepitcock.legacyconnector.core.degraded.Ledgers;
 import org.kylepitcock.legacyconnector.util.LegacyCallers;
 
@@ -19,28 +16,14 @@ public final class CapsLifecycle1201 {
     private static final ClassValue<MethodHandle> INVALIDATE = new ClassValue<>() {
         @Override
         protected MethodHandle computeValue(Class<?> type) {
-            Method m = override(type);
-            if (m == null || !LegacyCallers.fromTranslatedJar(m.getDeclaringClass())) return null;
-            try {
-                m.setAccessible(true);
-                return MethodHandles.lookup().unreflect(m);
-            } catch (RuntimeException | IllegalAccessException e) {
-                return null;
-            }
+            OwnMethods1201.Own own = override(type);
+            return own == null || !LegacyCallers.fromTranslatedJar(own.owner()) ? null : own.handle();
         }
     };
 
     /** The nearest {@code invalidateCaps()} a class below the game's own declares; a call of it is virtual. */
-    static Method override(Class<?> type) {
-        for (Class<?> c = type; c != null && c != Object.class && !c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
-            try {
-                Method m = c.getDeclaredMethod("invalidateCaps");
-                if (!Modifier.isStatic(m.getModifiers()) && m.getReturnType() == void.class) return m;
-            } catch (NoSuchMethodException | LinkageError e) {
-                // the class above may have it
-            }
-        }
-        return null;
+    static OwnMethods1201.Own override(Class<?> type) {
+        return OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, "invalidateCaps", void.class);
     }
 
     /** The block entity has been marked as removed: the mod's own {@code invalidateCaps()} runs, if it has one. */

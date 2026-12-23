@@ -184,4 +184,16 @@ public abstract class BlockLeaves extends Block implements legacyconnector.v1_12
         IBlockState state = world.getBlockState(pos);
         return java.util.List.of(new ItemStack(Item.getItemFromBlock(this), 1, damageDropped(state)));
     }
+
+    // ------------------------------------------------------------------ 1.8 forms: leaves took the foliage colour unless the mod's class said otherwise
+
+    @Override
+    public int getRenderColor(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        return mcc$vanilla != null ? super.getRenderColor(state) : legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColorBasic();
+    }
+
+    @Override
+    public int colorMultiplier(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int renderPass) {
+        return legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeColorHelper.getFoliageColorAtPos(world, pos);
+    }
 }

@@ -63,4 +63,10 @@ public final class NativeCommands {
         }), "/" + line);
         return done[0];
     }
+
+    /** Whether the game takes the command (without its slash) as it is, from the first word to the last. */
+    public static <S> boolean understands(com.mojang.brigadier.CommandDispatcher<S> dispatcher, S source, String command) {
+        var parsed = dispatcher.parse(command, source);
+        return !parsed.getReader().canRead() && parsed.getContext().getLastChild().getCommand() != null;
+    }
 }

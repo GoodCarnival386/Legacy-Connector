@@ -214,6 +214,31 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - `ModelLoader.instance()` answers the bakery that is loading, from its first model on (every version that has it), and null instead of an exception before the first load.
 - 1.13.2 and 1.14.4: a Forge blockstate's `custom` data reaches the model of a mod's own model loader (its `process` and `retexture`).
 
+## Slice 16 (2026-12-23, n1144): gaps of the second survey. Written and read through; see the notes for what was compiled
+
+Rows stand in the table of the last version that had the member, so 1.13.2 gets all of them, 1.15.2 those marked (1.15), and later versions those marked with their number.
+
+- List widgets: a mod's own `render(x, y, partial)` that draws header, rows and decorations one by one, and overrides of the three (1.15).
+- Path finding: `NodeEvaluator.prepare(LevelReader, Mob)` (override and super call) and the `level` field; `PathLevel1144` is the game's region and a `LevelReader`. `PathNavigation.timeoutCachedNode` as an exact position (1.15).
+- Constructors: `SimpleSoundInstance` in a super call (1.15), `Pack` with title and description, Forge's hidden flag and the client's icon (1.15; the icon is ignored), `InventoryChangeTrigger` and `EnterBlockTrigger`
+  instances (1.15; the latter also 1.16.5 to 1.20.1), `StatType(registry)` (to 1.20.1; its display name is looked up from the registered id), `FlyingMoveControl(mob)`, `QuadrupedModel(height, grow)`, `Variant` with a `BlockModelRotation`.
+- Members: `ServerLevel.closeToVillage`, `Feature.getSpecialEnemies/getSpecialAnimals` (only a mod's own feature class answers), `StructurePlaceSettings.getPalette`, `StructureTemplate.processBlockInfos` with four arguments,
+  `ChunkAccess.getCarvingMask` (1.15), `ProtoChunk.getCarvingMask` (to 1.17.1), `stonecutting` with a count (to 1.19.2), `Feature.DECORATED` (to 1.17.1) and `DECORATED_FLOWER` (1.15; a marker that no decorated feature equals),
+  `Tag.getTagTypeName`, `PoiType.getUseSound` (the sound of the profession that has the workplace), `JumpGoal.rotlerp`, `ShieldModel.render`, `BlockModel.makeBakedQuad`, `EntityRenderDispatcher.setSolidRendering`, `Item.getTileEntityItemStackRenderer`, the default of `Block.getRayTraceResult`.
+- Loader, all versions of the in-place pipeline: a method reference to a renamed method of the game (`FluidTags::getCollection`) follows the member rows after the class names changed, as a direct call did.
+
+Left: `HashCache.oldCache`, `LootTableProblemCollector` and `HAS_SHEARS_OR_SILK_TOUCH`: read by the jars' data generators only, a normal start never loads those classes. `Language.storage`.
+
+## Slice 17 (2026-12-23, n1144): the rest of that list. Written and read through, not compiled, not run
+
+- `Attributes.DEFAULT_BAKED_FORMAT` (block format; also 1.13.2) and the structures by their saved names (MCP `Structures`, also 1.15.2).
+- Slots: Forge 28's `backgroundLocation` and `backgroundName`. A texture under `textures/item` or `textures/block` is shown as the atlas sprite it is; one elsewhere is kept but not drawn. `TextureAtlasSprite.init`.
+- `IAnimationStateMachine` (to 1.16.5): `loadASM` (to 1.14.4) knows the states and transitions of the mod's file, the model stands still.
+- Armor layers: `super.render` of a mod's own armor or elytra layer, `renderFoil` (1.13.2 `renderEnchantedGlint`; no glint on a model with a drawing method of its own), and a layer's own `getArmorResource` (all in-place versions).
+- A mod's own dragon fight constructs (also 1.15.2). A replaced factory of the End is still not used, so such a fight does not run.
+- The LAN screen's `modeButton` and `commandsButton` (to 1.16.5): a button takes the place of the cycle button on the screen when a mod asks for it.
+- `Block.getRayTraceResult`: Forge 28 and 31 kept the method but never called it, so a 1.14.4 or 1.15.2 block's own version was not asked there either. Forge 25 did call it: 1.13.2 blocks are asked now.
+
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
 - The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,

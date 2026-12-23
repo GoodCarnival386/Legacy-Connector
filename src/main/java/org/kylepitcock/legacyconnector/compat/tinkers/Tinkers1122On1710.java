@@ -250,6 +250,11 @@ public final class Tinkers1122On1710 {
         }
     }
 
+    /** Before the 1.12.2 registry events: the original's item and block fields that add-ons read ({@link Content1122}). */
+    public static void bindContent() {
+        Content1122.bind();
+    }
+
     /** Before the 1.12.2 fluids get modern fluids: each holder becomes the 1.7.10 Tinkers fluid of the same metal. */
     public static void bindFluidHolders() {
         if (active()) {

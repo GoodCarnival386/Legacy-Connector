@@ -474,6 +474,42 @@ class FabricTranslatorTest {
     }
 
     @Test
+    void membersOfTheOtherSideAreTakenOut() {
+        ClassNode n = node(mixin());
+        String environment = "Lnet/fabricmc/api/Environment;", type = "Lnet/fabricmc/api/EnvType;";
+        int before = n.methods.size();
+        MethodNode client = new MethodNode(Opcodes.ACC_PRIVATE, "offset", "()D", null, null), server = new MethodNode(Opcodes.ACC_PRIVATE, "console", "()V", null, null);
+        client.visitAnnotation(environment, false).visitEnum("value", type, "CLIENT");
+        client.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/client/Minecraft", "getInstance", "()Lnet/minecraft/client/Minecraft;", false);
+        client.visitInsn(Opcodes.POP);
+        client.visitInsn(Opcodes.DCONST_0);
+        client.visitInsn(Opcodes.DRETURN);
+        client.visitMaxs(2, 1);
+        server.visitAnnotation(environment, false).visitEnum("value", type, "SERVER");
+        server.visitInsn(Opcodes.RETURN);
+        server.visitMaxs(0, 1);
+        n.methods.addAll(List.of(client, server));
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        byte[] data = w.toByteArray();
+        for (String side : List.of("SERVER", "CLIENT")) {
+            ClassNode out = node(FabricTranslator.withoutOtherSide(data, side));
+            assertEquals(before + 1, out.methods.size());
+            assertEquals(side.equals("SERVER"), out.methods.stream().anyMatch(m -> m.name.equals("console")));
+        }
+        assertEquals(before + 2, node(FabricTranslator.withoutOtherSide(data, null)).methods.size());
+    }
+
+    @Test
+    void callsToFabricApisAccessorsGetTheirNamesOf1211() throws Exception {
+        FabricNames names = new FabricNames(table());
+        String owner = "net/fabricmc/fabric/mixin/object/builder/";
+        assertEquals("getProperties", names.mapMethodName(owner + "AbstractBlockAccessor", "getSettings", "()Lnet/minecraft/class_4970$class_2251;"));
+        assertEquals("getDestroyTime", names.mapMethodName(owner + "AbstractBlockSettingsAccessor", "getHardness", "()F"));
+        assertEquals("getHardness", names.mapMethodName("my/Mod", "getHardness", "()F"));
+    }
+
+    @Test
     void namesOfNestedJarsDoNotLeadOutOfTheFolder(@TempDir Path temp) throws Exception {
         byte[] lib = FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"lib\",\"version\":\"1\"}"), "x.txt", bytes("x")));
         for (String path : List.of("..\\..\\evil.jar", "META-INF/jars/..\\..\\..\\evil.jar", "../../evil.jar", "C:evil.jar", "C:\\evil.jar", "META-INF/jars/", "jars/con.jar",

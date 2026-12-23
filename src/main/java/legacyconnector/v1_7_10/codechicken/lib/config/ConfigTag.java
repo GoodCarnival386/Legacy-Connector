@@ -4,7 +4,7 @@ package legacyconnector.v1_7_10.codechicken.lib.config;
 public class ConfigTag extends ConfigTagParent {
     public final ConfigTagParent parent;
     public final String name;
-    private String value;
+    public String value;
 
     public ConfigTag(ConfigTagParent parent, String name) {
         this.parent = parent;
@@ -20,19 +20,24 @@ public class ConfigTag extends ConfigTagParent {
         return value;
     }
 
+    @Override
+    public void saveConfig() {
+        if (parent != null) parent.saveConfig();
+    }
+
     public String getValue(String defaultValue) {
-        if (value == null) value = defaultValue;
+        setDefaultValue(defaultValue);
         return value;
     }
 
-    public ConfigTag setValue(String s) {
+    /** Sets and writes the value. The setters return nothing, as CodeChickenLib's do: a call is linked by its return type too. */
+    public void setValue(String s) {
         value = s;
-        return this;
+        saveConfig();
     }
 
-    public ConfigTag setDefaultValue(String s) {
-        if (value == null) value = s;
-        return this;
+    public void setDefaultValue(String s) {
+        if (value == null) setValue(s);
     }
 
     public int getIntValue() {
@@ -45,13 +50,12 @@ public class ConfigTag extends ConfigTagParent {
         } catch (NumberFormatException ignored) {
             // fall through to the default, as the original does
         }
-        value = Integer.toString(defaultValue);
+        setIntValue(defaultValue);
         return defaultValue;
     }
 
-    public ConfigTag setIntValue(int i) {
-        value = Integer.toString(i);
-        return this;
+    public void setIntValue(int i) {
+        setValue(Integer.toString(i));
     }
 
     public int getHexValue() {
@@ -64,13 +68,12 @@ public class ConfigTag extends ConfigTagParent {
         } catch (NumberFormatException ignored) {
             // default
         }
-        value = "0x" + Integer.toHexString(defaultValue).toUpperCase();
+        setHexValue(defaultValue);
         return defaultValue;
     }
 
-    public ConfigTag setHexValue(int i) {
-        value = "0x" + Integer.toHexString(i).toUpperCase();
-        return this;
+    public void setHexValue(int i) {
+        setValue("0x" + Integer.toHexString(i).toUpperCase());
     }
 
     public boolean getBooleanValue() {
@@ -79,13 +82,12 @@ public class ConfigTag extends ConfigTagParent {
 
     public boolean getBooleanValue(boolean defaultValue) {
         if (value != null && (value.trim().equalsIgnoreCase("true") || value.trim().equalsIgnoreCase("false"))) return Boolean.parseBoolean(value.trim());
-        value = Boolean.toString(defaultValue);
+        setBooleanValue(defaultValue);
         return defaultValue;
     }
 
-    public ConfigTag setBooleanValue(boolean b) {
-        value = Boolean.toString(b);
-        return this;
+    public void setBooleanValue(boolean b) {
+        setValue(Boolean.toString(b));
     }
 
     public ConfigTag setComment(String comment) {
@@ -100,9 +102,8 @@ public class ConfigTag extends ConfigTagParent {
         return this;
     }
 
-    @Override
-    public ConfigTag setNewLineMode(boolean mode) {
-        super.setNewLineMode(mode);
+    /** An empty line before the tag in a written file; the layer writes none. */
+    public ConfigTag setNewLine(boolean newLine) {
         return this;
     }
 

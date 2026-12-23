@@ -561,3 +561,31 @@ net/minecraft/client/renderer/blockentity/CampfireRenderer	<init>	()V	=args	org/
 net/minecraft/client/renderer/blockentity/CampfireRenderer	render	(Lnet/minecraft/world/level/block/entity/CampfireBlockEntity;DDDFI)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Renderers1144	renderCampfire	(Lnet/minecraft/client/renderer/blockentity/CampfireRenderer;Lnet/minecraft/world/level/block/entity/CampfireBlockEntity;DDDFI)V
 com/mojang/blaze3d/shaders/ProgramManager	createInstance	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	createProgramManager	()V
 com/mojang/blaze3d/shaders/ProgramManager	getInstance	()Lcom/mojang/blaze3d/shaders/ProgramManager;	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	programManager	()Lcom/mojang/blaze3d/shaders/ProgramManager;
+# path finding read a LevelReader; 1.15 hands the evaluator a region of chunks (PathLevel1144 is both)
+net/minecraft/world/level/pathfinder/NodeEvaluator	prepare	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/world/entity/Mob;)V	=args	org/kylepitcock/legacyconnector/v1_14_4/migrate/PathLevel1144.region@0+1,1	(Lnet/minecraft/world/level/PathNavigationRegion;Lnet/minecraft/world/entity/Mob;)V
+net/minecraft/world/level/pathfinder/NodeEvaluator	$get$level	()Lnet/minecraft/world/level/LevelReader;	org/kylepitcock/legacyconnector/v1_14_4/migrate/PathLevel1144	levelOf	(Lnet/minecraft/world/level/pathfinder/NodeEvaluator;)Lnet/minecraft/world/level/LevelReader;
+net/minecraft/world/entity/ai/control/FlyingMoveControl	<init>	(Lnet/minecraft/world/entity/Mob;)V	=args	0,org/kylepitcock/legacyconnector/v1_14_4/migrate/Leftovers1144.flyingTurn@,false	(Lnet/minecraft/world/entity/Mob;IZ)V
+net/minecraft/world/entity/ai/goal/JumpGoal	rotlerp	(FFF)F	org/kylepitcock/legacyconnector/v1_14_4/migrate/Leftovers1144	rotlerp	(Lnet/minecraft/world/entity/ai/goal/JumpGoal;FFF)F
+net/minecraft/nbt/Tag	getTagTypeName	(I)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Leftovers1144	tagTypeName	-
+net/minecraft/world/entity/ai/village/poi/PoiType	getUseSound	()Lnet/minecraft/sounds/SoundEvent;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Leftovers1144	useSound	-
+net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(Lnet/minecraft/world/level/block/Block;Ljava/util/Map;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Leftovers1144	newEnterBlock	-
+net/minecraft/client/model/QuadrupedModel	<init>	(IF)V	=args	org/kylepitcock/legacyconnector/v1_16_5/migrate/ClientCalls1165.quadrupedRoot@0+1,false,8.0F,4.0F,2.0F,2.0F,org/kylepitcock/legacyconnector/v1_14_4/migrate/Leftovers1144.babyBodyOffset@	(Lnet/minecraft/client/model/geom/ModelPart;ZFFFFI)V
+net/minecraft/client/model/ShieldModel	render	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	render	(Lnet/minecraft/client/model/ShieldModel;)V
+net/minecraft/client/renderer/entity/EntityRenderDispatcher	setSolidRendering	(Z)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	setSolidRendering	(Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Z)V
+net/minecraft/client/renderer/block/model/Variant	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/BlockModelRotation;ZI)V	=args	0,org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.rotation@1,2,3	(Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/math/Transformation;ZI)V
+# Forge 28's name of the item renderer getter
+net/minecraft/world/item/Item	getTileEntityItemStackRenderer	()Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Client1165	getItemStackTileEntityRenderer	-
+# Forge 28's background of an empty slot: a sprite name and the texture it is on
+net/minecraft/world/inventory/Slot	$get$backgroundLocation	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	location	-
+net/minecraft/world/inventory/Slot	$set$backgroundLocation	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	setLocation	-
+net/minecraft/world/inventory/Slot	getBackgroundLocation	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	locationOrAtlas	-
+net/minecraft/world/inventory/Slot	setBackgroundLocation	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	setLocation	-
+net/minecraft/world/inventory/Slot	$get$backgroundName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	name	-
+net/minecraft/world/inventory/Slot	$set$backgroundName	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	setName	-
+net/minecraft/world/inventory/Slot	setBackgroundName	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	setName	-
+# a sprite a mod makes itself: its place on the texture (1.15 gave it to the constructor)
+net/minecraft/client/renderer/texture/TextureAtlasSprite	init	(IIII)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Textures1144	init	(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIII)V
+# the armor layer: super.render of a mod's own one, and the glint drawn over a mod's model
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
+net/minecraft/client/renderer/entity/layers/ElytraLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderFoil	(Ljava/util/function/Consumer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/model/EntityModel;FFFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ArmorGlint1144	renderFoil	-

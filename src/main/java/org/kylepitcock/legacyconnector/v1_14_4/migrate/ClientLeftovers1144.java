@@ -203,7 +203,7 @@ public final class ClientLeftovers1144 {
         return net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom();
     }
 
-    /** {@code super.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, scale)} of a layer that extends the held item layer. */
+    /** {@code super.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, scale)} of a layer that extends one of the game's layers. */
     public static void superItemInHand(Object layer, net.minecraft.world.entity.LivingEntity entity, float limbSwing, float limbSwingAmount, float partialTicks, float age,
             float headYaw, float headPitch, float scale) {
         Render1144.emit(0.0, 0.0, 0.0, (pose, buffers, light) -> Renderers1144.superCall(layer, "render",
@@ -254,5 +254,18 @@ public final class ClientLeftovers1144 {
 
     public static com.mojang.blaze3d.shaders.ProgramManager programManager() {
         return new com.mojang.blaze3d.shaders.ProgramManager();
+    }
+
+    /** {@code shieldModel.render()} under the texture the mod bound: the plate and the handle. */
+    public static void render(net.minecraft.client.model.ShieldModel model) {
+        Renderers1144.immediate(0.0625F, (pose, out) -> model.renderToBuffer(pose, out, 0xF000F0, OverlayTexture.NO_OVERLAY, -1));
+    }
+
+    /** 1.14 drew an entity in its team's colour for the outline pass; the outline has its own buffer since 1.15. */
+    public static void setSolidRendering(EntityRenderDispatcher dispatcher, boolean solid) {}
+
+    /** {@code new Variant(model, rotation, uvLock, weight)}: the rotation as its transformation. */
+    public static com.mojang.math.Transformation rotation(net.minecraft.client.resources.model.BlockModelRotation rotation) {
+        return rotation.getRotation();
     }
 }

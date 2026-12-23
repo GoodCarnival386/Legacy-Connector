@@ -51,3 +51,5 @@ net/minecraftforge/client/event/RenderLivingEvent$Specials$Pre	org/kylepitcock/l
 net/minecraftforge/client/model/ForgeBlockStateV1$Transforms	org/kylepitcock/legacyconnector/v1_14_4/client/model/ForgeBlockStateV1144$Transforms	hand
 net/minecraftforge/client/model/ForgeBlockStateV1$TRSRDeserializer	org/kylepitcock/legacyconnector/v1_14_4/client/model/ForgeBlockStateV1144$TRSRDeserializer	hand
 net/minecraftforge/client/model/ModelDynBucket	org/kylepitcock/legacyconnector/v1_14_4/client/model/ModelDynBucket1144	hand
+# the vertex format Forge 28 baked item and block models in
+net/minecraftforge/client/model/Attributes	org/kylepitcock/legacyconnector/v1_14_4/client/model/Attributes1144	hand

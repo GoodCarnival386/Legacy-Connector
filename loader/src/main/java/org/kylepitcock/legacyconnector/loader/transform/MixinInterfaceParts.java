@@ -32,8 +32,20 @@ final class MixinInterfaceParts {
     private static final String UNIQUE = "Lorg/spongepowered/asm/mixin/Unique;";
     private static final String IMPLEMENTS = "Lorg/spongepowered/asm/mixin/Implements;";
 
+    /** What a lane knows of the classes its mixins name. */
+    interface Classes {
+        /** The class a mixin targets, with its own members, when it is one the lane may reduce mixins on; null otherwise. */
+        ClassInfo target(String name);
+
+        /** Any class or interface whose own methods are all known; null otherwise. */
+        ClassInfo find(String name);
+
+        /** Whether the target, or a class above it, has the field a mixin shadows. */
+        boolean hasField(ClassInfo target, String name, String desc);
+    }
+
     private final ClassNode mixin;
-    private final Hierarchy hierarchy;
+    private final Classes hierarchy;
     private final List<ClassInfo> targets;
     private final Map<String, MethodNode> own = new HashMap<>();
     /** The mixin's own methods the reduced class keeps. */
@@ -41,7 +53,7 @@ final class MixinInterfaceParts {
     /** Uses of the target's members through the mixin class (shadows, overwrites that are left out), to be made on the target class itself. */
     private Map<org.objectweb.asm.tree.AbstractInsnNode, String> onTarget = new java.util.LinkedHashMap<>();
 
-    private MixinInterfaceParts(ClassNode mixin, Hierarchy hierarchy, List<ClassInfo> targets) {
+    private MixinInterfaceParts(ClassNode mixin, Classes hierarchy, List<ClassInfo> targets) {
         this.mixin = mixin;
         this.hierarchy = hierarchy;
         this.targets = targets;
@@ -50,10 +62,29 @@ final class MixinInterfaceParts {
 
     /** Reduces the (translated) mixin class in place; false, with the class unchanged, when it adds no interface that can be kept. */
     static boolean reduce(ClassNode mixin, Hierarchy hierarchy) {
+        return reduce(mixin, new Classes() {
+            @Override
+            public ClassInfo target(String name) {
+                return hierarchy.isShim(name) ? hierarchy.find(name) : null;
+            }
+
+            @Override
+            public ClassInfo find(String name) {
+                return hierarchy.find(name);
+            }
+
+            @Override
+            public boolean hasField(ClassInfo target, String name, String desc) {
+                return target.hasFieldNamed(name);
+            }
+        });
+    }
+
+    static boolean reduce(ClassNode mixin, Classes hierarchy) {
         if ((mixin.access & Opcodes.ACC_INTERFACE) != 0 || mixin.interfaces.isEmpty() || has(mixin.visibleAnnotations, mixin.invisibleAnnotations, IMPLEMENTS)) return false;
         List<ClassInfo> targets = new ArrayList<>();
         for (String t : targets(mixin)) {
-            ClassInfo info = hierarchy.isShim(t) ? hierarchy.find(t) : null;
+            ClassInfo info = hierarchy.target(t);
             if (info == null || (info.access & Opcodes.ACC_INTERFACE) != 0) return false;
             targets.add(info);
         }
@@ -141,7 +172,7 @@ final class MixinInterfaceParts {
 
     private boolean usesField(String name, FieldInsnNode access) {
         for (var f : mixin.fields) {
-            if (f.name.equals(name) && has(f.visibleAnnotations, f.invisibleAnnotations, SHADOW)) return onTarget(name, access) && targets.get(0).hasFieldNamed(plain(name));
+            if (f.name.equals(name) && has(f.visibleAnnotations, f.invisibleAnnotations, SHADOW)) return onTarget(name, access) && hierarchy.hasField(targets.get(0), plain(name), f.desc);
         }
         return true;
     }

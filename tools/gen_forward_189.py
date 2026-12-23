@@ -38,6 +38,8 @@ MANUAL = {
     M + "server/management/ServerConfigurationManager": M + "server/management/PlayerList",
     M + "server/dedicated/DedicatedPlayerList": M + "server/dedicated/DedicatedPlayerList",
     M + "world/biome/BiomeGenBase": M + "world/biome/Biome",
+    M + "world/IWorldAccess": M + "world/IWorldEventListener",
+    M + "client/gui/GuiSelectWorld": M + "client/gui/GuiWorldSelection",
     M + "world/biome/BiomeGenBase$SpawnListEntry": M + "world/biome/Biome$SpawnListEntry",
     M + "world/biome/BiomeGenBase$TempCategory": M + "world/biome/Biome$TempCategory",
     M + "world/biome/BiomeGenBase$Height": M + "world/biome/Biome$BiomeProperties",

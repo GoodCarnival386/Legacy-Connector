@@ -72,6 +72,9 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> TOP_SOLID_HEIGHTMAP = new FeatureDecorator1171<>("top_solid_heightmap");
     /** 1.16's nether fire placement (1.17 dropped it; {@code Features.Decorators.FIRE} is it with a count of 10). */
     public static final FeatureDecorator1171<DecoratorConfiguration1171> FIRE = new FeatureDecorator1171<>("fire");
+    /** 1.16's glowstone and small end island placements (1.17 dropped both). */
+    public static final FeatureDecorator1171<DecoratorConfiguration1171> GLOWSTONE = new FeatureDecorator1171<>("glowstone");
+    public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> END_ISLAND = new FeatureDecorator1171<>("end_island");
 
     private final String name;
     /** A mod decorator's own configuration codec (data packs name it with its configuration: {@code legacyconnector:mod_decorator_1171}). */
@@ -129,6 +132,12 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
                 return List.of(CountPlacement.of(net.minecraft.util.valueproviders.BiasedToBottomInt.of(1, most)), InSquarePlacement.spread(),
                         HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.absolute(123)));
             }
+            case "glowstone":
+                // 1.16: nextInt(nextInt(count) + 1) positions, each anywhere in the chunk at y 4 to 123
+                return List.of(CountPlacement.of(net.minecraft.util.valueproviders.BiasedToBottomInt.of(0, Math.max(1, count(c).getMaxValue()) - 1)),
+                        InSquarePlacement.spread(), HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.absolute(123)));
+            case "end_island":
+                return endIsland();
             case "carving_mask": {
                 // 1.16: each carved block of the step's carving mask, kept with the configuration's probability; 1.17: every carved block
                 if (c instanceof CarvingMaskDecoratorConfiguration1171 mask) {
@@ -207,6 +216,12 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
             default:
                 return unsupported(name);
         }
+    }
+
+    /** 1.14 to 1.16's end islands: one chunk in 14, one island and in one of four cases a second, y 55 to 70. */
+    public static List<PlacementModifier> endIsland() {
+        return List.of(RarityFilter.onAverageOnceEvery(14), countExtra(new FrequencyWithExtraChanceDecoratorConfiguration1171(1, 0.25F, 1)),
+                InSquarePlacement.spread(), HeightRangePlacement.uniform(VerticalAnchor.absolute(55), VerticalAnchor.absolute(70)));
     }
 
     private static IntProvider count(Object config) {
