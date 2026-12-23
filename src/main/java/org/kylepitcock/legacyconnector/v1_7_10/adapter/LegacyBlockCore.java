@@ -170,6 +170,8 @@ public final class LegacyBlockCore {
         final boolean customExplosion;
         /** The mod overrides {@code canConnectRedstone(world, x, y, z, side)}: it decides whether redstone dust connects to it. */
         final boolean redstoneConnect;
+        /** The mod overrides {@code shouldCheckWeakPower(world, x, y, z, side)}: it decides whether the block passes on strong power. */
+        final boolean checkWeakPower;
         /** The mod overrides the position and exploder aware {@code getExplosionResistance(entity, world, x, y, z, ex, ey, ez)}. */
         final boolean explosionResistance;
         /** The mod overrides {@code canDropFromExplosion(explosion)}. */
@@ -234,6 +236,8 @@ public final class LegacyBlockCore {
             this.customExplosion = overrides(legacy, "onBlockExploded", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
             this.redstoneConnect = overrides(legacy, "canConnectRedstone", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
+                    int.class, int.class);
+            this.checkWeakPower = overrides(legacy, "shouldCheckWeakPower", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, int.class);
             this.explosionResistance = overrides(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, World.class, int.class,
                     int.class, int.class, double.class, double.class, double.class)
@@ -1878,6 +1882,18 @@ public final class LegacyBlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("canConnectRedstone", legacy, e, null);
             return host.mcc$super$canConnectRedstone(state, level, pos, direction);
+        }
+    }
+
+    /** Forge's {@code Block.shouldCheckWeakPower(world, x, y, z, side)}: whether the block passes on the strong power it gets from its neighbours. */
+    @HostOverride
+    public boolean shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, Direction direction) {
+        if (!bound.checkWeakPower) return host.mcc$super$shouldCheckWeakPower(state, level, pos, direction);
+        try {
+            return legacy.shouldCheckWeakPower(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ(), direction.get3DDataValue());
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("shouldCheckWeakPower", legacy, e, null);
+            return host.mcc$super$shouldCheckWeakPower(state, level, pos, direction);
         }
     }
 

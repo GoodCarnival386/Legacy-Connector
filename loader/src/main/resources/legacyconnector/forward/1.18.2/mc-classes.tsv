@@ -111,6 +111,12 @@ net/minecraft/network/chat/BaseComponent	org/kylepitcock/legacyconnector/v1_18_2
 net/minecraft/network/chat/TextComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTextComponent1182	hand
 net/minecraft/network/chat/TranslatableComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyTranslatableComponent1182	hand
 net/minecraft/network/chat/KeybindComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyKeybindComponent1182	hand
+net/minecraft/network/chat/ScoreComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyScoreComponent1182	hand
+net/minecraft/network/chat/SelectorComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacySelectorComponent1182	hand
+net/minecraft/network/chat/NbtComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyNbtComponent1182	hand
+net/minecraft/network/chat/NbtComponent$BlockNbtComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyNbtComponent1182$Block	hand
+net/minecraft/network/chat/NbtComponent$EntityNbtComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyNbtComponent1182$Entity	hand
+net/minecraft/network/chat/NbtComponent$StorageNbtComponent	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyNbtComponent1182$Storage	hand
 # the ChatType enum became registry entries in 1.19 (Chat1182 maps the calls that took one)
 net/minecraft/network/chat/ChatType	org/kylepitcock/legacyconnector/v1_18_2/migrate/LegacyChatType1182	hand
 net/minecraft/server/network/TextFilter$FilteredText	org/kylepitcock/legacyconnector/v1_18_2/migrate/FilteredText1182	hand

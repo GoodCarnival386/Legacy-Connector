@@ -63,6 +63,25 @@ public final class Mc1201Tables {
      */
     final Map<String, String[]> coremodTargets = new HashMap<>();
 
+    private volatile Map<String, String> standInHosts;
+
+    /** The stand-ins the class map puts in place of a game class they extend themselves (at any distance), to that class ({@link WidenedStandInTests1201}). */
+    Map<String, String> standInHosts() {
+        Map<String, String> hosts = standInHosts;
+        if (hosts != null) return hosts;
+        hosts = new HashMap<>();
+        for (Map.Entry<String, String> row : classes.entrySet()) {
+            if (row.getKey().equals(row.getValue())) continue;
+            String c = row.getValue();
+            for (int depth = 0; depth < 8 && c != null; depth++) {
+                String up = Mc1201Hierarchy.standInSuper(c);
+                c = up != null ? up : Mc1201Hierarchy.standInSupers().get(c);
+                if (row.getKey().equals(c)) hosts.put(row.getValue(), c);
+            }
+        }
+        return standInHosts = Map.copyOf(hosts);
+    }
+
     private Map<String, Call> specialByDesc;
 
     /** The {@code @special} (super call) rule for a method name and descriptor whatever its owner, if exactly one owner has one; else null. */
