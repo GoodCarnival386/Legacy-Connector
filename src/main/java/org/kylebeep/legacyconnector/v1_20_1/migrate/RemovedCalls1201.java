@@ -127,6 +127,16 @@ public final class RemovedCalls1201 {
         return horse.isWearingBodyArmor();
     }
 
+    /** {@code Horse.equipArmor(player, stack)}: the horse puts one of the stack on, and a player who is not in creative mode loses it. */
+    public static void equipHorseArmor(AbstractHorse horse, net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack stack) {
+        horse.equipBodyArmor(player, stack);
+    }
+
+    /** {@code PacketListener.shouldPropagateHandlingExceptions()}: true but for the server's game listener, which logs a packet's failure and goes on. */
+    public static boolean propagatesHandlingExceptions(net.minecraft.network.PacketListener listener) {
+        return !(listener instanceof net.minecraft.network.protocol.game.ServerGamePacketListener);
+    }
+
     /** {@code BlockState.shouldSpawnParticlesOnBreak()Z}: renamed. */
     public static boolean shouldSpawnParticlesOnBreak(BlockState state) {
         return state.shouldSpawnTerrainParticles();

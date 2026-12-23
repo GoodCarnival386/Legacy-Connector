@@ -27,3 +27,5 @@ net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	(Lnet
 # a potted plant that answers its own content; a pose stack of a mod (calls: mc-members.tsv)
 net/minecraft/world/level/block/FlowerPotBlock	getContent	()Lnet/minecraft/world/level/block/Block;	getPotted
 com/mojang/blaze3d/vertex/PoseStack	mulPoseMatrix	(Lorg/joml/Matrix4f;)V	mulPose
+# the horse's saddle flag after an inventory change: updateContainerEquipment() is syncSaddleToClients(), same body (mod horses override it and call super)
+net/minecraft/world/entity/animal/horse/AbstractHorse	updateContainerEquipment	()V	syncSaddleToClients
