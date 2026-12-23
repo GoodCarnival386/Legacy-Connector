@@ -36,7 +36,7 @@ public final class HoledSprites {
 
     /** The sprites to stitch: with the copies, when it is the block atlas and a legacy mod is there. */
     public static List<SpriteContents> withCopies(ResourceLocation atlas, List<SpriteContents> contents) {
-        if (!TextureAtlas.LOCATION_BLOCKS.equals(atlas) || LegacyMods.isEmpty()) return contents;
+        if (!TextureAtlas.LOCATION_BLOCKS.equals(atlas) || FaintCutout.idle()) return contents;
         return withCopies(contents, HoledSprites::ofLegacyBlocks);
     }
 
@@ -64,7 +64,7 @@ public final class HoledSprites {
     private static boolean ofLegacyBlocks(ResourceLocation name) {
         String namespace = name.getNamespace();
         ModList mods = ModList.get();
-        return namespace.equals("minecraft") || mods == null || !mods.isLoaded(namespace) || LegacyMods.find(namespace) != null;
+        return namespace.equals("minecraft") || mods == null || !mods.isLoaded(namespace) || LegacyMods.find(namespace) != null || FaintCutout.inPlaceHalfAlpha(namespace);
     }
 
     static ResourceLocation copyName(ResourceLocation name) {

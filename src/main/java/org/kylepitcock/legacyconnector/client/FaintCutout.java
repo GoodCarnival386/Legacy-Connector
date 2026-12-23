@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
@@ -37,6 +38,8 @@ import org.kylepitcock.legacyconnector.core.LegacyMods;
 import org.kylepitcock.legacyconnector.util.LegacyCallers;
 import org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 import org.kylepitcock.legacyconnector.v1_12_2.client.Models1122;
+import org.kylepitcock.legacyconnector.v1_18_2.migrate.LegacyQuads1182;
+import org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime;
 import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 import org.kylepitcock.legacyconnector.v1_7_10.client.IsbrhBlockModel;
 
@@ -80,11 +83,26 @@ public final class FaintCutout {
             LegacyModRecord mod = LegacyMods.find(BuiltInRegistries.BLOCK.getKey(block).getNamespace());
             return mod != null && halfAlpha(mod.version);
         }
-        return halfAlpha(LegacyCallers.sourceVersion(block.getClass()));
+        // by its name: a mod's block may be of a class of the game
+        return inPlaceHalfAlpha(BuiltInRegistries.BLOCK.getKey(block).getNamespace());
+    }
+
+    /** Whether a namespace is that of an in-place mod (1.13.2 and newer; {@link LegacyMods} does not list those) of a version with the old limit. */
+    static boolean inPlaceHalfAlpha(String namespace) {
+        return inPlaceHalfAlpha(namespace, Forge1201Runtime.modIds(), Forge1201Runtime::sourceVersion);
+    }
+
+    static boolean inPlaceHalfAlpha(String namespace, Set<String> inPlace, UnaryOperator<String> version) {
+        return inPlace.contains(namespace) && halfAlpha(version.apply(namespace));
+    }
+
+    /** Whether no mod is there that this is for. */
+    static boolean idle() {
+        return LegacyMods.isEmpty() && Forge1201Runtime.modIds().stream().noneMatch(FaintCutout::inPlaceHalfAlpha);
     }
 
     private static void wrap(Map<ModelResourceLocation, BakedModel> models, Function<Material, TextureAtlasSprite> atlas) {
-        if (LegacyMods.isEmpty()) return;
+        if (idle()) return;
         Map<TextureAtlasSprite, Boolean> sprites = new ConcurrentHashMap<>(); // the meshing threads ask it too
         Map<ResourceLocation, HoledSprites.Pair> copies = HoledSprites.pairs(atlas);
         Holes holes = new Holes(quad -> copy(quad, copies), quad -> faint(quad, sprites));
@@ -97,8 +115,8 @@ public final class FaintCutout {
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
                 ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
                 BakedModel model = models.get(key);
-                // a model a mod wrote in code is found by its class again (Models1122.legacy)
-                if (model == null || model instanceof HalfAlpha || model instanceof Models1122.ModernView) continue;
+                // a model a mod wrote in code is found by its class again (Models1122.legacy); its faces come by in ofLegacyModel and ofModel
+                if (model == null || model instanceof HalfAlpha || model instanceof Models1122.ModernView || model instanceof LegacyQuads1182) continue;
                 BakedModel now = done.get(model);
                 if (now == null) {
                     now = shows(model, state, layerKnown, holes) ? new HalfAlpha(model, holes) : model;

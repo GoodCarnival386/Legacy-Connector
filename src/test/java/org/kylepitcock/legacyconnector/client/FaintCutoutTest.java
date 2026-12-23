@@ -146,6 +146,15 @@ class FaintCutoutTest {
         assertTrue(FaintCutout.shows(new IsbrhBlockModel(empty, null, 0), null, false, NONE), "it has faces only while a chunk is meshed");
     }
 
+    /** Mods of 1.13.2 and newer are in no list of the shims' mods: they are known by the version their jar was written for. */
+    @Test
+    void inPlaceModsUpToOneSixteenHaveTheOldLimit() {
+        Map<String, String> mods = Map.of("a", "1.13.2", "b", "1.14.4", "c", "1.15.2", "d", "1.16.5", "e", "1.17.1", "f", "1.20.1");
+        for (String id : List.of("a", "b", "c", "d")) assertTrue(FaintCutout.inPlaceHalfAlpha(id, mods.keySet(), mods::get), mods.get(id));
+        for (String id : List.of("e", "f")) assertFalse(FaintCutout.inPlaceHalfAlpha(id, mods.keySet(), mods::get), mods.get(id));
+        assertFalse(FaintCutout.inPlaceHalfAlpha("sodium", mods.keySet(), mods::get), "a native mod");
+    }
+
     /** A shim block's layers are known when its model is baked: only those of the cutout layers are looked at. */
     @Test
     void onlyCutOutBlocksAreLookedAt() {
