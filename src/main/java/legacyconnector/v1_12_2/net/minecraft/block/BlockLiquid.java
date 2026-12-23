@@ -115,6 +115,56 @@ public abstract class BlockLiquid extends Block {
         return state.getMaterial() == material ? state.getValue(LEVEL) : -1;
     }
 
+    /** {@link #getDepth} with falling liquid as full; a block that merely holds the material (a waterlogged one) has the level of the fluid in it. */
+    protected int getRenderedDepth(IBlockState state) {
+        if (state.getMaterial() != material) return -1;
+        int depth;
+        if (state.getPropertyKeys().contains(LEVEL)) {
+            depth = getDepth(state);
+        } else {
+            var fluid = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state).getFluidState();
+            depth = fluid.isEmpty() || fluid.isSource() ? 0 : 8 - fluid.getAmount();
+        }
+        return depth >= 8 ? 0 : depth;
+    }
+
+    /**
+     * The direction of the flow at a position, of length 1 (zero where the liquid stands still): towards the sides where it is lower, looking one block
+     * down over an edge, and mostly downwards where falling liquid runs along a wall. Worked out from the block view that is given, as 1.12.2 did, so it
+     * answers for a chunk cache too.
+     */
+    protected legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d getFlow(IBlockAccess worldIn, BlockPos pos, IBlockState state) {
+        int own = getRenderedDepth(state);
+        double x = 0.0D;
+        double z = 0.0D;
+        for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+            BlockPos at = pos.offset(side);
+            IBlockState beside = worldIn.getBlockState(at);
+            int depth = getRenderedDepth(beside);
+            int fall;
+            if (depth >= 0) {
+                fall = depth - own;
+            } else {
+                int below = beside.getMaterial().blocksMovement() ? -1 : getRenderedDepth(worldIn.getBlockState(at.down()));
+                if (below < 0) continue;
+                fall = below - (own - 8);
+            }
+            x += side.getXOffset() * fall;
+            z += side.getZOffset() * fall;
+        }
+        var flow = new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(x, 0.0D, z);
+        if (state.getPropertyKeys().contains(LEVEL) && state.getValue(LEVEL) >= 8) {
+            for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+                BlockPos at = pos.offset(side);
+                if (causesDownwardCurrent(worldIn, at, side) || causesDownwardCurrent(worldIn, at.up(), side)) {
+                    flow = flow.normalize().add(0.0D, -6.0D, 0.0D);
+                    break;
+                }
+            }
+        }
+        return flow.normalize();
+    }
+
     /** Whether the flow is pushed down at this side (a solid face that is not ice, or the same liquid flowing). */
     public boolean causesDownwardCurrent(IBlockAccess worldIn, BlockPos pos, EnumFacing side) {
         IBlockState state = worldIn.getBlockState(pos);
@@ -122,6 +172,9 @@ public abstract class BlockLiquid extends Block {
         if (m == material) return false;
         if (side == EnumFacing.UP) return true;
         if (m == Material.ICE) return false;
+        // 1.12.2's own exceptions: glass, pistons, leaves... and stairs
+        Block block = state.getBlock();
+        if (isExceptionBlockForAttaching(block) || mcc$named(block, "piston", "sticky_piston", "piston_head") || block instanceof BlockStairs) return false;
         return state.getBlockFaceShape(worldIn, pos, side) == BlockFaceShape.SOLID;
     }
 

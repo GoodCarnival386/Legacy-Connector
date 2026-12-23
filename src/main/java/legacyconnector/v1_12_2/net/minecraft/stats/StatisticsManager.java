@@ -14,6 +14,9 @@ public class StatisticsManager {
     private final net.minecraft.stats.StatsCounter mcc$modern;
     /** The player whose statistics these are, when known (1.11.2's achievement checks read the player's record). */
     private net.minecraft.world.entity.player.Player mcc$owner;
+    /** Phantom field: every counted statistic with its value ({@link #mcc$get$statsData}). */
+    @Deprecated
+    protected Map<StatBase, legacyconnector.v1_12_2.net.minecraft.util.TupleIntJsonSerializable> statsData;
 
     public StatisticsManager() {
         this(null);
@@ -133,6 +136,92 @@ public class StatisticsManager {
         }
         Integer v = mcc$modern != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModStats1122.of(mcc$modern).get(stat.statId) : mcc$values.get(stat);
         return v == null ? 0 : v;
+    }
+
+    /**
+     * The statistics that have a value now, as the map 1.12.2 kept. It is made anew for each read (the counts live with the modern statistics and with the
+     * player); putting a value into it, taking one out or setting the number of one changes the count.
+     */
+    public static Map<StatBase, legacyconnector.v1_12_2.net.minecraft.util.TupleIntJsonSerializable> mcc$get$statsData(StatisticsManager m) {
+        var out = new StatsMap(m);
+        for (StatBase stat : StatList.ALL_STATS) {
+            int value = m.mcc$value(stat);
+            if (value != 0) out.fill(stat, value);
+        }
+        m.mcc$values.forEach((stat, value) -> {
+            if (value != 0) out.fill(stat, value);
+        });
+        return out;
+    }
+
+    public static void mcc$set$statsData(StatisticsManager m, Map<StatBase, legacyconnector.v1_12_2.net.minecraft.util.TupleIntJsonSerializable> data) {
+        for (StatBase stat : mcc$get$statsData(m).keySet()) if (!data.containsKey(stat)) m.mcc$write(stat, 0);
+        data.forEach((stat, value) -> m.mcc$write(stat, value.getIntegerValue()));
+    }
+
+    /** A count of {@link StatsMap}: a new number set in it is the player's. */
+    private static final class Counted extends legacyconnector.v1_12_2.net.minecraft.util.TupleIntJsonSerializable {
+        private final StatisticsManager owner;
+        private final StatBase stat;
+
+        Counted(StatisticsManager owner, StatBase stat, int value) {
+            super.setIntegerValue(value);
+            this.owner = owner;
+            this.stat = stat;
+        }
+
+        @Override
+        public void setIntegerValue(int value) {
+            super.setIntegerValue(value);
+            owner.mcc$write(stat, value);
+        }
+    }
+
+    private static final class StatsMap extends ConcurrentHashMap<StatBase, legacyconnector.v1_12_2.net.minecraft.util.TupleIntJsonSerializable> {
+        private final transient StatisticsManager owner;
+
+        StatsMap(StatisticsManager owner) {
+            this.owner = owner;
+        }
+
+        void fill(StatBase stat, int value) {
+            super.put(stat, new Counted(owner, stat, value));
+        }
+
+        @Override
+        public void putAll(Map<? extends StatBase, ? extends legacyconnector.v1_12_2.net.minecraft.util.TupleIntJsonSerializable> values) {
+            values.forEach(this::put); // the map's own does not go through put
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.TupleIntJsonSerializable put(StatBase stat,
+                legacyconnector.v1_12_2.net.minecraft.util.TupleIntJsonSerializable value) {
+            owner.mcc$write(stat, value.getIntegerValue());
+            return super.put(stat, value);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.TupleIntJsonSerializable remove(Object stat) {
+            if (stat instanceof StatBase s && containsKey(s)) owner.mcc$write(s, 0);
+            return super.remove(stat);
+        }
+
+        @Override
+        public void clear() {
+            for (StatBase stat : keySet()) owner.mcc$write(stat, 0);
+            super.clear();
+        }
+    }
+
+    private int mcc$value(StatBase stat) {
+        var modern = mcc$modern == null ? null : stat.mcc$modern();
+        return modern != null ? mcc$modern.getValue(modern) : mcc$load(stat);
+    }
+
+    private void mcc$write(StatBase stat, int value) {
+        var modern = mcc$modern == null ? null : stat.mcc$modern();
+        if (modern != null) mcc$modern.setValue(mcc$owner, modern, value);
+        else mcc$store(stat, value);
     }
 
     /** 1.11.2: the progress value of a statistic (null when none was set), kept with the player ({@code StatProgress1112}). */

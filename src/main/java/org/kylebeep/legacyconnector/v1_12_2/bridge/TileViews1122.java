@@ -105,6 +105,7 @@ public final class TileViews1122 {
             if (be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace) {
                 return new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace(furnace);
             }
+            if (be instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity b) return new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBrewingStand(b);
             if (be instanceof net.minecraft.world.WorldlyContainer w) return new SidedInventoryView(w);
             if (be instanceof net.minecraft.world.Container c) return new InventoryView(c);
             // a modern chest or machine that is no Container but offers an item handler: the view answers the item handler capability

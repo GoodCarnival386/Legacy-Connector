@@ -196,4 +196,10 @@ public abstract class BlockLeaves extends Block implements legacyconnector.v1_12
     public int colorMultiplier(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int renderPass) {
         return legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeColorHelper.getFoliageColorAtPos(world, pos);
     }
+
+    /** 1.8, client only: the green of a middling warm, wet biome. */
+    @Override
+    public int getBlockColor() {
+        return legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColor(0.5D, 1.0D);
+    }
 }

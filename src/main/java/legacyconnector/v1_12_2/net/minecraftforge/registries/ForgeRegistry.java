@@ -52,6 +52,11 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
     @Deprecated private com.google.common.collect.BiMap<Object, V> owners;
     /** Name aliases: an old name answers the entry of the new one. */
     private final java.util.Map<ResourceLocation, ResourceLocation> aliases = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The aliases as they are now, old name to new. */
+    public java.util.Map<ResourceLocation, ResourceLocation> mcc$aliases() {
+        return java.util.Map.copyOf(aliases);
+    }
+
     /** Entries replaced by a later registration under the same name. */
     private final com.google.common.collect.Multimap<ResourceLocation, V> overrides =
             com.google.common.collect.Multimaps.synchronizedMultimap(com.google.common.collect.ArrayListMultimap.create());

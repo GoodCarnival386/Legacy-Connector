@@ -75,8 +75,26 @@ public class PlayerChunkMapEntry {
         return false;
     }
 
+    /** Phantom field: {@link #isSentToPlayers()}; a mod that writes it decides for its entry object. */
+    @Deprecated
+    private boolean sentToPlayers;
+    private Boolean mcc$sent;
+
+    public static boolean mcc$get$sentToPlayers(PlayerChunkMapEntry e) {
+        return e.mcc$base$sent();
+    }
+
+    public static void mcc$set$sentToPlayers(PlayerChunkMapEntry e, boolean value) {
+        e.mcc$sent = value;
+    }
+
     /** The chunk was sent to its watchers (here: it is loaded and someone watches it). */
     public boolean isSentToPlayers() {
+        return mcc$base$sent();
+    }
+
+    private boolean mcc$base$sent() {
+        if (mcc$sent != null) return mcc$sent;
         return playerChunkMap.contains(pos.x, pos.z) && !getWatchingPlayers().isEmpty();
     }
 

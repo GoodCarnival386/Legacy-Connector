@@ -29,6 +29,50 @@ public class EntityShulker extends EntityGolem implements IMob {
         return mcc$entity instanceof net.minecraft.world.entity.monster.Shulker m ? m : null;
     }
 
+    /** Phantom: how far the shell is open now and a tick ago, and the ticks left of the slide to a new block. */
+    @Deprecated
+    public float prevPeekAmount;
+    private float mcc$local_prevPeekAmount;
+    @Deprecated
+    public float peekAmount;
+    private float mcc$local_peekAmount;
+    @Deprecated
+    public int clientSideTeleportInterpolation;
+    private int mcc$local_clientSideTeleportInterpolation;
+
+    public static float mcc$get$prevPeekAmount(EntityShulker e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SHULKER_PREV_PEEK_AMOUNT.getFloat(m) : e.mcc$local_prevPeekAmount;
+    }
+
+    public static void mcc$set$prevPeekAmount(EntityShulker e, float v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SHULKER_PREV_PEEK_AMOUNT.set(m, v);
+        else e.mcc$local_prevPeekAmount = v;
+    }
+
+    public static float mcc$get$peekAmount(EntityShulker e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SHULKER_PEEK_AMOUNT.getFloat(m) : e.mcc$local_peekAmount;
+    }
+
+    public static void mcc$set$peekAmount(EntityShulker e, float v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SHULKER_PEEK_AMOUNT.set(m, v);
+        else e.mcc$local_peekAmount = v;
+    }
+
+    public static int mcc$get$clientSideTeleportInterpolation(EntityShulker e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SHULKER_CLIENT_SIDE_TELEPORT_INTERPOLATION.getInt(m) : e.mcc$local_clientSideTeleportInterpolation;
+    }
+
+    public static void mcc$set$clientSideTeleportInterpolation(EntityShulker e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SHULKER_CLIENT_SIDE_TELEPORT_INTERPOLATION.set(m, v);
+        else e.mcc$local_clientSideTeleportInterpolation = v;
+    }
+
     private legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos mcc$attached;
 
     public legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos getAttachmentPos() {

@@ -98,11 +98,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Phantom: redirected to {@link #mcc$get$playerEntities}. */
     @Deprecated
     public List<EntityPlayer> playerEntities;
+    /** Phantom, 1.8: the chunks the world ticked; redirected to {@link #mcc$get$activeChunkSet}. */
+    @Deprecated
+    public java.util.Set<legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos> activeChunkSet;
     /** Phantom: redirected to {@link #mcc$get$loadedEntityList}. */
     @Deprecated
     public List<Entity> loadedEntityList;
     /** 1.12's queue of tile entities added during a tick; the game adds them at once, so it stays empty. */
     protected final List<TileEntity> addedTileEntityList = new ArrayList<>();
+    /**
+     * 1.12: a tick of the tile entities runs, so new ones wait in {@link #addedTileEntityList}. The lists mods walk here are copies, and the game adds at
+     * once, so nothing asks for it; mods that tick tile entities themselves set it around their loop.
+     */
+    private boolean processingLoadedTiles;
     /** Phantom: redirected to {@link #mcc$get$loadedTileEntityList}. */
     @Deprecated
     public List<TileEntity> loadedTileEntityList;
@@ -121,6 +129,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Phantom: redirected to {@link #mcc$get$mapStorage}. */
     @Deprecated
     public legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage mapStorage;
+    /** Phantom: redirected to {@link #mcc$get$perWorldStorage}. */
+    @Deprecated
+    protected legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage perWorldStorage;
+    /** Phantom: redirected to {@link #mcc$get$worldScoreboard}. */
+    @Deprecated
+    protected legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard worldScoreboard;
+    /** Phantom: redirected to {@link #mcc$get$spawnHostileMobs}. */
+    @Deprecated
+    protected boolean spawnHostileMobs;
+    /** Phantom: redirected to {@link #mcc$get$spawnPeacefulMobs}. */
+    @Deprecated
+    protected boolean spawnPeacefulMobs;
     /** Phantom: redirected to {@link #mcc$get$rainingStrength}. */
     @Deprecated
     public float rainingStrength;
@@ -496,6 +516,22 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         mcc$playerListKey = Long.MIN_VALUE;
     }
 
+    /** The chunks 1.8 ticked: those mods keep loaded, and those within the view distance of a player (loaded or not). Worked out at each read. */
+    public static java.util.Set<legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos> mcc$get$activeChunkSet(World w) {
+        java.util.Set<legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos> out = new java.util.HashSet<>(w.getPersistentChunks().keySet());
+        if (w.level == null) return out;
+        int radius = w.level instanceof ServerLevel server ? server.getServer().getPlayerList().getViewDistance()
+                : org.kylebeep.legacyconnector.v1_12_2.bridge.WorldClient1122.viewDistance();
+        for (var player : w.level.players()) {
+            int x = net.minecraft.util.Mth.floor(player.getX() / 16.0D);
+            int z = net.minecraft.util.Mth.floor(player.getZ() / 16.0D);
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) out.add(new legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos(x + dx, z + dz));
+            }
+        }
+        return out;
+    }
+
     public static List<EntityPlayer> mcc$get$playerEntities(World w) {
         if (w.level == null) return new ArrayList<>();
         long key = mcc$tickKey(w.level);
@@ -650,6 +686,28 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public static legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage mcc$get$mapStorage(World w) {
         return w.getMapStorage();
+    }
+
+    /** What a mod put into {@link #perWorldStorage} or {@link #worldScoreboard} of this world object; the level's own stay the game's. */
+    private legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage mcc$ownPerWorldStorage;
+    private legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard mcc$ownScoreboard;
+
+    public static legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage mcc$get$perWorldStorage(World w) {
+        return w.mcc$ownPerWorldStorage != null ? w.mcc$ownPerWorldStorage
+                : legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage.mcc$of(w.level instanceof ServerLevel s ? s : null);
+    }
+
+    public static void mcc$set$perWorldStorage(World w, legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage storage) {
+        w.mcc$ownPerWorldStorage = storage;
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard mcc$get$worldScoreboard(World w) {
+        if (w.mcc$ownScoreboard != null) return w.mcc$ownScoreboard;
+        return w.level == null ? null : legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard.mcc$of(w.level.getScoreboard());
+    }
+
+    public static void mcc$set$worldScoreboard(World w, legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard scoreboard) {
+        w.mcc$ownScoreboard = scoreboard;
     }
 
     public static float mcc$get$rainingStrength(World w) {
@@ -1822,6 +1880,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         else s.tick(sl, p, sl.getRandom());
     }
 
+    /** 1.8: runs the block's own update at once; updates it schedules meanwhile run at once too. */
+    public void forceBlockUpdateTick(Block blockType, BlockPos pos, Random random) {
+        scheduledUpdatesAreImmediate = true;
+        try {
+            blockType.updateTick(this, pos, getBlockState(pos), random);
+        } finally {
+            scheduledUpdatesAreImmediate = false; // the original left it on when the update failed
+        }
+    }
+
     public void addBlockEvent(BlockPos pos, Block blockIn, int eventID, int eventParam) {
         Level live = mcc$liveLevel();
         if (live != null) live.blockEvent(modern(pos), modernBlock(blockIn), eventID, eventParam);
@@ -2020,6 +2088,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void markTileEntityForRemoval(TileEntity tile) {
         if (tile != null && tile.getPos() != null) removeTileEntity(tile.getPos());
+    }
+
+    /** Forge: the chunk's tile entities all go. */
+    @Deprecated
+    public void markTileEntitiesInChunkForRemoval(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk chunk) {
+        for (TileEntity tile : new ArrayList<>(chunk.getTileEntityMap().values())) markTileEntityForRemoval(tile);
     }
 
     // ------------------------------------------------------------------ entities
@@ -2681,11 +2755,36 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return new Vec3d(0.47D, 0.65D, 1.0D);
     }
 
+    /** 1.8's colour of the clouds before time of day and weather, 0xRRGGBB; private and white there, mods change it by name. */
+    public long cloudColour = 16777215L;
+
+    /** 1.8's own mixing of {@link #cloudColour}, used when a mod changed the colour (white is the game's own). */
+    private Vec3d mcc$clouds18(float partialTicks) {
+        float light = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.clamp(
+                legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.cos(getCelestialAngle(partialTicks) * (float) Math.PI * 2.0F) * 2.0F + 0.5F, 0.0F, 1.0F);
+        float[] rgb = {(cloudColour >> 16 & 255L) / 255.0F, (cloudColour >> 8 & 255L) / 255.0F, (cloudColour & 255L) / 255.0F};
+        mcc$grey(rgb, getRainStrength(partialTicks), 0.6F);
+        rgb[0] *= light * 0.9F + 0.1F;
+        rgb[1] *= light * 0.9F + 0.1F;
+        rgb[2] *= light * 0.85F + 0.15F;
+        mcc$grey(rgb, getThunderStrength(partialTicks), 0.2F);
+        return new Vec3d(rgb[0], rgb[1], rgb[2]);
+    }
+
+    /** Pulls a colour towards a grey of its brightness, as far as the weather is strong. */
+    private static void mcc$grey(float[] rgb, float strength, float brightness) {
+        if (strength <= 0.0F) return;
+        float grey = (rgb[0] * 0.3F + rgb[1] * 0.59F + rgb[2] * 0.11F) * brightness;
+        float keep = 1.0F - strength * 0.95F;
+        for (int i = 0; i < 3; i++) rgb[i] = rgb[i] * keep + grey * (1.0F - keep);
+    }
+
     public Vec3d getCloudColour(float partialTicks) {
         return mcc$get$provider(this).getCloudColor(partialTicks);
     }
 
     public Vec3d getCloudColorBody(float partialTicks) {
+        if (cloudColour != 16777215L) return mcc$clouds18(partialTicks);
         if (level != null && level.isClientSide()) return Vec3d.mcc$of(org.kylebeep.legacyconnector.v1_12_2.bridge.WorldClient1122.cloudColor(level, partialTicks));
         return new Vec3d(1.0D, 1.0D, 1.0D);
     }
@@ -2943,7 +3042,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage getPerWorldStorage() {
-        return legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage.mcc$of(level instanceof ServerLevel s ? s : null);
+        return mcc$get$perWorldStorage(this);
     }
 
     public void setData(String dataID, legacyconnector.v1_12_2.net.minecraft.world.storage.WorldSavedData worldSavedDataIn) {
@@ -3011,6 +3110,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
     }
 
+    /** Forge: gathers the world's capabilities now; without the call the first question for one does it. */
+    protected void initCapabilities() {
+        mcc$capsOwner().mcc$worldCaps();
+    }
+
     public boolean hasCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability, EnumFacing facing) {
         World owner = mcc$capsOwner();
         if (owner != this) return owner.hasCapability(capability, facing);
@@ -3063,7 +3167,39 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void mcc$applySpawnTypes(boolean hostile, boolean peaceful) {
+        mcc$spawnsHostile = hostile;
+        mcc$spawnsPeaceful = peaceful;
         if (mcc$liveLevel() instanceof ServerLevel sl) sl.setSpawnSettings(hostile, peaceful);
+    }
+
+    private static final org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 MCC$SPAWN_ENEMIES =
+            new org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122(net.minecraft.server.level.ServerChunkCache.class, "spawnEnemies");
+    private static final org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 MCC$SPAWN_FRIENDLIES =
+            new org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122(net.minecraft.server.level.ServerChunkCache.class, "spawnFriendlies");
+    /** The switches of a world without a server level (both on in a new world, as in 1.12). */
+    private boolean mcc$spawnsHostile = true;
+    private boolean mcc$spawnsPeaceful = true;
+
+    /** Whether monsters spawn: the server level's own switch; a client's world says whether the game is not on peaceful, as 1.12 set it each tick. */
+    public static boolean mcc$get$spawnHostileMobs(World w) {
+        if (w.mcc$levelObject() instanceof ServerLevel s) return MCC$SPAWN_ENEMIES.getBoolean(s.getChunkSource());
+        return w.level != null ? w.level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL : w.mcc$spawnsHostile;
+    }
+
+    public static void mcc$set$spawnHostileMobs(World w, boolean value) {
+        w.mcc$spawnsHostile = value;
+        if (w.mcc$levelObject() instanceof ServerLevel s) MCC$SPAWN_ENEMIES.setBoolean(s.getChunkSource(), value);
+    }
+
+    /** Whether animals spawn (always on a client, as 1.12 set it each tick). */
+    public static boolean mcc$get$spawnPeacefulMobs(World w) {
+        if (w.mcc$levelObject() instanceof ServerLevel s) return MCC$SPAWN_FRIENDLIES.getBoolean(s.getChunkSource());
+        return w.level != null || w.mcc$spawnsPeaceful;
+    }
+
+    public static void mcc$set$spawnPeacefulMobs(World w, boolean value) {
+        w.mcc$spawnsPeaceful = value;
+        if (w.mcc$levelObject() instanceof ServerLevel s) MCC$SPAWN_FRIENDLIES.setBoolean(s.getChunkSource(), value);
     }
 
     /** Counts the sleeping players again (a mod put one to sleep or woke one itself). */
@@ -3247,8 +3383,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The world's scoreboard (area F; the server's on a server, the client's on a client). */
     public legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard getScoreboard() {
-        var level = mcc$level();
-        return level == null ? null : legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard.mcc$of(level.getScoreboard());
+        return mcc$get$worldScoreboard(this);
     }
 
     // ------------------------------------------------------------------ villages (area E, 1.12.2)
@@ -3399,6 +3534,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void playSound(double x, double y, double z, String name, float volume, float pitch, boolean distanceDelay) {
         SoundEvent sound = org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.sound(name);
         if (sound != null) playSound(x, y, z, sound, SoundCategory.BLOCKS, volume, pitch, distanceDelay);
+    }
+
+    /** 1.8: a sound by its name at the player, for everyone near but the player: the server sends it, a client plays nothing. The loader's event comes from the game's own call. */
+    public void playSoundToNearExcept(EntityPlayer player, String name, float volume, float pitch) {
+        if (level != null && level.isClientSide()) return;
+        SoundEvent sound = org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.sound(name);
+        if (sound != null) playSound(player, player.mcc$x(), player.mcc$y(), player.mcc$z(), sound, player.getSoundCategory(), volume, pitch);
     }
 
     /** 1.8: whether the block there has a solid top face. */

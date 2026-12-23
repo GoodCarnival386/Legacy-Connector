@@ -249,6 +249,148 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
         return !mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.animal.horse.AbstractHorse h ? h : null;
     }
 
+    /** Phantom: the counters and the head, rearing and mouth animation of the game's horse. */
+    @Deprecated
+    public int eatingCounter;
+    private int mcc$local_eatingCounter;
+    @Deprecated
+    public int openMouthCounter;
+    private int mcc$local_openMouthCounter;
+    @Deprecated
+    public int jumpRearingCounter;
+    private int mcc$local_jumpRearingCounter;
+    @Deprecated
+    public int sprintCounter;
+    private int mcc$local_sprintCounter;
+    @Deprecated
+    public float headLean;
+    private float mcc$local_headLean;
+    @Deprecated
+    public float prevHeadLean;
+    private float mcc$local_prevHeadLean;
+    @Deprecated
+    public float rearingAmount;
+    private float mcc$local_rearingAmount;
+    @Deprecated
+    public float prevRearingAmount;
+    private float mcc$local_prevRearingAmount;
+    @Deprecated
+    public float mouthOpenness;
+    private float mcc$local_mouthOpenness;
+    @Deprecated
+    public float prevMouthOpenness;
+    private float mcc$local_prevMouthOpenness;
+
+    public static int mcc$get$eatingCounter(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_EATING_COUNTER.getInt(m) : e.mcc$local_eatingCounter;
+    }
+
+    public static void mcc$set$eatingCounter(AbstractHorse e, int v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_EATING_COUNTER.set(m, v);
+        else e.mcc$local_eatingCounter = v;
+    }
+
+    public static int mcc$get$openMouthCounter(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_OPEN_MOUTH_COUNTER.getInt(m) : e.mcc$local_openMouthCounter;
+    }
+
+    public static void mcc$set$openMouthCounter(AbstractHorse e, int v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_OPEN_MOUTH_COUNTER.set(m, v);
+        else e.mcc$local_openMouthCounter = v;
+    }
+
+    public static int mcc$get$jumpRearingCounter(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_JUMP_REARING_COUNTER.getInt(m) : e.mcc$local_jumpRearingCounter;
+    }
+
+    public static void mcc$set$jumpRearingCounter(AbstractHorse e, int v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_JUMP_REARING_COUNTER.set(m, v);
+        else e.mcc$local_jumpRearingCounter = v;
+    }
+
+    public static int mcc$get$sprintCounter(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_SPRINT_COUNTER.getInt(m) : e.mcc$local_sprintCounter;
+    }
+
+    public static void mcc$set$sprintCounter(AbstractHorse e, int v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_SPRINT_COUNTER.set(m, v);
+        else e.mcc$local_sprintCounter = v;
+    }
+
+    public static float mcc$get$headLean(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_HEAD_LEAN.getFloat(m) : e.mcc$local_headLean;
+    }
+
+    public static void mcc$set$headLean(AbstractHorse e, float v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_HEAD_LEAN.set(m, v);
+        else e.mcc$local_headLean = v;
+    }
+
+    public static float mcc$get$prevHeadLean(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_PREV_HEAD_LEAN.getFloat(m) : e.mcc$local_prevHeadLean;
+    }
+
+    public static void mcc$set$prevHeadLean(AbstractHorse e, float v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_PREV_HEAD_LEAN.set(m, v);
+        else e.mcc$local_prevHeadLean = v;
+    }
+
+    public static float mcc$get$rearingAmount(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_REARING_AMOUNT.getFloat(m) : e.mcc$local_rearingAmount;
+    }
+
+    public static void mcc$set$rearingAmount(AbstractHorse e, float v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_REARING_AMOUNT.set(m, v);
+        else e.mcc$local_rearingAmount = v;
+    }
+
+    public static float mcc$get$prevRearingAmount(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_PREV_REARING_AMOUNT.getFloat(m) : e.mcc$local_prevRearingAmount;
+    }
+
+    public static void mcc$set$prevRearingAmount(AbstractHorse e, float v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_PREV_REARING_AMOUNT.set(m, v);
+        else e.mcc$local_prevRearingAmount = v;
+    }
+
+    public static float mcc$get$mouthOpenness(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_MOUTH_OPENNESS.getFloat(m) : e.mcc$local_mouthOpenness;
+    }
+
+    public static void mcc$set$mouthOpenness(AbstractHorse e, float v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_MOUTH_OPENNESS.set(m, v);
+        else e.mcc$local_mouthOpenness = v;
+    }
+
+    public static float mcc$get$prevMouthOpenness(AbstractHorse e) {
+        var m = e.mcc$horse();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_PREV_MOUTH_OPENNESS.getFloat(m) : e.mcc$local_prevMouthOpenness;
+    }
+
+    public static void mcc$set$prevMouthOpenness(AbstractHorse e, float v) {
+        var m = e.mcc$horse();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.HORSE_PREV_MOUTH_OPENNESS.set(m, v);
+        else e.mcc$local_prevMouthOpenness = v;
+    }
+
     public static int mcc$get$tailCounter(AbstractHorse e) {
         var h = e.mcc$horse();
         return h != null ? h.tailCounter : e.mcc$tailCounter;

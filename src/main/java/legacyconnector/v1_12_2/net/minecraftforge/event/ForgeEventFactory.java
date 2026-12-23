@@ -40,6 +40,51 @@ public class ForgeEventFactory {
                 : new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(event.getCapabilities(), parent);
     }
 
+    /** 1.8, for a tile entity: what handlers attach to it, null when nothing. */
+    public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity tile) {
+        var event = new AttachCapabilitiesEvent.TileEntity(tile);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event.getCapabilities().isEmpty() ? null : new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(event.getCapabilities(), null);
+    }
+
+    /** 1.8, without the clicked point. */
+    public static legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent onPlayerInteract(EntityPlayer player, legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.Action action, World world,
+            BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
+        return onPlayerInteract(player, action, world, pos, face, null);
+    }
+
+    /**
+     * 1.8: asks the other mods about a click. A click on a block is the modern event of that kind (its handlers and the legacy ones both answer), a click
+     * at nothing the one for using the held item.
+     */
+    public static legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent onPlayerInteract(EntityPlayer player, legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.Action action, World world,
+            BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face, legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d localPos) {
+        if (action == legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
+            var event = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onRightClickBlock(player, EnumHand.MAIN_HAND, pos, face, localPos);
+            // the original denied it before the handlers ran: what one of them chose stays
+            if (face == null && event.getUseBlock() == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT) event.setUseBlock(legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+            return event;
+        }
+        if (action == legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.Action.LEFT_CLICK_BLOCK) {
+            var event = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onLeftClickBlock(player, pos, face, localPos);
+            if (face == null && event.getUseBlock() == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT) event.setUseBlock(legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+            return event;
+        }
+        var p = player == null ? null : player.mcc$player();
+        if (p == null) {
+            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent(player, action, pos, face, world, localPos);
+            legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+            return event;
+        }
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem(player, EnumHand.MAIN_HAND);
+        var answer = net.neoforged.neoforge.common.CommonHooks.onItemRightClick(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        if (answer != null) {
+            event.setCanceled(true);
+            event.setCancellationResult(EnumActionResult.mcc$of(answer));
+        }
+        return event;
+    }
+
     private static net.minecraft.core.BlockPos pos(BlockPos p) {
         return new net.minecraft.core.BlockPos(p.getX(), p.getY(), p.getZ());
     }
@@ -410,6 +455,21 @@ public class ForgeEventFactory {
         return event.getResult() != legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DENY;
     }
 
+    /** Lets handlers add and remove the collision boxes {@code outList} holds; true when none are left. */
+    public static boolean gatherCollisionBoxes(World world, Entity entity, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB aabb,
+            List<legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB> outList) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.world.GetCollisionBoxesEvent(world, entity, aabb, outList));
+        return outList.isEmpty();
+    }
+
+    /** The level an enchantment table shows for one of its rows, after handlers had their say. */
+    public static int onEnchantmentLevelSet(World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int enchantRow, int power, ItemStack itemStack,
+            int level) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.enchanting.EnchantmentLevelSetEvent(world, pos, enchantRow, power, itemStack, level);
+        mcc$bus().post(event);
+        return event.getLevel();
+    }
+
     /** Posts the population event before ({@code pre}) or after a mod generator populates a chunk. */
     public static void onChunkPopulate(boolean pre, legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator gen, World world, java.util.Random rand,
             int x, int z, boolean hasVillageGenerated) {
@@ -574,5 +634,26 @@ public class ForgeEventFactory {
     /** A chat line the player is about to send: what handlers made of it, empty when one cancelled it. */
     public static String onClientSendMessage(String message) {
         return net.neoforged.neoforge.client.ClientHooks.onClientSendMessage(message);
+    }
+
+    /**
+     * Asks whether a brew may happen; true when a handler cancelled it. The handlers see copies of the stacks. After a cancelled one the stand takes what they
+     * left in the event, and the brew counts as done (Post) when some place holds what it held before.
+     */
+    public static boolean onPotionAttemptBrew(legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> stacks) {
+        legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> seen = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.withSize(stacks.size(), ItemStack.EMPTY);
+        for (int i = 0; i < seen.size(); i++) seen.set(i, stacks.get(i).copy());
+        if (!mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.brewing.PotionBrewEvent.Pre(seen))) return false;
+        boolean same = false;
+        for (int i = 0; i < stacks.size(); i++) {
+            same |= ItemStack.areItemStacksEqual(seen.get(i), stacks.get(i));
+            stacks.set(i, seen.get(i));
+        }
+        if (same) onPotionBrewed(stacks);
+        return true;
+    }
+
+    public static void onPotionBrewed(legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> stacks) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.brewing.PotionBrewEvent.Post(stacks));
     }
 }

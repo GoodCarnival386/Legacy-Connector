@@ -154,9 +154,13 @@ public final class ForgeEvents1122 {
             EntityPlayer p = player(e.getEntity());
             if (p == null) return;
             var event = new ArrowNockEvent(p, Stacks1122.view(e.getBow()), hand(e.getHand()), WorldBridge1122.wrap(e.getLevel()), e.hasAmmo());
-            post(event);
+            boolean cancelled = post(event);
             var action = event.getAction();
-            if (action != null) {
+            if (cancelled) {
+                // cancelled: no bow is drawn. 1.8 put the event's result into the hand, 1.12 left the bow there and answered a failed click
+                e.setAction(event.result != event.getBow() ? net.minecraft.world.InteractionResultHolder.success(Stacks1122.toModernLive(event.result))
+                        : net.minecraft.world.InteractionResultHolder.fail(e.getBow()));
+            } else if (action != null) {
                 var stack = Stacks1122.toModernLive(action.getResult());
                 e.setAction(switch (action.getType()) {
                     case SUCCESS -> net.minecraft.world.InteractionResultHolder.success(stack);

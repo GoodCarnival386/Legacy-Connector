@@ -116,11 +116,23 @@ public final class Redirects189 {
 
     /** {@code entity.dataWatcher}: one facade per entity over its data manager. */
     public static DataWatcher dataWatcher(Entity entity) {
-        return entity == null ? null : WATCHERS.computeIfAbsent(entity, DataWatcher::new);
+        if (entity == null) return null;
+        DataWatcher watcher = entity.mcc$dataWatcher;
+        if (watcher != null) return watcher;
+        synchronized (entity) {
+            if (entity.mcc$dataWatcher == null) entity.mcc$dataWatcher = new DataWatcher(entity);
+            return entity.mcc$dataWatcher;
+        }
+    }
+
+    /** {@code entity.dataWatcher = watcher}: the entity shows another one's values from then on, both share the watcher as in 1.8. */
+    public static void setDataWatcher(Entity entity, DataWatcher watcher) {
+        if (entity != null) entity.mcc$dataWatcher = watcher;
     }
 
     /** {@code PlayerInteractEvent.action}, computed from the 1.12 subclass. */
     public static PlayerInteractEvent.Action interactAction(PlayerInteractEvent event) {
+        if (event.mcc$action() != null) return event.mcc$action();
         if (event instanceof PlayerInteractEvent.RightClickBlock) return PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK;
         if (event instanceof PlayerInteractEvent.LeftClickBlock) return PlayerInteractEvent.Action.LEFT_CLICK_BLOCK;
         if (event instanceof PlayerInteractEvent.LeftClickEmpty) return PlayerInteractEvent.Action.OTHER;
@@ -686,22 +698,24 @@ public final class Redirects189 {
 
     public static legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result useBlock(PlayerInteractEvent event) {
         return event instanceof PlayerInteractEvent.RightClickBlock r ? r.getUseBlock() : event instanceof PlayerInteractEvent.LeftClickBlock l ? l.getUseBlock()
-                : legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT;
+                : event.mcc$useBlock();
     }
 
     public static void setUseBlock(PlayerInteractEvent event, legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result result) {
         if (event instanceof PlayerInteractEvent.RightClickBlock r) r.setUseBlock(result);
         else if (event instanceof PlayerInteractEvent.LeftClickBlock l) l.setUseBlock(result);
+        else event.mcc$useBlock(result);
     }
 
     public static legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result useItem(PlayerInteractEvent event) {
         return event instanceof PlayerInteractEvent.RightClickBlock r ? r.getUseItem() : event instanceof PlayerInteractEvent.LeftClickBlock l ? l.getUseItem()
-                : legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT;
+                : event.mcc$useItem();
     }
 
     public static void setUseItem(PlayerInteractEvent event, legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result result) {
         if (event instanceof PlayerInteractEvent.RightClickBlock r) r.setUseItem(result);
         else if (event instanceof PlayerInteractEvent.LeftClickBlock l) l.setUseItem(result);
+        else event.mcc$useItem(result);
     }
 
     /** {@code PlaySoundAtEntityEvent.name}. */

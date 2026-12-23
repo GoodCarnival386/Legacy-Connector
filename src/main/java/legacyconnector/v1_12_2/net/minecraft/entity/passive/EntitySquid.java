@@ -19,6 +19,8 @@ public class EntitySquid extends EntityWaterMob {
     public EntitySquid(World world) {
         super(world);
         setSize(0.8F, 0.8F);
+        rand.setSeed(1 + getEntityId());
+        mcc$local_rotationVelocity = 1.0F / (rand.nextFloat() + 1.0F) * 0.2F;
     }
 
     protected EntitySquid(net.minecraft.world.entity.LivingEntity modern) {
@@ -27,6 +29,50 @@ public class EntitySquid extends EntityWaterMob {
 
     protected net.minecraft.world.entity.animal.Squid mcc$self() {
         return mcc$entity instanceof net.minecraft.world.entity.animal.Squid m ? m : null;
+    }
+
+    /** Phantom: the strength of the squid's stroke, how fast its tentacles move and how fast it turns. */
+    @Deprecated
+    public float randomMotionSpeed;
+    private float mcc$local_randomMotionSpeed;
+    @Deprecated
+    public float rotationVelocity;
+    private float mcc$local_rotationVelocity;
+    @Deprecated
+    public float rotateSpeed;
+    private float mcc$local_rotateSpeed;
+
+    public static float mcc$get$randomMotionSpeed(EntitySquid e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SQUID_RANDOM_MOTION_SPEED.getFloat(m) : e.mcc$local_randomMotionSpeed;
+    }
+
+    public static void mcc$set$randomMotionSpeed(EntitySquid e, float v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SQUID_RANDOM_MOTION_SPEED.set(m, v);
+        else e.mcc$local_randomMotionSpeed = v;
+    }
+
+    public static float mcc$get$rotationVelocity(EntitySquid e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SQUID_ROTATION_VELOCITY.getFloat(m) : e.mcc$local_rotationVelocity;
+    }
+
+    public static void mcc$set$rotationVelocity(EntitySquid e, float v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SQUID_ROTATION_VELOCITY.set(m, v);
+        else e.mcc$local_rotationVelocity = v;
+    }
+
+    public static float mcc$get$rotateSpeed(EntitySquid e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SQUID_ROTATE_SPEED.getFloat(m) : e.mcc$local_rotateSpeed;
+    }
+
+    public static void mcc$set$rotateSpeed(EntitySquid e, float v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SQUID_ROTATE_SPEED.set(m, v);
+        else e.mcc$local_rotateSpeed = v;
     }
 
     public float squidPitch;

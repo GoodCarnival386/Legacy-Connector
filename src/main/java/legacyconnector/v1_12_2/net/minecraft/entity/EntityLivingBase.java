@@ -328,27 +328,168 @@ public abstract class EntityLivingBase extends Entity {
         else e.mcc$local_dead = v;
     }
 
-    /** onGroundSpeedFactor / prevOnGroundSpeedFactor: the modern animation step. */
+    /** onGroundSpeedFactor / prevOnGroundSpeedFactor: how much the entity is walking on the ground, 0 to 1 (the modern run / oRun). */
     public static float mcc$get$onGroundSpeedFactor(EntityLivingBase e) {
         var l = e.mcc$living();
-        return l != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.animStep(l, false) : e.mcc$local_onGroundSpeedFactor;
+        return l != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_RUN.getFloat(l) : e.mcc$local_onGroundSpeedFactor;
     }
 
     public static void mcc$set$onGroundSpeedFactor(EntityLivingBase e, float v) {
         var l = e.mcc$living();
-        if (l != null) org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setAnimStep(l, false, v);
+        if (l != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_RUN.set(l, v);
         else e.mcc$local_onGroundSpeedFactor = v;
     }
 
     public static float mcc$get$prevOnGroundSpeedFactor(EntityLivingBase e) {
         var l = e.mcc$living();
-        return l != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.animStep(l, true) : e.mcc$local_prevOnGroundSpeedFactor;
+        return l != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_RUN_O.getFloat(l) : e.mcc$local_prevOnGroundSpeedFactor;
     }
 
     public static void mcc$set$prevOnGroundSpeedFactor(EntityLivingBase e, float v) {
         var l = e.mcc$living();
-        if (l != null) org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setAnimStep(l, true, v);
+        if (l != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_RUN_O.set(l, v);
         else e.mcc$local_prevOnGroundSpeedFactor = v;
+    }
+
+    /** Phantom: the way walked, for the limb animation, now and a tick ago (the modern animStep / animStepO). */
+    @Deprecated
+    public float movedDistance;
+    private float mcc$local_movedDistance;
+
+    public static float mcc$get$movedDistance(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.animStep(m, false) : e.mcc$local_movedDistance;
+    }
+
+    public static void mcc$set$movedDistance(EntityLivingBase e, float v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setAnimStep(m, false, v);
+        else e.mcc$local_movedDistance = v;
+    }
+
+    @Deprecated
+    public float prevMovedDistance;
+    private float mcc$local_prevMovedDistance;
+
+    public static float mcc$get$prevMovedDistance(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.animStep(m, true) : e.mcc$local_prevMovedDistance;
+    }
+
+    public static void mcc$set$prevMovedDistance(EntityLivingBase e, float v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setAnimStep(m, true, v);
+        else e.mcc$local_prevMovedDistance = v;
+    }
+
+    /** Phantom: the angle a player's model is turned by (180), 0 for other entities. */
+    @Deprecated
+    public float unused180;
+    private float mcc$local_unused180;
+
+    public static float mcc$get$unused180(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_ROT_OFFS.getFloat(m) : e.mcc$local_unused180;
+    }
+
+    public static void mcc$set$unused180(EntityLivingBase e, float v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_ROT_OFFS.set(m, v);
+        else e.mcc$local_unused180 = v;
+    }
+
+    /** Phantom: two random numbers drawn once per entity (up to 0.02, and up to 12398: the offset of its idle animation). */
+    @Deprecated
+    public float randomUnused1;
+    private float mcc$local_randomUnused1;
+
+    public static float mcc$get$randomUnused1(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_ROT_A.getFloat(m) : e.mcc$local_randomUnused1;
+    }
+
+    public static void mcc$set$randomUnused1(EntityLivingBase e, float v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_ROT_A.set(m, v);
+        else e.mcc$local_randomUnused1 = v;
+    }
+
+    @Deprecated
+    public float randomUnused2;
+    private float mcc$local_randomUnused2;
+
+    public static float mcc$get$randomUnused2(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_TIME_OFFS.getFloat(m) : e.mcc$local_randomUnused2;
+    }
+
+    public static void mcc$set$randomUnused2(EntityLivingBase e, float v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_TIME_OFFS.set(m, v);
+        else e.mcc$local_randomUnused2 = v;
+    }
+
+    /** Phantom: the walking speed the AI or the input asked for ({@link #getAIMoveSpeed}). */
+    @Deprecated
+    public float landMovementFactor;
+    private float mcc$local_landMovementFactor;
+
+    public static float mcc$get$landMovementFactor(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_LAND_MOVEMENT.getFloat(m) : e.mcc$local_landMovementFactor;
+    }
+
+    public static void mcc$set$landMovementFactor(EntityLivingBase e, float v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_LAND_MOVEMENT.set(m, v);
+        else e.mcc$local_landMovementFactor = v;
+    }
+
+    /** Phantom: the golden hearts ({@link #getAbsorptionAmount}). */
+    @Deprecated
+    public float absorptionAmount;
+    private float mcc$local_absorptionAmount;
+
+    public static float mcc$get$absorptionAmount(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? m.getAbsorptionAmount() : e.mcc$local_absorptionAmount;
+    }
+
+    public static void mcc$set$absorptionAmount(EntityLivingBase e, float v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.core.LegacyAbsorption.set(m, v);
+        else e.mcc$local_absorptionAmount = v;
+    }
+
+    /** Phantom: the tick this entity last attacked, and the world time it was last hurt. */
+    @Deprecated
+    public int lastAttackedEntityTime;
+    private int mcc$local_lastAttackedEntityTime;
+
+    public static int mcc$get$lastAttackedEntityTime(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_LAST_ATTACK_TIME.getInt(m) : e.mcc$local_lastAttackedEntityTime;
+    }
+
+    public static void mcc$set$lastAttackedEntityTime(EntityLivingBase e, int v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_LAST_ATTACK_TIME.set(m, v);
+        else e.mcc$local_lastAttackedEntityTime = v;
+    }
+
+    @Deprecated
+    public long lastDamageStamp;
+    private long mcc$local_lastDamageStamp;
+
+    public static long mcc$get$lastDamageStamp(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_LAST_DAMAGE_STAMP.getLong(m) : e.mcc$local_lastDamageStamp;
+    }
+
+    public static void mcc$set$lastDamageStamp(EntityLivingBase e, long v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_LAST_DAMAGE_STAMP.set(m, v);
+        else e.mcc$local_lastDamageStamp = v;
     }
 
     private static final java.lang.reflect.Method MCC$TOTEM = mcc$findTotem();
@@ -1950,10 +2091,18 @@ public abstract class EntityLivingBase extends Entity {
         if (potion != null) removePotionEffect(potion);
     }
 
-    /** 1.8: the worn armour, feet first (copies of the list, live stacks). */
+    /**
+     * 1.8: what the entity wears, feet first; mobs and armour stands had the held item before it, players only the armour (a copy of the list, live stacks,
+     * null for an empty place).
+     */
+    @Override
     public ItemStack[] getInventory() {
-        ItemStack[] out = new ItemStack[4];
-        for (int i = 0; i < 4; i++) out[i] = getItemStackFromSlot((EntityEquipmentSlot) org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.slotOfIndex(i + 1));
+        int held = this instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer ? 0 : 1;
+        ItemStack[] out = new ItemStack[4 + held];
+        for (int i = 0; i < out.length; i++) {
+            ItemStack stack = getEquipmentInSlot(i + 1 - held);
+            out[i] = stack == null || stack.isEmpty() ? null : stack;
+        }
         return out;
     }
 

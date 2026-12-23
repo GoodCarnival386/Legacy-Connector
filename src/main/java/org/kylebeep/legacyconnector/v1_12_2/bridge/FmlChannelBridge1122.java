@@ -118,6 +118,11 @@ public final class FmlChannelBridge1122 {
         deliver(channelName, data, side, netHandler, null);
     }
 
+    /** The channel names of a REGISTER payload: UTF-8, a zero byte between two names. */
+    static java.util.Set<String> channelNames(byte[] data) {
+        return com.google.common.collect.ImmutableSet.copyOf(new String(data, java.nio.charset.StandardCharsets.UTF_8).split("\0"));
+    }
+
     private static void deliver(String channelName, byte[] data, Side side, Object netHandler, legacyconnector.v1_12_2.net.minecraft.network.NetworkManager manager) {
         FMLProxyPacket packet = new FMLProxyPacket(org.kylebeep.legacyconnector.core.network.LegacyBuffers.wrap(data), channelName);
         if (netHandler instanceof INetHandler h) {
@@ -125,6 +130,14 @@ public final class FmlChannelBridge1122 {
             packet.setDispatcher(new legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher(h, side));
         }
         packet.setTarget(side);
+        if (manager != null && (channelName.equals("REGISTER") || channelName.equals("UNREGISTER"))) {
+            try {
+                legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().fireNetRegistrationEvent(manager, channelNames(data), channelName, side);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.error("A mod failed on the other side's channel names", e);
+            }
+            return;
+        }
         FMLEventChannel eventChannel = EVENT_CHANNELS.get(channelName);
         if (eventChannel != null) {
             FMLNetworkEvent.CustomPacketEvent<?> event = side == Side.SERVER ? new FMLNetworkEvent.ServerCustomPacketEvent(manager, packet)

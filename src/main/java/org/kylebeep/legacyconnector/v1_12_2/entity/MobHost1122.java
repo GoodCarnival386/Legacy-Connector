@@ -214,6 +214,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return super.getWalkTargetValue(pos, reader);
     }
 
+    /** The counter it burns down from once it is out of the fire; asked before there is a legacy entity too. */
+    @Override
+    protected int getFireImmuneTicks() {
+        return legacy != null ? legacy.getFireImmuneTicks() : super.getFireImmuneTicks();
+    }
+
     @Override
     public Entity mcc$legacy() {
         return legacy;

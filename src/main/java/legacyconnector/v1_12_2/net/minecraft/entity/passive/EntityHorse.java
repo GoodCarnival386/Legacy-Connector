@@ -69,6 +69,12 @@ public class EntityHorse extends AbstractHorse {
         return armor == null ? HorseArmorType.NONE : armor;
     }
 
+    /** 1.8 (client): whether the variant's colour and markings have textures. */
+    public boolean hasTexture() {
+        int v = getHorseVariant();
+        return (v & 255) < HORSE_BASE_TEXTURES.length && ((v & 65280) >> 8) < HORSE_MARKING_TEXTURES.length;
+    }
+
     public String[] getVariantTexturePaths() {
         int v = getHorseVariant();
         String[] paths = new String[3];

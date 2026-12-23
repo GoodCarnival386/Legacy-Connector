@@ -165,6 +165,12 @@ public class BlockVine extends Block {
         return 0;
     }
 
+    /** 1.8, client only: the plain foliage green. */
+    @Override
+    public int getBlockColor() {
+        return legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColorBasic();
+    }
+
     @Override
     public BlockRenderLayer getRenderLayer() {
         return BlockRenderLayer.CUTOUT;

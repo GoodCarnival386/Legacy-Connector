@@ -14,6 +14,8 @@ public class ForgeModContainer extends legacyconnector.v1_12_2.net.minecraftforg
     public static boolean selectiveResourceReloadEnabled = false;
     public static boolean disableStairSlabCulling = false;
     public static boolean alwaysSetupTerrainOffThread = false;
+    /** Forge's config: its own (faster) cloud drawing instead of the game's, on by default; the game draws its clouds itself, this is the value mods read. */
+    public static boolean forgeCloudsEnabled = true;
     public static int clumpingThreshold = 64;
     public static boolean removeErroringEntities = false;
     public static boolean removeErroringTileEntities = false;

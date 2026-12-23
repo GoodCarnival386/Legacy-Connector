@@ -623,9 +623,10 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     private boolean connectedToRealms;
 
-    /** Realms is not supported: never connected unless a mod says so. */
+    /** Whether the game plays on a Realm (the game marks the server entry it connected with), or a mod said so. */
     public boolean isConnectedToRealms() {
-        return connectedToRealms;
+        var server = net.minecraft.client.Minecraft.getInstance() == null ? null : net.minecraft.client.Minecraft.getInstance().getCurrentServer();
+        return connectedToRealms || server != null && server.isRealm();
     }
 
     public void setConnectedToRealms(boolean value) {

@@ -4,6 +4,13 @@ import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 
 /** 1.12.2's structure block: its mode and structure name. A structure block of the game is seen through a view of these. */
 public class TileEntityStructure extends TileEntity {
+    /** Phantom fields: how the structure is mirrored and turned when it is placed. */
+    @Deprecated
+    private legacyconnector.v1_12_2.net.minecraft.util.Mirror mirror;
+    @Deprecated
+    private legacyconnector.v1_12_2.net.minecraft.util.Rotation rotation;
+    private legacyconnector.v1_12_2.net.minecraft.util.Mirror mcc$mirror = legacyconnector.v1_12_2.net.minecraft.util.Mirror.NONE;
+    private legacyconnector.v1_12_2.net.minecraft.util.Rotation mcc$rotation = legacyconnector.v1_12_2.net.minecraft.util.Rotation.NONE;
     private String name = "";
     private Mode mode = Mode.DATA;
     private final net.minecraft.world.level.block.entity.StructureBlockEntity mcc$structure;
@@ -56,6 +63,41 @@ public class TileEntityStructure extends TileEntity {
     public void setName(String nameIn) {
         name = nameIn == null ? "" : nameIn;
         if (mcc$structure != null) mcc$structure.setStructureName(name);
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraft.util.Mirror mcc$get$mirror(TileEntityStructure te) {
+        // the constants of the two versions have the same names
+        return te.mcc$structure != null ? legacyconnector.v1_12_2.net.minecraft.util.Mirror.valueOf(te.mcc$structure.getMirror().name()) : te.mcc$mirror;
+    }
+
+    public static void mcc$set$mirror(TileEntityStructure te, legacyconnector.v1_12_2.net.minecraft.util.Mirror value) {
+        te.mcc$mirror = value;
+        if (te.mcc$structure != null && value != null) te.mcc$structure.setMirror(net.minecraft.world.level.block.Mirror.valueOf(value.name()));
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraft.util.Rotation mcc$get$rotation(TileEntityStructure te) {
+        return te.mcc$structure != null ? legacyconnector.v1_12_2.net.minecraft.util.Rotation.valueOf(te.mcc$structure.getRotation().name()) : te.mcc$rotation;
+    }
+
+    public static void mcc$set$rotation(TileEntityStructure te, legacyconnector.v1_12_2.net.minecraft.util.Rotation value) {
+        te.mcc$rotation = value;
+        if (te.mcc$structure != null && value != null) te.mcc$structure.setRotation(net.minecraft.world.level.block.Rotation.valueOf(value.name()));
+    }
+
+    public legacyconnector.v1_12_2.net.minecraft.util.Mirror getMirror() {
+        return mcc$get$mirror(this);
+    }
+
+    public void setMirror(legacyconnector.v1_12_2.net.minecraft.util.Mirror mirrorIn) {
+        mcc$set$mirror(this, mirrorIn);
+    }
+
+    public legacyconnector.v1_12_2.net.minecraft.util.Rotation getRotation() {
+        return mcc$get$rotation(this);
+    }
+
+    public void setRotation(legacyconnector.v1_12_2.net.minecraft.util.Rotation rotationIn) {
+        mcc$set$rotation(this, rotationIn);
     }
 
     public Mode getMode() {
@@ -120,6 +162,8 @@ public class TileEntityStructure extends TileEntity {
         compound.setString("name", getName());
         compound.setString("mode", getMode().toString());
         compound.setString("author", author);
+        compound.setString("rotation", getRotation().toString());
+        compound.setString("mirror", getMirror().toString());
         compound.setBoolean("powered", isPowered());
         return compound;
     }
@@ -134,6 +178,16 @@ public class TileEntityStructure extends TileEntity {
             mode = Mode.valueOf(compound.getString("mode"));
         } catch (IllegalArgumentException e) {
             mode = Mode.DATA;
+        }
+        try {
+            setRotation(legacyconnector.v1_12_2.net.minecraft.util.Rotation.valueOf(compound.getString("rotation")));
+        } catch (IllegalArgumentException e) {
+            setRotation(legacyconnector.v1_12_2.net.minecraft.util.Rotation.NONE);
+        }
+        try {
+            setMirror(legacyconnector.v1_12_2.net.minecraft.util.Mirror.valueOf(compound.getString("mirror")));
+        } catch (IllegalArgumentException e) {
+            setMirror(legacyconnector.v1_12_2.net.minecraft.util.Mirror.NONE);
         }
     }
 

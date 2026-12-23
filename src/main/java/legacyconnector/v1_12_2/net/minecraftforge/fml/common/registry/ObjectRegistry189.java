@@ -75,6 +75,11 @@ final class ObjectRegistry189 extends FMLControlledNamespacedRegistry {
     }
 
     @Override
+    public synchronized Object getDefaultValue() {
+        return defaultObject;
+    }
+
+    @Override
     public Object getObjectById(int id) {
         return orDefault(byId.get(id));
     }

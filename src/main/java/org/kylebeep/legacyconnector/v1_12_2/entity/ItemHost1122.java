@@ -45,6 +45,12 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
         if (legacy != null) EntityBridge1122.bind(legacy, this);
     }
 
+    /** The counter it burns down from once it is out of the fire; asked before there is a legacy entity too. */
+    @Override
+    protected int getFireImmuneTicks() {
+        return legacy != null ? legacy.getFireImmuneTicks() : super.getFireImmuneTicks();
+    }
+
     @Override
     public Entity mcc$legacy() {
         return legacy;

@@ -26,6 +26,9 @@ public class StatList {
     public static final StatBase DEATHS = custom(new StatBasic("stat.deaths", new TextComponentTranslation("stat.deaths")), net.minecraft.stats.Stats.DEATHS);
     public static final StatBase MOB_KILLS = custom(new StatBasic("stat.mobKills", new TextComponentTranslation("stat.mobKills")), net.minecraft.stats.Stats.MOB_KILLS);
     public static final StatBase FISH_CAUGHT = custom(new StatBasic("stat.fishCaught", new TextComponentTranslation("stat.fishCaught")), net.minecraft.stats.Stats.FISH_CAUGHT);
+    /** 1.8 also counted junk and treasure; the modern game counts neither, so these only count what mods add to them. */
+    public static StatBase junkFishedStat = new StatBasic("stat.junkFished", new TextComponentTranslation("stat.junkFished")).registerStat();
+    public static StatBase treasureFishedStat = new StatBasic("stat.treasureFished", new TextComponentTranslation("stat.treasureFished")).registerStat();
     public static final StatBase TALKED_TO_VILLAGER = custom(new StatBasic("stat.talkedToVillager", new TextComponentTranslation("stat.talkedToVillager")), net.minecraft.stats.Stats.TALKED_TO_VILLAGER);
     public static final StatBase TRADED_WITH_VILLAGER = custom(new StatBasic("stat.tradedWithVillager", new TextComponentTranslation("stat.tradedWithVillager")), net.minecraft.stats.Stats.TRADED_WITH_VILLAGER);
     public static final StatBase CAKE_SLICES_EATEN = custom(new StatBasic("stat.cakeSlicesEaten", new TextComponentTranslation("stat.cakeSlicesEaten")), net.minecraft.stats.Stats.EAT_CAKE_SLICE);

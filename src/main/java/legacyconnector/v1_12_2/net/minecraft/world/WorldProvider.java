@@ -197,6 +197,18 @@ public abstract class WorldProvider {
         return getDimensionType().getName();
     }
 
+    /** 1.8, client only: the line of the loading screen on the way in; null for none. */
+    public String getWelcomeMessage() {
+        if (this instanceof WorldProviderEnd) return "Entering the End";
+        return this instanceof WorldProviderHell ? "Entering the Nether" : null;
+    }
+
+    /** 1.8, client only: the line of the loading screen on the way out; null for none. */
+    public String getDepartMessage() {
+        if (this instanceof WorldProviderEnd) return "Leaving the End";
+        return this instanceof WorldProviderHell ? "Leaving the Nether" : null;
+    }
+
     /** The dimension's type. Abstract in 1.12; 1.8's providers have none (their dimension is registered with a provider id), so they get the registered one. */
     public DimensionType getDimensionType() {
         return legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.isDimensionRegistered(dimensionId)

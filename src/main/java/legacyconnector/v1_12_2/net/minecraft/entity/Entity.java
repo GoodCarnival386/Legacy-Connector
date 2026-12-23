@@ -878,6 +878,24 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         else e.mcc$local_fire = v;
     }
 
+    /**
+     * 1.8: how many ticks an entity resists fire. While it does not burn, {@code fire} is minus this number and counts up in the fire. The modern game asks
+     * the entity ({@code getFireImmuneTicks}); the number a mod sets is put into the counter at once and answered from then on.
+     */
+    @Deprecated
+    public int fireResistance;
+    private int mcc$fireResistance = -1;
+
+    public static int mcc$get$fireResistance(Entity e) {
+        if (e.mcc$fireResistance >= 0) return e.mcc$fireResistance;
+        return e instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer ? 20 : 1;
+    }
+
+    public static void mcc$set$fireResistance(Entity e, int v) {
+        e.mcc$fireResistance = v;
+        if (mcc$get$fire(e) <= 0) mcc$set$fire(e, -v);
+    }
+
     /** inPortal / portalCounter / lastPortalPos: the modern portal process (entered this tick, ticks inside, entry block). */
     public static boolean mcc$get$inPortal(Entity e) {
         var m = e.mcc$entity;
@@ -1296,6 +1314,18 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         else if (!mcc$entity.isAddedToLevel()) mcc$entity.setId(id);
     }
 
+    /** Phantom: the entity's number ({@link #getEntityId}). */
+    @Deprecated
+    public int entityId;
+
+    public static int mcc$get$entityId(Entity e) {
+        return e.getEntityId();
+    }
+
+    public static void mcc$set$entityId(Entity e, int v) {
+        e.setEntityId(v);
+    }
+
     public java.util.UUID getUniqueID() {
         return mcc$get$entityUniqueID(this);
     }
@@ -1327,16 +1357,39 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$entity.getName().getString();
     }
 
+    /** Phantom: the live set of the entity's scoreboard tags. */
+    @Deprecated
+    public java.util.Set<String> tags;
+    private java.util.Set<String> mcc$local_tags;
+
+    public static java.util.Set<String> mcc$get$tags(Entity e) {
+        if (e.mcc$entity != null) return e.mcc$entity.getTags();
+        if (e.mcc$local_tags == null) e.mcc$local_tags = new java.util.HashSet<>();
+        return e.mcc$local_tags;
+    }
+
+    public static void mcc$set$tags(Entity e, java.util.Set<String> v) {
+        java.util.Set<String> tags = mcc$get$tags(e);
+        if (tags == v) return;
+        tags.clear();
+        if (v != null) tags.addAll(v);
+    }
+
     public java.util.Set<String> getTags() {
-        return mcc$entity == null ? new java.util.HashSet<>() : mcc$entity.getTags();
+        return mcc$get$tags(this);
     }
 
     public boolean addTag(String tag) {
-        return mcc$entity != null && mcc$entity.addTag(tag);
+        java.util.Set<String> tags = mcc$get$tags(this);
+        if (tags.size() >= 1024) return false;
+        // 1.12.2 says yes for a tag the entity already has
+        if (mcc$entity != null) mcc$entity.addTag(tag);
+        else tags.add(tag);
+        return true;
     }
 
     public boolean removeTag(String tag) {
-        return mcc$entity != null && mcc$entity.removeTag(tag);
+        return mcc$entity != null ? mcc$entity.removeTag(tag) : mcc$get$tags(this).remove(tag);
     }
 
     @Override
@@ -2010,8 +2063,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return isBurning();
     }
 
+    /** The hosts of legacy entities ask this: a number a mod set ({@link #fireResistance}, 1.8) counts, else the original's 1 and the player's 20. */
     public int getFireImmuneTicks() {
-        return 1;
+        return mcc$get$fireResistance(this);
     }
 
     public boolean isImmuneToFire() {
@@ -2117,6 +2171,24 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             default -> {
             }
         }
+    }
+
+    /** 1.8: whether the entity is using an item (flag 4 of the shared flags; 1.9 has {@code isHandActive}). */
+    public boolean isEating() {
+        return mcc$entity instanceof net.minecraft.world.entity.LivingEntity l && l.isUsingItem();
+    }
+
+    /** 1.8: shows the entity as using an item, or no longer; what it really does with one is started and stopped elsewhere. */
+    public void setEating(boolean eating) {
+        if (!(mcc$entity instanceof net.minecraft.world.entity.LivingEntity l) || l.isUsingItem() == eating) return;
+        // the flag the clients see is also the server's own mark for a use that runs: that one is not taken away
+        if (!eating && !l.getUseItem().isEmpty()) return;
+        org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setUsingItemFlag(l, eating);
+    }
+
+    /** 1.8: the stacks an entity wears, null for one that cannot. */
+    public legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] getInventory() {
+        return null;
     }
 
     public int getAir() {
@@ -3011,6 +3083,30 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         mcc$outsideBorder = outside;
     }
 
+    /**
+     * Phantom: the flown distance at which the entity flaps again. Of the game's entities parrots and chickens keep one; for the others it stays
+     * at the 1 it had in 1.12.2 for everything that does not flap.
+     */
+    @Deprecated
+    public float nextFlap;
+    private float mcc$local_nextFlap = 1.0F;
+
+    private static org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 mcc$nextFlapOf(Entity e) {
+        return e.mcc$entity instanceof net.minecraft.world.entity.animal.Parrot ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PARROT_NEXT_FLAP
+                : e.mcc$entity instanceof net.minecraft.world.entity.animal.Chicken ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.CHICKEN_NEXT_FLAP : null;
+    }
+
+    public static float mcc$get$nextFlap(Entity e) {
+        var f = mcc$nextFlapOf(e);
+        return f != null ? f.getFloat(e.mcc$entity) : e.mcc$local_nextFlap;
+    }
+
+    public static void mcc$set$nextFlap(Entity e, float v) {
+        var f = mcc$nextFlapOf(e);
+        if (f != null) f.set(e.mcc$entity, v);
+        else e.mcc$local_nextFlap = v;
+    }
+
     /** 1.12's elytra-style flying sound: whether this entity makes one (none by default). */
     protected boolean makeFlySound() {
         return false;
@@ -3201,6 +3297,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void playSound(String name, float volume, float pitch) {
         org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.playSound(this, name, volume, pitch);
     }
+
+    /** Kept here and not in a map: the watcher refers to its entity, so a map keyed by the entity would keep both for good. */
+    public volatile DataWatcher mcc$dataWatcher;
 
     /** 1.8: the numbered view of the data manager. */
     public DataWatcher getDataWatcher() {

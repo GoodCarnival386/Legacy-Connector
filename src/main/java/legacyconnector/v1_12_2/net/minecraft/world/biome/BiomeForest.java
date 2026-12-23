@@ -29,6 +29,19 @@ public class BiomeForest extends Biome {
             spawnableCreatureList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityWolf.class, 5, 4, 4));
         }
         if (this.type == Type.ROOFED) decorator.treesPerChunk = -999;
+        if (this.type == Type.FLOWER) {
+            // every red flower, with a second share of poppies where the blue orchid of the swamps would be
+            flowers.clear();
+            addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.POPPY), 10);
+            addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.POPPY), 10);
+            addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.ALLIUM), 10);
+            addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.AZURE_BLUET), 10);
+            addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.RED_TULIP), 10);
+            addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.ORANGE_TULIP), 10);
+            addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.WHITE_TULIP), 10);
+            addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.PINK_TULIP), 10);
+            addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.OXEYE_DAISY), 10);
+        }
     }
 
     /** Places {@code amount} clusters of lilacs, rose bushes or peonies (five tries each) in the chunk at {@code pos}. */

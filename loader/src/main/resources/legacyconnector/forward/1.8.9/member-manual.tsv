@@ -9,6 +9,9 @@ M	net/minecraft/block/Block	getSelectedBoundingBox	(Lnet/minecraft/world/World;L
 M	net/minecraft/block/Block	getCollisionBoundingBox	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/AxisAlignedBB;	getSelectedBoundingBox
 # fields of 1.8.9 that are methods, objects or computed in 1.12
 G	net/minecraft/entity/Entity	dataWatcher	Lnet/minecraft/entity/DataWatcher;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	dataWatcher	(Lnet/minecraft/entity/Entity;)Lnet/minecraft/entity/DataWatcher;
+# a copy made for drawing was given the watcher of the entity it shows
+S	net/minecraft/entity/Entity	dataWatcher	Lnet/minecraft/entity/DataWatcher;	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	setDataWatcher	(Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/DataWatcher;)V
+S	net/minecraft/entity/Entity	dataManager	Lnet/minecraft/entity/DataWatcher;	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	setDataWatcher	(Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/DataWatcher;)V
 # the item in use moved up to EntityLivingBase (activeItemStack)
 G	net/minecraft/entity/player/EntityPlayer	itemInUse	Lnet/minecraft/item/ItemStack;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Members189	itemInUse	(Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;
 G	net/minecraft/entity/player/EntityPlayer	itemInUseCount	I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Members189	itemInUseCount	(Lnet/minecraft/entity/player/EntityPlayer;)I
@@ -93,6 +96,24 @@ R	net/minecraft/server/management/PlayerChunkMap	getPlayerInstance	(IIZ)Lnet/min
 G	net/minecraft/server/management/PlayerChunkMapEntry	playersWatchingChunk	Ljava/util/List;	static	legacyconnector/v1_12_2/net/minecraft/server/management/PlayerChunkMapEntry	mcc$get$players	(Lnet/minecraft/server/management/PlayerChunkMapEntry;)Ljava/util/List;
 M	net/minecraft/server/management/PlayerChunkMapEntry	sendToAllPlayersWatchingChunk	(Lnet/minecraft/network/Packet;)V	sendPacket
 R	net/minecraft/server/management/PlayerInteractionManager	tryUseItem	(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;)Z	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Members189	tryUseItem	(Lnet/minecraft/server/management/PlayerInteractionManager;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;)Z
+# packets: getters whose return type 1.9 (or 1.12.2) changed
+R	net/minecraft/network/play/server/SPacketEntityTeleport	getX	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	teleportX	(Lnet/minecraft/network/play/server/SPacketEntityTeleport;)I
+R	net/minecraft/network/play/server/SPacketEntityTeleport	getY	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	teleportY	(Lnet/minecraft/network/play/server/SPacketEntityTeleport;)I
+R	net/minecraft/network/play/server/SPacketEntityTeleport	getZ	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	teleportZ	(Lnet/minecraft/network/play/server/SPacketEntityTeleport;)I
+R	net/minecraft/network/play/server/SPacketSpawnMob	getX	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	mobX	(Lnet/minecraft/network/play/server/SPacketSpawnMob;)I
+R	net/minecraft/network/play/server/SPacketSpawnMob	getY	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	mobY	(Lnet/minecraft/network/play/server/SPacketSpawnMob;)I
+R	net/minecraft/network/play/server/SPacketSpawnMob	getZ	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	mobZ	(Lnet/minecraft/network/play/server/SPacketSpawnMob;)I
+R	net/minecraft/network/play/server/SPacketSpawnPlayer	getX	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	playerX	(Lnet/minecraft/network/play/server/SPacketSpawnPlayer;)I
+R	net/minecraft/network/play/server/SPacketSpawnPlayer	getY	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	playerY	(Lnet/minecraft/network/play/server/SPacketSpawnPlayer;)I
+R	net/minecraft/network/play/server/SPacketSpawnPlayer	getZ	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	playerZ	(Lnet/minecraft/network/play/server/SPacketSpawnPlayer;)I
+R	net/minecraft/network/play/server/SPacketKeepAlive	getId	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	keepAliveId	(Lnet/minecraft/network/play/server/SPacketKeepAlive;)I
+R	net/minecraft/network/play/client/CPacketKeepAlive	getKey	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	keepAliveKey	(Lnet/minecraft/network/play/client/CPacketKeepAlive;)I
+R	net/minecraft/network/play/server/SPacketSpawnMob	getDataManagerEntries	()Ljava/util/List;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	watched	(Lnet/minecraft/network/play/server/SPacketSpawnMob;)Ljava/util/List;
+R	net/minecraft/network/play/server/SPacketSpawnPlayer	getDataManagerEntries	()Ljava/util/List;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	watched	(Lnet/minecraft/network/play/server/SPacketSpawnPlayer;)Ljava/util/List;
+R	net/minecraft/network/play/server/SPacketEntityMetadata	getDataManagerEntries	()Ljava/util/List;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	watched	(Lnet/minecraft/network/play/server/SPacketEntityMetadata;)Ljava/util/List;
+R	net/minecraft/network/play/server/SPacketWindowItems	getItemStacks	()[Lnet/minecraft/item/ItemStack;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	itemStacks	(Lnet/minecraft/network/play/server/SPacketWindowItems;)[Lnet/minecraft/item/ItemStack;
+R	net/minecraft/network/ServerStatusResponse	getPlayers	()Lnet/minecraft/network/ServerStatusResponse$PlayerCountData;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	players	(Lnet/minecraft/network/ServerStatusResponse;)Lnet/minecraft/network/ServerStatusResponse$PlayerCountData;
+R	net/minecraft/network/ServerStatusResponse	getVersion	()Lnet/minecraft/network/ServerStatusResponse$MinecraftProtocolVersionIdentifier;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	version	(Lnet/minecraft/network/ServerStatusResponse;)Lnet/minecraft/network/ServerStatusResponse$MinecraftProtocolVersionIdentifier;
 G	net/minecraft/server/management/PlayerList	playerEntityList	Ljava/util/List;	=	getPlayers	()Ljava/util/List;
 M	net/minecraft/block/SoundType	getFrequency	()F	getPitch
 G	net/minecraft/block/Block	soundTypeStone	Lnet/minecraft/block/SoundType;	sfield	org/kylebeep/legacyconnector/v1_8_9/bridge/SoundTypes189	STONE
@@ -545,6 +566,7 @@ G	net/minecraft/entity/EntityList$EntityEggInfo	spawnedID	I	static	org/kylebeep/
 M	net/minecraft/entity/monster/EntityWitch	getAggressive	()Z	isDrinkingPotion
 # the task list of a mob was a List, a set since 1.9
 G	net/minecraft/entity/ai/EntityAITasks	taskEntries	Ljava/util/List;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/TaskList189	of	(Lnet/minecraft/entity/ai/EntityAITasks;)Ljava/util/List;
+G	net/minecraft/entity/ai/EntityAITasks	executingTaskEntries	Ljava/util/List;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/TaskList189	running	(Lnet/minecraft/entity/ai/EntityAITasks;)Ljava/util/List;
 S	net/minecraft/entity/ai/EntityAITasks	taskEntries	Ljava/util/List;	org/kylebeep/legacyconnector/v1_8_9/bridge/TaskList189	set	(Lnet/minecraft/entity/ai/EntityAITasks;Ljava/util/List;)V
 # blocks: a chest's type was a number, the depth of a liquid was asked with its position
 C	net/minecraft/block/BlockChest	(I)V	(Lnet/minecraft/block/BlockChest$Type;)V	args	0:org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189#chestType#(I)Lnet/minecraft/block/BlockChest$Type;

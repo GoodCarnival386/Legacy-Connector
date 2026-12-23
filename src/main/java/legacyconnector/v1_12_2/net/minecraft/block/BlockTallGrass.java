@@ -172,4 +172,10 @@ public class BlockTallGrass extends BlockBush implements IGrowable, IShearable {
             for (EnumType t : values()) META_LOOKUP[t.getMeta()] = t;
         }
     }
+
+    /** 1.8, client only: the green of a middling warm, wet biome. */
+    @Override
+    public int getBlockColor() {
+        return legacyconnector.v1_12_2.net.minecraft.world.ColorizerGrass.getGrassColor(0.5D, 1.0D);
+    }
 }

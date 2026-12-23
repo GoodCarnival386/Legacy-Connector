@@ -29,6 +29,36 @@ public class EntityBlaze extends EntityMob {
         return mcc$entity instanceof net.minecraft.world.entity.monster.Blaze m ? m : null;
     }
 
+    /** Phantom: how far above its target's eyes the blaze still flies up, and the ticks until it picks another height. */
+    @Deprecated
+    public float heightOffset;
+    private float mcc$local_heightOffset = 0.5F;
+    @Deprecated
+    public int heightOffsetUpdateTime;
+    private int mcc$local_heightOffsetUpdateTime;
+
+    public static float mcc$get$heightOffset(EntityBlaze e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.BLAZE_HEIGHT_OFFSET.getFloat(m) : e.mcc$local_heightOffset;
+    }
+
+    public static void mcc$set$heightOffset(EntityBlaze e, float v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.BLAZE_HEIGHT_OFFSET.set(m, v);
+        else e.mcc$local_heightOffset = v;
+    }
+
+    public static int mcc$get$heightOffsetUpdateTime(EntityBlaze e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.BLAZE_HEIGHT_OFFSET_UPDATE_TIME.getInt(m) : e.mcc$local_heightOffsetUpdateTime;
+    }
+
+    public static void mcc$set$heightOffsetUpdateTime(EntityBlaze e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.BLAZE_HEIGHT_OFFSET_UPDATE_TIME.set(m, v);
+        else e.mcc$local_heightOffsetUpdateTime = v;
+    }
+
     private static final DataParameter<Byte> ON_FIRE = EntityDataManager.createKey(EntityBlaze.class, DataSerializers.BYTE);
 
     @Override

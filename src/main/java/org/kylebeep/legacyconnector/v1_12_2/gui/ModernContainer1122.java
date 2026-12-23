@@ -47,6 +47,7 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
         if (modern instanceof net.minecraft.world.inventory.ChestMenu m) return new ModernChestContainer1122(m);
         if (modern instanceof net.minecraft.world.inventory.CraftingMenu m) return new ModernWorkbenchContainer1122(m);
         if (modern instanceof net.minecraft.world.inventory.MerchantMenu m) return new ModernMerchantContainer1122(m);
+        if (modern instanceof net.minecraft.world.inventory.BrewingStandMenu m) return new ModernBrewingContainer1122(m);
         return new ModernContainer1122(modern);
     }
 

@@ -266,6 +266,11 @@ public final class Client1122 {
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("installing dynamic item meshes", e);
         }
+        try {
+            HeldItemModels189.wrap(event.getModels(), registry.putByName);
+        } catch (RuntimeException | LinkageError e) {
+            RenderErrors1122.report("installing the held models of items", e);
+        }
         if (registry.replaced > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Models").info("1.12.2 mods replaced {} baked model(s)", registry.replaced);
     }
 

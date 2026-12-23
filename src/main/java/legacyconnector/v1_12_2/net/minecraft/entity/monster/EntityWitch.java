@@ -29,6 +29,22 @@ public class EntityWitch extends EntityMob implements legacyconnector.v1_12_2.ne
         return mcc$entity instanceof net.minecraft.world.entity.monster.Witch m ? m : null;
     }
 
+    /** Phantom: the ticks until the witch has finished its potion. */
+    @Deprecated
+    public int potionUseTimer;
+    private int mcc$local_potionUseTimer;
+
+    public static int mcc$get$potionUseTimer(EntityWitch e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.WITCH_POTION_USE_TIMER.getInt(m) : e.mcc$local_potionUseTimer;
+    }
+
+    public static void mcc$set$potionUseTimer(EntityWitch e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.WITCH_POTION_USE_TIMER.set(m, v);
+        else e.mcc$local_potionUseTimer = v;
+    }
+
     @Override
     protected void initEntityAI() {
         tasks.addTask(1, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAISwimming(this));

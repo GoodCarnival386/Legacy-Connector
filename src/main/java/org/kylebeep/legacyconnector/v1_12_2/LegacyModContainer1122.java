@@ -45,6 +45,12 @@ public final class LegacyModContainer1122 extends legacyconnector.v1_12_2.net.mi
         return eventBus;
     }
 
+    @Override
+    protected java.util.List<java.lang.reflect.Method> mcc$handlers() {
+        if (record.mainClass == null) return java.util.List.of();
+        return LifecycleHandlers1122.of(record.mainClass, net.neoforged.fml.loading.FMLEnvironment.dist.isClient());
+    }
+
     public LegacyModRecord record() {
         return record;
     }

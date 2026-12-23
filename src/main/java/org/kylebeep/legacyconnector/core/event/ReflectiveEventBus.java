@@ -521,6 +521,18 @@ public final class ReflectiveEventBus {
         org.kylebeep.legacyconnector.core.LegacyTickTurns.drop();
     }
 
+    /** Told of a listener's failure before the bus logs it; what it throws goes to the poster, and the event ends there. */
+    public interface FailureHandler {
+        void failed(Object event, List<ListenerView> listeners, int index, Throwable failure);
+    }
+
+    private volatile FailureHandler failureHandler;
+
+    /** For a shim whose event bus lets mods handle failures; without one (or when it returns) a failure is logged and the next listener runs. */
+    public void onFailure(FailureHandler handler) {
+        failureHandler = handler;
+    }
+
     /** @return true if the event was canceled */
     public boolean post(Object event) {
         return post(event, false);
@@ -535,12 +547,13 @@ public final class ReflectiveEventBus {
         // indexed: posted for every entity every tick and for HUD elements every frame (no iterator, no lambda per post)
         for (int i = 0, count = targets.size(); i < count; i++) {
             Listener l = targets.get(i);
+            int index = i;
             boolean canceledBefore = adapter.isCanceled(event);
             if (!l.receiveCanceled && canceledBefore) continue;
             if (l.generic != null && event instanceof GenericEventType g && g.mcc$genericType() != l.generic) continue;
             java.util.concurrent.locks.ReentrantLock modLock = null;
             if (tick && l.owner != null) {
-                org.kylebeep.legacyconnector.core.LegacyTickTurns.run(ownerClass(l), () -> dispatch(l, event, eventClass, null, canceledBefore));
+                org.kylebeep.legacyconnector.core.LegacyTickTurns.run(ownerClass(l), () -> dispatch(l, index, event, eventClass, null, canceledBefore));
                 continue;
             }
             if (MOD_LOCKED.get() != null && l.owner != null) {
@@ -548,7 +561,7 @@ public final class ReflectiveEventBus {
                 if (lockForHandler(candidate)) modLock = candidate;
             }
             try {
-                dispatch(l, event, eventClass, hudEvent ? hud : null, canceledBefore);
+                dispatch(l, index, event, eventClass, hudEvent ? hud : null, canceledBefore);
             } finally {
                 if (modLock != null) modLock.unlock();
             }
@@ -560,8 +573,8 @@ public final class ReflectiveEventBus {
         return l.owner instanceof Class<?> c ? c : l.owner.getClass();
     }
 
-    /** Runs one listener; {@code hud} is the hook for an event of the screen, else null. */
-    private void dispatch(Listener l, Object event, Class<?> eventClass, HudHook hud, boolean canceledBefore) {
+    /** Runs one listener, the {@code index}th of the event; {@code hud} is the hook for an event of the screen, else null. */
+    private void dispatch(Listener l, int index, Object event, Class<?> eventClass, HudHook hud, boolean canceledBefore) {
         Object previousOwner = l.ownerToken == null ? null : adapter.enter(l.ownerToken);
         Object hudToken = null;
         try {
@@ -582,6 +595,8 @@ public final class ReflectiveEventBus {
             }
         } catch (Throwable t) {
             org.kylebeep.legacyconnector.core.SafeLog.repairAfter("legacy event handler " + l.name);
+            FailureHandler own = failureHandler;
+            if (own != null) own.failed(event, listenersFor(eventClass), index, t);
             // A handler that fails every tick would flood the log (and the disk) in seconds: say so a few times.
             org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy event handler " + l.name + " for " + eventClass.getSimpleName(), l.owner, t);
             int n = FAILURES.computeIfAbsent(l.name, k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet();

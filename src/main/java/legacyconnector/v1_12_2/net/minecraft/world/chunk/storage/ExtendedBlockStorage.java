@@ -45,6 +45,11 @@ public class ExtendedBlockStorage {
         return s == null ? air() : s;
     }
 
+    /** 1.8: the block there, without its state. */
+    public legacyconnector.v1_12_2.net.minecraft.block.Block getBlockByExtId(int x, int y, int z) {
+        return get(x, y, z).getBlock();
+    }
+
     public void set(int x, int y, int z, IBlockState state) {
         mcc$charsRead = false;
         if (mcc$chunk != null) {

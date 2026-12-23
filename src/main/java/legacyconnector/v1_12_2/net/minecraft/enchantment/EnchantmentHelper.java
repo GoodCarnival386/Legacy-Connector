@@ -26,6 +26,17 @@ public class EnchantmentHelper {
         return e == null ? 0 : getEnchantmentLevel(e, stack);
     }
 
+    /** 1.8: the highest level of the enchantment with that id on any of the stacks; 0 for no stacks. */
+    public static int getMaxEnchantmentLevel(int id, ItemStack[] stacks) {
+        if (stacks == null) return 0;
+        int max = 0;
+        for (ItemStack stack : stacks) {
+            // an array of a 1.8 mod has null for an empty place
+            if (stack != null) max = Math.max(max, getEnchantmentLevel(id, stack));
+        }
+        return max;
+    }
+
     public static int getEnchantmentLevel(Enchantment enchantment, ItemStack stack) {
         if (stack.isEmpty() || enchantment == null) return 0;
         NBTTagCompound tag = isBook(stack) ? stack.getTagCompound() : null;

@@ -162,6 +162,18 @@ public class EntityDataManager {
         return out;
     }
 
+    /** The changed entries like {@link #getDirty}, but their marks stay. */
+    public synchronized List<DataEntry<?>> mcc$peekDirty() {
+        if (!dirty) return null;
+        List<DataEntry<?>> out = null;
+        for (DataEntry<?> e : entries.values()) {
+            if (!e.isDirty()) continue;
+            if (out == null) out = new ArrayList<>();
+            out.add(e.copy());
+        }
+        return out;
+    }
+
     public synchronized void writeEntries(PacketBuffer buf) throws IOException {
         for (DataEntry<?> e : entries.values()) writeEntry(buf, e);
         buf.writeByte(255);
@@ -220,6 +232,23 @@ public class EntityDataManager {
     public synchronized void setClean() {
         dirty = false;
         for (DataEntry<?> e : entries.values()) e.setDirty(false);
+    }
+
+    /** The entry of a key itself (1.8's watched objects are these). */
+    public synchronized <T> DataEntry<T> mcc$entry(DataParameter<T> key) {
+        return getEntry(key);
+    }
+
+    /** 1.8: nothing counts as changed until the next change; the marks of the entries stay. */
+    public synchronized void mcc$forget() {
+        dirty = false;
+    }
+
+    /** Dirty only while an entry is (after marks were taken away one by one). */
+    public synchronized void mcc$settle() {
+        boolean any = false;
+        for (DataEntry<?> e : entries.values()) any |= e.isDirty();
+        dirty = any;
     }
 
     private boolean mcc$received;

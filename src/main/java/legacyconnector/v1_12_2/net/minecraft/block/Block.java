@@ -722,8 +722,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     /** Forge: whether the block sets entities in it on fire (fire and lava). */
     public boolean isBurning(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.FIRE || getMaterialLegacy() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.LAVA
-                || getMaterialLegacy() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.FIRE;
+        // Forge's default is false for every block, fire and lava too: who asks (path finding, isFlammableWithin) knows those by themselves
+        return false;
     }
 
     /** Forge: dyes the block (a block with a "color" property takes the colour), true when it changed. */
@@ -1333,6 +1333,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public boolean isFullyOpaque(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         return state.getMaterial().isOpaque() && state.isFullCube();
+    }
+
+    /** 1.8, client only: the block's tint without a world or metadata; white unless the block says otherwise. */
+    public int getBlockColor() {
+        return 16777215;
     }
 
     public legacyconnector.v1_12_2.net.minecraft.block.material.MapColor getMapColor(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {

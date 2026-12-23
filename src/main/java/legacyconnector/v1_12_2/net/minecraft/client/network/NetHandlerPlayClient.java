@@ -249,6 +249,98 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
         org.kylebeep.legacyconnector.v1_8_9.bridge.ClientPackets189.handle(packet);
     }
 
+    /** Closes the connection with the packet's reason. */
+    @Override
+    public void handleDisconnect(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketDisconnect packet) {
+        var connection = modern();
+        if (connection != null) {
+            connection.getConnection().disconnect(packet.getReason() == null ? net.minecraft.network.chat.Component.empty() : packet.getReason().mcc$modern());
+        }
+    }
+
+    /** A packet a mod hands to the client is handled as the modern packet it describes, on the client thread as in 1.12.2. */
+    @SuppressWarnings("unchecked")
+    private void mcc$handle(Packet<?> packet) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (!mc.isSameThread()) {
+            mc.execute(() -> mcc$handle(packet));
+            return;
+        }
+        var connection = modern();
+        var described = packet.mcc$modern();
+        if (connection == null || described == null) return;
+        if (described instanceof net.minecraft.network.protocol.game.ClientboundBundlePacket bundle) connection.handleBundlePacket(bundle);
+        else ((net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener>) described).handle(connection);
+    }
+
+    @Override
+    public void handleTeams(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketTeams packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handleOpenWindow(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketOpenWindow packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handleWindowItems(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketWindowItems packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handleDestroyEntities(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketDestroyEntities packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handleScoreboardObjective(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketScoreboardObjective packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handleDisplayObjective(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketDisplayObjective packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handleMoveVehicle(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketMoveVehicle packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handlePlayerListHeaderFooter(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketPlayerListHeaderFooter packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handleUpdateBossInfo(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateBossInfo packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handleUpdateScore(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateScore packet) {
+        mcc$handle(packet);
+    }
+
+    @Override
+    public void handleAdvancementInfo(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketAdvancementInfo packet) {
+        mcc$handle(packet);
+    }
+
+    /** 1.12.2 applied the values to the entity's data manager by their numbers. */
+    @Override
+    public void handleEntityMetadata(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketEntityMetadata packet) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (!mc.isSameThread()) {
+            mc.execute(() -> handleEntityMetadata(packet));
+            return;
+        }
+        var world = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$world(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft());
+        var entity = world == null ? null : world.getEntityByID(packet.getEntityId());
+        if (entity != null && packet.getDataManagerEntries() != null) entity.getDataManager().setEntryValues(packet.getDataManagerEntries());
+    }
+
     /** The connection was closed: leaves the server with the reason. */
     @Override
     public void onDisconnect(ITextComponent reason) {

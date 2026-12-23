@@ -713,6 +713,12 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         return !a.isEmpty() && !b.isEmpty() && a.isItemEqualIgnoreDurability(b);
     }
 
+    /** 1.8, client only: the same count, item, damage and tag. */
+    public boolean getIsItemStackEqual(ItemStack other) {
+        return other != null && !other.isEmpty() && getCount() == other.getCount() && getItem() == other.getItem()
+                && getItemDamage() == other.getItemDamage() && areItemStackTagsEqual(this, other);
+    }
+
     public static boolean areItemStackShareTagsEqual(ItemStack a, ItemStack b) {
         return areItemStackTagsEqual(a, b);
     }

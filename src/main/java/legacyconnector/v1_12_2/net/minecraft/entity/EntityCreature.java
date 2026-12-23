@@ -22,6 +22,9 @@ public abstract class EntityCreature extends EntityLiving implements org.kylebee
         return mcc$entity instanceof PathfinderMob m ? m : null;
     }
 
+    /** What walking through water costs again once a mob that avoided or liked it stops (1.12.2 took it from {@code PathNodeType.WATER}, 8). */
+    private final float restoreWaterCost = legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNodeType.WATER.getPriority();
+
     @Override
     public void mcc$beforeFieldRead(java.lang.reflect.Field field) {
         if (field.getDeclaringClass() == EntityCreature.class && field.getName().equals("maximumHomeDistance")) {

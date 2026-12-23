@@ -32,6 +32,22 @@ public class EntityWither extends legacyconnector.v1_12_2.net.minecraft.entity.m
         return mcc$entity instanceof net.minecraft.world.entity.boss.wither.WitherBoss m ? m : null;
     }
 
+    /** Phantom: the ticks until the wither, once hurt, breaks the blocks around it. */
+    @Deprecated
+    public int blockBreakCounter;
+    private int mcc$local_blockBreakCounter;
+
+    public static int mcc$get$blockBreakCounter(EntityWither e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.WITHER_BLOCK_BREAK_COUNTER.getInt(m) : e.mcc$local_blockBreakCounter;
+    }
+
+    public static void mcc$set$blockBreakCounter(EntityWither e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.WITHER_BLOCK_BREAK_COUNTER.set(m, v);
+        else e.mcc$local_blockBreakCounter = v;
+    }
+
     private int mcc$invulTime;
 
     public static boolean canDestroyBlock(legacyconnector.v1_12_2.net.minecraft.block.Block block) {

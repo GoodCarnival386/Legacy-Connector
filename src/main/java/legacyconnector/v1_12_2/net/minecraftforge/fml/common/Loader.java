@@ -41,7 +41,7 @@ public class Loader {
             new legacyconnector.v1_12_2.net.minecraftforge.fml.common.discovery.ModDiscoverer();
 
     /** FML's load controller; libraries read its per-mod lifecycle buses by reflection (SuperMartijn642's Core Lib). */
-    private final LoadController modController = new LoadController();
+    private final LoadController modController = new LoadController(this);
 
     /** Populate Forge's class-package ownership index after mod construction. */
     public static void mcc$buildPackageOwners() {
@@ -58,6 +58,16 @@ public class Loader {
 
     public static void mcc$addCoreModContainer(ModContainer container) {
         if (container != null && container.getModId() != null) MCC$CORE_CONTAINERS.add(container);
+    }
+
+    /**
+     * FML's entry for a tool that runs mod code outside the game: it put the given containers in place of the loader's list and made the
+     * first the active mod. The layer's list is the running game's and stays; the containers are added to it.
+     */
+    public void setupTestHarness(ModContainer... containers) {
+        ModContainer first = containers[0];
+        for (ModContainer c : containers) if (!getIndexedModList().containsKey(c.getModId())) mcc$addCoreModContainer(c);
+        LoadController.mcc$setActive(first);
     }
 
     /** The coremods' containers. */

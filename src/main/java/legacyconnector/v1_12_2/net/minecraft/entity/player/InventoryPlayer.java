@@ -133,6 +133,12 @@ public class InventoryPlayer implements IInventory {
         return java.util.List.of(mcc$get$mainInventory(inv), mcc$get$armorInventory(inv), mcc$get$offHandInventory(inv));
     }
 
+    /** Counts the inventory's stacks (and the off hand's) for the recipe book. */
+    public void fillStackedContents(legacyconnector.v1_12_2.net.minecraft.client.util.RecipeItemHelper helper, boolean offHand) {
+        for (ItemStack stack : mcc$get$mainInventory(this)) helper.accountStack(stack);
+        if (offHand) helper.accountStack(mcc$get$offHandInventory(this).get(0));
+    }
+
     public void damageArmor(float damage) {
         var p = player == null ? null : player.mcc$player();
         if (p == null || damage <= 0) return;

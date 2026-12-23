@@ -25,6 +25,11 @@ public final class TaskList189 extends AbstractList<EntityAITaskEntry> {
         return new TaskList189(EntityAITasks.mcc$get$taskEntries(tasks));
     }
 
+    /** {@code EntityAITasks.executingTaskEntries} the same way; empty on the view of a vanilla mob, whose goals the game runs. */
+    public static List<EntityAITaskEntry> running(EntityAITasks tasks) {
+        return new TaskList189(tasks.mcc$executing());
+    }
+
     public static void set(EntityAITasks tasks, List<EntityAITaskEntry> list) {
         EntityAITasks.mcc$set$taskEntries(tasks, list == null ? null : new LinkedHashSet<>(list));
     }

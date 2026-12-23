@@ -41,26 +41,45 @@ public class FishingHooks {
         });
     }
 
+    private static List<List<WeightedRandomFishable>> vanilla;
+
+    /** The game's own entries, 0 junk, 1 treasure, 2 fish: {@code EntityFishHook.JUNK}, {@code TREASURE} and {@code FISH}, lists of a fixed length. */
+    public static synchronized List<WeightedRandomFishable> mcc$vanilla(int category) {
+        if (vanilla == null) {
+            vanilla = List.of(java.util.Arrays.asList(
+                    new WeightedRandomFishable(new ItemStack(Items.LEATHER_BOOTS), 10).setMaxDamagePercent(0.9F),
+                    new WeightedRandomFishable(new ItemStack(Items.LEATHER), 10),
+                    new WeightedRandomFishable(new ItemStack(Items.BONE), 10),
+                    // the potion without a kind was the water bottle
+                    new WeightedRandomFishable(legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.addPotionToItemStack(new ItemStack(Items.POTIONITEM),
+                            legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.WATER), 10),
+                    new WeightedRandomFishable(new ItemStack(Items.STRING), 5),
+                    new WeightedRandomFishable(new ItemStack(Items.FISHING_ROD), 2).setMaxDamagePercent(0.9F),
+                    new WeightedRandomFishable(new ItemStack(Items.BOWL), 10),
+                    new WeightedRandomFishable(new ItemStack(Items.STICK), 5),
+                    new WeightedRandomFishable(new ItemStack(Items.DYE, 10, 0), 1),
+                    new WeightedRandomFishable(new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.TRIPWIRE_HOOK), 10),
+                    new WeightedRandomFishable(new ItemStack(Items.ROTTEN_FLESH), 10)), java.util.Arrays.asList(
+                    new WeightedRandomFishable(new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.WATERLILY), 1),
+                    new WeightedRandomFishable(new ItemStack(Items.NAME_TAG), 1),
+                    new WeightedRandomFishable(new ItemStack(Items.SADDLE), 1),
+                    new WeightedRandomFishable(new ItemStack(Items.BOW), 1).setMaxDamagePercent(0.25F).setEnchantable(),
+                    new WeightedRandomFishable(new ItemStack(Items.FISHING_ROD), 1).setMaxDamagePercent(0.25F).setEnchantable(),
+                    new WeightedRandomFishable(new ItemStack(Items.BOOK), 1).setEnchantable()), java.util.Arrays.asList(
+                    new WeightedRandomFishable(new ItemStack(Items.FISH, 1, 0), 60),
+                    new WeightedRandomFishable(new ItemStack(Items.FISH, 1, 1), 25),
+                    new WeightedRandomFishable(new ItemStack(Items.FISH, 1, 2), 2),
+                    new WeightedRandomFishable(new ItemStack(Items.FISH, 1, 3), 13)));
+        }
+        return vanilla.get(category);
+    }
+
     private static synchronized void ensureDefaults() {
         if (defaults) return;
         defaults = true;
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.LEATHER_BOOTS), 10).setMaxDamagePercent(0.9F));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.LEATHER), 10));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.BONE), 10));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.STRING), 5));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.FISHING_ROD), 2).setMaxDamagePercent(0.9F));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.BOWL), 10));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.STICK), 5));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.DYE, 10, 0), 1));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.ROTTEN_FLESH), 10));
-        treasure.add(new WeightedRandomFishable(new ItemStack(Items.BOW), 1).setMaxDamagePercent(0.25F).setEnchantable());
-        treasure.add(new WeightedRandomFishable(new ItemStack(Items.FISHING_ROD), 1).setMaxDamagePercent(0.25F).setEnchantable());
-        treasure.add(new WeightedRandomFishable(new ItemStack(Items.NAME_TAG), 1));
-        treasure.add(new WeightedRandomFishable(new ItemStack(Items.SADDLE), 1));
-        fish.add(new WeightedRandomFishable(new ItemStack(Items.FISH, 1, 0), 60));
-        fish.add(new WeightedRandomFishable(new ItemStack(Items.FISH, 1, 1), 25));
-        fish.add(new WeightedRandomFishable(new ItemStack(Items.FISH, 1, 2), 2));
-        fish.add(new WeightedRandomFishable(new ItemStack(Items.FISH, 1, 3), 13));
+        junk.addAll(mcc$vanilla(0));
+        treasure.addAll(mcc$vanilla(1));
+        fish.addAll(mcc$vanilla(2));
         DEFAULTS.addAll(junk);
         DEFAULTS.addAll(treasure);
         DEFAULTS.addAll(fish);
@@ -142,24 +161,24 @@ public class FishingHooks {
         fish.add(entry);
     }
 
-    /** Removes the catches whose stack the predicate accepts. */
-    public static synchronized void removeJunk(com.google.common.base.Predicate<ItemStack> filter) {
+    /** Keeps the entries the predicate accepts and removes the others: the name says the opposite, the original did it this way round. */
+    public static synchronized void removeJunk(com.google.common.base.Predicate<WeightedRandomFishable> filter) {
         ensureDefaults();
-        removeIf(junk, filter);
+        keepIf(junk, filter);
     }
 
-    public static synchronized void removeTreasure(com.google.common.base.Predicate<ItemStack> filter) {
+    public static synchronized void removeTreasure(com.google.common.base.Predicate<WeightedRandomFishable> filter) {
         ensureDefaults();
-        removeIf(treasure, filter);
+        keepIf(treasure, filter);
     }
 
-    public static synchronized void removeFish(com.google.common.base.Predicate<ItemStack> filter) {
+    public static synchronized void removeFish(com.google.common.base.Predicate<WeightedRandomFishable> filter) {
         ensureDefaults();
-        removeIf(fish, filter);
+        keepIf(fish, filter);
     }
 
-    private static void removeIf(List<WeightedRandomFishable> list, com.google.common.base.Predicate<ItemStack> filter) {
-        list.removeIf(w -> filter.apply(w.getItemStack(new Random(0))));
+    private static void keepIf(List<WeightedRandomFishable> list, com.google.common.base.Predicate<WeightedRandomFishable> filter) {
+        list.removeIf(w -> !filter.apply(w));
     }
 
     private static void remove(List<WeightedRandomFishable> list, ItemStack stack) {
@@ -173,8 +192,8 @@ public class FishingHooks {
     }
 
     public enum FishableCategory {
-        JUNK(StatList.FISH_CAUGHT),
-        TREASURE(StatList.FISH_CAUGHT),
+        JUNK(StatList.junkFishedStat),
+        TREASURE(StatList.treasureFishedStat),
         FISH(StatList.FISH_CAUGHT);
 
         public final StatBase stat;

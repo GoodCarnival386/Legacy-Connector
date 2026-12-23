@@ -12,6 +12,42 @@ import legacyconnector.v1_12_2.net.minecraftforge.registries.RegistryBuilder;
 public final class PersistentRegistryManager {
     private PersistentRegistryManager() {}
 
+    /** 1.8 and 1.9: the state of the registries as a world or a server sends it. The layer neither saves nor sends one; mods fill their own. */
+    public static class GameDataSnapshot {
+        public final java.util.Map<ResourceLocation, Entry> entries = new java.util.HashMap<>();
+
+        /** One registry: name to number, substituted names, old name to new, blocked numbers, dummied names. */
+        public static class Entry {
+            public final java.util.Map<ResourceLocation, Integer> ids;
+            public final java.util.Set<ResourceLocation> substitutions;
+            public final java.util.Map<ResourceLocation, ResourceLocation> aliases;
+            public final java.util.Set<Integer> blocked;
+            public final java.util.Set<ResourceLocation> dummied;
+
+            public Entry() {
+                this(new java.util.HashMap<>(), new java.util.HashSet<>(), new java.util.HashMap<>(), new java.util.HashSet<>(), new java.util.HashSet<>());
+            }
+
+            public Entry(java.util.Map<ResourceLocation, Integer> ids, java.util.Set<ResourceLocation> substitutions, java.util.Map<ResourceLocation, ResourceLocation> aliases,
+                    java.util.Set<Integer> blocked, java.util.Set<ResourceLocation> dummied) {
+                this.ids = ids;
+                this.substitutions = substitutions;
+                this.aliases = aliases;
+                this.blocked = blocked;
+                this.dummied = dummied;
+            }
+
+            public Entry(FMLControlledNamespacedRegistry<?> registry) {
+                this();
+                registry.serializeIds(ids);
+                registry.serializeSubstitutions(substitutions);
+                registry.serializeAliases(aliases);
+                registry.serializeBlockList(blocked);
+                registry.serializeDummied(dummied);
+            }
+        }
+    }
+
     /** The registries of 1.8 mods by the class of their objects: one class of a family could have one. */
     private static final java.util.Map<Class<?>, ResourceLocation> OBJECT_REGISTRIES = new java.util.LinkedHashMap<>();
     static {
@@ -50,6 +86,6 @@ public final class PersistentRegistryManager {
         RegistryBuilder<I> builder = new RegistryBuilder<I>().setName(registryName).setType(registryType).setIDRange(minId, maxId);
         if (defaultObjectKey != null) builder.setDefaultKey(defaultObjectKey);
         if (addCallback != null) builder.add(addCallback);
-        return new FMLControlledNamespacedRegistry<>(builder.create());
+        return new FMLControlledNamespacedRegistry<>(builder.create(), defaultObjectKey);
     }
 }

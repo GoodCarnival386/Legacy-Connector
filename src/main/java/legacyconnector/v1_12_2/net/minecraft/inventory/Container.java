@@ -126,6 +126,11 @@ public abstract class Container {
         return ItemStack.EMPTY;
     }
 
+    /** Up to 1.11: the next shift click of the same slot while there is more to move; {@code clickAgain} was never read. */
+    protected void retrySlotClick(int slotId, int clickedButton, boolean clickAgain, EntityPlayer player) {
+        slotClick(slotId, clickedButton, ClickType.QUICK_MOVE, player);
+    }
+
     /**
      * A click in the container. The behaviour is the modern menu's; containers that override this (ghost slots, filters) are called by
      * the hosting menu for every click and reach it through {@code super.slotClick}.

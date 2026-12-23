@@ -20,6 +20,9 @@ public class PlayerInteractionManager {
     public World world;
     public EntityPlayerMP player;
     private GameType mcc$gameType = GameType.NOT_SET;
+    /** Phantom field: the player's game mode ({@link #getGameType}). */
+    @Deprecated
+    private GameType gameType;
     private double mcc$reach = 5.0D;
 
     public PlayerInteractionManager(World world) {
@@ -44,6 +47,21 @@ public class PlayerInteractionManager {
     public GameType getGameType() {
         var sp = mcc$player();
         return sp != null ? GameType.mcc$of(sp.gameMode.getGameModeForPlayer()) : mcc$gameType;
+    }
+
+    public static GameType mcc$get$gameType(PlayerInteractionManager m) {
+        var sp = m.mcc$player();
+        return sp != null ? GameType.mcc$of(sp.gameMode.getGameModeForPlayer()) : m.mcc$gameType;
+    }
+
+    /**
+     * The bare field: 1.12.2 told nobody. The game keeps the mode private to its own player, whose abilities follow it, so an attached player changes as
+     * through {@link #setGameType}; NOT_SET, which the game does not have, stays with this object.
+     */
+    public static void mcc$set$gameType(PlayerInteractionManager m, GameType type) {
+        var sp = m.mcc$player();
+        if (sp != null && sp.connection != null && type != null && type != GameType.NOT_SET) sp.setGameMode(type.mcc$modern());
+        else m.mcc$gameType = type;
     }
 
     public boolean survivalOrAdventure() {

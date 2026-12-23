@@ -54,6 +54,30 @@ public final class ModernAccess1122 {
         }
     }
 
+    private static final java.lang.reflect.Method SET_LIVING_FLAG = method(LivingEntity.class, "setLivingEntityFlag", int.class, boolean.class);
+
+    /** The synced flag for "is using an item", without starting or stopping a use. */
+    public static void setUsingItemFlag(LivingEntity e, boolean using) {
+        try {
+            if (SET_LIVING_FLAG != null) SET_LIVING_FLAG.invoke(e, 1, using);
+        } catch (ReflectiveOperationException ex) {
+            // the flag stays
+        }
+    }
+
+    private static final Field STRAFE_TARGET = find(net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase.class, "attackTarget");
+
+    /** Whom the dragon follows in its strafing phase, null outside of it. */
+    public static LivingEntity dragonTarget(net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon) {
+        try {
+            var phase = dragon.getPhaseManager().getCurrentPhase();
+            return STRAFE_TARGET != null && phase instanceof net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase
+                    ? (LivingEntity) STRAFE_TARGET.get(phase) : null;
+        } catch (IllegalAccessException ex) {
+            return null;
+        }
+    }
+
     private static final Field DEAD = find(LivingEntity.class, "dead");
     private static final Field ANIM_STEP = find(LivingEntity.class, "animStep");
     private static final Field ANIM_STEP_O = find(LivingEntity.class, "animStepO");
@@ -171,7 +195,7 @@ public final class ModernAccess1122 {
         setBoolean(DEAD, e, v);
     }
 
-    /** LivingEntity.animStep / animStepO (1.12 onGroundSpeedFactor / prevOnGroundSpeedFactor). */
+    /** LivingEntity.animStep / animStepO (1.12 movedDistance / prevMovedDistance). */
     public static float animStep(LivingEntity e, boolean previous) {
         return getFloat(previous ? ANIM_STEP_O : ANIM_STEP, e);
     }

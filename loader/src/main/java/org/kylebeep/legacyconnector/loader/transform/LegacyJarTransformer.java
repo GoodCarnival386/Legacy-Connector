@@ -223,6 +223,8 @@ public final class LegacyJarTransformer {
             if (fieldAccesses > 0) c.notes.add(fieldAccesses + " access(es) of fields legacy coremods added to Minecraft's classes read and write the per-object coremod state");
         }
         c.notes.addAll(org.kylebeep.legacyconnector.loader.transform.compat.TinkersLoaded1122.apply(jar, c.classes));
+        // mixins that name their target as text: the refmap's name for it, before anything asks what they target
+        if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(MixinTargetNames.apply(c.classes, c.other));
         // the mod's calls of its own accessor/invoker mixin interfaces on vanilla classes access the vanilla class directly
         if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(AccessorCalls.rewrite(c.classes, c.other));
         // mixins on vanilla classes: their @Shadow fields become accesses of the vanilla class, translated like the mod's own code

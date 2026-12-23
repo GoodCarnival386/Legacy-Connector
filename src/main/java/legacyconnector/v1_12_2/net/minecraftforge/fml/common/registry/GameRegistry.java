@@ -85,6 +85,16 @@ public class GameRegistry {
         return name == null ? null : new UniqueIdentifier(name.getNamespace(), name.getPath());
     }
 
+    /**
+     * 1.8 to 1.11: puts the mod's block or item in the place of a vanilla one. A block whose states do not fit the vanilla block is registered under the
+     * mod's own name instead, as with 1.12's registry overrides (the log says so).
+     */
+    public static void addSubstitutionAlias(String nameToSubstitute, Type type, Object object) throws ExistingSubstitutionException {
+        var name = new ResourceLocation(nameToSubstitute);
+        if (type == Type.BLOCK) GameData.getBlockRegistry().mcc$substitute(name, (Block) object);
+        else if (type == Type.ITEM) GameData.getItemRegistry().mcc$substitute(name, (Item) object);
+    }
+
     /** 1.8 to 1.11: what a missing mapping or a substitution is about. */
     public enum Type {
         BLOCK, ITEM

@@ -57,6 +57,44 @@ public class PlayerList {
         list.setCommandsAllowedForAll(allowed);
     }
 
+    /** The game mode {@link #setGameType} asked for and the server it was asked for (every list is a view of the running one). */
+    private static volatile java.util.Map.Entry<java.lang.ref.WeakReference<net.minecraft.server.MinecraftServer>, legacyconnector.v1_12_2.net.minecraft.world.GameType> mcc$joinType;
+    private static boolean mcc$joinListener;
+
+    /**
+     * The game mode every player gets who joins from now on, whatever they had when they left; null leaves the players theirs. The game asks its own
+     * setting for this only on a world opened through its LAN button, so the mode is set when the player has joined.
+     */
+    public void setGameType(legacyconnector.v1_12_2.net.minecraft.world.GameType type) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (type == null || server == null) {
+            mcc$joinType = null;
+            return;
+        }
+        synchronized (PlayerList.class) {
+            mcc$joinType = java.util.Map.entry(new java.lang.ref.WeakReference<>(server), type);
+            if (mcc$joinListener) return;
+            mcc$joinListener = true;
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+                    net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class, PlayerList::mcc$joined);
+        }
+    }
+
+    private static void mcc$joined(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        var wanted = mcc$joinType;
+        if (wanted == null || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) || wanted.getKey().get() != p.server) return;
+        var mode = wanted.getValue().mcc$modern();
+        // NOT_SET: the original then gave the world's own mode
+        p.setGameMode(mode != null && wanted.getValue().getID() >= 0 ? mode : p.server.getDefaultGameType());
+    }
+
+    /**
+     * 1.12.2 took the saved players' folder from the first world here and told every player when that world's border changed. The game does both for its own
+     * worlds when it makes them, so there is nothing left to connect.
+     */
+    public void setPlayerManager(legacyconnector.v1_12_2.net.minecraft.world.WorldServer[] worlds) {
+    }
+
     /** Whether the player may join: no whitelist in use, or the player is an operator or on it. */
     public boolean canJoin(GameProfile profile) {
         var m = modern();
@@ -427,6 +465,29 @@ public class PlayerList {
     public void removePlayerFromWhitelist(GameProfile profile) {
         var m = modern();
         if (m != null) m.getWhiteList().remove(profile);
+    }
+
+    /** 1.8: whether only listed players may join. */
+    public boolean isWhiteListEnabled() {
+        var list = mcc$list();
+        return list != null && list.isUsingWhitelist();
+    }
+
+    public void setWhiteListEnabled(boolean enabled) {
+        var list = mcc$list();
+        if (list != null) list.setUsingWhiteList(enabled);
+    }
+
+    /** The saved data of a single player world's owner; null on a dedicated server and for a world the owner has not left yet. */
+    public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound getHostPlayerData() {
+        var list = mcc$list();
+        var tag = list == null ? null : list.getSingleplayerData();
+        return tag == null ? null : new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(tag);
+    }
+
+    private static net.minecraft.server.players.PlayerList mcc$list() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.getPlayerList();
     }
 
     /** Reads the whitelist file again. */

@@ -38,7 +38,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * classes are left alone (they are applied by Mixin with the interface), and the accessor interfaces stay in the jar for other jars' use.
  */
 final class AccessorCalls {
-    private static final String MIXIN_DESC = "Lorg/spongepowered/asm/mixin/Mixin;";
+    static final String MIXIN_DESC = "Lorg/spongepowered/asm/mixin/Mixin;";
     private static final String ACCESSOR_DESC = "Lorg/spongepowered/asm/mixin/gen/Accessor;";
     private static final String INVOKER_DESC = "Lorg/spongepowered/asm/mixin/gen/Invoker;";
     private static final byte[] MIXIN_BYTES = MIXIN_DESC.getBytes(StandardCharsets.UTF_8);
@@ -354,7 +354,7 @@ final class AccessorCalls {
     }
 
     /** Merged refmap "mappings": mixin class -> reference -> obfuscated (SRG) reference. */
-    private static Map<String, Map<String, String>> refmaps(Map<String, byte[]> resources) {
+    static Map<String, Map<String, String>> refmaps(Map<String, byte[]> resources) {
         Map<String, Map<String, String>> out = new HashMap<>();
         for (var e : resources.entrySet()) {
             String name = e.getKey();
@@ -378,6 +378,11 @@ final class AccessorCalls {
         return out;
     }
 
+    /** A quick look for the annotation in the class file, before it is read. */
+    static boolean mentionsMixin(byte[] classFile) {
+        return indexOf(classFile, MIXIN_BYTES) >= 0;
+    }
+
     private static boolean isMixin(ClassNode n) {
         return find(n.invisibleAnnotations, MIXIN_DESC) != null || find(n.visibleAnnotations, MIXIN_DESC) != null;
     }
@@ -399,7 +404,7 @@ final class AccessorCalls {
         return null;
     }
 
-    private static ClassNode read(byte[] b) {
+    static ClassNode read(byte[] b) {
         try {
             ClassNode n = new ClassNode();
             new ClassReader(b).accept(n, 0);

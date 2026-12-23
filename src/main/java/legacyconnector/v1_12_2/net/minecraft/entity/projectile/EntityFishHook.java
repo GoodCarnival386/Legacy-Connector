@@ -15,6 +15,24 @@ public class EntityFishHook extends Entity {
         return h == null || h.getHookedIn() == null ? 0 : h.getHookedIn().getId() + 1;
     }, null);
 
+    /** 1.8's lists of catches; phantoms, as the items they hold are not there yet when this class loads ({@code FishingHooks.mcc$vanilla}). */
+    @Deprecated
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.util.WeightedRandomFishable> JUNK, TREASURE, FISH;
+
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.util.WeightedRandomFishable> mcc$get$JUNK() {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.FishingHooks.mcc$vanilla(0);
+    }
+
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.util.WeightedRandomFishable> mcc$get$TREASURE() {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.FishingHooks.mcc$vanilla(1);
+    }
+
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.util.WeightedRandomFishable> mcc$get$FISH() {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.FishingHooks.mcc$vanilla(2);
+    }
+
+    /** 1.8: the ticks the bobber still shakes after it hit a block (gone since 1.9): the own value of a mod's hook, 0 for the game's. */
+    public int shake;
     @Deprecated
     public boolean inGround;
     private boolean mcc$local_inGround;

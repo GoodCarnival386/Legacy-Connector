@@ -29,6 +29,22 @@ public class EntityPigZombie extends EntityZombie {
         return mcc$entity instanceof net.minecraft.world.entity.monster.ZombifiedPiglin m ? m : null;
     }
 
+    /** Phantom: the ticks until the angry sound that follows the pigman getting angry. */
+    @Deprecated
+    public int randomSoundDelay;
+    private int mcc$local_randomSoundDelay;
+
+    public static int mcc$get$randomSoundDelay(EntityPigZombie e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PIG_ZOMBIE_RANDOM_SOUND_DELAY.getInt(m) : e.mcc$local_randomSoundDelay;
+    }
+
+    public static void mcc$set$randomSoundDelay(EntityPigZombie e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PIG_ZOMBIE_RANDOM_SOUND_DELAY.set(m, v);
+        else e.mcc$local_randomSoundDelay = v;
+    }
+
     private int angerLevel;
     private java.util.UUID angerTargetUUID;
 

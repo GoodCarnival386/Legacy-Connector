@@ -190,6 +190,11 @@ public class ChunkProviderServer implements IChunkProvider {
         // the modern chunk map owns the loaded chunks
     }
 
+    /** 1.8, unnamed there: the loaded chunks as a list (a copy: the original handed out its own). */
+    public List<Chunk> func_152380_a() {
+        return new java.util.ArrayList<>(getLoadedChunks());
+    }
+
     public Collection<Chunk> getLoadedChunks() {
         List<Chunk> out = new java.util.ArrayList<>();
         if (access() instanceof net.minecraft.server.level.ServerLevel sl) {

@@ -29,6 +29,22 @@ public class EntitySkeletonHorse extends AbstractHorse {
         return mcc$entity instanceof net.minecraft.world.entity.animal.horse.SkeletonHorse m ? m : null;
     }
 
+    /** Phantom: how long the skeleton trap has been waiting (it disappears after 18000 ticks). */
+    @Deprecated
+    public int skeletonTrapTime;
+    private int mcc$local_skeletonTrapTime;
+
+    public static int mcc$get$skeletonTrapTime(EntitySkeletonHorse e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SKELETON_HORSE_SKELETON_TRAP_TIME.getInt(m) : e.mcc$local_skeletonTrapTime;
+    }
+
+    public static void mcc$set$skeletonTrapTime(EntitySkeletonHorse e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.SKELETON_HORSE_SKELETON_TRAP_TIME.set(m, v);
+        else e.mcc$local_skeletonTrapTime = v;
+    }
+
     @Override
     public legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute getCreatureAttribute() {
         return legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute.UNDEAD;
