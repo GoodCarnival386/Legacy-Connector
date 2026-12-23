@@ -79,6 +79,7 @@ class MovedHooks1182Test implements Opcodes {
         Mixin1201.Stats st = new Mixin1201.Stats();
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
         assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        assertEquals(List.of(), List.copyOf(st.dropped));
         for (MethodNode m : n.methods) if (injector(m) != null) return m;
         throw new AssertionError("no injector left: " + st.repair.notes);
     }
@@ -306,6 +307,278 @@ class MovedHooks1182Test implements Opcodes {
         MethodNode h = handler(n, "(" + GRAPHICS + "III" + OPERATION + ")V", INJECT, "render", at("HEAD", null));
         h.visibleAnnotations = new ArrayList<>(List.of(a));
         assertEquals("(" + GRAPHICS + "IIIZ" + OPERATION + ")V", moved(n).desc);
+    }
+
+    /** The same method of 1.19.2 (pose stack, tick) still finds its own way beside 1.20.1's row. */
+    @Test
+    void theChatsDrawingOf1192StillFollows() {
+        ClassNode n = mixin("net/minecraft/client/gui/components/ChatComponent");
+        handler(n, "(Lcom/mojang/blaze3d/vertex/PoseStack;I" + CI + ")V", INJECT, "render", at("HEAD", null));
+        assertEquals("(" + GRAPHICS + "IIIZ" + CI + ")V", moved(n).desc);
+    }
+
+    /** 1.19.2's hook of a player's texture loading (Capes) runs at 1.21.1's one skin getter, with the flag that lets it act once. */
+    @Test
+    void theHookOfAPlayersTexturesRunsAtTheSkinGetter() {
+        ClassNode n = mixin("net/minecraft/client/multiplayer/PlayerInfo");
+        FieldNode f = new FieldNode(ACC_PRIVATE, "pendingTextures", "Z", null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode h = handler(n, "(" + CI + ")V", INJECT, "registerTextures", at("HEAD", null));
+        h.instructions.insert(new InsnNode(POP));
+        h.instructions.insert(new FieldInsnNode(GETFIELD, n.name, "pendingTextures", "Z"));
+        h.instructions.insert(new VarInsnNode(ALOAD, 0));
+        MethodNode w = moved(n);
+        assertEquals("(" + CIR + ")V", w.desc);
+        assertTrue(selector(w).startsWith("getSkin"), selector(w));
+        assertTrue(calls(w).contains("defaultSkin"), calls(w).toString());
+        assertTrue(n.methods.stream().anyMatch(m -> calls(m).contains("pendingTextures")), "the flag is read through the helper");
+        assertTrue(n.fields.isEmpty(), "the shadow is gone");
+    }
+
+    private static final String SOURCES = "[Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/RepositorySource1192;";
+    private static final String MODERN_SOURCES = "[Lnet/minecraft/server/packs/repository/RepositorySource;";
+
+    private static ClassNode packSources(String target, String selector, String first) {
+        ClassNode n = mixin(target);
+        MethodNode m = handler(n, "(" + SOURCES + ")" + SOURCES, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", selector,
+                at("INVOKE", "Lnet/minecraft/server/packs/repository/PackRepository;<init>(" + first + SOURCES + ")V"), "index", 1);
+        m.access |= ACC_STATIC;
+        for (AbstractInsnNode i : m.instructions) if (i instanceof VarInsnNode v) v.var = 0;
+        return n;
+    }
+
+    /** 1.19.2 mods add global packs to the arguments of new PackRepository(type, sources...); 1.21.1's constructor takes the sources alone. */
+    @Test
+    void addedPackSourcesReachTheConstructorsNewShape() {
+        for (String[] c : new String[][] {
+                {"net/minecraft/client/gui/screens/worldselection/CreateWorldScreen", "openFresh", "Lnet/minecraft/server/packs/PackType;"},
+                {"net/minecraft/client/Minecraft", "<init>", "Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PackConstructor1192;"}}) {
+            ClassNode n = packSources(c[0], c[1], c[2]);
+            MethodNode w = moved(n);
+            assertEquals("(" + MODERN_SOURCES + ")" + MODERN_SOURCES, w.desc);
+            assertEquals(0, value(injector(w), "index"));
+            assertEquals("Lnet/minecraft/server/packs/repository/PackRepository;<init>(" + MODERN_SOURCES + ")V", value((AnnotationNode) value(injector(w), "at"), "target"));
+            assertEquals(List.of("legacySources", "hook", "modernSources"), calls(w));
+        }
+    }
+
+    /** The repositories of worlds are made by ServerPacksSource now; only the hooks at that call go there. */
+    @Test
+    void addedPackSourcesOfWorldsFollowToServerPacksSource() {
+        for (String[] c : new String[][] {{"net/minecraft/server/Main", "main"},
+                {"net/minecraft/client/gui/screens/worldselection/WorldOpenFlows", "createPackRepository"}}) {
+            ClassNode n = packSources(c[0], c[1], "Lnet/minecraft/server/packs/PackType;");
+            MethodNode w = moved(n);
+            assertEquals(List.of("net/minecraft/server/packs/repository/ServerPacksSource"), Mixin1201.targetsOf(n));
+            assertTrue(selector(w).startsWith("createPackRepository(Ljava/nio/file/Path;"), selector(w));
+            assertEquals(List.of("legacySources", "hook", "modernSources"), calls(w));
+        }
+        ClassNode other = mixin("net/minecraft/server/Main");
+        MethodNode m = handler(other, "([Ljava/lang/String;" + CI + ")V", INJECT, "main", at("HEAD", null));
+        m.access |= ACC_STATIC;
+        moved(other);
+        assertEquals(List.of("net/minecraft/server/Main"), Mixin1201.targetsOf(other));
+    }
+
+    /** A loading screen mod's questions whether vanilla may draw its background, logo and the screen behind (Drippy, 1.18.2 and 1.19.2). */
+    @Test
+    void theLoadingOverlaysDrawingCallsAskTheirOldHooks() {
+        String overlay = "net/minecraft/client/gui/screens/LoadingOverlay", self = "L" + overlay + ";", screen = "Lnet/minecraft/client/gui/screens/Screen;";
+        String condition = "Lcom/llamalad7/mixinextras/injector/WrapWithCondition;";
+        String render = "render(" + POSE + "IIF)V";
+        for (String[] c : new String[][] {
+                {"fill(" + POSE + "IIIII)V", "(" + POSE + "IIIII)Z", GRAPHICS + "fill(Lnet/minecraft/client/renderer/RenderType;IIIII)V"},
+                {"blit(" + POSE + "IIIIFFIIII)V", "(" + POSE + "IIIIFFIIII)Z", GRAPHICS + "blit(Lnet/minecraft/resources/ResourceLocation;IIIIFFIIII)V"}}) {
+            ClassNode n = mixin(overlay);
+            returnsTrue(handler(n, c[1], condition, render, at("INVOKE", self + c[0])));
+            MethodNode w = moved(n);
+            assertEquals(c[2], value((AnnotationNode) value(injector(w), "at"), "target"));
+            assertEquals(List.of("pose", "hook"), calls(w));
+        }
+        ClassNode n = mixin(overlay);
+        returnsTrue(handler(n, "(" + screen + POSE + "IIF)Z", condition, render, at("INVOKE", screen + render)));
+        assertEquals(screen + "render(" + GRAPHICS + "IIF)V", value((AnnotationNode) value(injector(moved(n)), "at"), "target"));
+        n = mixin(overlay);
+        handler(n, "(" + screen + POSE + "IIF" + OPERATION + ")V", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", render,
+                at("INVOKE", screen + render));
+        assertTrue(calls(moved(n)).contains("renderScreen"));
+    }
+
+    /** A wood mod's sign texture in the 1.19.2 sign editor (DoAPI's Terraform signs) is asked for where 1.21.1 takes it. */
+    @Test
+    void theSignEditorsTextureHookFollowsItsCall() {
+        String material = "Lnet/minecraft/client/resources/model/Material;";
+        ClassNode n = mixin("net/minecraft/client/gui/screens/inventory/SignEditScreen");
+        handler(n, "(" + material + ")" + material, MODIFY_VARIABLE, "render", at("INVOKE_ASSIGN",
+                "Lnet/minecraft/client/renderer/Sheets;getSignMaterial(Lnet/minecraft/world/level/block/state/properties/WoodType;)" + material));
+        assertTrue(selector(moved(n)).startsWith("renderSignBackground"), selector(moved(n)));
+        assertEquals(List.of("net/minecraft/client/gui/screens/inventory/SignEditScreen"), Mixin1201.targetsOf(n));
+    }
+
+    /** Sprites a mod adds to an atlas while its names are collected (Watut's icons, 1.18.2 and 1.19.2). */
+    @Test
+    void theSpritesAddedWhileAnAtlasIsStitchedMoveToTheLayersMethod() {
+        String atlas = "net/minecraft/client/renderer/texture/TextureAtlas", profiler = "Lnet/minecraft/util/profiling/ProfilerFiller;";
+        String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/AtlasStitch1201";
+        ClassNode n = mixin(atlas);
+        MethodNode hook = handler(n, "(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/stream/Stream;" + profiler
+                + "ILorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;Ljava/util/Set;)V", INJECT, "prepareToStitch",
+                at("INVOKE", profiler + "popPush(Ljava/lang/String;)V"));
+        hook.instructions.insert(new InsnNode(POP));
+        hook.instructions.insert(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, atlas));
+        hook.instructions.insert(new VarInsnNode(ALOAD, 0));
+        MethodNode m = moved(n);
+        assertEquals(List.of(standIn), Mixin1201.targetsOf(n));
+        assertEquals("prepareToStitch", selector(m));
+        assertTrue(calls(m).contains("atlas"), "the atlas is the stand-in's");
+    }
+
+    /** Dynamic Crosshair's wrapper of the crosshair's drawing, in its 1.20.1 and its 1.19.2 shape. */
+    @Test
+    void theCrosshairsDrawingIsWrappedInItsOldShapes() {
+        String sheet = "Lnet/minecraft/resources/ResourceLocation;", gui = "Lnet/minecraft/client/gui/Gui;";
+        for (String[] c : new String[][] {{GRAPHICS, sheet, GRAPHICS, "blit"}, {gui, POSE, POSE, "blitBound"}}) {
+            ClassNode n = mixin("net/minecraft/client/gui/Gui");
+            handler(n, "(" + c[0] + c[1] + "IIIIII" + OPERATION + ")V", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;",
+                    "renderCrosshair(" + c[2] + ")V", at("INVOKE", c[0] + "blit(" + c[1] + "IIIIII)V"));
+            MethodNode w = moved(n);
+            assertEquals(GRAPHICS + "blitSprite(" + sheet + "IIII)V", value((AnnotationNode) value(injector(w), "at"), "target"));
+            assertTrue(calls(w).containsAll(List.of("u", "v", c[3], "hook")), calls(w).toString());
+        }
+    }
+
+    /** Highlighter's mark on a hotbar item, after the item is drawn. */
+    @Test
+    void theHotbarItemsDrawingCallIsFound() {
+        String living = "Lnet/minecraft/world/entity/LivingEntity;", tail = "Lnet/minecraft/world/entity/player/Player;" + STACK + "I";
+        ClassNode n = mixin("net/minecraft/client/gui/Gui");
+        MethodNode h = handler(n, "(IIF" + tail + CI + POSE + ")V", INJECT, "renderSlot(IIF" + tail + ")V", at("INVOKE",
+                "Lnet/minecraft/client/renderer/entity/ItemRenderer;renderAndDecorateItem(" + living + STACK + "III)V"),
+                "locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILEXCEPTION"});
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(ALOAD, 5));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
+        MethodNode w = moved(n);
+        AnnotationNode at = (AnnotationNode) ((List<?>) value(injector(w), "at")).get(0);
+        assertEquals(GRAPHICS + "renderItem(" + living + STACK + "III)V", value(at, "target"));
+        assertTrue(!w.desc.contains("PoseStack"), "the pose stack the old body held at that point is gone: " + w.desc);
+    }
+
+    /** The same in 1.16.5, whose slot and item calls had no seed. */
+    @Test
+    void theHotbarItemsDrawingCallOf1165IsFound() {
+        String living = "Lnet/minecraft/world/entity/LivingEntity;", tail = "Lnet/minecraft/world/entity/player/Player;" + STACK;
+        ClassNode n = mixin("net/minecraft/client/gui/Gui");
+        handler(n, "(IIF" + tail + CI + ")V", INJECT, "renderSlot(IIF" + tail + ")V", at("INVOKE",
+                "Lnet/minecraft/client/renderer/entity/ItemRenderer;renderAndDecorateItem(" + living + STACK + "II)V"));
+        MethodNode w = moved(n);
+        assertEquals("renderSlot(" + GRAPHICS + "IILnet/minecraft/client/DeltaTracker;" + tail + "I)V", selector(w));
+        AnnotationNode at = (AnnotationNode) ((List<?>) value(injector(w), "at")).get(0);
+        assertEquals(GRAPHICS + "renderItem(" + living + STACK + "III)V", value(at, "target"));
+    }
+
+    /** 1.16.5's clouds had no projection matrix. */
+    @Test
+    void theCloudHookOf1165GetsTheCamerasRotation() {
+        ClassNode n = mixin("net/minecraft/client/renderer/LevelRenderer");
+        handler(n, "(" + POSE + "FDDD" + CI + ")V", INJECT, "renderClouds(" + POSE + "FDDD)V", at("HEAD", null));
+        MethodNode w = moved(n);
+        assertEquals("renderClouds(" + POSE + "Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V", selector(w));
+        assertTrue(java.util.Arrays.stream(w.instructions.toArray()).anyMatch(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode m && m.name.equals("cameraPose")), "the pose stack holds the rotation");
+    }
+
+    /** Polytone's colour of an experience orb. */
+    @Test
+    void theOrbsVertexHookGetsTheTwoMatrices() {
+        String consumer = "Lcom/mojang/blaze3d/vertex/VertexConsumer;", tail = "FFIIIFFI";
+        ClassNode n = mixin("net/minecraft/client/renderer/entity/ExperienceOrbRenderer");
+        String old = "(" + consumer + "Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;" + tail;
+        MethodNode h = handler(n, old + CI + ")V", INJECT, "vertex" + old + ")V", at("HEAD", null));
+        h.access |= ACC_STATIC;
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(ALOAD, 2));
+        h.instructions.add(new InsnNode(POP));
+        h.instructions.add(new InsnNode(RETURN));
+        MethodNode w = moved(n);
+        assertEquals("vertex(" + consumer + "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;" + tail + ")V", selector(w));
+        assertEquals(List.of("poseMatrix", "poseNormal", "hook"), calls(w));
+    }
+
+    private static String point(MethodNode m) {
+        Object at = value(injector(m), "at");
+        return String.valueOf(value((AnnotationNode) (at instanceof List<?> l ? l.get(0) : at), "target"));
+    }
+
+    /** Hooks at a call that 1.21.1 still declares, but makes from another method or not at all: they used to be kept as they were and found nothing. */
+    @Test
+    void hooksAtACallTheMethodNoLongerMakesFollow() {
+        String hit = "(Lnet/minecraft/world/phys/HitResult;)";
+        for (String c : List.of("AbstractArrow", "AbstractHurtingProjectile", "ThrowableProjectile")) {
+            String owner = "net/minecraft/world/entity/projectile/" + c;
+            ClassNode n = mixin(owner);
+            handler(n, "(" + CI + ")V", INJECT, "tick()V", at("INVOKE", "L" + owner + ";onHit" + hit + "V"));
+            assertEquals("L" + owner + ";hitTargetOrDeflectSelf" + hit + "Lnet/minecraft/world/entity/projectile/ProjectileDeflection;", point(moved(n)));
+        }
+        ClassNode orb = mixin("net/minecraft/world/entity/ExperienceOrb");
+        handler(orb, "(" + CI + ")V", INJECT, "scanForEntities()V", at("INVOKE_ASSIGN",
+                "Lnet/minecraft/world/level/Level;getNearestPlayer(Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/entity/player/Player;"));
+        assertTrue(point(moved(orb)).contains("XpOrbTargetingEvent;getFollowingPlayer()"));
+        ClassNode boot = mixin("net/minecraft/server/Bootstrap");
+        handler(boot, "(" + CI + ")V", INJECT, "bootStrap()V", at("INVOKE", "Lnet/minecraft/core/Registry;freezeBuiltins()V")).access |= ACC_STATIC;
+        assertEquals("Lnet/minecraft/core/registries/BuiltInRegistries;bootStrap()V", point(moved(boot)));
+    }
+
+    /** Polytone's colours of the level's number and of the hovered slot. */
+    @Test
+    void drawingThatHasItsOwnMethodNowIsHookedThere() {
+        ClassNode gui = mixin("net/minecraft/client/gui/Gui");
+        handler(gui, "(I)I", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "renderExperienceBar(" + GRAPHICS + "I)V",
+                at("INVOKE", GRAPHICS + "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I"), "index", 4);
+        MethodNode w = moved(gui);
+        assertEquals("renderExperienceLevel(" + GRAPHICS + "Lnet/minecraft/client/DeltaTracker;)V", selector(w));
+        String screen = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
+        ClassNode slots = mixin(screen);
+        handler(slots, "(" + GRAPHICS + "IIII)Z", "Lcom/llamalad7/mixinextras/injector/WrapWithCondition;", "render(" + GRAPHICS + "IIF)V",
+                at("INVOKE", "L" + screen + ";renderSlotHighlight(" + GRAPHICS + "IIII)V"));
+        assertEquals("renderSlotHighlight(" + GRAPHICS + "Lnet/minecraft/world/inventory/Slot;IIF)V", selector(moved(slots)));
+    }
+
+    /** Quark's enchantment checks of the anvil and its filter of mended items. */
+    @Test
+    void enchantmentQuestionsAskedOfTheItemNowAreWrapped() {
+        // annotations keep the old class name, the code has the layer's class for it by then
+        String enchantment = "Lnet/minecraft/world/item/enchantment/Enchantment;", standIn = "Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantment;";
+        ClassNode anvil = mixin("net/minecraft/world/inventory/AnvilMenu");
+        handler(anvil, "(" + standIn + STACK + OPERATION + ")Z", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "createResult()V",
+                at("INVOKE", enchantment + "canEnchant(" + STACK + ")Z"));
+        MethodNode w = moved(anvil);
+        assertEquals(STACK + "supportsEnchantment(Lnet/minecraft/core/Holder;)Z", point(w));
+        assertTrue(calls(w).containsAll(List.of("enchantmentOf", "canEnchant", "hook")), calls(w).toString());
+        String filter = "Ljava/util/function/Predicate;";
+        ClassNode orb = mixin("net/minecraft/world/entity/ExperienceOrb");
+        handler(orb, "(" + filter + ")" + filter, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "repairPlayerItems", at("INVOKE",
+                "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getRandomItemWith(" + enchantment + "Lnet/minecraft/world/entity/LivingEntity;" + filter
+                        + ")Ljava/util/Map$Entry;"));
+        assertTrue(point(moved(orb)).contains("getRandomItemWith(Lnet/minecraft/core/component/DataComponentType;"));
+    }
+
+    /** Shoulder Surfing's redirect of the camera's step back, with setup's own arguments after the call's. */
+    @Test
+    void theCamerasMoveIsRedirectedWithDoubles() {
+        String camera = "Lnet/minecraft/client/Camera;", setup = "Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF";
+        ClassNode n = mixin("net/minecraft/client/Camera");
+        handler(n, "(" + camera + "DDD" + setup + ")V", "Lorg/spongepowered/asm/mixin/injection/Redirect;", "setup(" + setup + ")V",
+                at("INVOKE", camera + "move(DDD)V"));
+        MethodNode w = moved(n);
+        assertEquals(camera + "move(FFF)V", point(w));
+        assertEquals("(" + camera + "FFF" + setup + ")V", w.desc);
+    }
+
+    private static void returnsTrue(MethodNode m) {
+        AbstractInsnNode load = m.instructions.getLast().getPrevious();
+        m.instructions.set(load, new InsnNode(ICONST_1));
     }
 
     /** A cauldron's click hook reads the click through @Local parameters: 1.21.1's method has each of them once, and the held stack as a parameter. */

@@ -292,8 +292,67 @@ Checked: small javac runs and unit tests. Not run: Gradle, a server, a client.
   body also runs `invalidateCaps`); 1.17.1 to 1.20.1 `onChunkUnloaded`, then `setRemoved`, as 1.21.1. So the fork's change is right for 1.12.2 to 1.16.5, 1.7.10 did it already, and 1.17.1 and newer must stay.
   A mod of the first group lets go of its network in `onChunkUnload(ed)` and of its chunk ticket in `invalidate`/`remove`: a ticket now outlives the unload and the server's stop, as it did.
 - **Corrected in the merge**: the unload rule asked `upTo1165`, which round 13 had turned into `askedOnTick` (without 1.13.2). Both exist now.
-- **Fixed: `invalidateCaps`** of mods' block entities was never called (`CapsLifecycle1201`). Entities' `invalidateCaps` still is not (Forge called it when an entity was removed).
+- **Fixed: `invalidateCaps`** of mods' block entities was never called (now `CapsInvalidation1201`, for entities too; round 16).
 - **Left as it is**: the stack a hook in `addEatEffect` gets is the one in use, so it is empty when a mod calls `eat` itself. Beta's unload was not compared with the game's code.
+
+## Round 15: render stages, empty meshes, Tinkers add-ons of older versions
+
+- **Stage poses** (`ForgeApiTailClient1201.levelStagePose`): `AFTER_SKY`, the solid and both cut-out layers had the camera's rotation nowhere, as `AFTER_LEVEL` before round 13. The pose is now the event's
+  matrix without what RenderSystem holds, for every stage. Sodium 0.8.15 posts the layer stages through the same NeoForge hook; Iris 1.8.14 posts its shadow pass's stages itself, with its own matrix. Neither was run.
+  **Left:** a mod that hands the pose's own matrix to `VertexBuffer.drawWithShader` between the entities and the weather gets no rotation (`docs/wiki/Legacy-1.20.1-Client-Events.md`, item 1).
+- **1.13.2's `RenderWorldLastEvent`** has a class of its own (`RenderWorldLast1132`): its matrix and `staticPlayerX` start at the view entity's feet, 1.14.4's at the camera. `RenderWorldLast1144` needed no
+  change for Sodium and Iris: it only turns RenderSystem's matrix, after the level is finished, and what the layer draws in it is flushed inside. The depth is `client/WorldLastDepth`'s matter.
+- **Entities' `invalidateCaps`** runs when an entity is removed (`Entity.remove`): 1.13.2 to 1.16.5 `remove(false)`, 1.17.1 to 1.20.1 the end of `remove(reason)`; no version did it for an entity whose chunk unloads.
+  A method a mixin adds to a game class (Supplementaries' minecart) is called since round 16.
+- **1.19.2's unload order**, read in Forge 43.4.0's patch: `onChunkUnloaded` for all, then `setRemoved` for all, both with `invalidateCaps`, as in 1.17.1, 1.18.2 and 1.20.1.
+- **Empty meshes**: `VertexBuffer.upload` of one crashed (1.19.2, 1.20.1) or left the buffer's old content to be drawn (1.14.4 to 1.18.2, where the upload was skipped). The buffer is emptied now.
+- **Tinkers add-ons of 1.8.9 to 1.11.2** take the same path as 1.12.2's (they are hosted as 1.12.2). A Tinkers jar of those versions that serves as the library lost its version and was translated without that
+  version's tables; it keeps it now. No such add-on or Tinkers jar is among the local ones, so whether it then links is not known. With a Tinkers jar of two versions in one pack the first by name is the library.
+- **Modules that are not opened** (gadgets, world, commons): an add-on that asks is told no and leaves that part out (Hunger Overhaul's drying times, the only local one that asks). Add-ons that read
+  `TinkerCommons` without asking (Construct's Armory, PlusTiC, Tinker I/O, Shadows of Greg) find its items empty; not looked into.
+
+## Round 16: the fork up to 9561c0bfc6
+
+Both sides had fixed the same defects. One mechanism each is left:
+
+| Defect | Kept | Taken over from the other |
+|---|---|---|
+| Capabilities end with their block entity or entity | theirs, `CapsInvalidation1201` (listeners of attached providers, methods a mixin adds to a game class, players left out) | a failure is written down and the chunk's other block entities still go. A mod's override tells the listeners through its `super` call, so once |
+| A hosted entity's override that calls `super` | ours (the host's `mcc$super...`, the vanilla method of the host class) | pushes on collision (`applyEntityCollision`, both shims) |
+| `onBlockAdded` of a generated block that waited for its chunk | ours (`mcc$deferredAdded`, blocks with their own last, fluids at the end) | the mark `SET_AGAIN`; 1.7.10 and Beta run it for another metadata of the same block too |
+| The depth behind translucent blocks for `RenderWorldLastEvent` | ours, `WorldLastDepth` (only with a listener, off under a shader pack, second views) | nothing; 1.13.2's own event goes through it now |
+| Sheets pending at a GL state change | ours | the bed, shulker box and sign sheets for a buffer source that is not the game's |
+| 1.12.2 `VertexBuffer` decoded on every draw | ours | their test |
+| Old vanilla model names | ours, `vanilla-model-names.tsv` (1.8.9 to 1.20.1; 505 of their 508 names were in it) | the three potion bottles, for names made in code |
+| Full colours in an item's own font | ours, `core/FontRuns` (1.7.10 too) | nothing (their `FontRenderer` part went again in round 17, as they dropped it themselves) |
+| The shade beside 1.12.2 blocks | ours (the same rule, with Beta and 1.13.2) | nothing |
+
+- **1.13.2 read in Forge 25.0.219's patches**: `World.tickEntities` ticks every `ITickable` whose chunk is loaded and never asks the type for the block; an unloaded chunk's tiles hear `onChunkUnloaded` alone;
+  `TileEntity.remove` runs `invalidateCaps`. So the tick rule leaves 1.13.2 out and the unload rule has it, as merged.
+- **Other versions**: hooks on the clouds and on the hotbar's items also follow for 1.16.5 (no projection matrix, no seed there). `ModelBlockDefinition.GSON` and the Tinkers casts serve 1.8.9 to 1.12.2 through
+  the one shim. Disks of 1.16.5 and 1.17.1 were converted by `Worldgen1165` already. Sprite, orb, crosshair, player texture and pack source hooks have the same shape in 1.16.5. Not covered: 1.14.4 and older mixins into
+  `TextureAtlas.stitch`, and 1.15.2 and older mixins into the crosshair, whose calls had no pose stack.
+
+## Round 17: the fork up to aa16a45af5
+
+The contributor had merged our versions up to a78da86583. Where both had chosen the same, theirs is taken as it is (`PrivateUseColors`, `FontRenderer`, `LegacyFont1122Test`, `quick_check.py`, the tooltip scenario,
+`CapsLifecycle1201`). What still differs from the fork, and why:
+
+- **`CapsInvalidation1201.removed`**: theirs tells the attached providers' listeners first and then runs the mod's `invalidateCaps()`, whose `super` call tells a block entity's listeners again (`ApiCompat.invalidateCaps`).
+  Here an override runs alone and `super` tells them, as in Forge. `Entity.invalidateCaps()` called by a mod (or as `super`) tells the listeners; in theirs the row does nothing.
+- **`DeferredGenWrites.placeInRegion`**: theirs runs a waiting block's `onBlockAdded` only for another block. 1.7.10 and Beta ran it for another metadata of the same block too; 1.12 did not.
+- **A block with light of its place**: `DynamicLight1201Pass` (c8496c1399) already says so for every translated block class, 1.16.5's `getLightValue` included. Their `PlacedLight1201` and its row did it a second time and are left out;
+  their tests ask the pass.
+- `VanillaModelAliases1122Test` keeps the bottle and magma cases.
+
+Then 6b407a4098 (62ed558be3, frames kept only for the methods in which a translated mixin reads locals) came in without a conflict.
+
+Read for correctness:
+
+- **An unknown item name is null** (b13182ffbb): right for 1.8.9 to 1.12.2. Every caller of `Item.REGISTRY.getObject` and `getByNameOrId` in the shim and the bridges was read: each checks null or hands it to the `ItemStack` constructor
+  or `LootEntryItem`, which take it. All 411 item names of the 1.12.2 table have an item of 1.21.1 through `Vanilla1122.itemByName`'s renames (compared with the item models of the 1.21.1 jar), so no vanilla name became null.
+- **Waiting mods** (807fe59073): one worker more per waiting one, given back in `finally`, under one lock; a mod that requires another in a circle is still ended by the time limit.
+- **Hooks asked twice** (d877866012): `onBlockStartBreak` once per side, as Forge did; the 1.12.2 question (`StartBreak1122`) looks at hosted items, this one at translated classes. Cures, render box and `canEquip` had only stubs before, which are gone.
 
 ## Server checks owed
 
@@ -345,6 +404,14 @@ Round 13, client scenarios: `atum723`, `betweenlands316-items`, `faint1165`, `fa
 
 Round 14, client scenarios: `lootjs1182`, `lootjs1192`, `connected-glass1201` (none was run yet). By hand: Immersive Engineering 1.16.5 wires across a chunk border after walking away and back, and leaving
 such a world with C2ME; a 1.12.2 chunk loader still loads after a restart; a 1.20.1 pipe beside a machine that is broken.
+
+Round 15, client scenarios: none of its own. By hand, looking in several directions, also with Sodium and with a shader pack: a 1.20.1 mod that draws at an early stage (Alex's Caves, Ice and Fire); the block
+outline a 1.13.2 mod draws lies on the block, in first and third person.
+
+Round 16, client scenarios of the fork: `betweenlands316-doors`, `betweenlands316-looks`, `tconstruct1122-tooltip-colours` (its check asks `FontRuns` now), `ie1165-wire-unload`, `adastra1201-clouds`,
+`twilight1182-soil-patches`, `thermal1122-jei-placeholders`, `tinkers1122-native-foundry`.
+
+Round 17, client scenario of the fork: `botania1165-terra-pick`. By hand: a 1.16.5 mod's own client command typed in the chat runs once and is not sent; a normal line and a clicked command are sent once.
 
 ```checks
 check: item-data-round

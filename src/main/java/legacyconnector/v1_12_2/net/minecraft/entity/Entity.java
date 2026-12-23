@@ -2227,7 +2227,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public void applyEntityCollision(Entity other) {
-        if (mcc$entity != null && other != null && other.mcc$entity != null && !mcc$hosted()) mcc$entity.push(other.mcc$entity);
+        if (mcc$entity == null || other == null || other.mcc$entity == null) return;
+        var host = mcc$host();
+        if (host != null) host.mcc$superPush(other.mcc$entity);
+        else mcc$entity.push(other.mcc$entity);
     }
 
     public void onCollideWithPlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
@@ -2569,6 +2572,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** 1.8: places the rider ({@code riddenByEntity}); a vehicle that overrides it is called in place of 1.12's updatePassenger. */
     public void updateRiderPosition() {
+        for (Entity rider : getPassengers()) if (rider != null && rider.mcc$entity != null) mcc$placeRider(rider);
     }
 
     /** Places a passenger on this entity. Hosts route the modern positionRider here when a mod changes it. */
@@ -2578,6 +2582,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             updateRiderPosition(); // 1.8: the vehicle places its rider itself
             return;
         }
+        mcc$placeRider(passenger);
+    }
+
+    private void mcc$placeRider(Entity passenger) {
         if (org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "getMountedYOffset")) {
             passenger.mcc$entity.setPos(mcc$entity.getX(), mcc$get$posY(this) + getMountedYOffset() + passenger.getYOffset(), mcc$entity.getZ());
             return;

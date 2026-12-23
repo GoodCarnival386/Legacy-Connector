@@ -33,11 +33,14 @@ HAND = {
     "item/banner": "item/template_banner", "item/bed": "item/template_bed", "item/skull": "item/template_skull", "item/skull_dragon": "item/dragon_head",
 }
 HAND.update({"item/skull_" + p: "item/template_skull" for p in ("char", "creeper", "skeleton", "wither", "zombie")})
+# layer0 was the tinted liquid and layer1 the bottle, as today
+HAND.update({"item/bottle_" + old: ("item/generated", {"layer0": "item/potion_overlay", "layer1": "item/" + now})
+             for old, now in (("drinkable", "potion"), ("splash", "splash_potion"), ("lingering", "lingering_potion"))})
 # 1.12 trapdoors turn with the block (1.13's templates named orientable have the same slots)
 HAND.update({"block/trapdoor_" + p: "block/template_orientable_trapdoor_" + p for p in ("bottom", "top", "open")})
 # built by VanillaModelShims
 RULES = re.compile(r"block/((fence|wall|pane|bars)_[nsew]+|wall_ns_above|fire_[nsew]+(u[12])?(_flip)?|redstone_(none|[nsewu]+)|tripwire_(attached_)?suspended_[nsew]+"
-                   r"|vine_([1-4])?u?(_opposite)?|brewing_stand_(empty|bottles_[123]+)|bed_(head|foot)|pressure_plate_inventory|column_side)|item/bottle_(drinkable|splash|lingering)")
+                   r"|vine_([1-4])?u?(_opposite)?|brewing_stand_(empty|bottles_[123]+)|bed_(head|foot)|pressure_plate_inventory|column_side)")
 # textures of 1.13.2 to 1.20.1 that moved (DataConverter1201 renames the same ones in a mod's own files)
 TEXTURES = {"block/grass": "block/short_grass", "item/scute": "item/turtle_scute", "item/sign": "item/oak_sign", "item/cactus_green": "item/green_dye",
             "item/rose_red": "item/red_dye", "item/dandelion_yellow": "item/yellow_dye"}

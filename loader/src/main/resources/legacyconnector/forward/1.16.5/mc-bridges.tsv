@@ -113,3 +113,5 @@ net/minecraft/world/entity/Entity	burn	(I)V	burn	(I)V	-	mark:org/kylepitcock/leg
 net/minecraft/world/level/block/entity/BlockEntity	getViewDistance	()D	getViewDistance	()D	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/BlockEntityViews1165$Distance	-
 # a mob's own answer to being knocked back (none, more, less): the strength is a double since 1.17
 net/minecraft/world/entity/LivingEntity	knockback	(FDD)V	knockback	(DDD)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.strength@0,1,2	-	-
+# Forge 31 and 36: a block's light in its place, renamed in 1.17 (a block entity's lamp, a machine that runs)
+net/minecraft/world/level/block/Block	getLightValue	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I	getLightEmission	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I	-	-	-

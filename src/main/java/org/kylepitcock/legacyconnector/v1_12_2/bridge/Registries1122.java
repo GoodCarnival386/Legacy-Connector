@@ -206,8 +206,9 @@ public final class Registries1122 {
                 V v = reg.find(name);
                 if (v != null) return v;
                 V fallback = super.getObject(name);
-                if (fallback != null || defaultKey == null) return fallback;
-                return reg.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey));
+                if (fallback != null) return fallback;
+                v = reg.getValue(name); // Forge's wrappers ask the registry itself: a renamed entry is found by its old name
+                return v != null || defaultKey == null ? v : reg.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey));
             }
 
             @Override
@@ -620,12 +621,21 @@ public final class Registries1122 {
             return v == null && key != null && type == Block.class ? find(new ResourceLocation("minecraft", "air")) : v;
         }
 
+        /** What {@link #answer} says for names nothing is registered under. */
+        private final Map<ResourceLocation, V> answers = new java.util.HashMap<>();
+
+        /** The name finds this value while nothing is registered under it; the value is no entry: not listed, no numeric id, no modern counterpart. */
+        public synchronized void answer(ResourceLocation key, V value) {
+            answers.put(key, value);
+        }
+
         /** What is registered under the name, or null. */
         @SuppressWarnings("unchecked")
         public synchronized V find(ResourceLocation key) {
             ensureVanilla();
             Vanilla1122.ensureLoaded();
             V v = byName.get(key);
+            if (v == null) v = answers.get(key);
             if (v == null && key != null && "minecraft".equals(key.getNamespace()) && type == legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.class) {
                 // the constant's own name, which earlier builds of the layer answered as the registry name (a config file written then)
                 v = byName.get(new ResourceLocation("minecraft", VanillaBiomeNames1122.registryPath(key.getPath())));

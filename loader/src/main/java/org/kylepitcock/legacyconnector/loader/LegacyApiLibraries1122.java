@@ -137,6 +137,9 @@ public final class LegacyApiLibraries1122 {
         }
         LegacyJar api = new LegacyJar(jarPath);
         api.version = source.version;
+        // a 1.8.9 to 1.11.2 library has that version's names and signatures: it needs the same tables as the add-ons built against it
+        api.sourceVersion = source.sourceVersion;
+        api.sourceVersionDetail = source.sourceVersionDetail;
         api.versionEvidence = "original API classes for native " + nativeId;
         jars.add(api);
         units.add(new SideBySide.Unit(source.version, id, id, roots, api.versionEvidence));

@@ -867,7 +867,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /** Old name to {@code PARENT[<TAB>SLOT=TEXTURE,...]}; a name of 1.13 and later that meant something else before is left to the table below. */
-    private static final Map<String, String> VANILLA_MODEL_NAMES = vanillaModelNames();
+    static final Map<String, String> VANILLA_MODEL_NAMES = vanillaModelNames();
 
     private static Map<String, String> vanillaModelNames() {
         Map<String, String> out = new java.util.HashMap<>();

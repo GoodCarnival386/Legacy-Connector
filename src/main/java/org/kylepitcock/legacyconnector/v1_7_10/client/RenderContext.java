@@ -680,6 +680,8 @@ public final class RenderContext {
     private static final java.util.function.Supplier<java.util.List<RenderType>> FIXED_SHEETS = com.google.common.base.Suppliers.memoize(() -> java.util.List.of(
             net.minecraft.client.renderer.Sheets.solidBlockSheet(), net.minecraft.client.renderer.Sheets.cutoutBlockSheet(),
             net.minecraft.client.renderer.Sheets.bannerSheet(), net.minecraft.client.renderer.Sheets.shieldSheet(),
+            net.minecraft.client.renderer.Sheets.bedSheet(), net.minecraft.client.renderer.Sheets.shulkerBoxSheet(),
+            net.minecraft.client.renderer.Sheets.signSheet(), net.minecraft.client.renderer.Sheets.hangingSignSheet(),
             net.minecraft.client.renderer.Sheets.chestSheet(), net.minecraft.client.renderer.Sheets.translucentItemSheet(),
             net.minecraft.client.renderer.Sheets.translucentCullBlockSheet(), RenderType.armorEntityGlint(), RenderType.glint(),
             RenderType.glintTranslucent(), RenderType.entityGlint(), RenderType.entityGlintDirect()))::get;

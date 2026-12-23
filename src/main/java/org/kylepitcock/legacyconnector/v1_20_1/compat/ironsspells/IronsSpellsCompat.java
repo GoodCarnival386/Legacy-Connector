@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.LateHolder;
 import legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional;
 import legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper;
 import net.minecraft.core.Holder;

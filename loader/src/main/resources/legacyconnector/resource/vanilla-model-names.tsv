@@ -808,6 +808,9 @@ item/bed	item/template_bed
 item/black_stained_hardened_clay	block/hardened_clay_black
 item/blue_stained_hardened_clay	block/hardened_clay_blue
 item/boat	item/generated	layer0=item/oak_boat
+item/bottle_drinkable	item/generated	layer0=item/potion_overlay,layer1=item/potion
+item/bottle_lingering	item/generated	layer0=item/potion_overlay,layer1=item/lingering_potion
+item/bottle_splash	item/generated	layer0=item/potion_overlay,layer1=item/splash_potion
 item/brain_coral_wall_fan	item/generated	layer0=block/brain_coral_fan
 item/brick_block	block/brick
 item/brown_stained_hardened_clay	block/hardened_clay_brown
