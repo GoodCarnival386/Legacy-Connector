@@ -104,6 +104,12 @@ wait 10
 shot jojo1165-star-finger
 wait 40
 expect within 10 ^finger true :: (function(){var g=jjFinger,d=g.snap?jjDiff(jjBase,g.snap):-1,r=function(q){return g.lo[q].toFixed(2)+' to '+g.hi[q].toFixed(2);};return 'finger '+(g.error==''&&g.frames>3&&g.n>0&&g.shown>0&&('starFinger' in g.poses)&&g.reach>1&&g.lo[0]>-0.5&&g.lo[0]<3&&Math.abs(g.lo[1])<1.5&&Math.abs(g.hi[1])<1.5&&Math.abs(g.lo[2])<1.5&&Math.abs(g.hi[2])<1.5&&d>20)+' frames '+g.frames+', '+g.n+' vertices, longest '+g.reach.toFixed(2)+', ahead '+r(0)+', right '+r(1)+', up '+r(2)+', Stand drawn '+g.shown+' times, poses '+Object.keys(g.poses).join(' ')+', screen changed '+d+' of '+jjBase.length+(g.error?', error '+g.error:'');})()
+# Star Platinum's time stop, by holding a key as a player does (40 ticks); The World's is in jojo1165-timestop
+js function jjHold(name){var A=Java.type('com.github.standobyte.jojo.client.ui.actionshud.ActionsOverlayGui').getInstance(),r='';jjServer(function(p,w){w.resetCooldowns();return 'ready';});mc.executeBlocking(function(){var k=mc.options.keyPickItem,t=A.onActionClick(jjPower('client'),jjInit()[name].get(),false,k);k.setDown(true);r='held '+(t!=null&&t.wentOff)+' '+jjPower('client').getHeldAction();});return r;}"hold"
+expect ^held true :: jjHold('STAR_PLATINUM_TIME_STOP')
+expect within 15 ^by key true :: 'by key '+Java.type('com.github.standobyte.jojo.client.ClientTimeStopHandler').getInstance().isTimeStopped()+', held '+jjPower('client').getHeldActionTicks()+' ticks, server '+jjPower('server').getHeldActionTicks()
+shot jojo1165-star-platinum-timestop
+js mc.options.keyPickItem.setDown(false);"released"
 js mc.options.hideGui=false;"shown"
 logabsent Using duplicate id jojo:
 logabsent VerifyError
