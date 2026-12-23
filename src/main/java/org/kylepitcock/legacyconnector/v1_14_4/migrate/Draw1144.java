@@ -436,4 +436,9 @@ public final class Draw1144 {
         (arm == net.minecraft.world.entity.HumanoidArm.LEFT ? humanoid.leftArm : humanoid.rightArm).translateAndRotate(pose);
         org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.multMatrix(pose.last().pose());
     }
+
+    /** {@code LevelRenderer.skyList}, {@code starList}, {@code darkList}: 1.14 compiled them only without vertex buffers, else they stayed at -1. */
+    public static int noList(net.minecraft.client.renderer.LevelRenderer renderer) {
+        return -1;
+    }
 }
