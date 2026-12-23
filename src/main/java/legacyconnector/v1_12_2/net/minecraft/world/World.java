@@ -2133,7 +2133,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public boolean addWeatherEffect(Entity entity) {
         boolean added = spawnEntity(entity);
-        if (added) weatherEffects.add(entity);
+        if (added) {
+            weatherEffects.add(entity);
+            org.kylebeep.legacyconnector.v1_12_2.bridge.WeatherEffects1122.track(this, mcc$liveLevel());
+        }
         return added;
     }
 
