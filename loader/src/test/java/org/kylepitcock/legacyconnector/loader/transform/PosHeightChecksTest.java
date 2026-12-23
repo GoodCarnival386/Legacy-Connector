@@ -89,7 +89,8 @@ class PosHeightChecksTest implements Opcodes {
         }, 1, null, 256, 0);
         assertEquals(2, PosHeightChecks.apply(node, PosHeightChecks.MODERN));
         MethodInsnNode bottom = helper(node, "bottom");
-        assertTrue(bottom.getPrevious() instanceof VarInsnNode v && v.var == 0, "the context answers");
+        assertTrue(bottom.getPrevious() instanceof MethodInsnNode c && c.name.equals("getLevel") && c.getPrevious() instanceof VarInsnNode v && v.var == 0,
+                "the context's level answers");
         assertEquals(IF_ICMPLT, bottom.getNext().getOpcode());
         assertEquals(IF_ICMPGE, helper(node, "top").getNext().getOpcode());
         verify(node);
@@ -122,17 +123,169 @@ class PosHeightChecksTest implements Opcodes {
         assertNull(helper(node, "bottom"));
     }
 
+    /** Rewritten checks of {@code (Level, BlockPos, int[])} code that reads a block at the position, runs {@code more} and tests y >= 0. */
+    private static int rewrittenBeside(Consumer<MethodVisitor> more) {
+        ClassNode node = mod("(L" + LEVEL + ";L" + POS + ";[I)Z", ACC_PUBLIC | ACC_STATIC, mv -> {
+            readBlock(mv, 0, 1);
+            more.accept(mv);
+        }, 1, null, 0);
+        return PosHeightChecks.apply(node, PosHeightChecks.MODERN);
+    }
+
+    private static void y(MethodVisitor mv) {
+        mv.visitVarInsn(ALOAD, 1);
+        mv.visitMethodInsn(INVOKEVIRTUAL, POS, "getY", "()I", false);
+    }
+
     @Test
     void aCheckThatGuardsAnArrayStays() {
-        ClassNode node = mod("(L" + LEVEL + ";L" + POS + ";)Z", ACC_PUBLIC | ACC_STATIC, mv -> {
-            readBlock(mv, 0, 1);
-            mv.visitVarInsn(ALOAD, 1);
-            mv.visitMethodInsn(INVOKEVIRTUAL, POS, "getY", "()I", false);
+        assertEquals(1, rewrittenBeside(mv -> { }), "the same code without storage is rewritten");
+        assertEquals(0, rewrittenBeside(mv -> {
+            // data[pos.getY() << 4 | 3]
+            mv.visitVarInsn(ALOAD, 2);
+            y(mv);
+            mv.visitInsn(ICONST_4);
+            mv.visitInsn(ISHL);
+            mv.visitInsn(ICONST_3);
+            mv.visitInsn(IOR);
+            mv.visitInsn(IALOAD);
+            mv.visitInsn(POP);
+        }));
+        assertEquals(0, rewrittenBeside(mv -> {
+            // int y = pos.getY(); heights[y] = 1
+            y(mv);
+            mv.visitVarInsn(ISTORE, 3);
+            mv.visitVarInsn(ALOAD, 2);
+            mv.visitVarInsn(ILOAD, 3);
+            mv.visitInsn(ICONST_1);
+            mv.visitInsn(IASTORE);
+        }));
+    }
+
+    @Test
+    void aCheckBesideASectionNumberOrTheSectionArrayStays() {
+        assertEquals(0, rewrittenBeside(mv -> {
+            y(mv);
             mv.visitInsn(ICONST_4);
             mv.visitInsn(ISHR);
             mv.visitInsn(POP);
-        }, 1, null, 0);
-        assertEquals(0, PosHeightChecks.apply(node, PosHeightChecks.MODERN));
+        }));
+        assertEquals(0, rewrittenBeside(mv -> {
+            mv.visitInsn(ACONST_NULL);
+            mv.visitMethodInsn(INVOKEVIRTUAL, "net/minecraft/world/level/chunk/LevelChunk", "getSections", "()[Lnet/minecraft/world/level/chunk/LevelChunkSection;", false);
+            mv.visitInsn(POP);
+        }));
+    }
+
+    @Test
+    void aCheckBesideAChunkPrimerStays() {
+        assertEquals(0, rewrittenBeside(mv -> {
+            mv.visitInsn(ACONST_NULL);
+            mv.visitInsn(ICONST_0);
+            mv.visitInsn(ICONST_0);
+            mv.visitInsn(ICONST_0);
+            mv.visitMethodInsn(INVOKEVIRTUAL, "net/minecraft/world/chunk/ChunkPrimer", "getBlockState", "(III)Ljava/lang/Object;", false);
+            mv.visitInsn(POP);
+        }));
+    }
+
+    @Test
+    void aHeightKeptInAByteKeepsItsRange() {
+        assertEquals(0, rewrittenBeside(mv -> {
+            y(mv);
+            mv.visitInsn(I2B);
+            mv.visitInsn(POP);
+        }));
+        assertEquals(0, rewrittenBeside(mv -> {
+            y(mv);
+            mv.visitIntInsn(SIPUSH, 255);
+            mv.visitInsn(IAND);
+            mv.visitInsn(POP);
+        }));
+    }
+
+    /** EnderIO's fires: the dimension is packed into y, 256 apart, and 0..255 means "of this dimension". */
+    @Test
+    void aPositionThatPacksADimensionIntoItsHeightKeepsItsRange() {
+        assertEquals(0, rewrittenBeside(mv -> {
+            mv.visitInsn(ICONST_M1);
+            mv.visitIntInsn(SIPUSH, 256);
+            mv.visitInsn(IMUL);
+            mv.visitInsn(POP);
+        }));
+    }
+
+    @Test
+    void aCheckWhetherAPositionWasSetStays() {
+        assertEquals(0, rewrittenBeside(mv -> {
+            mv.visitFieldInsn(GETSTATIC, POS, "ZERO", "L" + POS + ";");
+            mv.visitVarInsn(ASTORE, 1);
+        }));
+        assertEquals(0, rewrittenBeside(mv -> {
+            mv.visitTypeInsn(NEW, POS);
+            mv.visitInsn(DUP);
+            mv.visitInsn(ICONST_0);
+            mv.visitInsn(ICONST_M1);
+            mv.visitInsn(ICONST_0);
+            mv.visitMethodInsn(INVOKESPECIAL, POS, "<init>", "(III)V", false);
+            mv.visitVarInsn(ASTORE, 1);
+        }));
+    }
+
+    /** {@code while (pos.getY() > 0 && level.getBlockState(pos) == null) pos = pos.below();} in a method of the name. */
+    private static ClassNode search(String name) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        cw.visit(V1_8, ACC_PUBLIC, "test/Search", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, name, "(L" + LEVEL + ";L" + POS + ";)V", null, null);
+        mv.visitCode();
+        Label top = new Label(), end = new Label();
+        mv.visitLabel(top);
+        mv.visitVarInsn(ALOAD, 2);
+        mv.visitMethodInsn(INVOKEVIRTUAL, POS, "getY", "()I", false);
+        mv.visitJumpInsn(IFLE, end);
+        mv.visitVarInsn(ALOAD, 1);
+        mv.visitVarInsn(ALOAD, 2);
+        mv.visitMethodInsn(INVOKEVIRTUAL, LEVEL, "getBlockState", "(L" + POS + ";)L" + STATE + ";", false);
+        mv.visitJumpInsn(IFNONNULL, end);
+        mv.visitVarInsn(ALOAD, 2);
+        mv.visitMethodInsn(INVOKEVIRTUAL, POS, "below", "()L" + POS + ";", false);
+        mv.visitVarInsn(ASTORE, 2);
+        mv.visitJumpInsn(GOTO, top);
+        mv.visitLabel(end);
+        mv.visitInsn(RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        ClassNode node = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(node, 0);
+        return node;
+    }
+
+    @Test
+    void aSearchThatRunsEveryTickKeepsItsLength() throws Exception {
+        assertEquals(0, PosHeightChecks.apply(search("tick"), PosHeightChecks.MODERN));
+        assertEquals(0, PosHeightChecks.apply(search("onEntityItemUpdate"), PosHeightChecks.MODERN));
+        ClassNode once = search("findGround");
+        assertEquals(1, PosHeightChecks.apply(once, PosHeightChecks.MODERN));
+        verify(once);
+    }
+
+    /** A teleporter searches its own world; the entity it is given is still in the world it leaves. */
+    @Test
+    void theLevelThePositionIsReadFromIsAskedNotAnotherOneAtHand() throws Exception {
+        String entity = "net/minecraft/world/entity/Entity";
+        ClassNode node = mod("(L" + entity + ";L" + POS + ";)Z", ACC_PUBLIC, mv -> {
+            mv.visitVarInsn(ALOAD, 0);
+            mv.visitFieldInsn(GETFIELD, "test/Placer", "world", "L" + LEVEL + ";");
+            mv.visitVarInsn(ALOAD, 2);
+            mv.visitMethodInsn(INVOKEVIRTUAL, LEVEL, "getBlockState", "(L" + POS + ";)L" + STATE + ";", false);
+            mv.visitInsn(POP);
+        }, 2, null, 0);
+        assertEquals(1, PosHeightChecks.apply(node, PosHeightChecks.MODERN));
+        AbstractInsnNode field = helper(node, "bottom").getPrevious();
+        assertTrue(field instanceof org.objectweb.asm.tree.FieldInsnNode f && f.name.equals("world"));
+        assertTrue(field.getPrevious() instanceof VarInsnNode v && v.var == 0);
+        verify(node);
     }
 
     @Test

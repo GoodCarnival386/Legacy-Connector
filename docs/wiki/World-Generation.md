@@ -229,7 +229,8 @@ the world's bottom, and a `Math.abs` that is the last operation of the y argumen
 Versions that take positions as `BlockPos` have the same rule on `pos.getY()` (`PosHeightChecks`: 1.8.9 to 1.12.2 and 1.13.2 to 1.17.1; a multi-block's
 placement check `pos.getY() >= 0` refused every place on a flat world at y -60, #727): a comparison with 0, 255 or 256 asks the level the method holds,
 only where the method shows that the position is a place in a level (it reads a block there, or a use context or entity gave it), so an offset's sign
-test stays, and not where the height indexes an array. Checks on a local copy (`int y = pos.getY(); if (y < 0)`) are not covered.
+test stays. The level asked is the one the position is read from. The old numbers stay where the height is a storage index, a section number, a byte or
+part of a packed key, beside a `ChunkPrimer`, on a position that may be the constant "not set", and in a search for the ground that runs every tick. Checks on a local copy (`int y = pos.getY(); if (y < 0)`) are not covered.
 The legacy `ChunkCache` (renderers, pathfinding) reads the world's real range too. So does the shim's own copy of vanilla code that
 mods' blocks and saplings run on a live world (the loader rewrites only mod jars): `BlockFalling` (a legacy falling block below y=0 fell no further),
 `BlockMushroom.canBlockStay`, `BlockLilyPad.canBlockStay`, `WorldGenHugeTrees` and `WorldGenBigMushroom` (mega trees and huge mushrooms a mod's

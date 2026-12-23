@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_12_2.bridge;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity;
+import legacyconnector.v1_12_2.net.minecraft.world.ChunkCache;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /**
@@ -31,6 +32,7 @@ public final class BuildHeight1122 {
 
     private static World worldOf(Object context) {
         if (context instanceof World w) return w;
+        if (context instanceof ChunkCache c) return c.mcc$world();
         if (context instanceof TileEntity t) return t.getWorld();
         if (context instanceof Entity e) return Entity.mcc$get$world(e);
         return null;
