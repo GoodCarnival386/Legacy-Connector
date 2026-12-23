@@ -37,6 +37,20 @@ class EmbeddedJarTest {
     }
 
     @Test
+    void findsTheJarInAFolderWithUnusualCharacters() {
+        Path jar = Path.of("/").toAbsolutePath().resolve("smoke #1 \u00e9").resolve("x.jar");
+        String uri = jar.toUri().toString(); // the path percent-encoded, as both URL kinds have it
+        assertEquals(jar, EmbeddedJar.archiveOf("jar:" + uri + "!/META-INF/a.index"));
+        assertEquals(jar, EmbeddedJar.archiveOf("union:" + uri.substring("file://".length()) + "%2342!/META-INF/a.index"));
+        assertEquals(jar, EmbeddedJar.archiveOf("union:" + uri.substring("file://".length()) + "#42!/META-INF/a.index"));
+        // the letter not encoded: still one path
+        assertEquals(jar, EmbeddedJar.archiveOf("jar:" + uri.replace("%C3%A9", "\u00e9") + "!/META-INF/a.index"));
+        // a space or # not encoded cannot be told from the rest of the URL: null, the entries then come through the class loader
+        assertNull(EmbeddedJar.archiveOf("jar:" + uri.replace("%20", " ") + "!/META-INF/a.index"));
+        assertNull(EmbeddedJar.archiveOf("jar:" + uri.replace("%23", "#") + "!/META-INF/a.index"));
+    }
+
+    @Test
     void absentWhenTheBuildDoesNotCarryIt() throws Exception {
         assertNull(EmbeddedJar.find("/META-INF/legacyconnector/runtime"));
     }

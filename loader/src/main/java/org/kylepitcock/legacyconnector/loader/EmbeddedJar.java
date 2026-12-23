@@ -72,6 +72,13 @@ public final class EmbeddedJar {
         }
     }
 
+    private volatile boolean readDirectly;
+
+    /** Whether the last {@link #extract} or {@link #bytes} read the entries straight from the carrying jar (for the log). */
+    public boolean readDirectly() {
+        return readDirectly;
+    }
+
     /** An entry ready to be written: {@code data} as the jar holds it ({@code method} 8: deflated, 0: as it is). */
     private record Packed(byte[] name, int method, int crc, int size, byte[] data) {
     }
@@ -84,6 +91,7 @@ public final class EmbeddedJar {
         if (entries.size() >= 0xFFFF) throw new IOException("too many entries for " + base);
         int threads = Math.max(1, Math.min(8, Math.min(Runtime.getRuntime().availableProcessors(), entries.size() / 64)));
         Path archive = archive();
+        readDirectly = archive != null;
         ExecutorService pool = Executors.newFixedThreadPool(threads, r -> {
             Thread t = new Thread(r, "legacyconnector-unpack");
             t.setDaemon(true);
