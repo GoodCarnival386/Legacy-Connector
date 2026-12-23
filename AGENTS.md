@@ -87,6 +87,8 @@ Things that bite:
 
 ## Merging
 
+- The packages are `org.kylebeep.legacyconnector` since 2026-12-23. A branch or fork from before runs `python tools/dev/rename_package.py <old middle part> kylebeep`, commits, and only then
+  merges master; otherwise every file conflicts.
 - One branch per task, in its own git worktree. Merge commits, no rebases, no force pushes.
 - master takes reviewed pull requests (see `CLAUDE.md`) and feeds an automatic nightly build. A change goes to master only after the gate and the suites of the versions it touches pass on the merged result.
 - Client-visible changes that were never run in a client are held back or labeled as untested; they are not announced as fixed.
