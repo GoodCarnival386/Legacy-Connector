@@ -198,4 +198,61 @@ public final class ClientLeftovers1144 {
                 net.minecraft.client.renderer.blockentity.BeaconRenderer.BEAM_LOCATION, (float) partialTicks, (float) textureScale, gameTime, yOffset, height, packed,
                 (float) beamRadius, (float) glowRadius));
     }
+
+    public static net.minecraft.util.RandomSource random() {
+        return net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom();
+    }
+
+    /** {@code super.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, scale)} of a layer that extends the held item layer. */
+    public static void superItemInHand(Object layer, net.minecraft.world.entity.LivingEntity entity, float limbSwing, float limbSwingAmount, float partialTicks, float age,
+            float headYaw, float headPitch, float scale) {
+        Render1144.emit(0.0, 0.0, 0.0, (pose, buffers, light) -> Renderers1144.superCall(layer, "render",
+                MethodType.methodType(void.class, PoseStack.class, MultiBufferSource.class, int.class, net.minecraft.world.entity.LivingEntity.class, float.class, float.class,
+                        float.class, float.class, float.class, float.class),
+                pose, buffers, light, entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch));
+    }
+
+    /** The camera's place for the entity renderers: they are given the difference since 1.15. */
+    public static void setPosition(EntityRenderDispatcher dispatcher, double x, double y, double z) {}
+
+    private static String coat(net.minecraft.world.entity.animal.horse.Horse horse) {
+        return switch (horse.getVariant()) {
+            case WHITE -> "white";
+            case CREAMY -> "creamy";
+            case CHESTNUT -> "chestnut";
+            case BROWN -> "brown";
+            case BLACK -> "black";
+            case GRAY -> "gray";
+            case DARK_BROWN -> "darkbrown";
+        };
+    }
+
+    private static String markings(net.minecraft.world.entity.animal.horse.Horse horse) {
+        return switch (horse.getMarkings()) {
+            case NONE -> null;
+            case WHITE -> "white";
+            case WHITE_FIELD -> "whitefield";
+            case WHITE_DOTS -> "whitedots";
+            case BLACK_DOTS -> "blackdots";
+        };
+    }
+
+    /** {@code horse.getLayeredTextureHashName()}: a texture name of its own for each coat and marking. */
+    public static String getLayeredTextureHashName(net.minecraft.world.entity.animal.horse.Horse horse) {
+        String markings = markings(horse);
+        return "horse/" + coat(horse) + (markings == null ? "" : "_" + markings);
+    }
+
+    /** {@code horse.getLayeredTextureLayers()}: the coat, and the markings or null. */
+    public static String[] getLayeredTextureLayers(net.minecraft.world.entity.animal.horse.Horse horse) {
+        String markings = markings(horse);
+        return new String[] {"textures/entity/horse/horse_" + coat(horse) + ".png", markings == null ? null : "textures/entity/horse/horse_markings_" + markings + ".png"};
+    }
+
+    /** The shader program manager was one object made on demand; it has only static methods now. */
+    public static void createProgramManager() {}
+
+    public static com.mojang.blaze3d.shaders.ProgramManager programManager() {
+        return new com.mojang.blaze3d.shaders.ProgramManager();
+    }
 }

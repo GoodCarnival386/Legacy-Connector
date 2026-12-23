@@ -126,4 +126,36 @@ public final class Ticks1171 {
             return list.size();
         }
     }
+
+    /** {@code protoChunk.getBlockTicks()} with 1.17's own return type. */
+    public static ProtoTickList1171<Block> protoBlockTicks(net.minecraft.world.level.chunk.ProtoChunk chunk) {
+        return new ProtoView<>(of(chunk, false));
+    }
+
+    /** {@code protoChunk.getLiquidTicks()} with 1.17's own return type. */
+    public static ProtoTickList1171<Fluid> protoLiquidTicks(net.minecraft.world.level.chunk.ProtoChunk chunk) {
+        return new ProtoView<>(of(chunk, true));
+    }
+
+    private record ProtoView<T>(TickList1171<T> ticks) implements ProtoTickList1171<T> {
+        @Override
+        public boolean hasScheduledTick(BlockPos pos, T type) {
+            return ticks.hasScheduledTick(pos, type);
+        }
+
+        @Override
+        public void scheduleTick(BlockPos pos, T type, int delay, TickPriority priority) {
+            ticks.scheduleTick(pos, type, delay, priority);
+        }
+
+        @Override
+        public boolean willTickThisTick(BlockPos pos, T type) {
+            return ticks.willTickThisTick(pos, type);
+        }
+
+        @Override
+        public int size() {
+            return ticks.size();
+        }
+    }
 }

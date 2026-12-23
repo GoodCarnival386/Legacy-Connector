@@ -552,6 +552,7 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "LocalPlayerPushOut1165Mixin",
     "BiomeColorsAccess1144",
     "EntityShadowAccess1144",
     "ClientPacketListenerBlockEntityDataLegacy1165Mixin",

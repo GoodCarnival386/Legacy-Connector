@@ -164,4 +164,9 @@ public final class Misc1144 {
     public static void setShortLifeTime(net.minecraft.world.entity.item.ItemEntity item) {
         item.lifespan = item.getAge() + 1200;
     }
+
+    /** {@code InventoryMenu.TEXTURE_EMPTY_SLOTS}. */
+    public static String[] emptyArmorSlots() {
+        return new String[] {"item/empty_armor_slot_boots", "item/empty_armor_slot_leggings", "item/empty_armor_slot_chestplate", "item/empty_armor_slot_helmet"};
+    }
 }

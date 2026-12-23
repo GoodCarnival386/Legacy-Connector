@@ -114,3 +114,5 @@ net/minecraft/world/level/block/Blocks	JIGSAW_BLOCK	Lnet/minecraft/world/level/b
 net/minecraft/client/renderer/BiomeColors	GRASS_COLOR_RESOLVER	Lorg/kylepitcock/legacyconnector/v1_14_4/client/OldColorResolver1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.grass
 net/minecraft/client/renderer/BiomeColors	FOLIAGE_COLOR_RESOLVER	Lorg/kylepitcock/legacyconnector/v1_14_4/client/OldColorResolver1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.foliage
 net/minecraft/client/renderer/BiomeColors	WATER_COLOR_RESOLVER	Lorg/kylepitcock/legacyconnector/v1_14_4/client/OldColorResolver1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.water
+# sprite names of the empty armour slots, feet first
+net/minecraft/world/inventory/InventoryMenu	TEXTURE_EMPTY_SLOTS	[Ljava/lang/String;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Misc1144.emptyArmorSlots

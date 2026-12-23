@@ -134,4 +134,19 @@ public final class Leftovers1152 {
     public static void setDamageSource(net.minecraft.world.level.Explosion explosion, net.minecraft.world.damagesource.DamageSource source) {
         ((org.kylepitcock.legacyconnector.mixin.ExplosionSourceAccess1152) explosion).legacyconnector$setDamageSource(source);
     }
+
+    public static net.minecraft.network.chat.Component getName(net.minecraft.world.level.block.Block block) {
+        return block.getName();
+    }
+
+    public static void advanceTree(net.minecraft.world.level.block.SaplingBlock sapling, net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, java.util.Random random) {
+        if (level instanceof net.minecraft.world.level.ServerLevelAccessor server)
+            sapling.advanceTree(server.getLevel(), pos, state, org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182.source(random));
+    }
+
+    /** What a campfire did to those who stepped on it. */
+    public static int campfireDamage() {
+        return 1;
+    }
 }

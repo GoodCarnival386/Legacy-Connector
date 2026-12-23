@@ -67,3 +67,5 @@ org/kylepitcock/legacyconnector/v1_17_1/world/NearestNeighborBiomeZoomer1171	jav
 org/kylepitcock/legacyconnector/v1_17_1/world/CarvingMaskDecoratorConfiguration1171	java/lang/Object
 # static tag helpers (round 10, fork A)
 org/kylepitcock/legacyconnector/v1_17_1/migrate/StaticTagHelper1171	java/lang/Object
+# an interface over the tick list
+org/kylepitcock/legacyconnector/v1_17_1/migrate/ProtoTickList1171	java/lang/Object
