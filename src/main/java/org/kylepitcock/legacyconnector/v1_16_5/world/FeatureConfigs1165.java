@@ -169,9 +169,36 @@ public final class FeatureConfigs1165 {
         return config.stateProvider().fallback().getState(net.minecraft.util.RandomSource.create(0L), net.minecraft.core.BlockPos.ZERO);
     }
 
-    /** 1.16's {@code config.targets}: the states it was made with (empty for a disk made the 1.19.3 way: its targets are a block predicate). */
+    /**
+     * 1.16's {@code config.targets}: the states it was made with. A disk read from data names the blocks in a predicate: the default state of each, as
+     * 1.16 to 1.18 compared blocks only. Empty for any other predicate.
+     */
     public static java.util.List<net.minecraft.world.level.block.state.BlockState> diskTargets(net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration config) {
-        return LEGACY.get(config) instanceof Disk d ? d.targets() : java.util.List.of();
+        if (LEGACY.get(config) instanceof Disk d) return d.targets();
+        if (config.target().type() != net.minecraft.world.level.levelgen.blockpredicates.BlockPredicateType.MATCHING_BLOCKS) return java.util.List.of();
+        try {
+            java.util.List<net.minecraft.world.level.block.state.BlockState> states = new java.util.ArrayList<>();
+            for (Object block : (net.minecraft.core.HolderSet<?>) MatchingBlocks.BLOCKS.get(config.target())) {
+                states.add(((net.minecraft.world.level.block.Block) ((net.minecraft.core.Holder<?>) block).value()).defaultBlockState());
+            }
+            return states;
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The blocks of 1.21.1's {@code MatchingBlocksPredicate}, a package-private class. */
+    private static final class MatchingBlocks {
+        static final java.lang.reflect.Field BLOCKS;
+
+        static {
+            try {
+                BLOCKS = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(
+                        Class.forName("net.minecraft.world.level.levelgen.blockpredicates.MatchingBlocksPredicate"), "blocks");
+            } catch (ClassNotFoundException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
     }
 
     /**
@@ -267,5 +294,18 @@ public final class FeatureConfigs1165 {
 
     private static HolderSet<Block> blocks(Block... blocks) {
         return HolderSet.direct(Block::builtInRegistryHolder, blocks);
+    }
+
+    /** {@code carver.canReplaceBlock(state, above)}, 1.16's own test: a block a carver replaces, sand and gravel only where no water lies on them. */
+    public static boolean canReplaceBlock(net.minecraft.world.level.levelgen.carver.WorldCarver<?> carver, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.block.state.BlockState above) {
+        return state.is(net.minecraft.tags.BlockTags.OVERWORLD_CARVER_REPLACEABLES)
+                && (!state.is(net.minecraft.world.level.block.Blocks.SAND) && !state.is(net.minecraft.world.level.block.Blocks.GRAVEL)
+                || !above.getFluidState().is(net.minecraft.tags.FluidTags.WATER));
+    }
+
+    /** The field {@code CarverConfiguration.NONE}. */
+    public static NoneCarverConfiguration1165 noCarverConfiguration() {
+        return NoneCarverConfiguration1165.INSTANCE;
     }
 }

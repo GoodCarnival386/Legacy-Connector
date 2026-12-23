@@ -74,9 +74,7 @@ public class CraftingHelper {
 
     public static ItemStack getItemStackBasic(com.google.gson.JsonObject json, JsonContext context) {
         String itemName = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "item");
-        // Forge resolves names relative to the owning recipe's mod and uses the non-defaulted
-        // registry. Item.REGISTRY returns AIR for an unknown key, silently producing an empty
-        // recipe result and concealing a missing or misqualified item.
+        // Forge resolves names relative to the owning recipe's mod; an unknown one is an error, not an empty result.
         if (context != null) itemName = context.appendModId(itemName);
         Item item = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS
                 .getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(itemName));

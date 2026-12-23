@@ -203,4 +203,19 @@ public final class Mobs1152 {
         boolean vehicle = self instanceof net.minecraft.world.entity.vehicle.Boat || self instanceof net.minecraft.world.entity.vehicle.AbstractMinecart;
         return vehicle && other.isPushable() ? other.getBoundingBox() : null;
     }
+
+    public static void setPackedX(net.minecraft.world.entity.Entity entity, long packed) {
+        net.minecraft.world.phys.Vec3 last = entity.getPositionCodec().decode(0L, 0L, 0L);
+        entity.syncPacketPositionCodec(packed / 4096.0, last.y, last.z);
+    }
+
+    public static void setPackedY(net.minecraft.world.entity.Entity entity, long packed) {
+        net.minecraft.world.phys.Vec3 last = entity.getPositionCodec().decode(0L, 0L, 0L);
+        entity.syncPacketPositionCodec(last.x, packed / 4096.0, last.z);
+    }
+
+    public static void setPackedZ(net.minecraft.world.entity.Entity entity, long packed) {
+        net.minecraft.world.phys.Vec3 last = entity.getPositionCodec().decode(0L, 0L, 0L);
+        entity.syncPacketPositionCodec(last.x, last.y, packed / 4096.0);
+    }
 }

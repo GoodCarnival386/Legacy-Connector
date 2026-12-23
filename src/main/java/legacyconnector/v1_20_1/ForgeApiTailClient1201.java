@@ -289,25 +289,32 @@ public final class ForgeApiTailClient1201 {
         return partial(event.getPartialTick());
     }
 
-    private static java.lang.ref.WeakReference<RenderLevelStageEvent> afterLevel = new java.lang.ref.WeakReference<>(null);
-    private static com.mojang.blaze3d.vertex.PoseStack afterLevelPose;
+    /** The pose each event's listeners get (render thread only). */
+    private static final java.util.Map<RenderLevelStageEvent, com.mojang.blaze3d.vertex.PoseStack> STAGE_POSES = new java.util.WeakHashMap<>();
 
     /**
-     * {@code RenderLevelStageEvent.getPoseStack()}: up to 1.20.1 the pose of every stage held the camera's rotation. 1.21.1 keeps it in the model view during
-     * the level's own stages, but {@code AFTER_LEVEL} comes when that is reset, with an empty pose: what a mod drew there stood still in front of north, whatever
-     * way the player looked. The stage gets a pose with the rotation, the same one for all listeners of an event (render thread only).
+     * {@code RenderLevelStageEvent.getPoseStack()}: up to 1.20.1 the pose of every stage held the camera's rotation. 1.21.1 hands out an empty pose, and has the
+     * rotation in RenderSystem's model view only from the entities to the weather: at {@code AFTER_SKY}, the solid and cut-out block layers and
+     * {@code AFTER_LEVEL} it is in neither, and what a mod drew there stood still in front of north, whatever way the player looked. Which stages those are is
+     * not asked by name (a mod may add stages, a renderer may post them elsewhere): the pose is the event's model view without what RenderSystem holds. All
+     * listeners of an event get the same one.
      */
     public static com.mojang.blaze3d.vertex.PoseStack levelStagePose(RenderLevelStageEvent event) {
-        com.mojang.blaze3d.vertex.PoseStack own = event.getPoseStack();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return own;
-        if (afterLevel.get() == event) return afterLevelPose;
-        // a mod may post the event itself, with a pose that holds it already
-        if (!new org.joml.Matrix4f(own.last().pose()).equals(new org.joml.Matrix4f(), 1.0E-6F)) return own;
+        return STAGE_POSES.computeIfAbsent(event, e -> stagePose(e.getPoseStack(), e.getModelViewMatrix(), com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()));
+    }
+
+    static com.mojang.blaze3d.vertex.PoseStack stagePose(com.mojang.blaze3d.vertex.PoseStack own, org.joml.Matrix4f eventView, org.joml.Matrix4f systemView) {
+        // a mod may post the event itself, with a pose that holds the rotation already
+        if (eventView == null || !isIdentity(own.last().pose(), 1.0E-6F) || Math.abs(systemView.determinant()) < 1.0E-6F) return own;
+        org.joml.Matrix4f missing = new org.joml.Matrix4f(systemView).invert().mul(eventView);
+        if (isIdentity(missing, 1.0E-4F)) return own;
         com.mojang.blaze3d.vertex.PoseStack pose = new com.mojang.blaze3d.vertex.PoseStack();
-        pose.mulPose(event.getModelViewMatrix());
-        afterLevel = new java.lang.ref.WeakReference<>(event);
-        afterLevelPose = pose;
+        pose.mulPose(missing);
         return pose;
+    }
+
+    private static boolean isIdentity(org.joml.Matrix4f m, float delta) {
+        return m.equals(new org.joml.Matrix4f(), delta);
     }
 
     /** 1.20.1 had one scroll value (the vertical one); 1.21.1 has an axis each. */

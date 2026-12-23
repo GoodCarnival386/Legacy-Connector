@@ -47,6 +47,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   - `BlockEntity1165Pass`: a block entity constructor call that 1.21.1 no longer has (`super(TYPE)`) gets the position and state the factory recorded
     (`BlockEntity1165`); a block that made its block entity through Forge's `hasTileEntity`/`createTileEntity` or `ITileEntityProvider` becomes an
     `EntityBlock` with the 1.17 factory method. `ITickableTileEntity` stands in (`TickableBlockEntity1165`); a mixin on `LevelChunk` ticks such block entities.
+    When a chunk unloads, a block entity of these mods hears only `onChunkUnloaded`, as Forge did until 1.16 (`LevelChunkUnload1165Mixin`): their
+    `setRemoved` means that the block is gone. Up to 1.20.1, a removed block entity or entity also runs the mod's own `invalidateCaps()` and the
+    listeners of `AttachCapabilitiesEvent.addListener` (`CapsInvalidation1201`); a player's capabilities stay, for the clone event.
   - `RendererContext1165Pass`: a renderer constructor that took the dispatcher (`super(manager)`, `new ThrownItemRenderer(manager, itemRenderer)`)
     takes the 1.17 provider context built from it.
   - `CapabilityInjectPass` (A1 and A2): the end of the class initializer hands every `@CapabilityInject` static field and static method to
@@ -57,6 +60,17 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
     `astral1165-aevitas-air` (the mod's chunk capability, registered in its common setup, reaches its field).
   - `StageInterfaces` (`mc-interfaces.txt`): `BlockEntityRenderer` became an interface in 1.17; a mod renderer that extended the 1.16 class extends
     `BlockEntityRenderer1165` (dispatcher constructor, `renderer` field, `isGlobalRenderer`).
+- **Methods Forge itself had added** and NeoForge dropped or moved (up to 1.20.1; rows in `forward/1.20.1/`): an item's `onBlockStartBreak` is asked before a
+  player's block breaks, on both sides (`StartBreak1201`: area tools, veins, trees); an effect's `getCurativeItems` fills NeoForge's cures, a cure per item
+  (`Cures1201`); a block entity's `getRenderBoundingBox` is the box its renderer reports (`RenderBox1201`); a block that overrides `getLightValue` or the
+  placed `getLightEmission` says that its light changes (`DynamicLight1201Pass`); `canEquip` is asked with the living entity. Not called: `observedNeighborChange`,
+  `isAir(state, level, pos)` and `getDefaultTooltipHideFlags` overrides.
+- **Mixin hooks into methods 1.17 to 1.21.1 renamed or reshaped** (offline survey of 131 jars, 2026-12-23; rows of `forward/1.20.1/mixin-targets.tsv`, helpers in
+  `MixinTargets1165`): `isEntityGlowing`, `findLightingTargetAround`, `handleLevelChunk`, `setKnownState`, `Entity.killed`, `canStandOnFluid(Fluid)`, `Feature.isDirt`,
+  `BlockEntityType.isValid` and `Block.isExceptionForConnection` asked with a block, `slotChangedCraftingGrid`, `renderTex`, the drawing of a container slot,
+  `EditBox.onFocusedChanged`, the smithing result, the effect list, `startAttack`, `LanguageManager.setSelected`, `TrunkPlacer.setDirtAt`. Two methods are put back and asked again:
+  `LocalPlayer.chat` (chat and commands go through it, `ChatLine1165`: a mod's own client command can stop the line) and `BubbleColumnBlock.getDrag` (a column over a mod's
+  own block). Tested offline only, not in a game client.
 
 ## Stage A1 rows (forward/1.16.5)
 

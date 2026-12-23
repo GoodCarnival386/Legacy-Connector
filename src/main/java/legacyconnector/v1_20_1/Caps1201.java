@@ -44,6 +44,8 @@ public final class Caps1201 {
         CapabilityDispatcher saved;
         /** The providers the event's listeners attached, by their names (Forge's dispatcher keys). */
         Map<net.minecraft.resources.ResourceLocation, ICapabilityProvider> byKey = Map.of();
+        /** What the event's listeners asked to be told when the object goes ({@code event.addListener(lazy::invalidate)}). */
+        List<Runnable> listeners = List.of();
     }
 
     /**
@@ -223,12 +225,25 @@ public final class Caps1201 {
      */
     public static CapabilityDispatcher gather(Object object, ICapabilityProvider parent) {
         Map<net.minecraft.resources.ResourceLocation, ICapabilityProvider> caps = Map.of();
+        List<Runnable> listeners = List.of();
         if (object != null) {
             attached(object);
             Attached a = state(object);
-            if (a != null) caps = a.byKey;
+            if (a != null) {
+                caps = a.byKey;
+                listeners = a.listeners;
+            }
         }
-        return caps.isEmpty() && parent == null ? null : new CapabilityDispatcher(caps, List.of(), parent);
+        return caps.isEmpty() && parent == null ? null : new CapabilityDispatcher(caps, listeners, parent);
+    }
+
+    /**
+     * Forge's {@code invalidateCaps()} of an object: the invalidation listeners that came with its attached providers run. An object nobody asked for a
+     * capability has none.
+     */
+    public static void invalidate(Object object) {
+        Attached a = state(object);
+        if (a != null) a.listeners.forEach(Runnable::run);
     }
 
     /** The providers of an object, attaching them on the first query (Forge did it when the object was created; stacks and block entities are too many to hook). */
@@ -272,6 +287,7 @@ public final class Caps1201 {
         }
         providers.addAll(event.getCapabilities().values());
         attached.byKey = new java.util.LinkedHashMap<>(event.getCapabilities());
+        attached.listeners = List.copyOf(event.getListeners());
         CapabilityDispatcher saved = new CapabilityDispatcher(event.getCapabilities(), List.of(), parent);
         if (saved.hasWriters()) {
             attached.saved = saved;

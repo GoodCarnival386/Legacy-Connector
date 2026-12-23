@@ -1463,6 +1463,10 @@ public final class Mc1201Migration {
                 || !(d.bsmArgs[0] instanceof Type sam) || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl)) return false;
         String[] row = t.lambdas.get(Type.getReturnType(d.desc).getInternalName() + "." + d.name + sam.getDescriptor());
         if (row == null) return false;
+        if (row[3].startsWith("interface:")) {   // the interface got another method: a sub-interface of the layer keeps the old one and answers the new one
+            d.desc = Type.getMethodDescriptor(Type.getObjectType(row[3].substring("interface:".length())), Type.getArgumentTypes(d.desc));
+            return true;
+        }
         Type newSam = Type.getMethodType(row[3]);
         Type[] oldParams = sam.getArgumentTypes();
         Type[] newParams = newSam.getArgumentTypes();

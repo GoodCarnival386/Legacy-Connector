@@ -22,10 +22,10 @@ if (!DK.done && tick >= 20) {
     var cx = DK.at[0] - 10 + DK.i % 20, cz = DK.at[1] - 10 + ((DK.i / 20) | 0), ch = over.getChunk(cx, cz, FULL, true), side = (cx & 1) === 0 ? DK.even : DK.odd;
     for (var x = 0; x < 16; x++) for (var z = 0; z < 16; z++) {
       var top = ch.getHeight(Top, x, z);
-      mp.set(cx * 16 + x, top + 1, cz * 16 + z);
+      mp.set((cx * 16 + x) | 0, (top + 1) | 0, (cz * 16 + z) | 0);
       if (over.getBiome(mp).value().coldEnoughToSnow(mp)) {
         side.cold++;
-        if (ch.getBlockState(mp.set(cx * 16 + x, top, cz * 16 + z)).is(B.SNOW) || ch.getBlockState(mp).is(B.ICE)) side.snow++;
+        if (ch.getBlockState(mp.set((cx * 16 + x) | 0, top | 0, (cz * 16 + z) | 0)).is(B.SNOW) || ch.getBlockState(mp).is(B.ICE)) side.snow++;
       }
     }
     var it = ch.getBlockEntitiesPos().iterator();
