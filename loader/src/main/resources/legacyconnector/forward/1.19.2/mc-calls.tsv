@@ -2103,3 +2103,5 @@ net/minecraft/world/level/Explosion	<init>	(Lnet/minecraft/world/level/Level;Lne
 # the client's player list entry built from an entry of the 1.19.2 player info packet (PlayerUpdate1192)
 net/minecraft/client/multiplayer/PlayerInfo	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192;Lnet/minecraft/util/SignatureValidator;Z)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192	playerInfo	-
 net/minecraft/client/multiplayer/PlayerInfo	<init>	(Lorg/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192;Lnet/minecraft/util/SignatureValidator;Z)V@special	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192.profile@0,2;org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192.fill@0	(Lcom/mojang/authlib/GameProfile;Z)V
+# Entity.rideableUnderWater (1.19.3: the entity type tag dismounts_underwater)
+net/minecraft/world/entity/Entity	rideableUnderWater	()Z	org/kylepitcock/legacyconnector/v1_15_2/migrate/OldMembers1152	rideableUnderWater	(Lnet/minecraft/world/entity/Entity;)Z

@@ -3044,3 +3044,5 @@ net/minecraft/world/level/levelgen/feature/configurations/ReplaceBlockConfigurat
 # the server of the dedicated server setup event; the event comes before the server is made, its properties are read from the file
 net/neoforged/fml/event/lifecycle/FMLDedicatedServerSetupEvent	getServerSupplier	()Ljava/util/function/Supplier;	org/kylepitcock/legacyconnector/v1_16_5/migrate/DedicatedSetup1165	serverSupplier	(Lnet/neoforged/fml/event/lifecycle/FMLDedicatedServerSetupEvent;)Ljava/util/function/Supplier;
 net/minecraft/server/dedicated/DedicatedServer	getProperties	()Lnet/minecraft/server/dedicated/DedicatedServerProperties;	org/kylepitcock/legacyconnector/v1_16_5/migrate/DedicatedSetup1165	properties	(Lnet/minecraft/server/dedicated/DedicatedServer;)Lnet/minecraft/server/dedicated/DedicatedServerProperties;
+# Entity.resetPos (1.17: ServerPlayer finds its place itself)
+net/minecraft/world/entity/Entity	resetPos	()V	org/kylepitcock/legacyconnector/v1_15_2/migrate/OldMembers1152	resetPos	(Lnet/minecraft/world/entity/Entity;)V
