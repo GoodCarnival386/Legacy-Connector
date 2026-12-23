@@ -714,6 +714,12 @@ public final class LegacyJarTransformer {
         remapper.localMethods(methods);
     }
 
+    private static byte[] bytes(ClassNode node) {
+        ClassWriter writer = MethodMaximums.writer(node);
+        node.accept(writer);
+        return writer.toByteArray();
+    }
+
     public Result transform(LegacyJar jar, Path output) throws IOException {
         return transform(jar, output, Map.of());
     }
@@ -1010,9 +1016,7 @@ public final class LegacyJarTransformer {
             BetaClassForName.apply(node,version);
             BetaMLPropEarly.apply(node,version);
             dropFramesOfOldClasses(node);
-            ClassWriter writer = MethodMaximums.writer(node);
-            node.accept(writer);
-            outClasses.put(node.name + ".class", writer.toByteArray());
+            outClasses.put(node.name + ".class", bytes(node));
             result.classes++;
         }
 
@@ -1072,9 +1076,10 @@ public final class LegacyJarTransformer {
         outResources.putAll(resources.finish());
         if (LegacyMixinConfigs.handles(version) && jar.hasMods()) {
             jar.mixinConfigResources.clear();
-            java.util.Set<String> droppedMixins = new java.util.HashSet<>();
+            java.util.Set<String> droppedMixins = new java.util.HashSet<>(), reducedMixins = new java.util.HashSet<>();
             result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map,
-                    id -> presentMods.contains(id.toLowerCase(java.util.Locale.ROOT))));
+                    id -> presentMods.contains(id.toLowerCase(java.util.Locale.ROOT)), reducedMixins));
+            for (String name : reducedMixins) outClasses.put(name + ".class", bytes(nodes.get(name)));
             // a mixin that is not applied is never loaded: what it references of the legacy API is not a placeholder in use
             result.links.forgetReferencesFrom(droppedMixins);
         }

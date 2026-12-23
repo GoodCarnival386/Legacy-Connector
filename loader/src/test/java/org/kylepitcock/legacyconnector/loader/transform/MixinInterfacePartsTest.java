@@ -5,17 +5,26 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.JarOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.CleanupMode;
+import org.junit.jupiter.api.io.TempDir;
 import org.kylepitcock.legacyconnector.loader.LegacyJar;
+import org.kylepitcock.legacyconnector.loader.LegacyModDecl;
 import org.kylepitcock.legacyconnector.loader.LegacyVersion;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -193,5 +202,40 @@ class MixinInterfacePartsTest implements Opcodes {
         ClassNode plain = mixin();
         calling(plain, "getEnableSnow", M + "Overwrite;", "isHighHumidity");
         assertTrue(apply(LegacyVersion.V1_7_10, new HashMap<>(), plain).isEmpty());
+    }
+
+    /** Through the whole translation: the class file in the translated jar is the reduced one, not the one written before the configs are read. */
+    @Test
+    void theTranslatedJarHoldsTheReducedClass(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
+        String legacy = "net/minecraft/world/biome/BiomeGenBase";
+        ClassNode n = seasons();
+        n.invisibleAnnotations = new ArrayList<>(List.of(annotation(M + "Mixin;", "value", new ArrayList<>(List.of(Type.getObjectType(legacy))))));
+        Path in = dir.resolve("seasons.jar"), out = dir.resolve("out.jar");
+        try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(in))) {
+            for (ClassNode c : List.of(n, duck("getEnableSnowOld", "canRainOld"))) {
+                ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+                c.accept(w);
+                jar.putNextEntry(new JarEntry(c.name + ".class"));
+                jar.write(w.toByteArray());
+            }
+            jar.putNextEntry(new JarEntry("mixins.m.json"));
+            jar.write("{\"package\":\"mod.mixins\",\"mixins\":[\"BiomeMixin\"]}".getBytes(StandardCharsets.UTF_8));
+        }
+        LegacyJar jar = new LegacyJar(in);
+        jar.version = LegacyVersion.V1_7_10;
+        LegacyModDecl mod = new LegacyModDecl();
+        mod.legacyId = "seasons";
+        mod.name = "Seasons";
+        mod.version = "1";
+        mod.mainClass = "mod/Main";
+        jar.mods.add(mod);
+        new LegacyJarTransformer(hierarchy(LegacyVersion.V1_7_10).shim(), getClass().getClassLoader()).transform(jar, out, Map.of());
+        try (JarFile translated = new JarFile(out.toFile())) {
+            assertEquals(1, jar.mixinConfigResources.size());
+            ClassNode node = new ClassNode();
+            new ClassReader(translated.getInputStream(translated.getJarEntry(MIXIN + ".class"))).accept(node, 0);
+            assertEquals(new TreeSet<>(List.of("<init>", "canRainOld", "getEnableSnowOld")), methods(node));
+            assertEquals(List.of(DUCK), node.interfaces);
+        }
     }
 }

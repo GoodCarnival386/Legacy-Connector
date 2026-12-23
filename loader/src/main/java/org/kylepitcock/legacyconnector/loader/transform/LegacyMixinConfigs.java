@@ -68,6 +68,12 @@ final class LegacyMixinConfigs {
      */
     static List<String> apply(LegacyJar jar, Map<String, byte[]> other, Map<String, ClassNode> nodes, Hierarchy hierarchy, java.util.Set<String> droppedOut,
             java.util.function.UnaryOperator<String> classMap, java.util.function.Predicate<String> modPresent) {
+        return apply(jar, other, nodes, hierarchy, droppedOut, classMap, modPresent, new java.util.HashSet<>());
+    }
+
+    /** As above; the names of the mixin classes changed here ({@link MixinInterfaceParts}) are added to {@code reducedOut}: the caller writes those again. */
+    static List<String> apply(LegacyJar jar, Map<String, byte[]> other, Map<String, ClassNode> nodes, Hierarchy hierarchy, java.util.Set<String> droppedOut,
+            java.util.function.UnaryOperator<String> classMap, java.util.function.Predicate<String> modPresent, java.util.Set<String> reducedOut) {
         List<String> notes = new ArrayList<>();
         List<MixinToggleConfigs.Group> toggleGroups = MixinToggleConfigs.scan(nodes.values());
         Map<String, Boolean> toggled = toggleGroups.isEmpty() ? Map.of() : MixinToggleConfigs.decide(toggleGroups, modPresent);
@@ -135,6 +141,7 @@ final class LegacyMixinConfigs {
                             // the mod casts the API class to the interfaces the mixin adds, whatever becomes of its changes to the game's code
                             ok.add(cls);
                             reduced.add(m.getAsString());
+                            reducedOut.add(cls);
                         }
                     }
                 }
