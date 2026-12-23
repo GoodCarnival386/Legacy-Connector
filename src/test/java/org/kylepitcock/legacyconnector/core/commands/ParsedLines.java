@@ -13,20 +13,23 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.commands.ClearInventoryCommands;
 import net.minecraft.server.commands.DifficultyCommand;
 import net.minecraft.server.commands.EffectCommands;
+import net.minecraft.server.commands.EnchantCommand;
 import net.minecraft.server.commands.ExecuteCommand;
 import net.minecraft.server.commands.ExperienceCommand;
 import net.minecraft.server.commands.FillCommand;
 import net.minecraft.server.commands.GameModeCommand;
 import net.minecraft.server.commands.GiveCommand;
+import net.minecraft.server.commands.ItemCommands;
 import net.minecraft.server.commands.ScoreboardCommand;
 import net.minecraft.server.commands.SetBlockCommand;
 import net.minecraft.server.commands.SummonCommand;
+import net.minecraft.server.commands.TimeCommand;
 import net.minecraft.server.commands.WeatherCommand;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
-/** The game's own commands, for tests that ask whether it understands a line. */
+/** Those of the game's own commands that are registered below, for tests that ask whether it understands a line. A line for any other is "not a whole command". */
 public final class ParsedLines {
     private final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
     private final CommandSourceStack source = new CommandSourceStack(net.minecraft.commands.CommandSource.NULL, Vec3.ZERO, Vec2.ZERO, null, 4, "test",
@@ -52,6 +55,14 @@ public final class ParsedLines {
         WeatherCommand.register(dispatcher);
         ScoreboardCommand.register(dispatcher, context);
         ExecuteCommand.register(dispatcher, context);
+        TimeCommand.register(dispatcher);
+        EnchantCommand.register(dispatcher, context);
+        ItemCommands.register(dispatcher, context);
+    }
+
+    /** What a client asks its copy of the server's commands before it sends a mod's line. */
+    public boolean understands(String command) {
+        return NativeCommands.understands(dispatcher, source, command);
     }
 
     /** What the game says against the line, or null when it would run it. */

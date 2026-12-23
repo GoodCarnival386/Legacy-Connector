@@ -111,6 +111,15 @@ class OldCommands1122Test {
     }
 
     @Test
+    void aLineTheGameTakesIsSentAsItIs() {
+        java.util.function.UnaryOperator<String> sent = s -> org.kylepitcock.legacyconnector.core.commands.OldCommandLine.sent(s, game::understands, OldCommands1122::translate);
+        for (String s : new String[] {"clear @p stone 5", "weather rain 600", "give @p minecraft:red_wool 3", "enchant @p knockback 1", "time set day", "warp @p[r=5]"})
+            assertEquals(s, sent.apply("/" + s));
+        assertEquals("give @p minecraft:red_wool 1", sent.apply("/give @p minecraft:wool 1 14"));
+        assertEquals("gamemode creative @p", sent.apply("/gamemode 1 @p"));
+    }
+
+    @Test
     void theOtherWordsAreUnderstood() {
         for (String s : new String[] {"/weather thunder 20000", "/gamemode 1 @p", "xp 5L @p", "difficulty 2", "/scoreboard objectives add d deathCount My Deaths",
                 "/execute @p ~ ~1 ~ detect ~ ~ ~ wool 14 give @p stone 1 1"}) now(s);

@@ -45,6 +45,15 @@ public final class OldCommandLine {
 
     private OldCommandLine() {}
 
+    /**
+     * The command (without its slash) to send for a chat line that came from a mod's code. A mod's own chat screen sends what the player typed the same
+     * way, so a line the server's command tree takes as it is ({@code present}) is never touched, though {@code clear Bob stone 5} once meant something else.
+     */
+    public static String sent(String line, java.util.function.Predicate<String> present, java.util.function.UnaryOperator<String> translate) {
+        String command = line.substring(1);
+        return !isGames(line) || present.test(command) ? command : translate.apply(line);
+    }
+
     /** Whether a line with a slash is for one of the game's commands {@link #translate} knows; a mod's own takes its words as they are. */
     public static boolean isGames(String line) {
         return line.startsWith("/") && GAMES.contains(line.substring(1).split(" ", 2)[0]);

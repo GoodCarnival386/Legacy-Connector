@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_12_2.client;
 
+import org.kylepitcock.legacyconnector.core.commands.NativeCommands;
 import org.kylepitcock.legacyconnector.core.commands.OldCommandLine;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.OldCommands1122;
 
@@ -12,10 +13,7 @@ public final class ChatLines1122 {
         var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
         if (connection == null || message == null) return;
         if (!message.startsWith("/")) connection.sendChat(message);
-        else connection.sendCommand(typed ? message.substring(1) : command(message));
-    }
-
-    static String command(String message) {
-        return OldCommandLine.isGames(message) ? OldCommands1122.translate(message) : message.substring(1);
+        else connection.sendCommand(typed ? message.substring(1) : OldCommandLine.sent(message,
+                command -> NativeCommands.understands(connection.getCommands(), connection.getSuggestionsProvider(), command), OldCommands1122::translate));
     }
 }
