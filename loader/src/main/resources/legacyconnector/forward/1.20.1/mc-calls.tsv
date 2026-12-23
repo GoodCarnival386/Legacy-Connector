@@ -2920,3 +2920,9 @@ net/minecraft/advancements/critereon/FishingHookPredicate	$get$inOpenWater	()Z	R
 # 1.20.1's jukebox kept its disc in a list of one and whether it plays in a field; 1.21.1 holds the stack and a song player
 net/minecraft/world/level/block/entity/JukeboxBlockEntity	$get$items	()Lnet/minecraft/core/NonNullList;	Jukebox1201	items
 net/minecraft/world/level/block/entity/JukeboxBlockEntity	$get$isPlaying	()Z	Jukebox1201	isPlaying
+# ModelBakery kept the block state files it was made from in a field until 1.21, and its missing model's location was a model location
+# (ModelBakeryBlockStates1201Mixin keeps the files now)
+net/minecraft/client/resources/model/ModelBakery	$get$blockStateResources	()Ljava/util/Map;	ModelBakeryCompat	blockStateResources
+net/minecraft/client/resources/model/ModelBakery	$get$MISSING_MODEL_LOCATION	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;	ModelBakeryCompat	missingModelLocation	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;
+# the creative slot packet's slot was an int
+net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	$get$slotNum	()I	PacketCompat1201	creativeSlot

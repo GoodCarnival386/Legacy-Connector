@@ -509,7 +509,7 @@ public final class InjectionRepair {
                         changed = true;
                     }
                     case DEAD -> {
-                        String cover = TargetRemap.covered(eff.target, null, handler);
+                        String cover = TargetRemap.covered(eff.target, null, handler, node);
                         if (cover != null) {
                             counts.covered++;
                             counts.notes.add("Mixin " + id + ": injection into " + sel + " removed, covered by 1.21.1 (" + cover + ")");
@@ -2137,6 +2137,11 @@ public final class InjectionRepair {
         String o = old != null ? old : TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
         if (o == null) return null;
         TargetRemap.Entry re = TargetRemap.method(owner, name, o, idx.allSupers(owner));
+        if (re == null && old != null) {
+            // a parameter the layer retypes (ModelResourceLocation): the refmap's descriptor keeps the game's class, the handler and the row have the layer's
+            o = capturedVoidDesc(handler);
+            re = TargetRemap.method(owner, name, o, idx.allSupers(owner));
+        }
         if (re == null || re.newName() == null || hasLocalsCapture(a) && !re.keepsLocals()) return null;
         HostIndex.Lookup at = idx.methods(owner, re.newName());
         if (at == null || !at.declared().contains(re.newDesc()) || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(o)))

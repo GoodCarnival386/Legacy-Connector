@@ -21,6 +21,25 @@ public final class ModelBakeryCompat {
                 textureGetter.get(ModelResourceLocation.standalone(location), material);
     }
 
+    /** Implemented by the bakery ({@code ModelBakeryBlockStates1201Mixin}): the block state files it was made from. */
+    public interface BlockStateFiles {
+        Map<ResourceLocation, java.util.List<net.minecraft.client.resources.model.BlockStateModelLoader.LoadedJson>> legacyconnector$blockStateResources();
+    }
+
+    /**
+     * 1.20.1's field {@code blockStateResources}: every block state file by its path ({@code <namespace>:blockstates/<block>.json}). 1.21.1's bakery hands
+     * them on to its block state loader. Empty when the bakery's constructor was changed so that they were not seen.
+     */
+    public static Map<ResourceLocation, java.util.List<net.minecraft.client.resources.model.BlockStateModelLoader.LoadedJson>> blockStateResources(ModelBakery bakery) {
+        var files = (Object) bakery instanceof BlockStateFiles f ? f.legacyconnector$blockStateResources() : null;
+        return files == null ? Map.of() : files;
+    }
+
+    /** 1.20.1's {@code MISSING_MODEL_LOCATION}, a model location; 1.21.1's constant of that name is the plain location. */
+    public static LegacyModelResourceLocation missingModelLocation() {
+        return ModelLocationCompat.constant(ModelBakery.MISSING_MODEL_VARIANT);
+    }
+
     /**
      * 1.20.1's {@code cacheAndQueueDependencies(location, model)}: the model is the one for that location, and its dependencies load. A mixin that
      * replaced a block's or item's model at the old {@code loadModel} (a library rendering those blocks itself: the hook moved to {@code registerModel},

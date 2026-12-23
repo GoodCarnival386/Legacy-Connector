@@ -3312,6 +3312,9 @@ final class Mixin1201 {
             owners.addAll(h.supers(target));
             for (String o : owners) {
                 call = t.calls.get(o + "." + s.name + s.desc);
+                // (a row that spares super calls: a mixin's call of its shadow is a virtual call on the target; not for an old override's bridge chain,
+                // several methods of one name, which removeUnusedMissingShadows takes out as a whole)
+                if (call == null && node.methods.stream().filter(m -> m.name.equals(s.name)).count() == 1) call = t.calls.get(o + "." + s.name + s.desc + "@virtual");
                 if (call != null) break;
             }
             if (call != null && call.helper().startsWith("=")) {
