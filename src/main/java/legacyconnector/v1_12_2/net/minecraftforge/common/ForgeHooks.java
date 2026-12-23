@@ -432,6 +432,20 @@ public class ForgeHooks {
     }
 
     /** The left-click event of a player starting to break a block (the modern event; its decisions are copied into the returned one). */
+    /** A right click at nothing with an empty hand (client). Posted as the game's event, so modern mods and legacy handlers both hear it. */
+    public static void onEmptyClick(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        var p = player == null ? null : player.mcc$player();
+        if (p == null) return;
+        net.neoforged.neoforge.common.CommonHooks.onEmptyClick(p, hand == legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND
+                ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    /** A left click at nothing (client). */
+    public static void onEmptyLeftClick(EntityPlayer player) {
+        var p = player == null ? null : player.mcc$player();
+        if (p != null) net.neoforged.neoforge.common.CommonHooks.onEmptyLeftClick(p);
+    }
+
     public static legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock onLeftClickBlock(EntityPlayer player,
             BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face, Vec3d hitVec) {
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock(player, pos, face, hitVec);

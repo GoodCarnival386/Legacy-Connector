@@ -207,6 +207,8 @@ public class PlayerInteractEvent extends PlayerEvent {
 
     /** The 1.8.9 event had one class and an action field; mods of that version read it through {@code Redirects189.interactAction}. */
     public enum Action {
-        RIGHT_CLICK_AIR, RIGHT_CLICK_BLOCK, LEFT_CLICK_BLOCK
+        RIGHT_CLICK_AIR, RIGHT_CLICK_BLOCK, LEFT_CLICK_BLOCK,
+        /** Not in 1.8.9: an interaction it did not report (a left click at nothing, the off hand's click at nothing). */
+        OTHER
     }
 }

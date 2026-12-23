@@ -30,6 +30,20 @@ public class GameSettings {
         return out;
     }
 
+    /** Switches one skin layer and tells the server, so other players see it too. */
+    public void setModelPartEnabled(legacyconnector.v1_12_2.net.minecraft.entity.player.EnumPlayerModelParts part, boolean enable) {
+        net.minecraft.client.Minecraft.getInstance().options.toggleModelPart(part.mcc$modern(), enable);
+    }
+
+    public void switchModelPartEnabled(legacyconnector.v1_12_2.net.minecraft.entity.player.EnumPlayerModelParts part) {
+        setModelPartEnabled(part, !net.minecraft.client.Minecraft.getInstance().options.isModelPartEnabled(part.mcc$modern()));
+    }
+
+    /** Sends the settings a server knows (language, view distance, chat, skin layers, main hand); nothing outside a world. */
+    public void sendSettingsToServer() {
+        net.minecraft.client.Minecraft.getInstance().options.broadcastOptions();
+    }
+
     public boolean advancedItemTooltips;
     @Deprecated
     public int particleSetting;

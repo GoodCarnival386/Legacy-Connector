@@ -71,6 +71,9 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
     /** initGui is not entered again from inside itself (a resize the init caused rebuilds the screen, #470). */
     private final ReentryGuard initGuard = new ReentryGuard();
 
+    /** The kind of drag split a held button starts: 0 even shares, 1 one each, 2 full stacks (creative). */
+    private int dragKind;
+
     private void syncSlots() {
         for (var slot : menu.slots) if (slot instanceof LegacySlot1122 ls) ls.syncPosition();
     }
@@ -84,7 +87,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         }
         java.util.List<legacyconnector.v1_12_2.net.minecraft.inventory.Slot> dragged = new java.util.ArrayList<>();
         for (var slot : quickCraftSlots) if (slot instanceof LegacySlot1122 ls) dragged.add(ls.legacy());
-        legacy.mcc$setDragSplitting(isQuickCrafting, dragged);
+        legacy.mcc$setDragSplitting(isQuickCrafting, dragged, dragKind);
         this.graphics = graphics;
         RenderContext.beginGui(graphics);
         try {
@@ -196,6 +199,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        if (!isQuickCrafting) dragKind = button == 0 ? 0 : button == 1 ? 1 : 2;
         syncSlots();
         if (legacy != null && !failed) {
             keys.flush(legacy);
