@@ -14,6 +14,7 @@ import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.resources.ResourceLocation;
 import org.kylepitcock.legacyconnector.v1_14_4.client.model.HostState1144;
 import org.kylepitcock.legacyconnector.v1_14_4.client.model.IModelState1144;
+import org.kylepitcock.legacyconnector.v1_14_4.client.model.ItemLayerModel1144;
 import org.kylepitcock.legacyconnector.v1_14_4.client.model.Models1144;
 import org.kylepitcock.legacyconnector.v1_14_4.client.model.States1144;
 import org.kylepitcock.legacyconnector.v1_19_2.client.model.Bakery1192;
@@ -44,6 +45,12 @@ public final class Models1132 {
             IModelState1144 state, boolean uvLock, VertexFormat format) {
         if (model instanceof OldBake old) return old.bake(models, sprites, state, uvLock, format);
         return Models1144.callBake(model, bakery(), sprites, new State(state, uvLock), format);
+    }
+
+    /** The same on Forge's own item layer model. */
+    public static BakedModel callBake(ItemLayerModel1144 model, Function<ResourceLocation, UnbakedModel> models, Function<ResourceLocation, TextureAtlasSprite> sprites,
+            IModelState1144 state, boolean uvLock, VertexFormat format) {
+        return callBake((UnbakedModel) model, models, sprites, state, uvLock, format);
     }
 
     /** {@code ModelLoader.defaultModelGetter()}. */
