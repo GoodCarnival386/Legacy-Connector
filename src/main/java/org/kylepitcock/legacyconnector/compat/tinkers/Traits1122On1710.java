@@ -37,6 +37,7 @@ import org.slf4j.LoggerFactory;
  *     ({@link #tick}, {@link #critical}, {@link #knockback}, {@link #afterBlockBreak});</li>
  * <li>damage, before and after the hit, and damage to the tool: calls the loader puts into the 1.7.10 mod's {@code AbilityHelper}
  *     ({@link #attack}, {@link #toolDamage}), because its own hooks only know whole numbers and never the hit itself;</li>
+ * <li>a repair at a station: a call the loader puts into {@code ModToolRepair} ({@link #repaired}), which fires the original {@code OnRepair} event;</li>
  * <li>mining speed, before a block break, drops, blocking and being hurt: the original {@code TraitEvents} on the 1.12.2 event bus, which the
  *     1.12.2 mod registers when it runs itself.</li>
  * </ul>
@@ -47,7 +48,7 @@ public final class Traits1122On1710 {
     private static final String API = "legacyconnector_relocated.sbs_1_12_2.slimeknights.tconstruct.";
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
     private static volatile boolean installed;
-    private static Method traitsOrdered, toolEffective;
+    private static Method traitsOrdered, toolEffective, repairEvent;
 
     private Traits1122On1710() {}
 
@@ -61,6 +62,7 @@ public final class Traits1122On1710 {
             traitsOrdered = Class.forName(API + "library.utils.TinkerUtil", true, loader).getMethod("getTraitsOrdered", stack);
             toolEffective = Class.forName(API + "library.utils.ToolHelper", true, loader)
                     .getMethod("isToolEffective2", stack, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class);
+            repairEvent = Class.forName(API + "library.events.TinkerToolEvent$OnRepair", true, loader).getMethod("fireEvent", stack, int.class);
             legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS
                     .register(Class.forName(API + "tools.TraitEvents", true, loader).getConstructor().newInstance());
             particles(loader);
@@ -271,6 +273,24 @@ public final class Traits1122On1710 {
             if (call(trait, heal ? "onToolHeal" : "onToolDamage", 4, held.tool(), asked, now, by) instanceof Integer i) now = Math.max(0, i);
         Stacks1122.flushViews();
         return heal ? -now : now;
+    }
+
+    /** A repair with parts takes {@code amount} off the damage: 1.12.2's event for it, then {@code ITrait.onToolHeal}, in the order of its {@code repairTool}. */
+    public static int repaired(int amount, ItemStack stack) {
+        Held held = amount <= 0 ? null : held(stack);
+        if (held == null) return amount;
+        try {
+            repairEvent.invoke(null, held.tool(), amount);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            fail("repair", e);
+        }
+        Stacks1122.flushViews();
+        return -toolDamage(stack, -amount, null);
+    }
+
+    /** The tool's {@code InfiTool} tag as it is now, see {@link #tags}. */
+    public static NBTTagCompound toolTagsOf(ItemStack stack, NBTTagCompound before) {
+        return !installed || stack == null ? before : toolTags(stack.getTagCompound(), before);
     }
 
     /** The tool's tag as it is now; {@code AbilityHelper} goes on with the one it read before the traits ran. */

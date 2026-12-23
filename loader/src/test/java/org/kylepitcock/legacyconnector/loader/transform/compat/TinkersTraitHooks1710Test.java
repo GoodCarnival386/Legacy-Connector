@@ -80,6 +80,48 @@ class TinkersTraitHooks1710Test implements Opcodes {
         }
     }
 
+    /** The original's modify: the tag, the worked out repair, the damage written into the tag. */
+    private static ClassNode repair(String increase) {
+        ClassNode node = new ClassNode();
+        node.version = V1_6;
+        node.name = TinkersTraitHooks1710.REPAIR;
+        node.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC, "modify", "([" + STACK + STACK + ")V", null, null);
+        m.visitVarInsn(ALOAD, 2);
+        m.visitMethodInsn(INVOKEVIRTUAL, MC + "item/ItemStack", "getTagCompound", "()" + TAG, false);
+        m.visitLdcInsn("InfiTool");
+        m.visitMethodInsn(INVOKEVIRTUAL, MC + "nbt/NBTTagCompound", "getCompoundTag", "(Ljava/lang/String;)" + TAG, false);
+        m.visitVarInsn(ASTORE, 3);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ALOAD, 2);
+        m.visitInsn(ICONST_1);
+        m.visitInsn(ICONST_1);
+        m.visitMethodInsn(INVOKESPECIAL, node.name, increase, "(" + STACK + "II)I", false);
+        m.visitVarInsn(ISTORE, 4);
+        m.visitVarInsn(ALOAD, 3);
+        m.visitLdcInsn("Damage");
+        m.visitVarInsn(ILOAD, 4);
+        m.visitMethodInsn(INVOKEVIRTUAL, MC + "nbt/NBTTagCompound", "setInteger", "(Ljava/lang/String;I)V", false);
+        m.visitInsn(RETURN);
+        m.visitMaxs(4, 5);
+        node.methods.add(m);
+        return node;
+    }
+
+    @Test
+    void aRepairIsToldBeforeTheDamageIsWritten() throws Exception {
+        ClassNode node = repair("calculateIncrease");
+        assertEquals(1, TinkersTraitHooks1710.apply(node, LegacyVersion.V1_7_10));
+        MethodNode m = node.methods.get(0);
+        assertEquals(List.of("repaired", "toolTagsOf"), calls(m));
+        List<String> order = new ArrayList<>();
+        for (AbstractInsnNode insn : m.instructions) if (insn instanceof MethodInsnNode c) order.add(c.name);
+        assertEquals(List.of("getTagCompound", "getCompoundTag", "calculateIncrease", "repaired", "toolTagsOf", "setInteger"), order);
+        new Analyzer<>(new BasicVerifier()).analyze(node.name, m);
+        assertEquals(0, TinkersTraitHooks1710.apply(repair("somethingElse"), LegacyVersion.V1_7_10));
+        assertEquals(0, TinkersTraitHooks1710.apply(repair("calculateIncrease"), LegacyVersion.V1_12_2));
+    }
+
     @Test
     void otherClassesAndVersionsStay() {
         ClassNode node = helper();
