@@ -1,32 +1,40 @@
 #!/usr/bin/env python3
-"""One client scenario on a machine without our jar folders and without a screen (.github/workflows/client-scenario.yml), a pilot: downloads the
-scenario's pinned jars (jars/client/<scenario>.json), runs tools/dev/verify/client.py for it under the X display it is started in (xvfb-run) and
-judges the run by the scenario's own steps.
+"""Client scenarios on a machine without our jar folders and without a screen (.github/workflows/client-scenario.yml): downloads their pinned jars
+(jars/client/<scenario>.json), runs tools/dev/verify/client.py for them under the X display it is started in (xvfb-run) and judges each by its own steps.
 
-usage: xvfb-run ... python3 tools/dev/verify/ci_client.py <scenario>       exit 0 only when client.py says PASS and every expect line got its answer
-       python3 tools/dev/verify/ci_client.py --check <scenario>             offline: is it pinned, and can it be judged here
+usage: xvfb-run ... python3 tools/dev/verify/ci_client.py <scenario> ...    exit 0 only when client.py says PASS for each and every expect line got its
+                                                                       answer. Several scenarios need the same jars and world type: they share a
+                                                                       client, each in a new world (client.py, "One client per group")
+       python3 tools/dev/verify/ci_client.py --check [<scenario> ...]        offline: are they pinned, and can they be judged here (default: all)
+       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `new` = jars/client/<group>.txt, `all`),
+                                                                       prints matrix=<json>, one entry per client; exit 2 for any other word
 
 SKIP, a timeout, no result, a crash report, a missing game log or an expect line without an answer is a failure. No performance mods (NOPERF=1),
-no sound (quick-shots.sh sets OpenAL's null driver). Published in build/ci-client/: result.json, report.md and a trimmed log. The screenshots show
-the mods' textures: they are only counted and never leave the machine, so a scenario judged by looking at its pictures proves nothing here.
+no sound (quick-shots.sh sets OpenAL's null driver). Published in build/ci-client/: result.json, report.md, a trimmed log, and in shots/ the
+scenarios' screenshots (PNG files only; the workflow keeps them for 3 days). Never a jar, a translated class or a full log.
 """
 import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ci_suite  # noqa: E402
+import client  # noqa: E402
 import suite_jars  # noqa: E402
 
 ROOT = ci_suite.ROOT
 SCENARIOS = os.path.join(HERE, "scenarios")
 OUT = os.path.join(ROOT, "build", "ci-client")
-RUN_TIMEOUT = 3000  # seconds, the client's start included; the workflow's own limit lies above it
+GROUPS = ("default", "new")
+PER_CLIENT, MAX_JOBS = 6, 60
+RUN_TIMEOUT = 3600  # seconds for all scenarios of the call, the client's start included; the workflow's own limit lies above it
 SEEN = re.compile(r"^  expect line (\d+) -> (.*)$", re.M)
+SECTION = re.compile(r"^--- steps of (\S+)$", re.M)
 
 
 def known():
@@ -52,25 +60,76 @@ def problems(name, sc):
     return out
 
 
-def judge(name, sc, code, output, results, log, crashes):
-    """(problems, rows): code is client.py's exit code or None for a timeout, results the text of its report.txt."""
+def group(name):
+    with open(os.path.join(suite_jars.CLIENT, name + ".txt"), encoding="utf-8") as f:
+        return [l.split("#")[0].strip() for l in f if l.split("#")[0].strip()]
+
+
+def load(name):
+    with open(os.path.join(SCENARIOS, name + ".txt"), encoding="utf-8") as f:
+        return client.parse_scenario(name, f.read())
+
+
+def chosen(text):
+    """The scenarios an input names (spaces or commas), none twice; ValueError for any other word."""
+    out, names = [], known()
+    for w in [w for w in re.split(r"[\s,]+", text.strip()) if w] or ["default"]:
+        for name in names if w == "all" else group(w) if w in GROUPS else [w]:
+            if not suite_jars.NAME.match(name) or name not in names:
+                raise ValueError("unknown scenario %r; known: %s" % (name[:80], " ".join(names)))
+            if name not in out:
+                out.append(name)
+    return out
+
+
+def jobs(names):
+    """One list of names per client: the same jars, version for version, and the same world type; client.py's reasons for a client of its own hold."""
+    out, place = [], {}
+    for name in names:
+        sc = load(name)
+        key = (sc.world, tuple(sorted((e["line"][0], e["sha512"]) for e in manifest(name)["jars"])), tuple(sorted(sc.mods)))
+        if client.solo_reason(sc):
+            out.append([name])
+        elif key in place and len(place[key]) < PER_CLIENT:
+            place[key].append(name)
+        else:
+            place[key] = [name]
+            out.append(place[key])
+    if len(out) > MAX_JOBS:
+        raise ValueError("%d clients, at most %d in one run" % (len(out), MAX_JOBS))
+    return out
+
+
+def sections(output):
+    """{scenario: what client.py printed during its steps}; the last run of a scenario counts (after a failure the others start again alone)."""
+    parts = SECTION.split(output)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def judge(name, sc, code, output, results, log):
+    """(problems, rows) of one scenario: code is client.py's exit code or None for a timeout, results the text of its report.txt."""
     out = []
+    line = next((l for l in results.splitlines() if l.split()[:1] == [name]), "")
     if code is None:
         out.append("timed out after %ds" % RUN_TIMEOUT)
-    elif code != 0:
-        out.append("client.py ended with code %d" % code)
-    line = next((l for l in results.splitlines() if l.split()[:1] == [name]), "")
     if line.split()[1:] != ["PASS"]:
         out.append("result: " + (line or "none"))
     if not log.strip():
         out.append("no game log")
-    out += ["crash report: " + c for c in crashes]
-    seen = {int(n): answer for n, answer in SEEN.findall(output)}
+    seen = {int(n): answer for n, answer in SEEN.findall(sections(output).get(name, ""))}
     rows = [(st.no, st.pattern, seen.get(st.no)) for st in sc.steps if st.kind == "expect"]
     out += ["expect line %d got no matching answer" % no for no, _, answer in rows if answer is None]
     if not rows:
         out.append("no expect line")
     return out, rows
+
+
+def client_problems(code, verdicts, crashes):
+    """What went wrong with the game itself, whichever scenario it hit."""
+    out = ["crash report: " + c for c in crashes]
+    if code not in (0, None) and not any(verdicts):
+        out.append("client.py ended with code %d" % code)
+    return out
 
 
 def report(name, bad, rows, notes):
@@ -82,71 +141,106 @@ def report(name, bad, rows, notes):
     return "\n".join(lines) + "\n"
 
 
+def publish_shots(name, folder, dest):
+    """Copies a scenario's screenshots, only files that are PNG pictures; their count."""
+    count = 0
+    for path in sorted(glob.glob(os.path.join(folder, "*.png"))):
+        with open(path, "rb") as f:
+            if os.path.islink(path) or f.read(8) != b"\x89PNG\r\n\x1a\n":
+                continue
+        os.makedirs(dest, exist_ok=True)
+        shutil.copyfile(path, os.path.join(dest, "%s-%s" % (name, re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(path)))))
+        count += 1
+    return count
+
+
 def main(argv):
-    check = argv[1:2] == ["--check"]  # only whether the scenario can run here
-    argv = argv[:1] + argv[2:] if check else argv
-    if len(argv) != 2 or not suite_jars.NAME.match(argv[1]) or argv[1] not in known():
-        sys.stderr.write(__doc__ + "\nknown scenarios: " + " ".join(known()) + "\n")
+    if argv[1:] == ["--matrix"]:
+        try:
+            plan = jobs(chosen(os.environ.get("SCENARIOS", "")))
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 2
+        print("matrix=" + json.dumps({"include": [{"first": names[0], "scenarios": " ".join(names)} for names in plan]}))
+        return 0
+    check = argv[1:2] == ["--check"]
+    names = argv[2:] or known() if check else argv[1:]
+    unknown = [n for n in names if not suite_jars.NAME.match(n) or n not in known()]
+    if not names or unknown or len(set(names)) != len(names):
+        sys.stderr.write(__doc__ + "\nnot known: %s\nknown scenarios: %s\n" % (" ".join(unknown), " ".join(known())))
         return 2
-    name = argv[1]
-    if not check and sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+    scs = {n: load(n) for n in names}
+    bad = [p for n in names for p in problems(n, scs[n])]
+    if check:
+        bad += ["%s.txt: %s" % (g, n) for g in GROUPS for n in group(g) if n not in known()]
+        print("\n".join(bad) or "%d scenario(s) ok" % len(names))
+        return 1 if bad else 0
+    if bad or len(jobs(names)) != 1:
+        raise SystemExit("; ".join(bad) or "these scenarios cannot share a client: " + " ".join(names))
+    if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         print("no DISPLAY: start this under xvfb-run", file=sys.stderr)
         return 2
-    jars = os.path.join(ROOT, "test-mods-ci", "client-" + name)  # gitignored
-    os.environ.update(NOPERF="1", JAR_ROOT=ROOT, SEARCH_EXTRA=jars, ALSOFT_DRIVERS="null", PYTHONUNBUFFERED="1")
-    for key in ("VERIFY_EXTRA", "VERIFY_KEEP_SAVES", "VERIFY_CLIENT_DIR", "VERIFY_CLIENT_GRADLE", "LAUNCH_FILE"):
+    return run(names, scs)
+
+
+def run(names, scs):
+    jars = os.path.join(ROOT, "test-mods-ci", "client-" + names[0])  # gitignored
+    settings = dict(NOPERF="1", JAR_ROOT=ROOT, SEARCH_EXTRA=jars, ALSOFT_DRIVERS="null", PYTHONUNBUFFERED="1")
+    for key in ("VERIFY_EXTRA", "VERIFY_KEEP_SAVES", "VERIFY_CLIENT_DIR", "VERIFY_CLIENT_GRADLE", "VERIFY_NO_GROUP", "LAUNCH_FILE"):
         os.environ.pop(key, None)
-    import client  # reads the environment above when it is loaded
-    with open(os.path.join(SCENARIOS, name + ".txt"), encoding="utf-8") as f:
-        sc = client.parse_scenario(name, f.read())
-    bad = problems(name, sc)
-    if bad:
-        raise SystemExit("; ".join(bad))
-    if check:
-        print("%s: %d pinned jar(s), %d expect line(s)" % (name, len(manifest(name)["jars"]), sum(st.kind == "expect" for st in sc.steps)))
-        return 0
-    os.makedirs(OUT, exist_ok=True)
-    for old in os.listdir(OUT):
-        os.remove(os.path.join(OUT, old))
-    suite_jars.download(manifest(name), jars)
-    picked = [(ver, os.path.basename(path)) for ver, path in client.resolve(sc)[0]]
-    want = {tuple(e["line"]): (e["line"][0], e["file"]) for e in manifest(name)["jars"]}
-    if picked != [want[m] for m in map(tuple, sc.mods)]:
-        raise SystemExit("client.py would not take the pinned files: %s" % picked)
+    env = dict(os.environ, **settings)
+    shutil.rmtree(OUT, ignore_errors=True)
+    os.makedirs(OUT)
+    suite_jars.download(manifest(names[0]), jars)
+    client.JAR_ROOT, client.SEARCH = ROOT, [jars]
+    for n in names:
+        picked = [(ver, os.path.basename(path)) for ver, path in client.resolve(scs[n])[0]]
+        want = {tuple(e["line"]): (e["line"][0], e["file"]) for e in manifest(n)["jars"]}
+        if picked != [want[m] for m in map(tuple, scs[n].mods)]:
+            raise SystemExit("client.py would not take the pinned files: %s" % picked)
     work = os.path.join(ROOT, "build", "devtools", "verify-client")
-    results = os.path.join(work, "report.txt")
-    if os.path.isfile(results):
-        os.remove(results)
-    game = os.path.join(client.CLIENT_DIR, name)
-    printed = os.path.join(work, name + "-output.txt")
+    results, printed = os.path.join(work, "report.txt"), os.path.join(work, "ci-output.txt")
+    games = [os.path.join(ROOT, "run-verify-client", n) for n in names]
+    for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, "crash-reports") for g in games]:
+        shutil.rmtree(old, ignore_errors=True) if os.path.isdir(old) else os.path.exists(old) and os.remove(old)
     os.makedirs(work, exist_ok=True)
     with open(printed, "w", encoding="utf-8") as f:
         try:
-            code = subprocess.run([sys.executable, os.path.join(HERE, "client.py"), "run", name], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT,
+            code = subprocess.run([sys.executable, os.path.join(HERE, "client.py"), "run"] + names, cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT,
                                   timeout=RUN_TIMEOUT).returncode
         except subprocess.TimeoutExpired:
             code = None
-            client.kill_client(game)
+            for g in games:
+                client.kill_client(g)
     read = ci_suite.read
-    output, log = read(printed), read(os.path.join(game, "logs", "latest.log"))
-    crashes = sorted(glob.glob(os.path.join(game, "crash-reports", "*.txt")))
-    bad, rows = judge(name, sc, code, output, read(results), log, [client.crash_summary(c) or os.path.basename(c) for c in crashes])
-    notes = ["%d screenshot(s) taken, not published" % len(glob.glob(os.path.join(work, name, "*.png")))]
-    notes += [m.group(0) for m in re.finditer(r"=== \d+ legacy mod\(s\) failed to load[^\n]*", log)][:1]
-    summary = report(name, bad, rows, notes)
+    output, answers = read(printed), read(results)
+    crashes = [c for g in games for c in sorted(glob.glob(os.path.join(g, "crash-reports", "*.txt")))]
+    summary, rows_out, logs = "", [], {}
+    for n, g in zip(names, games):
+        log = read(os.path.join(work, n, "latest.log")) or read(os.path.join(g, "logs", "latest.log"))
+        logs.setdefault(log, []).append(n)
+        bad, rows = judge(n, scs[n], code, output, answers, log)
+        notes = ["%d screenshot(s), artifact client-shots" % publish_shots(n, os.path.join(work, n), os.path.join(OUT, "shots"))]
+        notes += [m.group(0) for m in re.finditer(r"=== \d+ legacy mod\(s\) failed to load[^\n]*", log)][:1]
+        summary += report(n, bad, rows, notes) + "\n"
+        rows_out.append({"scenario": n, "status": "FAIL" if bad else "PASS", "problems": bad, "expects": [[no, a] for no, _, a in rows]})
+    general = client_problems(code, [r["problems"] for r in rows_out], [client.crash_summary(c) or os.path.basename(c) for c in crashes])
+    summary += "".join("- FAILED: the client: %s\n" % ci_suite.cell(p) for p in general)
+    failed = general or any(r["problems"] for r in rows_out)
     with open(os.path.join(OUT, "result.json"), "w", encoding="utf-8") as f:
-        json.dump({"scenario": name, "status": "FAIL" if bad else "PASS", "problems": bad, "expects": [[no, a] for no, _, a in rows]}, f, indent=1)
+        json.dump({"status": "FAIL" if failed else "PASS", "client": general, "scenarios": rows_out}, f, indent=1)
     with open(os.path.join(OUT, "report.md"), "w", encoding="utf-8") as f:
         f.write(summary)
-    start = "" if log else read(os.path.join(work, "launch", "gradle.log"))[-10000:] + read(os.path.join(work, name, "gradle.log"))[-10000:]
+    start = "" if any(logs) else read(os.path.join(work, "launch", "gradle.log"))[-10000:] + read(os.path.join(work, names[0], "gradle.log"))[-10000:]
     with open(os.path.join(OUT, "log.txt"), "w", encoding="utf-8") as f:
-        f.write("client.py:\n" + "\n".join(l[:ci_suite.LINE_CHARS] for l in output.splitlines()[-400:]) + "\n\ngame:\n" + ci_suite.trim(log)
-                + "".join("\ncrash report:\n" + ci_suite.trim(read(c)) for c in crashes[:3]) + start)
+        f.write("client.py:\n" + "\n".join(l[:ci_suite.LINE_CHARS] for l in output.splitlines()[-600:]) + "\n")
+        f.write("".join("\ngame (%s):\n%s" % (", ".join(of), ci_suite.trim(log)) for log, of in logs.items()))
+        f.write("".join("\ncrash report:\n" + ci_suite.trim(read(c)) for c in crashes[:3]) + start)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(summary)
     print(summary.replace("::", ": :"))
-    return 1 if bad else 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
