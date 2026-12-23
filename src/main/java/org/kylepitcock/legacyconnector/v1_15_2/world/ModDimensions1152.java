@@ -69,6 +69,27 @@ public final class ModDimensions1152 implements CodeDimensions.LevelSource {
         }
     }
 
+    /** Whether lightning may strike in a chunk of a 1.14 or 1.15 mod's dimension ({@code Dimension.canDoLightning}); true elsewhere. */
+    public static boolean lightning(ServerLevel level, int chunkX, int chunkZ) {
+        return weather(level, chunkX, chunkZ, "canDoLightning", LegacyDimension1152::canDoLightning);
+    }
+
+    /** Whether water freezes and snow falls in such a chunk ({@code Dimension.canDoRainSnowIce}). */
+    public static boolean snowAndIce(ServerLevel level, int chunkX, int chunkZ) {
+        return weather(level, chunkX, chunkZ, "canDoRainSnowIce", LegacyDimension1152::canDoRainSnowIce);
+    }
+
+    private static boolean weather(ServerLevel level, int chunkX, int chunkZ, String what,
+            java.util.function.BiPredicate<LegacyDimension1152, net.minecraft.world.level.chunk.LevelChunk> question) {
+        if (!LegacyDimensionType1152.anyOfMods()) return true;
+        boolean[] allowed = {true};
+        run(level, what, d -> {
+            var chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+            if (chunk != null) allowed[0] = question.test(d, chunk);
+        });
+        return allowed[0];
+    }
+
     /** {@code DimensionManager.registerDimension}. */
     public static LegacyDimensionType1152 register(ResourceLocation name, LegacyModDimension1152 dimension, FriendlyByteBuf data, boolean hasSkyLight) {
         boolean known = LegacyDimensionType1152.of(ResourceKey.create(Registries.DIMENSION, name)).getModType() != null;

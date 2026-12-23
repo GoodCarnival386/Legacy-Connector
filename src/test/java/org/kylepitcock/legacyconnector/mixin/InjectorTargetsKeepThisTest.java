@@ -12,7 +12,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -42,7 +41,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  */
 class InjectorTargetsKeepThisTest {
     /** Injectors that put a call to an instance handler into the target's own body. {@code @WrapMethod} and {@code @Overwrite} do not. */
-    private static final Set<String> INJECTORS = Set.of(
+    static final Set<String> INJECTORS = Set.of(
             "Lorg/spongepowered/asm/mixin/injection/Inject;",
             "Lorg/spongepowered/asm/mixin/injection/Redirect;",
             "Lorg/spongepowered/asm/mixin/injection/ModifyArg;",
@@ -120,7 +119,7 @@ class InjectorTargetsKeepThisTest {
         return false;
     }
 
-    private static List<MethodNode> matching(ClassNode t, String selector) {
+    static List<MethodNode> matching(ClassNode t, String selector) {
         String s = selector.trim();
         if (s.startsWith("L") && s.indexOf(';') > 0) s = s.substring(s.indexOf(';') + 1);
         int paren = s.indexOf('(');
@@ -136,7 +135,7 @@ class InjectorTargetsKeepThisTest {
         return out;
     }
 
-    private static List<String> targets(ClassNode mixin) {
+    static List<String> targets(ClassNode mixin) {
         List<String> out = new ArrayList<>();
         for (AnnotationNode a : annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations)) {
             if (!a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")) continue;
@@ -147,31 +146,31 @@ class InjectorTargetsKeepThisTest {
         return out;
     }
 
-    private static List<AnnotationNode> annotations(MethodNode m) {
+    static List<AnnotationNode> annotations(MethodNode m) {
         return annotations(m.visibleAnnotations, m.invisibleAnnotations);
     }
 
-    private static List<AnnotationNode> annotations(List<AnnotationNode> a, List<AnnotationNode> b) {
+    static List<AnnotationNode> annotations(List<AnnotationNode> a, List<AnnotationNode> b) {
         List<AnnotationNode> out = new ArrayList<>();
         if (a != null) out.addAll(a);
         if (b != null) out.addAll(b);
         return out;
     }
 
-    private static List<String> strings(Object v) {
+    static List<String> strings(Object v) {
         List<String> out = new ArrayList<>();
         if (v instanceof String s) out.add(s);
         else if (v instanceof List<?> l) for (Object o : l) if (o instanceof String s) out.add(s);
         return out;
     }
 
-    private static Object value(AnnotationNode a, String key) {
+    static Object value(AnnotationNode a, String key) {
         if (a.values == null) return null;
         for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) return a.values.get(i + 1);
         return null;
     }
 
-    private static ClassNode read(byte[] bytes) {
+    static ClassNode read(byte[] bytes) {
         if (bytes == null) return null;
         ClassNode node = new ClassNode();
         new ClassReader(bytes).accept(node, ClassReader.SKIP_FRAMES);
@@ -193,7 +192,7 @@ class InjectorTargetsKeepThisTest {
         return out;
     }
 
-    private static byte[] classBytes(String internalName) throws IOException {
+    static byte[] classBytes(String internalName) throws IOException {
         try (InputStream in = InjectorTargetsKeepThisTest.class.getClassLoader().getResourceAsStream(internalName + ".class")) {
             return in == null ? null : in.readAllBytes();
         }
@@ -201,15 +200,22 @@ class InjectorTargetsKeepThisTest {
 
     /** Every class the layer's mixin configs list (internal names). */
     private static Set<String> mixinClasses() throws IOException {
-        Set<String> out = new LinkedHashSet<>();
+        return mixinConfigs().keySet();
+    }
+
+    /** The same, each with whether its config makes an injector optional that says nothing ({@code defaultRequire} 0, also Mixin's own default). */
+    static java.util.Map<String, Boolean> mixinConfigs() throws IOException {
+        java.util.Map<String, Boolean> out = new java.util.LinkedHashMap<>();
         try (Stream<Path> files = Files.list(Path.of("src/main/resources"))) {
             for (Path config : files.filter(p -> p.getFileName().toString().endsWith(".mixins.json")).toList()) {
                 JsonObject json = JsonParser.parseString(Files.readString(config)).getAsJsonObject();
                 String pkg = json.get("package").getAsString().replace('.', '/');
+                JsonObject injectors = json.getAsJsonObject("injectors");
+                boolean optional = injectors == null || !injectors.has("defaultRequire") || injectors.get("defaultRequire").getAsInt() == 0;
                 for (String key : List.of("mixins", "client", "server")) {
                     if (!json.has(key)) continue;
                     JsonArray list = json.getAsJsonArray(key);
-                    for (var e : list) out.add(pkg + "/" + e.getAsString().replace('.', '/'));
+                    for (var e : list) out.put(pkg + "/" + e.getAsString().replace('.', '/'), optional);
                 }
             }
         }
