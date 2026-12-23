@@ -73,6 +73,20 @@ public final class MixinTargetClientCompat {
         return net.minecraft.client.Minecraft.getInstance().screen;
     }
 
+    /** The game's {@code Gui}, for a hook whose old call was made on it ({@code gui.blit}); {@code graphics}: what 1.21.1 makes the call on. */
+    public static net.minecraft.client.gui.Gui gui(net.minecraft.client.gui.GuiGraphics graphics) {
+        return net.minecraft.client.Minecraft.getInstance().gui;
+    }
+
+    /** The two matrices 1.20.4 and older passed where 1.21.1 passes the pose. */
+    public static org.joml.Matrix4f poseMatrix(com.mojang.blaze3d.vertex.PoseStack.Pose pose) {
+        return pose.pose();
+    }
+
+    public static org.joml.Matrix3f poseNormal(com.mojang.blaze3d.vertex.PoseStack.Pose pose) {
+        return pose.normal();
+    }
+
     /** The open screen, for a hook whose method took the screen to return to. */
     public static net.minecraft.client.gui.screens.Screen openScreen() {
         return net.minecraft.client.Minecraft.getInstance().screen;

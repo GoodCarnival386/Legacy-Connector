@@ -509,7 +509,7 @@ public final class InjectionRepair {
                         changed = true;
                     }
                     case DEAD -> {
-                        String cover = TargetRemap.covered(eff.target, null, handler);
+                        String cover = TargetRemap.covered(eff.target, null, handler, node);
                         if (cover != null) {
                             counts.covered++;
                             counts.notes.add("Mixin " + id + ": injection into " + sel + " removed, covered by 1.21.1 (" + cover + ")");
@@ -2124,7 +2124,7 @@ public final class InjectionRepair {
             String od = desc != null ? desc : hint != null ? hint : TargetRemap.uniqueOldDescriptor(owner, name, List.of(), idx.allSupers(owner));
             TargetRemap.Entry vr = od == null || !(INJECT.equals(injector) || MODIFY_RETURN.equals(injector)) ? null
                     : TargetRemap.method(owner, name, od, idx.allSupers(owner));
-            if (vr != null && vr.valueAdapted() && lk.declared().contains(vr.newDesc()))
+            if (vr != null && (vr.valueAdapted() || vr.voidCancel() != null) && lk.declared().contains(vr.newDesc()))
                 return Outcome.remap(prefix + renamed + vr.newDesc(), vr);
             if (o.kind == Kind.EXACT || o.kind == Kind.KEEP) o = Outcome.repair(prefix + renamed + (desc == null ? "" : desc), List.of());
             else if (o.kind == Kind.REPAIR && o.selector.startsWith(prefix + name)) o = Outcome.repair(prefix + renamed + o.selector.substring((prefix + name).length()), o.inserts);
@@ -2384,6 +2384,9 @@ public final class InjectionRepair {
             if (re == null) re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
+            // captured locals the handler never reads need not exist in the new body: it captures none, and the row applies as to any other handler
+            if (localsCapture && re != null && !re.keepsLocals() && !LOCALS_CHECKED.containsKey(a) && at.declared().contains(re.newDesc())
+                    && dropUnreadCaptures(handler, a, cb + 1)) localsCapture = false;
             // the handler's parameters take a stand-in where the selector keeps the old class name (HostIndex.classOf)
             if (re != null && (!localsCapture || re.keepsLocals()) && at.declared().contains(re.newDesc()) && (isPrefix(captured, Arrays.asList(Type.getArgumentTypes(remapOld))) || isPrefix(captured, standIns(Type.getArgumentTypes(remapOld), idx)))
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
@@ -2581,7 +2584,9 @@ public final class InjectionRepair {
         AnnotationNode at = singleAt(a);
         String gone = callGone(idx, at);
         // a call with a W row is made in another shape: its wrapper is built once the selector has moved
-        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector)) && callShapeNatural(injector, at, name) >= 0) gone = null;
+        boolean condition = CallShape1201.WRAP_WITH_CONDITION.contains(injector);
+        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector) || condition)
+                && callShapeNatural(injector, at, name) >= 0) gone = null;
         if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
         int natural = switch (injector) {
             case MODIFY_CONSTANT, MODIFY_ARGS, MODIFY_EXPRESSION, MODIFY_RETURN -> 1;
@@ -2593,7 +2598,9 @@ public final class InjectionRepair {
             }
             default -> -1;
         };
-        if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector))) natural = callShapeNatural(injector, at, name);
+        if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || condition)) natural = callShapeNatural(injector, at, name);
+        // a condition's wrapper hands over the call's own values only
+        if (condition && ha.length != natural) return null;
         if (natural < 0 && WRAP_OPERATION.equals(injector)) natural = bareNewNatural(idx, at, ha);
         if (natural < 0) return null;
         if (ha.length == natural) return Outcome.repair(selector, List.of());
@@ -2688,6 +2695,24 @@ public final class InjectionRepair {
             slot += args[i].getSize();
         }
         return new int[] {first < 0 ? slot : first, slot};
+    }
+
+    /** Ends the locals capture of an {@code @Inject} whose handler never reads what it captured (parameters from {@code from} on); false: it reads some. */
+    private static boolean dropUnreadCaptures(MethodNode handler, AnnotationNode a, int from) {
+        if (annotated(handler.visibleParameterAnnotations) || annotated(handler.invisibleParameterAnnotations) || !unreadTrailingParameters(handler, from)) return false;
+        dropTrailingParameters(handler, from);
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if (!"locals".equals(a.values.get(i))) continue;
+            a.values.remove(i + 1);
+            a.values.remove(i);
+            break;
+        }
+        return true;
+    }
+
+    private static boolean annotated(List<AnnotationNode>[] parameters) {
+        if (parameters != null) for (List<AnnotationNode> l : parameters) if (l != null && !l.isEmpty()) return true;
+        return false;
     }
 
     /** Cuts the handler's parameters from index {@code from} on (unread, see {@link #unreadTrailingParameters}); its later locals move down. */

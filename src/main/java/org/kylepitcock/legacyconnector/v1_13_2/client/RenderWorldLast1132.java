@@ -9,8 +9,10 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
+import org.kylepitcock.legacyconnector.client.WorldLastDepth;
 import org.kylepitcock.legacyconnector.v1_14_4.client.RenderWorldLast1144;
 import org.kylepitcock.legacyconnector.v1_14_4.migrate.Draw1144;
+import org.kylepitcock.legacyconnector.v1_20_1.ZombieAid1201;
 
 /**
  * Forge 25's {@code RenderWorldLastEvent} (1.13.2). As in 1.14.4 the camera's rotation was in the GL model-view ({@link RenderWorldLast1144}), but the view
@@ -37,12 +39,18 @@ public class RenderWorldLast1132 extends Event {
 
     /** Called at the end of the level ({@code AFTER_LEVEL}). */
     public static void post(RenderLevelStageEvent e, float partialTicks) {
+        if (!heard()) return;
         Entity viewer = Minecraft.getInstance().getCameraEntity();
         Vec3 camera = e.getCamera().getPosition();
         Vec3 feet = viewer != null ? new Vec3(Mth.lerp(partialTicks, viewer.xOld, viewer.getX()), Mth.lerp(partialTicks, viewer.yOld, viewer.getY()),
                 Mth.lerp(partialTicks, viewer.zOld, viewer.getZ())) : camera;
-        RenderWorldLast1144.turned(fromFeet(e.getModelViewMatrix(), camera, feet), () -> Draw1144.seenFrom(feet,
-                () -> NeoForge.EVENT_BUS.post(new RenderWorldLast1132(e.getLevelRenderer(), partialTicks))));
+        WorldLastDepth.draw(() -> RenderWorldLast1144.turned(fromFeet(e.getModelViewMatrix(), camera, feet), () -> Draw1144.seenFrom(feet,
+                () -> NeoForge.EVENT_BUS.post(new RenderWorldLast1132(e.getLevelRenderer(), partialTicks)))));
+    }
+
+    /** Whether a mod listens to the event (without one nothing is posted and no depth is copied). */
+    public static boolean heard() {
+        return ZombieAid1201.Listeners.any(NeoForge.EVENT_BUS, RenderWorldLast1132.class);
     }
 
     /** The camera's rotation for places given from the feet instead of the camera. */

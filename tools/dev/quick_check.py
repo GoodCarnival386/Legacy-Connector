@@ -18,6 +18,7 @@ Exit code 1 and one line per problem. Checks (the test or task that would fail):
   removed   a member of the hand-written shim that tools/dev/shim-members.txt.gz lists is gone, or has other types (check_shim_members.py)
   duplicate the same method twice in a class (merges)
   lambda    a lambda or method reference for an interface of ours that had one abstract method and now has none or several (javac of a file nobody changed)
+  boot      a test starts the game's registries without a list of mods: it fails when it is the first of a run, and the later ones with it
 and the scripts of ./gradlew check that need no build. It reads sources (javasource.py): a type it cannot tell is skipped, so "ok" is not the gate.
 It also lists the unchanged tests that use a class whose declarations changed (a member gone or with other types or modifiers, a new abstract method):
 compile those together with the changed files.
@@ -389,6 +390,13 @@ def removed(paths, base):
                     report("removed", path, 0, f"{simple(name)}.{m[1]} {m[2]}{' (static)' if m[3] else ''}: restore it, or accept it with check_shim_members.py --update")
 
 
+# --- tests that start the game
+def boots(path):
+    text = read(path)
+    at = text.find("Bootstrap.bootStrap()")
+    if at >= 0 and "LoadingModList.of(" not in text: report("boot", path, text.count("\n", 0, at) + 1, "Bootstrap.bootStrap() without LoadingModList.of(...): call GameForTests.boot()")
+
+
 # --- the same method twice
 def duplicates(src):
     for ty in src.all:
@@ -602,7 +610,7 @@ def main():
         for p in main_changed + readers:
             if p.startswith("src/main/"): phantom(p)
         removed(diff, base); clinit(set(main_changed)); standins(); mixin_targets(); helper_rows(); switches(changed)
-        for p in tests: members(repo.source(p)); access(repo.source(p))
+        for p in tests: members(repo.source(p)); access(repo.source(p)); boots(p)
         for p in changed: duplicates(repo.source(p))
         compile_too = {}
         if not everything:

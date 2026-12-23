@@ -259,15 +259,21 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         else super.handleEntityEvent(id);
     }
 
-    /** Legacy carts push and are pushed by their own rule (EntityMinecart.applyEntityCollision). */
+    /** Legacy carts push and are pushed by their own rule (EntityMinecart.applyEntityCollision), and so does an entity whose class has one. */
     @Override
     public void push(net.minecraft.world.entity.Entity other) {
-        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart) {
+        if (legacy != null && (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart
+                || LegacyHosts.overrides(legacy.getClass(), "applyEntityCollision", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class))) {
             var wrapped = EntityBridge.wrap(other);
             if (wrapped != null) legacy.applyEntityCollision(wrapped);
         } else {
             super.push(other);
         }
+    }
+
+    @Override
+    public void mcc$superPush(net.minecraft.world.entity.Entity other) {
+        super.push(other);
     }
 
     @Override

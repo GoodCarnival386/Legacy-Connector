@@ -741,6 +741,7 @@
     "ModelBakeryLegacyLocationsMixin",
     "ModelBakeryLoaders1144Mixin",
     "ModelBakeryBlockStateFiles1201Mixin",
+    "PlayerInfoPendingTextures1201Mixin",
     "GeometryLoaderContainMixin",
     "PerspectiveTransformMixin",
     "ObjLoaderEarlyAssetMixin",

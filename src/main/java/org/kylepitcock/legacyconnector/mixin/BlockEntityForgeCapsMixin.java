@@ -42,11 +42,14 @@ public abstract class BlockEntityForgeCapsMixin implements Caps1201.Holder1201, 
         CapsSave1201.load(this, tag);
     }
 
-    /** Forge 1.20.1's setRemoved() invalidated the block entity's capabilities: a vanilla class with put-back invalidateCaps() runs it, a mod's own class its override. */
+    /**
+     * Forge's setRemoved() (1.13.2 to 1.20.1) invalidated the block entity's capabilities: a vanilla class with put-back invalidateCaps() runs it, a
+     * mod's class its own override, and the listeners of attached providers are told.
+     */
     @Inject(method = "setRemoved", at = @At("RETURN"))
     private void legacyconnector$invalidateCaps(CallbackInfo ci) {
         if ((Object) this instanceof org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyCapsLifecycle1201 l) l.legacyconnector$invalidateCaps();
-        else org.kylepitcock.legacyconnector.v1_20_1.migrate.CapsLifecycle1201.removed(this);
+        else org.kylepitcock.legacyconnector.v1_20_1.migrate.CapsInvalidation1201.removed(this);
     }
 
     /** Forge 1.20.1's clearRemoved() revived them. */

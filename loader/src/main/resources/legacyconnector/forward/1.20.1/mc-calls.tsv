@@ -282,7 +282,7 @@ net/minecraft/world/level/block/Block	getLootTable	()Lnet/minecraft/resources/Re
 net/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket	create	(Lnet/minecraft/world/level/block/entity/BlockEntity;Ljava/util/function/Function;)Lnet/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket;	ApiCompat	blockEntityPacket	-
 net/minecraft/world/level/block/entity/BlockEntity	invalidateCaps	()V	ApiCompat	invalidateCaps	-
 net/minecraft/world/level/block/entity/BlockEntity	reviveCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
-net/minecraft/world/entity/Entity	invalidateCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
+net/minecraft/world/entity/Entity	invalidateCaps	()V	ApiCompat	invalidateEntityCaps	(Ljava/lang/Object;)V
 net/minecraft/world/entity/Entity	reviveCaps	()V	ApiCompat	noCapsLifecycle	(Ljava/lang/Object;)V
 net/neoforged/neoforge/common/CommonHooks	getBurnTime	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/crafting/RecipeType;)I	ApiCompat	getBurnTime	-
 net/neoforged/neoforge/common/CommonHooks	onCropsGrowPre	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z	ApiCompat	onCropsGrowPre	-
@@ -2293,6 +2293,8 @@ net/minecraft/world/item/Item	$set$isFireResistant	(Z)V	ItemComponentFields1201	
 net/minecraft/world/item/Item	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	ItemComponentFields1201	setRarity	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Rarity;)V
 net/minecraft/world/item/Item	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	ItemComponentFields1201	setFoodProperties	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/food/FoodProperties;)V
 net/minecraft/world/entity/ai/sensing/TemptingSensor	$get$temptations	()Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PredicateIngredient1201	temptations	(Lnet/minecraft/world/entity/ai/sensing/TemptingSensor;)Lnet/minecraft/world/item/crafting/Ingredient;
+net/minecraft/client/multiplayer/PlayerInfo	$get$pendingTextures	()Z	Round15ClientCompat	pendingTextures	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Z
+net/minecraft/client/multiplayer/PlayerInfo	$set$pendingTextures	(Z)V	Round15ClientCompat	setPendingTextures	(Lnet/minecraft/client/multiplayer/PlayerInfo;Z)V
 net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/Map;	Round15ClientCompat	playerTextureLocations	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Ljava/util/Map;
 # mods' accessors of fields 1.21.1 retyped: Mob.lootTable (a resource key) and AbstractCauldronBlock.interactions (a named record around the item map)
 net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	mobLootTable	(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;
@@ -2940,3 +2942,5 @@ net/minecraft/client/gui/GuiGraphics	$get$tooltipFont	()Lnet/minecraft/client/gu
 # its private second step, which mods shadow to open a world without the experimental-settings question (WorldOpenFlowsLoadLegacy1201Mixin)
 net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	doLoadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;ZZ)V	ConnectionCompat	doLoadLevel	-
 net/minecraft/client/resources/model/ModelBakery	$get$blockStateResources	()Ljava/util/Map;	ModelBakeryCompat	blockStateResources	(Lnet/minecraft/client/resources/model/ModelBakery;)Ljava/util/Map;
+# the creative slot packet's slot was an int
+net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	$get$slotNum	()I	PacketCompat1201	creativeSlot

@@ -46,12 +46,6 @@ public abstract class EntityForgeCapsMixin implements Caps1201.Holder1201, ICapa
         legacyconnector$tickOff = !value;
     }
 
-    /** Forge's {@code remove} (killed, discarded; not a chunk's unload) invalidated the entity's capabilities: a mod's own class runs its override. */
-    @Inject(method = "remove", at = @At("RETURN"))
-    private void legacyconnector$invalidateCaps(Entity.RemovalReason reason, CallbackInfo ci) {
-        org.kylepitcock.legacyconnector.v1_20_1.migrate.CapsLifecycle1201.removed(this);
-    }
-
     @Inject(method = "saveWithoutId", at = @At("RETURN"))
     private void legacyconnector$saveCaps(CompoundTag tag, CallbackInfoReturnable<CompoundTag> cir) {
         EntityTickSwitch1201.save(this, cir.getReturnValue());
@@ -62,6 +56,14 @@ public abstract class EntityForgeCapsMixin implements Caps1201.Holder1201, ICapa
     private void legacyconnector$loadCaps(CompoundTag tag, CallbackInfo ci) {
         EntityTickSwitch1201.load((Entity) (Object) this, tag);
         CapsSave1201.load(this, tag);
+    }
+
+    /** Forge's remove() (1.13.2 to 1.20.1; killed or discarded, not a chunk's unload) invalidated the entity's capabilities. A player's stay: see {@code CapsInvalidation1201}. */
+    @Inject(method = "remove", at = @At("RETURN"))
+    private void legacyconnector$invalidateCaps(Entity.RemovalReason reason, CallbackInfo ci) {
+        if (!((Object) this instanceof net.minecraft.world.entity.player.Player)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.CapsInvalidation1201.removed(this);
+        }
     }
 
     /** Forge 1.20.1's game objects were capability providers: this one is one again, answering through the layer (see {@link Caps1201#objectGetCapability}). */

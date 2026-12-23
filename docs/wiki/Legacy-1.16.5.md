@@ -47,6 +47,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   - `BlockEntity1165Pass`: a block entity constructor call that 1.21.1 no longer has (`super(TYPE)`) gets the position and state the factory recorded
     (`BlockEntity1165`); a block that made its block entity through Forge's `hasTileEntity`/`createTileEntity` or `ITileEntityProvider` becomes an
     `EntityBlock` with the 1.17 factory method. `ITickableTileEntity` stands in (`TickableBlockEntity1165`); a mixin on `LevelChunk` ticks such block entities.
+    When a chunk unloads, a block entity of these mods hears only `onChunkUnloaded`, as Forge did until 1.16 (`LevelChunkUnload1165Mixin`): their
+    `setRemoved` means that the block is gone. Up to 1.20.1, a removed block entity or entity also runs the mod's own `invalidateCaps()` and the
+    listeners of `AttachCapabilitiesEvent.addListener` (`CapsInvalidation1201`); a player's capabilities stay, for the clone event.
   - `RendererContext1165Pass`: a renderer constructor that took the dispatcher (`super(manager)`, `new ThrownItemRenderer(manager, itemRenderer)`)
     takes the 1.17 provider context built from it.
   - `CapabilityInjectPass` (A1 and A2): the end of the class initializer hands every `@CapabilityInject` static field and static method to

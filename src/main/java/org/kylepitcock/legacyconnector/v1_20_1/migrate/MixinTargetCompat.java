@@ -1425,6 +1425,11 @@ public final class MixinTargetCompat {
         return id == null ? original : id;
     }
 
+    /** {@code voidCancel=} of 1.20.1's {@code PlayerInfo.registerTextures}: a handler that cancelled kept the textures from loading, the player had a default skin. */
+    public static void defaultSkin(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.client.resources.PlayerSkin> cir) {
+        if (cir.isCancelled()) cir.setReturnValue(net.minecraft.client.resources.DefaultPlayerSkin.get(net.minecraft.Util.NIL_UUID));
+    }
+
     /** {@code voidCancel=} of a method that returned nothing and now answers whether it changed something: a handler that cancelled kept it from doing so. */
     public static void unchanged(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
         if (cir.isCancelled()) cir.setReturnValue(false);
