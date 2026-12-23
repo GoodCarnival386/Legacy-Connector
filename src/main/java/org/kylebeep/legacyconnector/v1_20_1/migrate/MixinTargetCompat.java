@@ -1033,16 +1033,6 @@ public final class MixinTargetCompat {
         return pos.z;
     }
 
-    private static final java.util.Set<String> PLUGIN_FAILURES = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /** A guarded mixin config plugin callback threw ({@code MixinPluginGuard1201}): logged once per callback, the callback answers "nothing applies". */
-    public static void pluginFailed(Throwable error, String callback) {
-        if (PLUGIN_FAILURES.add(callback)) {
-            System.err.println("[LegacyConnector] mixin config plugin callback " + callback + " threw " + error + "; the mod's mixins of that config are skipped, the game continues");
-            error.printStackTrace();
-        }
-    }
-
     /**
      * The old {@code Map<Enchantment, Integer>} parameter of {@code EnchantmentHelper.setEnchantments}, rebuilt from 1.21.1's {@code ItemEnchantments}.
      * Each key is the legacy registry's entry for the id (a mod's replacement of a vanilla enchantment, as Forge's registry answered), else the view.
