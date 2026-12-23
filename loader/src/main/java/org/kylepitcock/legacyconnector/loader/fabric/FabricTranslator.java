@@ -31,11 +31,6 @@ import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
 import org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer;
 import org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer;
-import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassWriter;
-import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.tree.AnnotationNode;
-import org.objectweb.asm.tree.ClassNode;
 
 /**
  * Translates Fabric mods of Minecraft 1.20.1 into Fabric mods of 1.21.1 that Sinytra Connector loads (docs/wiki/Fabric-1.20.1.md): the name step
@@ -74,7 +69,7 @@ public final class FabricTranslator {
         public final List<LegacyJarTransformer.Result> units = new ArrayList<>();
         /** Why the jar was not translated ({@link #output} does not exist then); null when it was. */
         public Exception failure;
-        /** What the player should know: nested jars left out. */
+        /** What the player should know: injections taken out, nested jars left out. */
         public final List<String> report = new ArrayList<>();
 
         Result(String file, Path output) {
@@ -89,6 +84,7 @@ public final class FabricTranslator {
     private final List<Unit> units = new ArrayList<>();
     private final Map<Path, Unit> tops = new LinkedHashMap<>();
     private Map<String, ClassInfo> platform = Map.of();
+    private GameCode game = GameCode.NONE;
     private int counter;
 
     /** @param work an empty folder for intermediate jars, the caller's to delete */
@@ -106,6 +102,12 @@ public final class FabricTranslator {
     /** Classes of the installed Fabric API and other native mods whose mixins add members to Minecraft classes. */
     public FabricTranslator platform(Map<String, ClassInfo> classes) {
         this.platform = classes;
+        return this;
+    }
+
+    /** The installed game's code, to find injections that have no place in it. */
+    public FabricTranslator game(GameCode code) {
+        this.game = code;
         return this;
     }
 
@@ -226,7 +228,10 @@ public final class FabricTranslator {
             Files.delete(translated);
             out.remove("META-INF/neoforge.mods.toml"); // Connector writes it from fabric.mod.json, and skips a jar that has one
             out.remove("META-INF/mods.toml");
-            for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(forConnector(e.getValue(), u.classes, unit.notes));
+            List<String> dropped = new ArrayList<>();
+            for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorMixins.fit(e.getValue(), u.classes, game, dropped));
+            unit.notes.addAll(dropped);
+            result.report.addAll(dropped);
             if (u.meta != null) mixinConfigs(u.meta, out);
             manifest(out);
         }
@@ -257,72 +262,6 @@ public final class FabricTranslator {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         m.write(b);
         out.put("META-INF/MANIFEST.MF", b.toByteArray());
-    }
-
-    /**
-     * What Connector's mixin step cannot take, off a mixin class. {@code remap = false}: Connector maps such strings itself and loses the ones it does not
-     * know; the names are final here. An injector with an injection point class of the mod's own ({@code @At("my.mod.BeforeFoo")}): Connector asks Mixin for
-     * the point while mods are still being located, when no mod class can be loaded, and stops the whole launch; the injector is taken off its method.
-     */
-    static byte[] forConnector(byte[] data, Set<String> own, List<String> notes) {
-        String raw = new String(data, StandardCharsets.ISO_8859_1);
-        if (!raw.contains("Lorg/spongepowered/asm/mixin/") && !raw.contains("Lcom/llamalad7/mixinextras/")) return data;
-        ClassReader reader = new ClassReader(data);
-        ClassNode node = new ClassNode();
-        reader.accept(node, 0);
-        int[] removed = {0};
-        dropRemap(node.visibleAnnotations, removed);
-        dropRemap(node.invisibleAnnotations, removed);
-        for (var f : node.fields) {
-            dropRemap(f.visibleAnnotations, removed);
-            dropRemap(f.invisibleAnnotations, removed);
-        }
-        for (var m : node.methods) {
-            dropRemap(m.visibleAnnotations, removed);
-            dropRemap(m.invisibleAnnotations, removed);
-            if (m.visibleAnnotations == null || !m.visibleAnnotations.removeIf(a -> FabricNames.mixinAnnotation(a.desc) && ownPoint(a, own))) continue;
-            removed[0]++;
-            // a plain method of a mixin may not be static and visible
-            m.access = m.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED) | Opcodes.ACC_PRIVATE;
-            notes.add("Mixin " + node.name + "." + m.name + ": injection dropped, its injection point is a class of the mod, which Sinytra Connector cannot load"
-                    + " while it adapts mixins");
-        }
-        if (removed[0] == 0) return data;
-        ClassWriter w = new ClassWriter(0);
-        node.accept(w);
-        return w.toByteArray();
-    }
-
-    /** Whether an {@code @At} in the annotation names a class of the jar as its injection point. */
-    private static boolean ownPoint(Object value, Set<String> own) {
-        if (value instanceof List<?> l) return l.stream().anyMatch(o -> ownPoint(o, own));
-        if (!(value instanceof AnnotationNode a) || a.values == null) return false;
-        if (a.desc.equals("Lorg/spongepowered/asm/mixin/injection/At;")) {
-            for (int i = 0; i + 1 < a.values.size(); i += 2) {
-                // a selector may follow the class: "my.mod.BeforeFoo:FIRST"
-                if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s && own.contains(s.split(":", 2)[0].replace('.', '/'))) return true;
-            }
-        }
-        return ownPoint(a.values, own);
-    }
-
-    private static void dropRemap(List<?> values, int[] removed) {
-        if (values == null) return;
-        for (Object o : values) {
-            if (o instanceof List<?> l) dropRemap(l, removed);
-            if (!(o instanceof AnnotationNode a) || a.values == null) continue;
-            if (FabricNames.mixinAnnotation(a.desc)) {
-                for (int i = 0; i + 1 < a.values.size(); ) {
-                    if (!"remap".equals(a.values.get(i))) {
-                        i += 2;
-                        continue;
-                    }
-                    a.values.subList(i, i + 2).clear();
-                    removed[0]++;
-                }
-            }
-            dropRemap(a.values, removed);
-        }
     }
 
     private static LegacyJar legacyJar(Unit u) {

@@ -232,11 +232,62 @@ class FabricTranslatorTest {
         ClassWriter w = new ClassWriter(0);
         n.accept(w);
         List<String> notes = new ArrayList<>();
-        ClassNode out = node(FabricTranslator.forConnector(w.toByteArray(), java.util.Set.of("my/mod/BeforeFoo"), notes));
+        ClassNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of("my/mod/BeforeFoo"), GameCode.NONE, notes));
         assertTrue(out.methods.get(0).visibleAnnotations == null || out.methods.get(0).visibleAnnotations.isEmpty());
         assertEquals(1, notes.size());
         // the points Mixin knows stay
-        assertEquals(1, node(FabricTranslator.forConnector(mixin(), java.util.Set.of("my/mod/BeforeFoo"), notes)).methods.get(0).visibleAnnotations.size());
+        assertEquals(1, node(ConnectorMixins.fit(mixin(), java.util.Set.of("my/mod/BeforeFoo"), GameCode.NONE, notes)).methods.get(0).visibleAnnotations.size());
+    }
+
+    private static Path gameJar(Path file, String... calls) throws Exception {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/world/entity/Entity", null, "java/lang/Object", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
+        m.visitCode();
+        for (String c : calls) m.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/A", c, "()V", false);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return Files.write(file, FabricTranslator.zip(Map.of("net/minecraft/world/entity/Entity.class", w.toByteArray())));
+    }
+
+    /** The handler of {@link #mixin} with an {@code INVOKE} point in {@code method}; whether its injection is kept. */
+    private static boolean kept(GameCode game, String method, String target, int ordinal) {
+        ClassNode n = node(mixin());
+        AnnotationNode inject = n.methods.get(0).visibleAnnotations.get(0);
+        inject.values.set(1, new ArrayList<>(List.of(method)));
+        ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
+        AnnotationNode at = (AnnotationNode) ((List<?>) value(inject, "at")).get(0);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", target, "ordinal", ordinal));
+        MethodNode other = new MethodNode(Opcodes.ACC_PRIVATE, "onTick", "()V", null, null);
+        other.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(MIXIN + "injection/Surrogate;")));
+        other.visitInsn(Opcodes.RETURN);
+        other.visitMaxs(0, 1);
+        n.methods.add(other);
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        List<String> notes = new ArrayList<>();
+        ClassNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, notes));
+        boolean kept = out.methods.get(0).visibleAnnotations != null && !out.methods.get(0).visibleAnnotations.isEmpty();
+        assertEquals(kept ? 0 : 1, notes.size());
+        assertEquals(kept ? 2 : 1, out.methods.size(), "the surrogate goes with its handler");
+        return kept;
+    }
+
+    @Test
+    void anInjectionWithoutAPlaceIn1211IsTakenOut(@TempDir Path temp) throws Exception {
+        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "both", "moved"), gameJar(temp.resolve("patched.jar"), "both", "added"))) {
+            String tick = "Lnet/minecraft/world/entity/Entity;tick()V";
+            assertTrue(kept(game, tick, "Lnet/minecraft/A;both()V", 0));
+            assertTrue(kept(game, "tick", "Lnet/minecraft/A;both()V", 0));
+            assertTrue(kept(game, tick, "Lnet/minecraft/A;moved()V", 0), "Connector's adapter finds what NeoForge moved");
+            assertTrue(kept(game, tick, "Lnet/minecraft/A;added()V", 0));
+            assertFalse(kept(game, tick, "Lnet/minecraft/A;gone()V", 0));
+            assertFalse(kept(game, tick, "Lnet/minecraft/A;both()V", 1), "the second call of one");
+            assertTrue(kept(game, "gone()V", "Lnet/minecraft/A;gone()V", 0), "no such method: not this rule's");
+            assertTrue(kept(GameCode.NONE, tick, "Lnet/minecraft/A;gone()V", 0));
+        }
     }
 
     private static byte[] nesting(String id, String path, byte[] inner) throws Exception {

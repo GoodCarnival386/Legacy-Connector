@@ -147,7 +147,7 @@ public final class FabricLane {
             return;
         }
         Path work = null;
-        try {
+        try (GameCode game = GameCode.installed()) {
             Path out = cacheDir.resolve("fabric").resolve(key(nativeMods, buildId));
             // written last: a folder without it is a translation that was cut off
             Path done = out.resolve("done.txt");
@@ -157,7 +157,7 @@ public final class FabricLane {
                 List<Path> natives = new ArrayList<>(nativeMods);
                 natives.addAll(modules(fabricApi, Files.createDirectories(work.resolve("api"))));
                 NativeClasses1201.setJars(natives); // the scan of the legacy jars sets its own list again after this
-                List<String> failed = translate(shim, natives, work, out);
+                List<String> failed = translate(shim, natives, work, out, game);
                 Files.write(done, failed);
             }
             List<String> failed = Files.readAllLines(done);
@@ -181,9 +181,9 @@ public final class FabricLane {
     }
 
     /** Lines for the jars that could not be translated; a jar that breaks is taken out and the rest of the set translated without it. */
-    private List<String> translate(ShimIndex shim, List<Path> natives, Path work, Path out) throws IOException {
+    private List<String> translate(ShimIndex shim, List<Path> natives, Path work, Path out, GameCode game) throws IOException {
         List<String> failed = new ArrayList<>();
-        FabricTranslator translator = new FabricTranslator(shim, work, table != null ? table : FabricNameTable.get("1.20.1")).platform(mixinAdditions(natives));
+        FabricTranslator translator = new FabricTranslator(shim, work, table != null ? table : FabricNameTable.get("1.20.1")).platform(mixinAdditions(natives)).game(game);
         for (Path jar : jars) {
             try {
                 translator.add(jar);
