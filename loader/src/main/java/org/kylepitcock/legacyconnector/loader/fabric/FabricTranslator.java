@@ -27,6 +27,7 @@ import org.kylepitcock.legacyconnector.loader.ArchivePaths;
 import org.kylepitcock.legacyconnector.loader.LegacyJar;
 import org.kylepitcock.legacyconnector.loader.LegacyModDecl;
 import org.kylepitcock.legacyconnector.loader.LegacyVersion;
+import org.kylepitcock.legacyconnector.loader.fabric.compat.FabricAsmEnums;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
 import org.kylepitcock.legacyconnector.loader.transform.Forge1201Transformer;
@@ -296,6 +297,7 @@ public final class FabricTranslator {
             if (u.meta != null) mixinConfigs(u.meta, out);
             manifest(out);
         }
+        for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(FabricAsmEnums.fit(e.getKey(), e.getValue()));
         for (var n : u.nested.entrySet()) out.put(n.getKey(), translate(n.getValue(), result, answers));
         if (u.meta != null) out.put(FabricMetadata.FILE, u.meta.hosted());
         return zip(out);
