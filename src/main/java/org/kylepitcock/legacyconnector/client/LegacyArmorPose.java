@@ -79,6 +79,22 @@ public final class LegacyArmorPose {
         return null;
     }
 
+    /** Told by the biped model once it has posed a part: whether the pose turned or moved it at all. */
+    public static void posed(Object part, boolean away) {
+        if (!active || part == null) return;
+        for (int i = 0; i < 6; i++) if (LEGACY[i] == part) POSED[i] = away;
+    }
+
+    /** Whether a part's offset (in blocks) takes it so far away that a mod can only have meant to hide it. */
+    public static boolean outOfSight(float x, float y, float z) {
+        return Math.abs(x) >= 16.0F || Math.abs(y) >= 16.0F || Math.abs(z) >= 16.0F;
+    }
+
+    /** Whether a part's own rotation point and angles are all zero. */
+    public static boolean atOrigin(float x, float y, float z, float angleX, float angleY, float angleZ) {
+        return x == 0.0F && y == 0.0F && z == 0.0F && angleX == 0.0F && angleY == 0.0F && angleZ == 0.0F;
+    }
+
     /**
      * Called by a legacy model part in place of its own transform: when the part is one of the named armor parts, applies the matching modern
      * part's pose (and the slim narrowing) and answers true. {@code ownX} is the legacy part's own rotationPointX. {@code atOrigin}: the part's own

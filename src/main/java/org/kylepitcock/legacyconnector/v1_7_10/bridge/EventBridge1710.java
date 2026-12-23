@@ -1112,33 +1112,38 @@ public final class EventBridge1710 {
 
     /**
      * What a RenderPlayerEvent.Pre handler did to the legacy player model's parts ({@code showModel = false}: Legends' Kiryu hides the whole biped
-     * and draws its own mech) carries over to the modern model the game draws; the game sets every part visible again at the start of each render.
+     * and draws its own mech; or the part moved away) carries over to the modern model the game draws; the game sets every part visible again at the start of each render.
      */
     private static void syncHiddenParts(net.minecraft.client.model.PlayerModel<?> model,
             legacyconnector.v1_7_10.net.minecraft.client.model.ModelBiped legacy) {
         if (legacy == null) return;
-        if (!legacy.bipedHead.showModel) model.head.visible = false;
-        if (!legacy.bipedHeadwear.showModel) model.hat.visible = false;
-        if (!legacy.bipedBody.showModel) {
+        if (gone(legacy.bipedHead)) model.head.visible = false;
+        if (gone(legacy.bipedHeadwear)) model.hat.visible = false;
+        if (gone(legacy.bipedBody)) {
             model.body.visible = false;
             model.jacket.visible = false;
         }
-        if (!legacy.bipedRightArm.showModel) {
+        if (gone(legacy.bipedRightArm)) {
             model.rightArm.visible = false;
             model.rightSleeve.visible = false;
         }
-        if (!legacy.bipedLeftArm.showModel) {
+        if (gone(legacy.bipedLeftArm)) {
             model.leftArm.visible = false;
             model.leftSleeve.visible = false;
         }
-        if (!legacy.bipedRightLeg.showModel) {
+        if (gone(legacy.bipedRightLeg)) {
             model.rightLeg.visible = false;
             model.rightPants.visible = false;
         }
-        if (!legacy.bipedLeftLeg.showModel) {
+        if (gone(legacy.bipedLeftLeg)) {
             model.leftLeg.visible = false;
             model.leftPants.visible = false;
         }
+    }
+
+    /** Hidden, or moved out of sight: Fisk's Superheroes sets {@code offsetY} to 256 blocks on every part of a player inside a suit that covers him. */
+    private static boolean gone(legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer part) {
+        return part.isHidden || !part.showModel || org.kylepitcock.legacyconnector.client.LegacyArmorPose.outOfSight(part.offsetX, part.offsetY, part.offsetZ);
     }
 
     /** The player whose RenderPlayerEvent.Pre left a mod's own hat part in the legacy model (render thread only; cleared by the Post event). */
