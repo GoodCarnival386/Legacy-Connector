@@ -76,6 +76,37 @@ public class ItemPotion extends legacyconnector.v1_7_10.net.minecraft.item.Item 
         super();
     }
 
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$drinkable, mcc$splash, mcc$liquid;
+
+    /** A mod's potion: {@code <name>_bottle_drinkable}, {@code <name>_bottle_splash} and the liquid {@code <name>_overlay} (1.5.2: vanilla's three). */
+    @Override
+    public void registerIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerIcons(register);
+            return;
+        }
+        mcc$drinkable = register.registerIcon(org.kylebeep.legacyconnector.v1_7_10.Assets1710.partIcon(this, getIconString(), "_bottle_drinkable", "potion_bottle_drinkable"));
+        mcc$splash = register.registerIcon(org.kylebeep.legacyconnector.v1_7_10.Assets1710.partIcon(this, getIconString(), "_bottle_splash", "potion_bottle_splash"));
+        mcc$liquid = register.registerIcon(org.kylebeep.legacyconnector.v1_7_10.Assets1710.partIcon(this, getIconString(), "_overlay", "potion_overlay"));
+    }
+
+    @Override
+    public boolean requiresMultipleRenderPasses() {
+        return mcc$drinkable != null || super.requiresMultipleRenderPasses();
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIconFromDamage(int damage) {
+        if (mcc$drinkable == null || iconIndex >= 0) return super.getIconFromDamage(damage);
+        return isSplash(damage) ? mcc$splash : mcc$drinkable;
+    }
+
+    /** The first pass is the liquid, which {@link #getColorFromItemStack} tints, the second the bottle. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIconFromDamageForRenderPass(int damage, int pass) {
+        return pass == 0 && mcc$liquid != null && iconIndex < 0 ? mcc$liquid : super.getIconFromDamageForRenderPass(damage, pass);
+    }
+
     /** {@code field_77835_b}: one potion value per distinct effect list, in 1.7.10's order. */
     private static final java.util.Map<java.util.List<legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect>, Integer> mcc$subPotions =
             new java.util.LinkedHashMap<>();

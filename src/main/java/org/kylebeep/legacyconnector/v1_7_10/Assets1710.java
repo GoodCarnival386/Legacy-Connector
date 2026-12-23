@@ -263,12 +263,18 @@ public final class Assets1710 implements GeneratedPack.Contributor {
     }
 
     /** {@code "modid:name"} -> {@code modid:blocks/name}; bare vanilla names map to the modern vanilla textures. */
-    private static final Map<String, String> VANILLA_RENAMES = loadRenames();
+    private static final Map<String, String> VANILLA_RENAMES = loadRenames("1.7.10");
+
+    /**
+     * 1.5.2's names of vanilla textures that 1.6 renamed, to the 1.7.10 ones ({@code blocks/wood} -> {@code blocks/planks_oak}); none of them is a
+     * 1.7.10 name. Found by comparing the images of both games.
+     */
+    private static final Map<String, String> VANILLA_RENAMES_152 = loadRenames("1.5.2");
 
     /** 1.7.10 vanilla texture names that 1.13+ renamed ({@code blocks/planks_oak} -> {@code block/oak_planks}). */
-    private static Map<String, String> loadRenames() {
+    private static Map<String, String> loadRenames(String version) {
         Map<String, String> out = new java.util.HashMap<>();
-        try (var in = Assets1710.class.getResourceAsStream("/legacyconnector/legacy/1.7.10/texture-renames.txt")) {
+        try (var in = Assets1710.class.getResourceAsStream("/legacyconnector/legacy/" + version + "/texture-renames.txt")) {
             if (in != null) {
                 for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                     String[] p = line.trim().split(" ");
@@ -325,6 +331,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             // the mod ships is stitched under its legacy folder
             String shipped = modShippedMinecraftTexture(folder, bare);
             if (shipped != null) return shipped;
+            String of152 = VANILLA_RENAMES_152.get(folder + bare);
+            if (of152 != null) return texture(of152, block);
             String n = folder.equals("blocks/") ? VANILLA_TEXTURE_RENAMES.getOrDefault(bare, bare) : bare;
             return "minecraft:" + (folder.equals("items/") ? "item/" : "block/") + Ids.normalizePath(n);
         }
@@ -366,10 +374,49 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      * fallbacks for content without an icon.
      */
     public static String defaultIcon152(Object owner, String unlocalizedName, boolean block) {
-        if (unlocalizedName == null || unlocalizedName.isEmpty()) return null;
-        var mod = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.implicitOwner(owner);
-        if (mod == null || !mod.minecraftVersion().equals("1.5.2")) return null;
+        if (unlocalizedName == null || unlocalizedName.isEmpty() || !made152(owner)) return null;
         return org.kylebeep.legacyconnector.core.pack.ModAssetIndex.exists(assetPath(texture(unlocalizedName, block)), Assets1710.class.getClassLoader()) ? unlocalizedName : null;
+    }
+
+    /** Whether a 1.5.2 mod made the block or item. */
+    private static boolean made152(Object owner) {
+        var mod = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.implicitOwner(owner);
+        return mod != null && mod.minecraftVersion().equals("1.5.2");
+    }
+
+    /**
+     * An icon name that a vanilla item class builds from its item's own ({@code <name>_pulling_0}). In 1.5.2 these classes named vanilla's file
+     * instead, whatever the item was called: {@code vanilla} is that file by its 1.7.10 name.
+     */
+    public static String partIcon(legacyconnector.v1_7_10.net.minecraft.item.Item item, String iconString, String suffix, String vanilla) {
+        return item.mcc$vanilla == null && made152(item) ? vanilla : iconString + suffix;
+    }
+
+    /** The 1.7.10 texture name of each vanilla block class whose 1.5.2 {@code registerIcons} named vanilla's files, not the block's. */
+    private static final Map<String, String> CLASS_TEXTURES_152 = Map.ofEntries(
+            Map.entry("BlockAnvil", "anvil"), Map.entry("BlockBrewingStand", "brewing_stand"), Map.entry("BlockCactus", "cactus"), Map.entry("BlockCarrot", "carrots"),
+            Map.entry("BlockCauldron", "cauldron"), Map.entry("BlockCocoa", "cocoa"), Map.entry("BlockCrops", "wheat"), Map.entry("BlockEndPortalFrame", "endframe"),
+            Map.entry("BlockFarmland", "farmland"), Map.entry("BlockFire", "fire"), Map.entry("BlockHugeMushroom", "mushroom_block"), Map.entry("BlockMelon", "melon"),
+            Map.entry("BlockPotato", "potatoes"), Map.entry("BlockPumpkin", "pumpkin"), Map.entry("BlockQuartz", "quartz_block"), Map.entry("BlockRedstoneWire", "redstone_dust"),
+            Map.entry("BlockSandStone", "sandstone"), Map.entry("BlockStem", "melon_stem"), Map.entry("BlockTNT", "tnt"), Map.entry("BlockWood", "planks"),
+            Map.entry("BlockWorkbench", "crafting_table"));
+
+    /**
+     * What the vanilla block class a 1.5.2 mod's block extends put before {@code _side}, {@code _stage_0}...: its own vanilla name (a mod's crop
+     * without {@code registerIcons} looks like wheat). Null for other versions' blocks and for classes that used the block's name.
+     */
+    public static String classTexture152(Block block) {
+        String own = classTexture152(block.getClass());
+        if (own == null && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDoor) || !made152(block)) return null;
+        return own != null ? own : block.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.iron ? "door_iron" : "door_wood";
+    }
+
+    static String classTexture152(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Block.class; c = c.getSuperclass()) {
+            String own = c.getName().startsWith("legacyconnector.") ? CLASS_TEXTURES_152.get(c.getSimpleName()) : null;
+            if (own != null) return own;
+        }
+        return null;
     }
 
     /** {@code "ns:blocks/name"} to {@code assets/ns/textures/blocks/name.png}. */
