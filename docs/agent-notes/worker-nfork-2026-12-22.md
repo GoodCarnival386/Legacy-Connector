@@ -295,6 +295,22 @@ Checked: small javac runs and unit tests. Not run: Gradle, a server, a client.
 - **Fixed: `invalidateCaps`** of mods' block entities was never called (`CapsLifecycle1201`). Entities' `invalidateCaps` still is not (Forge called it when an entity was removed).
 - **Left as it is**: the stack a hook in `addEatEffect` gets is the one in use, so it is empty when a mod calls `eat` itself. Beta's unload was not compared with the game's code.
 
+## Round 15: render stages, empty meshes, Tinkers add-ons of older versions
+
+- **Stage poses** (`ForgeApiTailClient1201.levelStagePose`): `AFTER_SKY`, the solid and both cut-out layers had the camera's rotation nowhere, as `AFTER_LEVEL` before round 13. The pose is now the event's
+  matrix without what RenderSystem holds, for every stage. Sodium 0.8.15 posts the layer stages through the same NeoForge hook; Iris 1.8.14 posts its shadow pass's stages itself, with its own matrix. Neither was run.
+  **Left:** a mod that hands the pose's own matrix to `VertexBuffer.drawWithShader` between the entities and the weather gets no rotation (`docs/wiki/Legacy-1.20.1-Client-Events.md`, item 1).
+- **1.13.2's `RenderWorldLastEvent`** has a class of its own (`RenderWorldLast1132`): its matrix and `staticPlayerX` start at the view entity's feet, 1.14.4's at the camera. `RenderWorldLast1144` needed no
+  change for Sodium and Iris: it only turns RenderSystem's matrix, after the level is finished, and what the layer draws in it is flushed inside. The depth is `client/WorldLastDepth`'s matter.
+- **Entities' `invalidateCaps`** runs when an entity is removed (`Entity.remove`): 1.13.2 to 1.16.5 `remove(false)`, 1.17.1 to 1.20.1 the end of `remove(reason)`; no version did it for an entity whose chunk unloads.
+  A method a mixin adds to a game class (Supplementaries' minecart) is not called: the helper only looks at mods' own classes.
+- **1.19.2's unload order**, read in Forge 43.4.0's patch: `onChunkUnloaded` for all, then `setRemoved` for all, both with `invalidateCaps`, as in 1.17.1, 1.18.2 and 1.20.1.
+- **Empty meshes**: `VertexBuffer.upload` of one crashed (1.19.2, 1.20.1) or left the buffer's old content to be drawn (1.14.4 to 1.18.2, where the upload was skipped). The buffer is emptied now.
+- **Tinkers add-ons of 1.8.9 to 1.11.2** take the same path as 1.12.2's (they are hosted as 1.12.2). A Tinkers jar of those versions that serves as the library lost its version and was translated without that
+  version's tables; it keeps it now. No such add-on or Tinkers jar is among the local ones, so whether it then links is not known. With a Tinkers jar of two versions in one pack the first by name is the library.
+- **Modules that are not opened** (gadgets, world, commons): an add-on that asks is told no and leaves that part out (Hunger Overhaul's drying times, the only local one that asks). Add-ons that read
+  `TinkerCommons` without asking (Construct's Armory, PlusTiC, Tinker I/O, Shadows of Greg) find its items empty; not looked into.
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
@@ -345,6 +361,9 @@ Round 13, client scenarios: `atum723`, `betweenlands316-items`, `faint1165`, `fa
 
 Round 14, client scenarios: `lootjs1182`, `lootjs1192`, `connected-glass1201` (none was run yet). By hand: Immersive Engineering 1.16.5 wires across a chunk border after walking away and back, and leaving
 such a world with C2ME; a 1.12.2 chunk loader still loads after a restart; a 1.20.1 pipe beside a machine that is broken.
+
+Round 15, client scenarios: none of its own. By hand, looking in several directions, also with Sodium and with a shader pack: a 1.20.1 mod that draws at an early stage (Alex's Caves, Ice and Fire); the block
+outline a 1.13.2 mod draws lies on the block, in first and third person.
 
 ```checks
 check: item-data-round
