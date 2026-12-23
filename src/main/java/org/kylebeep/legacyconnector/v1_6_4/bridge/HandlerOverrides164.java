@@ -22,6 +22,7 @@ import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * A 1.6.4 mod's own subclass of the player's connection handler ({@code NetServerHandler}, installed through {@code NetworkListenThread} or
@@ -75,7 +76,7 @@ public final class HandlerOverrides164 {
             var out = java.util.EnumSet.noneOf(Method.class);
             for (Method m : Method.values()) {
                 try {
-                    if (type.getMethod(m.name, m.packet).getDeclaringClass() != NetHandlerPlayServer.class) out.add(m);
+                    if (Declared.publicMethod(type, m.name, m.packet).getDeclaringClass() != NetHandlerPlayServer.class) out.add(m);
                 } catch (NoSuchMethodException | LinkageError e) {
                     // not there: not overridden
                 }

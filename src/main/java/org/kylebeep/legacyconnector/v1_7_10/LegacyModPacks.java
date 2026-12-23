@@ -26,6 +26,7 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import org.kylebeep.legacyconnector.core.pack.GeneratedPackOrder;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.client.LegacyResourcePacks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -144,7 +145,7 @@ public final class LegacyModPacks extends AbstractPackResources {
                 try {
                     // FML's one pack of the mod, which is also in its list
                     IResourcePack listed = legacyconnector.v1_7_10.cpw.mods.fml.client.FMLClientHandler.instance().getResourcePackFor(c.getModId());
-                    IResourcePack custom = listed != null && listed.getClass() == cls ? listed : (IResourcePack) cls.getConstructor(ModContainer.class).newInstance(c);
+                    IResourcePack custom = listed != null && listed.getClass() == cls ? listed : (IResourcePack) Declared.publicConstructor(cls, ModContainer.class).newInstance(c);
                     IResourcePack plain = c.getSource() == null ? null : c.getSource().isDirectory()
                             ? new legacyconnector.v1_7_10.cpw.mods.fml.client.FMLFolderResourcePack(c)
                             : new legacyconnector.v1_7_10.cpw.mods.fml.client.FMLFileResourcePack(c);

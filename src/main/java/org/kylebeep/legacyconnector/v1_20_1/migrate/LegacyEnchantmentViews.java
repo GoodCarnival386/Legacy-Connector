@@ -9,6 +9,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * The legacy view of an enchantment that became data in 1.21.1 ({@link LegacyEnchantment#of}), and the questions the 1.21.1 engine asks it.
@@ -179,7 +180,7 @@ public final class LegacyEnchantmentViews {
 
     /** Whether a mixin merged anything into the class itself (its super classes not counted). */
     private static boolean scanOwn(Class<?> c) {
-        for (Method m : c.getDeclaredMethods()) {
+        for (Method m : Declared.methods(c)) {
             for (var a : m.getDeclaredAnnotations()) if (a.annotationType().getName().endsWith(".MixinMerged")) return true;
             if (handlerName(m.getName())) return true;
         }
@@ -188,7 +189,7 @@ public final class LegacyEnchantmentViews {
 
     private static boolean scan(Class<?> c) {
         for (Class<?> k = c; k != null && LegacyEnchantment.class.isAssignableFrom(k); k = k.getSuperclass()) {
-            for (Method m : k.getDeclaredMethods()) {
+            for (Method m : Declared.methods(k)) {
                 for (var a : m.getDeclaredAnnotations()) if (a.annotationType().getName().endsWith(".MixinMerged")) return true;
                 if (handlerName(m.getName())) return true;
             }

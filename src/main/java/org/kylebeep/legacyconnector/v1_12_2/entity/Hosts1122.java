@@ -24,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,7 +77,7 @@ public final class Hosts1122 {
 
         private boolean overridden(Class<?> type, String name) {
             try {
-                var m = type.getMethod(name, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound.class);
+                var m = Declared.publicMethod(type, name, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound.class);
                 return !m.getDeclaringClass().getName().startsWith("legacyconnector.");
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
@@ -364,7 +365,7 @@ public final class Hosts1122 {
                 if (ABSTRACT_REPORTED.add(cls)) LOG.warn("1.12.2 entity {} is an abstract class: none can be made", cls.getName());
                 return null;
             }
-            Constructor<?> c = cls.getDeclaredConstructor(World.class);
+            Constructor<?> c = Declared.constructor(cls, World.class);
             c.setAccessible(true);
             return (Entity) c.newInstance(world);
         } catch (InvocationTargetException e) {

@@ -15,6 +15,7 @@ import org.kylebeep.legacyconnector.core.LegacyModRecord;
 import org.kylebeep.legacyconnector.core.LegacyMods;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyStructureClasses;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyStructureClasses.Kind;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * The 1.7.10 family's structure classes ({@link LegacyStructureClasses}): mod classes built on {@code WorldGenerator} itself (not on the
@@ -113,7 +114,7 @@ public final class StructureClasses1710 implements LegacyStructureClasses.Family
 
     /** An instance by the first constructor of a known form, or null. */
     private static Object construct(Class<?> type, Random rand, int x, int y, int z, boolean generator) {
-        for (Constructor<?> k : type.getDeclaredConstructors()) {
+        for (Constructor<?> k : Declared.constructors(type)) {
             Object[] args = arguments(k.getParameterTypes(), rand, x, y, z, generator);
             if (args == null) continue;
             try {

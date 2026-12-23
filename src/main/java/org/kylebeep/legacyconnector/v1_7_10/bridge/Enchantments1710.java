@@ -14,6 +14,7 @@ import legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.core.Ids;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -351,7 +352,7 @@ public final class Enchantments1710 {
     /** A 1.6.4 or older mod's own {@code calcModifierLiving(int, target)}, which the 1.7.10 shim class has no method for; an int up to 1.5.2. */
     private static java.util.Optional<java.lang.reflect.Method> byTarget(Class<?> c) {
         for (; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            for (var m : c.getDeclaredMethods()) {
+            for (var m : Declared.methods(c)) {
                 if (!m.getName().equals("calcModifierLiving") && !m.getName().equals("func_77323_a")) continue;
                 Class<?>[] p = m.getParameterTypes();
                 if (p.length != 2 || p[0] != int.class || !legacyconnector.v1_7_10.net.minecraft.entity.Entity.class.isAssignableFrom(p[1])

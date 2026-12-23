@@ -31,6 +31,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** Small signature changes of Minecraft 1.20.1 to 1.21.1 that need a line or two of code (see {@code mc-calls.tsv}). */
 public final class MiscCompat {
@@ -304,7 +305,7 @@ public final class MiscCompat {
     public static net.minecraft.network.codec.StreamCodec serializerCodec(Object serializer) {
         java.lang.reflect.Method write = null;
         java.lang.reflect.Method read = null;
-        for (java.lang.reflect.Method m : serializer.getClass().getDeclaredMethods()) {
+        for (java.lang.reflect.Method m : Declared.methods(serializer.getClass())) {
             if (m.isBridge() || m.isSynthetic()) continue;
             if (m.getName().equals("write") && m.getParameterCount() == 2 && net.minecraft.network.FriendlyByteBuf.class.isAssignableFrom(m.getParameterTypes()[0])) write = m;
             if (m.getName().equals("read") && m.getParameterCount() == 1 && net.minecraft.network.FriendlyByteBuf.class.isAssignableFrom(m.getParameterTypes()[0])) read = m;
@@ -1448,7 +1449,7 @@ public final class MiscCompat {
         ResourceLocation kept = Round19Compat.TRIGGER_IDS.remove(trigger);   // a vanilla trigger built with its 1.20.1 id
         if (kept != null) name = kept.toString();
         else try {
-            name = String.valueOf(trigger.getClass().getMethod("getId").invoke(trigger));
+            name = String.valueOf(Declared.publicMethod(trigger.getClass(), "getId").invoke(trigger));
         } catch (ReflectiveOperationException | RuntimeException e) {
             name = trigger.getClass().getName().toLowerCase(java.util.Locale.ROOT).replace('.', '_').replace('$', '_');
         }
@@ -1520,7 +1521,7 @@ public final class MiscCompat {
         if (trigger instanceof LegacySimpleCriterionTrigger) return own;
         java.lang.reflect.Method create = null;
         for (Class<?> c = trigger.getClass(); c != null && !c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+            for (java.lang.reflect.Method m : Declared.methods(c)) {
                 Class<?>[] p = m.getParameterTypes();
                 if (m.getName().equals("createInstance") && !m.isBridge() && p.length == 3 && p[0] == com.google.gson.JsonObject.class
                         && p[1] == net.minecraft.advancements.critereon.ContextAwarePredicate.class && p[2] == LegacyDeserializationContext.class) {

@@ -16,6 +16,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * The modern block of a b1.7.3 mod block. The legacy 4-bit metadata is one property {@link #META} (as for 1.12.2); hardness, resistance,
@@ -284,7 +285,7 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
 
     private static boolean overrides(Block legacy, String name, Class<?>... params) {
         try {
-            return legacy.getClass().getMethod(name, params).getDeclaringClass() != Block.class;
+            return Declared.publicMethod(legacy.getClass(), name, params).getDeclaringClass() != Block.class;
         } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
             return false;
         }

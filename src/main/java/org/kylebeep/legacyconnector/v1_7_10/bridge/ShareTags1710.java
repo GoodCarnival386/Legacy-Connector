@@ -7,6 +7,7 @@ import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,7 +28,7 @@ public final class ShareTags1710 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("getShareTag").getDeclaringClass() != Item.class;
+                return Declared.publicMethod(type, "getShareTag").getDeclaringClass() != Item.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }

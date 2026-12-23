@@ -4,6 +4,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.minecraft.world.level.biome.MobSpawnSettings;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165;
 import org.kylebeep.legacyconnector.v1_16_5.world.BiomeMembers1165;
 import org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165;
@@ -113,7 +114,7 @@ public class LegacyBiome1152 extends Biome {
 
     private boolean overridden(String name, Class<?>... parameters) {
         try {
-            Class<?> owner = getClass().getMethod(name, parameters).getDeclaringClass();
+            Class<?> owner = Declared.publicMethod(getClass(), name, parameters).getDeclaringClass();
             return owner != Biome.class && owner != LegacyBiome1152.class;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;

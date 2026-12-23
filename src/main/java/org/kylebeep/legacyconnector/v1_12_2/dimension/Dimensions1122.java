@@ -12,6 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -161,7 +162,7 @@ public final class Dimensions1122 {
             DimensionType type = DimensionManager.getProviderType(1);
             Class<?> cls = type == null ? null : type.mcc$providerClass();
             if (cls == null || cls.getName().startsWith("legacyconnector.")) return null;
-            return cls.getMethod("createChunkGenerator").getDeclaringClass().getName().startsWith("legacyconnector.") ? null : cls;
+            return Declared.publicMethod(cls, "createChunkGenerator").getDeclaringClass().getName().startsWith("legacyconnector.") ? null : cls;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return null;
         }
@@ -353,7 +354,7 @@ public final class Dimensions1122 {
             float ambient = 0.0F;
             boolean respawn = true;
             try {
-                var ctor = e.getValue().mcc$providerClass().getDeclaredConstructor();
+                var ctor = Declared.constructor(e.getValue().mcc$providerClass());
                 ctor.setAccessible(true);
                 WorldProvider probe = (WorldProvider) ctor.newInstance();
                 sky = probe.hasSkyLight() && !initClearsSkyLight(e.getValue().mcc$providerClass());

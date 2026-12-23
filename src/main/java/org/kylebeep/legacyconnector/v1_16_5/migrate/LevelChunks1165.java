@@ -27,6 +27,7 @@ import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.loot.functions.CopyCustomDataFunction;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
 
 /**
@@ -367,7 +368,7 @@ public final class LevelChunks1165 {
             if (net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
                 try {
                     Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
-                    instance = minecraft.getMethod("getInstance");
+                    instance = Declared.publicMethod(minecraft, "getInstance");
                     level = minecraft.getField("level");
                 } catch (ReflectiveOperationException | LinkageError e) {
                     instance = null;

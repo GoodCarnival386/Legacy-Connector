@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 
 /**
@@ -340,7 +341,7 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         @Override
         protected Boolean computeValue(Class<?> cls) {
             try {
-                cls.getDeclaredConstructor(legacyconnector.v1_7_10.net.minecraft.world.World.class);
+                Declared.constructor(cls, legacyconnector.v1_7_10.net.minecraft.world.World.class);
                 return true;
             } catch (NoSuchMethodException e) {
                 return false;
