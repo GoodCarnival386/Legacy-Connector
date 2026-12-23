@@ -17,7 +17,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import org.kylepitcock.legacyconnector.v1_12_2.bridge.CommandBridge1122;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.CommandBridge1122;
 
 /** The old command registry contributes children to native CraftTweaker's /ct tree on every dispatcher rebuild. */
 public class CTChatCommand extends CommandBase {

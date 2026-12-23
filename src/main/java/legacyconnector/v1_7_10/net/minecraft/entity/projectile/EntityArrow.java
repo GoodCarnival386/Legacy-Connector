@@ -54,7 +54,7 @@ public class EntityArrow extends Entity implements IProjectile {
 
     public static Entity mcc$get$shootingEntity(EntityArrow e) {
         var a = e.mcc$vanilla();
-        return a != null ? org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(a.getOwner()) : e.mcc$shooter;
+        return a != null ? org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(a.getOwner()) : e.mcc$shooter;
     }
 
     public static void mcc$set$shootingEntity(EntityArrow e, Entity v) {
@@ -62,7 +62,7 @@ public class EntityArrow extends Entity implements IProjectile {
         var a = e.mcc$vanilla();
         if (a == null) return;
         var pickup = a.pickup; // a modern arrow given a player as its owner becomes one players can pick up; writing 1.7.10's field changed nothing else
-        org.kylepitcock.legacyconnector.core.entity.ProjectileOwner.set(a, v == null ? null : v.mcc$entity);
+        org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(a, v == null ? null : v.mcc$entity);
         a.pickup = pickup;
     }
 
@@ -73,8 +73,8 @@ public class EntityArrow extends Entity implements IProjectile {
         if (mcc$shooter != null && mcc$shooter.mcc$entity != null) a.setOwner(mcc$shooter.mcc$entity);
         a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.byOrdinal(Math.max(0, Math.min(2, canBePickedUp)));
         // a bow that just used up a tipped, spectral or modern mod's arrow shoots that arrow (1.7.10 had only the plain one)
-        var special = org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.special(a, a.getOwner());
-        if (special != null) org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.bind(this, special);
+        var special = org.kylebeep.legacyconnector.v1_7_10.entity.ArrowAmmo1710.special(a, a.getOwner());
+        if (special != null) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.bind(this, special);
     }
 
     public EntityArrow(World world) {
@@ -417,7 +417,7 @@ public class EntityArrow extends Entity implements IProjectile {
     public void setKnockbackStrength(int strength) {
         knockbackStrength = strength;
         var a = mcc$vanilla();
-        if (a != null) org.kylepitcock.legacyconnector.core.LegacyArrowKnockback.set(a, strength);
+        if (a != null) org.kylebeep.legacyconnector.core.LegacyArrowKnockback.set(a, strength);
     }
 
     @Override

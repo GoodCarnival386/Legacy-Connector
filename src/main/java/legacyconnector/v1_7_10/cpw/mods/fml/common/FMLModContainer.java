@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.discovery.ModCandidate;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLEvent;
-import org.kylepitcock.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * FML's container of an {@code @Mod} class. Every legacy mod's container is one (mods dispatch events to other mods

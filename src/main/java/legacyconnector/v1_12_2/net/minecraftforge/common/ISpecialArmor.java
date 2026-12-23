@@ -56,9 +56,9 @@ public interface ISpecialArmor {
         public static float applyArmor(EntityLivingBase entity, legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> inventory, DamageSource source,
                 double damage) {
             // the game's own armour step for a player whose pieces are plain armour (mods' mixins hook the formula at the end)
-            boolean step = org.kylepitcock.legacyconnector.v1_12_2.entity.LivingSteps1122.takeArmour(entity) != null;
-            double totalArmor = step ? org.kylepitcock.legacyconnector.v1_12_2.entity.LivingSteps1122.armour(entity) : 0;
-            double totalToughness = step ? org.kylepitcock.legacyconnector.v1_12_2.entity.LivingSteps1122.toughness(entity) : 0;
+            boolean step = org.kylebeep.legacyconnector.v1_12_2.entity.LivingSteps1122.takeArmour(entity) != null;
+            double totalArmor = step ? org.kylebeep.legacyconnector.v1_12_2.entity.LivingSteps1122.armour(entity) : 0;
+            double totalToughness = step ? org.kylebeep.legacyconnector.v1_12_2.entity.LivingSteps1122.toughness(entity) : 0;
             java.util.ArrayList<ArmorProperties> dmgVals = new java.util.ArrayList<>();
             for (int x = 0; x < inventory.size(); x++) {
                 ItemStack stack = inventory.get(x);

@@ -17,7 +17,7 @@ import legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent;
 import legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent;
 import legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkWatchEvent;
 import legacyconnector.v1_7_10.net.minecraftforge.event.world.WorldEvent;
-import org.kylepitcock.legacyconnector.core.ReadyChunks;
+import org.kylebeep.legacyconnector.core.ReadyChunks;
 
 /** Keeps the extensions of the registered mods for each world and its chunks, and passes the game's events on to them. */
 public class WorldExtensionManager {

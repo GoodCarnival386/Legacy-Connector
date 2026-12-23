@@ -7,8 +7,8 @@ import legacyconnector.vb1_7_3.net.minecraft.client.Minecraft;
 import legacyconnector.vb1_7_3.net.minecraft.client.font.TextRenderer;
 import legacyconnector.vb1_7_3.net.minecraft.client.gui.DrawContext;
 import legacyconnector.vb1_7_3.net.minecraft.client.gui.widget.ButtonWidget;
-import org.kylepitcock.legacyconnector.vb1_7_3.GuiDrawB173;
-import org.kylepitcock.legacyconnector.vb1_7_3.MenusB173;
+import org.kylebeep.legacyconnector.vb1_7_3.GuiDrawB173;
+import org.kylebeep.legacyconnector.vb1_7_3.MenusB173;
 
 /**
  * Beta 1.7.3 {@code GuiScreen}. A modern screen wraps it ({@code LegacyB173Screen}): that screen sets the size ({@link #init(Minecraft, int, int)}),
@@ -92,7 +92,7 @@ public class Screen extends DrawContext {
     }
 
     /** Mouse events the hosting screen passes on; a screen with its own {@code tickInput} gets them inside it, as in the original game. */
-    public final org.kylepitcock.legacyconnector.core.client.TickInput mcc$input = new org.kylepitcock.legacyconnector.core.client.TickInput(this, Screen.class, "tickInput");
+    public final org.kylebeep.legacyconnector.core.client.TickInput mcc$input = new org.kylebeep.legacyconnector.core.client.TickInput(this, Screen.class, "tickInput");
 
     /** One tick of the screen: {@link #tickInput}, then {@link #tick} unless the input handling opened or closed a screen ({@code current}: the game's screen now). */
     public void mcc$tick(java.util.function.Supplier<Object> current) {

@@ -36,7 +36,7 @@ public final class ChannelIds {
 
     /** Remembers which mod makes the channel, for the report. */
     public static void created(ResourceLocation name) {
-        String mod = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
+        String mod = org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
         if (mod != null) MODS.putIfAbsent(name, mod);
     }
 

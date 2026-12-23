@@ -53,7 +53,7 @@ class StandIns(unittest.TestCase):
             return found
 
     def test_a_class_without_its_row(self):
-        new = "org/kylepitcock/legacyconnector/v1_14_4/migrate/New1144"
+        new = "org/kylebeep/legacyconnector/v1_14_4/migrate/New1144"
         files = {"1.14.4/mc-classes.tsv": "net/minecraft/Old\t%s\thand\n" % new, new + ".java": "package x;\nimport net.made.Base;\npublic final class New1144<T> extends Base.Inner<T> {}\n"}
         found = self.problems(files)
         self.assertEqual(["standin\t" + new], list(found))
@@ -62,7 +62,7 @@ class StandIns(unittest.TestCase):
             self.assertEqual(count, len(self.problems(dict(files, **{"1.14.4/stand-in-supers.tsv": "%s\t%s\n" % (new, row)}))))
 
     def test_a_class_of_another_stage_needs_it_for_a_super_class_only(self):
-        other = "org/kylepitcock/legacyconnector/v1_16_5/world/Other"
+        other = "org/kylebeep/legacyconnector/v1_16_5/world/Other"
         table = {"1.17.1/mc-classes.tsv": "net/minecraft/Old\t%s\thand\n" % other}
         self.assertEqual({}, self.problems(dict(table, **{other + ".java": "public class Other {}\n"})))
         self.assertEqual(1, len(self.problems(dict(table, **{other + ".java": "public class Other extends Near {}\n"}))))

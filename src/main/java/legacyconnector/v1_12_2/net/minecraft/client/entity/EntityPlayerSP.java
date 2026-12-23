@@ -223,7 +223,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 
     /** Sends a chat line to the server ("/..." as a command). */
     public void sendChatMessage(String message) {
-        org.kylepitcock.legacyconnector.v1_12_2.client.ChatLines1122.send(message, false);
+        org.kylebeep.legacyconnector.v1_12_2.client.ChatLines1122.send(message, false);
     }
 
     /** The player's operator level (what commands the client may suggest). */

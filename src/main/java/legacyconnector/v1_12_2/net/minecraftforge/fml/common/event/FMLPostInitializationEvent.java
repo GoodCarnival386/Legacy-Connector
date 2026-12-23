@@ -1,7 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraftforge.fml.common.event;
 
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader;
-import org.kylepitcock.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.Declared;
 
 public class FMLPostInitializationEvent extends FMLStateEvent {
     @Override

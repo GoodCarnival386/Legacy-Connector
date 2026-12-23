@@ -81,7 +81,7 @@ public final class RawChannels {
         CustomPacketPayload payload = f == null ? null : f.payload(data, index);
         // a refused channel's payload type cannot be sent: the raw envelope can, and the other side drops it with a line
         if (payload instanceof WireBytes wire && ChannelIds.refused(channel)) {
-            payload = new org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRawPayload(channel, wire.wireBytes());
+            payload = new org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyRawPayload(channel, wire.wireBytes());
         }
         Packet<?> packet = payload == null ? null : wrap(direction, payload);
         return new RawPacket(packet, data, index, channel);

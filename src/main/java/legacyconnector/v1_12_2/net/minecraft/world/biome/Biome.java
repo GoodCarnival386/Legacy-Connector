@@ -7,12 +7,12 @@ import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry;
-import org.kylepitcock.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** 1.12.2 biome: its properties, surface blocks, decorator and spawn lists (mod biomes are data for the legacy world generators). */
 public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Biome> REGISTRY =
-            org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES, null);
+            org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES, null);
 
     /**
      * 1.11.2: the biomes the "Adventuring Time" achievement asks a player to visit (1.12 turned it into the adventuring_time advancement,
@@ -115,13 +115,13 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     /** A vanilla block's default state by its 1.12 name (air when it cannot be made yet). */
     private static IBlockState mcc$state(String name) {
         try {
-            var block = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.blockByName(name);
+            var block = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.blockByName(name);
             if (block != null) return block.getDefaultState();
         } catch (RuntimeException | LinkageError e) {
             // below
         }
         try {
-            return org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
@@ -159,7 +159,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         int done = 0;
         for (var e : numbered.entrySet()) {
             Biome b = e.getKey();
-            var registry = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES;
+            var registry = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES;
             var name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(b.mcc$owner18.toLowerCase(java.util.Locale.ROOT), mcc$path18(b.biomeName, e.getValue()));
             if (registry.containsKey(name)) name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name.getNamespace(), name.getPath() + "_" + e.getValue());
             try {
@@ -267,8 +267,8 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         this.enableRain = properties.enableRain;
         this.baseBiomeRegName = properties.baseBiome;
         try {
-            this.topBlock = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "grass")).getDefaultState();
-            this.fillerBlock = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "dirt")).getDefaultState();
+            this.topBlock = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "grass")).getDefaultState();
+            this.fillerBlock = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "dirt")).getDefaultState();
         } catch (RuntimeException | LinkageError e) {
             // vanilla constants not available yet: mods set their own blocks
         }
@@ -311,10 +311,10 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     }
 
     /** A vanilla biome's climate as 1.12.2 made it (null for a mod's biome), to tell what a mod changed later. */
-    private org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate mcc$climateBase;
+    private org.kylebeep.legacyconnector.core.worldgen.LegacyClimate mcc$climateBase;
 
     /** Gives a vanilla biome its 1.12.2 climate. */
-    public void mcc$vanillaClimate(org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate climate) {
+    public void mcc$vanillaClimate(org.kylebeep.legacyconnector.core.worldgen.LegacyClimate climate) {
         this.temperature = climate.temperature();
         this.rainfall = climate.rainfall();
         this.enableSnow = climate.snow();
@@ -326,9 +326,9 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     /**
      * What mods wrote into the climate fields of this vanilla biome (1.8.9's public fields and setters; reflection or an access transformer later), or null.
      */
-    public org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate.Change mcc$climateChange() {
+    public org.kylebeep.legacyconnector.core.worldgen.LegacyClimate.Change mcc$climateChange() {
         return mcc$climateBase == null ? null : mcc$climateBase.changeTo(
-                new org.kylepitcock.legacyconnector.core.worldgen.LegacyClimate(temperature, rainfall, enableSnow, enableRain, waterColor));
+                new org.kylebeep.legacyconnector.core.worldgen.LegacyClimate(temperature, rainfall, enableSnow, enableRain, waterColor));
     }
 
     public BiomeDecorator createBiomeDecorator() {
@@ -337,7 +337,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
 
     public List<SpawnListEntry> getSpawnableList(EnumCreatureType creatureType) {
         // a 1.12 vanilla biome's lists start as its modern biome's spawns (area F)
-        org.kylepitcock.legacyconnector.v1_12_2.bridge.Spawns1122.ensureVanilla(this);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.Spawns1122.ensureVanilla(this);
         return spawnLists.computeIfAbsent(creatureType, t -> new ArrayList<>());
     }
 
@@ -385,7 +385,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
      */
     public static int getIdForBiome(Biome biome) {
         if (biome == null) return -1;
-        Integer hooked = org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.biomeId(biome); // coremod hook site (no-op unless listed)
+        Integer hooked = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.biomeId(biome); // coremod hook site (no-op unless listed)
         if (hooked != null) return hooked;
         Integer id = MCC_IDS.get(biome);
         if (id != null) return id;
@@ -605,7 +605,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
 
     /** Forge: the grass colour after {@code BiomeEvent.GetGrassColor} handlers. */
     public int getModdedBiomeGrassColor(int original) {
-        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor(this, original);
         legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.getNewColor();
@@ -613,7 +613,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
 
     /** Forge: the foliage colour after {@code BiomeEvent.GetFoliageColor} handlers. */
     public int getModdedBiomeFoliageColor(int original) {
-        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return original;
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetFoliageColor(this, original);
         legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.getNewColor();
@@ -621,7 +621,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
 
     /** Forge: the water tint after {@code BiomeEvent.GetWaterColor} handlers. */
     public int getWaterColorMultiplier() {
-        if (org.kylepitcock.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return waterColor;
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.probing()) return waterColor;
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor(this, waterColor);
         legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.getNewColor();
@@ -790,7 +790,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         return new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator() {
             @Override
             public boolean generate(legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random r, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-                return org.kylepitcock.legacyconnector.v1_12_2.bridge.ModernFeatures1122.place(world, net.minecraft.data.worldgen.features.VegetationFeatures.PATCH_GRASS, r, pos);
+                return org.kylebeep.legacyconnector.v1_12_2.bridge.ModernFeatures1122.place(world, net.minecraft.data.worldgen.features.VegetationFeatures.PATCH_GRASS, r, pos);
             }
         };
     }

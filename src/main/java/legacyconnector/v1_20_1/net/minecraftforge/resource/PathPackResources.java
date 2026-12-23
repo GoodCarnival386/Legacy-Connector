@@ -5,7 +5,7 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.repository.PackSource;
-import org.kylepitcock.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * Forge 1.20.1's {@code PathPackResources}, backed by the NeoForge 1.21.1 secure-jar root.

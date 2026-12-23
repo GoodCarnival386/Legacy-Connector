@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
-import org.kylepitcock.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** The names structures and their pieces are saved under, and their reconstruction from saved data. */
 public class MapGenStructureIO {
@@ -19,7 +19,7 @@ public class MapGenStructureIO {
         ComponentScatteredFeaturePieces.registerScatteredFeaturePieces();
         StructureOceanMonumentPieces.registerOceanMonumentPieces();
         StructureVillagePieces.registerVillagePieces();
-        registerStructureComponent(org.kylepitcock.legacyconnector.v1_12_2.bridge.ModernPiece1122.class, "MCCModern");
+        registerStructureComponent(org.kylebeep.legacyconnector.v1_12_2.bridge.ModernPiece1122.class, "MCCModern");
     }
 
     public static void registerStructure(Class<? extends StructureStart> startClass, String structureName) {

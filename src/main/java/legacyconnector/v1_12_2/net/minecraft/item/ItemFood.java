@@ -133,7 +133,7 @@ public class ItemFood extends Item {
             onFoodEaten(stack, world, player);
             player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectUseStats(this));
             if (modern instanceof net.minecraft.server.level.ServerPlayer sp) {
-                net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM.trigger(sp, org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
+                net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM.trigger(sp, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
             }
         }
         if (!creative) stack.shrink(1); // the modern game lets a creative player eat and keeps the item

@@ -21,7 +21,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreIngredient;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
-import org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
 
 /** Stack conversion at the boundary between CraftTweaker add-ons and Minecraft. */
 public final class CraftTweakerMC {

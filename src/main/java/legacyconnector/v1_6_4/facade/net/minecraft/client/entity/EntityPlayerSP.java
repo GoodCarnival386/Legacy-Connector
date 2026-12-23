@@ -15,8 +15,8 @@ public final class EntityPlayerSP {
 
     /** The add-on's object registered under the id for this player, or null. */
     public static legacyconnector.v1_6_4.net.minecraft.src.PlayerBase getPlayerBase(legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP self, String id) {
-        return (legacyconnector.v1_6_4.net.minecraft.src.PlayerBase) org.kylepitcock.legacyconnector.v1_6_4.bridge.PlayerHooks.base(
-                org.kylepitcock.legacyconnector.v1_6_4.bridge.PlayerHooks.Side.CLIENT, self, id);
+        return (legacyconnector.v1_6_4.net.minecraft.src.PlayerBase) org.kylebeep.legacyconnector.v1_6_4.bridge.PlayerHooks.base(
+                org.kylebeep.legacyconnector.v1_6_4.bridge.PlayerHooks.Side.CLIENT, self, id);
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.client.Minecraft getMcField(legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP self) {

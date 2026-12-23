@@ -1,7 +1,7 @@
 package legacyconnector.v1_6_4.net.minecraft.src;
 
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer;
-import org.kylepitcock.legacyconnector.v1_6_4.bridge.RenderPlayerHooks;
+import org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks;
 
 /** An add-on's object for the player renderer ({@link RenderPlayerAPI}). */
 public abstract class RenderPlayerBase {

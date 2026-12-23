@@ -72,7 +72,7 @@ com/mojang/blaze3d/platform/GlStateManager	disableLighting	()V	_disableLighting	
 com/mojang/blaze3d/platform/GlStateManager	disableLineOffset	()V	_disableLineOffset	gen
 com/mojang/blaze3d/platform/GlStateManager	disablePolygonOffset	()V	_disablePolygonOffset	gen
 com/mojang/blaze3d/platform/GlStateManager	disableRescaleNormal	()V	_disableRescaleNormal	gen
-com/mojang/blaze3d/platform/GlStateManager	disableTexGen	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165;)V	_disableTexGen	gen
+com/mojang/blaze3d/platform/GlStateManager	disableTexGen	(Lorg/kylebeep/legacyconnector/v1_16_5/migrate/TexGen1165;)V	_disableTexGen	gen
 com/mojang/blaze3d/platform/GlStateManager	disableTexture	()V	_disableTexture	gen
 com/mojang/blaze3d/platform/GlStateManager	drawArrays	(III)V	_drawArrays	gen
 com/mojang/blaze3d/platform/GlStateManager	enableAlphaTest	()V	_enableAlphaTest	gen
@@ -88,7 +88,7 @@ com/mojang/blaze3d/platform/GlStateManager	enableLighting	()V	_enableLighting	ge
 com/mojang/blaze3d/platform/GlStateManager	enableLineOffset	()V	_enableLineOffset	gen
 com/mojang/blaze3d/platform/GlStateManager	enablePolygonOffset	()V	_enablePolygonOffset	gen
 com/mojang/blaze3d/platform/GlStateManager	enableRescaleNormal	()V	_enableRescaleNormal	gen
-com/mojang/blaze3d/platform/GlStateManager	enableTexGen	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165;)V	_enableTexGen	gen
+com/mojang/blaze3d/platform/GlStateManager	enableTexGen	(Lorg/kylebeep/legacyconnector/v1_16_5/migrate/TexGen1165;)V	_enableTexGen	gen
 com/mojang/blaze3d/platform/GlStateManager	enableTexture	()V	_enableTexture	gen
 com/mojang/blaze3d/platform/GlStateManager	fogDensity	(F)V	_fogDensity	gen
 com/mojang/blaze3d/platform/GlStateManager	fogEnd	(F)V	_fogEnd	gen
@@ -130,8 +130,8 @@ com/mojang/blaze3d/platform/GlStateManager	stencilFunc	(III)V	_stencilFunc	gen
 com/mojang/blaze3d/platform/GlStateManager	stencilMask	(I)V	_stencilMask	gen
 com/mojang/blaze3d/platform/GlStateManager	stencilOp	(III)V	_stencilOp	gen
 com/mojang/blaze3d/platform/GlStateManager	texEnv	(III)V	_texEnv	gen
-com/mojang/blaze3d/platform/GlStateManager	texGenMode	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165;I)V	_texGenMode	gen
-com/mojang/blaze3d/platform/GlStateManager	texGenParam	(Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/TexGen1165;ILjava/nio/FloatBuffer;)V	_texGenParam	gen
+com/mojang/blaze3d/platform/GlStateManager	texGenMode	(Lorg/kylebeep/legacyconnector/v1_16_5/migrate/TexGen1165;I)V	_texGenMode	gen
+com/mojang/blaze3d/platform/GlStateManager	texGenParam	(Lorg/kylebeep/legacyconnector/v1_16_5/migrate/TexGen1165;ILjava/nio/FloatBuffer;)V	_texGenParam	gen
 com/mojang/blaze3d/platform/GlStateManager	texImage2D	(IIIIIIIILjava/nio/IntBuffer;)V	_texImage2D	gen
 com/mojang/blaze3d/platform/GlStateManager	texParameter	(IIF)V	_texParameter	gen
 com/mojang/blaze3d/platform/GlStateManager	texParameter	(III)V	_texParameter	gen
@@ -140,5 +140,5 @@ com/mojang/blaze3d/platform/GlStateManager	translated	(DDD)V	_translated	gen
 com/mojang/blaze3d/platform/GlStateManager	translatef	(FFF)V	_translatef	gen
 com/mojang/blaze3d/platform/GlStateManager	viewport	(IIII)V	_viewport	gen
 net/minecraft/world/item/context/UseOnContext	isSneaking	()Z	isSecondaryUseActive	hand
-net/minecraft/tags/FluidTags	getCollection	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171;	getAllTags	hand
+net/minecraft/tags/FluidTags	getCollection	()Lorg/kylebeep/legacyconnector/v1_17_1/migrate/TagCollection1171;	getAllTags	hand
 net/minecraft/client/renderer/block/model/BlockModel	makeBakedQuad	(Lnet/minecraft/client/renderer/block/model/BlockElement;Lnet/minecraft/client/renderer/block/model/BlockElementFace;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;)Lnet/minecraft/client/renderer/block/model/BakedQuad;	bakeFace	hand

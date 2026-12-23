@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
-import org.kylepitcock.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * 1.12.2 biome source. The provider of a modern world answers from the world's own biome source (the biomes the modern generator

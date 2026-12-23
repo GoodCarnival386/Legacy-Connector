@@ -2,7 +2,7 @@ package legacyconnector.v1_7_10.net.minecraft.network.play.server;
 
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.network.Packet;
-import org.kylepitcock.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** Tile entity description packet; becomes a modern ClientboundBlockEntityDataPacket. */
 public class S35PacketUpdateTileEntity extends Packet {

@@ -33,7 +33,7 @@ public class EntityPotion extends EntityThrowable {
 
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getPotion() {
         if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.ThrownPotion t) {
-            return org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(t.getItem());
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(t.getItem());
         }
         return potion;
     }
@@ -41,7 +41,7 @@ public class EntityPotion extends EntityThrowable {
     public void setItem(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         potion = stack == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stack;
         if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.ThrownPotion t) {
-            t.setItem(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(potion));
+            t.setItem(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(potion));
         }
     }
 
@@ -124,16 +124,16 @@ public class EntityPotion extends EntityThrowable {
 
     /** 1.8: the potion by its damage value, made and thrown at once. */
     public EntityPotion(World world, EntityLivingBase thrower, int damage) {
-        this(world, thrower, org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage), null);
+        this(world, thrower, org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage), null);
     }
 
     /** 1.8: the potion by its damage value. */
     public EntityPotion(World world, double x, double y, double z, int damage) {
-        this(world, x, y, z, org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage));
+        this(world, x, y, z, org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage));
     }
 
     /** 1.8: the potion by its damage value. */
     public void setPotionDamage(int damage) {
-        setItem(org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage));
+        setItem(org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage));
     }
 }

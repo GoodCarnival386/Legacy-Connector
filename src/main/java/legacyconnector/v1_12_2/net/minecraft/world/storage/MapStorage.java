@@ -5,7 +5,7 @@ import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.storage.DimensionDataStorage;
-import org.kylepitcock.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * 1.12.2 saved-data registry over a modern {@link DimensionDataStorage}: each {@link WorldSavedData} is stored as
@@ -18,7 +18,7 @@ public class MapStorage {
 
     public MapStorage(DimensionDataStorage storage) {
         this.storage = storage;
-        org.kylepitcock.legacyconnector.core.SavedDataFiles.migrate(storage);
+        org.kylebeep.legacyconnector.core.SavedDataFiles.migrate(storage);
     }
 
     /** A storage a mod builds over a save handler: it keeps its data in memory (the world's own storages are the saved ones). */
@@ -32,24 +32,24 @@ public class MapStorage {
     /** The storage of a server level (the in-memory client one for null). */
     public static MapStorage mcc$of(net.minecraft.server.level.ServerLevel level) {
         if (level == null) return CLIENT;
-        return org.kylepitcock.legacyconnector.core.LevelReleases.view(STORAGES, level.getDataStorage(), MapStorage::new);
+        return org.kylebeep.legacyconnector.core.LevelReleases.view(STORAGES, level.getDataStorage(), MapStorage::new);
     }
 
     static {
-        org.kylepitcock.legacyconnector.core.LevelReleases.onLevelUnload(level -> {
-            if (level instanceof net.minecraft.server.level.ServerLevel s) org.kylepitcock.legacyconnector.core.LevelReleases.release(STORAGES, s.getDataStorage());
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(level -> {
+            if (level instanceof net.minecraft.server.level.ServerLevel s) org.kylebeep.legacyconnector.core.LevelReleases.release(STORAGES, s.getDataStorage());
         });
     }
 
     private static String file(String name) {
-        return org.kylepitcock.legacyconnector.core.SavedDataFiles.file(name);
+        return org.kylebeep.legacyconnector.core.SavedDataFiles.file(name);
     }
 
     /** The saved data, or null when none was saved yet (mods then create it and call {@link #setData}). */
     public synchronized WorldSavedData getOrLoadData(Class<? extends WorldSavedData> clazz, String dataIdentifier) {
         WorldSavedData cached = loadedDataMap.get(dataIdentifier);
         if (cached != null || storage == null) return cached;
-        Adapter adapter = (Adapter) org.kylepitcock.legacyconnector.core.LayerSavedData.load(storage, file(dataIdentifier), VERSION, tag -> Adapter.load(create(clazz, dataIdentifier), tag));
+        Adapter adapter = (Adapter) org.kylebeep.legacyconnector.core.LayerSavedData.load(storage, file(dataIdentifier), VERSION, tag -> Adapter.load(create(clazz, dataIdentifier), tag));
         if (adapter == null || adapter.legacy == null || !clazz.isInstance(adapter.legacy)) return null;
         loadedDataMap.put(dataIdentifier, adapter.legacy);
         return adapter.legacy;
@@ -58,7 +58,7 @@ public class MapStorage {
     public synchronized void setData(String dataIdentifier, WorldSavedData data) {
         if (data == null) return;
         loadedDataMap.put(dataIdentifier, data);
-        if (storage != null) org.kylepitcock.legacyconnector.core.LayerSavedData.set(storage, file(dataIdentifier), VERSION, new Adapter(data));
+        if (storage != null) org.kylebeep.legacyconnector.core.LayerSavedData.set(storage, file(dataIdentifier), VERSION, new Adapter(data));
     }
 
     public void saveAllData() {
@@ -86,7 +86,7 @@ public class MapStorage {
     }
 
     /** This layer's part of the saved file, holding a legacy instance. */
-    private record Adapter(WorldSavedData legacy) implements org.kylepitcock.legacyconnector.core.LayerSavedData.Part {
+    private record Adapter(WorldSavedData legacy) implements org.kylebeep.legacyconnector.core.LayerSavedData.Part {
         static Adapter load(WorldSavedData legacy, CompoundTag tag) {
             if (legacy == null) return null;
             legacy.readFromNBT(new NBTTagCompound(tag));

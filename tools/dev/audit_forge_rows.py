@@ -157,7 +157,7 @@ def main():
                 if table == "forge-call-rewrites.tsv":   # owner.name(descriptor) TAB helper.method
                     owner, _, name = r[0][:r[0].index("(")].rpartition(".")
                     r = [owner, name, r[0][r[0].index("("):], *r[1].rsplit(".", 1)]
-                if len(r) < 5 or r[0].startswith("org/kylepitcock"):
+                if len(r) < 5 or r[0].startswith("org/kylebeep"):
                     continue
                 field = table == "mc-fields.tsv" or r[1].startswith("$")
                 name = r[1][5:] if r[1].startswith(("$get$", "$set$")) else r[1]
@@ -176,7 +176,7 @@ def main():
                             if table == "forge-call-rewrites.tsv":
                                 r = line
                             if table == "mc-calls.tsv" and "/" not in r[3] and not r[3].startswith("="):
-                                r = r[:3] + [f"org/kylepitcock/legacyconnector/v{stage.replace('.', '_')}/migrate/{r[3]}"] + r[4:]
+                                r = r[:3] + [f"org/kylebeep/legacyconnector/v{stage.replace('.', '_')}/migrate/{r[3]}"] + r[4:]
                             moved[v, table].append("\t".join(r))
                             print(f"{v} {table}: still there, row only in {stage}: " + "\t".join(r))
                         break

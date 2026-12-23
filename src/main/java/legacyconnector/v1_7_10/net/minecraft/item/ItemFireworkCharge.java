@@ -8,7 +8,7 @@ import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagIntArray;
 import legacyconnector.v1_7_10.net.minecraft.util.IIcon;
 import legacyconnector.v1_7_10.net.minecraft.util.StatCollector;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaInfo;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo;
 
 /** A firework star: two layers, the second in the mean of the colours of its {@code Explosion} tag, which the tooltip lists. */
 public class ItemFireworkCharge extends Item {
@@ -25,7 +25,7 @@ public class ItemFireworkCharge extends Item {
     public IIcon getIconFromDamageForRenderPass(int damage, int pass) {
         if (pass > 0 && mcc$vanilla == null) {
             // 1.4.7: the overlay is the tile after the star's own in the sprite sheet
-            if (iconIndex >= 0) return org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.mcc$icon(this, iconIndex + 1);
+            if (iconIndex >= 0) return org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.mcc$icon(this, iconIndex + 1);
             if (field_150904_a != null) return field_150904_a;
         }
         return super.getIconFromDamageForRenderPass(damage, pass);

@@ -135,7 +135,7 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
         if (throwableShake > 0) --throwableShake;
         if (inGround) {
             var at = level.getBlockState(new net.minecraft.core.BlockPos(xTile, yTile, zTile));
-            if (inTile != null && org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(at) == inTile) {
+            if (inTile != null && org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(at) == inTile) {
                 if (++ticksInGround == 1200) setDead();
                 return;
             }
@@ -160,7 +160,7 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
         boolean ignoreSeen = false;
         EntityLivingBase owner = getThrower();
         for (var candidate : level.getEntities(self, self.getBoundingBox().expandTowards(motion).inflate(1.0D))) {
-            var view = org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(candidate);
+            var view = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(candidate);
             if (view == null || !view.canBeCollidedWith()) continue;
             if (view == ignoreEntity) {
                 ignoreSeen = true;
@@ -189,7 +189,7 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
             RayTraceResult result = RayTraceResult.mcc$of(hit);
             if (hit instanceof net.minecraft.world.phys.BlockHitResult b && level.getBlockState(b.getBlockPos()).is(net.minecraft.world.level.block.Blocks.NETHER_PORTAL)) {
                 setPortal(result.getBlockPos());
-            } else if (!org.kylepitcock.legacyconnector.v1_12_2.entity.ProjectileEvents1122.impact(this, result)) {
+            } else if (!org.kylebeep.legacyconnector.v1_12_2.entity.ProjectileEvents1122.impact(this, result)) {
                 onImpact(result);
             }
         }
@@ -241,7 +241,7 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
         yTile = y;
         zTile = z;
         if (mcc$entity != null) {
-            inTile = org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(mcc$entity.level().getBlockState(new net.minecraft.core.BlockPos(x, y, z)));
+            inTile = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(mcc$entity.level().getBlockState(new net.minecraft.core.BlockPos(x, y, z)));
         }
         inGround = true;
     }
@@ -277,12 +277,12 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
     public EntityLivingBase getThrower() {
         if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) {
             var owner = p.getOwner();
-            return owner == null ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(owner) instanceof EntityLivingBase l ? l : null;
+            return owner == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(owner) instanceof EntityLivingBase l ? l : null;
         }
         if (mcc$thrower == null && throwerName != null && !throwerName.isEmpty() && mcc$entity != null) {
             for (var p : mcc$entity.level().players()) {
                 if (p.getGameProfile().getName().equals(throwerName)
-                        && org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(p) instanceof EntityLivingBase l) {
+                        && org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(p) instanceof EntityLivingBase l) {
                     mcc$thrower = l;
                 }
             }
@@ -292,14 +292,14 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     public static EntityLivingBase mcc$get$thrower(EntityThrowable e) {
         if (!e.mcc$hosted() && e.mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) {
-            return org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(p.getOwner()) instanceof EntityLivingBase l ? l : null;
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(p.getOwner()) instanceof EntityLivingBase l ? l : null;
         }
         return e.mcc$thrower;
     }
 
     public static void mcc$set$thrower(EntityThrowable e, EntityLivingBase v) {
         e.mcc$thrower = v;
-        if (!e.mcc$hosted() && e.mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) org.kylepitcock.legacyconnector.core.entity.ProjectileOwner.set(p, v == null ? null : v.mcc$entity);
+        if (!e.mcc$hosted() && e.mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(p, v == null ? null : v.mcc$entity);
     }
 
     /** 1.8: the constructor with a thrower also threw the entity, at {@link #getVelocity()} along the thrower's look plus {@link #getInaccuracy()} degrees of pitch. */

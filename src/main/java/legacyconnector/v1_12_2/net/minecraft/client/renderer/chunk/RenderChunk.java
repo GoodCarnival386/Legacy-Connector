@@ -13,7 +13,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesR8B1122;
+import org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesR8B1122;
 
 /**
  * 1.12.2 RenderChunk: one 16x16x16 section of the chunk renderer. In the 1.21 game each section is a {@code SectionRenderDispatcher.RenderSection}; a
@@ -43,7 +43,7 @@ public class RenderChunk {
     /** Detached: the renderer took this chunk from the compile queue at its present place, so it answers with what was compiled there. */
     private volatile boolean mcc$detachedTaken;
     /** Detached and outside the game's grid: the section compiled and drawn for it in a second view. Render thread. */
-    private org.kylepitcock.legacyconnector.client.DetachedSection mcc$own;
+    private org.kylebeep.legacyconnector.client.DetachedSection mcc$own;
     /** A view: the last compiled section seen and its view; a compile's fresh compiled chunk waiting for the section it produced. */
     private SectionRenderDispatcher.CompiledSection mcc$seen;
     private CompiledChunk mcc$seenView;
@@ -223,9 +223,9 @@ public class RenderChunk {
      */
     private CompiledChunk mcc$detachedCompiled() {
         if (mcc$detachedCompiled != CompiledChunk.DUMMY || !mcc$detachedTaken) return mcc$detachedCompiled;
-        org.kylepitcock.legacyconnector.client.DetachedSection own = mcc$own;
+        org.kylebeep.legacyconnector.client.DetachedSection own = mcc$own;
         SectionRenderDispatcher.CompiledSection compiled = own != null ? own.compiled()
-                : org.kylepitcock.legacyconnector.client.SecondWorldView.gameCompiledAt(mcc$detachedPosition.getX(), mcc$detachedPosition.getY(),
+                : org.kylebeep.legacyconnector.client.SecondWorldView.gameCompiledAt(mcc$detachedPosition.getX(), mcc$detachedPosition.getY(),
                         mcc$detachedPosition.getZ());
         return compiled == null ? CompiledChunk.DUMMY : mcc$viewOf(compiled);
     }
@@ -244,7 +244,7 @@ public class RenderChunk {
         if (mcc$section == null) {
             mcc$detachedImmediate |= immediate;
             mcc$detachedDirty = true;
-            org.kylepitcock.legacyconnector.client.DetachedSection own = mcc$own;
+            org.kylebeep.legacyconnector.client.DetachedSection own = mcc$own;
             if (own != null) own.markDirty();
             return;
         }
@@ -278,23 +278,23 @@ public class RenderChunk {
      * Detached: the section compiled and drawn for this chunk in a second view while it is outside the game's grid (made on first use, render
      * thread); null for a view of a game section.
      */
-    public org.kylepitcock.legacyconnector.client.DetachedSection mcc$own() {
+    public org.kylebeep.legacyconnector.client.DetachedSection mcc$own() {
         if (mcc$section != null) return null;
         if (mcc$own == null) {
-            mcc$own = org.kylepitcock.legacyconnector.client.DetachedSection.create(this, mcc$detachedPosition.getX(), mcc$detachedPosition.getY(),
+            mcc$own = org.kylebeep.legacyconnector.client.DetachedSection.create(this, mcc$detachedPosition.getX(), mcc$detachedPosition.getY(),
                     mcc$detachedPosition.getZ());
         }
         return mcc$own;
     }
 
     /** Detached: the section made for this chunk, if any. */
-    public org.kylepitcock.legacyconnector.client.DetachedSection mcc$ownIfAny() {
+    public org.kylebeep.legacyconnector.client.DetachedSection mcc$ownIfAny() {
         return mcc$own;
     }
 
     /** Detached: frees the section made for this chunk (its place is in the game's grid now, or the chunk was freed). Render thread. */
     public void mcc$releaseOwn() {
-        org.kylepitcock.legacyconnector.client.DetachedSection own = mcc$own;
+        org.kylebeep.legacyconnector.client.DetachedSection own = mcc$own;
         mcc$own = null;
         if (own != null) own.release();
     }

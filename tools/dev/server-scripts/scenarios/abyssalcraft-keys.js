@@ -55,7 +55,7 @@ if (tick == 60) {
     var found = [];
     G.lvl.getEntities(null, new AABB(bp(G.x, G.y + 1, G.z)).inflate(0.5)).forEach(function (e) { 
       var id = "" + BR.ENTITY_TYPE.getKey(e.getType());
-      if (id == "abyssalcraft:portal") id += " to " + T("org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(e).getDimensionData().getId();
+      if (id == "abyssalcraft:portal") id += " to " + T("org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(e).getDimensionData().getId();
       found.push(id);
     });
     return found.length + " " + found.join(",");

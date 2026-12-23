@@ -11,6 +11,6 @@ public class TileEntityRendererChestHelper {
 
     /** Draws the vanilla chest the block stands for (chest, trapped chest, ender chest) in the unit cube of the current matrix. */
     public void renderChest(Block block, int meta, float brightness) {
-        org.kylepitcock.legacyconnector.v1_7_10.client.LegacyChestItemRenderer.renderDefault(block);
+        org.kylebeep.legacyconnector.v1_7_10.client.LegacyChestItemRenderer.renderDefault(block);
     }
 }

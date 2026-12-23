@@ -35,7 +35,7 @@ public class CommandHandler implements ICommandManager {
         }
         boolean view = command != null && mcc$views.contains(command);
         if ((command == null || view) && this == MinecraftServer.mcc$instance().getCommandManager() && mcc$running()) { // the game's or another mod's
-            return org.kylepitcock.legacyconnector.v1_12_2.bridge.OldCommands1122.run(sender,
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.OldCommands1122.run(sender,
                     command instanceof legacyconnector.v1_12_2.net.minecraft.command.server.ServerCommandDelegate d ? d.mcc$line(args) : raw);
         }
         if (command == null) {
@@ -58,7 +58,7 @@ public class CommandHandler implements ICommandManager {
             command.execute(getServer(), sender, args);
             return true;
         } catch (Exception e) {
-            sender.sendMessage(org.kylepitcock.legacyconnector.v1_12_2.bridge.CommandBridge1122.errorText(e));
+            sender.sendMessage(org.kylebeep.legacyconnector.v1_12_2.bridge.CommandBridge1122.errorText(e));
             return false;
         }
     }
@@ -76,7 +76,7 @@ public class CommandHandler implements ICommandManager {
     public ICommand registerCommand(ICommand command) {
         mcc$addCommand(command);
         if (mcc$views.contains(command)) return command; // put back by a mod that rebuilt the map
-        org.kylepitcock.legacyconnector.v1_12_2.bridge.CommandBridge1122.registered(this, command);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.CommandBridge1122.registered(this, command);
         return command;
     }
 

@@ -15,7 +15,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.core.itemdata.PlainItemData;
+import org.kylebeep.legacyconnector.core.itemdata.PlainItemData;
 
 /** The firework star and rocket as classes mods extend: tint from the tag, tooltip, and the rocket a tag makes. */
 class Fireworks1710Test {

@@ -241,13 +241,13 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
     public void setHorseType(int type) {
         var h = mcc$horse();
         if (h != null) {
-            if (type != getHorseType()) org.kylepitcock.legacyconnector.core.EntityKinds.become(h, switch (type) {
+            if (type != getHorseType()) org.kylebeep.legacyconnector.core.EntityKinds.become(h, switch (type) {
                 case 1 -> net.minecraft.world.entity.EntityType.DONKEY;
                 case 2 -> net.minecraft.world.entity.EntityType.MULE;
                 case 3 -> net.minecraft.world.entity.EntityType.ZOMBIE_HORSE;
                 case 4 -> net.minecraft.world.entity.EntityType.SKELETON_HORSE;
                 default -> net.minecraft.world.entity.EntityType.HORSE;
-            }, e -> org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.bind(this, e));
+            }, e -> org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.bind(this, e));
             return;
         }
         dataWatcher.updateObject(19, (byte) type);
@@ -263,7 +263,7 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
 
     public void setHorseVariant(int variant) {
         if (mcc$horse() instanceof Horse h) {
-            org.kylepitcock.legacyconnector.v1_7_10.entity.ModernAccess.setHorseTypeVariant(h, variant);
+            org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setHorseTypeVariant(h, variant);
         } else if (mcc$horse() == null) {
             dataWatcher.updateObject(20, Integer.valueOf(variant));
         }

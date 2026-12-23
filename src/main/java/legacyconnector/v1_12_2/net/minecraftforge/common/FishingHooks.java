@@ -35,9 +35,9 @@ public class FishingHooks {
             DEFAULTS.clear();
             defaults = false;
         }
-        org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyFishingLoot.addSource((category, random) -> {
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyFishingLoot.addSource((category, random) -> {
             ItemStack caught = mcc$rollAdded(FishableCategory.values()[category], random);
-            return caught == null ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(caught);
+            return caught == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(caught);
         });
     }
 

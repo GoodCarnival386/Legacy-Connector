@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
-import org.kylepitcock.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** Registered capability types and the {@link CapabilityInject} members waiting for them. */
 public enum CapabilityManager {
@@ -51,7 +51,7 @@ public enum CapabilityManager {
                 f.setAccessible(true);
                 if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
                     // Forge wrote the capability into the mods' public static final fields; so do we
-                    org.kylepitcock.legacyconnector.core.StaticFields.set(f, cap);
+                    org.kylebeep.legacyconnector.core.StaticFields.set(f, cap);
                 } else {
                     f.set(singleton(f.getDeclaringClass()), cap);
                 }
