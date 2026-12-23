@@ -2434,6 +2434,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static net.minecraft.sounds.SoundEvent modernSound(SoundEvent sound) {
         if (sound == null) return null;
         if (sound.mcc$modern != null) return sound.mcc$modern;
+        var vanilla = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.vanillaSound(sound.getSoundName());
+        if (vanilla != null) return sound.mcc$modern = vanilla;
         var name = sound.getSoundName() != null ? sound.getSoundName() : sound.getRegistryName();
         if (name == null) return null;
         sound.mcc$modern = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(

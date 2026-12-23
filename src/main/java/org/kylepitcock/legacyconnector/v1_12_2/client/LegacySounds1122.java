@@ -36,7 +36,7 @@ public final class LegacySounds1122 {
     /** The modern instance for a legacy sound (made and remembered here); null for a sound without a name. */
     public static SoundInstance instance(ISound sound) {
         if (sound == null || sound.getSoundLocation() == null) return null;
-        var id = sound.getSoundLocation().mcc$modern();
+        var id = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.soundId(sound.getSoundLocation().mcc$modern());
         net.minecraft.client.resources.sounds.Sound entry = fixedEntry(sound, id);
         SoundInstance instance;
         if (sound instanceof ITickableSound tickable) {
@@ -109,7 +109,7 @@ public final class LegacySounds1122 {
         synchronized (PLAYING) {
             for (var e : PLAYING.entrySet()) if (e.getValue().get() == instance) return e.getKey();
         }
-        var id = instance.getLocation();
+        var id = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.legacySoundId(instance.getLocation());
         legacyconnector.v1_12_2.net.minecraft.util.SoundCategory category;
         try {
             category = legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.valueOf(instance.getSource().name());
