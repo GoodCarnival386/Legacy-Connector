@@ -196,8 +196,6 @@ public interface Legacy1122BlockHostBase {
 
     int mcc$super$getDirectSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction);
 
-    boolean mcc$super$shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, net.minecraft.core.Direction direction);
-
     int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, BlockEntity blockEntity, Entity breaker, net.minecraft.world.item.ItemStack tool);
 
     default Block legacy() {

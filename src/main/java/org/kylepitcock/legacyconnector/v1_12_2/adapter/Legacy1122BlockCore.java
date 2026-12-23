@@ -146,7 +146,6 @@ public final class Legacy1122BlockCore {
     private final boolean runningEffects;
     private final boolean neighborChange;
     private final boolean weakChanges;
-    private final boolean checkWeakPower;
     private final boolean beaconColor;
     private final boolean selectedBox;
     private final boolean beaconBase;
@@ -244,7 +243,6 @@ public final class Legacy1122BlockCore {
         this.runningEffects = overrides(legacy, "addRunningEffects", S, W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         this.neighborChange = overrides(legacy, "onNeighborChange", A, P, P);
         this.weakChanges = overrides(legacy, "getWeakChanges", A, P);
-        this.checkWeakPower = overrides(legacy, "shouldCheckWeakPower", S, A, P, EnumFacing.class);
         this.beaconColor = overrides(legacy, "getBeaconColorMultiplier", S, W, P, P);
         this.selectedBox = overrides(legacy, "getSelectedBoundingBox", S, W, P);
         this.beaconBase = overrides(legacy, "isBeaconBase", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, P, P);
@@ -2020,19 +2018,6 @@ public final class Legacy1122BlockCore {
             LegacyCall.failed("getDirectSignal", legacy, e, null);
             failure("getStrongPower", e);
             return 0;
-        }
-    }
-
-    /** Forge's {@code shouldCheckWeakPower}: whether the block passes on the strong power it gets from its neighbours (normal cubes do, unless the mod decides). */
-    @HostOverride
-    public boolean shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
-        if (!checkWeakPower) return host.mcc$super$shouldCheckWeakPower(state, level, pos, direction);
-        try {
-            return legacy.shouldCheckWeakPower(state(state), WorldBridge1122.access(level), pos(pos), EnumFacing.mcc$of(direction));
-        } catch (RuntimeException | LinkageError e) {
-            LegacyCall.failed("shouldCheckWeakPower", legacy, e, null);
-            failure("shouldCheckWeakPower", e);
-            return host.mcc$super$shouldCheckWeakPower(state, level, pos, direction);
         }
     }
 

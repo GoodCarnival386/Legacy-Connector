@@ -519,12 +519,6 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
-    public boolean shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
-        Legacy1122BlockCore c = core;
-        return c == null ? super.shouldCheckWeakPower(state, level, pos, direction) : c.shouldCheckWeakPower(state, level, pos, direction);
-    }
-
-    @Override
     public int getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, BlockEntity blockEntity, Entity breaker, net.minecraft.world.item.ItemStack tool) {
         Legacy1122BlockCore c = core;
         return c == null ? super.getExpDrop(state, level, pos, blockEntity, breaker, tool) : c.getExpDrop(state, level, pos, blockEntity, breaker, tool);
@@ -863,11 +857,6 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public int mcc$super$getDirectSignal(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
         return super.getDirectSignal(state, level, pos, direction);
-    }
-
-    @Override
-    public boolean mcc$super$shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, net.minecraft.core.Direction direction) {
-        return super.shouldCheckWeakPower(state, level, pos, direction);
     }
 
     @Override
