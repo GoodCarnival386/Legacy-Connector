@@ -84,7 +84,11 @@ public final class CoremodClientSites {
             return;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return;
         var renderer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.mcc$playerRenderer();
-        RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        RenderContext.beginWorld(callerStack(e.getPoseStack()), e.getMultiBufferSource(), e.getPackedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        RenderContext.push();
+        var armPose = RenderContext.pose().last();
+        armPose.pose().set(e.getPoseStack().last().pose());
+        armPose.normal().set(e.getPoseStack().last().normal());
         RenderContext.bindModernSkin(player.getSkin().texture()); // renderItemInFirstPerson bound the skin before renderFirstPersonArm; legacy boxes are 64x32
         try {
             if (CoremodSites.Client.FIRST_PERSON_ARM.active() && CoremodSites.Client.FIRST_PERSON_ARM.cancels(renderer, legacy)) {
@@ -93,6 +97,9 @@ public final class CoremodClientSites {
             }
             if (CoremodSites.Client.FIRST_PERSON_ARM_START.active()) CoremodSites.Client.FIRST_PERSON_ARM_START.fire(renderer, legacy);
             boolean draws = !CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.active() || !CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.vetoes(renderer, legacy);
+            // a hook that moved the matrix and leaves the arm to the game (a gun's recoil) moved the game's arm
+            e.getPoseStack().last().pose().set(RenderContext.pose().last().pose());
+            e.getPoseStack().last().normal().set(RenderContext.pose().last().normal());
             // a hook that put its own parts in the model's arm: the arm is drawn through them (the legacy renderer's 1.7.10 arm)
             boolean legacyArm = draws && renderer != null && e.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT
                     && legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$partsReplaced(renderer.modelBipedMain);
@@ -126,6 +133,27 @@ public final class CoremodClientSites {
             RenderContext.endModernSkin();
             RenderContext.end();
         }
+    }
+
+    /**
+     * A stack holding the matrix below the arm's: 1.7.10's renderItemInFirstPerson pushed once before it placed the arm, so a hook that pops and pushes
+     * again draws at the camera (Fisk's Superheroes draws a suit's heads-up display so). The legacy context never pops below the matrix it was begun
+     * with, so it begins with that one and the arm's is pushed on top.
+     */
+    static com.mojang.blaze3d.vertex.PoseStack callerStack(com.mojang.blaze3d.vertex.PoseStack arm) {
+        var below = new com.mojang.blaze3d.vertex.PoseStack();
+        boolean nested = !arm.clear();
+        var pose = new org.joml.Matrix4f(arm.last().pose());
+        var normal = new org.joml.Matrix3f(arm.last().normal());
+        if (nested) arm.popPose();
+        below.last().pose().set(arm.last().pose());
+        below.last().normal().set(arm.last().normal());
+        if (nested) {
+            arm.pushPose();
+            arm.last().pose().set(pose);
+            arm.last().normal().set(normal);
+        }
+        return below;
     }
 
     private static int handFailures;
