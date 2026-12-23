@@ -342,3 +342,16 @@ G	net/minecraftforge/client/event/ClientChatReceivedEvent	type	B	static	legacyco
 M	net/minecraft/world/WorldServer	getPlayerManager	()Lnet/minecraft/server/management/PlayerChunkMap;	getPlayerChunkMap
 # BiomeGenBase.BIOME_ID_MAP: the biomes by their display name (a live view of the registry)
 G	net/minecraft/world/biome/Biome	BIOME_ID_MAP	Ljava/util/Map;	sfield	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	BIOME_ID_MAP
+# particles were entities until 1.9
+M	net/minecraft/client/particle/Particle	setDead	()V	setExpired
+G	net/minecraft/client/particle/Particle	noClip	Z	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	particleNoClip	(Lnet/minecraft/client/particle/Particle;)Z
+S	net/minecraft/client/particle/Particle	noClip	Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setParticleNoClip	(Lnet/minecraft/client/particle/Particle;Z)V
+# renderers: RenderBiped kept its model in a field of its own
+G	net/minecraft/client/renderer/entity/RenderBiped	modelBipedMain	Lnet/minecraft/client/model/ModelBiped;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	modelBipedMain	(Lnet/minecraft/client/renderer/entity/RenderLivingBase;)Lnet/minecraft/client/model/ModelBiped;
+R	net/minecraft/block/Block	getMixedBrightnessForBlock	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	mixedBrightness	(Ljava/lang/Object;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I
+R	net/minecraft/block/Block	getStateForEntityRender	(Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/block/state/IBlockState;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	stateForEntityRender	(Ljava/lang/Object;Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/block/state/IBlockState;
+R	net/minecraft/potion/Potion	getDurationString	(Lnet/minecraft/potion/PotionEffect;)Ljava/lang/String;	static	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	durationString	(Lnet/minecraft/potion/PotionEffect;)Ljava/lang/String;
+G	net/minecraft/stats/StatList	timesTalkedToVillagerStat	Lnet/minecraft/stats/StatBase;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/StatList	TALKED_TO_VILLAGER
+G	net/minecraft/stats/StatList	timesTradedWithVillagerStat	Lnet/minecraft/stats/StatBase;	sfield	legacyconnector/v1_12_2/net/minecraft/stats/StatList	TRADED_WITH_VILLAGER
+G	net/minecraftforge/client/model/obj/OBJLoader	instance	Lnet/minecraftforge/client/model/obj/OBJLoader;	sfield	legacyconnector/v1_12_2/net/minecraftforge/client/model/obj/OBJLoader	INSTANCE
+M	net/minecraft/entity/item/EntityMinecart	getMinecartType	()Lnet/minecraft/entity/item/EntityMinecart$Type;	getType

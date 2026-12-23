@@ -64,6 +64,7 @@ hand-written shim of the old API plus bridges that turn legacy registrations int
 
 ## Verification (offline only; never start the game, a server or a client)
 
+- Before every hand-back: `python tools/dev/quick_check.py [base]` (10 to 20 s, no Gradle; finds what javac of the changed files does not show: accessor-only fields, static initialisers, removed shim members, switch page, tests against moved members; wiki Development, "Quick check before a hand-back"). Fix or explain every line; it does not replace the gate.
 - `tools/dev/gate.sh` (compile --rerun, generateShimIndex, check; one line per step, errors only). Use it, not raw Gradle. Gradle only with `-q`.
 - `./gradlew checkLegacyMod -q -PlegacyJar=a.jar,b.jar`: offline link + bytecode + resource check of local jars.
 - `tools/dev/verify.sh` if present (planned verification suites); `python -m unittest` in `tools/dev` for the Python tools.

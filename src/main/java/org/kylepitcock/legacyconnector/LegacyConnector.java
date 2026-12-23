@@ -260,6 +260,7 @@ public final class LegacyConnector {
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops::onLivingDrops);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_12_2.adapter.CauldronWash1122::onCommonSetup);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.adapter.CauldronWash1710::onCommonSetup);
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_16_5.migrate.CauldronWash1165::onCommonSetup);
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips::onDatapackSync);
         // every legacy version: one recipe the network codec cannot write disconnected every joining player (was registered by the 1.7.10 platform only)
         org.kylepitcock.legacyconnector.core.RecipeSyncGuard.register();
@@ -286,6 +287,7 @@ public final class LegacyConnector {
         TRIGGERS.register(modBus);
         ITEM_SUB_PREDICATES.register(modBus);
         modBus.addListener(org.kylepitcock.legacyconnector.core.worldgen.BiomePlacement::onCommonSetup);
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_19_2.migrate.DataRegistries1192::onNewRegistry);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts::onAttributeCreation);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge::onModifyDefaultComponents);
         modBus.addListener(org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122::onModifyDefaultComponents);

@@ -40,6 +40,24 @@ class VanillaFlatteningTest {
         for (int id : new int[] {54, 61, 65, 68}) assertEquals(id << 4 | 2, VanillaFlattening.legacyKey(VanillaFlattening.state(id, 2)));
     }
 
+    /** What today's loot tables drop, under the name and damage a legacy drop handler compares with: items split or renamed since (#721). */
+    @Test
+    void todaysDropsHaveTheirOldNameAndDamage() {
+        var old = VanillaFlattening.reverseItems(List.of("minecraft:dye", "minecraft:fish", "minecraft:cooked_fished", "minecraft:sapling", "minecraft:melon", "minecraft:flint",
+                "minecraft:gravel", "minecraft:redstone", "minecraft:glowstone_dust", "minecraft:nether_wart", "minecraft:wheat_seeds", "minecraft:stick", "minecraft:apple",
+                "minecraft:quartz", "minecraft:clay_ball", "minecraft:reeds", "minecraft:web", "minecraft:cobblestone", "minecraft:coal"));
+        var items = new Object[][] {{"lapis_lazuli", "dye", 4}, {"cocoa_beans", "dye", 3}, {"bone_meal", "dye", 15}, {"ink_sac", "dye", 0}, {"red_dye", "dye", 1},
+                {"cod", "fish", 0}, {"salmon", "fish", 1}, {"cooked_cod", "cooked_fished", 0}, {"cooked_salmon", "cooked_fished", 1}, {"oak_sapling", "sapling", 0},
+                {"dark_oak_sapling", "sapling", 5}, {"melon_slice", "melon", 0}, {"flint", "flint", 0}, {"gravel", "gravel", 0}, {"redstone", "redstone", 0},
+                {"glowstone_dust", "glowstone_dust", 0}, {"nether_wart", "nether_wart", 0}, {"wheat_seeds", "wheat_seeds", 0}, {"stick", "stick", 0}, {"apple", "apple", 0},
+                {"quartz", "quartz", 0}, {"clay_ball", "clay_ball", 0}, {"sugar_cane", "reeds", 0}, {"cobweb", "web", 0}, {"cobblestone", "cobblestone", 0}, {"coal", "coal", 0}};
+        for (Object[] row : items) {
+            Object[] found = old.get(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace((String) row[0])));
+            org.junit.jupiter.api.Assertions.assertNotNull(found, (String) row[0]);
+            assertEquals("minecraft:" + row[1] + ":" + row[2], found[0] + ":" + found[1], (String) row[0]);
+        }
+    }
+
     @Test
     void aTorchWithoutADirectionStands() {
         assertEquals(Blocks.TORCH.defaultBlockState(), VanillaFlattening.state(50, 0));

@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Says in seconds what the gate would say in minutes, for the mistakes a plain javac of the changed files does not show. No Gradle, no game; it
+reads the sources and tables of the worktree it lies in (committed, uncommitted and new files). Run it before a hand-back.
+
+  python tools/dev/quick_check.py [base]      files changed since base (default: where the branch left origin/master)
+  python tools/dev/quick_check.py --all       every source file (minutes)
+
+Exit code 1 and one line per problem. Checks (the test or task that would fail):
+  phantom   code reads or writes a shim field that exists only through its mcc$get$/mcc$set$ accessors (generateShimIndex)
+  clinit    a helper class of the forward tables touches a Minecraft class in its static initialiser (HelperStaticInitTest)
+  standin   a 1.20.1 class rename's stand-in is missing in Mc1201Hierarchy.STAND_IN_SUPERS (StandInSupers1201Test)
+  switches  docs/wiki/Diagnostic-Switches.md does not match the switch registries, or a property is read outside them (SwitchRegistryTest)
+  members   a test's getDeclaredField/getDeclaredMethod names a member its class does not have
+  access    a test class overrides a shim method with weaker access than public: the build widens the shim
+  removed   a member of the hand-written shim that tools/dev/shim-members.txt.gz lists is gone, or has other types (check_shim_members.py)
+  duplicate the same method twice in a class (merges)
+and the scripts of ./gradlew check that need no build. It reads sources (javasource.py): a type it cannot tell is skipped, so "ok" is not the gate.
+"""
+import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
+import collections, functools, glob, json, os, re, shutil, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from check_shim_members import read_snapshot
+from javasource import IDENT, PRIMITIVES, ROOT, ROOTS, Repo, Source, Type, Walker
+
+FORWARD = "loader/src/main/resources/legacyconnector/forward"
+LAYER = "org/kylepitcock/legacyconnector/"
+MIGRATE = LAYER + "v1_20_1/migrate/"
+FLAGS = ["src/main/java/" + LAYER + "core/flags/Flags.java", "src/main/java/" + LAYER + "compat/CompatFlags.java", "loader/src/main/java/" + LAYER + "loader/LoaderFlags.java"]
+SWITCH_PAGE = "docs/wiki/Diagnostic-Switches.md"
+SCRIPTS = ["check_forward_tables.py", "check_mod_specific.py", "check_mixin_wrap_types.py", "check_layer_priority.py", "check_name_lists.py",
+           "check_runtime_resources.py", "gen_block_hosts.py --check", "gen_projectile_host.py --check", "check_mixin_targets.py --any"]
+ALWAYS_EARLY = {"net/minecraft/resources/ResourceLocation", "net/minecraft/resources/ResourceKey", "net/minecraft/core/registries/Registries"}
+repo = Repo()
+problems = []
+
+
+def git(*args): return subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), encoding="utf-8") as f: return f.read()
+
+
+@functools.lru_cache(None)
+def at_base(path, base):
+    """The source file as it was in the base commit, or None."""
+    old = subprocess.run(["git", "-C", ROOT, "show", f"{base}:{path}"], capture_output=True, text=True, encoding="utf-8")
+    return None if old.returncode else Source(path, repo, old.stdout)
+
+
+def report(check, path, line, text): problems.append(f"{check}: {path}{':%d' % line if line else ''}: {text}")
+
+
+def simple(name): return re.split(r"[/$]", name)[-1]
+
+
+def constant(f): return f.init and {"static", "final"} <= f.mods and (f.type[0][0] in ("int", "long", "short", "byte", "char", "boolean", "float", "double", "String")) and not f.type[1]
+
+
+# --- phantom fields (ShimIndexGenerator.checkPhantomFieldAccess)
+def is_phantom(owner, name):
+    for ty in repo.chain(owner):
+        if any(m.name == "mcc$get$" + name for m in ty.methods): return not (name in ty.fields and constant(ty.fields[name]))
+        if name in ty.fields and ty.name != owner: return False
+    return False
+
+
+def phantom(path):
+    src = repo.source(path)
+    if "mcc$" not in src.text and "legacyconnector.v" not in src.text and "/legacyconnector/v" not in path: return
+    for ty in src.all:
+        def on(kind, owner, member, i, where=None):
+            if kind == "get" and is_phantom(owner, member):
+                report("phantom", path, src.line(i), f"{simple(owner)}.{member} exists only as an accessor: use mcc$get${member} / mcc$set${member}")
+        for m in ty.methods:
+            if m.body and not m.name.startswith(("mcc$get$", "mcc$set$")): Walker(ty, on).walk(*m.body, m.params)
+        for static, a, b in ty.blocks:  # the declaring class may set the value its phantom field shows to reflection
+            def own(kind, owner, member, i): on(kind, owner, member, i) if not (static and owner == ty.name and src.tok[i + 1] == "=") else None
+            Walker(ty, own).walk(a, b)
+        for name, f in ty.fields.items():
+            if not f.init: continue
+            Walker(ty, on).walk(*f.init)
+            if "static" not in f.mods and is_phantom(ty.name, name): report("phantom", path, src.line(f.init[0]), f"{ty.name}.{name} has an initialiser, but exists only as an accessor")
+
+
+# --- static initialisers of table helpers (HelperStaticInitTest)
+def helpers():
+    out = set()
+    for p in glob.glob(os.path.join(ROOT, FORWARD, "**", "*.tsv"), recursive=True):
+        for line in read(p).splitlines():
+            if line.startswith("#"): continue
+            for f in line.split("\t")[1:]:
+                out.update(re.findall(r"org/kylepitcock/legacyconnector/[A-Za-z0-9_/$]+", f))
+                out.update(MIGRATE + s for s in re.findall(r"(?<![A-Za-z0-9_/$.])([A-Z][A-Za-z0-9_$]*)(?=[.\t@]|$)", f))
+    return out
+
+
+def minecraft(name): return name.startswith("net/minecraft/")
+
+
+def static_touch(ty):
+    """The first Minecraft class the static initialiser touches: (token, text) or None."""
+    if any(minecraft(s) or s.startswith("com/mojang/blaze3d/") for s in repo.all_supers(ty.name)): return None
+    hits = []
+    def on(kind, name, member, i):
+        if minecraft(name) and name not in ALWAYS_EARLY and not (member and re.fullmatch(r"[A-Z0-9_]*(FLAGS?|UPDATE|MAX|MIN|SIZE)[A-Z0-9_]*", member)): hits.append((i, f"{kind} {simple(name)}{'.' + member if member else ''}"))
+        elif kind == "new" and repo.load(name):
+            sup = next((s for s in repo.load(name).supers() if minecraft(s)), None)
+            if sup: hits.append((i, f"new {simple(name)} (a {simple(sup)})"))
+    for f in ty.fields.values():
+        if f.init and "static" in f.mods and not constant(f):
+            if ty.src.tok[f.init[0]] == "{" and f.type[1]: on("array", ty.src.resolve(f.type, ty) or "", None, f.init[0])
+            Walker(ty, on, False).walk(*f.init)
+    for static, a, b in ty.blocks:
+        if static: Walker(ty, on, False).walk(a, b)
+    return min(hits) if hits else None
+
+
+def clinit(paths):
+    known = {l.strip() for l in read("src/test/resources/legacyconnector/helper-clinit-baseline.txt").splitlines() if l.strip() and not l.startswith("#")}
+    for name in sorted(helpers()):
+        if repo.path(name) not in paths or not repo.load(name): continue
+        ty = repo.load(name); hit = static_touch(ty)
+        if hit and name not in known: report("clinit", ty.src.path, ty.src.line(hit[0]), f"{simple(name)} touches a Minecraft class in its static initialiser ({hit[1]}): build it on first use")
+
+
+# --- stand-in classes (StandInSupers1201Test)
+def standins():
+    path = "loader/src/main/java/" + LAYER + "loader/transform/Mc1201Hierarchy.java"
+    table = set(re.findall(r'Map\.entry\(\s*MIG \+ "([^"]+)"', read(path)))
+    for t in ("mc-classes.tsv", "lib-classes.tsv"):
+        for line in read(FORWARD + "/1.20.1/" + t).splitlines():
+            p = line.split("\t")
+            ty = repo.load(p[1]) if len(p) > 1 and p[1].startswith(MIGRATE) else None
+            if ty and ty.kind == "class" and ty.extends and ty.extends[0][-1] != "Object" and p[1][len(MIGRATE):] not in table:
+                table.add(p[1][len(MIGRATE):]); report("standin", path, 0, f"STAND_IN_SUPERS has no entry for {p[1][len(MIGRATE):]} (extends {'.'.join(ty.extends[0])})")
+
+
+# --- the switch page (SwitchRegistryTest)
+def switches(changed):
+    rows = {}
+    for path in FLAGS:
+        src, side = repo.source(path), "loader" if path.endswith("LoaderFlags.java") else "runtime"
+        for name, f in next(iter(src.types.values())).fields.items():
+            if not f.init or src.tok[f.init[0]] != "(" or src.tok[f.init[0] + 1][:1] != '"': continue
+            args, cur = [], []
+            for t in src.tok[f.init[0] + 1:f.init[1] - 1] + [","]:
+                if t == ",": args.append(cur); cur = []
+                else: cur.append(t)
+            args = ["".join(json.loads(t.replace("\\'", "'")) for t in a if t[0] == '"') if a and a[0][0] == '"' else a[-1] for a in args if a]
+            key, kind, default, category, text = args[:5]
+            sides = rows[key][5] if key in rows else []
+            if side not in sides: rows[key] = (key, kind, default, category, text, sides + [side])
+    md = [f'{len(rows)} switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.']
+    for c in ("DEBUG", "TEST", "PERF", "COMPAT", "WORKAROUND", "TOOL", "INTERNAL"):
+        these = sorted((r for r in rows.values() if r[3] == c), key=lambda r: r[0])
+        if these: md += ["", f"### {c.capitalize()} ({len(these)})", "", "| Switch | Type | Default | Read by | What it does |", "|---|---|---|---|---|"]
+        bar = lambda s: s.replace("|", "\\|")
+        md += [f"| `{bar(k)}` | {kind.lower()} | {'`' + bar(d) + '`' if d else 'empty'} | {'both' if len(s) > 1 else s[0]} | {bar(text).replace('<', '&lt;').replace('>', '&gt;')} |"
+               for k, kind, d, _, text, s in these]
+    page = read(SWITCH_PAGE).split("\n")
+    at = next(i for i, l in enumerate(page) if l.startswith("<!-- switches:begin")) + 2
+    have = page[at:next(i for i, l in enumerate(page) if l.startswith("<!-- switches:end")) - 1]
+    for n, (a, b) in enumerate(zip(md + [None] * len(have), have + [None] * len(md))):
+        if a != b: report("switches", SWITCH_PAGE, at + n + 1, f"should be: {a or '(no further line)'}"[:220])
+        if a != b and len(md) != len(have): break  # every later line is moved
+    raw = re.compile(r'(System\.(?:getProperty|setProperty|clearProperty)|Boolean\.getBoolean|Integer\.getInteger|Long\.getLong)\(\s*"legacyconnector[.\-][^"]*"')
+    for path in changed:
+        if not path.endswith("SwitchRegistryTest.java"):
+            for m in raw.finditer(repo.source(path).text): report("switches", path, repo.source(path).text.count("\n", 0, m.start()) + 1, m.group() + ": read it through Flags or LoaderFlags")
+
+
+# --- members tests reach by name
+def class_named(src, end, depth=0):
+    """The repository type a Class expression ending before token `end` means, or None: X.class, name("..."), a variable assigned one of these."""
+    t = src.tok
+    if t[end - 1] == "class" and t[end - 2] == ".":
+        i = end - 3
+        while t[i - 1] == ".": i -= 2
+        return repo.load(src.resolve([w for w in t[i:end - 2] if w != "."], src.all[0]))
+    if t[end - 1] == ")":
+        i = src.match[end - 1]
+        if t[i + 1][:1] != '"' or t[i + 2] not in (")", ",") or not IDENT.match(t[i - 1]): return None
+        prefixes = [""] + [t[f.init[0]][1:-1] for ty in src.all for f in ty.fields.values() if f.init and t[f.init[0]][:1] == '"']
+        return next((ty for ty in (repo.load((p + t[i + 1][1:-1]).replace(".", "/")) for p in prefixes) if ty), None)
+    if IDENT.match(t[end - 1]) and t[end - 2] != "." and depth < 3:
+        i = next((k for k in range(end - 2, 0, -1) if t[k] == t[end - 1] and t[k + 1] in ("=", ",", ")", ":") and t[k - 1] not in (".", "(", ",") and not (t[k + 1] == "=" and t[k + 2] == "=")), None)
+        return class_named(src, src.until(i, (";",)), depth + 1) if i and t[i + 1] == "=" else None
+    return None
+
+
+def members(src):
+    for i, t in enumerate(src.tok):
+        if t not in ("getDeclaredField", "getDeclaredMethod") or src.tok[i + 1] != "(" or src.tok[i + 2][:1] != '"' or src.tok[i + 3] not in (")", ","): continue
+        ty, name = class_named(src, i - 1), src.tok[i + 2][1:-1]
+        # the widener and mixins add members of their own; valueOf, values: every enum
+        if not ty or "$" in name or name in ("values", "valueOf"): continue
+        if not (name in ty.fields if t == "getDeclaredField" else any(m.name == name for m in ty.methods)):
+            report("members", src.path, src.line(i), f"{simple(ty.name)} declares no {'field' if t == 'getDeclaredField' else 'method'} {name}")
+
+
+# --- overrides in tests against the widened shim (ShimAccessWidener)
+def access(src):
+    types = list(src.all)
+    for i, t in enumerate(src.tok):  # anonymous and local classes
+        if t == "new":
+            n, j = src.name_at(i + 1)
+            if n and src.tok[j] == "(" and src.tok[src.match[j] + 1] == "{": types.append(anonymous(src, n, src.match[j] + 1, i))
+    for ty in types:
+        if ty.kind == "interface": continue
+        for m in ty.methods:
+            if m.name == "<init>" or m.mods & {"public", "private", "static"}: continue
+            for up in repo.chain(ty.super()):
+                if up.name.startswith("legacyconnector/") and any(o.name == m.name and "private" not in o.mods and shape(o) == shape(m) for o in up.methods):
+                    report("access", src.path, src.line(m.pos), f"{m.name} must be public: the build widens {simple(up.name)}"); break
+
+
+def shape(m): return [(p[0][-1], p[1]) for p, _ in m.params]
+
+
+def anonymous(src, base, brace, pos):
+    ty = Type(src, src.all[0].name + "$" + str(pos), "class", src.all[0]); ty.extends = base
+    kept = list(src.all); src.parse_body(ty, brace); src.all[:] = kept
+    return ty
+
+
+# --- members mods link against (check_shim_members.py), compared by the simple names of their types
+CODES = dict(zip("IJSBCZFDV", ("int", "long", "short", "byte", "char", "boolean", "float", "double", "void")))
+
+
+def types_of(desc):
+    return [(simple(c) if c else CODES[p], len(d)) for d, c, p in re.findall(r"(\[*)(?:L([^;]+);|([IJSBCZFDV]))", desc)]
+
+
+def declares(ty, member):
+    """The modifiers of the declaration of a snapshot member (kind, name, descriptor, static) in a source type, or None."""
+    kind, name, desc, static = member
+    want, constants = types_of(desc), ty.kind == "interface"
+    outer_params, o = set(), ty
+    while o: outer_params |= o.params; o = o.outer
+    same = lambda have, wanted, generic: len(have) == len(wanted) and all(h[1] == w[1] and (h[0][-1] == w[0] or h[0][-1] in generic) for h, w in zip(have, wanted))
+    if kind == "F":
+        f = ty.fields.get(name)
+        return f.mods if f and same([f.type], want, outer_params) and static == ("static" in f.mods) else None
+    if ty.kind == "enum" and (name == "values" and len(want) == 1 or name == "valueOf" and len(want) == 2): return {"public"}
+    own = ty.methods
+    if name == "<init>":
+        want = want[:-1]
+        if ty.outer and "static" not in ty.mods and want: want = want[1:]
+        if not any(m.name == name for m in own): return {"public"} if not want and not constants else None
+        return next((m.mods for m in own if m.name == name and same([p for p, _ in m.params], want, outer_params | m.generic)), None)
+    return next((m.mods for m in own if m.name == name and ("static" in m.mods) == static and same([p for p, _ in m.params] + [m.type], want, outer_params | m.generic)), None)
+
+
+def removed(paths, base):
+    """What the base's sources declared and the snapshot lists, but no source type nor its supers declare now. The widened classes hold members
+    of their own (missing legacy fields, bridges); those were in no source and are not looked at."""
+    paths = [p for p in paths if p.startswith("src/main/java/legacyconnector/") and p.endswith(".java")]
+    if not paths: return
+    snapshot, by_file = read_snapshot(os.path.join(ROOT, "tools/dev/shim-members.txt.gz")), collections.defaultdict(list)
+    for name in snapshot: by_file[name.split("$")[0]].append(name)
+    for path in sorted(paths):
+        old = at_base(path, base)
+        if not old: continue  # a new file
+        before = {t.name: t for t in old.all}
+        for name in sorted(by_file[path[len("src/main/java/"):-5]]):
+            if name not in before: continue
+            now = repo.load(name)
+            if now is None: report("removed", path, 0, f"class {name}, which mods can link against"); continue
+            for m in sorted(snapshot[name]):
+                was = declares(before[name], m)
+                if was is None: continue
+                around = [now] + [t for t in map(repo.load, repo.all_supers(name)) if t and t.name.startswith("legacyconnector/")]
+                found = [mods for mods in (declares(t, m) for t in around) if mods is not None]
+                if not any("private" not in mods or "private" in was for mods in found):
+                    report("removed", path, 0, f"{simple(name)}.{m[1]} {m[2]}{' (static)' if m[3] else ''}: restore it, or accept it with check_shim_members.py --update")
+
+
+# --- the same method twice
+def duplicates(src):
+    for ty in src.all:
+        seen = {}
+        for m in ty.methods:
+            if ty.kind == "record" and m.pos == ty.methods[0].pos and m.body is None: continue
+            key = (m.name, str([(src.resolve(p, ty) or ".".join(p[0]), p[1]) for p, _ in m.params]))
+            if key in seen: report("duplicate", src.path, src.line(m.pos), f"{m.name} is declared again (first in line {src.line(seen[key])})")
+            seen[key] = m.pos
+
+
+def game_jar():
+    """The game jar check_mixin_targets.py reads: this worktree's, else the main checkout's."""
+    main = os.path.dirname(os.path.abspath(os.path.join(ROOT, git("rev-parse", "--git-common-dir").strip())))
+    version = re.search(r"^neo_version=(\S+)", read("gradle.properties"), re.M)
+    for root in (ROOT, main):
+        for suffix in ("-merged", ""):
+            p = os.path.join(root, "build/moddev/artifacts", f"neoforge-{version.group(1) if version else ''}{suffix}.jar")
+            if os.path.isfile(p): return p
+    return None
+
+
+def jdk():
+    homes = [os.environ.get("JAVA_HOME_21"), os.environ.get("JAVA_HOME")] + glob.glob("C:/Program Files/*/jdk-21*") + glob.glob("/usr/lib/jvm/*21*")
+    return next((h for h in homes if h and glob.glob(os.path.join(h, "bin", "javap*"))), None)
+
+
+def script(cmd):
+    name, *args = cmd.split()
+    env = dict(os.environ)
+    if name == "check_runtime_resources.py" and not os.path.isdir(os.path.join(ROOT, "build/resources/main")): return cmd, None, "nothing built yet (build/resources/main)"
+    if name == "check_mixin_targets.py":
+        jar, home = game_jar(), jdk()
+        if not jar or not (home or shutil.which("javap")): return cmd, None, "no game jar (build/moddev/artifacts) or no JDK 21"
+        args = ["--jar", jar] + args
+        if home: env["JAVA_HOME"] = home
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/dev", name), *args], cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return cmd, r.returncode, (r.stdout + r.stderr).strip()
+
+
+def default_base():
+    """Where the branch left origin/master; without origin/master or a common commit (a shallow clone) the commit before, else HEAD itself."""
+    for args in (("merge-base", "HEAD", "origin/master"), ("rev-parse", "-q", "--verify", "HEAD^1"), ("rev-parse", "HEAD")):
+        r = subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True)
+        if r.returncode == 0: return r.stdout.strip()
+    sys.exit("quick_check: not a git checkout")
+
+
+def main():
+    started = time.time()
+    everything = "--all" in sys.argv
+    base = next((a for a in sys.argv[1:] if not a.startswith("-")), None) or default_base()
+    java = [p for p in git("ls-files", "-co", "--exclude-standard", "--", *ROOTS).splitlines() if p.endswith(".java") and os.path.isfile(os.path.join(ROOT, p))]
+    java = list(dict.fromkeys(java))
+    diff = set(git("diff", "--name-only", "--no-renames", base, "--").splitlines()) | set(git("ls-files", "-o", "--exclude-standard").splitlines())
+    changed = java if everything else [p for p in java if p in diff]
+    readers = []
+    main_changed = [p for p in changed if "/test/" not in p]
+    tests = [p for p in java if "/test/" in p]
+    if not everything:
+        # a class that moved, or lost or widened a member, breaks tests nobody touched
+        stems = {os.path.basename(p)[:-5] for p in diff if p.endswith(".java") and "/test/" not in p}
+        tests = [p for p in tests if p in diff or not stems.isdisjoint(re.findall(r"\w+", read(p)))]
+        # a field that became an accessor breaks every reader of it
+        new = set()
+        for p in main_changed:
+            if "mcc$get$" in repo.source(p).text and p.startswith("src/main/java/legacyconnector/") and at_base(p, base):
+                before = {t.name: t for t in at_base(p, base).all}
+                for ty in repo.source(p).all:
+                    was = before.get(ty.name)
+                    if was: new |= {m.name[8:] for m in ty.methods if m.name.startswith("mcc$get$") and m.name[8:] in was.fields} - {m.name[8:] for m in was.methods}
+        if new: readers = [p for p in java if p.startswith("src/main/") and p not in diff and not new.isdisjoint(re.findall(r"\.(\w+)\b(?!\()", read(p)))]
+    with ThreadPoolExecutor(len(SCRIPTS)) as pool:
+        runs = [pool.submit(script, s) for s in SCRIPTS]
+        for p in main_changed + readers:
+            if p.startswith("src/main/"): phantom(p)
+        removed(diff, base); clinit(set(main_changed)); standins(); switches(changed)
+        for p in tests: members(repo.source(p)); access(repo.source(p))
+        for p in changed: duplicates(repo.source(p))
+        for r in runs:
+            cmd, code, out = r.result()
+            if code is None: print(f"skipped: {cmd}: {out}")
+            elif code: problems.append(f"{cmd}: exit {code}\n    " + "\n    ".join(out.splitlines()[-12:]))
+    for p in problems: print(p)
+    print(f"quick_check: {'%d problem(s)' % len(problems) if problems else 'ok'} ({len(changed)} changed Java files since {base[:10]}, {len(tests)} tests read, {time.time() - started:.0f} s)")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__": sys.exit(main())
