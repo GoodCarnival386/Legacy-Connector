@@ -83,4 +83,27 @@ class FoodMeat1201Test {
         assertTrue(FoodMeat1201.marked(RecordFactories1201.food(3, 0.3F, true, false, false, List.of())));
         assertFalse(FoodMeat1201.marked(RecordFactories1201.food(3, 0.3F, false, false, false, List.of())));
     }
+
+    /** 1.18.2 mods cast the loader's lists to their tag builder: the list with the added meat must still be one. */
+    @Test
+    void theTagKeepsTheListKindOfTheLoader() throws Exception {
+        FoodProperties before = Items.APPLE.components().get(net.minecraft.core.component.DataComponents.FOOD);
+        var components = Item.class.getDeclaredField("components");
+        components.setAccessible(true);
+        Object old = components.get(Items.APPLE);
+        components.set(Items.APPLE, net.minecraft.core.component.DataComponentMap.builder().addAll(Items.APPLE.components())
+                .set(net.minecraft.core.component.DataComponents.FOOD, FoodMeat1201.mark(before)).build());
+        try {
+            var meat = net.minecraft.tags.ItemTags.MEAT.location();
+            Map<net.minecraft.resources.ResourceLocation, List<net.minecraft.tags.TagLoader.EntryWithSource>> tags = new java.util.HashMap<>();
+            FoodMeat1201.addToTag(tags);
+            assertEquals(org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182.newList().getClass(), tags.get(meat).getClass());
+            assertEquals(1, tags.get(meat).size());
+            FoodMeat1201.addToTag(tags); // a list is there
+            assertEquals(org.kylepitcock.legacyconnector.v1_18_2.migrate.TagBuilder1182.newList().getClass(), tags.get(meat).getClass());
+            assertEquals(2, tags.get(meat).size());
+        } finally {
+            components.set(Items.APPLE, old);
+        }
+    }
 }
