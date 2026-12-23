@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-218 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+219 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (36)
 
@@ -204,7 +204,7 @@ How they behave:
 | `legacyconnector.noLoadContainment` | flag | `false` | runtime | 1.20.1: do not contain exceptions of a translated mod's load-phase handlers (let FML stop the start as NeoForge does). |
 | `legacyconnector.renderLock` | flag | `unset` | both | true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state). |
 
-### Tool (37)
+### Tool (38)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
