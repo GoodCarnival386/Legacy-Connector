@@ -152,6 +152,11 @@ public class TileEntityHopper extends TileEntity implements IHopper {
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        if (mcc$hopper != null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.read(this, tag);
+            if (tag.hasKey("TransferCooldown")) setTransferCooldown(tag.getInteger("TransferCooldown"));
+            return;
+        }
         NBTTagList items = tag.getTagList("Items", 10);
         field_145900_a = new ItemStack[getSizeInventory()];
         if (tag.hasKey("CustomName", 8)) field_145902_i = tag.getString("CustomName");
@@ -166,6 +171,11 @@ public class TileEntityHopper extends TileEntity implements IHopper {
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
+        if (mcc$hopper != null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.write(this, tag);
+            tag.setInteger("TransferCooldown", org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOps.getInt(mcc$hopper, net.minecraft.world.level.block.entity.HopperBlockEntity.class, "cooldownTime", 0));
+            return;
+        }
         NBTTagList items = new NBTTagList();
         for (int i = 0; i < field_145900_a.length; ++i) {
             if (field_145900_a[i] != null) {
