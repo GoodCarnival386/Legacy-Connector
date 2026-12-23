@@ -2,6 +2,9 @@ package org.kylebeep.legacyconnector.v1_12_2.adapter;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import example.tiles.KindTiles.Kept;
+import example.tiles.KindTiles.Research;
+import example.tiles.KindTiles.Table;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyInteger;
@@ -22,17 +25,6 @@ class TileKindOfState1122Test {
         net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
-    }
-
-    private static class Table extends TileEntity {}
-
-    private static final class Research extends TileEntity {}
-
-    /** One that wants to stay whatever the state. */
-    private static final class Kept extends TileEntity {
-        @Override public boolean shouldRefresh(World world, BlockPos pos, IBlockState old, IBlockState now) {
-            return old.getBlock() != now.getBlock();
-        }
     }
 
     private static final class Tables extends Block {
@@ -72,6 +64,8 @@ class TileKindOfState1122Test {
         var t = new Tables();
         assertTrue(new Table().shouldRefresh(null, BlockPos.ORIGIN, t.of(0), t.of(1)));
         assertFalse(new Table().shouldRefresh(null, BlockPos.ORIGIN, t.of(1), t.of(1)));
-        assertFalse(new TileEntity() { }.getClass().getName().startsWith("net.minecraft."));
+        var own = new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityChest();
+        assertFalse(own.shouldRefresh(null, BlockPos.ORIGIN, t.of(0), t.of(1)));
+        assertTrue(own.shouldRefresh(null, BlockPos.ORIGIN, t.of(0), new Tables().of(0)));
     }
 }

@@ -82,7 +82,10 @@ class RecipeListWriteThrough1112Test {
         Dummy a = new Dummy(), b = new Dummy(), c = new Dummy(), other = new Dummy();
         List<IRecipe> list = Redirects1112.getRecipeList(null);
         int at = list.size();
-        for (Dummy d : List.of(a, b, c)) list.add(d);
+        for (Dummy d : List.of(a, b, c)) {
+            d.setRegistryName(new ResourceLocation("lcwt", "place_" + list.size())); // a mod's name, as in its own registration
+            list.add(d);
+        }
         list.set(at, other);
         list.set(at + 1, b); // the same recipe again
         List<IRecipe> next = Redirects1112.getRecipeList(null);

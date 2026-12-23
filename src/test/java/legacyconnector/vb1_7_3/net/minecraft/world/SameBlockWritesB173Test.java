@@ -20,6 +20,8 @@ class SameBlockWritesB173Test {
     }
     private static BlockState hosted()throws Exception {
         var block=(LegacyB173Block)Synth.blank(LegacyB173Block.class.getName());
+        var properties=net.minecraft.world.level.block.state.BlockBehaviour.class.getDeclaredField("properties");properties.setAccessible(true);
+        properties.set(block,net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
         var definition=new StateDefinition.Builder<Block,BlockState>(block).add(LegacyB173Block.META).create(Block::defaultBlockState,BlockState::new);
         for(var e:Map.of("stateDefinition",definition,"defaultBlockState",definition.any()).entrySet()){var f=Block.class.getDeclaredField(e.getKey());f.setAccessible(true);f.set(block,e.getValue());}
         return definition.any().setValue(LegacyB173Block.META,0);
