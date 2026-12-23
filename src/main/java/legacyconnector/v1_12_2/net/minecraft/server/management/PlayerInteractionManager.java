@@ -106,8 +106,12 @@ public class PlayerInteractionManager {
                 net.minecraft.core.Direction.UP, sp.level().getMaxBuildHeight(), 0);
     }
 
-    /** The modern game mode ticks with the player. */
+    /**
+     * The digging progress of one tick. A real player's game mode ticks with the player; a fake player is never ticked, so the machine that digs with it
+     * calls this every tick, and without it the progress stood still and the block never broke.
+     */
     public void updateBlockRemoving() {
+        if (mcc$player() instanceof net.neoforged.neoforge.common.util.FakePlayer fake) fake.gameMode.tick();
     }
 
     /** Uses the stack on a block as the player (right click), returning 1.12's result. */
