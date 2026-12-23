@@ -333,6 +333,7 @@
     "CrossCollisionHookMixin",
     "LiquidCollisionHookMixin",
     "LargeCollisionShapeHookMixin",
+    "BlockStateSolidFaceMixin",
     "PackRepositoryOrderMixin",
     "EntityLightProbeHookMixin",
     "UnloadedChunkSlowFallHookMixin",

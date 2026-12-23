@@ -1468,7 +1468,7 @@ public class World implements IBlockAccess {
         BlockPos p = pos(x, y, z);
         if (!mcc$hasChunkAt(p)) return defaultValue;
         Direction d = side.mcc$modern();
-        return d != null && lvl().getBlockState(p).isFaceSturdy(lvl(), p, d);
+        return d != null && org.kylepitcock.legacyconnector.core.SolidFaces.isSideSolid(lvl().getBlockState(p), lvl(), p, d);
     }
 
     public boolean isSideSolid(int x, int y, int z, ForgeDirection side) {
