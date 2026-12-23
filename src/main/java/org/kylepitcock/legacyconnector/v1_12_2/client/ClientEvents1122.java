@@ -466,7 +466,10 @@ public final class ClientEvents1122 {
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         try {
             RenderShift1122.worldLast = true;
-            post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
+            org.kylepitcock.legacyconnector.client.WorldLastDepth.run(() -> {
+                post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
+                buffers.endBatch(); // on the depth its handlers saw
+            });
         } finally {
             RenderShift1122.worldLast = false;
             RenderContext.end();
