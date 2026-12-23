@@ -31,6 +31,11 @@ public final class CreativeTabBridge1122 {
         return TAB_IDS.get(tab);
     }
 
+    /** Whether this modern tab id is the tab of a legacy custom tab (its contents are the legacy tab's listing). */
+    public static synchronized boolean isLegacyTab(ResourceLocation id) {
+        return id != null && TAB_IDS.containsValue(id);
+    }
+
     public static void registerTabs() {
         List<CreativeTabs> tabs;
         synchronized (CreativeTabs.mcc$TABS) {
@@ -45,7 +50,8 @@ public final class CreativeTabBridge1122 {
             }
             if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) continue;
             CreativeModeTab.Builder builder = CreativeModeTab.builder()
-                    .title(title(tab, label))
+                    .title(new org.kylepitcock.legacyconnector.core.LiveTitle(
+                            Component.translatableWithFallback("itemGroup." + label, label), () -> title(tab, label)))
                     .icon(() -> icon(tab))
                     .displayItems((params, output) -> {
                         var listing = new ArrayList<net.minecraft.world.item.ItemStack>();
@@ -142,51 +148,14 @@ public final class CreativeTabBridge1122 {
         return tab.getTranslatedTabLabel();
     }
 
-    /** As 1.12's creative screen drew it, {@code I18n.format(tab.getTranslatedTabLabel())}: mods override it with a plain or translated name. */
+    /**
+     * As 1.12's creative screen drew it, {@code I18n.format(tab.getTranslatedTabLabel())}, asked each time it is drawn ({@code LiveTitle}): mods override it with
+     * a plain or translated name, or with one built from their state or the language files, which are not read yet while mods load.
+     */
     private static Component title(CreativeTabs tab, String label) {
-        String key = null;
-        try {
-            key = titleKey(tab);
-        } catch (RuntimeException | LinkageError e) {
-            // a client-only override that needs the game: the base key
-        }
+        String key = titleKey(tab);
         if (key == null || key.isEmpty() || key.equals("itemGroup.")) key = "itemGroup." + label;
-        if (!key.equals("itemGroup." + label) && !key.startsWith("itemGroup.")) {
-            // an override that builds the name itself (1.8 Paint This: "Paint This! - " + I18n.format(...)): it ran now, before the language files
-            // were read, and would show the keys; ask again each time the title is drawn
-            return net.minecraft.network.chat.MutableComponent.create(new LazyTitle(tab, key));
-        }
         return Component.translatableWithFallback(key, key.startsWith("itemGroup.") ? label : key);
-    }
-
-    /** A tab title the mod's getTranslatedTabLabel answers each time it is drawn (never serialized: a creative tab title is local). */
-    private record LazyTitle(CreativeTabs tab, String first) implements net.minecraft.network.chat.ComponentContents {
-        private static final Type<LazyTitle> TYPE = new Type<>(com.mojang.serialization.MapCodec.unit(() -> new LazyTitle(null, "")), "legacyconnector_lazy_title");
-
-        private String text() {
-            String key = first;
-            try {
-                if (tab != null) key = titleKey(tab);
-            } catch (RuntimeException | LinkageError e) {
-                // the first answer stands
-            }
-            return key == null ? "" : net.minecraft.locale.Language.getInstance().getOrDefault(key);
-        }
-
-        @Override
-        public Type<?> type() {
-            return TYPE;
-        }
-
-        @Override
-        public <T> java.util.Optional<T> visit(net.minecraft.network.chat.FormattedText.ContentConsumer<T> consumer) {
-            return consumer.accept(text());
-        }
-
-        @Override
-        public <T> java.util.Optional<T> visit(net.minecraft.network.chat.FormattedText.StyledContentConsumer<T> consumer, net.minecraft.network.chat.Style style) {
-            return consumer.accept(style, text());
-        }
     }
 
     private static net.minecraft.world.item.ItemStack icon(CreativeTabs tab) {

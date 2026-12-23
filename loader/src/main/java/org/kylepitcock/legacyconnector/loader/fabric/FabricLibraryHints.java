@@ -27,8 +27,11 @@ import org.kylepitcock.legacyconnector.loader.ArchiveBudget;
 final class FabricLibraryHints {
     private static final int MAX_DEPTH = 3;
 
-    /** A library known by its package. {@code id}: how the ids of its modules begin. */
-    record Library(String prefix, String id, String name) {}
+    /**
+     * A library known by its package. {@code id}: how the ids of its modules begin. {@code entry}: many mods use it only when it is there, so it counts as
+     * needed only when the mod's entry point names it and no class asks for the id.
+     */
+    record Library(String prefix, String id, String name, boolean entry) {}
 
     /** Prefixes of the known libraries a jar has classes of, and those its classes name; the jars nested in it count. */
     record Found(Set<String> has, Set<String> names) {}
@@ -42,7 +45,7 @@ final class FabricLibraryHints {
             for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                 if (l.isBlank() || l.startsWith("#")) continue;
                 String[] p = l.split("\t");
-                if (p[0].equals("package")) PACKAGES.add(new Library(p[1], p[2], p[3]));
+                if (p[0].equals("package") || p[0].equals("entry")) PACKAGES.add(new Library(p[1], p[2], p[3], p[0].equals("entry")));
                 else OLDER.put(p[1], p[2]);
             }
         } catch (IOException e) {
@@ -80,7 +83,44 @@ final class FabricLibraryHints {
         Found found = scan(jar, true);
         Set<String> out = new TreeSet<>(found.names);
         out.removeAll(found.has);
-        for (Library l : PACKAGES) if (optional(meta, l)) out.remove(l.prefix);
+        for (Library l : PACKAGES) if (optional(meta, l) || l.entry && out.contains(l.prefix) && !entryPointNeeds(jar, meta, l)) out.remove(l.prefix);
+        return out;
+    }
+
+    /** Whether an entry point of the mod names the library and no class of the jar has its id as a text (what {@code isModLoaded} is asked). */
+    private static boolean entryPointNeeds(Path jar, FabricMetadata meta, Library l) {
+        Set<String> entries = entryPoints(meta);
+        String id = "\u0001" + (char) (l.id.length() >> 8) + (char) (l.id.length() & 255) + l.id;   // a CONSTANT_Utf8 of just this text
+        ArchiveBudget budget = ArchiveBudget.inMemory();
+        boolean named = false;
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            for (var en = zip.entries(); en.hasMoreElements(); ) {
+                ZipEntry e = en.nextElement();
+                if (!e.getName().endsWith(".class")) continue;
+                try (InputStream in = zip.getInputStream(e)) {
+                    String text = new String(budget.read(in), StandardCharsets.ISO_8859_1);
+                    if (text.contains(id)) return false;
+                    named |= entries.contains(e.getName()) && text.contains(l.prefix);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+        return named;
+    }
+
+    /** The class files of the mod's {@code main}, {@code client} and {@code server} entry points. */
+    private static Set<String> entryPoints(FabricMetadata meta) {
+        Set<String> out = new TreeSet<>();
+        if (meta == null || !meta.json.has("entrypoints") || !meta.json.get("entrypoints").isJsonObject()) return out;
+        for (String kind : List.of("main", "client", "server")) {
+            JsonElement list = meta.json.getAsJsonObject("entrypoints").get(kind);
+            if (list == null || !list.isJsonArray()) continue;
+            for (JsonElement e : list.getAsJsonArray()) {
+                if (e.isJsonObject()) e = e.getAsJsonObject().get("value");
+                if (e != null && e.isJsonPrimitive()) out.add(e.getAsString().replaceFirst("::.*", "").replace('.', '/') + ".class");
+            }
+        }
         return out;
     }
 

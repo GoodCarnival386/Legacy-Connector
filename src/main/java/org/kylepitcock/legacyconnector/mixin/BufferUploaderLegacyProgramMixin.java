@@ -34,6 +34,7 @@ public abstract class BufferUploaderLegacyProgramMixin {
     private static MeshData legacyconnector$flatShading(MeshData mesh) {
         if (org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats.ON && RenderSystem.isOnRenderThread()) {
             org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats.uploaded();
+            org.kylepitcock.legacyconnector.client.WorldLastCount.drawn(mesh.drawState().vertexCount());
         }
         return RenderSystem.isOnRenderThread() ? org.kylepitcock.legacyconnector.core.glsl.WideLines.prepare(
                 org.kylepitcock.legacyconnector.core.glsl.ClipMesh.prepare(

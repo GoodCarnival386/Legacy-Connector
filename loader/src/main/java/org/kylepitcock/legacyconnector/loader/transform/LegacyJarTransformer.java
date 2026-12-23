@@ -1010,6 +1010,7 @@ public final class LegacyJarTransformer {
             result.compatRedirects += Wildcard147.apply(node, version);
             if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) result.compatRedirects += Torches125Pass.apply(node);
             buildHeightChecks += BuildHeightRewriter.apply(node, hierarchy, version);
+            buildHeightChecks += PosHeightChecks.apply1122(node, version);
             floorReads += WorldFloorReadRewriter.apply(node, hierarchy, version);
             dropsMeta += DropsMetaParameter.apply(node, version);
             org.kylepitcock.legacyconnector.loader.transform.compat.BuildCraftChestPairing.apply(node, version);

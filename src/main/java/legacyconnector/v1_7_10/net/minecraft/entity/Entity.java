@@ -279,6 +279,23 @@ public abstract class Entity implements ICommandSender {
     protected DataWatcher dataWatcher;
 
     public Entity(World world) {
+        mcc$construct(world);
+    }
+
+    /**
+     * For a vanilla class whose own instances are views of a modern entity made by {@code modern}, while a mod's subclass is an entity of its own:
+     * {@code exact} is that class. A host that builds the exact class itself (the client, for an unregistered subclass) hosts it.
+     */
+    protected Entity(World world, Class<?> exact, java.util.function.Supplier<net.minecraft.world.entity.Entity> modern) {
+        if (getClass() == exact && !org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.binding()) {
+            this.mcc$entity = modern.get();
+            this.dataWatcher = new DataWatcher(this);
+        } else {
+            mcc$construct(world);
+        }
+    }
+
+    private void mcc$construct(World world) {
         this.mcc$world = world;
         this.dataWatcher = new DataWatcher(this);
         dataWatcher.addObject(0, Byte.valueOf((byte) 0));

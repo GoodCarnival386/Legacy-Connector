@@ -25,6 +25,12 @@ public class FallbackResourceManager implements IResourceManager {
         resourcePacks.add(0, pack);
     }
 
+    /** Whether a pack is listed whose files the lookups here serve (not only the mod's own). */
+    synchronized boolean mcc$serves() {
+        for (IResourcePack pack : resourcePacks) if (!mcc$served.contains(pack)) return true;
+        return false;
+    }
+
     /** A copy of the packs, oldest first (not a 1.12 method). */
     public List<IResourcePack> mcc$packs() {
         List<IResourcePack> out = new ArrayList<>(resourcePacks);

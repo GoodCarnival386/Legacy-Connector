@@ -43,6 +43,10 @@ Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerEr
 Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinPreProcessorException: Attach error for second.mixins.json:EntityMixin from mod second during activity: [Transform]
 Caused by: java.lang.ClassNotFoundException: net.minecraft.client.Minecraft
 """
+CLINIT = """Exception in thread "main" java.lang.RuntimeException: java.lang.reflect.InvocationTargetException
+Caused by: java.lang.NoSuchFieldError: Class net.minecraft.world.item.ItemStack does not have member field 'java.text.NumberFormat FORMAT'
+\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.world.item.ItemStack.<clinit>(ItemStack.java:181)
+"""
 MERGED = """java.lang.RuntimeException: java.lang.NoSuchMethodError: 'int x.Y.z()'
 \tat TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:114) ~[x.jar%23206!/:?] {re:classloading}
 Caused by: java.lang.NoSuchMethodError: 'int x.Y.z()'
@@ -92,6 +96,17 @@ class Drop(unittest.TestCase):
         self.assertEqual({"second-2.0.jar": "java.lang.ClassNotFoundException: net.minecraft.client.Minecraft"}, self.blamed(ATTACH))
         self.assertEqual(["third-3.0.jar"], list(self.blamed(MERGED)))
 
+    def test_an_error_that_names_no_mod_is_the_one_the_layer_noted(self):
+        folder = os.path.join(self.temp.name, ".legacyconnector")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "fabric-failed.tsv"), "w", encoding="utf-8") as f:
+            f.write("gone.jar|1|2\tb\t-\told\nsecond-2.0.jar|1|2\tb\t-\tjava.lang.NoSuchFieldError: FORMAT, from its mixin a/B\n")
+        notes = fabric_drop.noted(self.mods)
+        jars = fabric_drop.mods(self.mods)
+        self.assertEqual({"second-2.0.jar": ("java.lang.NoSuchFieldError: FORMAT, from its mixin a/B", [])}, fabric_drop.culprits([CLINIT], jars, notes))
+        self.assertEqual({}, fabric_drop.culprits([CLINIT], jars))
+        self.assertEqual(["third-3.0.jar"], list(fabric_drop.culprits([ENTRY], jars, notes)), "the loader's own word comes first")
+
     def test_the_jar_leaves_the_folder_and_is_noted(self):
         aside, record = os.path.join(self.temp.name, "aside"), os.path.join(self.temp.name, "record.json")
         with contextlib.redirect_stdout(io.StringIO()) as said:
@@ -126,6 +141,15 @@ class ClientStartsAgain(unittest.TestCase):
         self.assertEqual("FAIL", results[0][0])
         self.assertIn("a.jar (why)", results[0][1])
         self.assertIn("PASS", results[0][1])
+
+    def test_a_mod_left_out_for_a_missing_requirement_is_counted_apart(self):
+        mods = [("fabric-1.20.1", "a-1.jar"), ("fabric-1.20.1", "b-1.jar"), ("fabric-1.20.1", "c-1.jar"), (".", "lib.jar")]
+        log = ("[x/WARN]: Legacy Connector: b-1.jar is not loaded: it needs Porting Lib, which it expects another mod to bring\n"
+               "[x/INFO]: Fabric 1.20.1 mods: 1 loaded, 0 failed; loaded [a]; not loaded []\n")
+        self.assertEqual("Fabric mods: 1 loaded, 1 failed, 1 left out; left out: b-1.jar: it needs Porting Lib, which it expects another mod to bring",
+                         client.fabric_note(mods, log))
+        self.assertEqual("Fabric mods: 0 loaded, 3 failed, 0 left out", client.fabric_note(mods, ""))
+        self.assertIsNone(client.fabric_note(mods[3:], log))
 
     def test_no_second_start_without_a_name_or_after_a_wrong_answer(self):
         self.assertEqual(1, len(self.run_with([("FAIL", "the game crashed: x")], [{}])[1]))

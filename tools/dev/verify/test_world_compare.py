@@ -1,8 +1,10 @@
 """python -m unittest test_world_compare (in tools/dev/verify): what two worlds of one seed are said to differ in."""
+import json
 import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ci_suite  # noqa: E402
@@ -45,7 +47,57 @@ class Compare(unittest.TestCase):
         self.assertEqual("chunks populated more than once: launch 1, dimension 4, 0,0", compare(ONE, ONE, logs=("populate audit: dimension 4 chunk 0,0 populated 2 times\n", ""))[1][-1])
 
 
+class Control(unittest.TestCase):
+    """What the game does without mods is taken off."""
+    KNOWN = {"a:b": {"chunks": 2, "differ": 1, "blocks": ["minecraft:stone"]}}
+
+    def lines(self, one, two, known):
+        with tempfile.TemporaryDirectory() as d:
+            for n, text in enumerate((one, two), 1):
+                with open(os.path.join(d, "%d.txt" % n), "w") as f:
+                    f.write(text)
+            return world_compare.compare(d, 2, (), known)[1]
+
+    def test_only_what_goes_beyond(self):
+        lines = self.lines(ONE, TWO, self.KNOWN)
+        self.assertEqual(["a:b: 1 of 2 chunks hold other blocks, without mods 1 of 2: no more than the game's own",
+                          "a:b: 1 chunks differ in blocks that never do without mods: 1,1", "a:b: blocks mod:brick 3 -> 0"], lines[:3])
+        lines = self.lines(ONE, ONE.replace("minecraft:stone=5", "minecraft:stone=6"), self.KNOWN)
+        self.assertIn("0 chunks differ in blocks that never do", lines[1])
+        self.assertFalse([l for l in lines if ": blocks " in l])
+
+    def test_more_chunks_than_without_mods(self):
+        self.assertIn("MORE than", self.lines(ONE, TWO, {"a:b": {"chunks": 100, "differ": 40, "blocks": ["minecraft:stone"]}})[0])
+
+    def test_a_dimension_the_control_does_not_know_is_listed_whole(self):
+        self.assertEqual(self.lines(ONE, TWO, None), self.lines(ONE, TWO, {"c:d": self.KNOWN["a:b"]}))
+
+    def test_recorded_from_a_folder_and_from_metrics(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(world_compare, "CONTROL", os.path.join(d, "control.json")):
+            self.assertIsNone(world_compare.control())
+            folder = os.path.join(d, "f")
+            os.mkdir(folder)
+            for n, text in enumerate((ONE, TWO), 1):
+                with open(os.path.join(folder, "%d.txt" % n), "w") as f:
+                    f.write(text)
+            expected = {"a:b": {"chunks": 2, "differ": 1, "blocks": ["minecraft:stone", "mod:brick"]}}
+            world_compare.record(folder)
+            self.assertEqual(expected, world_compare.control())
+            metrics = os.path.join(d, "metrics.json")
+            with open(metrics, "w") as f:
+                json.dump({"world": expected}, f)
+            os.remove(world_compare.CONTROL)
+            world_compare.record(metrics)
+            self.assertEqual(expected, world_compare.control())
+
+
 class Suites(unittest.TestCase):
+    def test_a_suite_without_mods_says_so(self):
+        for name in suite_jars.known():
+            text = ci_suite.read(os.path.join(suite_jars.SUITES, name + ".txt"))
+            doc = suite_jars.manifest(name)
+            self.assertEqual(ci_suite.headers(text, "no-mods") == ["yes"], not doc["jars"] and not doc["missing"], name)
+
     def test_a_suite_with_new_worlds_starts_twice_and_writes_them_down(self):
         found = 0
         for name in os.listdir(suite_jars.SUITES):
@@ -54,7 +106,7 @@ class Suites(unittest.TestCase):
                 found += 1
                 self.assertEqual((["yes"], ["2"]), (ci_suite.headers(text, "fresh-world"), ci_suite.headers(text, "launches")), name)
                 self.assertIn("WORLD FINGERPRINT DONE", ci_suite.script_run(text)[0])
-        self.assertGreaterEqual(found, 2)
+        self.assertGreaterEqual(found, 3)
 
 
 if __name__ == "__main__":

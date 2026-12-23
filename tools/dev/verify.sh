@@ -254,6 +254,8 @@ for s in "${names[@]}"; do
       *) jars+=("$ver|$j");;
     esac
   done < <(resolve_suites "$file")
+  # `# no-mods: yes`: the game with the layer alone, on purpose (what NeoForge itself does)
+  [ ${#jars[@]} -eq 0 ] && grep -qE '^# no-mods:[[:space:]]*yes[[:space:]]*$' "$file" && echo "  no mods on purpose" | tee -a "$chosen" >&2
   if [ -n "$setup" ]; then echo "  SETUP: ambiguous jar pick, or a pinned jar absent while another build of it is there, for:$setup (see the NOTE lines above; fix the suite file or the jar folders)" >&2; emit "$s" "{\"suite\":\"$s\",\"setup\":\"${setup# }\"}"; continue; fi
   if [ -n "$missing" ]; then echo "  skipped, missing:$missing" >&2; emit "$s" "{\"suite\":\"$s\",\"skipped\":\"${missing# }\"}"; continue; fi
 

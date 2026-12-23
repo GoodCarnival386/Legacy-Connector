@@ -36,15 +36,18 @@ final class FabricNames extends Remapper {
 
     /** {@code owner.name} of a method of Fabric API's own accessor mixins to its name in Forgified Fabric API (api-accessors.tsv). */
     private static final Map<String, String> API_ACCESSORS = new HashMap<>();
+    /** Types of Fabric API that are gone in 1.21.1 to the layer's own (api-classes.tsv). */
+    private static final Map<String, String> API_CLASSES = new HashMap<>();
 
     static {
-        try (InputStream in = FabricNames.class.getClassLoader().getResourceAsStream("legacyconnector/fabric/api-accessors.tsv")) {
-            if (in == null) throw new IllegalStateException("api-accessors.tsv is missing");
-            for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
-                if (l.isBlank() || l.startsWith("#")) continue;
-                String[] p = l.split("\t");
-                API_ACCESSORS.put(p[0] + "." + p[1], p[2]);
-            }
+        for (String[] p : rows("api-accessors.tsv")) API_ACCESSORS.put(p[0] + "." + p[1], p[2]);
+        for (String[] p : rows("api-classes.tsv")) API_CLASSES.put(p[0], p[1]);
+    }
+
+    private static List<String[]> rows(String file) {
+        try (InputStream in = FabricNames.class.getClassLoader().getResourceAsStream("legacyconnector/fabric/" + file)) {
+            if (in == null) throw new IllegalStateException(file + " is missing");
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().filter(l -> !l.isBlank() && !l.startsWith("#")).map(l -> l.split("\t")).toList();
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
@@ -158,6 +161,7 @@ final class FabricNames extends Remapper {
     public String map(String internalName) {
         String r = table.classes.get(internalName);
         if (r != null) return r;
+        if ((r = API_CLASSES.get(internalName)) != null) return r;
         // an inner class the table does not know (added by another mod's generated code): below its outer class' name
         int dollar = internalName.startsWith("net/minecraft/class_") ? internalName.lastIndexOf('$') : -1;
         if (dollar < 0) return internalName;

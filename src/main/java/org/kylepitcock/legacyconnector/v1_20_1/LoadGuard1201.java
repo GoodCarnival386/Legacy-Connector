@@ -783,8 +783,8 @@ public final class LoadGuard1201 {
         LegacyProblems.record(LegacyProblems.Kind.LOAD_FAILURE, modId, eventName, root.toString());
         LEFT_OUT.add(modId);
         if (first) {
-            LOG.error("Legacy {} mod {} cannot run here ({} in its {} handler); the failure is contained, the mod may be incomplete{}",
-                    version, modId, root.getClass().getSimpleName(), eventName, nextLaunch(LegacyConfig.quarantineEnabled()), t);
+            LOG.error("Legacy {} mod {} cannot run here ({} in its {} handler); the failure is contained, the mod may be incomplete{}{}",
+                    version, modId, root.getClass().getSimpleName(), eventName, org.kylepitcock.legacyconnector.core.LibraryNeeds.notInstalled(version, t), nextLaunch(LegacyConfig.quarantineEnabled()), t);
             try {
                 Quarantine.recordNow(modId, reason);
             } catch (RuntimeException e) {

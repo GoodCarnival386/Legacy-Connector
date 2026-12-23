@@ -186,6 +186,34 @@ public final class ModernViews1710 {
             return index >= 0 ? index : super.func_147056_g();
         }
 
+        /** Before a hook of the mouse wheel runs: the slot under the pointer and the scroll position, which such hooks read from the private fields. */
+        public void mcc$syncPointer() {
+            var slot = modern.getSlotUnderMouse();
+            legacyconnector.v1_7_10.net.minecraft.inventory.Slot legacy = null;
+            if (slot != null) {
+                var player = Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft());
+                if (slot.container instanceof net.minecraft.world.entity.player.Inventory && player != null) {
+                    legacy = new legacyconnector.v1_7_10.net.minecraft.inventory.Slot(player.inventory, slot.getContainerSlot(), slot.x, slot.y);
+                } else {
+                    // the item list: a copy of the one stack, as nothing a mod puts there may reach the game's list
+                    var list = new legacyconnector.v1_7_10.net.minecraft.inventory.InventoryBasic("tmp", true, 1);
+                    if (slot.hasItem()) list.setInventorySlotContents(0, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(slot.getItem().copy()));
+                    legacy = new legacyconnector.v1_7_10.net.minecraft.inventory.Slot(list, 0, slot.x, slot.y);
+                }
+            }
+            mcc$pointAt(legacy);
+            mcc$setScroll(org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesClientGui.creativeScrollPosition(modern));
+        }
+
+        /**
+         * {@code setCurrentCreativeTab}, which mods call by reflection to have a tab listed again after their own state changed. A tab that is already
+         * shown keeps its scroll position: 1.7.10 went to the top, but a mod that lists its open tab again patched exactly that away.
+         */
+        @Override
+        protected void mcc$select(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab) {
+            org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSitesClientGui.selectCreativeTab(modern, tab);
+        }
+
         @Override
         public Screen modern() {
             return modern;

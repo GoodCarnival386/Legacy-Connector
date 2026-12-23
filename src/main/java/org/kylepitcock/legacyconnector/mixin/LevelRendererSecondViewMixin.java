@@ -29,6 +29,7 @@ public abstract class LevelRendererSecondViewMixin {
     @Inject(method = "compileSections", at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$keepMainQueue(Camera camera, CallbackInfo ci) {
         if (SecondWorldView.drawingWholeView()) ci.cancel();
+        else org.kylepitcock.legacyconnector.client.NestedLevelRender.beforeSections(camera, ((LevelRenderer) (Object) this).cullingFrustum);
     }
 
     /** The depth legacy RenderWorldLastEvent handlers are drawn against ({@link org.kylepitcock.legacyconnector.client.WorldLastDepth}). */

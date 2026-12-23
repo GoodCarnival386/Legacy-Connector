@@ -172,7 +172,7 @@ final class InputEvents1122 {
         if (!(EntityBridge1122.wrap(e.getPlayer()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
         FOVUpdateEvent legacy = new FOVUpdateEvent(player, e.getNewFovModifier());
         ScreenEvents1122.post(legacy);
-        e.setNewFovModifier(legacy.getNewfov());
+        if (Float.isFinite(legacy.getNewfov())) e.setNewFovModifier(legacy.getNewfov());
     }
 
     private static void onSound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent e) {

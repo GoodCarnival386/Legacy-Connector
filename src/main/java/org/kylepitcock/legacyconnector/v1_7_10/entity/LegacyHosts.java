@@ -41,10 +41,11 @@ public final class LegacyHosts {
     /**
      * {@code PROJECTILE}: a non-living legacy entity that is a projectile (an {@code IProjectile}, such as arrows and throwables, or a fireball).
      * Its host is a modern {@link net.minecraft.world.entity.projectile.Projectile}, so modern code that looks for projectiles (shields,
-     * deflection, projectile protection) finds it.
+     * deflection, projectile protection) finds it. {@code ITEM}: a mod's subclass of {@code EntityItem}, on a modern item entity, so hoppers,
+     * magnets and merging find it.
      */
     public enum Kind {
-        ENTITY, PROJECTILE, MOB, MONSTER;
+        ENTITY, PROJECTILE, ITEM, MOB, MONSTER;
 
         /** Living hosts (mobs, monsters): spawn eggs, spawn rules and attributes are theirs only. */
         public boolean living() {
@@ -251,7 +252,7 @@ public final class LegacyHosts {
         for (Kind kind : Kind.values()) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_" + kind.name().toLowerCase(java.util.Locale.ROOT));
             EntityType<?> type = builder(kind, kind == Kind.MONSTER ? MobCategory.MONSTER : MobCategory.MISC)
-                    .noSave().clientTrackingRange(8).updateInterval(kind == Kind.ENTITY ? 10 : 3).build(id.toString());
+                    .noSave().clientTrackingRange(8).updateInterval(kind == Kind.ITEM ? 20 : kind == Kind.ENTITY ? 10 : 3).build(id.toString());
             FALLBACK.put(kind, type);
             LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
         }
@@ -262,13 +263,17 @@ public final class LegacyHosts {
         return switch (kind) {
             case ENTITY -> EntityType.Builder.<LegacyEntityHost>of((t, l) -> new LegacyEntityHost((EntityType) t, l, null), category).sized(0.5F, 0.5F);
             case PROJECTILE -> EntityType.Builder.<LegacyProjectileHost>of((t, l) -> new LegacyProjectileHost((EntityType) t, l, null), category).sized(0.25F, 0.25F);
+            case ITEM -> EntityType.Builder.<LegacyItemHost>of((t, l) -> new LegacyItemHost((EntityType) t, l, null), category).sized(0.25F, 0.25F);
             case MOB -> EntityType.Builder.<LegacyMobHost>of((t, l) -> new LegacyMobHost((EntityType) t, l, null), category).sized(0.6F, 1.8F);
             case MONSTER -> EntityType.Builder.<LegacyMonsterHost>of((t, l) -> new LegacyMonsterHost((EntityType) t, l, null), category).sized(0.6F, 1.8F);
         };
     }
 
     public static Kind kindOf(Class<?> cls) {
-        if (!EntityLivingBase.class.isAssignableFrom(cls)) return isProjectile(cls) ? Kind.PROJECTILE : Kind.ENTITY;
+        if (!EntityLivingBase.class.isAssignableFrom(cls)) {
+            if (isProjectile(cls)) return Kind.PROJECTILE;
+            return legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem.class.isAssignableFrom(cls) ? Kind.ITEM : Kind.ENTITY;
+        }
         return IMob.class.isAssignableFrom(cls) ? Kind.MONSTER : Kind.MOB;
     }
 
@@ -372,6 +377,11 @@ public final class LegacyHosts {
         return h;
     }
 
+    /** Whether a host is constructing its legacy object right now ({@link #takeBinding} would answer it). */
+    public static boolean binding() {
+        return BINDING.get() != null;
+    }
+
     /** Constructs the legacy object for a host through its {@code (World)} constructor. */
     static Entity construct(Class<?> cls, LegacyHost host, Level level) {
         LegacyHost previous = BINDING.get();
@@ -425,6 +435,7 @@ public final class LegacyHosts {
         return switch (kind) {
             case ENTITY -> new LegacyEntityHost((EntityType) type, level, legacy);
             case PROJECTILE -> new LegacyProjectileHost((EntityType) type, level, legacy);
+            case ITEM -> new LegacyItemHost((EntityType) type, level, legacy);
             case MOB -> new LegacyMobHost((EntityType) type, level, legacy);
             case MONSTER -> new LegacyMonsterHost((EntityType) type, level, legacy);
         };

@@ -1586,6 +1586,8 @@ net/minecraft/world/level/block/state/StateHolder	<init>	(Ljava/lang/Object;Lcom
 # a mod that builds block states itself calls the factory (Statement, nested in AutoSlabs)
 net/minecraft/world/level/block/state/StateDefinition$Factory	create	(Ljava/lang/Object;Lcom/google/common/collect/ImmutableMap;Lcom/mojang/serialization/MapCodec;)Ljava/lang/Object;	=args	0,MiscCompat.stateValueMap@1,2	(Ljava/lang/Object;Lit/unimi/dsi/fastutil/objects/Reference2ObjectArrayMap;Lcom/mojang/serialization/MapCodec;)Ljava/lang/Object;
 net/minecraft/world/level/block/state/StateHolder	getValues	()Lcom/google/common/collect/ImmutableMap;	EntityCompat	holderValues	-
+# the table of all states is keyed by the state's values, which hash differently in 1.21.1 (Mixin1201.REKEYED_METHODS: a mixin's call of its shadow too)
+net/minecraft/world/level/block/state/StateHolder	populateNeighbours	(Ljava/util/Map;)V	MiscCompat	populateNeighbours	-
 net/minecraft/world/level/block/state/StateHolder	$get$values	()Lcom/google/common/collect/ImmutableMap;	EntityCompat	holderValues	-
 net/minecraft/world/level/block/state/StateHolder	$set$values	(Lcom/google/common/collect/ImmutableMap;)V	EntityCompat	setHolderValues	-
 # ItemAttributeModifierEvent: 1.20.1 read and removed modifiers by Attribute (the event is per stack now; the main hand, as attrEventAdd)
@@ -2247,6 +2249,8 @@ net/minecraft/client/multiplayer/ClientPacketListener	sendCommand	(Ljava/lang/St
 net/minecraft/client/multiplayer/ClientPacketListener	sendUnsignedCommand	(Ljava/lang/String;)Z	SentCommands1201	sendUnsignedCommand	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
 net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	MissingMembersClient1201	renderLevel	-
+# a mod draws the level again from its own camera (a portal, a mirror); 1.15.2 to 1.20.1 have the same call
+net/minecraft/client/renderer/LevelRenderer	renderLevel	(Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V	org/kylepitcock/legacyconnector/v1_16_5/client/LevelRender1165	renderLevel	-
 # 1.16-1.20.1 code that runs its own frame timer (Timer is the game's DeltaTracker.Timer, see mc-classes): the old constructor and advanceTime
 net/minecraft/client/DeltaTracker$Timer	<init>	(FJ)V	Timer1201	timer	(FJ)Lnet/minecraft/client/DeltaTracker$Timer;
 net/minecraft/client/DeltaTracker$Timer	advanceTime	(J)I	Timer1201	advanceTime	(Lnet/minecraft/client/DeltaTracker$Timer;J)I
@@ -2971,3 +2975,27 @@ net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(L
 net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
 net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
 net/minecraft/world/item/BoneMealItem	addGrowthParticles	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V	LevelEvents1201	addGrowthParticles	-
+# super.init() of a mod's own options screen: nothing up to 1.20.4, a title, an options list and a Done button now
+net/minecraft/client/gui/screens/options/OptionsSubScreen	init	()V@special	OptionsScreens1201	init	(Lnet/minecraft/client/gui/screens/options/OptionsSubScreen;)V
+# super.getSuspiciousEffect() / super.getEffectDuration() of such a flower: the constructor's values, not the override's again
+net/minecraft/world/level/block/FlowerBlock	getSuspiciousEffect	()Lnet/minecraft/world/effect/MobEffect;@special	FlowerEffects1201	superEffect	(Lnet/minecraft/world/level/block/FlowerBlock;)Lnet/minecraft/world/effect/MobEffect;
+net/minecraft/world/level/block/FlowerBlock	getEffectDuration	()I@special	FlowerEffects1201	superDuration	(Lnet/minecraft/world/level/block/FlowerBlock;)I
+# --- the recipe book holds RecipeHolders since 1.20.2 (same erased descriptors: a mod's own recipe screen linked and failed its cast to Recipe, #728)
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	getRecipes	()Ljava/util/List;	RecipeCollections1201	getRecipes	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	getRecipes	(Z)Ljava/util/List;	RecipeCollections1201	getRecipes	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	getDisplayRecipes	(Z)Ljava/util/List;	RecipeCollections1201	getDisplayRecipes	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	isCraftable	(Lnet/minecraft/world/item/crafting/Recipe;)Z	RecipeCollections1201	isCraftable	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	<init>	(Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)V	RecipeCollections1201	create	(Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	$get$recipes	()Ljava/util/List;	RecipeCollections1201	recipesField	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	$get$craftable	()Ljava/util/Set;	RecipeCollections1201	craftable	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	$get$fitsDimensions	()Ljava/util/Set;	RecipeCollections1201	fitsDimensions	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	$get$known	()Ljava/util/Set;	RecipeCollections1201	known	-
+net/minecraft/client/ClientRecipeBook	setupCollections	(Ljava/lang/Iterable;Lnet/minecraft/core/RegistryAccess;)V	RecipeCollections1201	setupCollections	-
+net/minecraft/stats/RecipeBook	remove	(Lnet/minecraft/world/item/crafting/Recipe;)V	=args	AbstractGaps1201.recipeHolder@0	(Lnet/minecraft/world/item/crafting/RecipeHolder;)V
+net/minecraft/stats/RecipeBook	addHighlight	(Lnet/minecraft/world/item/crafting/Recipe;)V	=args	AbstractGaps1201.recipeHolder@0	(Lnet/minecraft/world/item/crafting/RecipeHolder;)V
+net/minecraft/stats/RecipeBook	removeHighlight	(Lnet/minecraft/world/item/crafting/Recipe;)V	=args	AbstractGaps1201.recipeHolder@0	(Lnet/minecraft/world/item/crafting/RecipeHolder;)V
+net/minecraft/stats/RecipeBook	willHighlight	(Lnet/minecraft/world/item/crafting/Recipe;)Z	=args	AbstractGaps1201.recipeHolder@0	(Lnet/minecraft/world/item/crafting/RecipeHolder;)Z
+net/minecraft/stats/ServerRecipeBook	addRecipes	(Ljava/util/Collection;Lnet/minecraft/server/level/ServerPlayer;)I	RecipeCompat	addRecipes	-
+net/minecraft/stats/ServerRecipeBook	removeRecipes	(Ljava/util/Collection;Lnet/minecraft/server/level/ServerPlayer;)I	RecipeCompat	removeRecipes	-
+net/minecraft/world/inventory/StonecutterMenu	getRecipes	()Ljava/util/List;	RecipeCompat	stonecutterRecipes	-
+net/minecraft/world/level/block/entity/CampfireBlockEntity	getCookableRecipe	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Optional;	RecipeCompat	campfireRecipe	-

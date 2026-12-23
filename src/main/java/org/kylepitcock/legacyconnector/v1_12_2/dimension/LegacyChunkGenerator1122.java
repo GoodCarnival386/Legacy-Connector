@@ -481,6 +481,23 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         return emptyBecause;
     }
 
+    private org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom terrainRandom;
+    private IChunkGenerator terrainRandomOf;
+
+    /** What is known of the generator's random numbers; under the generator's lock. (Generators with several instances at work seed themselves: LaneCheck.) */
+    private org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom terrainRandom(IChunkGenerator generator) {
+        if (terrainRandomOf != generator) {
+            terrainRandomOf = generator;
+            terrainRandom = new org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom();
+        }
+        return terrainRandom;
+    }
+
+    private long chunkSeed(int cx, int cz) {
+        var level = legacyLevel;
+        return org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom.seed(level == null ? 0L : level.getSeed(), cx, cz);
+    }
+
     private ChunkAccess terrain(ChunkAccess chunk) {
         IChunkGenerator generator = legacy();
         if (generator == null) {
@@ -496,7 +513,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
                 order.writeLock().lock();
                 try {
                     synchronized (generator) {
-                        generated = generator.generateChunk(cx, cz);
+                        generated = terrainRandom(generator).terrain(generator, chunkSeed(cx, cz), () -> generator.generateChunk(cx, cz));
                     }
                 } finally {
                     order.writeLock().unlock();
@@ -634,6 +651,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
                     order.writeLock().lock();
                     try {
                         synchronized (generator) {
+                            org.kylepitcock.legacyconnector.core.worldgen.TerrainRandom.population(generator, chunkSeed(cx, cz), legacyLevel == null ? null : WorldBridge1122.wrap(legacyLevel).rand);
                             // 1.8's populate is handed the world's chunk provider
                             if (generator instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkProvider189 old && legacyLevel != null) {
                                 old.populate(WorldBridge1122.wrap(legacyLevel).mcc$serverChunkProvider(), cx, cz);
@@ -773,7 +791,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         try {
             synchronized (generator) {
                 // in the middle of this generator's populate: its random goes on where it was
-                Chunk generated = org.kylepitcock.legacyconnector.core.worldgen.OwnRandoms.run(generator, key, () -> generator.generateChunk(cx, cz));
+                Chunk generated = org.kylepitcock.legacyconnector.core.worldgen.OwnRandoms.run(generator, chunkSeed(cx, cz), () -> generator.generateChunk(cx, cz));
                 ChunkPrimer primer = generated == null ? null : generated.mcc$primer();
                 if (primer == null) return null;
                 columns = columns(primer);

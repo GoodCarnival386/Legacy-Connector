@@ -257,7 +257,19 @@ class FabricTranslatorTest {
         w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/world/entity/Entity", null, "java/lang/Object", null);
         var m = w.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
         m.visitCode();
-        for (String c : calls) m.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/A", c, "()V", false);
+        for (String c : calls) {
+            if (c.startsWith("split.")) {
+                var other = w.visitMethod(Opcodes.ACC_PUBLIC, "other", "()V", null, null);
+                other.visitCode();
+                other.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/A", c.substring(6), "()V", false);
+                other.visitInsn(Opcodes.RETURN);
+                other.visitMaxs(0, 0);
+                other.visitEnd();
+                continue;
+            }
+            m.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/A", c, c.startsWith("asks") ? "()Z" : "()V", false);
+            if (c.startsWith("asks")) m.visitInsn(Opcodes.POP);
+        }
         m.visitInsn(Opcodes.RETURN);
         m.visitMaxs(0, 0);
         m.visitEnd();
@@ -297,15 +309,15 @@ class FabricTranslatorTest {
         ClassNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, notes));
         boolean kept = out.methods.get(0).visibleAnnotations != null && !out.methods.get(0).visibleAnnotations.isEmpty();
         boolean optional = kept && Integer.valueOf(0).equals(value(out.methods.get(0).visibleAnnotations.get(0), "require"));
-        assertEquals(kept && !target.contains(";moved(") ? 0 : 1, notes.size());
-        assertEquals(kept && !target.contains(";gone("), optional, "Connector's doubts about a place that exists, or that it has to find, do not stop the start");
+        assertEquals(kept && !target.contains(";moved(") && !method.startsWith("gone(") ? 0 : 1, notes.size());
+        assertEquals(kept && (!target.contains(";gone(") || method.startsWith("gone(") && game.known()), optional, "Connector's doubts about a place that exists, or that it has to find, do not stop the start");
         assertEquals(kept ? 2 : 1, out.methods.size(), "the surrogate goes with its handler");
         return kept;
     }
 
     @Test
     void anInjectorThatCapturesVariablesStaysRequired(@TempDir Path temp) throws Exception {
-        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "both"), gameJar(temp.resolve("patched.jar"), "both"))) {
+        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "both", "moved", "changed"), gameJar(temp.resolve("patched.jar"), "both", "split.moved"))) {
             for (boolean captures : new boolean[] {false, true}) {
                 ClassNode n = node(mixin());
                 ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
@@ -317,6 +329,31 @@ class FabricTranslatorTest {
                 n.accept(w);
                 AnnotationNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0).visibleAnnotations.get(0);
                 assertEquals(captures ? null : 0, value(out, "require"));
+                for (String place : new String[] {"moved", "changed"}) {
+                    ((AnnotationNode) ((List<?>) value(inject, "at")).get(0)).values.set(3, "Lnet/minecraft/A;" + place + "()V");
+                    w = new ClassWriter(0);
+                    n.accept(w);
+                    MethodNode moved = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0);
+                    assertEquals(captures && place.equals("moved"), moved.visibleAnnotations == null || moved.visibleAnnotations.isEmpty(),
+                            "the variables of another method are not the ones it wants");
+                }
+            }
+        }
+    }
+
+    @Test
+    void anArgumentOfAQuestionNeoForgeAsksAnotherWayIsTakenOut(@TempDir Path temp) throws Exception {
+        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "asks", "asksBoth", "moved"), gameJar(temp.resolve("patched.jar"), "asksBoth"))) {
+            for (String[] c : new String[][] {{"ModifyArg", "asks()Z", "false"}, {"ModifyArg", "asksBoth()Z", "true"}, {"ModifyArg", "moved()V", "true"}, {"Redirect", "asks()Z", "true"}}) {
+                ClassNode n = node(mixin());
+                ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
+                AnnotationNode a = new AnnotationNode(MIXIN + "injection/" + c[0] + ";");
+                a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V")), "at", at("value", "INVOKE", "target", "Lnet/minecraft/A;" + c[1])));
+                n.methods.get(0).visibleAnnotations = new ArrayList<>(List.of(a));
+                ClassWriter w = new ClassWriter(0);
+                n.accept(w);
+                MethodNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0);
+                assertEquals(Boolean.valueOf(c[2]), out.visibleAnnotations != null && !out.visibleAnnotations.isEmpty(), String.join(" ", c));
             }
         }
     }
@@ -331,7 +368,7 @@ class FabricTranslatorTest {
             assertTrue(kept(game, tick, "Lnet/minecraft/A;added()V", 0));
             assertFalse(kept(game, tick, "Lnet/minecraft/A;gone()V", 0));
             assertFalse(kept(game, tick, "Lnet/minecraft/A;both()V", 1), "the second call of one");
-            assertTrue(kept(game, "gone()V", "Lnet/minecraft/A;gone()V", 0), "no such method: not this rule's");
+            assertTrue(kept(game, "gone()V", "Lnet/minecraft/A;gone()V", 0), "no such method: nothing to take out, and not required");
             assertTrue(kept(GameCode.NONE, tick, "Lnet/minecraft/A;gone()V", 0));
         }
     }
@@ -489,6 +526,19 @@ class FabricTranslatorTest {
         server.visitInsn(Opcodes.RETURN);
         server.visitMaxs(0, 1);
         n.methods.addAll(List.of(client, server));
+        // a constant only a client uses, set in the initializer both sides run, and one nothing uses
+        for (String name : List.of("FORMAT", "UNUSED")) {
+            var f = new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, name, "Ljava/lang/String;", null, null);
+            f.visitAnnotation(environment, false).visitEnum("value", type, "CLIENT");
+            n.fields.add(f);
+        }
+        MethodNode initializer = new MethodNode(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        initializer.visitLdcInsn("0");
+        initializer.visitFieldInsn(Opcodes.PUTSTATIC, n.name, "FORMAT", "Ljava/lang/String;");
+        initializer.visitInsn(Opcodes.RETURN);
+        initializer.visitMaxs(1, 0);
+        n.methods.add(initializer);
+        before++;
         ClassWriter w = new ClassWriter(0);
         n.accept(w);
         byte[] data = w.toByteArray();
@@ -496,6 +546,9 @@ class FabricTranslatorTest {
             ClassNode out = node(FabricTranslator.withoutOtherSide(data, side));
             assertEquals(before + 1, out.methods.size());
             assertEquals(side.equals("SERVER"), out.methods.stream().anyMatch(m -> m.name.equals("console")));
+            assertEquals(side.equals("CLIENT"), out.fields.stream().anyMatch(f -> f.name.equals("UNUSED")));
+            var format = out.fields.stream().filter(f -> f.name.equals("FORMAT")).findFirst().orElseThrow();
+            assertEquals(side.equals("SERVER"), format.invisibleAnnotations == null || format.invisibleAnnotations.isEmpty(), "Connector would take it out");
         }
         assertEquals(before + 2, node(FabricTranslator.withoutOtherSide(data, null)).methods.size());
     }

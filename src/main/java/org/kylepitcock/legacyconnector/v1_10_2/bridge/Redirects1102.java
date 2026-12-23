@@ -380,7 +380,9 @@ public final class Redirects1102 {
 
     private record StackFluidHandler(ItemStack stack) implements legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler {
         private legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandlerItem handler() {
-            return stack.isEmpty() ? null : legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.getFluidHandler(stack);
+            // on a copy: what it did reaches the stack through become, once
+            return stack.isEmpty() ? null : legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.getFluidHandler(
+                    legacyconnector.v1_12_2.net.minecraftforge.items.ItemHandlerHelper.copyStackWithSize(stack, 1));
         }
 
         @Override

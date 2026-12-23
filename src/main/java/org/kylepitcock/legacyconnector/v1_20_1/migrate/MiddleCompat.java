@@ -864,7 +864,8 @@ public final class MiddleCompat {
             com.google.common.collect.Multimap<?, ?> modifiers) {
         com.google.common.collect.Multimap<net.minecraft.core.Holder<Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> out =
                 com.google.common.collect.LinkedHashMultimap.create();
-        modifiers.forEach((key, value) -> {
+        modifiers.forEach((named, value) -> {
+            Object key = OverrideHooks1201.attribute(named);
             net.minecraft.core.Holder<Attribute> holder = key instanceof Attribute a ? HolderCompat.holder(a) : (net.minecraft.core.Holder<Attribute>) key;
             if (holder != null) out.put(holder, (net.minecraft.world.entity.ai.attributes.AttributeModifier) value);
         });

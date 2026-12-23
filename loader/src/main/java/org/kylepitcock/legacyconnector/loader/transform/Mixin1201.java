@@ -2322,11 +2322,19 @@ final class Mixin1201 {
     /**
      * Fields whose erased type 1.21.1 kept while the type arguments changed: Forge 1.20.1 patched the colour handler maps to be keyed by registry delegates
      * ({@code Map<Holder.Reference<Block>, BlockColor>}), NeoForge 1.21.1 keys them by the block or item; {@code TrackedEntity.seenBy} held players until
-     * 1.16 and holds their connections since. Their accessors and shadows go to the {@code $get$} / {@code $set$} rows like a retyped field's (a
-     * converting view); a jar of a version without such a row keeps the field.
+     * 1.16 and holds their connections since; the recipe book's {@code RecipeCollection} held recipes until 1.20.1 and
+     * holds their holders since. Their accessors and shadows go to the {@code $get$} / {@code $set$} rows like a retyped field's (a converting view); a jar
+     * of a version without such a row keeps the field.
      */
     static final java.util.Set<String> REKEYED_FIELDS = java.util.Set.of("net/minecraft/client/color/block/BlockColors.blockColors",
-            "net/minecraft/client/color/item/ItemColors.itemColors", "net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy");
+            "net/minecraft/client/color/item/ItemColors.itemColors", "net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy",
+            "net/minecraft/client/gui/screens/recipebook/RecipeCollection.recipes",
+            "net/minecraft/client/gui/screens/recipebook/RecipeCollection.craftable",
+            "net/minecraft/client/gui/screens/recipebook/RecipeCollection.fitsDimensions",
+            "net/minecraft/client/gui/screens/recipebook/RecipeCollection.known");
+
+    /** The same for methods: descriptor unchanged, other elements expected. A mixin's own call of such a shadow takes the call row as in any other class. */
+    static final java.util.Set<String> REKEYED_METHODS = java.util.Set.of("net/minecraft/world/level/block/state/StateHolder.populateNeighbours(Ljava/util/Map;)V");
 
     /**
      * A mixin that adds a mod interface to a Minecraft class, where 1.21.1 gives that class an interface (NeoForge's extension interfaces) with a default
@@ -2825,7 +2833,8 @@ final class Mixin1201 {
      * A static constructor {@code @Invoker} of a Minecraft enum (the idiom that adds an enum constant, {@code create(name, ordinal, ...)}) whose 1.20.1
      * constructor 1.21.1 changed: the invoker becomes a private static method that calls the 1.21.1 constructor (merged into the enum, so the private
      * constructor is reachable). Name and ordinal pass through; the other parameters of the new constructor are matched from the end by type with the
-     * old ones (the trailing ones, such as width and height, kept their place), and a new parameter with no match gets null or zero. Only when the
+     * old ones (the trailing ones, such as width and height, kept their place). A first new number is the ordinal (the network id 1.21.1 gave
+     * {@code Pose} and others, whose tables refuse an id used twice), a first new text the name in lower case, the rest null or zero. Only when the
      * enum has exactly one such constructor. Other code finds the constant by name ({@code valueOf}), so removing the invoker failed the whole enum.
      */
     static boolean enumConstructorInvokerRewritten(MethodNode m, AnnotationNode invoker, String target) {
@@ -2856,9 +2865,18 @@ final class Mixin1201 {
         org.objectweb.asm.tree.InsnList body = new org.objectweb.asm.tree.InsnList();
         body.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.NEW, target));
         body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DUP));
+        boolean id = false, text = false;
         for (int n = 0; n < now.length; n++) {
             if (from[n] >= 0) body.add(new org.objectweb.asm.tree.VarInsnNode(old[from[n]].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot[from[n]]));
-            else switch (now[n].getSort()) {
+            else if (now[n].getSort() == Type.INT && !id) {
+                body.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ILOAD, slot[1]));
+                id = true;
+            } else if (now[n].getDescriptor().equals("Ljava/lang/String;") && !text) {
+                body.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, slot[0]));
+                body.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETSTATIC, "java/util/Locale", "ROOT", "Ljava/util/Locale;"));
+                body.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKEVIRTUAL, "java/lang/String", "toLowerCase", "(Ljava/util/Locale;)Ljava/lang/String;", false));
+                text = true;
+            } else switch (now[n].getSort()) {
                 case Type.OBJECT, Type.ARRAY -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
                 case Type.LONG -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.LCONST_0));
                 case Type.FLOAT -> body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.FCONST_0));
@@ -3440,7 +3458,7 @@ final class Mixin1201 {
             // class as it was): such a shadow still goes through the call row, whose helper asks the put-back
             boolean putBackOnly = McMembers1201.get(target) != null && !McMembers1201.get(target).methods().contains(s.name + s.desc)
                     && org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(target, s.name).contains(s.desc);
-            if (!putBackOnly && !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
+            if (!putBackOnly && !REKEYED_METHODS.contains(target + "." + s.name + s.desc) && !Boolean.FALSE.equals(hasMember(target, s.name + s.desc, true, h, new java.util.HashSet<>()))) continue;
             Mc1201Tables.Call call = null;
             List<String> owners = new ArrayList<>();
             owners.add(target);

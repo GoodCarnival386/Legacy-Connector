@@ -333,7 +333,7 @@ def launch_metrics(launches, jars_text="", mods_dir=None, place=""):
         mods = mods_of(log, report)
         if first is None:
             first = (mods, m.get("mods_loaded_1201"))
-            if not mods and not m.get("mods_loaded_1201"):
+            if not mods and not m.get("mods_loaded_1201") and jars_text.strip() != "no mods on purpose":
                 problems.append(head + "no legacy mod at all")
             continue
         if mods != first[0]:

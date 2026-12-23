@@ -49,6 +49,16 @@ class FabricLibraryHintsTest {
         assertNull(tooNew(jar(temp.resolve("n.jar"), "{\"id\":\"x\",\"version\":\"1\"}", "Fabric-Mapping-Namespace: intermediary\r\n", Map.of()), loader));
     }
 
+    @Test
+    void aLibraryOftenUsedOptionallyIsNeededOnlyByAnEntryPointThatDoesNotAsk(@TempDir Path temp) throws Exception {
+        byte[] uses = bytes("\u0001\0\1Lcom/illusivesoulworks/polymorph/api/common/base/IPolymorphCommon;"), asks = bytes("\u0001\0\u0009polymorph");
+        String json = "{\"id\":\"%s\",\"version\":\"1\",\"entrypoints\":{\"main\":[\"my.Mod\",{\"adapter\":\"kotlin\",\"value\":\"my.Other\"}]}}";
+        Path needs = jar(temp.resolve("needs.jar"), json.formatted("needs"), "", Map.of("my/Mod.class", bytes("x"), "my/Other.class", uses));
+        Path elsewhere = jar(temp.resolve("elsewhere.jar"), json.formatted("elsewhere"), "", Map.of("my/Mod.class", bytes("x"), "my/Compat.class", uses));
+        Path careful = jar(temp.resolve("careful.jar"), json.formatted("careful"), "", Map.of("my/Mod.class", uses, "my/Util.class", asks));
+        assertEquals(Map.of(needs, "Polymorph"), FabricLibraryHints.missing(stamps(needs, elsewhere, careful), List.of(), temp.resolve("uses.tsv")));
+    }
+
     private static Map<Path, String> stamps(Path... jars) {
         Map<Path, String> out = new LinkedHashMap<>();
         for (Path jar : jars) out.put(jar, jar.getFileName().toString());

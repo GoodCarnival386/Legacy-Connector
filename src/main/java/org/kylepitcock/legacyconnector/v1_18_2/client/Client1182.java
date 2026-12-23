@@ -206,7 +206,10 @@ public final class Client1182 {
     private static void onRenderLevelStage(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         float partialTick = e.getPartialTick().getGameTimeDeltaPartialTick(false);
-        NeoForge.EVENT_BUS.post(new RenderLevelLast1182(e.getLevelRenderer(), legacyconnector.v1_20_1.ForgeApiTailClient1201.levelStagePose(e), partialTick, e.getProjectionMatrix(), System.nanoTime()));
+        if (org.kylepitcock.legacyconnector.v1_20_1.ZombieAid1201.Listeners.any(NeoForge.EVENT_BUS, RenderLevelLast1182.class)) {
+            org.kylepitcock.legacyconnector.client.WorldLastCount.during(() -> NeoForge.EVENT_BUS.post(new RenderLevelLast1182(e.getLevelRenderer(),
+                    legacyconnector.v1_20_1.ForgeApiTailClient1201.levelStagePose(e), partialTick, e.getProjectionMatrix(), System.nanoTime())));
+        }
         org.kylepitcock.legacyconnector.v1_14_4.client.RenderWorldLast1144.post(e, partialTick);
         org.kylepitcock.legacyconnector.v1_13_2.client.RenderWorldLast1132.post(e, partialTick);
     }

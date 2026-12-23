@@ -190,18 +190,28 @@ public final class SideOnlyStripper {
 
     /**
      * Takes out every field and method that one of the annotations ({@code value} = an enum named after the side) gives to the other side, with the lambda
-     * bodies only they used: Fabric Loader's rule for {@code @Environment}, which keeps nothing for the layer's sake.
+     * bodies only they used: Fabric Loader's rule for {@code @Environment}. A field that code staying in the class still reads or writes stays, without its
+     * annotation: a client-only constant is set in the common static initializer, which ends with a NoSuchFieldError without the field, and a mixin's
+     * initializer runs in the game's class.
      *
-     * @return how many members went, without the lambda bodies
+     * @return how many members went or lost their annotation, without the lambda bodies
      */
     public static int removeOtherSide(ClassNode node, Set<String> descriptors, String side) {
-        int fields = node.fields.size();
-        node.fields.removeIf(f -> otherSide(f.visibleAnnotations, descriptors, side) || otherSide(f.invisibleAnnotations, descriptors, side));
         List<MethodNode> removed = new ArrayList<>();
         for (MethodNode m : node.methods) if (otherSide(m.visibleAnnotations, descriptors, side) || otherSide(m.invisibleAnnotations, descriptors, side)) removed.add(m);
         node.methods.removeAll(removed);
         if (!removed.isEmpty()) LAMBDAS_REMOVED.addAndGet(removeOrphanLambdas(node, removed));
-        return fields - node.fields.size() + removed.size();
+        Set<String> used = new HashSet<>();
+        for (MethodNode m : node.methods) used.addAll(ownFieldsUsed(node, m));
+        int fields = 0;
+        for (var i = node.fields.iterator(); i.hasNext(); ) {
+            var f = i.next();
+            if (!otherSide(f.visibleAnnotations, descriptors, side) && !otherSide(f.invisibleAnnotations, descriptors, side)) continue;
+            fields++;
+            if (!used.contains(f.name + ":" + f.desc)) i.remove();
+            else for (var as : java.util.Arrays.asList(f.visibleAnnotations, f.invisibleAnnotations)) if (as != null) as.removeIf(a -> descriptors.contains(a.desc));
+        }
+        return fields + removed.size();
     }
 
     /**

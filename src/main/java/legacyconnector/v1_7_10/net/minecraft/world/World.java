@@ -28,6 +28,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge;
+import org.kylepitcock.legacyconnector.v1_7_10.bridge.GenerationReads;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.SoundBridge;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.TileEntityBridge;
 
@@ -167,12 +168,79 @@ public class World implements IBlockAccess {
     }
 
     private LevelAccessor lvl() {
+        GenerationReads reads = mcc$reads;
+        if (reads != null && reads.mine()) return reads.region();
         if (mcc$level == null) return null;
         LevelAccessor own = mcc$level.get();
         LevelAccessor region = REGION.get();
         if (region != null && region != own && own instanceof Level full && mcc$fullLevel(region) == full) return region;
         if (own instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) return gen.getLevel();
         return own;
+    }
+
+    /** The reads of the generator run in progress on this region view ({@code perf.generationReads}); only its own thread uses them. */
+    private GenerationReads mcc$reads;
+    /** The innermost run of this thread, whatever its view: a deep pass that begins or ends inside a run changes the heights it reads. */
+    private static final ThreadLocal<GenerationReads> READS = new ThreadLocal<>();
+
+    /**
+     * Starts one generator run on this view: until {@link #mcc$endReads} its block and biome reads share what stays the same for the whole run (see
+     * {@link GenerationReads}). Null, and nothing changes, for a view of a full level and on the server thread, where what a view stands on can change
+     * from one call to the next ({@link #mcc$regionOver}). Call it after the pass (deep or normal) has been set.
+     */
+    public GenerationReads mcc$beginReads() {
+        if (!org.kylepitcock.legacyconnector.core.perf.Perf.GENERATION_READS || !(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return null;
+        ServerLevel full = region.getLevel();
+        if (full.getServer().isSameThread()) return null;
+        boolean deep = inDeepPass();
+        int shift = deep ? deepShift() : 0;
+        // from here up the ordinary path answers: the rock above a split deep pass, the air above the legacy world, the end of the modern one
+        int top = region.getMaxBuildHeight() - shift;
+        if (deep) top = Math.min(Math.min(top, legacyTop()), shiftedPass() ? Integer.MAX_VALUE : deepCross() - shift);
+        var center = region.getCenter();
+        GenerationReads reads = new GenerationReads(region, READS.get(), new GenerationReads.Source() {
+            @Override
+            public net.minecraft.world.level.chunk.ChunkAccess chunk(int cx, int cz) {
+                return org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, cx, cz) ? region.getChunk(cx, cz) : null;
+            }
+
+            @Override
+            public boolean waiting(int cx, int cz) {
+                return org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.waitsFor(full, cx, cz);
+            }
+
+            @Override
+            public boolean deepslateHost(BlockState state) {
+                return mcc$isDeepslateHost(state);
+            }
+        }, org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites::version, center.x, center.z, region.getMinBuildHeight(), top, deep, shift);
+        READS.set(reads);
+        mcc$reads = reads;
+        return reads;
+    }
+
+    /** Ends the run {@link #mcc$beginReads} started (null: it started none). The run around it, if any, goes on with its own. */
+    public void mcc$endReads(GenerationReads reads) {
+        if (reads == null) return;
+        GenerationReads outer = reads.outer();
+        if (outer == null) READS.remove();
+        else READS.set(outer);
+        // the outer run may be on another view, which kept its own
+        mcc$reads = outer != null && outer.region() == reads.region() ? outer : null;
+    }
+
+    /** {@link #mcc$beginReads} and {@link #mcc$endReads} around {@code body}. */
+    public void mcc$reading(Runnable body) {
+        GenerationReads reads = mcc$beginReads();
+        try {
+            body.run();
+        } finally {
+            mcc$endReads(reads);
+        }
+    }
+
+    private static void mcc$passChanged() {
+        GenerationReads.close(READS.get());
     }
 
     /**
@@ -431,6 +499,7 @@ public class World implements IBlockAccess {
     private static final java.util.concurrent.atomic.AtomicInteger DEEP_PASSES = new java.util.concurrent.atomic.AtomicInteger();
 
     public static void mcc$enterDeepPass(int shift) {
+        mcc$passChanged();
         DEEP_PASSES.incrementAndGet();
         DEEP_SHIFT.set(new int[] {shift, DEEP_CROSS});
     }
@@ -441,6 +510,7 @@ public class World implements IBlockAccess {
      * normal pass of the same generator keeps everything else. So a vein is never cut by a pass boundary.
      */
     public static void mcc$enterShiftedPass(int shift) {
+        mcc$passChanged();
         DEEP_PASSES.incrementAndGet();
         org.kylepitcock.legacyconnector.core.worldgen.OreSpread.reset();
         DEEP_SHIFT.set(new int[] {shift, Integer.MAX_VALUE});
@@ -514,6 +584,7 @@ public class World implements IBlockAccess {
     }
 
     public static void mcc$leaveDeepPass() {
+        mcc$passChanged();
         DEEP_SHIFT.remove();
         DEEP_PASSES.decrementAndGet();
     }
@@ -882,6 +953,16 @@ public class World implements IBlockAccess {
 
     @Override
     public Block getBlock(int x, int y, int z) {
+        GenerationReads reads = mcc$reads;
+        if (reads != null && reads.mine() && MCC_OWN_ACTIVE.get() == 0) {
+            BlockState read = reads.state(x, y, z);
+            if (read != null) {
+                boolean host = reads.deepslateHost(read);
+                if (host && reads.deep()) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+                // rock below 0 in the normal pass and the origin have rules of their own, below
+                if (!(host && y < 0) && (x != 0 || y != 0 || z != 0)) return BlockBridge.legacyBlock(read);
+            }
+        }
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyBlock(own);
         int under = mcc$underWorld(y);
@@ -954,6 +1035,11 @@ public class World implements IBlockAccess {
 
     @Override
     public int getBlockMetadata(int x, int y, int z) {
+        GenerationReads reads = mcc$reads;
+        if (reads != null && reads.mine() && MCC_OWN_ACTIVE.get() == 0) {
+            BlockState read = reads.state(x, y, z);
+            if (read != null) return BlockBridge.legacyMeta(read);
+        }
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyMeta(own);
         if (mcc$underWorld(y) != 0) return 0;
@@ -2133,7 +2219,14 @@ public class World implements IBlockAccess {
     public java.util.Random setRandomSeed(int x, int z, int salt) {
         long seed = x * 341873128712L + z * 132897987541L + getSeed() + salt;
         rand.setSeed(seed);
-        return rand;
+        // the old game had one thread: whoever seeded this random drew the next numbers. Terrain is made by worker threads here, and the server thread draws
+        // from the same random between the seed and the draw: a worker gets the same numbers from a random of its own
+        return mcc$ownThread() ? rand : new java.util.Random(seed);
+    }
+
+    /** Whether this thread is the one that ticks the world (always, for a world without a server). */
+    private boolean mcc$ownThread() {
+        return !(mcc$levelObject() instanceof ServerLevel s) || s.getServer() == null || s.getServer().isSameThread();
     }
 
     private legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager mcc$chunkManager;
@@ -2233,6 +2326,9 @@ public class World implements IBlockAccess {
             if (source != null) source.rememberExact(x, z, biome);
             if (biome != null) return biome;
         }
+        GenerationReads reads = mcc$reads;
+        boolean aside = reads != null && reads.mine() && !reads.center(x, z);
+        if (aside && reads.biome(x >> 2, z >> 2) instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase known) return known;
         // Outside a generation region's chunks there is no heightmap to read: sample at sea level.
         // A generation worker must not ask the real level for a chunk: that waits on the main thread, which may be
         // waiting for this very chunk (a self-test or player load that generates synchronously).
@@ -2271,7 +2367,10 @@ public class World implements IBlockAccess {
         }
         var key = holder == null ? null : holder.unwrapKey().map(k -> k.location()).orElse(null);
         var legacy = org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.legacyBiome(key);
-        return legacy != null ? legacy : legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.plains;
+        if (legacy == null) legacy = legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.plains;
+        // beside the chunk being generated the answer is the generator's for the 4x4 cell at sea level, the same for the whole run
+        if (aside && holder != null) reads.rememberBiome(x >> 2, z >> 2, legacy);
+        return legacy;
     }
 
     private net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> generatorBiome(int x, int y, int z) {
@@ -2554,7 +2653,8 @@ public class World implements IBlockAccess {
      * item entity always held a stack, and mods read {@code getEntityItem().getItem()} without a check.
      */
     private static boolean visibleToLegacy(net.minecraft.world.entity.Entity e) {
-        return !(e instanceof net.minecraft.world.entity.item.ItemEntity item) || !item.getItem().isEmpty();
+        return !(e instanceof net.minecraft.world.entity.item.ItemEntity item) || !item.getItem().isEmpty()
+                || item instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost; // a mod's own answers a stone for no stack, as 1.7.10's
     }
 
     public List getEntitiesWithinAABBExcludingEntity(Entity except, AxisAlignedBB box, legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {

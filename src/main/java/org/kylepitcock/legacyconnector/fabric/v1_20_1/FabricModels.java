@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.fabric.v1_20_1;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.client.model.loading.v1.FabricBakedModelManager;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier;
@@ -10,14 +11,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyModelResourceLocation;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.ModelLocationCompat;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Fabric API's model loading with 1.20.1's ids, where one {@code ResourceLocation} named a model file or, as its subclass, a block state or item.
  */
 public final class FabricModels {
+    private static final Logger LOGGER = LoggerFactory.getLogger("LegacyConnector/Forge1201");
+
     private FabricModels() {}
 
     private static ResourceLocation id(ResourceLocation resource, ModelResourceLocation topLevel) {
@@ -53,6 +60,39 @@ public final class FabricModels {
     static void extraModels(LegacyExtraModelProvider provider) {
         ModelLoadingPlugin.register(context ->
                 provider.provideExtraModels(Minecraft.getInstance().getResourceManager(), id -> addModels(context, List.of(id))));
+    }
+
+    /** A provider by model file: asked for every model file the game wants, before the file. */
+    static void resourceProvider(Function<ResourceManager, LegacyModelResourceProvider> factory) {
+        ModelLoadingPlugin.register(context -> {
+            LegacyModelResourceProvider provider = factory.apply(Minecraft.getInstance().getResourceManager());
+            if (provider != null) context.resolveModel().register(c -> {
+                try {
+                    return provider.loadModelResource(c.id(), c::getOrLoadModel);
+                } catch (LegacyModelProviderException e) {
+                    LOGGER.error("A mod's model provider failed for {}", c.id(), e);
+                    return null;
+                }
+            });
+        });
+    }
+
+    /** A provider by block state or item. 1.21.1 only lets mods change what was loaded for one, so the provider's model takes its place. */
+    static void variantProvider(Function<ResourceManager, LegacyModelVariantProvider> factory) {
+        ModelLoadingPlugin.register(context -> {
+            LegacyModelVariantProvider provider = factory.apply(Minecraft.getInstance().getResourceManager());
+            if (provider != null) context.modifyModelOnLoad().register(ModelModifier.OVERRIDE_PHASE, (model, c) -> {
+                if (c.topLevelId() == null) return model;
+                try {
+                    UnbakedModel own = ModelLocationCompat.legacy(c.topLevelId()) instanceof LegacyModelResourceLocation id
+                            ? provider.loadModelVariant(id, c::getOrLoadModel) : null;
+                    return own != null ? own : model;
+                } catch (LegacyModelProviderException e) {
+                    LOGGER.error("A mod's model provider failed for {}", c.topLevelId(), e);
+                    return model;
+                }
+            });
+        });
     }
 
     /** {@code ModelManager.getModel(id)} and {@code BakedModelManagerHelper.getModel(manager, id)}: an extra model of a mod, else what the game has by that id. */
