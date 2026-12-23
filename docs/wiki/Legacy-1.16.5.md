@@ -75,6 +75,9 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `EditBox.onFocusedChanged`, the smithing result, the effect list, `startAttack`, `LanguageManager.setSelected`, `TrunkPlacer.setDirtAt`. Two methods are put back and asked again:
   `LocalPlayer.chat` (chat and commands go through it, `ChatLine1165`: a mod's own client command can stop the line) and `BubbleColumnBlock.getDrag` (a column over a mod's
   own block). Tested offline only, not in a game client.
+- **Scala mods built against cats** (QuarryPlus): the Scala language provider's 1.21.1 build carries a cats that Scala 3 compiled. `ScalaThreeCalls1201` rewrites the
+  calls it no longer has: a trait's `$init$` is left out, the `@specialized` copies (`combine$mcI$sp$`) are the general method with boxed numbers, and a method
+  that answers `A with B` is cast back to the type the mod names. QuarryPlus 16.1.15 went from 64 missing methods to 1 in the offline link check; not run in a game.
 
 ## Stage A1 rows (forward/1.16.5)
 

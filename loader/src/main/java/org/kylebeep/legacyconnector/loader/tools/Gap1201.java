@@ -134,7 +134,7 @@ public final class Gap1201 {
             List<Path> nativeMods = new ArrayList<>(), plain = new ArrayList<>();
             for (String j : targets.split(",")) {
                 if (j.isBlank() || !j.trim().endsWith(".jar") || Path.of(j.trim()).getFileName().toString().startsWith("neoforge-")) continue;
-                (isNeoForgeJar(Path.of(j.trim())) ? nativeMods : plain).add(Path.of(j.trim()));
+                (isNeoForgeJar(Path.of(j.trim())) || isLanguageProvider(Path.of(j.trim())) ? nativeMods : plain).add(Path.of(j.trim()));
             }
             org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.setJars(nativeMods);
             org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.setPlainJars(plain);
@@ -606,6 +606,15 @@ public final class Gap1201 {
             if (manifest == null) return false;
             return new java.util.jar.Manifest(zip.getInputStream(manifest)).getMainAttributes().getValue("FMLModType") != null;
         } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** A NeoForge language provider that is a plain library jar (Scalable Cats Force: the Scala library itself): the game reads its classes like a native mod's. */
+    private static boolean isLanguageProvider(Path jar) {
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            return zip.getEntry("META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader") != null;
+        } catch (IOException e) {
             return false;
         }
     }
