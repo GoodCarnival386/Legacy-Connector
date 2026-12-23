@@ -86,6 +86,11 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   shader pack was actually in use (fixed by the optional pack compat `compat.auroras.irisPackCheck`, see [Configuration](Configuration.md)).
   The small black squares floating everywhere in Nullscape's shadowlands are that biome's ambient `minecraft:ash` particles, as in basalt deltas.
   To find out whether a legacy handler draws something, skip it with `events.skip` (see [Configuration](Configuration.md)).
+- **Brightness in slots:** up to 1.14.4 slots had lights of their own (`RenderHelper.enableGUIStandardItemLighting`; Beta turned them another way) and
+  flat icons were drawn with lighting off. The shader's slot lights stand elsewhere since 1.15. `SlotLight` gives each vertex of an old item the normal
+  that takes the old brightness from them: baked models, item renderers, block handlers, model boxes, and quads a legacy renderer has the game draw
+  (`RenderContext.legacyLit`). In screens the lights follow RenderHelper's calls and their matrix. World brightness (`setBrightness`) has no effect in a slot.
+  The numbers per way of drawing are in `docs/agent-notes/worker-ndark-2026-12-23.md`; tests `SlotLightTest`, `SlotBrightnessTest`, scenarios `slotlight1710`, `slotlight1122`.
 - **Empty slot icons:** a legacy slot's `getBackgroundIconIndex()` (armor outlines from `ItemArmor.func_94602_b`, a mod slot's own icon) is drawn by
   the modern slot as its no-item icon (`LegacySlot.getNoItemIcon`, the icon's sprite on the block atlas). A slot whose icon lives on a texture of
   the mod's own (`setBackgroundIconTexture` to a plain PNG) shows none.
