@@ -73,8 +73,12 @@ public final class MethodMaximums {
         set(1, Opcodes.NEW);
     }
 
-    /** A writer that keeps the class's own frames, after {@link #raise}: for {@code node.accept(writer)}. */
+    /**
+     * A writer that keeps the class's own frames, after {@link #raise}: for {@code node.accept(writer)}. A method the translation made too long for the
+     * class file is divided first ({@link MethodSplitter}).
+     */
     static ClassWriter writer(ClassNode node) {
+        MethodSplitter.apply(node);
         raise(node);
         return new ClassWriter(0);
     }
