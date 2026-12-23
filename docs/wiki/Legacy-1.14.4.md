@@ -139,8 +139,21 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - **Culling:** `FrustumData1144` / `Frustum1144` answer 1.14's questions with positions relative to the camera, from the frustum of the level render running now.
 - Also `setupGuiState`, `renderNameTagInWorld`, `renderCloak`, `renderBreakingTexture`, maps and items in hand. Members that lasted longer stand in the table of their last version
   (`TextureAtlas.getTexture(String)`, `_getMatrix`: 1.16.5; `getParticleIcon(stack)`: 1.17.1; `AbstractArmorLayer`: 1.15.2).
-- **Left out:** overrides and super calls of `renderModel(entity, ...)` and `renderLayers` (today's render has no such step to call them from), `BannerTextures` (composed banner textures; 1.15 draws each pattern),
-  `BookModel.render`, `SkullBlockRenderer` built and called by a mod, `ModelDynBucket`, `ForgeBlockStateV1.Transforms`, the sky and star display lists.
+- **Left out:** `BannerTextures` (composed banner textures; 1.15 draws each pattern), `BookModel.render`, `ModelDynBucket`, `ForgeBlockStateV1.Transforms`, the sky and star display lists.
+
+## Slice 10 (2026-12-22, n1144): parts of a renderer. Unit tests only, not seen in a client
+
+- **How parts are drawn:** 1.14 code keeps the pose in the GL model-view. `Render1144.posed` runs an old override with the pose 1.21.1 gives on the model-view; `emit` turns what the mod has in the
+  model-view into a pose again, so a `super` call draws where the mod moved it, into the buffers of the running render call; outside of one `immediate` draws at once. `super.render(entity, x, y, z, ...)`
+  now follows (x, y, z) and the mod's own GL changes too. A flush puts the overlay and light textures (units 1 and 2) back, because render types unbind them and the mod's next draw would be black.
+- **Name tags** (`NameTags1144`): `renderName(entity, x, y, z)`, `renderNameTag(entity, text, x, y, z, distance)` (calls, overrides, `super`), `renderNameTags`, and the block entity renderer's
+  `renderNameTag(te, text, x, y, z, distance)`. An override of `renderName` runs when the mod calls it; the game's own render does not call it (no known mod needs that).
+- **Model and layers** (`LivingParts1144`, `LivingRenderParts1144Mixin`): overrides of `renderModel(entity, 6 floats)` and `renderLayers(entity, 7 floats)` are called where 1.21.1's render draws the
+  model and the layers; `super` draws the game's. Not covered: a mixin that adds such an override to a game renderer.
+- **Skulls** (`Skulls1144`): `new SkullBlockRenderer()`, `instance`, `renderSkull(x, y, z, ...)` (calls, overrides, `super`). `init(dispatcher)` of a renderer runs when it is registered.
+- **Fields:** `blitOffset` of screens, widgets and `GuiComponent` subclasses (rows at 1.19.2, the last version with the field, so for every lane from 1.13.2 on); `Particle.xOff/yOff/zOff`; writes of
+  `BlockEntityRenderDispatcher.xOff/yOff/zOff` hold until the next frame.
+- **Later stages:** `LivingEntityRenderer.getRenderType(entity, visible, ghost)` (1.15.2; calls and overrides), `PlayerRenderer.renderNameTag` with a text (1.15.2), `AdvancementWidgetType.getIndex` (1.20.1).
 
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
