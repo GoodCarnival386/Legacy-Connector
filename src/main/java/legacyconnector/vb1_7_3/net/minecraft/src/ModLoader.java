@@ -31,6 +31,14 @@ public final class ModLoader {
             legacyconnector.vb1_7_3.net.minecraft.item.ItemStack stack){
         org.kylepitcock.legacyconnector.vb1_7_3.ItemEventsB173.taken(player,stack,true);
     }
+    public static void OnItemPickup(legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player,
+            legacyconnector.vb1_7_3.net.minecraft.item.ItemStack stack){
+        org.kylepitcock.legacyconnector.vb1_7_3.ItemEventsB173.pickedUp(player,stack);
+    }
+    public static boolean DispenseEntity(legacyconnector.vb1_7_3.net.minecraft.world.World world,double x,double y,double z,int xVel,int zVel,
+            legacyconnector.vb1_7_3.net.minecraft.item.ItemStack stack){
+        return org.kylepitcock.legacyconnector.vb1_7_3.ItemEventsB173.dispensed(world,x,y,z,xVel,zVel,stack);
+    }
     public static final String VERSION = "ModLoader Beta 1.7.3";
     private static final Logger LOGGER = Logger.getLogger("ModLoader");
 
