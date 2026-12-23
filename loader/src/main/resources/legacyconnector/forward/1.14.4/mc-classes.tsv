@@ -100,3 +100,4 @@ net/minecraft/world/level/levelgen/feature/FeatureRadius	org/kylepitcock/legacyc
 # the composed banner textures (1.15 draws the layers one by one)
 net/minecraft/client/renderer/banner/BannerTextures	org/kylepitcock/legacyconnector/v1_14_4/client/BannerTextures1144	hand
 net/minecraft/client/renderer/banner/BannerTextures$TextureCache	org/kylepitcock/legacyconnector/v1_14_4/client/BannerTextures1144$TextureCache	hand
+net/minecraft/world/level/block/ChestBlock$ChestSearchCallback	org/kylepitcock/legacyconnector/v1_14_4/migrate/ChestSearch1144	hand

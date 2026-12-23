@@ -106,3 +106,5 @@ net/minecraft/client/particle/Particle	yOff	D	-	none	org/kylepitcock/legacyconne
 net/minecraft/client/particle/Particle	zOff	D	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Draw1144.cameraZ
 # the skull renderer of the game (Skulls1144)
 net/minecraft/client/renderer/blockentity/SkullBlockRenderer	instance	Lnet/minecraft/client/renderer/blockentity/SkullBlockRenderer;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Skulls1144.instance
+net/minecraft/world/level/block/ChestBlock	CHEST_COMBINER	Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/ChestSearch1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Chests1144.containers
+net/minecraft/world/level/block/ChestBlock	MENU_PROVIDER_COMBINER	Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/ChestSearch1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Chests1144.menus
