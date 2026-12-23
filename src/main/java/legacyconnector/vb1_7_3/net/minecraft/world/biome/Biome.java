@@ -18,13 +18,46 @@ public class Biome {
     public java.util.List<EntitySpawnGroup> spawnableMonsters=new java.util.ArrayList<>();
     public java.util.List<EntitySpawnGroup> spawnablePassive=new java.util.ArrayList<>();
     public java.util.List<EntitySpawnGroup> spawnableWaterCreatures=new java.util.ArrayList<>();
-    private boolean snow;
     public String name;
     public int grassColor,foliageColor;
     public byte topBlockId=2,soilBlockId=3;
+    private boolean snow;
     private final String modern;
     protected Biome(){modern=null;}
-    private Biome(String name,String modern){this.name=name;this.modern=modern;}
+    private Biome(String name,String modern){
+        this.name=name;this.modern=modern;
+        for(var group:legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup.values())getSpawnableEntities(group).addAll(mcc$gameSpawns(group));
+        if(name.equals("Desert")||name.equals("Ice Desert"))topBlockId=soilBlockId=12;
+        snow=name.equals("Taiga")||name.equals("Ice Desert")||name.equals("Tundra");
+        hasRain=!name.equals("Desert")&&!name.equals("Ice Desert")&&!name.equals("Hell")&&!name.equals("Sky");
+    }
+    /**
+     * What Beta's own lists of this biome held, of the mobs the layer has classes for (no slime, no ghast). The lists show it to mods; the game spawns by its own rules, and only
+     * what a mod changes in them becomes a rule ({@code SpawnRulesB173}). A mod's own biome starts empty here, while Beta gave it these too.
+     */
+    public final java.util.List<EntitySpawnGroup> mcc$gameSpawns(legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup group){
+        var out=new java.util.ArrayList<EntitySpawnGroup>();
+        if(modern==null)return out;
+        boolean hell=name.equals("Hell"),sky=name.equals("Sky");
+        switch(group){
+            case MONSTER->{
+                if(hell)out.add(new EntitySpawnGroup(legacyconnector.vb1_7_3.net.minecraft.entity.mob.PigZombieEntity.class,10));
+                else if(!sky)for(var type:java.util.List.of(legacyconnector.vb1_7_3.net.minecraft.entity.mob.SpiderEntity.class,legacyconnector.vb1_7_3.net.minecraft.entity.mob.ZombieEntity.class,
+                        legacyconnector.vb1_7_3.net.minecraft.entity.mob.SkeletonEntity.class,legacyconnector.vb1_7_3.net.minecraft.entity.mob.CreeperEntity.class))out.add(new EntitySpawnGroup(type,10));
+            }
+            case CREATURE->{
+                if(!hell&&!sky){
+                    out.add(new EntitySpawnGroup(legacyconnector.vb1_7_3.net.minecraft.entity.passive.SheepEntity.class,12));
+                    out.add(new EntitySpawnGroup(legacyconnector.vb1_7_3.net.minecraft.entity.passive.PigEntity.class,10));
+                }
+                if(!hell)out.add(new EntitySpawnGroup(legacyconnector.vb1_7_3.net.minecraft.entity.passive.ChickenEntity.class,10));
+                if(!hell&&!sky)out.add(new EntitySpawnGroup(legacyconnector.vb1_7_3.net.minecraft.entity.passive.CowEntity.class,8));
+                if(name.equals("Forest")||name.equals("Taiga"))out.add(new EntitySpawnGroup(legacyconnector.vb1_7_3.net.minecraft.entity.passive.WolfEntity.class,2));
+            }
+            case WATER_CREATURE->{if(!hell&&!sky)out.add(new EntitySpawnGroup(legacyconnector.vb1_7_3.net.minecraft.entity.passive.SquidEntity.class,10));}
+        }
+        return out;
+    }
     protected Biome setName(String name){this.name=name;return this;}
     protected Biome setGrassColor(int color){grassColor=color;return this;}
     protected Biome setFoliageColor(int color){foliageColor=color;return this;}
@@ -34,7 +67,7 @@ public class Biome {
     public boolean canSnow(){return snow;}
     /** Beta's {@code enableRain} flag (obf {@code w}): a mod clears it, through reflection, for a biome where it never rains. */
     public boolean hasRain=true;
-    public boolean canRain(){return hasRain&&!snow&&this!=HELL&&this!=DESERT&&this!=ICE_DESERT;}
+    public boolean canRain(){return hasRain&&!snow;}
     public int getSkyColor(float temperature){float t=Math.max(-1,Math.min(1,temperature/3));return java.awt.Color.HSBtoRGB(.62222224F-t*.05F,.5F+t*.1F,1F);}
     public static Biome locateBiome(float temperature,float downfall){return getBiome(temperature,downfall);}
     public static Biome getBiome(double temperature,double downfall){
