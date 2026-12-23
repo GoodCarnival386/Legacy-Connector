@@ -586,8 +586,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return null;
     }
 
+    /** The player's spawn point in that dimension; the modern player has one, so none in the others. */
     public BlockPos getBedLocation(int dimension) {
-        return getBedLocation();
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return null;
+        var home = sp.server.getLevel(sp.getRespawnDimension());
+        return home != null && org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.dimensionId(home) == dimension ? getBedLocation() : null;
     }
 
     public boolean isSpawnForced() {
@@ -772,14 +775,22 @@ public abstract class EntityPlayer extends EntityLivingBase {
         else INVENTORY_CONTAINERS.put(m, v);
     }
 
+    /** The place a mod wrote as the bed of a player that is awake. */
+    private BlockPos mcc$bed;
+
+    /** Where the player sleeps (a bed asks this for its sleeper); awake, the last place written, else the spawn point set by the last bed. */
     public static BlockPos mcc$get$bedLocation(EntityPlayer p) {
-        return p.getBedLocation();
+        Player m = p.mcc$player();
+        var sleeping = m == null ? null : m.getSleepingPos().orElse(null);
+        if (sleeping != null) return BlockPos.mcc$of(sleeping);
+        return p.mcc$bed != null ? p.mcc$bed : p.getBedLocation();
     }
 
+    /** Moves the bed a sleeping player lies in. Not the spawn point: that one is setSpawnPoint's. */
     public static void mcc$set$bedLocation(EntityPlayer p, BlockPos v) {
-        if (p.mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-            sp.setRespawnPosition(sp.getRespawnDimension(), v == null ? null : v.mcc$modern(), sp.getRespawnAngle(), sp.isRespawnForced(), false);
-        }
+        p.mcc$bed = v;
+        Player m = p.mcc$player();
+        if (v != null && m != null && m.isSleeping()) m.setSleepingPos(v.mcc$modern());
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.util.FoodStats mcc$get$foodStats(EntityPlayer p) {
@@ -804,21 +815,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return p.getSleepTimer();
     }
 
-    private static final java.lang.invoke.VarHandle SLEEP_COUNTER = mcc$sleepCounter();
-
-    private static java.lang.invoke.VarHandle mcc$sleepCounter() {
-        try {
-            return java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.world.entity.player.Player.class, java.lang.invoke.MethodHandles.lookup())
-                    .findVarHandle(net.minecraft.world.entity.player.Player.class, "sleepCounter", int.class);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return null;
-        }
-    }
-
     /** The modern player's sleep counter (mods reset it to keep a player asleep or to wake them sooner). */
     public static void mcc$set$sleepTimer(EntityPlayer p, int v) {
-        var player = p.mcc$player();
-        if (player != null && SLEEP_COUNTER != null) SLEEP_COUNTER.set(player, v);
+        org.kylepitcock.legacyconnector.core.InPlaceSleep.setTimer(p.mcc$player(), v);
     }
 
     /** Awards a statistic (vanilla statistics count as their modern ones; a mod's own statistic has no modern counter). */
@@ -1127,8 +1126,16 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return p.isPlayerSleeping();
     }
 
+    /**
+     * A mod puts the player to sleep without a bed (a sleeping mat) or wakes it by the flag alone: it lies down where it stands. Whether it may go on
+     * is asked every tick through SleepingLocationCheckEvent, as in 1.12.
+     */
     public static void mcc$set$sleeping(EntityPlayer p, boolean v) {
-        // the modern player sleeps through startSleepInBed / stopSleepInBed
+        Player m = p.mcc$player();
+        if (m == null) return;
+        var bed = m.getSleepingPos().orElse(null);
+        org.kylepitcock.legacyconnector.core.InPlaceSleep.set(m, v);
+        if (!v && bed != null) p.mcc$bed = BlockPos.mcc$of(bed);
     }
 
     /** Unlocks recipes in the player's recipe book (the modern recipes of the same names). */

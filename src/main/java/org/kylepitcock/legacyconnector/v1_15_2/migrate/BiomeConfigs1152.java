@@ -188,6 +188,12 @@ public final class BiomeConfigs1152 {
         });
     }
 
+    /** 1.14's {@code new SpringConfiguration(fluid)}: the feature itself asked for stone around it, with one open side. */
+    public static SpringConfiguration stoneSpring(net.minecraft.world.level.material.FluidState fluid) {
+        return new SpringConfiguration(fluid, true, 4, 1,
+                HolderSet.direct(Block::builtInRegistryHolder, Blocks.STONE, Blocks.GRANITE, Blocks.DIORITE, Blocks.ANDESITE));
+    }
+
     private static SpringConfiguration spring(Fluid fluid, boolean below, int rocks, int holes, Block... valid) {
         return new SpringConfiguration(fluid.defaultFluidState(), below, rocks, holes, HolderSet.direct(Block::builtInRegistryHolder, valid));
     }

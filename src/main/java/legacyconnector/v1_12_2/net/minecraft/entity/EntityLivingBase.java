@@ -1315,6 +1315,10 @@ public abstract class EntityLivingBase extends Entity {
         return getHurtSound(source);
     }
 
+    public final legacyconnector.v1_12_2.net.minecraft.util.SoundEvent mcc$fallSound(int height) {
+        return getFallSound(height);
+    }
+
     public final legacyconnector.v1_12_2.net.minecraft.util.SoundEvent mcc$deathSound() {
         return getDeathSound();
     }

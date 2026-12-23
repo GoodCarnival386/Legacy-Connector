@@ -53,12 +53,14 @@ public final class Buffer1144 {
     }
 
     public static CompatBufferBuilder color(CompatBufferBuilder b, float r, float g, float bl, float a) {
-        VertexCompat.color(b, r, g, bl, a);
+        if (isColorDisabled(b)) VertexCompat.color(b, 255, 255, 255, 255);
+        else VertexCompat.color(b, r, g, bl, a);
         return b;
     }
 
     public static CompatBufferBuilder color(CompatBufferBuilder b, int r, int g, int bl, int a) {
-        VertexCompat.color(b, r, g, bl, a);
+        if (isColorDisabled(b)) VertexCompat.color(b, 255, 255, 255, 255);
+        else VertexCompat.color(b, r, g, bl, a);
         return b;
     }
 
@@ -85,6 +87,7 @@ public final class Buffer1144 {
 
     /** {@code begin(mode, format)}: a format the mod built element by element is the game's own one with these elements, so its shader is found. */
     public static void begin(CompatBufferBuilder b, int mode, VertexFormat format) {
+        if (anyColorless) COLORLESS.remove(b);
         org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.begin(b, mode, Vf1144.known(format));
     }
 
@@ -184,5 +187,113 @@ public final class Buffer1144 {
         var shader = org.kylepitcock.legacyconnector.v1_16_5.migrate.Render1165.shaderFor(format);
         if (shader != null) RenderSystem.setShader(shader);
         org.kylepitcock.legacyconnector.v1_16_5.migrate.Vertex1165.draw(vbo, new Matrix4f(), mode);
+    }
+
+    // ------------------------------------------------------------------ finished vertices changed in place
+
+    /** Builders whose colours are off ({@code noColor()}) until the next {@code begin}. */
+    private static final java.util.Set<CompatBufferBuilder> COLORLESS = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new WeakHashMap<>()));
+    /** Set by the first {@code noColor()}: the vertex path does not ask the set before that. */
+    private static volatile boolean anyColorless;
+
+    /** {@code noColor()}: colours given until the next {@code begin} are not taken, the vertices are white. */
+    public static void noColor(CompatBufferBuilder b) {
+        COLORLESS.add(b);
+        anyColorless = true;
+    }
+
+    public static boolean isColorDisabled(CompatBufferBuilder b) {
+        return anyColorless && COLORLESS.contains(b);
+    }
+
+    public static double xo(CompatBufferBuilder b) {
+        return offsetOf(b)[0];
+    }
+
+    public static double yo(CompatBufferBuilder b) {
+        return offsetOf(b)[1];
+    }
+
+    public static double zo(CompatBufferBuilder b) {
+        return offsetOf(b)[2];
+    }
+
+    /** The address of {@code element} in the {@code fromEnd}-th vertex from the end, 0 when there is none to change. */
+    private static long address(CompatBufferBuilder b, int fromEnd, VertexFormatElement element) {
+        if (b.format == null || !b.format.contains(element) || !(b.started() instanceof org.kylepitcock.legacyconnector.core.client.BuilderElements open)) return 0L;
+        long vertex = open.legacyconnector$vertexFromEnd(fromEnd);
+        return vertex == 0L ? 0L : vertex + b.format.getOffset(element);
+    }
+
+    /**
+     * {@code getStartingColorIndex(fromEnd)}: where the colour of that vertex stands, counted in ints from the first vertex. A format without colours has
+     * none, -1 here.
+     */
+    public static int startingColorIndex(CompatBufferBuilder b, int fromEnd) {
+        if (b.format == null || !b.format.contains(VertexFormatElement.COLOR)) return -1;
+        return ((b.vertices - fromEnd) * b.format.getVertexSize() + b.format.getOffset(VertexFormatElement.COLOR)) / 4;
+    }
+
+    /** {@code putColorRGBA(index, r, g, b, a)}: {@code index} as {@link #startingColorIndex} gives it; anything else would overwrite other data. */
+    public static void putColorRGBA(CompatBufferBuilder b, int index, int red, int green, int blue, int alpha) {
+        if (b.format == null || !b.isBuilding() || !b.format.contains(VertexFormatElement.COLOR)) return;
+        int fromVertex = index * 4 - b.format.getOffset(VertexFormatElement.COLOR);
+        if (index < 0 || fromVertex < 0 || fromVertex % b.format.getVertexSize() != 0) return;
+        putColor(b, b.vertices - fromVertex / b.format.getVertexSize(), red, green, blue, alpha);
+    }
+
+    private static void putColor(CompatBufferBuilder b, int fromEnd, int red, int green, int blue, int alpha) {
+        long at = address(b, fromEnd, VertexFormatElement.COLOR);
+        if (at == 0L) return;
+        org.lwjgl.system.MemoryUtil.memPutByte(at, (byte) red);
+        org.lwjgl.system.MemoryUtil.memPutByte(at + 1, (byte) green);
+        org.lwjgl.system.MemoryUtil.memPutByte(at + 2, (byte) blue);
+        org.lwjgl.system.MemoryUtil.memPutByte(at + 3, (byte) alpha);
+    }
+
+    /** {@code faceTint(r, g, b, fromEnd)} (MCP {@code putColorMultiplier}): that vertex's colour times this one; the alpha stays. */
+    public static void faceTint(CompatBufferBuilder b, float red, float green, float blue, int fromEnd) {
+        long at = address(b, fromEnd, VertexFormatElement.COLOR);
+        if (at == 0L) return;
+        boolean white = isColorDisabled(b);
+        float[] factor = {red, green, blue};
+        for (int i = 0; i < 3; i++) {
+            int now = org.lwjgl.system.MemoryUtil.memGetByte(at + i) & 0xFF;
+            org.lwjgl.system.MemoryUtil.memPutByte(at + i, (byte) (white ? 255 : (int) (now * factor[i])));
+        }
+        if (white) org.lwjgl.system.MemoryUtil.memPutByte(at + 3, (byte) 255);
+    }
+
+    /** {@code faceTex2(a, b, c, d)} (MCP {@code putBrightness4}): the light of the last four vertices. */
+    public static void faceTex2(CompatBufferBuilder b, int first, int second, int third, int fourth) {
+        int[] light = {fourth, third, second, first};
+        for (int i = 0; i < 4; i++) {
+            long at = address(b, i + 1, VertexFormatElement.UV2);
+            if (at == 0L) return;
+            org.lwjgl.system.MemoryUtil.memPutShort(at, (short) (light[i] & 0xFFFF));
+            org.lwjgl.system.MemoryUtil.memPutShort(at + 2, (short) (light[i] >>> 16));
+        }
+    }
+
+    /** {@code postProcessFacePosition(x, y, z)} (MCP {@code putPosition}): the last four vertices move by this and by the builder's translation. */
+    public static void postProcessFacePosition(CompatBufferBuilder b, double x, double y, double z) {
+        // the vertices came through putBulkData, which has added the translation already
+        float[] by = {(float) x, (float) y, (float) z};
+        for (int i = 1; i <= 4; i++) {
+            long at = address(b, i, VertexFormatElement.POSITION);
+            if (at == 0L) return;
+            for (int k = 0; k < 3; k++) org.lwjgl.system.MemoryUtil.memPutFloat(at + k * 4L, org.lwjgl.system.MemoryUtil.memGetFloat(at + k * 4L) + by[k]);
+        }
+    }
+
+    /** {@code fixupQuadColor(argb)} (MCP {@code putColor4}): the colour of the last four vertices. */
+    public static void fixupQuadColor(CompatBufferBuilder b, int argb) {
+        for (int i = 1; i <= 4; i++) putColor(b, i, argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24);
+    }
+
+    public static void fixupQuadColor(CompatBufferBuilder b, float red, float green, float blue) {
+        for (int i = 1; i <= 4; i++) {
+            putColor(b, i, Math.clamp((int) (red * 255.0F), 0, 255), Math.clamp((int) (green * 255.0F), 0, 255), Math.clamp((int) (blue * 255.0F), 0, 255), 255);
+        }
     }
 }

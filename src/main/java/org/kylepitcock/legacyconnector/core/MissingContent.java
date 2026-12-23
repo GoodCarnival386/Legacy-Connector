@@ -16,10 +16,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Blocks and items a world was saved with that its legacy mods (1.7.10 to 1.12.2) do not register any more. FML kept the names in {@code level.dat} and asked
- * the mods when the world was opened ({@code FMLMissingMappingsEvent}, 1.12 {@code RegistryEvent.MissingMappings}); a renamed block or item stayed in the world.
+ * Blocks, items, entities and potion effects a world was saved with that its legacy mods (1.7.10 to 1.12.2) do not register any more. FML kept the names in {@code level.dat} and asked
+ * the mods when the world was opened ({@code FMLMissingMappingsEvent}, 1.12 {@code RegistryEvent.MissingMappings}); what was renamed stayed in the world
+ * (entities and effects: 1.12 only, the older event knew blocks and items).
  *
- * <p>Here {@code level.dat} gets the modern id, the mod's own name and the subtype of every block and item of a legacy mod. On opening a world the names
+ * <p>Here {@code level.dat} gets the modern id, the mod's own name and the subtype of every one of a legacy mod. On opening a world the names
  * that are gone are handed to the platform of their version ({@link Lane#ask}), once per legacy name as in FML, and what the mods answer becomes a registry
  * alias of every subtype (see {@link MissingMappings1201}, which does the same for the in-place versions). The aliases are saved and leave with the world.</p>
  */
@@ -27,24 +28,36 @@ public final class MissingContent {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/MissingMappings");
     static final String KEY = "legacyconnector_names";
 
-    /** One name that is gone; {@link #target} is the legacy block or item a mod named instead. */
+    /** What has names in a world; the save's name of the kind is the lower case one. */
+    public enum Kind {
+        BLOCK(BuiltInRegistries.BLOCK), ITEM(BuiltInRegistries.ITEM), ENTITY(BuiltInRegistries.ENTITY_TYPE), EFFECT(BuiltInRegistries.MOB_EFFECT);
+
+        final Registry<?> registry;
+        final String key = name().toLowerCase(java.util.Locale.ROOT);
+
+        Kind(Registry<?> registry) {
+            this.registry = registry;
+        }
+    }
+
+    /** One name that is gone; {@link #target} is what a mod named instead (its version's block, item, entity entry or potion). */
     public static final class Missing {
-        public final boolean block;
+        public final Kind kind;
         public final String name;
         public final int id;
         public Object target;
         /** A mod dealt with it without a replacement (ignore, or only the item of a block is gone). */
         public boolean handled;
 
-        public Missing(boolean block, String name, int id) {
-            this.block = block;
+        public Missing(Kind kind, String name, int id) {
+            this.kind = kind;
             this.name = name;
             this.id = id;
         }
     }
 
     public interface Names {
-        void add(boolean block, ResourceLocation modern, String legacyName, int meta);
+        void add(Kind kind, ResourceLocation modern, String legacyName, int meta);
     }
 
     /** What a legacy version's platform knows of its own content. */
@@ -54,12 +67,12 @@ public final class MissingContent {
         /** Posts the version's event to its mods and writes the answers into {@code missing}. */
         void ask(List<Missing> missing);
 
-        /** The modern id of a legacy block or item, or null. */
-        ResourceLocation idOf(boolean block, Object target, int meta);
+        /** The modern id of the target a mod named, or null. */
+        ResourceLocation idOf(Kind kind, Object target, int meta);
     }
 
-    /** The open world's aliases by kind ("block", "item"). */
-    private static final Map<String, Map<ResourceLocation, ResourceLocation>> ALIASES = new LinkedHashMap<>();
+    /** The open world's aliases. */
+    private static final Map<Kind, Map<ResourceLocation, ResourceLocation>> ALIASES = new LinkedHashMap<>();
     /** The names to save; the registries do not change once a world opens. */
     private static CompoundTag names;
 
@@ -102,14 +115,13 @@ public final class MissingContent {
             names = new CompoundTag();
             lanes.forEach((version, lane) -> {
                 CompoundTag kinds = new CompoundTag();
-                lane.collect((block, modern, legacyName, meta) -> {
-                    String kind = kind(block);
-                    if (!kinds.contains(kind)) kinds.put(kind, new ListTag());
+                lane.collect((kind, modern, legacyName, meta) -> {
+                    if (!kinds.contains(kind.key)) kinds.put(kind.key, new ListTag());
                     CompoundTag e = new CompoundTag();
                     e.putString("K", modern.toString());
                     if (!legacyName.equals(modern.toString())) e.putString("N", legacyName);
                     if (meta != 0) e.putInt("M", meta);
-                    ((ListTag) kinds.get(kind)).add(e);
+                    ((ListTag) kinds.get(kind.key)).add(e);
                 });
                 if (!kinds.isEmpty()) names.put(version, kinds);
             });
@@ -125,7 +137,7 @@ public final class MissingContent {
                 e.putString("V", to.toString());
                 list.add(e);
             });
-            aliases.put(kind, list);
+            aliases.put(kind.key, list);
         });
         if (!aliases.isEmpty()) out.put("aliases", aliases);
         return out;
@@ -136,21 +148,21 @@ public final class MissingContent {
     static void read(CompoundTag saved, Map<String, Lane> lanes) {
         ALIASES.clear();
         CompoundTag aliases = saved.getCompound("aliases");
-        for (String kind : aliases.getAllKeys()) {
-            ListTag list = aliases.getList(kind, Tag.TAG_COMPOUND);
+        for (Kind kind : Kind.values()) {
+            ListTag list = aliases.getList(kind.key, Tag.TAG_COMPOUND);
             for (int i = 0; i < list.size(); i++) {
                 ResourceLocation from = ResourceLocation.tryParse(list.getCompound(i).getString("K")), to = ResourceLocation.tryParse(list.getCompound(i).getString("V"));
-                if (from != null && to != null) alias(kind.equals("block"), from, to);
+                if (from != null && to != null) alias(kind, from, to);
             }
         }
         lanes.forEach((version, lane) -> {
             CompoundTag kinds = saved.getCompound("names").getCompound(version);
             List<Missing> missing = new ArrayList<>();
             Map<Missing, List<Saved>> gone = new LinkedHashMap<>();
-            for (boolean block : new boolean[] {true, false}) {
-                Registry<?> registry = registry(block);
+            for (Kind kind : Kind.values()) {
+                Registry<?> registry = kind.registry;
                 Map<String, Missing> byName = new LinkedHashMap<>();
-                ListTag list = kinds.getList(kind(block), Tag.TAG_COMPOUND);
+                ListTag list = kinds.getList(kind.key, Tag.TAG_COMPOUND);
                 java.util.Set<String> present = new java.util.HashSet<>(); // only a subtype is gone: the mod still has the item
                 for (int i = 0; i < list.size(); i++) {
                     ResourceLocation key = ResourceLocation.tryParse(list.getCompound(i).getString("K"));
@@ -164,7 +176,7 @@ public final class MissingContent {
                     if (present.contains(name)) continue;
                     Missing m = byName.get(name);
                     if (m == null) {
-                        byName.put(name, m = new Missing(block, name, i));
+                        byName.put(name, m = new Missing(kind, name, i));
                         missing.add(m);
                     }
                     gone.computeIfAbsent(m, k -> new ArrayList<>()).add(new Saved(key, e.getInt("M")));
@@ -178,14 +190,14 @@ public final class MissingContent {
                 boolean done = false;
                 if (m.target != null) {
                     for (Saved s : gone.get(m)) {
-                        ResourceLocation to = lane.idOf(m.block, m.target, s.meta());
-                        done |= to != null && alias(m.block, s.modern(), to);
+                        ResourceLocation to = lane.idOf(m.kind, m.target, s.meta());
+                        done |= to != null && alias(m.kind, s.modern(), to);
                     }
                 }
                 if (done) remapped++;
                 else if (!m.handled) left.add(m.name);
             }
-            LOG.info("{} block and item name(s) of this world's {} mods are gone, {} remapped by their mods", missing.size(), version, remapped);
+            LOG.info("{} name(s) of this world's {} mods are gone, {} remapped by their mods", missing.size(), version, remapped);
             if (!left.isEmpty()) LOG.warn("Missing from this world's {} mods (they load as nothing): {}", version, sample(left));
         });
     }
@@ -194,20 +206,12 @@ public final class MissingContent {
         return saved.contains("N") ? saved.getString("N") : saved.getString("K");
     }
 
-    private static boolean alias(boolean block, ResourceLocation from, ResourceLocation to) {
-        Registry<?> registry = registry(block);
+    private static boolean alias(Kind kind, ResourceLocation from, ResourceLocation to) {
+        Registry<?> registry = kind.registry;
         if (registry.containsKey(from) || !registry.containsKey(registry.resolve(to))) return false;
         if (!MissingMappings1201.alias(registry.key().location(), registry, from, to)) return false;
-        ALIASES.computeIfAbsent(kind(block), k -> new LinkedHashMap<>()).put(from, to);
+        ALIASES.computeIfAbsent(kind, k -> new LinkedHashMap<>()).put(from, to);
         return true;
-    }
-
-    private static Registry<?> registry(boolean block) {
-        return block ? BuiltInRegistries.BLOCK : BuiltInRegistries.ITEM;
-    }
-
-    private static String kind(boolean block) {
-        return block ? "block" : "item";
     }
 
     private static String sample(Collection<String> names) {

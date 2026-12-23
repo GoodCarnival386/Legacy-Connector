@@ -109,7 +109,9 @@ public final class LegacyRemapper extends Remapper {
 
     /** Member renames of a source version hosted as another one (1.8.9 on 1.12.2: {@code getConfigurationManager} is {@code getPlayerList}); wins over the host's own. */
     public void sourceMembers(ForwardMembers table) {
-        if (table != null && !table.isEmpty()) this.members = table;
+        if (table == null || table.isEmpty()) return;
+        this.members = table;
+        this.sourceMembers = true;
     }
 
     /** The MCP name of a (possibly notch-named) legacy class, as the forward tables and the 1.6.4 hierarchy data use them. */
@@ -226,8 +228,24 @@ public final class LegacyRemapper extends Remapper {
             if (srg != null) name = srg;
         }
         String readable = mcp.method(name);
-        if (members != null) return members.method(legacyClass(owner), readable, legacyDesc(descriptor), this::localSupers);
+        if (members != null) return forwarded(owner, name, readable, descriptor);
         return readable;
+    }
+
+    /** True for 1.8.9 to 1.11.2 jars: their member renames ({@link #sourceMembers}) are for SRG names. */
+    private boolean sourceMembers;
+
+    boolean hasSourceMembers() {
+        return sourceMembers;
+    }
+
+    /**
+     * The name a forward table gives a method, found through the jar's own superclasses too. In a jar with SRG names a method of the mod's own
+     * class under a plain name is the mod's own, whatever it is called: vanilla never calls it, and an interface of the mod may declare it as well.
+     */
+    private String forwarded(String owner, String raw, String readable, String desc) {
+        if (sourceMembers && !raw.startsWith("func_") && notchLocals.containsKey(owner)) return readable;
+        return members.method(legacyClass(owner), readable, legacyDesc(desc), this::localSupers);
     }
 
     private String inheritedRename(String owner, String name, String desc) {
@@ -327,7 +345,7 @@ public final class LegacyRemapper extends Remapper {
             for (var m : original.methods) {
                 String readable = readable(original.name, m.name, m.desc);
                 if (readable.startsWith("func_") || readable.startsWith("<")) continue;
-                String forwarded = members.method(legacyClass(original.name), readable, legacyDesc(m.desc), this::localSupers);
+                String forwarded = forwarded(original.name, m.name, readable, m.desc);
                 if (!forwarded.equals(readable) && declaredReadable.contains(forwarded + m.desc)) keep.add(original.name + "." + m.name + m.desc);
             }
         }
@@ -341,7 +359,7 @@ public final class LegacyRemapper extends Remapper {
             java.util.Map<String, java.util.List<org.objectweb.asm.tree.MethodNode>> byTarget = new HashMap<>();
             for (var m : original.methods) {
                 String readable = readable(original.name, m.name, m.desc);
-                String mapped = members.method(legacyClass(original.name), readable, legacyDesc(m.desc), this::localSupers);
+                String mapped = forwarded(original.name, m.name, readable, m.desc);
                 byTarget.computeIfAbsent(mapped + m.desc, k -> new java.util.ArrayList<>()).add(m);
             }
             byTarget.forEach((key, list) -> {
@@ -375,7 +393,7 @@ public final class LegacyRemapper extends Remapper {
                 if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call && call.owner.equals(original.name) && call.name.startsWith("func_")) {
                     String readable = mcp.method(call.name);
                     // a forward version renames some SRG names itself (1.6.4 func_110174_bM -> getMaximumHomeDistance): the final name counts
-                    if (members != null) readable = members.method(legacyClass(original.name), readable, legacyDesc(call.desc), this::localSupers);
+                    if (members != null) readable = forwarded(original.name, call.name, readable, call.desc);
                     if (!readable.equals(call.name) && declared.contains(readable + call.desc)) {
                         renameLocal.add(original.name + "." + readable + call.desc);
                     }
@@ -410,7 +428,7 @@ public final class LegacyRemapper extends Remapper {
 
     private String finalMethodName(String owner, String name, String desc) {
         String readable = readable(owner, name, desc);
-        return members == null ? readable : members.method(legacyClass(owner), readable, legacyDesc(desc), this::localSupers);
+        return members == null ? readable : forwarded(owner, name, readable, desc);
     }
 
     /** The readable (MCP) name of a method a class declares, as {@link #mapMethodName} will produce it (a notch-named jar's declarations go through the notch table first). */
@@ -579,7 +597,7 @@ public final class LegacyRemapper extends Remapper {
     private static final java.util.Set<String> LWJGL2_GL_1122 = java.util.Set.of(
             "org/lwjgl/opengl/KHRDebug", "org/lwjgl/opengl/KHRDebugCallback", "org/lwjgl/opengl/GL43",
             "org/lwjgl/opengl/ARBDebugOutput", "org/lwjgl/opengl/ARBDebugOutputCallback",
-            "org/lwjgl/opengl/AMDDebugOutput", "org/lwjgl/opengl/AMDDebugOutputCallback",
+            "org/lwjgl/opengl/AMDDebugOutput", "org/lwjgl/opengl/AMDDebugOutputCallback", "org/lwjgl/opengl/ARBBufferObject",
             "org/lwjgl/opengl/GL32", "org/lwjgl/opengl/ARBSync", "org/lwjgl/opengl/GLSync");
 
     /**

@@ -58,6 +58,7 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
 - Recognition: besides the 1.14-only classes, SRG method ids only 1.14.4 has (`Mc1144Jars.SRG_ONLY_114`, checked against the later tables by a test) decide a jar
   without a `minecraft` range. `Mc1152Jars.srgMember` also takes an id with its descriptor: `sendMessage(text)` kept its id in 1.16 with one more argument, so the old
   shape says "before 1.16". **Limit:** a 1.14 jar with no range and nothing only 1.14 has goes through the 1.15.2 stage (it uses nothing Z0 translates by reference), and
+  Since 2026-12-22 the Forge names only Forge 28 has (`ForgeIngameGui`, `ModConfig.ConfigReloading`, `getEntityPlayer()` of player events) are class evidence too.
   one that uses nothing older than 1.16 either is taken as 1.16.5; `mods/1.14.4/` decides both.
 - Render layers (`render(entity, 7 floats)`, `bindTexture`, `setLightColor`), item renderers (`renderByItem(stack)` of a TEISR, `Item.Properties.setTEISR`), calls of a model's
   `setupAnim`/`render` from a renderer, `renderToBuffer` bridged to the 1.21.1 packed-colour form (`Render1144`, `Model1144`).
@@ -167,9 +168,21 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - **Features:** the dungeon and lake decorator configurations are the chance configuration; `SimpleRandomFeatureConfig` from two arrays; `OreFeature.place` (also 1.15.2).
 - **Other:** respawn packet without a seed, `Input.tick(slow, spectator)`, the full `SimpleSoundInstance` constructor (also 1.15.2), `FluidAttributes.getStill/getFlowing`,
   `MobEffectInstance.tick(entity)` called and overridden, the sky questions of a common `Level` (colours are black on a server), `Level.setGameTime` (also 1.15.2).
-- **Still missing in two or more jars:** `Player`/`ServerPlayer` members only wrappers forward (`isRespawnForced`, `resetPos`, `checkMovementStatistics`, ...), the `Level` constructor,
-  `Level.isHumidAt`, `ChestBlock.ChestSearchCallback`, `ChunkAccess.getBiomes`, `LevelChunk.getBiome`, the count, mineshaft, seagrass and village configurations,
-  `LevelData.getDimensionData`, `setPrivateValue` by field index, `End.END_SPAWN_POINT`, `BufferBuilder.putColorRGBA`.
+
+## Slice 12 (2026-12-22, n1144): Biomes O' Plenty, the shared leftovers, first single-jar gaps. Compiled and unit tested, not gated, not run in a game
+
+- **Biomes O' Plenty 1.14.4 links fully** (offline translation): count, huge mushroom (`HugeMushroomConfiguration1144`) and one-argument spring configurations; on a dedicated server the setup
+  event's `getServerSupplier()` answers null until the server exists, `getProperties()` reads `server.properties`, `levelType` can be read and written (`DedicatedSetup1165`). The world is still
+  made with the preset the file names: a mod's own world type has none.
+- **World:** `Level.isHumidAt` (to 1.19.2); a chunk's biomes as 256 columns (`ChunkBiomes1144`; writes into the array reach the chunk at the end of the tick, 4x4 columns share a cell);
+  `LevelData.getDimensionData/setDimensionData` (`DimensionData1152`, saved data of the overworld, shared with 1.15.2; an old level.dat is not read); `End.END_SPAWN_POINT`; `ChestSearchCallback` (`Chests1144`).
+- **Rendering:** `BufferBuilder` post-editing (`putColorRGBA`, `putColorMultiplier`, `putBrightness4`, `putPosition`, `putColor4`), `noColor()`, the translation's fields; `GuiCheckBox` (also 1.15.2).
+- **Blocks:** `doesSideBlockRendering` called and overridden (NeoForge's `hidesNeighborFace`); 1.13.2 has its own rows for it and for `getLightValue` (`BlockPlace1132`, a `LevelReader` there).
+- **Other:** entity and player members wrappers forward (`OldMembers1152`), private fields by index (today's order: right for mod classes only), `ModContainer.getCurrentState`, `addCurativeItem`,
+  `isMeat` (`FoodMeat1201`, shared with the other stages), `getOldDamageModifier`, `getAttacker` of the knock back event, zombie pigman sounds.
+- **Still missing, by jar:** Tropicraft (jigsaw blocks and pool elements, structure processors, state definition factories, portal search), Vampirism (points of interest, villager professions, structure
+  processors), Futurepack and DoubleSlabs (constructors and members of whole wrapper levels), Endergetic Expansion (its own dragon fight), SecurityCraft (secret signs), The Lost Cities (its chunk
+  generator over the game's), CraftTweaker (tags built in code), CodeChickenLib (sort state arrays), ThreeCore (its resource packs).
 
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
@@ -182,7 +195,7 @@ The first structure run on a server built all 12 asked structures of need_more_s
 
 Known: the other tree classes 1.15 removed (`MegaPineTreeFeature`, ...), `ItemTextureQuadConverter`, a mod's own `ModelState.getRotation`,
 `BakedQuad` subclasses that name a format in the super constructor, code that reads quads with a hard-coded 7 ints a vertex, fast renderers drawn in one batch,
-`BufferBuilder` post-editing, overrides of the overworld biome source.
+overrides of the overworld biome source.
 
 ## SRG ids that name two methods (MCPConfig 1.14.4 and 1.15.2)
 

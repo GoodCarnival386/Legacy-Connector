@@ -105,4 +105,27 @@ public final class EntityMembers1152 {
     public static void setAttackTime(MeleeAttackGoal goal, int ticks) {
         ((MeleeAttackTimeAccess) goal).legacyconnector$setTicksUntilNextAttack(ticks);
     }
+
+    private static volatile java.lang.reflect.Method spawnSprintParticle;
+
+    /** {@code entity.updateSprintingState()}: the particles of a sprinting entity. */
+    public static void updateSprintingState(Entity entity) {
+        if (!entity.canSpawnSprintParticle()) return;
+        try {
+            java.lang.reflect.Method m = spawnSprintParticle;
+            if (m == null) {
+                m = Entity.class.getDeclaredMethod("spawnSprintParticle");
+                m.setAccessible(true);
+                spawnSprintParticle = m;
+            }
+            m.invoke(entity);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Entity.spawnSprintParticle", e);
+        }
+    }
+
+    /** {@code player.isRespawnForced()}: the server's player holds it now. */
+    public static boolean isRespawnForced(net.minecraft.world.entity.player.Player player) {
+        return player instanceof net.minecraft.server.level.ServerPlayer server && server.isRespawnForced();
+    }
 }

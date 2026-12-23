@@ -34,7 +34,7 @@ import org.objectweb.asm.tree.MethodNode;
  * </ul>
  */
 final class Mixin1201 {
-    private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
+    static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
     private static final String LOCAL_CAPTURE = "Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;";
     private static final Pattern MEMBER = Pattern.compile("^(L[^;]+;)?([^(:\\s]*)(\\(.*|:.*)?$");
 
@@ -220,7 +220,7 @@ final class Mixin1201 {
         return find(node.invisibleAnnotations, MIXIN) != null || find(node.visibleAnnotations, MIXIN) != null;
     }
 
-    private static AnnotationNode find(List<AnnotationNode> list, String desc) {
+    static AnnotationNode find(List<AnnotationNode> list, String desc) {
         if (list != null) for (AnnotationNode a : list) if (desc.equals(a.desc)) return a;
         return null;
     }
@@ -4662,7 +4662,7 @@ final class Mixin1201 {
         return false;
     }
 
-    private static List<String> targets(AnnotationNode mixin) {
+    static List<String> targets(AnnotationNode mixin) {
         List<String> out = new ArrayList<>();
         if (mixin.values == null) return out;
         for (int i = 0; i + 1 < mixin.values.size(); i += 2) {

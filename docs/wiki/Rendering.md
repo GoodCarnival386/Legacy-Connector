@@ -480,8 +480,11 @@ successor). Not tested in a game client.
   those versions' cut-out blocks whose texture has texels between the two (stained glass in an oven's door) get a vertex alpha of 0.2, which puts the
   modern limit on the old one, so they are holes again (`client/FaintCutout`; the faces of a 1.7.10
   block renderer are looked at as they are drawn). `cutout_mipped` cuts at 0.5 in the game but at 0.1 with Sodium, so
-  drawing them there is not enough. Not covered: models a 1.8 to 1.12.2 mod wrote in code and blocks of the mipped layer
-  with Sodium. A face with that vertex alpha must never be drawn in the mipped layer: its limit of 0.5 drops every texel. Up to 1.6.4 the limit was
+  drawing them there is not enough; with Sodium the faint faces of a block of that layer alone move to the plain one (without mipmaps). A face with that
+  vertex alpha must never be drawn in the mipped layer: its limit of 0.5 drops every texel, and falling and pushed blocks use the game's own shader also
+  with Sodium. Models a mod wrote in code are looked at as they are drawn (`Models1122.ModernView`, `Render1182.getQuads`). For those of 1.8 to 1.12.2 in
+  the mipped layer the move begins with the first faint face one shows, and the chunks are meshed once more. Not covered: a 1.13.2 to 1.16.5 model written
+  in code, in the mipped layer with Sodium, that shows such a texture only in the world. Up to 1.6.4 the limit was
   0.1, as it is now. Not tested with a shader pack; one that ignores the vertex alpha shows the texels.
 - **Metadata an item never lists.** A model registered for a damage value outside the item's `getSubItems` (the paint on a brush) has no
   modern item of its own; the listed item carries all of them and picks one by the stack's metadata (`ModelLoader.mcc$unlistedModels`).
@@ -533,12 +536,14 @@ lid from each) is hit and outlined by that whole box where the look meets it, as
   its own previous camera, and the ground Sodium holds is drawn by Sodium only. A place outside the player's view distance: 1.12.2 mods add
   the player to its chunks (`PlayerChunkMap.getOrCreateEntry(x, z).addPlayer`), and 1.12's client kept every chunk it was sent. The server
   tracks those chunks (`core/ExtraChunkTracking.watch`) and names them to the client, whose chunk cache keeps them beside its own square
-  (`core/FarChunks`, `ClientChunkCacheFarChunksMixin`) until the mod removes the player or the player has been there and leaves. The mod has
-  to keep the chunks loaded itself (its forced-chunk ticket). Scenario `securitycraft1122-feed-far`: a camera 400 blocks away. On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
+  (`core/FarChunks`, `ClientChunkCacheFarChunksMixin`) until the mod removes the player or the player has been there and leaves. As in
+  1.12.2 a watched chunk is loaded for the watch and stays loaded until its last watcher is gone (the save passed over the chunks of the
+  player map); a ticket does that here. Scenarios `securitycraft1122-feed-far` (a camera 400 blocks away), `securitycraft1122-feed-server`
+  (the same on a dedicated server) and `securitycraft1122-watched-chunks` (nothing else holds the chunks; two players). On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
   bound itself, often a raw one made with GL calls, at the viewport it set (`client/BoundGlTarget`, `v1_7_10/client/SecondView1710`);
   with the main target bound, or from a coremod hook of the main frame's world draw, the call does nothing, since the game draws its own
   view. 1.7.10's chunk lists (`RenderGlobal.sortedWorldRenderers`) are not read there: the view picks the game's sections in its
-  frustum. Scenario `secondview1710-frame`, not run in a client yet. **Open gap (LookingGlass 1.7.10):** LookingGlass draws its windows
+  frustum. Scenario `secondview1710-frame`. **Open gap (LookingGlass 1.7.10):** LookingGlass draws its windows
   with `renderWorldToTexture`, which binds its own framebuffer and calls `renderWorld` on a camera in a separate client-side copy of
   the viewed dimension (its `ProxyWorld`, filled from its own chunk packets). The layer draws the level the player is in from that camera,
   so a window onto another dimension shows the wrong world. The jar links, but six members it uses for that copy are stubs:

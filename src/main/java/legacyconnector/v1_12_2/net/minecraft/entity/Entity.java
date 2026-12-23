@@ -1949,6 +1949,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (!mcc$get$isImmuneToFire(this)) attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.IN_FIRE, amount);
     }
 
+    public final void mcc$dealFireDamage(int amount) {
+        dealFireDamage(amount);
+    }
+
+    public final void mcc$setOnFireFromLava() {
+        setOnFireFromLava();
+    }
+
     /** Lava burns: 4 damage and 15 seconds of fire unless the entity is immune to fire (1.12.2 protected hook, called by entities that walk through lava themselves). */
     protected void setOnFireFromLava() {
         if (!mcc$get$isImmuneToFire(this)) {
@@ -2144,9 +2152,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public boolean isInsideOfMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material material) {
         if (mcc$entity == null || material == null) return false;
+        World world = mcc$get$world(this);
+        double eyes = mcc$get$posY(this) + getEyeHeight();
+        var state = world == null ? null : world.getBlockState(new BlockPos(mcc$get$posX(this), eyes, mcc$get$posZ(this)));
+        if (state != null) {
+            // Forge: the block may decide (a mod's fluid by its surface, a fluid that is water to breathe in but not to swim)
+            Boolean own = state.getBlock().isEntityInsideMaterial(world, new BlockPos(mcc$get$posX(this), eyes, mcc$get$posZ(this)), state, this, eyes, material, true);
+            if (own != null) return own;
+        }
         if (material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER) return org.kylepitcock.legacyconnector.v1_12_2.bridge.FluidBridge1122.eyeInWater(mcc$entity);
         if (material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.LAVA) return mcc$entity.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA);
-        return false;
+        return state != null && state.getMaterial() == material;
     }
 
     public boolean isEntityInsideOpaqueBlock() {

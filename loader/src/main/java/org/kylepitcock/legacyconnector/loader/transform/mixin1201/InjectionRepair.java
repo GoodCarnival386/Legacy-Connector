@@ -1974,10 +1974,34 @@ public final class InjectionRepair {
             }
             // other layer types: no known view of a holder, so no conversion (the handler stays as it was)
             if (w.startsWith("org/kylepitcock/") || w.startsWith("legacyconnector/")) return null;
+            // a holder is an entry of a registry: any other old type means another overload (new ItemStack(Holder<Item>) is not new ItemStack(CompoundTag),
+            // whose handler got an item for its tag: ClassCastException in every recipe)
+            if (!HOLDER_VALUES.contains(w)) return null;
             return new MethodInsnNode(Opcodes.INVOKEINTERFACE, now.getInternalName(), "value", "()Ljava/lang/Object;", true);
         }
         return null;
     }
+
+    /** The game's registry entry classes that 1.21.1 passes as a {@code Holder} somewhere: {@code Holder.value()} of one is the old parameter. */
+    private static final Set<String> HOLDER_VALUES = Set.of(
+            "net/minecraft/sounds/SoundEvent", "net/minecraft/world/damagesource/DamageType", "net/minecraft/world/effect/MobEffect",
+            "net/minecraft/world/entity/EntityType", "net/minecraft/world/entity/ai/attributes/Attribute",
+            "net/minecraft/world/entity/ai/village/poi/PoiType", "net/minecraft/world/entity/decoration/PaintingVariant",
+            "net/minecraft/world/item/ArmorMaterial", "net/minecraft/world/item/Instrument", "net/minecraft/world/item/Item",
+            "net/minecraft/world/item/JukeboxSong", "net/minecraft/world/item/alchemy/Potion", "net/minecraft/world/item/armortrim/TrimMaterial",
+            "net/minecraft/world/item/armortrim/TrimPattern", "net/minecraft/world/item/enchantment/Enchantment", "net/minecraft/world/level/biome/Biome",
+            "net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList", "net/minecraft/world/level/block/Block",
+            "net/minecraft/world/level/block/entity/BannerPattern", "net/minecraft/world/level/block/entity/BlockEntityType",
+            "net/minecraft/world/level/dimension/DimensionType", "net/minecraft/world/level/gameevent/GameEvent",
+            "net/minecraft/world/level/levelgen/DensityFunction", "net/minecraft/world/level/levelgen/NoiseGeneratorSettings",
+            "net/minecraft/world/level/levelgen/carver/ConfiguredWorldCarver", "net/minecraft/world/level/levelgen/feature/ConfiguredFeature",
+            "net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorPreset", "net/minecraft/world/level/levelgen/placement/PlacedFeature",
+            "net/minecraft/world/level/levelgen/presets/WorldPreset", "net/minecraft/world/level/levelgen/structure/Structure",
+            "net/minecraft/world/level/levelgen/structure/StructureSet", "net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool",
+            "net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorList",
+            "net/minecraft/world/level/levelgen/synth/NormalNoise$NoiseParameters", "net/minecraft/world/level/material/Fluid",
+            "net/minecraft/world/level/saveddata/maps/MapDecorationType", "net/minecraft/world/level/storage/loot/LootTable",
+            "net/minecraft/network/chat/ChatType");
 
     private static final String MIGRATE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
     private static final String PACKS_1192 = "org/kylepitcock/legacyconnector/v1_19_2/migrate/Packs1192";
@@ -2056,6 +2080,11 @@ public final class InjectionRepair {
         if ("<init>".equals(name) && INJECT.equals(injector)) {
             String old = desc != null ? desc : hint != null ? hint : capturedVoidDesc(handler);
             String moved = TargetRemap.movedConstructor(owner, old);
+            if (moved == null && desc != null && namesAnUnknownClass(idx, desc)) {
+                // a selector left in another mapping's names (<init>(Lnet/minecraft/nbt/NbtCompound;)V): the handler's own types were translated
+                old = capturedVoidDesc(handler);
+                moved = TargetRemap.movedConstructor(owner, old);
+            }
             if (moved != null && (lk.gone() || !lk.declared().contains(old))) return Outcome.repair((ownerPart == null ? "" : ownerPart) + moved + old, List.of());
         }
         Outcome o = oneInner(idx, injector, handler, owner, ownerPart, name, desc, hint, lk, a);
@@ -2076,6 +2105,14 @@ public final class InjectionRepair {
             else o = Outcome.dead("method " + name + " was renamed to " + renamed + " in 1.21.1 and no table row rebuilds its old parameters");
         }
         return o.kind == Kind.DEAD ? o.at(owner + "." + name + (desc != null ? desc : hint != null ? hint : "")) : o;
+    }
+
+    private static boolean namesAnUnknownClass(HostIndex idx, String desc) {
+        for (Type t : Type.getArgumentTypes(desc)) {
+            Type e = t.getSort() == Type.ARRAY ? t.getElementType() : t;
+            if (e.getSort() == Type.OBJECT && e.getInternalName().startsWith("net/minecraft/") && !idx.hasClass(e.getInternalName())) return true;
+        }
+        return false;
     }
 
     /** The descriptor of a void method taking the parameters an @Inject handler captures (those before its callback), or null without a callback. */

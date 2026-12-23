@@ -342,6 +342,27 @@ task), finds a JDK 21 by itself (`JAVA_HOME_21`, a `JAVA_HOME` that is 21, or th
 `gate: FAILED (<stage>)`, and exits non-zero on failure. Pipes hide exit codes (`bash tools/dev/gate.sh | tail -3 && next` runs `next` even when the
 gate failed): check the last line, do not chain after a pipe (or use `set -o pipefail`).
 
+## Quick check before a hand-back
+
+`python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
+count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects:
+
+| Name in the output | What it finds | Fails in the gate |
+|---|---|---|
+| `phantom` | layer code uses a shim field that exists only as `mcc$get$`/`mcc$set$` | `generateShimIndex` |
+| `clinit` | a helper of the forward tables touches a Minecraft class in its static initialiser | `HelperStaticInitTest` |
+| `standin` | a stand-in without an entry in `Mc1201Hierarchy.STAND_IN_SUPERS` | `StandInSupers1201Test` |
+| `switches` | the switch page differs from the registries (it prints the line expected) | `SwitchRegistryTest` |
+| `members` | a test names a field or method its class no longer declares | that test |
+| `access` | a test class overrides a shim method that the build widens to public | `compileTestJava` |
+| `removed` | a shim member listed in `shim-members.txt.gz` is gone or has other types | `check_shim_members.py` |
+| `duplicate` | the same method twice in a class, after a merge | `compileJava` |
+
+It also runs the scripts of `check` that need no build (forward tables, mod names, block and projectile hosts, mixin targets and wrap types, layer
+priority, name lists, runtime resources); a script it had to leave out is printed as `skipped`. It reads the sources with `tools/dev/javasource.py`, which
+is not a compiler: an expression it cannot type (an untyped lambda parameter, a generic result) is left out. So `ok` does not replace the gate.
+`--all` reads every file (about a minute; `removed` still compares changed files only).
+
 ## Headless NeoForge server smoke test
 
 The `Check` workflow runs a separate **NeoForge Server Smoke Test** job for pull requests. It launches a dedicated NeoForge 1.21.1
@@ -886,7 +907,8 @@ install it (status `native`). `--all-builds` probes everything in one set anyway
     surveys a folder.
   - **Since 2026-12-21 `native` is no longer a kind of new runs**: a mod with a native NeoForge 1.21.1 build is rated by its own link result like every
     other mod (the maintainer wants the 1.16.5-1.20.1 numbers to cover every jar) and only carries the `nativeUrl` hint; only the libraries the layer itself skips for
-    their native build are still counted as `native`. Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
+    their native build are still counted as `native`, and so is an old library the layer replaces by a modern mod (NEI, JEI 4, Waila, Baubles, The One Probe,
+    Patchouli; `bridge` in its record names the mod to install). Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
     describes the lookup, which is unchanged, and the old status.
   - Packages several jars of the set ship (a fork beside the original mod, two mods shading two versions of a library): every jar is linked against its
     OWN copy, because the set is a download and no pack. What a game with both jars would break is listed beside the rating, never in it

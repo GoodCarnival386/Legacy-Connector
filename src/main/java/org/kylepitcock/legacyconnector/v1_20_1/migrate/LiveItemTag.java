@@ -96,6 +96,10 @@ public final class LiveItemTag extends CompoundTag {
         return key != null && key.on(stack) ? key : null;
     }
 
+    boolean isComponentKey(String name) {
+        return bridged(name) != null;
+    }
+
     /** The key's value as a live tag; null when the stack has none. */
     private Tag shown(ItemTagKeys.Key key) {
         Shown s = seen == null ? null : seen.get(key.name);

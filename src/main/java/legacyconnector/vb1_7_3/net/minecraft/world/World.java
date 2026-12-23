@@ -628,9 +628,13 @@ public class World implements BlockView {
     /** Beta's {@code setEntityDead}: removes an entity from the world. */
     public void remove(legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity) { if (entity != null) entity.markDead(); }
 
-    /** Beta's {@code func_21114_a(hostile, peaceful)}: which mob groups may spawn (the flags are kept for mods that read them back). */
+    /** Beta's {@code func_21114_a(hostile, peaceful)}: which mob groups spawn naturally (the server sets both again when its difficulty changes). */
     public boolean spawnHostileMobs = true, spawnPeacefulMobs = true;
-    public void allowSpawning(boolean hostile, boolean peaceful) { spawnHostileMobs = hostile; spawnPeacefulMobs = peaceful; }
+    public void allowSpawning(boolean hostile, boolean peaceful) {
+        spawnHostileMobs = hostile;
+        spawnPeacefulMobs = peaceful;
+        if (mcc$level instanceof net.minecraft.server.level.ServerLevel server) server.setSpawnSettings(hostile, peaceful);
+    }
 
     /** Beta's {@code getBlockLightValue_do(x, y, z, useNeighbors)}: combined light at the position. */
     public int getLightLevel(int x, int y, int z, boolean useNeighbors) { return getLightLevel(x, y, z); }

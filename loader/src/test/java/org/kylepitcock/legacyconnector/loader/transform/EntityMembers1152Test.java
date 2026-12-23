@@ -79,6 +79,31 @@ class EntityMembers1152Test {
         override("1.16.5", ENTITY + "Mob", "knockback", "(FDD)V", "knockback", "(DDD)V");
     }
 
+    /** Methods the game calls in another way now: the override is marked for the layer, a super call goes to a helper that does not come back. */
+    @Test
+    void burningAndFallSounds() {
+        String fire = "org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152", fall = "org/kylepitcock/legacyconnector/v1_17_1/migrate/FallSounds1171";
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2")) marked(source, fire + "$Burns", "burn", "(I)V", "Fire1152.superBurn");
+        String height = "(I)L" + MC + "sounds/SoundEvent;";
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1")) {
+            ClassNode node = marked(source, fall + "$FallSound", "getFallDamageSound", height, "FallSounds1171.superSound");
+            MethodNode now = node.methods.stream().filter(m -> m.name.equals("getFallSounds") && m.desc.equals("()L" + ENTITY + "LivingEntity$Fallsounds;")).findFirst().orElseThrow();
+            assertTrue(calls(now).contains("FallSounds1171.fallSounds"), source + calls(now));
+            assertEquals(List.of("FallSounds1171.of"), call(source, ENTITY + "Mob", "getFallDamageSound", height), source);
+        }
+    }
+
+    private static ClassNode marked(String source, String marker, String name, String desc, String superHelper) {
+        MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, name, desc, null, null);
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, ENTITY + "Mob", name, desc, false));
+        m.instructions.add(new InsnNode(desc.endsWith("V") ? Opcodes.RETURN : Opcodes.ARETURN));
+        ClassNode node = migrate(source, ENTITY + "Mob", m);
+        assertTrue(node.interfaces.contains(marker), source + node.interfaces);
+        assertTrue((m.access & Opcodes.ACC_PUBLIC) != 0, source + " " + name);
+        assertTrue(calls(m).contains(superHelper), source + calls(m));
+        return node;
+    }
+
     @Test
     void aFallingBlockThatBroke() {
         String block = MC + "world/level/block/FallingBlock", old = "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V";
@@ -215,6 +240,148 @@ class EntityMembers1152Test {
             assertEquals(List.of("Generation1152.playerSpawnBiomes"), insn(s, new FieldInsnNode(Opcodes.GETSTATIC, source, "PLAYER_SPAWN_BIOMES", "Ljava/util/List;")), s);
             assertEquals(List.of("Misc1152.fireball"), insn(s, new MethodInsnNode(Opcodes.INVOKESTATIC, MC + "world/damagesource/DamageSource", "fireball",
                     "(L" + ENTITY + "projectile/AbstractHurtingProjectile;L" + ENTITY + "Entity;)" + damage, false)), s);
+        }
+    }
+
+    /** The fields of a biome, of the game's class or a mod's own (public through an access transformer). */
+    @Test
+    void biomeFields() {
+        String biome = MC + "world/level/biome/Biome", builder = "Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165;";
+        for (String[] f : new String[][] {{"temperature", "F"}, {"downfall", "F"}, {"precipitation", "L" + biome + "$Precipitation;"}, {"waterColor", "I"},
+                {"waterFogColor", "I"}, {"spawners", "Ljava/util/Map;"}, {"carvers", "Ljava/util/Map;"}, {"flowerFeatures", "Ljava/util/List;"}, {"surfaceBuilder", builder}}) {
+            for (String s : OLD) {
+                assertEquals(List.of("BiomeFields1152." + f[0]), fieldCalls(s, biome, Opcodes.GETFIELD, f[0], f[1]), s);
+                if (f[1].startsWith("Lj") || f[1].equals(builder)) continue;
+                assertEquals(List.of("BiomeFields1152.set" + Character.toUpperCase(f[0].charAt(0)) + f[0].substring(1)), fieldCalls(s, biome, Opcodes.PUTFIELD, f[0], f[1]), s);
+            }
+        }
+    }
+
+    private static List<String> fieldCalls(String source, String superName, int opcode, String name, String desc) {
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+        m.instructions.add(new FieldInsnNode(opcode, "mod/Own", name, desc));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        migrate(source, superName, m);
+        return calls(m);
+    }
+
+    /** A chunk's structures by name, the count of a sea pickle feature, a pool's weighted list, a dimension's tag, the pigman's sounds. */
+    @Test
+    void structuresByNameAndWorldData() {
+        String chunk = MC + "world/level/chunk/ChunkAccess", text = "Ljava/lang/String;", set = "Lit/unimi/dsi/fastutil/longs/LongSet;", map = "Ljava/util/Map;";
+        String start = "Lorg/kylepitcock/legacyconnector/v1_17_1/world/structure/StructureStart1171;", list = "Lcom/google/common/collect/ImmutableList;";
+        String pool = MC + "world/level/levelgen/structure/pools/StructureTemplatePool", tag = "L" + MC + "nbt/CompoundTag;";
+        String type = "Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimensionType1152;", sound = "L" + MC + "sounds/SoundEvent;";
+        for (String s : OLD) {
+            assertEquals(List.of("Structures1152.getStartForFeature"), call(s, chunk, "getStartForFeature", "(" + text + ")" + start), s);
+            assertEquals(List.of("Structures1152.getReferencesForFeature"), call(s, chunk, "getReferencesForFeature", "(" + text + ")" + set), s);
+            assertEquals(List.of("Structures1152.getAllStarts"), call(s, chunk, "getAllStarts", "()" + map), s);
+            assertEquals(List.of("Structures1152.getAllReferences"), call(s, chunk, "getAllReferences", "()" + map), s);
+            assertEquals(List.of("Structures1152.rawTemplates"), insn(s, new FieldInsnNode(Opcodes.GETFIELD, pool, "rawTemplates", list)), s);
+            assertEquals(List.of("Structures1152.setRawTemplates"), insn(s, new FieldInsnNode(Opcodes.PUTFIELD, pool, "rawTemplates", list)), s);
+            assertEquals(List.of("DimensionData1152.dimensionData"), call(s, MC + "world/level/storage/LevelData", "getDimensionData", "(" + type + ")" + tag), s);
+            assertEquals(List.of("SoundEvents.ZOMBIFIED_PIGLIN_HURT"), insn(s, new FieldInsnNode(Opcodes.GETSTATIC, MC + "sounds/SoundEvents", "ZOMBIE_PIGMAN_HURT", sound)), s);
+            assertEquals(List.of("Misc1152.count"), insn(s, new FieldInsnNode(Opcodes.GETFIELD, MC + "world/level/levelgen/feature/configurations/CountConfiguration", "count", "I")), s);
+        }
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5")) { // 1.16 has it as a List
+            assertEquals(List.of("WorldgenData1165.setPoolRawTemplates"), insn(s, new FieldInsnNode(Opcodes.PUTFIELD, pool, "rawTemplates", "Ljava/util/List;")), s);
+        }
+    }
+
+    /** A food's meat flag, in every version that has it. */
+    @Test
+    void meat() {
+        String food = MC + "world/food/FoodProperties", builder = food + "$Builder";
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1")) {
+            assertEquals(List.of("ApiCompat.foodMeat"), call(s, builder, "meat", "()L" + builder + ";"), s);
+            assertEquals(List.of("FoodMeat1201.build"), call(s, builder, "build", "()L" + food + ";"), s);
+            assertEquals(List.of("RoundCompat.isMeat"), call(s, food, "isMeat", "()Z"), s);
+            assertEquals(List.of("FoodMeat1201.isMeat"), insn(s, new FieldInsnNode(Opcodes.GETFIELD, food, "isMeat", "Z")), s);
+            assertEquals(List.of("FoodMeat1201.setMeat"), insn(s, new FieldInsnNode(Opcodes.PUTFIELD, food, "isMeat", "Z")), s);
+        }
+    }
+
+    /** The portal members 1.16 dropped (rectangles instead of a pattern match). */
+    @Test
+    void portalsAsPatterns() {
+        String forcer = MC + "world/level/portal/PortalForcer", entity = "L" + MC + "world/entity/Entity;", vec = "L" + MC + "world/phys/Vec3;";
+        String dir = "L" + MC + "core/Direction;", pos = "L" + MC + "core/BlockPos;";
+        String match = MC + "world/level/block/state/pattern/BlockPattern$BlockPatternMatch";
+        String info = "Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyPatternPortalInfo1152;";
+        for (String s : OLD) {
+            assertEquals(List.of("Portals1152.findAndMoveToPortal"), call(s, forcer, "findAndMoveToPortal", "(" + entity + "F)Z"), s);
+            assertEquals(List.of("Portals1152.createPortal"), call(s, forcer, "createPortal", "(" + entity + ")Z"), s);
+            assertEquals(List.of("Portals1152.findPortal"), call(s, forcer, "findPortal", "(" + pos + vec + dir + "DDZ)" + info), s);
+            assertEquals(List.of("Portals1152.output"), call(s, match, "getPortalOutput", "(" + dir + pos + "D" + vec + "D)" + info), s);
+            for (String owner : List.of("world/entity/Entity", "world/entity/player/Player", "server/level/ServerPlayer")) {
+                assertEquals(List.of("Portals1152.entranceOffset"), call(s, MC + owner, "getPortalEntranceOffset", "()" + vec), s + owner);
+                assertEquals(List.of("Portals1152.entranceForwards"), call(s, MC + owner, "getPortalEntranceForwards", "()" + dir), s + owner);
+            }
+        }
+    }
+
+    @Test
+    void functionsNestsAndSprinting() {
+        String manager = MC + "server/ServerFunctionManager", player = MC + "client/player/LocalPlayer", map = "Ljava/util/Map;";
+        for (String s : OLD) {
+            assertEquals(List.of("Functions1152.functions"), call(s, manager, "getFunctions", "()" + map), s);
+            assertEquals(List.of("Functions1152.functions"), fieldCalls(s, manager, Opcodes.GETFIELD, "functions", map), s);
+            assertEquals(List.of("Functions1152.setFunctions"), fieldCalls(s, manager, Opcodes.PUTFIELD, "functions", map), s);
+        }
+        for (String s : List.of("1.15.2", "1.16.5", "1.17.1")) {
+            assertEquals(List.of("Misc1171.beehiveDirections"), insn(s, new FieldInsnNode(Opcodes.GETSTATIC, MC + "world/level/block/BeehiveBlock", "SPAWN_DIRECTIONS",
+                    "[L" + MC + "core/Direction;")), s);
+        }
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2")) {
+            assertEquals(List.of("ClientGaps1192.sprintTime"), fieldCalls(s, player, Opcodes.GETFIELD, "sprintTime", "I"), s);
+            assertEquals(List.of("ClientGaps1192.setSprintTime"), fieldCalls(s, player, Opcodes.PUTFIELD, "sprintTime", "I"), s);
+        }
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.20.1")) {
+            boolean old = !s.equals("1.17.1") && !s.equals("1.20.1");   // 1.17 gave an entry the depth and the trace
+            // new CommandFunction(id, entries): the class is an interface now
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+            String function = MC + "commands/functions/CommandFunction";
+            m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.NEW, function));
+            m.instructions.add(new InsnNode(Opcodes.DUP));
+            m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, function, "<init>",
+                    "(L" + MC + "resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/" + (old ? "v1_16_5/migrate/FunctionEntry1165" : "v1_20_1/migrate/FunctionEntry1201") + ";)V", false));
+            m.instructions.add(new InsnNode(Opcodes.POP));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            migrate(s, "java/lang/Object", m);
+            assertEquals(List.of(old ? "Misc1165.commandFunction" : "CommandFunctionCompat.function"), calls(m), s);
+        }
+    }
+
+    @Test
+    void ridingUnderWater() {
+        String pig = ENTITY + "animal/Pig", rider = "(L" + ENTITY + "Entity;)Z";
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2")) {
+            assertEquals(List.of("SuperCalls.forward", "Pig.dismountsUnderwater", "Entities1192.rider", "Own.canBeRiddenInWater", "Entities1192.dismounts"),
+                    calls(override(source, pig, "canBeRiddenInWater", rider, "dismountsUnderwater", "()Z")), source);
+        }
+        for (String source : List.of("1.14.4", "1.16.5", "1.19.2")) {
+            assertEquals(List.of("SuperCalls.forward", "Pig.dismountsUnderwater", "Own.rideableUnderWater", "Entities1192.dismounts"),
+                    calls(override(source, pig, "rideableUnderWater", "()Z", "dismountsUnderwater", "()Z")), source);
+            assertEquals(List.of("OldMembers1152.rideableUnderWater"), call(source, pig, "rideableUnderWater", "()Z"));
+        }
+    }
+
+    @Test
+    void sprintingParticlesAndPlayers() {
+        String pig = ENTITY + "animal/Pig", player = ENTITY + "player/Player";
+        rows(HELPER + "updateSprintingState", pig, "updateSprintingState", "()V");
+        rows(HELPER + "isRespawnForced", player, "isRespawnForced", "()Z");
+        rows("Entities1165.resetPos", player, "resetPos", "()V");
+        rows("OldMembers1152.checkMovementStatistics", player, "checkMovementStatistics", "(DDD)V");
+        for (String source : OLD) {
+            assertEquals(List.of("Own.updateSprintingState"), calls(override(source, pig, "updateSprintingState", "()V", "spawnSprintParticle", "()V")));
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, pig, "updateSprintingState", "()V", false));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            migrate(source, pig, m);
+            assertEquals(List.of("Pig.spawnSprintParticle"), calls(m));
         }
     }
 }

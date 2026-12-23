@@ -359,7 +359,7 @@ public class WorldProvider {
 
     /** Forge: whether hostile and peaceful mobs spawn naturally in this dimension (it also stops the spawner of a matching world). */
     public void setAllowedSpawnTypes(boolean allowHostile, boolean allowPeaceful) {
-        if (worldObj != null) worldObj.setAllowedSpawnTypes(allowHostile, allowPeaceful);
+        if (worldObj != null) worldObj.mcc$applySpawnTypes(allowHostile, allowPeaceful);
     }
 
     /** Forge: whether a player may be placed here at the column (the overworld wants grass on top). */

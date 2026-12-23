@@ -2598,6 +2598,9 @@ net/minecraft/client/gui/screens/options/VideoSettingsScreen	<init>	(Lnet/minecr
 net/minecraft/world/level/pathfinder/WalkNodeEvaluator	checkNeighbourBlocks	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos$MutableBlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	PathfinderCompat1201	checkNeighbourBlocks	-
 # RenderedBuffer.isEmpty(): 1.21.1's build() answers null for a builder that got no vertices
 com/mojang/blaze3d/vertex/MeshData	isEmpty	()Z	MixinTargetCompat	meshIsEmpty	-
+# the same empty mesh read, as 1.20.1's end() handed it out: no bytes, no vertices, nothing to release (Flywheel copies every buffer it ends)
+com/mojang/blaze3d/vertex/MeshData	drawState	()Lcom/mojang/blaze3d/vertex/MeshData$DrawState;	MixinTargetCompat	meshDrawState	-
+com/mojang/blaze3d/vertex/MeshData	close	()V	MixinTargetCompat	meshClose	-
 # a shader's blend mode (1.21.1 shaders hold none; the 1.20.1 entry is kept per shader by Blend1201) and the write that marks it as applied
 net/minecraft/client/renderer/ShaderInstance	$get$blend	()Lcom/mojang/blaze3d/shaders/BlendMode;	Blend1201	shaderBlend	-
 com/mojang/blaze3d/shaders/BlendMode	$put$lastApplied	(Lcom/mojang/blaze3d/shaders/BlendMode;)V	Blend1201	setLastApplied	-
@@ -2865,6 +2868,11 @@ net/minecraft/world/scores/Objective	<init>	(Lnet/minecraft/world/scores/Scorebo
 
 # 1.20.2 replaced the row of the widget texture by sprites: OBTAINED 0, UNOBTAINED 1
 net/minecraft/client/gui/screens/advancements/AdvancementWidgetType	getIndex	()I	=	ordinal	-
+# Player.checkMovementStatistics is ServerPlayer's since 1.21
+net/minecraft/world/entity/player/Player	checkMovementStatistics	(DDD)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/OldMembers1152	checkMovementStatistics	(Lnet/minecraft/world/entity/player/Player;DDD)V
+# the loading stage of a mod (NeoForge keeps none), a cure added to an effect
+net/neoforged/fml/ModContainer	getCurrentState	()Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	currentState	(Lnet/neoforged/fml/ModContainer;)Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;
+net/minecraft/world/effect/MobEffectInstance	addCurativeItem	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	addCurativeItem	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/item/ItemStack;)V
 # a mod sorts the sections' translucent quads for its own view: the quads and packs behind its accessors, and the rain's tick count (SectionQuads1201)
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection	$get$transparencyState	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder$SortState;	SectionQuads1201	transparencyState	-
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher	$get$freeBuffers	()Ljava/util/Queue;	SectionQuads1201	freeBuffers	-
@@ -2900,3 +2908,11 @@ net/minecraft/world/level/saveddata/SavedData$Factory	<init>	(Ljava/util/functio
 # the sprites of an atlas were suppliers; 1.20.2 gives them the loader they read with
 net/minecraft/client/renderer/texture/atlas/SpriteSourceList	list	(Lnet/minecraft/server/packs/resources/ResourceManager;)Ljava/util/List;	SpriteSuppliersClient1201	list	-
 net/minecraft/client/renderer/texture/SpriteLoader	runSpriteSuppliers	(Ljava/util/List;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	SpriteSuppliersClient1201	run	-
+net/minecraft/commands/functions/CommandFunction	<init>	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FunctionEntry1201;)V	CommandFunctionCompat	function	-
+# the meat flag of a food (FoodMeat1201)
+net/minecraft/world/food/FoodProperties$Builder	build	()Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	build	(Lnet/minecraft/world/food/FoodProperties$Builder;)Lnet/minecraft/world/food/FoodProperties;
+net/minecraft/world/food/FoodProperties	$get$isMeat	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	isMeat	(Lnet/minecraft/world/food/FoodProperties;)Z
+net/minecraft/world/food/FoodProperties	$set$isMeat	(Z)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	setMeat	(Lnet/minecraft/world/food/FoodProperties;Z)V
+# Forge's food of a stack, with the meat flag of its item (cooked mutton and salmon, cooked rabbit and bread share one food object); not super calls
+net/minecraft/world/item/ItemStack	getFoodProperties	(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;
+net/minecraft/world/item/Item	getFoodProperties	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;@virtual	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	ofStack	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;

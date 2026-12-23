@@ -441,4 +441,13 @@ public final class ClientGaps1192 {
      */
     public static void closeAnimation(Object animation) {
     }
+
+    /** {@code LocalPlayer.sprintTime} up to 1.19.2: the ticks since the player last started or stopped sprinting. */
+    public static int sprintTime(net.minecraft.client.player.LocalPlayer player) {
+        return ((org.kylepitcock.legacyconnector.v1_19_2.client.SprintTime1192) player).legacyconnector$getSprintTime();
+    }
+
+    public static void setSprintTime(net.minecraft.client.player.LocalPlayer player, int ticks) {
+        ((org.kylepitcock.legacyconnector.v1_19_2.client.SprintTime1192) player).legacyconnector$setSprintTime(ticks);
+    }
 }

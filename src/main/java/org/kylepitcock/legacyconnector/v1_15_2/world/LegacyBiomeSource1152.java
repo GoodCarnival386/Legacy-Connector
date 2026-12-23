@@ -30,9 +30,6 @@ import org.slf4j.LoggerFactory;
  */
 public abstract class LegacyBiomeSource1152 extends BiomeSource {
     protected final Set<Biome> possibleBiomes;
-    /** The caches a source fills in its own {@code canGenerateStructure} and {@code getSurfaceBlocks} (chunks generate on several threads now). */
-    protected final java.util.Map<Object, Boolean> supportedStructures = new java.util.concurrent.ConcurrentHashMap<>();
-    protected final Set<net.minecraft.world.level.block.state.BlockState> surfaceBlocks = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final boolean told;
 
     protected LegacyBiomeSource1152(Set<Biome> biomes) {

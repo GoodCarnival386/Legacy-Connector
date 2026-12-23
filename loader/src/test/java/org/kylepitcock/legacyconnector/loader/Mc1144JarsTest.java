@@ -98,6 +98,16 @@ class Mc1144JarsTest {
         assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("e.jar", toml("[24,)", "[1.14,)"), "net/minecraftforge/fml/client/event/ConfigChangedEvent"))));
     }
 
+    /** Names of Forge 28 that Forge 31 gave up: hosted as 1.15.2 such a jar kept them unresolved (overlay, config reload, player events). */
+    @Test
+    void forge28OnlyNamesMakeA1144Jar() throws IOException {
+        for (String name : new String[] {"net/minecraftforge/client/ForgeIngameGui", "net/minecraftforge/fml/config/ModConfig$ConfigReloading"})
+            assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("f" + name.length() + ".jar", toml("[28,)", null), name))), name);
+        String desc = "()Lnet/minecraft/entity/player/PlayerEntity;";
+        assertNotNull(Mc1152Jars.srgMember(call("net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickBlock", "getEntityPlayer", desc), Mc1144Jars.FORGE_ONLY_114));
+        assertEquals(null, Mc1152Jars.srgMember(call("example/Own", "getEntityPlayer", desc), Mc1144Jars.FORGE_ONLY_114));
+    }
+
     @Test
     void theFolderMakesA1144Jar() throws IOException {
         assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("mods/1.14.4/f.jar", toml(null, null), null))));
@@ -150,9 +160,13 @@ class Mc1144JarsTest {
     }
 
     private static byte[] chatCall(String desc) {
+        return call("net/minecraft/entity/Entity", "func_145747_a", desc);
+    }
+
+    private static byte[] call(String owner, String name, String desc) {
         org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
         cw.visit(org.objectweb.asm.Opcodes.V1_8, org.objectweb.asm.Opcodes.ACC_ABSTRACT, "example/Chat", null, "java/lang/Object", null);
-        cw.newMethod("net/minecraft/entity/Entity", "func_145747_a", desc, false);
+        cw.newMethod(owner, name, desc, false);
         cw.visitEnd();
         return cw.toByteArray();
     }

@@ -21,10 +21,15 @@ public class Food1132 extends Item {
     private float effectProbability;
 
     public Food1132(int healAmount, float saturation, boolean meat, Item.Properties properties) {
-        super(properties.food(new FoodProperties.Builder().nutrition(healAmount).saturationModifier(saturation).build()));
+        super(properties.food(flagged(new FoodProperties.Builder().nutrition(healAmount).saturationModifier(saturation), meat)));
         this.healAmount = healAmount;
         this.saturation = saturation;
         this.meat = meat;
+    }
+
+    private static FoodProperties flagged(FoodProperties.Builder food, boolean meat) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.FoodMeat1201.build(
+                meat ? org.kylepitcock.legacyconnector.v1_20_1.migrate.FoodMeat1201.meat(food) : food);
     }
 
     /** {@code getHealAmount(stack)}. */
@@ -63,7 +68,7 @@ public class Food1132 extends Item {
     @Override
     public FoodProperties getFoodProperties(ItemStack stack, LivingEntity entity) {
         FoodProperties.Builder food = new FoodProperties.Builder().nutrition(func_150905_g(stack)).saturationModifier(func_150906_h(stack));
-        return (alwaysEdible ? food.alwaysEdible() : food).build();
+        return flagged(alwaysEdible ? food.alwaysEdible() : food, meat);
     }
 
     @Override
