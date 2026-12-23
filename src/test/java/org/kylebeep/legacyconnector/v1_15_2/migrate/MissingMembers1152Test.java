@@ -72,4 +72,78 @@ class MissingMembers1152Test {
         assertEquals(34166, TexEnv1165.get(8960, 34178));
         assertEquals(770, TexEnv1165.get(8960, 34194));
     }
+
+    /** 1.14's {@code Tag.TagEntry.canBuild}: false while the lookup has no such tag; the tag once found is kept. */
+    @Test
+    void aTagReferenceKeepsTheTagItFound() {
+        var entry = new org.kylebeep.legacyconnector.v1_18_2.migrate.TagEntries1182.TagRefEntry(ResourceLocation.parse("mod:tag"));
+        List<Object> asked = new java.util.ArrayList<>();
+        assertFalse(entry.canBuild(id -> {
+            asked.add(id);
+            return null;
+        }));
+        assertTrue(entry.canBuild(id -> "found " + id));
+        assertTrue(entry.canBuild(id -> {
+            throw new AssertionError("asked again");
+        }));
+        assertEquals(List.of(ResourceLocation.parse("mod:tag")), asked);
+    }
+
+    private abstract static class Base extends LegacyDimension1152 {
+        Base() {
+            super(null, (LegacyDimensionType1152) null);
+        }
+
+        @Override
+        public float getStarBrightness(float partialTicks) {
+            return 1.0F;
+        }
+    }
+
+    private abstract static class Planet extends Base {
+        @Override
+        public net.minecraft.world.phys.Vec3 getSkyColor(net.minecraft.core.BlockPos pos, float partialTicks) {
+            return net.minecraft.world.phys.Vec3.ZERO;
+        }
+    }
+
+    /** Which of Forge 28's sky methods a dimension overrides, inherited ones included. */
+    @Test
+    void aDimensionsOwnSkyMethods() {
+        assertEquals(java.util.Set.of("getStarBrightness", "getSkyColor"), org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144.overridden(Planet.class));
+        assertEquals(java.util.Set.of(), org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144.overridden(LegacyDimension1152.View.class));
+    }
+
+    /** The game's registries: the layers read biome numbers from them. */
+    @org.junit.jupiter.api.BeforeAll
+    static void boot() throws ReflectiveOperationException {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        if (dist.get(null) == null) dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), java.util.Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    private static int[] hashes(long seed, LegacyLevelType1152 type) {
+        var layers = org.kylebeep.legacyconnector.v1_16_5.newbiome.layer.Layers.getDefaultLayers(seed, type,
+                new org.kylebeep.legacyconnector.v1_15_2.world.LegacyOverworldSettings1152());
+        int[] out = new int[layers.length];
+        for (int l = 0; l < out.length; l++) {
+            int h = 1;
+            for (int x = -200; x < 200; x++) for (int z = -200; z < 200; z++) h = 31 * h + layers[l].area.get(x * 3, z * 3);
+            out[l] = h;
+        }
+        return out;
+    }
+
+    /** {@code Layers.getDefaultLayers}: the numbers are hashes of 400 x 400 pixels read from 1.14.4's own class, run with the same seeds and types. */
+    @Test
+    void theBiomeLayersAreThoseOf1144() {
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {210219104, -1524628784, 210219104}, hashes(42L, LegacyLevelType1152.NORMAL));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {851764993, -951124476, 851764993}, hashes(-7L, LegacyLevelType1152.NORMAL));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {-575417061, 2000556843, -575417061}, hashes(42L, LegacyLevelType1152.LARGE_BIOMES));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {1935789727, 1489523683, 1935789727}, hashes(-7L, LegacyLevelType1152.LARGE_BIOMES));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {-520003143, 1139846636, -520003143}, hashes(-7L, LegacyLevelType1152.NORMAL_1_1));
+    }
 }

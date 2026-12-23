@@ -170,4 +170,92 @@ class MissingMembers1152Test implements Opcodes {
             }
         }
     }
+
+    private static final String PROPERTIES = "Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;", COMPONENT = "Lnet/minecraft/network/chat/Component;";
+
+    private static MethodInsnNode virtual(String owner, String name, String desc) {
+        return new MethodInsnNode(INVOKEVIRTUAL, owner, name, desc, false);
+    }
+
+    @Test
+    void theRecipeBookFlagsOfTheFurnaces() {
+        String book = "net/minecraft/client/ClientRecipeBook", helper = LC + "v1_15_2/migrate/RemovedClient1152.";
+        for (String version : new String[] {"1.14.4", "1.15.2"}) {
+            for (String kind : new String[] {"Furnace", "BlastingFurnace", "Smoker"}) {
+                for (String flag : new String[] {"GuiOpen", "FilteringCraftable"}) {
+                    goesTo(call(version, INVOKEVIRTUAL, book, "is" + kind + flag, "()Z"), helper + "is" + kind + flag + "(");
+                    goesTo(call(version, INVOKEVIRTUAL, book, "set" + kind + flag, "(Z)V"), helper + "set" + kind + flag + "(");
+                }
+            }
+        }
+    }
+
+    /** A mod's own sign: 1.14's cursor on the tile, the line as text, no wood type. */
+    @Test
+    void aModsOwnSign() {
+        String sup = "net/minecraft/world/level/block/entity/SignBlockEntity", signs = LC + "v1_15_2/migrate/Signs1152.";
+        goesTo(after("1.14.4", cls("test/SignTile", sup), virtual("test/SignTile", "setCursorInfo", "(IIIZ)V")), signs + "setCursorInfo(");
+        for (String name : new String[] {"getSelectedLine", "getCursorPos", "getSelectionPos"}) {
+            goesTo(after("1.14.4", cls("test/SignTile", sup), virtual("test/SignTile", name, "()I")), signs + name + "(");
+        }
+        for (String version : new String[] {"1.14.4", "1.15.2"}) {
+            goesTo(after(version, cls("test/SignTile", sup), virtual("test/SignTile", "getRenderMessage", "(ILjava/util/function/Function;)Ljava/lang/String;")),
+                    signs + "renderMessage(");
+        }
+        for (String block : new String[] {"StandingSignBlock", "WallSignBlock"}) {
+            String owner = "net/minecraft/world/level/block/" + block;
+            goesTo(after("1.14.4", cls("test/Sign", owner), new VarInsnNode(ALOAD, 0), new InsnNode(ACONST_NULL),
+                    new MethodInsnNode(INVOKESPECIAL, owner, "<init>", "(" + PROPERTIES + ")V", false)),
+                    owner + ".<init>(Lnet/minecraft/world/level/block/state/properties/WoodType;" + PROPERTIES + ")V");
+        }
+    }
+
+    @Test
+    void drawingWithoutAMatrixStack() {
+        String list = "net/minecraft/client/gui/components/AbstractSelectionList", panel = "net/neoforged/neoforge/client/gui/widget/ScrollPanel";
+        for (String version : new String[] {"1.14.4", "1.15.2"}) {
+            goesTo(after(version, cls("test/Options", list), virtual("test/Options", "renderBackground", "()V")),
+                    LC + "v1_15_2/migrate/Gui1152.renderBackground(L" + list + ";)V");
+            goesTo(after(version, cls("test/Panel", panel), new VarInsnNode(ALOAD, 0), new InsnNode(ICONST_0), new InsnNode(ICONST_0), new InsnNode(ICONST_0),
+                    new InsnNode(ICONST_0), new InsnNode(ICONST_0), new InsnNode(ICONST_0), virtual("test/Panel", "drawGradientRect", "(IIIIII)V")),
+                    "test/Panel.drawGradientRect(Lnet/minecraft/client/gui/GuiGraphics;IIIIII)V");
+        }
+    }
+
+    @Test
+    void aModThatDrawsAFinishedBufferItself() {
+        String buffer = LC + "v1_20_1/migrate/CompatBufferBuilder", usage = "com/mojang/blaze3d/vertex/VertexFormatElement$Usage";
+        String desc = "(Lcom/mojang/blaze3d/vertex/VertexFormat;IILjava/nio/ByteBuffer;)V";
+        goesTo(call("1.14.4", INVOKEVIRTUAL, buffer, "getDrawMode", "()I"), LC + "v1_14_4/migrate/Buffer1144.drawMode(");
+        goesTo(call("1.14.4", INVOKEVIRTUAL, buffer, "getVertexCount", "()I"), LC + "v1_14_4/migrate/Buffer1144.vertexCount(");
+        goesTo(call("1.14.4", INVOKEVIRTUAL, usage, "preDraw", desc), LC + "v1_14_4/client/VertexArrays1144.preDraw(L" + usage + ";");
+        goesTo(call("1.14.4", INVOKEVIRTUAL, usage, "postDraw", desc), LC + "v1_14_4/client/VertexArrays1144.postDraw(L" + usage + ";");
+    }
+
+    /** A call on the mod's own renderer class by the descriptor of the class it extends. */
+    @Test
+    void aModsRendererDrawnByHand() {
+        goesTo(after("1.14.4", cls("test/Stag", "net/minecraft/client/renderer/entity/MobRenderer"),
+                virtual("test/Stag", "render", "(Lnet/minecraft/world/entity/Mob;DDDFF)V")), LC + "v1_14_4/migrate/Renderers1144.render(");
+        goesTo(after("1.14.4", cls("test/Golem", "net/minecraft/client/renderer/entity/LivingEntityRenderer"),
+                virtual("test/Golem", "render", "(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V")), LC + "v1_14_4/migrate/Renderers1144.render(");
+    }
+
+    @Test
+    void oreFillersByName() {
+        String rule = "net/minecraft/world/level/levelgen/structure/templatesystem/RuleTest";
+        goesTo(call("1.15.2", INVOKESTATIC, rule, "byName", "(Ljava/lang/String;)L" + rule + ";"), LC + "v1_15_2/migrate/PredicateRuleTest1152.byName(");
+        goesTo(call("1.15.2", INVOKEVIRTUAL, rule, "getName", "()Ljava/lang/String;"), LC + "v1_15_2/migrate/PredicateRuleTest1152.getName(");
+    }
+
+    /** Forge 28: the level asks its dimension, the {@code ...Body} methods do not. */
+    @Test
+    void theSkyOfALevelWithAndWithoutItsDimension() {
+        String level = "net/minecraft/world/level/Level", env = LC + "v1_14_4/migrate/Env1144.", vec = "Lnet/minecraft/world/phys/Vec3;";
+        String[][] calls = {{"getStarBrightness", "(F)F", "starBrightness"}, {"getStarBrightnessBody", "(F)F", "starBrightnessBody"},
+                {"getSkyDarken", "(F)F", "skyDarken"}, {"getSunBrightnessBody", "(F)F", "skyBrightness"},
+                {"getSkyColor", "(Lnet/minecraft/core/BlockPos;F)" + vec, "skyColor"}, {"getSkyColorBody", "(Lnet/minecraft/core/BlockPos;F)" + vec, "skyColorBody"},
+                {"getCloudColor", "(F)" + vec, "cloudColor"}, {"getCloudColorBody", "(F)" + vec, "cloudColorBody"}};
+        for (String[] c : calls) goesTo(call("1.14.4", INVOKEVIRTUAL, level, c[0], c[1]), env + c[2] + "(");
+    }
 }

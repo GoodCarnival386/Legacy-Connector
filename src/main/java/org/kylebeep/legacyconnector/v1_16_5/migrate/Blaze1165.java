@@ -39,6 +39,11 @@ public final class Blaze1165 {
         };
     }
 
+    /** {@link #glMode} for 1.14's {@code BufferBuilder.getDrawMode()}. */
+    public static int drawMode(VertexFormat.Mode mode) {
+        return glMode(mode);
+    }
+
     /** 1.16 {@code VertexFormatElement.Usage.getName()}: the usage's display name ("Position", "Vertex Color", "UV"...). */
     public static String usageName(VertexFormatElement.Usage usage) {
         return usage.toString();

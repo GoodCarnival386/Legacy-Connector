@@ -816,6 +816,7 @@
     "LegacyCameraHudMixin",
     "Am2PlayerModelMixin",
     "ClientLevelSkyColorMixin",
+    "ClientLevelDimensionSky1144Mixin",
     "ClientLevelHorizonB173Mixin",
     "ModelDataManagerAccess",
     "MinecraftAttackMixin",

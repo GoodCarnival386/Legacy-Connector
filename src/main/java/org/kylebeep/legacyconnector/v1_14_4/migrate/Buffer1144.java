@@ -299,4 +299,14 @@ public final class Buffer1144 {
             putColor(b, i, Math.clamp((int) (red * 255.0F), 0, 255), Math.clamp((int) (green * 255.0F), 0, 255), Math.clamp((int) (blue * 255.0F), 0, 255), 255);
         }
     }
+
+    /** {@code getDrawMode()}: the GL mode the last {@code begin} was given (7: quads); a builder that never began had 0. */
+    public static int drawMode(CompatBufferBuilder b) {
+        return b.mode == null ? 0 : org.kylebeep.legacyconnector.v1_16_5.migrate.Blaze1165.drawMode(b.mode);
+    }
+
+    /** {@code getVertexCount()}: the vertices since the last {@code begin}, also after the draw was finished. */
+    public static int vertexCount(CompatBufferBuilder b) {
+        return b.vertices;
+    }
 }

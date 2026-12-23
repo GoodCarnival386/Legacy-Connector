@@ -1261,3 +1261,26 @@ net/neoforged/neoforge/client/event/RenderNameTagEvent	getOriginalContent	()Ljav
 # a vehicle placing its riders by a callback of the caller
 net/minecraft/world/entity/Entity	positionRider	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	positionRider	-
 net/minecraft/world/entity/Entity	repositionDirectPassengers	(Lnet/minecraft/world/entity/Entity$MoveFunction;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	repositionDirectPassengers	-
+# the recipe book flags of the furnaces
+net/minecraft/client/ClientRecipeBook	isFurnaceGuiOpen	()Z	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	isFurnaceGuiOpen	-
+net/minecraft/client/ClientRecipeBook	setFurnaceGuiOpen	(Z)V	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	setFurnaceGuiOpen	-
+net/minecraft/client/ClientRecipeBook	isFurnaceFilteringCraftable	()Z	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	isFurnaceFilteringCraftable	-
+net/minecraft/client/ClientRecipeBook	setFurnaceFilteringCraftable	(Z)V	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	setFurnaceFilteringCraftable	-
+net/minecraft/client/ClientRecipeBook	isBlastingFurnaceGuiOpen	()Z	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	isBlastingFurnaceGuiOpen	-
+net/minecraft/client/ClientRecipeBook	setBlastingFurnaceGuiOpen	(Z)V	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	setBlastingFurnaceGuiOpen	-
+net/minecraft/client/ClientRecipeBook	isBlastingFurnaceFilteringCraftable	()Z	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	isBlastingFurnaceFilteringCraftable	-
+net/minecraft/client/ClientRecipeBook	setBlastingFurnaceFilteringCraftable	(Z)V	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	setBlastingFurnaceFilteringCraftable	-
+net/minecraft/client/ClientRecipeBook	isSmokerGuiOpen	()Z	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	isSmokerGuiOpen	-
+net/minecraft/client/ClientRecipeBook	setSmokerGuiOpen	(Z)V	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	setSmokerGuiOpen	-
+net/minecraft/client/ClientRecipeBook	isSmokerFilteringCraftable	()Z	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	isSmokerFilteringCraftable	-
+net/minecraft/client/ClientRecipeBook	setSmokerFilteringCraftable	(Z)V	org/kylebeep/legacyconnector/v1_15_2/migrate/RemovedClient1152	setSmokerFilteringCraftable	-
+# signs: the line as text, the update packet of four components
+net/minecraft/world/level/block/entity/SignBlockEntity	getRenderMessage	(ILjava/util/function/Function;)Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152	renderMessage	-
+net/minecraft/network/protocol/game/ServerboundSignUpdatePacket	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152	updatePacket	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;)Lnet/minecraft/network/protocol/game/ServerboundSignUpdatePacket;
+# ore fillers by their name
+net/minecraft/world/level/levelgen/structure/templatesystem/RuleTest	byName	(Ljava/lang/String;)Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;	org/kylebeep/legacyconnector/v1_15_2/migrate/PredicateRuleTest1152	byName	(Ljava/lang/String;)Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;
+net/minecraft/world/level/levelgen/structure/templatesystem/RuleTest	getName	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/PredicateRuleTest1152	getName	(Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;)Ljava/lang/String;
+# drawing without a matrix stack: list backgrounds, scroll panels, the background event a mod posts
+net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	()V	org/kylebeep/legacyconnector/v1_15_2/migrate/Gui1152	renderBackground	(Lnet/minecraft/client/gui/components/AbstractSelectionList;)V
+net/neoforged/neoforge/client/gui/widget/ScrollPanel	drawGradientRect	(IIIIII)V	=args	org/kylebeep/legacyconnector/v1_15_2/migrate/Gui1152.graphics@,0,1,2,3,4,5	(Lnet/minecraft/client/gui/GuiGraphics;IIIIII)V
+net/neoforged/neoforge/client/event/ScreenEvent$BackgroundRendered	<init>	(Lnet/minecraft/client/gui/screens/Screen;)V	=args	0,org/kylebeep/legacyconnector/v1_15_2/migrate/Gui1152.graphics@	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/gui/GuiGraphics;)V
