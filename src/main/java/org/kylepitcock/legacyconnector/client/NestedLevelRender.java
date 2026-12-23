@@ -134,9 +134,51 @@ public final class NestedLevelRender {
             current = outer;
             SecondWorldView.wholeView(wasWholeView);
             saved.restore();
+            if (!used.equals(projection)) farDepth();
             if (sodium != null) sodium.back(outer != null ? outer.camera : saved.blockEntityCamera, saved.frustum);
         }
         return ok;
+    }
+
+    private static com.mojang.blaze3d.vertex.VertexBuffer screen;
+
+    /**
+     * Empties the depth where the view was drawn (the caller's stencil and scissor test apply). {@link #clipped} spreads the depth anew from the clip
+     * plane on, so everything in the view would count as nearer than the opening it is seen through, and what the mod draws on the opening next with
+     * its own projection (a portal's rim, a mask) would fail the depth test. In the old game all of the view lay behind the opening, as far depth does.
+     */
+    private static void farDepth() {
+        var shader = GameRenderer.getPositionShader();
+        if (shader == null) return;
+        LegacyGlState state = new LegacyGlState();
+        state.save(LegacyGlState.DEPTH_TEST);
+        state.save(LegacyGlState.DEPTH_MASK);
+        state.save(LegacyGlState.DEPTH_FUNC);
+        state.save(LegacyGlState.CULL);
+        state.save(LegacyGlState.COLOR_MASK);
+        state.save(LegacyGlState.STENCIL);
+        try {
+            if (screen == null) {
+                var quad = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+                        com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION);
+                quad.addVertex(-1, -1, 1).addVertex(1, -1, 1).addVertex(1, 1, 1).addVertex(-1, 1, 1);
+                screen = new com.mojang.blaze3d.vertex.VertexBuffer(com.mojang.blaze3d.vertex.VertexBuffer.Usage.STATIC);
+                screen.bind();
+                screen.upload(quad.buildOrThrow());
+            }
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            RenderSystem.depthMask(true);
+            RenderSystem.disableCull();
+            RenderSystem.colorMask(false, false, false, false);
+            RenderSystem.stencilMask(0);
+            // not through BufferUploader: the layer cuts what goes there at the clip plane, which is still on
+            screen.bind();
+            screen.drawWithShader(new Matrix4f(), new Matrix4f(), shader);
+        } finally {
+            com.mojang.blaze3d.vertex.VertexBuffer.unbind();
+            state.restore();
+        }
     }
 
     private static boolean wholeFrame;

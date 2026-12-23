@@ -11,7 +11,8 @@ dedicated server with the same jars, started before the client in its own folder
 25760; a bare `connect` step joins it) and `steps: <scenario>` (the steps of another scenario file run at that point, with this file's jars
 and world: one check list for two jar sets, e.g. the same mod family on two Minecraft versions; only the steps are taken, a missing or circular
 reference fails the scenario) and `prop: legacyconnector.<name>=<value>` (a system property of the layer for the client and the scenario's server,
-e.g. an experimental lane that is off by default; such a scenario runs in a client of its own), then one step per line:
+e.g. an experimental lane that is off by default; such a scenario runs in a client of its own) and `failures: all` (a failed expect does not end
+the scenario: the steps after it run too and every failure is reported), then one step per line:
   any RemoteControl verb as is (cmd /..., wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 n, creative, ...)
   expect <regex> :: <JavaScript>   evaluate the JavaScript in the game; fails unless the answer matches the regex (re.search); retried for 15 s
   expect within <s> <regex> :: <JavaScript>   the same, asked once a second for up to <s> seconds (instead of a wait for something to happen);
@@ -106,10 +107,11 @@ class Step:
 
 
 class Scenario:
-    def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None, steps_from=(), props=()):
+    def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None, steps_from=(), props=(), all_failures=False):
         self.name, self.mods, self.world, self.steps, self.scripts, self.data = name, mods, world, steps, list(scripts), list(data)
         self.server = server  # port of the dedicated server the scenario joins, or None
         self.props = list(props)  # "legacyconnector.<name>=<value>"
+        self.all_failures = all_failures  # goes on after a failed expect
         self.steps_from = list(steps_from)  # the scenarios whose steps a `steps:` line took, in order (nested ones too)
 
 
@@ -163,7 +165,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     """scenario_dir: where `steps:` references are looked up (default: the scenarios folder); seen: the chain of names being parsed."""
     mods, world, steps, scripts, data, server, props = [], "minecraft:flat", [], [], [], None, []
     seen = list(seen) if seen else [name]
-    steps_from = []
+    steps_from, all_failures = [], False
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -184,6 +186,10 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             if not PROP.match(val):
                 raise ScenarioError("%s:%d: prop needs 'legacyconnector.<name>=<value>' (letters, digits and . , : _ - only)" % (name, no))
             props.append(val)
+        elif low.startswith("failures:"):
+            if low[9:].strip() != "all":
+                raise ScenarioError("%s:%d: failures takes only 'all'" % (name, no))
+            all_failures = True
         elif low.startswith("world:"):
             world = line[6:].strip()
         elif low.startswith("steps:"):
@@ -238,7 +244,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
         for st in steps:
             if st.kind == "control" and st.text.strip() == "connect":
                 st.text = "connect 127.0.0.1:%d" % server  # not localhost: it may resolve to ::1 where the server is not bound
-    return Scenario(name, mods, world, steps, scripts, data, server, steps_from, props)
+    return Scenario(name, mods, world, steps, scripts, data, server, steps_from, props, all_failures)
 
 
 def matches(pattern, answer):
@@ -999,21 +1005,25 @@ def run_scenarios(scs, out_root, without=()):
                     print("new world for %s failed (%s): it and the rest run alone" % (sc.name, e), file=sys.stderr, flush=True)
                     break
                 cl.log_skip = (launch_end, skip_from)
-            status, detail = "PASS", ""
+            status, detail, failures = "PASS", "", []
             print("--- steps of " + sc.name, file=sys.stderr, flush=True)   # whose the step lines below are (ci_client.py)
             for st in sc.steps:
+                gone = False
                 try:
                     bad = run_step(cl, st, server)
                 except (TimeoutError, RuntimeError) as e:
-                    bad = str(e)
+                    bad, gone = str(e), True
                 if bad:
                     bad += player_state(cl)
                     try:
-                        cl.send("shot failure", 20)
+                        cl.send("shot failure%s" % ("-line%d" % st.no if sc.all_failures else ""), 20)
                     except Exception:
                         pass
-                    status, detail = "FAIL", "step line %d '%s': %s" % (st.no, st.line[:100], bad)
-                    break
+                    failures.append("step line %d '%s': %s" % (st.no, st.line[:100], bad))
+                    status, detail = "FAIL", " | ".join(failures)
+                    if gone or not goes_on(sc, st):
+                        break
+                    print("  FAILED line %d, going on: %s" % (st.no, bad[:600]), file=sys.stderr, flush=True)
             copy_shots(game_dir, shots_of[sc.name], since)
             results.append((status, detail))
             ran.append(sc.name)
@@ -1081,6 +1091,11 @@ def fatal_fall(sc):
             if ticks >= FALL_TICKS:
                 return line
     return None
+
+
+def goes_on(sc, st):
+    """Whether the steps after this failed one still run: only with `failures: all`, and only after a check (a verb that failed leaves no known state)."""
+    return sc.all_failures and st.kind in ("expect", "serverexpect", "logabsent", "serverlogabsent")
 
 
 def run_step(cl, st, server=None):

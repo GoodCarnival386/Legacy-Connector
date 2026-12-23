@@ -6,6 +6,7 @@
 #   NOPERF=1 SEARCH_EXTRA=<folder with the PortalMod jar> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh portalmod1165-portals
 mods: 1.16.5 portalmod-1.3.2-forge-1.16.5
 world: minecraft:flat
+failures: all
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false
 cmd /gamerule fallDamage false

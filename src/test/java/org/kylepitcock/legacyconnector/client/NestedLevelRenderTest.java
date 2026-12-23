@@ -58,6 +58,15 @@ class NestedLevelRenderTest {
         }
     }
 
+    /** Why the depth is emptied after a clipped view: compared as it is, the whole view would hide what is drawn on the opening. */
+    @Test
+    void theClippedViewIsNearerThanTheOpening() {
+        Matrix4f used = NestedLevelRender.clipped(PROJECTION, new float[] {0, 0, -1, -5});
+        Vector4f opening = PROJECTION.transform(new Vector4f(0, 0, -5, 1)), behind = used.transform(new Vector4f(0, 0, -7, 1));
+        assertTrue(behind.z / behind.w < opening.z / opening.w);
+        assertTrue(!used.equals(PROJECTION));
+    }
+
     @Test
     void aPlaneTheEyeIsNotBehindChangesNothing() {
         assertSame(PROJECTION, NestedLevelRender.clipped(PROJECTION, new float[] {0, 0, -1, 0}));

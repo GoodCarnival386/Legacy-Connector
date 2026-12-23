@@ -47,6 +47,15 @@ class ParseTest(unittest.TestCase):
         # nested references are followed and listed
         self.assertEqual(client.parse_scenario("outer", "steps: inner", d).steps_from, ["inner", "shared"])
 
+    def test_failures_all_goes_on_after_a_check_only(self):
+        steps = "expect ^a :: 1\nwait 5\nlogabsent x"
+        sc = client.parse_scenario("s", "failures: all\n" + steps)
+        self.assertEqual([True, False, True], [client.goes_on(sc, st) for st in sc.steps])
+        sc = client.parse_scenario("s", steps)
+        self.assertEqual([False] * 3, [client.goes_on(sc, st) for st in sc.steps])
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("s", "failures: some\n" + steps)
+
     def test_steps_from_a_missing_scenario_fails(self):
         d = self._dir({})
         with self.assertRaisesRegex(client.ScenarioError, "steps from nope: no such scenario"):
