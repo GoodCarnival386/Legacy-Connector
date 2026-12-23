@@ -67,4 +67,19 @@ class LegacyFont1122Test {
         assertEquals(List.of("a:255,255,255", "b:255,128,0"), font.drawn);
         assertEquals(12, pen);
     }
+
+    /** A renderer that draws its glyphs itself (glBegin over its own sheet) draws them in the GL colour: the text's. */
+    @Test
+    void theTextColourIsTheGlColour() {
+        java.nio.FloatBuffer seen = java.nio.FloatBuffer.allocate(4);
+        new legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer() {
+            @Override
+            protected float renderChar(char ch, boolean italic) {
+                org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.currentColor(seen);
+                return 6;
+            }
+        }.drawString("a", 0, 0, 0xFF0000, false);
+        assertEquals(1.0F, seen.get(0));
+        assertEquals(0.0F, seen.get(1));
+    }
 }

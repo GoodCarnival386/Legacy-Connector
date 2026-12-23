@@ -1064,8 +1064,9 @@ public final class ClientEvents1122 {
 
     private static void onTooltip(net.neoforged.neoforge.client.event.RenderTooltipEvent.Pre e) {
         if (!wants(RenderTooltipEvent.Pre.class) || e.getItemStack().isEmpty()) return;
+        var font = e.getFont() instanceof LegacyFont1122 own ? own.legacy() : legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE;
         var legacy = new RenderTooltipEvent.Pre(Stacks1122.view(e.getItemStack()), tooltipLines(e.getItemStack()), e.getX(), e.getY(), e.getScreenWidth(),
-                e.getScreenHeight(), -1, legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE);
+                e.getScreenHeight(), -1, font);
         RenderContext.beginGui(e.getGraphics());
         try {
             if (post(legacy, "tooltip")) {
@@ -1077,6 +1078,10 @@ public final class ClientEvents1122 {
         }
         e.setX(legacy.getX());
         e.setY(legacy.getY());
+        if (legacy.getFontRenderer() != null && legacy.getFontRenderer() != font) {
+            var chosen = LegacyFont1122.of(legacy.getFontRenderer());
+            e.setFont(chosen != null ? chosen : net.minecraft.client.Minecraft.getInstance().font);
+        }
     }
 
     private static void onTooltipColor(net.neoforged.neoforge.client.event.RenderTooltipEvent.Color e) {
