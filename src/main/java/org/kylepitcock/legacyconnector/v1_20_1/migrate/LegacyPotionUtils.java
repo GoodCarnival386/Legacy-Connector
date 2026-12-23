@@ -86,6 +86,11 @@ public class LegacyPotionUtils {
         return out;
     }
 
+    /** {@code PotionUtils.getCustomEffects(CompoundTag, List)}: the same, added to a list. */
+    public static void getCustomEffects(net.minecraft.nbt.CompoundTag tag, List<MobEffectInstance> effects) {
+        effects.addAll(getCustomEffects(tag));
+    }
+
     public static List<MobEffectInstance> getAllEffects(net.minecraft.nbt.CompoundTag tag) {
         List<MobEffectInstance> out = new java.util.ArrayList<>(getPotion(tag).getEffects());
         out.addAll(getCustomEffects(tag));
