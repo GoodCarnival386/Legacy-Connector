@@ -22,9 +22,12 @@ public final class ForgeBlockStateV1144 {
     /** Forge 28's {@code ForgeBlockStateV1.Transforms}: the names a Forge blockstate file could give a model's transformations. */
     public static class Transforms {
         private static final TRSRTransformation1144 FLIP_X = new TRSRTransformation1144(null, null, new Vector3f(-1, 1, 1), null);
-        private static final ImmutableMap<String, IModelState1144> TRANSFORMS;
+        /** Built on first use (HelperStaticInitTest). */
+        private static final class Table {
+            static final ImmutableMap<String, IModelState1144> ALL = all();
+        }
 
-        static {
+        private static ImmutableMap<String, IModelState1144> all() {
             Map<ItemDisplayContext, TRSRTransformation1144> block = new EnumMap<>(ItemDisplayContext.class);
             block.put(ItemDisplayContext.GUI, convert(0, 0, 0, 30, 225, 0, 0.625F));
             block.put(ItemDisplayContext.GROUND, convert(0, 3, 0, 0, 0, 0, 0.25F));
@@ -48,7 +51,7 @@ public final class ForgeBlockStateV1144 {
             tool.put(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, convert(1.13F, 3.2F, 1.13F, 0, -90, 25, 0.68F));
             tool.put(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, convert(1.13F, 3.2F, 1.13F, 0, 90, -25, 0.68F));
 
-            TRANSFORMS = ImmutableMap.of("identity", TRSRTransformation1144.identity(), "forge:default-block", state(block), "forge:default-item", state(item),
+            return ImmutableMap.of("identity", TRSRTransformation1144.identity(), "forge:default-block", state(block), "forge:default-item", state(item),
                     "forge:default-tool", state(tool));
         }
 
@@ -75,7 +78,7 @@ public final class ForgeBlockStateV1144 {
         }
 
         public static Optional<IModelState1144> get(String name) {
-            return Optional.ofNullable(TRANSFORMS.get(name));
+            return Optional.ofNullable(Table.ALL.get(name));
         }
     }
 
