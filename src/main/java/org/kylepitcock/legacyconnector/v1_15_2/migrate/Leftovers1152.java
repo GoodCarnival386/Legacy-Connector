@@ -149,4 +149,67 @@ public final class Leftovers1152 {
     public static int campfireDamage() {
         return 1;
     }
+
+    // ------------------------------------------------------------------ advancement criteria made in code: no player predicate yet
+
+    public static net.minecraft.advancements.critereon.InventoryChangeTrigger.TriggerInstance newInventoryChange(
+            net.minecraft.advancements.critereon.MinMaxBounds.Ints occupied, net.minecraft.advancements.critereon.MinMaxBounds.Ints full,
+            net.minecraft.advancements.critereon.MinMaxBounds.Ints empty, net.minecraft.advancements.critereon.ItemPredicate[] items) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.Round8Compat.newInventoryChange(null, occupied, full, empty, items);
+    }
+
+    public static net.minecraft.advancements.critereon.EnterBlockTrigger.TriggerInstance newEnterBlock(net.minecraft.world.level.block.Block block,
+            net.minecraft.advancements.critereon.StatePropertiesPredicate state) {
+        return org.kylepitcock.legacyconnector.v1_20_1.migrate.Round8Compat.newEnterBlock(null, block, state);
+    }
+
+    // ------------------------------------------------------------------ world generation
+
+    /**
+     * {@code feature.getSpecialEnemies()}: the spawns a structure brought along; the game's structures carry theirs in their data now, so only a mod's own
+     * feature class that declares the method answers something.
+     */
+    public static java.util.List<?> specialEnemies(net.minecraft.world.level.levelgen.feature.Feature<?> feature) {
+        return ownSpawns(feature, "getSpecialEnemies");
+    }
+
+    public static java.util.List<?> specialAnimals(net.minecraft.world.level.levelgen.feature.Feature<?> feature) {
+        return ownSpawns(feature, "getSpecialAnimals");
+    }
+
+    private static java.util.List<?> ownSpawns(net.minecraft.world.level.levelgen.feature.Feature<?> feature, String method) {
+        java.lang.reflect.Method own;
+        try {
+            own = feature.getClass().getMethod(method);
+        } catch (NoSuchMethodException e) {
+            return java.util.List.of();
+        }
+        try {
+            return own.invoke(feature) instanceof java.util.List<?> spawns ? spawns : java.util.List.of();
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (IllegalAccessException e) {
+            return java.util.List.of();
+        }
+    }
+
+    /** {@code settings.getPalette(palettes, pos)}: one of the template's palettes, a plain list of blocks until 1.15. */
+    public static java.util.List<?> palette(net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings settings,
+            java.util.List<?> palettes, net.minecraft.core.BlockPos pos) {
+        if (palettes.isEmpty()) return java.util.List.of();
+        Object palette = palettes.get(settings.getRandom(pos).nextInt(palettes.size()));
+        return palette instanceof net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.Palette p ? p.blocks() : (java.util.List<?>) palette;
+    }
+
+    // ------------------------------------------------------------------ path finding: the node a mob is stuck at was an exact position
+
+    public static net.minecraft.world.phys.Vec3 timeoutCachedNode(net.minecraft.world.entity.ai.navigation.PathNavigation navigation) {
+        return net.minecraft.world.phys.Vec3.atLowerCornerOf(navigation.timeoutCachedNode);
+    }
+
+    public static void setTimeoutCachedNode(net.minecraft.world.entity.ai.navigation.PathNavigation navigation, net.minecraft.world.phys.Vec3 node) {
+        navigation.timeoutCachedNode = net.minecraft.core.BlockPos.containing(node);
+    }
 }

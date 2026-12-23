@@ -986,4 +986,10 @@ public final class LinkGaps1192 {
     public static void editBoxHighlight(net.minecraft.client.gui.components.EditBox box, int x1, int y1, int x2, int y2) {
         box.renderHighlight(Gui1192.frameGraphics(), x1, y1, x2, y2);
     }
+
+    /** 1.19.2 {@code SingleItemRecipeBuilder.stonecutting(ingredient, result, count)}. */
+    public static net.minecraft.data.recipes.SingleItemRecipeBuilder stonecutting(net.minecraft.world.item.crafting.Ingredient ingredient,
+            net.minecraft.world.level.ItemLike result, int count) {
+        return net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(ingredient, net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, result, count);
+    }
 }
