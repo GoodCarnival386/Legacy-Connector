@@ -725,6 +725,22 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         super.doPush(other);
     }
 
+    /** Another entity touches this one: a mod's own {@code applyEntityCollision} (a mob that explodes, shoves or cannot be moved) answers it. */
+    @Override
+    public void push(net.minecraft.world.entity.Entity other) {
+        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "applyEntityCollision", Entity.class)) {
+            var wrapped = EntityBridge1122.wrap(other);
+            if (wrapped != null) legacy.applyEntityCollision(wrapped);
+        } else {
+            super.push(other);
+        }
+    }
+
+    @Override
+    public void mcc$superPush(net.minecraft.world.entity.Entity other) {
+        super.push(other);
+    }
+
     @Override
     protected float getDamageAfterMagicAbsorb(DamageSource source, float amount) {
         EntityLivingBase l = living();

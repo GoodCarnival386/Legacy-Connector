@@ -678,6 +678,22 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         super.doPush(other);
     }
 
+    /** Another entity touches this one: a mod's own {@code applyEntityCollision} (a mob that explodes, shoves or cannot be moved) answers it. */
+    @Override
+    public void push(net.minecraft.world.entity.Entity other) {
+        if (legacy != null && LegacyHosts.overrides(legacy.getClass(), "applyEntityCollision", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class)) {
+            var wrapped = EntityBridge.wrap(other);
+            if (wrapped != null) legacy.applyEntityCollision(wrapped);
+        } else {
+            super.push(other);
+        }
+    }
+
+    @Override
+    public void mcc$superPush(net.minecraft.world.entity.Entity other) {
+        super.push(other);
+    }
+
     @Override
     protected float getDamageAfterMagicAbsorb(DamageSource source, float amount) {
         EntityLivingBase l = living();

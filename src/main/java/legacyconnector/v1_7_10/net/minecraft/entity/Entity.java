@@ -1995,7 +1995,12 @@ public abstract class Entity implements ICommandSender {
     public void setCurrentItemOrArmor(int slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
     }
 
+    /** Pushes this entity and {@code other} apart. Hosts route the modern push here when a mod changes it. */
     public void applyEntityCollision(Entity other) {
+        if (mcc$entity == null || other == null || other.mcc$entity == null) return;
+        var host = mcc$host();
+        if (host != null) host.mcc$superPush(other.mcc$entity);
+        else mcc$entity.push(other.mcc$entity);
     }
 
     public float getBrightness(float partial) {

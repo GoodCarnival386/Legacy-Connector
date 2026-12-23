@@ -1699,11 +1699,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
-    /** Client: the velocity from the server. */
+    /**
+     * Client: the velocity from the server. A hosted entity's modern lerpMotion calls the mod's override of this method, so an override that calls
+     * {@code super} must not get back there (The Betweenlands' Draeton, #316): the motion is set directly, which is all 1.12's method did.
+     */
     public void setVelocity(double x, double y, double z) {
         var m = mcc$entity;
         if (m != null) {
-            m.lerpMotion(x, y, z);
+            if (mcc$hosted()) m.setDeltaMovement(x, y, z);
+            else m.lerpMotion(x, y, z);
         } else {
             mcc$local_motionX = x;
             mcc$local_motionY = y;
@@ -2222,7 +2226,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public void applyEntityCollision(Entity other) {
-        if (mcc$entity != null && other != null && other.mcc$entity != null && !mcc$hosted()) mcc$entity.push(other.mcc$entity);
+        if (mcc$entity == null || other == null || other.mcc$entity == null) return;
+        var host = mcc$host();
+        if (host != null) host.mcc$superPush(other.mcc$entity);
+        else mcc$entity.push(other.mcc$entity);
     }
 
     public void onCollideWithPlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
@@ -2516,7 +2523,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public Entity getControllingPassenger() {
         var m = mcc$entity;
-        return m == null ? null : EntityBridge1122.wrap(m.getControllingPassenger());
+        // the host of a class with its own version asks that one: its super call is 1.12's Entity, which names nobody
+        if (m == null || mcc$hosted() && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "getControllingPassenger")) return null;
+        return EntityBridge1122.wrap(m.getControllingPassenger());
     }
 
     public boolean canPassengerSteer() {
