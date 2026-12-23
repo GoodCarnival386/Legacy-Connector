@@ -3,8 +3,12 @@ package org.kylepitcock.legacyconnector.core;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.feature.EndPlatformFeature;
 
 /**
  * A dimension change of the shims (Minecraft 1.12.2 and older): the traveller moves first, then the mod's teleporter places it. The modern game asks an event
@@ -34,6 +38,24 @@ public final class LegacyTravel {
             }
         }
         return arrived;
+    }
+
+    /**
+     * Whether a traveller goes to the End from elsewhere: the old game did not keep the coordinates then but took the place the End's world provider names
+     * (100, 50, 0). Kept ones put a traveller over the void between the islands.
+     */
+    public static boolean entersEnd(Level from, Level target) {
+        return target != from && target.dimension() == Level.END;
+    }
+
+    /** What the game's own teleporter did in the End: a floor of obsidian under the entrance, and the traveller on it. Not for one that is elsewhere. */
+    public static void onEndPlatform(ServerLevel end, Entity traveller, BlockPos entrance) {
+        if (traveller.level() != end || !traveller.blockPosition().equals(entrance)) return;
+        EndPlatformFeature.createEndPlatform(end, entrance.below(), true);
+        traveller.moveTo(entrance.getX() + 0.5D, entrance.getY() - 1.0D, entrance.getZ() + 0.5D, 90.0F, 0.0F);
+        if (traveller instanceof ServerPlayer player) {
+            player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+        }
     }
 
     /** The move of a player; one that is refused leaves the player on what it rides. */

@@ -3324,6 +3324,17 @@ public class World implements IBlockAccess {
     }
 
     public void setSpawnLocation(int x, int y, int z) {
+        WorldProvider p = mcc$levelObject() == null || mcc$askingSpawn ? null : mcc$get$provider(this);
+        if (p != null && p.worldObj != null
+                && org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "setSpawnPoint", int.class, int.class, int.class)) {
+            mcc$askingSpawn = true;
+            try {
+                p.setSpawnPoint(x, y, z); // a mod's provider keeps the spawn point of its dimension itself
+            } finally {
+                mcc$askingSpawn = false;
+            }
+            return;
+        }
         if (mcc$levelObject() instanceof ServerLevel s) s.setDefaultSpawnPos(new BlockPos(x, y, z), 0.0F);
     }
 

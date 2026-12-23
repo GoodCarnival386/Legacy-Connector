@@ -258,18 +258,31 @@ public final class EntityBridge1122 {
         return org.kylepitcock.legacyconnector.v1_12_2.dimension.RuntimeDimensions1122.getOrCreate(server, dimension);
     }
 
-    /** Entity.changeDimension: the same position in the target level; returns the entity there (null when it could not travel). */
+    /** Where the End's provider puts who comes from another world ({@code getSpawnCoordinate}); null for any other journey. */
+    public static net.minecraft.core.BlockPos endEntrance(Level from, Level target) {
+        if (!org.kylepitcock.legacyconnector.core.LegacyTravel.entersEnd(from, target)) return null;
+        var provider = legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(WorldBridge1122.wrap(target));
+        var place = provider == null ? null : provider.getSpawnCoordinate();
+        return place == null ? null : place.mcc$modern();
+    }
+
+    /** Entity.changeDimension: the same position in the target level (the End has an entrance); returns the entity there (null when it could not travel). */
     public static Entity changeDimension(Entity entity, int dimension) {
         var m = entity.mcc$entity;
         if (m == null || !(m.level() instanceof ServerLevel current)) return null;
         ServerLevel target = level(current.getServer(), dimension);
         if (target == null || target == current) return target == current ? entity : null;
+        var entrance = endEntrance(current, target);
+        var at = entrance == null ? m.position() : entrance.getBottomCenter();
         if (m instanceof ServerPlayer sp) {
-            org.kylepitcock.legacyconnector.core.LegacyTravel.move(sp, target, sp.getX(), sp.getY(), sp.getZ());
+            if (org.kylepitcock.legacyconnector.core.LegacyTravel.move(sp, target, at.x, at.y, at.z) != null && entrance != null) {
+                org.kylepitcock.legacyconnector.core.LegacyTravel.onEndPlatform(target, sp, entrance);
+            }
             return entity;
         }
-        var moved = m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(), m.getDeltaMovement(), m.getYRot(),
+        var moved = m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, at, m.getDeltaMovement(), m.getYRot(),
                 m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+        if (moved != null && entrance != null) org.kylepitcock.legacyconnector.core.LegacyTravel.onEndPlatform(target, moved, entrance);
         return moved == null ? null : wrap(moved);
     }
 

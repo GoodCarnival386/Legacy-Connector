@@ -2871,6 +2871,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void setSpawnPoint(BlockPos pos) {
+        WorldProvider p = level == null || mcc$askingSpawn ? null : mcc$get$provider(this);
+        if (p != null && p.world != null && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(p.getClass(), "setSpawnPoint", BlockPos.class)) {
+            mcc$askingSpawn = true;
+            try {
+                p.setSpawnPoint(pos); // a mod's provider keeps the spawn point of its dimension itself
+            } finally {
+                mcc$askingSpawn = false;
+            }
+            return;
+        }
         if (level instanceof ServerLevel sl) sl.setDefaultSpawnPos(modern(pos), 0.0F);
     }
 
