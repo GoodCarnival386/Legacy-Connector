@@ -1,7 +1,7 @@
 # #705 MrCrayfish's Furniture Mod (1.8.9; 4.0.1 is reported, 3.6.1 is the one CurseForge has): slot clicks in the oven (its container only looks at
 # a click and hands it on), one armour piece per slot in the washing machine, the mod's sounds, its achievements' icons, its creative tab, the mirror.
 # judge (furniture705-tab): the tab has the mod's own coloured background. judge (furniture705-achievements): every icon is an item, no missing texture.
-# judge (furniture705-mirror): the mirror shows the world behind the player. judge (furniture705-blocks): see-through glass in the oven's door.
+# judge (furniture705-mirror): the mirror shows the world behind the player. judge (furniture705-blocks): the oven's door is a window: its trays show behind it.
 #   SEARCH_EXTRA=<folder with the jar> tools/dev/verify-client.sh furniture705
 mods: 1.8.9 MrCrayfishFurntiureModv3.6.1
 world: minecraft:flat
@@ -77,6 +77,7 @@ cmd /tp @s 0.5 149 0.2 180 0
 wait 10
 cmd /tp @s 0.5 149 0.2 0 25
 wait 20
+expect ^OVEN glass=1 alpha=51$ :: (function(){try{var B=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK,RL=Java.type('net.minecraft.resources.ResourceLocation'),RT=Java.type('net.minecraft.client.renderer.RenderType');var st=B.get(RL.parse('cfm:oven')).defaultBlockState();var m=mc.getBlockRenderer().getBlockModel(st);var E=Java.type('net.neoforged.neoforge.client.model.data.ModelData').EMPTY;var c=0,a=0;[null].concat(Java.from(Java.type('net.minecraft.core.Direction').values())).forEach(function(d){Java.from(m.getQuads(st,d,Java.type('net.minecraft.util.RandomSource').create(42),E,RT.cutout()).toArray()).forEach(function(b){if(String(b.getSprite().contents().name()).indexOf('glass')>=0){c++;a=b.getVertices()[3]>>>24;}});});var r='OVEN glass='+c+' alpha='+a;log.info(r);return r;}catch(e){log.info('OVEN err '+e);return 'OVEN err '+e;}})()
 shot furniture705-blocks
 cmd /setblock 0 150 4 cfm:mirror[meta=0]
 wait 10
