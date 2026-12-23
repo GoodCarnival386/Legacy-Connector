@@ -145,6 +145,13 @@ public final class EntityAi1165 {
         FORCED_LOADING.put(entity, value);
     }
 
+    /** {@code entity.checkAndResetForcedChunkAdditionFlag()}: the flag as it was, cleared. */
+    public static boolean checkAndResetForcedLoading(Entity entity) {
+        boolean was = forcedLoading(entity);
+        if (was) setForcedLoading(entity, false);
+        return was;
+    }
+
     /** {@code EntityType.create(id, level)}: the type with that numeric registry id, or null (the 1.16 client spawn packets used it). */
     public static Entity createById(int id, Level level) {
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.byId(id);

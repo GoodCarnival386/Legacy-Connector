@@ -2843,3 +2843,16 @@ net/minecraft/client/particle/FireworkParticles$Starter	<init>	(Lnet/minecraft/c
 # NeoForge renamed the pack size question and the horse armour tick (IItemExtension.onAnimalArmorTick)
 net/neoforged/neoforge/event/EventHooks	getMaxSpawnPackSize	(Lnet/minecraft/world/entity/Mob;)I	=	getMaxSpawnClusterSize	-
 net/minecraft/world/item/ItemStack	onHorseArmorTick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Mob;)V	=	onAnimalArmorTick	-
+
+# SynchedEntityData(Entity), up to 1.20.1: 1.21.1 takes the items a builder made. A mod subclass that stands in for an entity's data (its super call) shares
+# the entity's items; new SynchedEntityData(entity) is an empty one the mod fills with define
+net/minecraft/network/syncher/SynchedEntityData	<init>	(Lnet/minecraft/world/entity/Entity;)V@special	=args	0,EntityDataShape1201.itemsOf@0	(Lnet/minecraft/network/syncher/SyncedDataHolder;[Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;)V
+net/minecraft/network/syncher/SynchedEntityData	<init>	(Lnet/minecraft/world/entity/Entity;)V	EntityDataShape1201	empty	-
+net/minecraft/network/syncher/SynchedEntityData	isEmpty	()Z	EntityDataShape1201	isEmpty	-
+
+# a mod's recipe placer (a ServerPlaceRecipe subclass) moves one item at a time; 1.21.1 moves a count. A furnace's used recipes were recipes, not holders
+net/minecraft/recipebook/ServerPlaceRecipe	moveItemToGrid	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V	RecipePlacement1201	moveItemToGrid	-
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getRecipesToAwardAndPopExperience	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;)Ljava/util/List;	RecipePlacement1201	usedRecipes	-
+
+# a scoreboard objective built in code: 1.20.3 added the automatic display name update (off) and the number format (none)
+net/minecraft/world/scores/Objective	<init>	(Lnet/minecraft/world/scores/Scoreboard;Ljava/lang/String;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria$RenderType;)V	=args	0,1,2,3,4,false,MemberGaps1201.noNumberFormat@	(Lnet/minecraft/world/scores/Scoreboard;Ljava/lang/String;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/scores/criteria/ObjectiveCriteria$RenderType;ZLnet/minecraft/network/chat/numbers/NumberFormat;)V

@@ -52,3 +52,5 @@ net/minecraft/network/protocol/game/ClientGamePacketListener	handleLevelChunk	*	
 # item constants renamed in 1.18 (the first was a spelling mistake)
 net/minecraft/world/item/Items	GLOBE_BANNER_PATTER	:*	GLOBE_BANNER_PATTERN	hand
 net/minecraft/world/item/Items	AZALEA_LEAVES_FLOWERS	:*	FLOWERING_AZALEA_LEAVES	hand
+# PlayerList.setLevel only set up the world border listener (1.18 name); the row stood in the 1.16.5 stage alone
+net/minecraft/server/players/PlayerList	setLevel	(Lnet/minecraft/server/level/ServerLevel;)V	addWorldborderListener	hand

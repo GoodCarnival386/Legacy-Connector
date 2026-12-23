@@ -121,5 +121,7 @@ class BiomeSourceSuper1192PassTest implements Opcodes {
         boolean noArg = false;
         for (AbstractInsnNode i : init.instructions) if (i instanceof MethodInsnNode c && c.name.equals("<init>") && c.desc.equals("()V")) noArg = true;
         assertTrue(noArg);
+        // nothing is stored in the field the class does not get
+        for (AbstractInsnNode i : init.instructions) assertTrue(!(i instanceof org.objectweb.asm.tree.FieldInsnNode));
     }
 }

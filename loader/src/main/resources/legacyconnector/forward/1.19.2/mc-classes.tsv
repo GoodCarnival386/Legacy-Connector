@@ -164,3 +164,6 @@ net/minecraft/client/resources/AssetIndex	org/kylepitcock/legacyconnector/v1_16_
 # BackUpIfTooClose was a Behavior subclass until 1.19.3 made it a factory: a mod's subclass extends the old behaviour (BackUpIfTooClose1165)
 net/minecraft/world/entity/ai/behavior/BackUpIfTooClose	org/kylepitcock/legacyconnector/v1_16_5/migrate/BackUpIfTooClose1165	hand
 net/minecraft/world/entity/ai/behavior/RunIf	org/kylepitcock/legacyconnector/v1_19_2/migrate/RunIf1192	hand
+
+# an entry of the player info packet (1.19.3: the record ClientboundPlayerInfoUpdatePacket.Entry with other parts)
+net/minecraft/network/protocol/game/ClientboundPlayerInfoPacket$PlayerUpdate	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192	hand
