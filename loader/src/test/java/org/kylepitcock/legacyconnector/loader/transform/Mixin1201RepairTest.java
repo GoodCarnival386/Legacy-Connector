@@ -1563,6 +1563,24 @@ class Mixin1201RepairTest implements Opcodes {
     }
 
     @Test
+    void aHandlerOfTheRecipeBooksFillingReadsRecipes() {
+        // #728: setupCollections kept its descriptor since 1.19.4 and gets holders since 1.20.2; up to 1.19.3 it took no registries
+        String iterable = "Ljava/lang/Iterable;", registries = "Lnet/minecraft/core/RegistryAccess;";
+        for (String[] shape : new String[][] {{"setupCollections", iterable + registries}, {"setupCollections(" + iterable + registries + ")V", iterable + registries},
+                {"setupCollections(" + iterable + ")V", iterable}}) {
+            ClassNode n = mixin("m/BookMixin", "net/minecraft/client/ClientRecipeBook");
+            injector(handler(n, "fill", "(" + shape[1] + CI + ")V"), INJECT, shape[0], "HEAD", null);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, shape[0] + ": " + st.repair.notes);
+            boolean converted = false;
+            for (MethodNode m : n.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                converted |= in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.endsWith("/RecipeCollections1201") && mi.name.equals("recipesOf");
+            }
+            assertTrue(converted, shape[0] + " " + shape[1] + ": " + st.repair.notes);
+        }
+    }
+
+    @Test
     void aReplacedHolderValueGoesBackIntoItsHolder() {
         // 1.20.1 passed the value, 1.21.1 passes its holder: a @ModifyVariable at the head of the value now replaces the holder (row flags rewrap<p>)
         record Case(String owner, String handlerDesc, String target, int ordinal, String wrapperDesc, String read, String back) {}

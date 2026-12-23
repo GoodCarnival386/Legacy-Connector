@@ -2972,3 +2972,22 @@ net/minecraft/stats/StatType	<init>	(Lnet/minecraft/core/Registry;)V	=args	0,org
 net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)V	Round8Compat	newEnterBlock	-
 # super.init() of a mod's own options screen: nothing up to 1.20.4, a title, an options list and a Done button now
 net/minecraft/client/gui/screens/options/OptionsSubScreen	init	()V@special	OptionsScreens1201	init	(Lnet/minecraft/client/gui/screens/options/OptionsSubScreen;)V
+# --- the recipe book holds RecipeHolders since 1.20.2 (same erased descriptors: a mod's own recipe screen linked and failed its cast to Recipe, #728)
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	getRecipes	()Ljava/util/List;	RecipeCollections1201	getRecipes	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	getRecipes	(Z)Ljava/util/List;	RecipeCollections1201	getRecipes	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	getDisplayRecipes	(Z)Ljava/util/List;	RecipeCollections1201	getDisplayRecipes	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	isCraftable	(Lnet/minecraft/world/item/crafting/Recipe;)Z	RecipeCollections1201	isCraftable	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	<init>	(Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)V	RecipeCollections1201	create	(Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	$get$recipes	()Ljava/util/List;	RecipeCollections1201	recipesField	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	$get$craftable	()Ljava/util/Set;	RecipeCollections1201	craftable	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	$get$fitsDimensions	()Ljava/util/Set;	RecipeCollections1201	fitsDimensions	-
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	$get$known	()Ljava/util/Set;	RecipeCollections1201	known	-
+net/minecraft/client/ClientRecipeBook	setupCollections	(Ljava/lang/Iterable;Lnet/minecraft/core/RegistryAccess;)V	RecipeCollections1201	setupCollections	-
+net/minecraft/stats/RecipeBook	remove	(Lnet/minecraft/world/item/crafting/Recipe;)V	=args	AbstractGaps1201.recipeHolder@0	(Lnet/minecraft/world/item/crafting/RecipeHolder;)V
+net/minecraft/stats/RecipeBook	addHighlight	(Lnet/minecraft/world/item/crafting/Recipe;)V	=args	AbstractGaps1201.recipeHolder@0	(Lnet/minecraft/world/item/crafting/RecipeHolder;)V
+net/minecraft/stats/RecipeBook	removeHighlight	(Lnet/minecraft/world/item/crafting/Recipe;)V	=args	AbstractGaps1201.recipeHolder@0	(Lnet/minecraft/world/item/crafting/RecipeHolder;)V
+net/minecraft/stats/RecipeBook	willHighlight	(Lnet/minecraft/world/item/crafting/Recipe;)Z	=args	AbstractGaps1201.recipeHolder@0	(Lnet/minecraft/world/item/crafting/RecipeHolder;)Z
+net/minecraft/stats/ServerRecipeBook	addRecipes	(Ljava/util/Collection;Lnet/minecraft/server/level/ServerPlayer;)I	RecipeCompat	addRecipes	-
+net/minecraft/stats/ServerRecipeBook	removeRecipes	(Ljava/util/Collection;Lnet/minecraft/server/level/ServerPlayer;)I	RecipeCompat	removeRecipes	-
+net/minecraft/world/inventory/StonecutterMenu	getRecipes	()Ljava/util/List;	RecipeCompat	stonecutterRecipes	-
+net/minecraft/world/level/block/entity/CampfireBlockEntity	getCookableRecipe	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Optional;	RecipeCompat	campfireRecipe	-
