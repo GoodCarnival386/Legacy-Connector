@@ -164,6 +164,11 @@ public final class Render1192 {
         return own != null ? own : Minecraft.getInstance().getItemRenderer();
     }
 
+    /** The game's, where the tooltip method passed it to an image. */
+    public static net.minecraft.client.renderer.entity.ItemRenderer itemRenderer() {
+        return Minecraft.getInstance().getItemRenderer();
+    }
+
     /** A screen's write of {@code itemRenderer}: its own reads answer it (the game's slot drawing goes through the graphics). */
     public static void setItemRenderer(Object self, net.minecraft.client.renderer.entity.ItemRenderer renderer) {
         if (renderer == null) SCREEN_ITEM_RENDERERS.remove(self);
@@ -238,6 +243,11 @@ public final class Render1192 {
 
     /** Bridge token for the blit offset parameter 1.20 dropped (the pose's z translation carries it now). */
     public static int zero(Object self) {
+        return 0;
+    }
+
+    /** The same for a call without an object that could tell. */
+    public static int zero() {
         return 0;
     }
 

@@ -283,6 +283,18 @@ class Mixin1201InvokerTypeMapTest {
 
     /** 1.20.1's static {@code MapItem.createAndStoreSavedData}: the static invoker's body calls the helper, which stores the map and names it on the stack. */
     @Test
+    /** The host has {@code GameRules.register} too, but refuses a name the game took since: a mod's invoker asks the helper. */
+    @Test
+    void gameRuleInvokerAsksTheHelperFirst() {
+        String desc = "(Ljava/lang/String;Lnet/minecraft/world/level/GameRules$Category;Lnet/minecraft/world/level/GameRules$Type;)Lnet/minecraft/world/level/GameRules$Key;";
+        var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "callRegister", desc, null);
+        org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedStaticMember(m, "net/minecraft/world/level/GameRules", "m/GameRulesAccessor", new Mixin1201.Stats(),
+                Mc1201Tables.forSource("1.18.2")));
+        java.util.List<String> calls = new java.util.ArrayList<>();
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+        assertEquals(java.util.List.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LaterNames1201.gameRule" + desc), calls);
+    }
+
     void createAndStoreSavedDataInvokerCallsTheHelper() {
         String desc = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;IIIZZLnet/minecraft/resources/ResourceKey;)V";
         var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "callCreateAndStoreSavedData", desc, null);

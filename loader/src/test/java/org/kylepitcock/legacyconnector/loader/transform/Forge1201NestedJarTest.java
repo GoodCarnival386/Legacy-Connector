@@ -239,4 +239,12 @@ class Forge1201NestedJarTest {
         }
         return bytes.toByteArray();
     }
+
+    /** NeoForge fails on a config registered twice ("Decoration with key 'fabric-modId' already exists"); a mod's own table can list it twice. */
+    @Test
+    void aMixinConfigListedTwiceIsKeptOnce() {
+        String toml = "modLoader=\"javafml\"\n[[mixins]]\n\tconfig = \"a.mixins.json\"\n[[mixins]]\n\tconfig = \"a.mixins.json\"\n[[mixins]]\nconfig='b.mixins.json'\n\n[[mods]]\nmodId=\"a\"\n";
+        assertEquals("modLoader=\"javafml\"\n[[mixins]]\n\tconfig = \"a.mixins.json\"\n[[mixins]]\nconfig='b.mixins.json'\n\n[[mods]]\nmodId=\"a\"\n",
+                Forge1201Transformer.withoutRepeatedMixins(toml));
+    }
 }

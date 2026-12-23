@@ -2989,3 +2989,5 @@ net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	getEffectAm
 # the bakery's top-level maps were keyed by location (a model location was one); read by a mod's ordinary classes (a mixin's @Shadow has its own view)
 net/minecraft/client/resources/model/ModelBakery	getBakedTopLevelModels	()Ljava/util/Map;	ModelLocationCompat	bakedTopLevelModels	(Lnet/minecraft/client/resources/model/ModelBakery;)Ljava/util/Map;
 net/minecraft/client/resources/model/ModelBakery	$get$topLevelModels	()Ljava/util/Map;	ModelLocationCompat	topLevelModels	(Lnet/minecraft/client/resources/model/ModelBakery;)Ljava/util/Map;
+# a rule of the mod whose name a later game took for its own
+net/minecraft/world/level/GameRules	register	(Ljava/lang/String;Lnet/minecraft/world/level/GameRules$Category;Lnet/minecraft/world/level/GameRules$Type;)Lnet/minecraft/world/level/GameRules$Key;	LaterNames1201	gameRule	(Ljava/lang/String;Lnet/minecraft/world/level/GameRules$Category;Lnet/minecraft/world/level/GameRules$Type;)Lnet/minecraft/world/level/GameRules$Key;

@@ -585,6 +585,7 @@
     "OldWallNbt1152Mixin"
   ],
   "client": [
+    "LayerDefinitionsLaterNamesMixin",
     "PageButtonDrawLegacy1201Mixin",
     "SignRendererMaterialLegacy1192Mixin",
     "InventoryPreviewLegacy1201Mixin",

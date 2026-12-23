@@ -30,10 +30,50 @@ public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
 
     protected LegacyAtlasSprite1192(TextureAtlas atlas, LegacySpriteInfo1192 info, int mipLevel, int atlasWidth, int atlasHeight, int x, int y,
             NativeImage image) {
-        super(atlas == null ? NO_ATLAS : atlas.location(), new SpriteContents(info.name(), new FrameSize(info.width(), info.height()), image,
-                ResourceMetadata.EMPTY), atlasWidth, atlasHeight, x, y);
+        super(atlas == null ? NO_ATLAS : atlas.location(), new Contents(info, image), atlasWidth, atlasHeight, x, y);
+        ((Contents) contents()).sprite = this;
         // 1.19.2's constructor made the mip levels; a subclass's own reads mainImage for them (the size of its blended frame)
         if (mipLevel > 0 && image != null) contents().increaseMipLevel(mipLevel);
+    }
+
+    /**
+     * The contents of such a sprite: 1.18.2 and 1.19.2 asked the sprite for its frames and transparent pixels (the shape of a flat item model), which a
+     * class overrides; 1.21.1 asks the contents.
+     */
+    private static final class Contents extends SpriteContents {
+        private LegacyAtlasSprite1192 sprite;
+
+        Contents(LegacySpriteInfo1192 info, NativeImage image) {
+            super(info.name(), new FrameSize(info.width(), info.height()), image, ResourceMetadata.EMPTY);
+        }
+
+        @Override
+        public java.util.stream.IntStream getUniqueFrames() {
+            return sprite == null ? super.getUniqueFrames() : sprite.getUniqueFrames();
+        }
+
+        @Override
+        public boolean isTransparent(int frame, int x, int y) {
+            return sprite == null ? super.isTransparent(frame, x, y) : sprite.isTransparent(frame, x, y);
+        }
+
+        java.util.stream.IntStream plainFrames() {
+            return super.getUniqueFrames();
+        }
+
+        boolean plainTransparent(int frame, int x, int y) {
+            return super.isTransparent(frame, x, y);
+        }
+    }
+
+    /** 1.19.2's {@code getUniqueFrames()}. */
+    public java.util.stream.IntStream getUniqueFrames() {
+        return contents() instanceof Contents own ? own.plainFrames() : contents().getUniqueFrames();
+    }
+
+    /** 1.19.2's {@code isTransparent(frame, x, y)}. */
+    public boolean isTransparent(int frame, int x, int y) {
+        return contents() instanceof Contents own ? own.plainTransparent(frame, x, y) : contents().isTransparent(frame, x, y);
     }
 
     /** Closes the mip levels the constructor made when the class shows other images; the texture's own image (level 0) belongs to who gave it. */

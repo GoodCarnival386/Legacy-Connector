@@ -1131,8 +1131,6 @@ net/minecraft/world/level/chunk/ChunkAccess	getSections	()[Lnet/minecraft/world/
 net/minecraft/world/level/chunk/ChunkAccess	getOrCreateSection	(I)Lnet/minecraft/world/level/chunk/LevelChunkSection;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelChunks1165	section	(Lnet/minecraft/world/level/chunk/ChunkAccess;I)Lnet/minecraft/world/level/chunk/LevelChunkSection;
 # 1.16 SurfaceNoise (gone in 1.18; the game's noises still exist) and the end's island height (moved into a density function in 1.18)
 org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoise1165	getSurfaceNoiseValue	(DDDD)D	org/kylepitcock/legacyconnector/v1_16_5/world/SurfaceNoises1165	value	(Ljava/lang/Object;DDDD)D
-# 1.16 mods added to the pool's weighted list too; 1.21.1's is the codec's immutable one (WorldgenData1165.poolRawTemplates: a mutable copy, kept)
-net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$rawTemplates	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	poolRawTemplates	-
 # 1.16 Decoratable called as the interface (a 1.21.1 configured feature does not implement it; Decoratables1165 answers for both kinds)
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	decorated	(Lorg/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	decorated	(Ljava/lang/Object;Lorg/kylepitcock/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)Ljava/lang/Object;
 org/kylepitcock/legacyconnector/v1_17_1/world/Decoratable1171	squared	()Ljava/lang/Object;	org/kylepitcock/legacyconnector/v1_16_5/world/Decoratables1165	squared	(Ljava/lang/Object;)Ljava/lang/Object;
@@ -3045,7 +3043,6 @@ net/minecraft/server/dedicated/DedicatedServer	getProperties	()Lnet/minecraft/se
 # Entity.resetPos (1.17: ServerPlayer finds its place itself)
 net/minecraft/world/entity/Entity	resetPos	()V	org/kylepitcock/legacyconnector/v1_15_2/migrate/OldMembers1152	resetPos	(Lnet/minecraft/world/entity/Entity;)V
 net/minecraft/commands/functions/CommandFunction	<init>	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FunctionEntry1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	commandFunction	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FunctionEntry1165;)Lnet/minecraft/commands/functions/CommandFunction;
-net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$set$rawTemplates	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	setPoolRawTemplates	(Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;Ljava/util/List;)V
 # map data was put under its own name
 net/minecraft/world/level/Level	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/MapData1165	setMapData	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V
 # a carver's test of two blocks; Forge's hook that told leaves to look for their tree

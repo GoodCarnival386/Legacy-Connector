@@ -2150,3 +2150,6 @@ net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	$get$subFra
 # PackEntry kept the screen its list is on until 1.19.2
 net/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry	$get$screen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192	packEntryScreen	(Lnet/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry;)Lnet/minecraft/client/gui/screens/Screen;
 net/minecraft/client/resources/ClientPackSource	$get$serverPack	()Lnet/minecraft/server/packs/repository/Pack;	org/kylepitcock/legacyconnector/v1_19_2/migrate/ServerPack1192	serverPack	-
+# up to 1.19.2 the game's pools were made in code, with a list mods added to; 1.21.1's is the codec's immutable one (poolRawTemplates: a mutable copy, kept)
+net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$rawTemplates	()Ljava/util/List;	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	poolRawTemplates	-
+net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$set$rawTemplates	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	setPoolRawTemplates	(Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;Ljava/util/List;)V

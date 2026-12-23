@@ -1312,7 +1312,9 @@ final class Mixin1201 {
             // a value with '#' names its own helper class
             "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylepitcock/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids",
             // 1.21.1's createNewSavedData returns the map id instead of writing it into the stack
-            "net/minecraft/world/item/MapItem.createAndStoreSavedData", "org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201#createAndStoreSavedData");
+            "net/minecraft/world/item/MapItem.createAndStoreSavedData", "org/kylepitcock/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201#createAndStoreSavedData",
+            // the host has it, but refuses a name the game took for a rule of its own since (doWardenSpawning)
+            "net/minecraft/world/level/GameRules.register", "org/kylepitcock/legacyconnector/v1_20_1/migrate/LaterNames1201#gameRule");
 
     /**
      * Static fields of Minecraft 1.20.1 that 1.21.1 removed, read and written by a static {@code @Accessor} pair: "owner.FIELD" to "helperClass#name". The getter

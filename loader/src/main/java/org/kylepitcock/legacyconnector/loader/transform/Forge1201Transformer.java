@@ -3663,7 +3663,19 @@ public final class Forge1201Transformer {
         for (String config : mixinConfigs) {
             if (!declared.contains(config)) out.append("\n[[mixins]]\nconfig=\"").append(config).append("\"\n");
         }
-        return out.toString();
+        return withoutRepeatedMixins(out.toString());
+    }
+
+    /** A config the mod's own table lists twice (a build script that added it once per run) is kept once: Forge read each name once, NeoForge fails on the second. */
+    static String withoutRepeatedMixins(String toml) {
+        Matcher m = Pattern.compile("(?m)^[ \\t]*\\[\\[mixins\\]\\][^\\[]*").matcher(toml);
+        Set<String> seen = new HashSet<>();
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            Matcher config = Pattern.compile("(?m)^\\s*config\\s*=\\s*[\"']([^\"']+)[\"']").matcher(m.group());
+            m.appendReplacement(out, config.find() && !seen.add(config.group(1)) ? "" : Matcher.quoteReplacement(m.group()));
+        }
+        return m.appendTail(out).toString();
     }
 
     /** The part of a toml before its first table header (its top-level keys). */
