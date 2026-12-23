@@ -427,7 +427,7 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     @Override public boolean hurt(DamageSource source,float amount){if(legacy==null||level().isClientSide)return super.hurt(source,amount);DamageSource previous=damageSource;damageSource=source;boolean[] result={false};try{autonomous(()->{
         var direct=source.getDirectEntity();
         var attacker=direct instanceof LegacyB173VanillaArrow?source.getEntity():direct!=null?direct:source.getEntity();
-        result[0]=legacy.damage(EntityViewsB173.wrap(attacker),(int)Math.ceil(amount));
+        result[0]=legacy.mcc$fire(source,amount)||legacy.damage(EntityViewsB173.wrap(attacker),(int)Math.ceil(amount));
     });return result[0];}finally{damageSource=previous;}}
     public boolean baseDamage(legacyconnector.vb1_7_3.net.minecraft.entity.Entity attacker,int amount){if(level().isClientSide)return false;flushView();DamageSource source=damageSource!=null?damageSource:attacker!=null&&attacker.mcc$modern instanceof net.minecraft.world.entity.LivingEntity living?damageSources().mobAttack(living):damageSources().generic();boolean result=super.hurt(source,amount);syncView();return result;}
     @Override public void knockback(double strength,double x,double z){if(legacy==null||level().isClientSide){super.knockback(strength,x,z);return;}syncView();callback(()->legacy.applyKnockback(EntityViewsB173.wrap(damageSource==null?null:damageSource.getEntity()),0,x,z));}
