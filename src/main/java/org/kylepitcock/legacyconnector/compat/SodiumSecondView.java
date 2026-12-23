@@ -22,7 +22,7 @@ public final class SodiumSecondView {
     private static final String VIEWPORT = "net.caffeinemc.mods.sodium.client.render.viewport.Viewport";
 
     private static volatile boolean resolved;
-    private static Method instanceNullable, createViewport, update, finalizeLists, updateChunks, markGraphDirty;
+    private static Method instanceNullable, createViewport, update, finalizeLists, updateChunks, markGraphDirty, needsUpdate, sectionAt;
     private static Field manager;
     private static boolean failureLogged;
 
@@ -67,6 +67,44 @@ public final class SodiumSecondView {
         }
     }
 
+    /**
+     * The shadow pass of a shader pack inside a second view: Iris sets the level renderer up again with the shadow map's own frustum, and keeps a
+     * second set of Sodium's lists for it that only that setup fills. The view skips the setup, so its shadow map would be drawn from the sections
+     * the main view's shadow pass had chosen. Builds the lists for this pass; nothing outside a shadow pass.
+     */
+    public static void shadowPass(Camera camera, Frustum frustum) {
+        if (instanceNullable == null || camera == null || frustum == null || !IrisState.shadowPass()) return;
+        try {
+            Object renderer = instanceNullable.invoke(null);
+            Object rsm = renderer == null ? null : manager.get(renderer);
+            if (rsm == null) return;
+            Method viewportOf = createViewport != null ? createViewport : frustum.getClass().getMethod("sodium$createViewport");
+            Object viewport = viewportOf.invoke(frustum);
+            markGraphDirty.invoke(rsm);
+            needsUpdate.invoke(rsm); // Iris hears here that its shadow lists are out of date
+            update.invoke(rsm, camera, viewport, false);
+            finalizeLists.invoke(rsm, viewport);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            logOnce(e);
+        }
+    }
+
+    /**
+     * Sodium has the section with the block origin {@code (x, y, z)}, so it draws it in a second view too. The game's own section grid does not
+     * answer that under Sodium: Sodium replaces the setup that moves the grid along with the player.
+     */
+    public static boolean holds(int x, int y, int z) {
+        if (!renders()) return false;
+        try {
+            Object renderer = instanceNullable.invoke(null);
+            Object rsm = renderer == null ? null : manager.get(renderer);
+            return rsm != null && sectionAt.invoke(rsm, x >> 4, y >> 4, z >> 4) != null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            logOnce(e);
+            return false;
+        }
+    }
+
     /** Sodium draws the terrain, from section lists of its own. */
     public static boolean renders() {
         if (!resolved) resolve();
@@ -88,6 +126,9 @@ public final class SodiumSecondView {
             Method fin = rsm.getMethod("finalizeRenderLists", viewport);
             Method chunks = rsm.getMethod("updateChunks", boolean.class);
             Method dirty = rsm.getMethod("markGraphDirty");
+            Method needs = rsm.getMethod("needsUpdate");
+            Method at = rsm.getDeclaredMethod("getRenderSection", int.class, int.class, int.class);
+            at.setAccessible(true);
             try {
                 createViewport = Frustum.class.getMethod("sodium$createViewport");
             } catch (NoSuchMethodException e) {
@@ -98,6 +139,8 @@ public final class SodiumSecondView {
             finalizeLists = fin;
             updateChunks = chunks;
             markGraphDirty = dirty;
+            needsUpdate = needs;
+            sectionAt = at;
             instanceNullable = inst;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             instanceNullable = null;

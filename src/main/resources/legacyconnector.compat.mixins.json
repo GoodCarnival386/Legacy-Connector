@@ -43,7 +43,9 @@
     "SodiumSectionDirtyMixin",
     "SodiumExpFogMixin",
     "SodiumReplacedPolygonsMixin",
-    "IrisExpFogMixin"
+    "IrisExpFogMixin",
+    "IrisSecondViewCameraMixin",
+    "IrisSecondViewMatrixMixin"
   ],
   "injectors": {
     "defaultRequire": 0
