@@ -150,6 +150,12 @@ public class ForgeHooks {
         if (entity != null && entity.mcc$modern() instanceof net.minecraft.world.entity.LivingEntity living) CommonHooks.onLivingJump(living);
     }
 
+    /** False when a mod cancels the attack; players are asked elsewhere and always answer true, as in Forge 1.12. */
+    public static boolean onLivingAttack(EntityLivingBase entity, legacyconnector.v1_12_2.net.minecraft.util.DamageSource src, float amount) {
+        return entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer
+                || !mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent(entity, src, amount));
+    }
+
     /** False when a mod stops the entity from changing dimension. */
     public static boolean onTravelToDimension(Entity entity, int dimension) {
         if (entity == null || entity.mcc$modern() == null) return true;

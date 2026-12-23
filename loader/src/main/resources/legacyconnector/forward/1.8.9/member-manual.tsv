@@ -376,3 +376,6 @@ I	func_180640_a	getCollisionBoundingBox
 I	func_180646_a	getSelectedBoundingBox
 I	func_71203_ab	getPlayerList
 I	func_70694_bm	getHeldItemMainhand
+# the item that repairs a tool material: a field in 1.8, a stack behind a setter since
+G	net/minecraft/item/Item$ToolMaterial	customCraftingMaterial	Lnet/minecraft/item/Item;	=	getRepairItem	()Lnet/minecraft/item/Item;
+S	net/minecraft/item/Item$ToolMaterial	customCraftingMaterial	Lnet/minecraft/item/Item;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	setCraftingMaterial	(Lnet/minecraft/item/Item$ToolMaterial;Lnet/minecraft/item/Item;)V

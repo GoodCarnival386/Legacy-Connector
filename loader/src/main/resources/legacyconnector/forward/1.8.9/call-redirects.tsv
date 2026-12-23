@@ -40,3 +40,13 @@ virtual	*	colorMultiplier	(L{S}net/minecraft/world/IBlockAccess;L{S}net/minecraf
 virtual	*	addCrashSectionCallable	(Ljava/lang/String;Ljava/util/concurrent/Callable;)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	addCrashSectionCallable
 static	net/minecraft/client/renderer/RenderGlobal	drawSelectionBoundingBox	(L{S}net/minecraft/util/math/AxisAlignedBB;)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	drawSelectionBoundingBox
 static	net/minecraft/client/renderer/RenderGlobal	drawOutlinedBoundingBox	(L{S}net/minecraft/util/math/AxisAlignedBB;IIII)V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	drawOutlinedBoundingBox
+# members 1.9 replaced by a form with a hand, a result or another owner
+virtual	=net/minecraft/item/ItemPotion	getEffects	(L{S}net/minecraft/item/ItemStack;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	potionEffectsOf
+virtual	=net/minecraft/item/ItemPotion	getEffects	(I)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	potionEffectsOfMeta
+static	net/minecraft/potion/PotionHelper	calcPotionLiquidColor	(Ljava/util/Collection;)I	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	potionColor
+virtual	=net/minecraft/item/ItemStack	useItemRightClick	(L{S}net/minecraft/world/World;L{S}net/minecraft/entity/player/EntityPlayer;)L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	useItemRightClick
+virtual	=net/minecraft/entity/Entity	interactAt	(L{S}net/minecraft/entity/player/EntityPlayer;L{S}net/minecraft/util/math/Vec3d;)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	interactAt
+static	net/minecraftforge/common/ForgeHooks	onLivingAttack	(L{S}net/minecraft/entity/EntityLivingBase;L{S}net/minecraft/util/DamageSource;F)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Redirects189	onLivingAttack
+virtual	=net/minecraft/client/renderer/entity/RenderManager	renderEntityStatic	(L{S}net/minecraft/entity/Entity;FZ)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	renderEntityStatic
+virtual	=net/minecraft/client/renderer/ItemRenderer	resetEquippedProgress	()V	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	resetEquippedProgress
+virtual	=net/minecraft/client/multiplayer/PlayerControllerMP	onPlayerRightClick	(L{S}net/minecraft/client/entity/EntityPlayerSP;L{S}net/minecraft/client/multiplayer/WorldClient;L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/util/math/BlockPos;L{S}net/minecraft/util/EnumFacing;L{S}net/minecraft/util/math/Vec3d;)Z	org/kylepitcock/legacyconnector/v1_8_9/bridge/Client189	onPlayerRightClick

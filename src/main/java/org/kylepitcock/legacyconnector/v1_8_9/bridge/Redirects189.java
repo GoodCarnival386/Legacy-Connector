@@ -792,4 +792,45 @@ public final class Redirects189 {
     public static void addCrashSectionCallable(Object category, String name, java.util.concurrent.Callable<?> value) {
         ((legacyconnector.v1_12_2.net.minecraft.crash.CrashReportCategory) category).addDetail(name, () -> String.valueOf(value.call()));
     }
+
+    // ------------------------------------------------------------------ members 1.9 gave a hand, a result or another owner
+
+    /** {@code ItemPotion.getEffects(stack)}: null for a bottle without effects, as in 1.8. */
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> potionEffectsOf(Object potion, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        var effects = legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getEffectsFromStack(stack);
+        return effects.isEmpty() ? potionEffects(itemMeta(stack), false) : effects;
+    }
+
+    /** {@code ItemPotion.getEffects(damage)}. */
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> potionEffectsOfMeta(Object potion, int meta) {
+        return potionEffects(meta, false);
+    }
+
+    /** {@code PotionHelper.calcPotionLiquidColor(effects)}: the mixed colour, water's for none. */
+    public static int potionColor(java.util.Collection<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> effects) {
+        return legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getPotionColorFromEffectList(effects == null ? java.util.List.of() : effects);
+    }
+
+    /** {@code stack.useItemRightClick(world, player)} answered the stack that replaces the held one. */
+    public static ItemStack useItemRightClick(Object stack, World world, EntityPlayer player) {
+        ActionResult<ItemStack> result = ((ItemStack) stack).useItemRightClick(world, player, EnumHand.MAIN_HAND);
+        return result == null ? (ItemStack) stack : result.getResult();
+    }
+
+    /** {@code entity.interactAt(player, point)}: true when the entity used the click. */
+    public static boolean interactAt(Object entity, EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d point) {
+        return ((Entity) entity).applyPlayerInteraction(player, point, EnumHand.MAIN_HAND) == EnumActionResult.SUCCESS;
+    }
+
+    /** {@code ForgeHooks.onLivingAttack} of 1.8: true when the attack was cancelled (1.12's form of the same name answers the opposite). */
+    public static boolean onLivingAttack(EntityLivingBase entity, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source, float amount) {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent(entity, source, amount));
+    }
+
+    /** {@code toolMaterial.customCraftingMaterial = item}. */
+    public static void setCraftingMaterial(Item.ToolMaterial material, Item item) {
+        material.setRepairItem(item == null ? ItemStack.EMPTY : new ItemStack(item));
+    }
 }

@@ -107,4 +107,26 @@ public final class Client189 {
         if (held == 3) return ModelBiped.ArmPose.BLOCK;
         return now == ModelBiped.ArmPose.BOW_AND_ARROW ? now : ModelBiped.ArmPose.ITEM;
     }
+
+    // ------------------------------------------------------------------ members 1.9 gave a hand or took a result from
+
+    /** {@code RenderManager.renderEntityStatic}: true when a renderer drew the entity. */
+    public static boolean renderEntityStatic(Object manager, Entity entity, float partialTicks, boolean hideDebugBox) {
+        RenderManager m = (RenderManager) manager;
+        if (entity == null || m.getEntityRenderObject(entity) == null) return false;
+        m.renderEntityStatic(entity, partialTicks, hideDebugBox);
+        return true;
+    }
+
+    /** {@code ItemRenderer.resetEquippedProgress()}: the held item comes up again. */
+    public static void resetEquippedProgress(Object renderer) {
+        ((legacyconnector.v1_12_2.net.minecraft.client.renderer.ItemRenderer) renderer).resetEquippedProgress(legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND);
+    }
+
+    /** {@code PlayerControllerMP.onPlayerRightClick}: a click on a block with the held item; true when it did something. */
+    public static boolean onPlayerRightClick(Object controller, legacyconnector.v1_12_2.net.minecraft.client.entity.EntityPlayerSP player, legacyconnector.v1_12_2.net.minecraft.client.multiplayer.WorldClient world,
+            ItemStack held, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, EnumFacing side, legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d point) {
+        return ((PlayerControllerMP) controller).processRightClickBlock(player, world, pos, side, point, legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND)
+                == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+    }
 }

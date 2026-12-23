@@ -417,6 +417,12 @@ public class PlayerList {
         if (m != null) m.getWhiteList().remove(profile);
     }
 
+    /** Reads the whitelist file again. */
+    public void reloadWhitelist() {
+        var m = modern();
+        if (m != null) m.reloadWhiteList();
+    }
+
     public String[] getWhitelistedPlayerNames() {
         var m = modern();
         return m == null ? new String[0] : m.getWhiteListNames();
