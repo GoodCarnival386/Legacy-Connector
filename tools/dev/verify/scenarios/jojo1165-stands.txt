@@ -1,5 +1,5 @@
 # 1.16.5 Ripples of the Past (#659, retest on nightly 701): Gold Experience was invisible (its renderer was built twice, the second model had no name in
-# the mod's registry), the guard pose stood too high, The World stayed away after its Time Breaker, the Polaroid was pink and black. The Stand is
+# the mod's registry), the guard pose stood too high, The World stayed away after its Time Breaker, the "choose lifeform" screen ended the game, the Polaroid was pink and black. The Stand is
 # summoned and used through the mod's own power object on the server. "model" lines are measured by drawing the entity into a recorder: the number of
 # vertices and the lowest and highest one above the Stand's feet. The time stop is jojo1165-timestop.
 #   NOPERF=1 SEARCH_EXTRA=<folder with the jar> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh jojo1165-stands
@@ -46,6 +46,21 @@ expect ^on screen true :: (function(){var d=jjDiff(jjBase,jjSnap(0.2,0.8,0.1,0.9
 expect ^polaroid true :: jjItem('polaroid')
 expect ^tommy_gun true :: jjItem('tommy_gun')
 shot jojo1165-gold-experience-reloaded
+# Gold Experience's "choose lifeform" screens (the grid and the list): a group of radio buttons with nothing to narrate is one of their listeners, and
+# opening one ended the game (ClassCastException, nightly 706). The radio buttons get their clicks: "favourites", then "all" again.
+js function jjRadio(){var c=mc.screen==null?null:mc.screen.children();for(var i=0;c!=null&&i<c.size();i++)if(c.get(i).getClass().getSimpleName()=='RadioButtonsList')return c.get(i);return null;}function jjPick(i){var b=jjRadio().children().get(i),r='';mc.executeBlocking(function(){r=''+mc.screen.mouseClicked(b.getX()+5,b.getY()+5,0);mc.screen.mouseReleased(b.getX()+5,b.getY()+5,0);});return 'picked '+r+' '+jjRadio().getSelectedValue();}"radio"
+js var jjGe='com.github.standobyte.jojo.client.ui.screen.stand.ge.';mc.executeBlocking(function(){Java.type(jjGe+'ChooseLifeformScreen').openWindowOnClick();});"lifeforms"
+wait 40
+expect ^lifeform grid true :: 'lifeform grid '+(mc.screen!=null&&mc.screen.getClass().getSimpleName()=='ChooseLifeformGridScreen'&&jjRadio()!=null&&jjRadio().children().size()==3)+' '+mc.screen
+shot jojo1165-lifeform-grid
+expect ^picked true FAVORITES$ :: jjPick(1)
+expect ^picked true ALL$ :: jjPick(2)
+js mc.executeBlocking(function(){mc.setScreen(new (Java.type(jjGe+'ChooseLifeformListScreen'))(null));});"list"
+wait 40
+expect ^lifeform list true :: 'lifeform list '+(mc.screen!=null&&mc.screen.getClass().getSimpleName()=='ChooseLifeformListScreen'&&jjRadio()!=null)+' '+mc.screen
+shot jojo1165-lifeform-list
+js mc.executeBlocking(function(){mc.setScreen(null);});"closed"
+wait 10
 # The World: the guard pose, 0.2 above the user's feet as at rest
 cmd /stand clear @s
 wait 10
@@ -89,7 +104,14 @@ wait 10
 shot jojo1165-star-finger
 wait 40
 expect within 10 ^finger true :: (function(){var g=jjFinger,d=g.snap?jjDiff(jjBase,g.snap):-1,r=function(q){return g.lo[q].toFixed(2)+' to '+g.hi[q].toFixed(2);};return 'finger '+(g.error==''&&g.frames>3&&g.n>0&&g.shown>0&&('starFinger' in g.poses)&&g.reach>1&&g.lo[0]>-0.5&&g.lo[0]<3&&Math.abs(g.lo[1])<1.5&&Math.abs(g.hi[1])<1.5&&Math.abs(g.lo[2])<1.5&&Math.abs(g.hi[2])<1.5&&d>20)+' frames '+g.frames+', '+g.n+' vertices, longest '+g.reach.toFixed(2)+', ahead '+r(0)+', right '+r(1)+', up '+r(2)+', Stand drawn '+g.shown+' times, poses '+Object.keys(g.poses).join(' ')+', screen changed '+d+' of '+jjBase.length+(g.error?', error '+g.error:'');})()
+# Star Platinum's time stop, by holding a key as a player does (40 ticks); The World's is in jojo1165-timestop
+js function jjHold(name){var A=Java.type('com.github.standobyte.jojo.client.ui.actionshud.ActionsOverlayGui').getInstance(),r='';jjServer(function(p,w){w.resetCooldowns();return 'ready';});mc.executeBlocking(function(){var k=mc.options.keyPickItem,t=A.onActionClick(jjPower('client'),jjInit()[name].get(),false,k);k.setDown(true);r='held '+(t!=null&&t.wentOff)+' '+jjPower('client').getHeldAction();});return r;}"hold"
+expect ^held true :: jjHold('STAR_PLATINUM_TIME_STOP')
+expect within 15 ^by key true :: 'by key '+Java.type('com.github.standobyte.jojo.client.ClientTimeStopHandler').getInstance().isTimeStopped()+', held '+jjPower('client').getHeldActionTicks()+' ticks, server '+jjPower('server').getHeldActionTicks()
+shot jojo1165-star-platinum-timestop
+js mc.options.keyPickItem.setDown(false);"released"
 js mc.options.hideGui=false;"shown"
 logabsent Using duplicate id jojo:
 logabsent VerifyError
 logabsent Exception in server tick loop
+logabsent cannot be cast to class net.minecraft.client.gui.narration.NarratableEntry
