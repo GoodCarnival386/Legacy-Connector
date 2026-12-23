@@ -1121,5 +1121,3 @@ net/minecraft/world/level/levelgen/feature/configurations/CountConfiguration	$ge
 net/minecraft/world/entity/Entity	updateSprintingState	()V@virtual	org/kylepitcock/legacyconnector/v1_15_2/migrate/EntityMembers1152	updateSprintingState	(Lnet/minecraft/world/entity/Entity;)V
 net/minecraft/world/entity/Entity	updateSprintingState	()V@special	=	spawnSprintParticle	()V
 net/minecraft/world/entity/player/Player	isRespawnForced	()Z@virtual	org/kylepitcock/legacyconnector/v1_15_2/migrate/EntityMembers1152	isRespawnForced	(Lnet/minecraft/world/entity/player/Player;)Z
-net/minecraft/world/entity/Entity	burn	(I)V@special	org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152	superBurn	(Ljava/lang/Object;I)V
-net/minecraft/world/entity/Entity	burn	(I)V@virtual	org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152	burn	-

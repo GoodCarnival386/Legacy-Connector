@@ -3049,4 +3049,6 @@ net/minecraft/world/entity/Entity	resetPos	()V	org/kylepitcock/legacyconnector/v
 net/minecraft/commands/functions/CommandFunction	<init>	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FunctionEntry1165;)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	commandFunction	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FunctionEntry1165;)Lnet/minecraft/commands/functions/CommandFunction;
 net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$set$rawTemplates	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_16_5/world/WorldgenData1165	setPoolRawTemplates	(Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;Ljava/util/List;)V
 # gone since 1.17
+net/minecraft/world/entity/Entity	burn	(I)V@special	org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152	superBurn	(Ljava/lang/Object;I)V
+net/minecraft/world/entity/Entity	burn	(I)V@virtual	org/kylepitcock/legacyconnector/v1_15_2/migrate/Fire1152	burn	-
 net/minecraft/world/entity/Entity	resetPos	()V@virtual	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165	resetPos	(Lnet/minecraft/world/entity/Entity;)V
