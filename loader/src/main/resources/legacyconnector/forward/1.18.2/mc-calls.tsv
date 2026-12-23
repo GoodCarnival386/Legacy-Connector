@@ -65,6 +65,9 @@ net/neoforged/neoforge/client/model/data/ModelData$Builder	withProperty	(Lnet/ne
 # render layers (Render1182): Forge 40's thread-local layer and the four-argument getQuads
 net/neoforged/neoforge/client/ClientHooks	setRenderType	(Lnet/minecraft/client/renderer/RenderType;)V	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	setLayer	-
 net/minecraft/client/resources/model/BakedModel	getQuads	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Ljava/util/Random;Lnet/neoforged/neoforge/client/model/data/ModelData;)Ljava/util/List;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Render1182	getQuads	(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Ljava/util/Random;Lnet/neoforged/neoforge/client/model/data/ModelData;)Ljava/util/List;
+# Forge 40's views of the layer tests per block and fluid (the solid layer without an entry), which NeoForge keeps as layer sets
+net/minecraft/client/renderer/ItemBlockRenderTypes	getBlockLayerPredicatesView	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_18_2/client/RenderLayers1182	getBlockLayerPredicatesView	-
+net/minecraft/client/renderer/ItemBlockRenderTypes	getFluidLayerPredicatesView	()Ljava/util/Map;	org/kylepitcock/legacyconnector/v1_18_2/client/RenderLayers1182	getFluidLayerPredicatesView	-
 net/minecraft/client/renderer/ItemBlockRenderTypes	canRenderInLayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/renderer/RenderType;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	canRenderInLayer	-
 net/minecraft/client/renderer/ItemBlockRenderTypes	canRenderInLayer	(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/client/renderer/RenderType;)Z	org/kylepitcock/legacyconnector/v1_18_2/migrate/Calls1182	canRenderInLayer	-
 
@@ -738,8 +741,8 @@ net/minecraft/server/level/ServerLevel	findNearestBiome	(Ljava/util/function/Pre
 net/minecraft/advancements/critereon/EntityPredicate$Builder	catType	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/critereon/EntityPredicate$Builder;	org/kylepitcock/legacyconnector/v1_18_2/migrate/Misc1182	catType	-
 # 1.18.2 Entity.killed (void): a call reaches 1.20's boolean killedEntity, its answer dropped
 net/minecraft/world/entity/Entity	killed	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V	=ret	killedEntity	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z
-# 1.18.2 light brightness by level (a static method: the helper descriptor has no receiver); 1.19 by dimension type (Light1182, client)
-net/minecraft/client/renderer/LightTexture	getBrightness	(Lnet/minecraft/world/level/Level;I)F	org/kylepitcock/legacyconnector/v1_18_2/client/Light1182	getBrightness	(Lnet/minecraft/world/level/Level;I)F
+# 1.18.2 light brightness by level (a private instance method, reached by a mixin's shadow); 1.19 by dimension type, static (Light1182, client)
+net/minecraft/client/renderer/LightTexture	getBrightness	(Lnet/minecraft/world/level/Level;I)F	org/kylepitcock/legacyconnector/v1_18_2/client/Light1182	getBrightness	(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/world/level/Level;I)F
 # 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry	getKey	(I)Lnet/minecraft/resources/ResourceKey;	org/kylepitcock/legacyconnector/v1_16_5/migrate/LinkGaps1165	registryKeyById	-
 net/minecraft/world/entity/animal/Cat	getCatType	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Variants1165	catType	-

@@ -1084,6 +1084,12 @@ final class Mixin1201 {
                 st.repair.notes.add("Mixin " + node.name + ": its methods forward to the stand-in " + missing + " (compat/stand-in-mixins.tsv)");
                 return 1;
             }
+            if (!anyPresent && missing != null && targets.size() == 1 && constructorInvokersOfStandIn(node, missing, st, t)) {
+                st.repair.notes.add("Mixin " + node.name + ": its callers construct the stand-in " + missing + " themselves");
+                st.droppedClasses.add(node.name);
+                stripMixinMarker(node);
+                return 1;
+            }
             if (!anyPresent && missing != null) {
                 String cover = targets.size() == 1 && unmet == null
                         ? org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.coveredClass(missing) : null;
@@ -1815,6 +1821,40 @@ final class Mixin1201 {
     }
 
     /**
+     * An interface that only holds static constructor {@code @Invoker}s ({@code @Invoker("<init>") static RecordItem create(int, SoundEvent, Properties)}) of a
+     * class the layer hosts with its own stand-in: each becomes {@code return new StandIn(args...)}, with the constructor's call row applied when there is
+     * one, which is what a plain {@code new} of the class in the mod becomes. The interface leaves its config, and its callers get a private copy of the body
+     * ({@link Stats#ctorStandIns}). False, and nothing changed, when the interface holds anything else.
+     */
+    private static boolean constructorInvokersOfStandIn(ClassNode node, String target, Stats st, Mc1201Tables tables) {
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0 || node.methods.isEmpty() || !target.startsWith("org/kylepitcock/legacyconnector/")) return false;
+        Map<MethodNode, MethodNode> bodies = new java.util.LinkedHashMap<>();
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) return false;
+            AnnotationNode a = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (a == null) a = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (a == null || a.values == null || !a.values.contains("<init>") || !("L" + target + ";").equals(Type.getReturnType(m.desc).getDescriptor())) return false;
+            Mc1201Tables.Call rule = tables == null ? null : tables.calls.get(target + ".<init>" + m.desc.substring(0, m.desc.indexOf(')') + 1) + "V");
+            if (rule != null && !rule.helper().startsWith("=")) return false;
+            MethodNode body = inPlaceConstructorBody(target, m.desc, rule);
+            if (body == null) return false;
+            bodies.put(m, body);
+        }
+        bodies.forEach((m, body) -> {
+            for (List<AnnotationNode> l : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+                if (l != null) l.removeIf(x -> x.desc.equals("Lorg/spongepowered/asm/mixin/gen/Invoker;"));
+            }
+            st.ctorStandIns.put(node.name + "." + m.name + m.desc, body);
+            m.instructions = copyOf(body, m.access, m.name).instructions;
+            m.tryCatchBlocks = new ArrayList<>();
+            if (m.localVariables != null) m.localVariables.clear();
+            m.maxStack = body.maxStack;
+            m.maxLocals = body.maxLocals;
+        });
+        return true;
+    }
+
+    /**
      * A static getter {@code @Accessor} of a field an mc-fields row rewrites: the body is {@code return Target.FIELD;} with the row applied (the new field and its
      * conversion back to the old type, {@link Mc1201Migration#rewriteField}). Callers of the dropped interface get a private copy of that body, as constructor
      * invokers do ({@code ctorStandIns}).
@@ -1850,7 +1890,7 @@ final class Mixin1201 {
 
     /**
      * {@code static Target name(args) { return new Target(args); }} with the in-place row applied to the constructor call; null when the row does not apply
-     * (a malformed {@code =args} row, or one that renames the call away from a constructor).
+     * (a malformed {@code =args} row, or one that renames the call away from a constructor). Without a row the call stays as it is.
      */
     static MethodNode inPlaceConstructorBody(String target, String invokerDesc, Mc1201Tables.Call rule) {
         String ctor = invokerDesc.substring(0, invokerDesc.indexOf(')') + 1) + "V";
@@ -1868,7 +1908,7 @@ final class Mixin1201 {
         b.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ARETURN));
         b.maxLocals = slot;
         try {
-            Mc1201Migration.rewriteInPlace(b, call, rule);
+            if (rule != null) Mc1201Migration.rewriteInPlace(b, call, rule);
         } catch (RuntimeException e) {
             return null;   // a row this call shape does not fit (the plain rewrite would throw the same at a real call site)
         }

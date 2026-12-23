@@ -99,6 +99,7 @@ Not covered by stage 1: writes to `Entity.level` (no public setter in 1.21.1), t
   layer stand-in, as long as the method touches no client class: the layer reads those methods on the server.
   It stays on a method that names a mod or library class or creates a client class (an armor item's renderer factory), and an interface the
   migration itself adds to a class does not count as a stand-in.
+- Mixin hooks into methods 1.21.1 no longer has: what still differs is listed under [Known limits of 1.18.2](Legacy-1.18.2.md#known-limits); the list is the same for 1.19.2 and 1.20.1.
 
 ## Link numbers (ATM 8, 379 jars with code)
 

@@ -4,11 +4,12 @@
 mods: 1.19.2 shulkerboxtooltip-forge-3.2.2+1.19.2
 mods: 1.19.2 cloth-config-8
 world: minecraft:flat
-cmd /gamemode survival @s
 cmd /difficulty peaceful
 cmd /clear @s
 cmd /fill -4 148 -4 4 148 4 minecraft:stone
 cmd /tp @s 0.5 149 0.5
+wait 20
+cmd /gamemode survival @s
 cmd /give @s minecraft:shulker_box[container=[{slot:0,item:{id:"minecraft:diamond",count:5}},{slot:12,item:{id:"minecraft:apple",count:9}}]]
 wait 30
 inv

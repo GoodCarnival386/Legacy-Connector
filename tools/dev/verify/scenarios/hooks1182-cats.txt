@@ -4,12 +4,13 @@
 mods: 1.18.2 copycats-2.2.2+mc.1.18.2-forge
 mods: 1.18.2 create-1.18.2-0.5.1.i
 world: minecraft:flat
-cmd /gamemode survival @s
 cmd /difficulty peaceful
 cmd /time set 18000
 cmd /fill -8 148 -8 8 148 8 minecraft:stone
 cmd /fill -8 149 -8 8 154 8 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 25
+wait 20
+cmd /gamemode survival @s
 wait 40
 expect ^variants 12 texture copycats:textures/entity/cat/copy_cat\.png$ :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries').CAT_VARIANT;var k=Java.type('net.minecraft.resources.ResourceLocation').parse('copycats:cat_type_11');return 'variants '+R.size()+' texture '+(R.get(k)===null?'none':R.get(k).texture());})()
 # --- the block, the block again, the wrench
