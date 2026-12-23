@@ -28,7 +28,11 @@ class OptionalInjectorTargetsTest {
     private static final Set<String> KNOWN = Set.of(
             "AstralCollision1165Mixin.legacyconnector$astralEntityCollisionLithium", // Lithium's own collision method
             "AstralCollision1165Mixin.legacyconnector$astralKeepMovementLithium",
-            "DataComponentHolderGuardMixin.legacyconnector$quietlyResolveItemStack"); // Galacticraft's addition to the interface
+            "DataComponentHolderGuardMixin.legacyconnector$quietlyResolveItemStack", // Galacticraft's addition to the interface
+            // the shapes of the hosted KubeJS 1802, 1902 and 2001; the class path has the native KubeJS 7, which these leave alone
+            "KubeJSLegacyScriptSourceMixin.legacyconnector$translateForgeTags",
+            "KubeJSLegacyScriptTagsMixin.legacyconnector$translateForgeTags1902",
+            "KubeJSLegacyScriptTagsMixin.legacyconnector$translateForgeTags");
 
     @Test
     void everyOptionalInjectorFindsItsTarget() throws IOException {
