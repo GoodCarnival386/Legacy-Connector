@@ -1856,6 +1856,19 @@ public abstract class Entity implements ICommandSender {
     public void setRotationYawHead(float yaw) {
     }
 
+    /** The sound of this entity swimming. */
+    protected String getSwimSound() {
+        return "game.neutral.swim";
+    }
+
+    public final String mcc$swimSound() {
+        return getSwimSound();
+    }
+
+    public final String mcc$splashSound() {
+        return getSplashSound();
+    }
+
     /** The sound of this entity splashing into water. */
     protected String getSplashSound() {
         return "game.neutral.swim.splash";
