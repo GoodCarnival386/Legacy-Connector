@@ -1,5 +1,4 @@
-# Fabric 1.20.1 mods in a client, the mods of the suite fabric1201-f (docs/wiki/Fabric-1.20.1.md): the most downloaded big ones and those that need Trinkets, Cardinal Components or another library, with the library's own 1.21.1 build.
-mods: fabric-1.20.1 spb-revamped-1.20.1-1.1.8.jar
+# Fabric 1.20.1 mods in a client, the mods of the suite fabric1201-f (docs/wiki/Fabric-1.20.1.md): the most downloaded big ones and those that need Trinkets, Cardinal Components or another library, with the library's own 1.21.1 build. Without Minecraft Backrooms Found Footage, which has fabric1201-blocks-veil.
 mods: fabric-1.20.1 umu_little_maid-3.11a.jar
 mods: fabric-1.20.1 bewitchment-1.20-10.jar
 mods: fabric-1.20.1 Tierify-FABRIC-1.20.1-1.2.0.jar
