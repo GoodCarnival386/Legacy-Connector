@@ -323,12 +323,21 @@ public abstract class RendererLivingEntity extends Render {
         return entity != null && entity.mcc$entity != null && ClientView.canRenderName(entity.mcc$entity);
     }
 
+    /** Whether the crosshair is on the entity (1.7.10 kept it in {@code RenderManager.field_147941_i}). */
+    static boolean mcc$lookedAt(EntityLivingBase entity) {
+        return entity.mcc$entity != null && ClientView.lookedAt(entity.mcc$entity);
+    }
+
     /**
      * Client-only code in its own class: passing {@code mc.player} (a LocalPlayer) as a Player makes the verifier load LocalPlayer with this
      * class, and 1.6.4 mods construct their renderers in preInit on dedicated servers too (Michael's World was skipped there).
      */
     @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
     private static final class ClientView {
+        static boolean lookedAt(net.minecraft.world.entity.Entity e) {
+            return e == net.minecraft.client.Minecraft.getInstance().crosshairPickEntity;
+        }
+
         static boolean canRenderName(net.minecraft.world.entity.Entity e) {
             var mc = net.minecraft.client.Minecraft.getInstance();
             if (mc.options.hideGui) return false;
