@@ -32,6 +32,41 @@ public class ForgeHooks {
         return new net.minecraft.core.BlockPos(p.getX(), p.getY(), p.getZ());
     }
 
+    /**
+     * The pick-block key (client side): a creative player gets the stack in the hotbar, a survival player selects the slot that has it (a slot outside the
+     * hotbar is swapped in by the server). Ctrl does not copy a tile entity's data into the stack here.
+     */
+    public static boolean onPickBlock(RayTraceResult target, EntityPlayer player, World world) {
+        if (target == null || player == null) return false;
+        boolean creative = player.isCreative();
+        ItemStack picked;
+        if (target.typeOfHit == RayTraceResult.Type.BLOCK) {
+            BlockPos pos = target.getBlockPos();
+            IBlockState state = world.getBlockState(pos);
+            if (state.getBlock().isAir(state, world, pos)) return false;
+            picked = state.getBlock().getPickBlock(state, target, world, pos, player);
+        } else {
+            if (target.typeOfHit != RayTraceResult.Type.ENTITY || target.entityHit == null || !creative) return false;
+            picked = target.entityHit.getPickedResult(target);
+        }
+        if (picked == null || picked.isEmpty()) return false;
+        var inventory = player.inventory;
+        if (creative) {
+            inventory.setPickedItemStack(picked);
+            int slot = legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$currentItem(inventory);
+            legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().playerController.sendSlotPacket(inventory.getCurrentItem(), 36 + slot);
+            return true;
+        }
+        int slot = inventory.getSlotFor(picked);
+        if (slot == -1) return false;
+        if (legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.isHotbar(slot)) {
+            legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$set$currentItem(inventory, slot);
+        } else {
+            legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().playerController.pickItem(slot);
+        }
+        return true;
+    }
+
     /** What is left in the crafting grid of an item used up in a recipe (a bucket of a milk bucket, nothing for most). */
     /** Forge's advancement loader of the mod-jar advancements; true means an error. The game's advancements are data-driven: nothing to load. */
     public static boolean loadAdvancements(java.util.Map<?, ?> map) {

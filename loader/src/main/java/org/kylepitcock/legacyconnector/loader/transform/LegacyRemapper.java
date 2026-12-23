@@ -579,7 +579,7 @@ public final class LegacyRemapper extends Remapper {
     private static final java.util.Set<String> LWJGL2_GL_1122 = java.util.Set.of(
             "org/lwjgl/opengl/KHRDebug", "org/lwjgl/opengl/KHRDebugCallback", "org/lwjgl/opengl/GL43",
             "org/lwjgl/opengl/ARBDebugOutput", "org/lwjgl/opengl/ARBDebugOutputCallback",
-            "org/lwjgl/opengl/AMDDebugOutput", "org/lwjgl/opengl/AMDDebugOutputCallback",
+            "org/lwjgl/opengl/AMDDebugOutput", "org/lwjgl/opengl/AMDDebugOutputCallback", "org/lwjgl/opengl/ARBBufferObject",
             "org/lwjgl/opengl/GL32", "org/lwjgl/opengl/ARBSync", "org/lwjgl/opengl/GLSync");
 
     /**
