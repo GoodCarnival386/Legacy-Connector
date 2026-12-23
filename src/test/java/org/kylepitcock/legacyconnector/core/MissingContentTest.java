@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -33,11 +34,12 @@ class MissingContentTest {
 
         @Override
         public void collect(MissingContent.Names out) {
-            out.add(false, id("lctest:tool"), "lcTest:Tool", 0);
-            out.add(false, id("lctest:tool_1"), "lcTest:Tool", 1);
-            out.add(false, id("lctest:lost"), "lctest:lost", 0);
-            out.add(false, id("lctest:old_subtype_7"), "lctest:kept", 7);
-            out.add(false, id("minecraft:stick"), "lctest:kept", 0);
+            out.add(MissingContent.Kind.ITEM, id("lctest:tool"), "lcTest:Tool", 0);
+            out.add(MissingContent.Kind.ITEM, id("lctest:tool_1"), "lcTest:Tool", 1);
+            out.add(MissingContent.Kind.ITEM, id("lctest:lost"), "lctest:lost", 0);
+            out.add(MissingContent.Kind.ITEM, id("lctest:old_subtype_7"), "lctest:kept", 7);
+            out.add(MissingContent.Kind.ITEM, id("minecraft:stick"), "lctest:kept", 0);
+            out.add(MissingContent.Kind.ENTITY, id("lctest:golem"), "lctest:golem", 0);
         }
 
         @Override
@@ -45,11 +47,13 @@ class MissingContentTest {
             for (MissingContent.Missing m : missing) {
                 asked.add(m.name);
                 if (m.name.equals("lcTest:Tool")) m.target = "new tool";
+                if (m.kind == MissingContent.Kind.ENTITY) m.target = "new golem";
             }
         }
 
         @Override
-        public ResourceLocation idOf(boolean block, Object target, int meta) {
+        public ResourceLocation idOf(MissingContent.Kind kind, Object target, int meta) {
+            if (kind == MissingContent.Kind.ENTITY) return id("minecraft:iron_golem");
             assertSame("new tool", target);
             return id(meta == 0 ? "minecraft:stick" : "minecraft:bone");
         }
@@ -65,9 +69,10 @@ class MissingContentTest {
         MissingContent.resetNames();
         CompoundTag saved = MissingContent.write(Map.of("1.7.10", lane));
         MissingContent.read(saved, Map.of("1.7.10", lane));
-        assertEquals(List.of("lcTest:Tool", "lctest:lost"), lane.asked, "one question per legacy name, none for an item the mod still has");
+        assertEquals(List.of("lcTest:Tool", "lctest:lost", "lctest:golem"), lane.asked, "one question per legacy name, none for an item the mod still has");
         assertSame(Items.STICK, BuiltInRegistries.ITEM.get(id("lctest:tool")));
         assertSame(Items.BONE, BuiltInRegistries.ITEM.get(id("lctest:tool_1")));
+        assertSame(EntityType.IRON_GOLEM, EntityType.byString("lctest:golem").orElseThrow(), "saved entities are read by this");
 
         CompoundTag again = MissingContent.write(Map.of("1.7.10", lane));
         MissingContent.onServerStopped();
