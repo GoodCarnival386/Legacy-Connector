@@ -871,6 +871,8 @@ final class Mixin1201 {
         // the chat icon enum is the one such case 1.21.1 offers a constructor of the same meaning for: the invoker is re-declared onto it
         if (ChatIconEnumMixin1201.apply(node, targets) > 0) st.repair.notes.add("Mixin " + node.name + ": chat icon constructor invoker re-declared for the 1.21.1 constructor (sprite "
                 + ChatIconEnumMixin1201.SPRITE + " in place of the texture position)");
+        // where every argument of the new constructor is known (a pose: name, ordinal and the network id, which is the ordinal), the invoker calls that one
+        for (String done : knownEnumConstructors(node, targets)) st.repair.notes.add("Mixin " + node.name + ": enum constant factory " + done + " calls the 1.21.1 constructor");
         String ctor = missingConstructorInvoker(node, targets);
         if (ctor != null) {
             if (giveUp(node, targets, h, st, "constructor invoker " + ctor + ": " + targets.get(0) + " has no such constructor in 1.21.1")) return 0;
@@ -2485,6 +2487,25 @@ final class Mixin1201 {
         return null;
     }
 
+    /**
+     * The constructor {@code @Invoker}s of an enum mixin that {@link #enumConstructorInvokerRewritten} can answer without inventing a value. The others stay
+     * for {@link #missingConstructorInvoker}: a constant with an empty texture or color in it stopped the game later.
+     */
+    static List<String> knownEnumConstructors(ClassNode node, List<String> targets) {
+        List<String> out = new ArrayList<>();
+        if (targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return out;
+        McMembers1201.Members host = targets.get(0).startsWith("net/minecraft/") ? McMembers1201.get(targets.get(0)) : null;
+        if (host == null) return out;
+        for (MethodNode m : node.methods) {
+            AnnotationNode inv = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (inv == null) inv = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (inv == null || inv.values == null || !inv.values.contains("<init>")) continue;
+            if (host.methods().contains("<init>" + m.desc.substring(0, m.desc.indexOf(')') + 1) + "V")) continue;
+            if (enumConstructorInvokerRewritten(m, inv, targets.get(0), true)) out.add(m.name + m.desc);
+        }
+        return out;
+    }
+
     static final String MUTABLE = "Lorg/spongepowered/asm/mixin/Mutable;";
 
     /**
@@ -2838,6 +2859,11 @@ final class Mixin1201 {
      * enum has exactly one such constructor. Other code finds the constant by name ({@code valueOf}), so removing the invoker failed the whole enum.
      */
     static boolean enumConstructorInvokerRewritten(MethodNode m, AnnotationNode invoker, String target) {
+        return enumConstructorInvokerRewritten(m, invoker, target, false);
+    }
+
+    /** {@code exact}: only when each argument is one the mod gave, or the number an enum with an {@code id()} (1.21.1's network id) counts its constants by. */
+    static boolean enumConstructorInvokerRewritten(MethodNode m, AnnotationNode invoker, String target, boolean exact) {
         if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0) return false;
         McMembers1201.Members mm = McMembers1201.get(target);
         if (mm == null || !mm.methods().contains("values()[L" + target + ";")) return false;
@@ -2861,6 +2887,11 @@ final class Mixin1201 {
         for (int n = now.length - 1; n >= 2; n--) {
             from[n] = -1;
             if (o >= 2 && old[o].equals(now[n])) from[n] = o--;
+        }
+        if (exact) {
+            if (o >= 2) return false;
+            int added = 0;
+            for (int n = 2; n < now.length; n++) if (from[n] < 0 && (now[n].getSort() != Type.INT || ++added > 1 || !mm.methods().contains("id()I"))) return false;
         }
         org.objectweb.asm.tree.InsnList body = new org.objectweb.asm.tree.InsnList();
         body.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.NEW, target));
