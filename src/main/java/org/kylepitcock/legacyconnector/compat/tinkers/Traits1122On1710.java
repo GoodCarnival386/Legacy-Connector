@@ -72,6 +72,7 @@ public final class Traits1122On1710 {
                     Map.of("updateTool", "tick", "afterBlockBreak", "afterBlockBreak", "doesCriticalHit", "critical", "knockback", "knockback"), null));
             Modifiers1122On1710.install(loader);
             Projectiles1122On1710.install(loader);
+            Overlays1122On1710.install(loader);
             installed = true;
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) -> {
                 for (String line : tooltip(event.getItemStack())) event.getToolTip().add(text(line));

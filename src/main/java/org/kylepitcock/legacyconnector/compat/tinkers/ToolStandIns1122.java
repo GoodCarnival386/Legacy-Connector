@@ -54,6 +54,8 @@ final class ToolStandIns1122 {
             Map.entry("AmmoWeapon", "tools.ranged.item.Shuriken"), Map.entry("AmmoItem", "tools.ranged.item.Arrow"),
             Map.entry("ToolCore", "tools.tools.Pickaxe"));
 
+    private static final Set<String> SIMILAR = Set.of("Weapon", "DualHarvestTool", "HarvestTool", "ProjectileWeapon", "AmmoWeapon", "AmmoItem", "ToolCore");
+
     /** 1.7.10 material id to the 1.12.2 material it was made from (add-ons' materials only). */
     private static final Map<Integer, Object> MATERIALS = new ConcurrentHashMap<>();
     private static final Set<Integer> TRAITS_ONLY = ConcurrentHashMap.newKeySet();
@@ -142,6 +144,16 @@ final class ToolStandIns1122 {
             if (kind != null) return kind;
         }
         return KINDS.get("ToolCore");
+    }
+
+    /** The name 1.12.2's models give the tool of this kind, or null when 1.12.2 has only a similar one. */
+    static String pictureKind(Class<?> type) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            String kind = KINDS.get(c.getSimpleName());
+            if (kind == null) continue;
+            return SIMILAR.contains(c.getSimpleName()) ? null : kind.substring(kind.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
+        }
+        return null;
     }
 
     private static void remove(ClassLoader loader, Object tool) throws ReflectiveOperationException {
