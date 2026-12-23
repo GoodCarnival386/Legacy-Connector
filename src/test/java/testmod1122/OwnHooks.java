@@ -19,12 +19,12 @@ public final class OwnHooks {
         }
 
         @Override
-        protected void dealFireDamage(int amount) {
+        public void dealFireDamage(int amount) {
             fire += amount;
         }
 
         @Override
-        protected void setOnFireFromLava() {
+        public void setOnFireFromLava() {
             lava++;
         }
 
@@ -62,12 +62,12 @@ public final class OwnHooks {
         public int despawnChecks;
 
         @Override
-        protected void despawnEntity() {
+        public void despawnEntity() {
             despawnChecks++;
         }
 
         @Override
-        protected legacyconnector.v1_12_2.net.minecraft.util.SoundEvent getFallSound(int height) {
+        public legacyconnector.v1_12_2.net.minecraft.util.SoundEvent getFallSound(int height) {
             return height > 4 ? legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_GENERIC_EXPLODE : null;
         }
     }
