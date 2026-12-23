@@ -226,6 +226,27 @@ public final class ClientEvents1122 {
         return new RenderGameOverlayEvent(partial, new ScaledResolution(legacyMc()));
     }
 
+    /** GuiIngameForge.renderHelmet for an item of the layer: drawn with blending on, not while the HUD is hidden. */
+    static void helmetOverlay(net.minecraft.world.item.ItemStack worn, GuiGraphics graphics, float partial) {
+        if (Minecraft.getInstance().options.hideGui && Minecraft.getInstance().screen == null) return;
+        var stack = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(worn);
+        if (stack == null || stack.isEmpty()) return;
+        RenderContext.beginGui(graphics);
+        try {
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableBlend();
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.blendFunc(770, 771);
+            stack.getItem().renderHelmetOverlay(stack, legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$player(legacyMc()),
+                    new ScaledResolution(legacyMc()), partial);
+        } catch (RuntimeException | LinkageError ex) {
+            org.kylepitcock.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 helmet overlay", null, ex);
+            if (FAILURES.merge("helmet " + ex, 1, Integer::sum) == 1) {
+                LOG.warn("The helmet overlay of {} failed (reported once): {}", stack.getItem().getClass().getName(), ex.toString());
+            }
+        } finally {
+            RenderContext.end();
+        }
+    }
+
     private static void onHudPre(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) {
         GuiIngameForge.left_height = 39;
         GuiIngameForge.right_height = 39;
