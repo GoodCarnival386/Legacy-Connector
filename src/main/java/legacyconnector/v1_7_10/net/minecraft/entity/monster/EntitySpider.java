@@ -20,6 +20,11 @@ public class EntitySpider extends EntityMob {
         dataWatcher.addObject(16, (byte) 0);
     }
 
+    /** Webs do not slow spiders. */
+    @Override
+    public void setInWeb() {
+    }
+
     public boolean isBesideClimbableBlock() {
         return (dataWatcher.getWatchableObjectByte(16) & 1) != 0;
     }

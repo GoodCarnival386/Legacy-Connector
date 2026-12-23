@@ -217,7 +217,21 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Spawns even outside the players' loaded area. */
     public boolean forceSpawn;
     public float entityCollisionReduction;
+    /** Phantom field: whether a web slows the next move, the modern entity's {@code stuckSpeedMultiplier} (mods clear it to walk through webs). */
+    @Deprecated
     protected boolean isInWeb;
+    private boolean mcc$local_isInWeb;
+    private static final net.minecraft.world.phys.Vec3 MCC_WEB = new net.minecraft.world.phys.Vec3(0.25D, 0.05D, 0.25D);
+
+    public static boolean mcc$get$isInWeb(Entity e) {
+        return e.mcc$entity != null ? org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.stuck(e.mcc$entity) : e.mcc$local_isInWeb;
+    }
+
+    public static void mcc$set$isInWeb(Entity e, boolean v) {
+        e.mcc$local_isInWeb = v;
+        if (e.mcc$entity != null) org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setStuck(e.mcc$entity, v ? MCC_WEB : net.minecraft.world.phys.Vec3.ZERO);
+    }
+
     public boolean addedToChunk;
     @Deprecated
     public int chunkCoordX;
@@ -2220,8 +2234,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public void setInWeb() {
         var m = mcc$entity;
-        if (m != null) m.makeStuckInBlock(net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), new net.minecraft.world.phys.Vec3(0.25D, 0.05D, 0.25D));
-        isInWeb = true;
+        if (m != null) m.makeStuckInBlock(net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), MCC_WEB);
+        else mcc$local_isInWeb = true;
     }
 
     public boolean canBeCollidedWith() {
