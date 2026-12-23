@@ -689,10 +689,24 @@ public final class RenderContext {
             s.drawBuffer = null;
             s.lineBuffer = null;
             source.endLastBatch();
-            // the item sheet is one of the source's fixed buffers, which endLastBatch never ends: 1.12 item renderers draw their models into it,
-            // and an item drawn inside a legacy stencil pass came out later, outside it (the items reflected by The Betweenlands' Beam Origin)
-            source.endBatch(net.minecraft.client.renderer.Sheets.translucentItemSheet());
+            // the source's fixed buffers, which endLastBatch never ends: items, chests, banners and glints are drawn into them, and what was drawn inside
+            // a legacy stencil pass came out later, outside it (items and blocks reflected in a mirror hung in the air in front of it)
+            for (net.minecraft.client.renderer.RenderType type : FixedBuffers.TYPES) source.endBatch(type);
         }
+    }
+
+    /** The types with a fixed buffer in the world's source, in the order the level renderer ends them; not the water mask, which only hides water. */
+    private static final class FixedBuffers {
+        static final net.minecraft.client.renderer.RenderType[] TYPES = java.util.stream.Stream.of(
+                net.minecraft.client.renderer.Sheets.solidBlockSheet(), net.minecraft.client.renderer.Sheets.cutoutBlockSheet(),
+                net.minecraft.client.renderer.Sheets.bedSheet(), net.minecraft.client.renderer.Sheets.shulkerBoxSheet(),
+                net.minecraft.client.renderer.Sheets.signSheet(), net.minecraft.client.renderer.Sheets.hangingSignSheet(),
+                net.minecraft.client.renderer.Sheets.chestSheet(), net.minecraft.client.renderer.Sheets.translucentCullBlockSheet(),
+                net.minecraft.client.renderer.Sheets.translucentItemSheet(), net.minecraft.client.renderer.Sheets.bannerSheet(),
+                net.minecraft.client.renderer.Sheets.shieldSheet(), net.minecraft.client.renderer.RenderType.armorEntityGlint(),
+                net.minecraft.client.renderer.RenderType.glint(), net.minecraft.client.renderer.RenderType.glintTranslucent(),
+                net.minecraft.client.renderer.RenderType.entityGlint(), net.minecraft.client.renderer.RenderType.entityGlintDirect())
+                .distinct().toArray(net.minecraft.client.renderer.RenderType[]::new);
     }
 
     public static GuiGraphics gui() {
