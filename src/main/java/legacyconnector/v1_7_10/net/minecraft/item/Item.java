@@ -333,7 +333,9 @@ public class Item {
     }
 
     protected String getIconString() {
-        return iconString == null ? "MISSING_ICON_ITEM_" + getIdFromItem(this) + "_" + unlocalizedName : iconString;
+        if (iconString != null) return iconString;
+        String own = mcc$vanilla != null ? null : org.kylebeep.legacyconnector.v1_7_10.Assets1710.defaultIcon152(this, unlocalizedName, getSpriteNumber() == 0);
+        return own != null ? own : "MISSING_ICON_ITEM_" + getIdFromItem(this) + "_" + unlocalizedName;
     }
 
     public CreativeTabs getCreativeTab() {

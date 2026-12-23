@@ -1077,6 +1077,7 @@ public final class LegacyJarTransformer {
                 }
                 resources.accept("assets/" + rest, e.getValue());
             }
+            if (version == LegacyVersion.V1_5_2) resources.acceptRootTexture(name, e.getValue());
             if (resources.accept(name, e.getValue())) continue;
             outResources.put(name, e.getValue());
         }

@@ -333,21 +333,61 @@ public final class Assets1710 implements GeneratedPack.Contributor {
 
     private static volatile java.util.Set<String> shippedMinecraftTextures;
 
+    /**
+     * Adds the {@code blocks/name} and {@code items/name} textures a mod's archive (or unpacked folder) holds for the {@code minecraft} domain.
+     * {@code rootTextures}: a 1.5.2 mod, whose names without a domain were the class path files {@code /textures/blocks/name.png}.
+     */
+    static void minecraftTextures(java.nio.file.Path source, boolean rootTextures, java.util.Set<String> out) throws java.io.IOException {
+        java.util.function.Consumer<String> file = path -> {
+            String n = Ids.normalizePath(path);
+            if (n.startsWith("assets/minecraft/")) n = n.substring("assets/minecraft/".length());
+            else if (!rootTextures) return;
+            if (n.endsWith(".png") && (n.startsWith("textures/blocks/") || n.startsWith("textures/items/"))) out.add(n.substring("textures/".length(), n.length() - 4));
+        };
+        if (java.nio.file.Files.isDirectory(source)) {
+            for (String folder : new String[] {"assets/minecraft/textures", "textures"}) {
+                java.nio.file.Path dir = source.resolve(folder);
+                if (!java.nio.file.Files.isDirectory(dir)) continue;
+                try (var walk = java.nio.file.Files.walk(dir)) {
+                    walk.filter(java.nio.file.Files::isRegularFile).forEach(f -> file.accept(source.relativize(f).toString().replace('\\', '/')));
+                }
+            }
+            return;
+        }
+        try (var zip = new java.util.zip.ZipFile(source.toFile())) {
+            for (var en = zip.entries(); en.hasMoreElements();) file.accept(en.nextElement().getName());
+        }
+    }
+
+    /**
+     * The icon name of a 1.5.2 mod's block or item that names none: 1.5.2's {@code registerIcons} registered the plain unlocalized name
+     * ({@code setUnlocalizedName("ruby")} draws {@code textures/items/ruby.png}); 1.6 introduced {@code setTextureName} and the {@code MISSING_ICON}
+     * name. Null when the object is another version's, or no texture of that name exists: then the caller's MISSING_ICON name keeps the
+     * fallbacks for content without an icon.
+     */
+    public static String defaultIcon152(Object owner, String unlocalizedName, boolean block) {
+        if (unlocalizedName == null || unlocalizedName.isEmpty()) return null;
+        var mod = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.implicitOwner(owner);
+        if (mod == null || !mod.minecraftVersion().equals("1.5.2")) return null;
+        return org.kylebeep.legacyconnector.core.pack.ModAssetIndex.exists(assetPath(texture(unlocalizedName, block)), Assets1710.class.getClassLoader()) ? unlocalizedName : null;
+    }
+
+    /** {@code "ns:blocks/name"} to {@code assets/ns/textures/blocks/name.png}. */
+    static String assetPath(String sprite) {
+        int colon = sprite.indexOf(':');
+        return "assets/" + sprite.substring(0, colon) + "/textures/" + sprite.substring(colon + 1) + ".png";
+    }
+
     /** {@code minecraft:blocks/name} when a legacy mod ships assets/minecraft/textures/blocks/name.png and the game has no texture of that name, else null. */
     private static String modShippedMinecraftTexture(String folder, String bare) {
         java.util.Set<String> set = shippedMinecraftTextures;
         if (set == null) {
             set = new java.util.HashSet<>();
             for (org.kylebeep.legacyconnector.core.LegacyModRecord m : org.kylebeep.legacyconnector.core.LegacyMods.ordered()) {
-                try (var zip = new java.util.zip.ZipFile(m.originalFile().toFile())) {
-                    for (var en = zip.entries(); en.hasMoreElements();) {
-                        String n = Ids.normalizePath(en.nextElement().getName());
-                        if (n.startsWith("assets/minecraft/textures/blocks/") || n.startsWith("assets/minecraft/textures/items/")) {
-                            if (n.endsWith(".png")) set.add(n.substring("assets/minecraft/textures/".length(), n.length() - 4));
-                        }
-                    }
+                try {
+                    minecraftTextures(m.originalFile(), m.minecraftVersion().equals("1.5.2"), set);
                 } catch (java.io.IOException | RuntimeException e) {
-                    // not a zip (a directory mod): its textures are not found this way
+                    LOG.debug("The files of {} could not be listed; textures it adds to the minecraft domain are not found", m, e);
                 }
             }
             shippedMinecraftTextures = set;

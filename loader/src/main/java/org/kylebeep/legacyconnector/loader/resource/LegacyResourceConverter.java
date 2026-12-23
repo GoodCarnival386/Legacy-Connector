@@ -67,6 +67,22 @@ public final class LegacyResourceConverter {
      * @return true if the entry was consumed (written to the output, possibly renamed, or dropped on purpose).
      */
     public boolean accept(String path, byte[] data) {
+        return accept(path, data, true);
+    }
+
+    /**
+     * A 1.5.2 mod's block or item texture without a resource domain: {@code registerIcon("name")} read the class path file
+     * {@code /textures/blocks/name.png} (or {@code items}), which lay at the root of the mod's own archive. It becomes the same file of the
+     * {@code minecraft} namespace under its legacy folder only: a copy in {@code block/} or {@code item/} would replace the game's own texture of
+     * that name for everybody, while 1.5.2 read vanilla's file first. The caller keeps the original for code that reads it from the class path.
+     */
+    public void acceptRootTexture(String path, byte[] data) {
+        if (!path.startsWith("textures/blocks/") && !path.startsWith("textures/items/")) return;
+        String lower = path.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".png") || lower.endsWith(".txt")) accept("assets/minecraft/" + path, data, false);
+    }
+
+    private boolean accept(String path, byte[] data, boolean modernCopy) {
         if (path.equals("pack.mcmeta") || path.equals("pack.png")) {
             return true; // NeoForge synthesizes mod pack metadata; a pack_format 1 file only confuses it.
         }
@@ -170,7 +186,7 @@ public final class LegacyResourceConverter {
             }
             VanillaModelShims.collect(data, modelRefs);
         }
-        if (modern.matches("assets/minecraft/textures/(blocks|items)/.+\\.png(\\.mcmeta)?")) {
+        if (modernCopy && modern.matches("assets/minecraft/textures/(blocks|items)/.+\\.png(\\.mcmeta)?")) {
             // a mod's own texture in the minecraft namespace (ConquestReforged's blocks/rebellion/..., Epic Knights' items/...): models name it by
             // the 1.21 folder and name (block/..., see vanillaTexture), so it is also written there; the original stays for code that binds the old path
             String rest = modern.substring("assets/minecraft/textures/".length());
