@@ -106,6 +106,7 @@
     "ItemLegacyRarityMixin",
     "MapItemSavedDataLegacyPointsMixin",
     "ItemStackLegacyRarityMixin",
+    "RarityLegacyNameMixin",
     "SpawnEggRequiredFeaturesMixin",
     "ItemTab1192Mixin",
     "ChunkGeneratorStructures1192Mixin",
