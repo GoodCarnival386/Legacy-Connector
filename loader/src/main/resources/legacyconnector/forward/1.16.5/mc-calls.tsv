@@ -2867,8 +2867,6 @@ net/neoforged/neoforge/common/extensions/IBlockExtension	getBlock	()Lnet/minecra
 net/neoforged/neoforge/common/extensions/IItemStackExtension	getStack	()Lnet/minecraft/world/item/ItemStack;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	self	(Ljava/lang/Object;)Ljava/lang/Object;
 # #659 group 4: a mod's own EntityPredicate subclass (an anonymous test override); 1.17's constructor takes isCombat (1.16's default, as new EntityPredicate() above: combat)
 net/minecraft/world/entity/ai/targeting/TargetingConditions	<init>	()V@special	=args	true	(Z)V
-# TorchBlock.flameParticle (an IParticleData; 1.21.1: a SimpleParticleType; the redstone torch no longer is a TorchBlock and has none: its dust)
-net/minecraft/world/level/block/RedstoneTorchBlock	$get$flameParticle	()Lnet/minecraft/core/particles/ParticleOptions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	flameParticle	(Ljava/lang/Object;)Lnet/minecraft/core/particles/ParticleOptions;
 # NeutralMob.readPersistentAngerSaveData took the server level (1.16); a Level since 1.17
 net/minecraft/world/entity/NeutralMob	readPersistentAngerSaveData	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/nbt/CompoundTag;)V	=	-	(Lnet/minecraft/world/level/Level;Lnet/minecraft/nbt/CompoundTag;)V
 # jopt-simple's internal Strings.join (jopt-simple 5 came with 1.16; NeoForge 21.1 ships 6.0, which dropped it)

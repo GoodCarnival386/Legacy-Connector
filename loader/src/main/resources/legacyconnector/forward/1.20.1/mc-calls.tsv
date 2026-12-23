@@ -2735,7 +2735,9 @@ net/minecraft/world/level/storage/PrimaryLevelData	setXSpawn	(I)V	org/kylepitcoc
 net/minecraft/world/level/storage/PrimaryLevelData	setYSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setYSpawn	-
 net/minecraft/world/level/storage/PrimaryLevelData	setZSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setZSpawn	-
 net/minecraft/world/level/storage/DimensionDataStorage	readTagFromDisk	(Ljava/lang/String;I)Lnet/minecraft/nbt/CompoundTag;	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165.noFix@,1	(Ljava/lang/String;Lnet/minecraft/util/datafix/DataFixTypes;I)Lnet/minecraft/nbt/CompoundTag;
+# TorchBlock.flameParticle (an IParticleData; 1.21.1: a SimpleParticleType; the redstone torch no longer is a TorchBlock and has none: its dust)
 net/minecraft/world/level/block/TorchBlock	$get$flameParticle	()Lnet/minecraft/core/particles/ParticleOptions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	flameParticle	(Ljava/lang/Object;)Lnet/minecraft/core/particles/ParticleOptions;
+net/minecraft/world/level/block/RedstoneTorchBlock	$get$flameParticle	()Lnet/minecraft/core/particles/ParticleOptions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	flameParticle	(Ljava/lang/Object;)Lnet/minecraft/core/particles/ParticleOptions;
 net/minecraft/client/renderer/GameRenderer	$get$effectIndex	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	effectIndex	(Lnet/minecraft/client/renderer/GameRenderer;)I
 net/minecraft/client/renderer/GameRenderer	$set$effectIndex	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setEffectIndex	(Lnet/minecraft/client/renderer/GameRenderer;I)V
 net/minecraft/network/FriendlyByteBuf	getVarIntSize	(I)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getVarIntSize
