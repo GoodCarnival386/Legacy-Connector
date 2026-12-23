@@ -32,7 +32,7 @@ public final class BuildHeight1122 {
     private static World worldOf(Object context) {
         if (context instanceof World w) return w;
         if (context instanceof TileEntity t) return t.getWorld();
-        if (context instanceof Entity e) return e.world;
+        if (context instanceof Entity e) return Entity.mcc$get$world(e);
         return null;
     }
 }
