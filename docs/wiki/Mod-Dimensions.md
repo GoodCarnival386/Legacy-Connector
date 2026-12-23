@@ -335,9 +335,16 @@ blocks); a pack replaces it with `<dimension id>=<blocks>` entries ([Configurati
 (`legacyconnector.worldgen.lanes1122`: 0 = half the cores, at most 8; 1 = off), so C2ME's or the game's generation threads are not
 queued behind one instance. Each instance comes from the dimension's world provider (`createChunkGenerator`), like the first one.
 Mods keep per-chunk state on shared objects too (the Betweenlands' biome generators hold their noise and the chunk's biome grid on the
-biome singletons), so a dimension earns it: its first generation builds 64 test chunks on one instance, then twice on several at once,
-and uses them only when every chunk's blocks come out the same (the log says which: "terrain is built by up to N generator instances at
-once" or "... by one generator instance: <why>"). Population stays on the first instance and in order; it learns the structure starts of
+biome singletons), so a dimension earns it: `TerrainLaneCheck` builds 64 test chunks on one instance, then twice on several at once,
+and several are used only when every chunk's blocks come out the same (the log says which: "terrain is built by up to N generator
+instances at once" or "... by one generator instance: <why>"). The check keeps no chunk waiting: until it is done the first instance
+builds everything, and it works on its own thread in moments when no chunk of the dimension is wanted (none for 250 ms), in slices of one
+or two chunks per instance, each alone under the lock. After 60 s of work it gives up and the dimension stays on one instance for the session.
+The answer is kept in `.legacyconnector/terrain-lanes/` (one file per world and dimension) and holds as long as nothing it may depend on
+changes (`TerrainLaneKey`): every mod file as loaded and the jars in `mods`, the layer, Java, the layer's switches, the config files
+(without those of mods made for 1.21.1), the world, its seed and options, the generator's class. Any other key, or a damaged file, is no
+answer. A kept "yes" is used at once but checked again in the background until three sessions agree; a "no" is kept as it is. Delete the
+folder to check again. Population stays on the first instance and in order; it learns the structure starts of
 chunks another instance built through `recreateStructures`, the hook 1.12 runs for chunks loaded from disk. Lanes run only beside each
 other, never beside the first instance's terrain, population or structure replay. Thread safety in the shim: `GenLayer`'s chunk seed is
 per thread, `MapGenStructureData` and `MapGenStructure.initializeStructureData` lock the shared per-world structure data. 1.12.2 mod
