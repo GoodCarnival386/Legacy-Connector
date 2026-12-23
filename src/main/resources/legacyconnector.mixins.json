@@ -561,11 +561,14 @@
     "BlockItemPlaceHookMixin",
     "SaplingGrowthHookMixin",
     "MushroomGrowthHookMixin",
-    "OldProjectile1152Mixin"
+    "OldProjectile1152Mixin",
+    "OldWallNbt1152Mixin"
   ],
   "client": [
     "LocalPlayerPushOut1165Mixin",
     "BiomeColorsAccess1144",
+    "OldWallCondition1152Mixin",
+    "OldWallVariant1152Mixin",
     "EntityShadowAccess1144",
     "ForeignMultipartMixin",
     "ClientPacketListenerBlockEntityDataLegacy1165Mixin",
