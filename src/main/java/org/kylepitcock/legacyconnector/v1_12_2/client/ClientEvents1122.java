@@ -1028,9 +1028,10 @@ public final class ClientEvents1122 {
         if (entity == null) return;
         var legacy = new EntityViewRenderEvent.CameraSetup(entityRenderer(), entity, stateAt(e.getCamera()), e.getPartialTick(), e.getYaw(), e.getPitch(), e.getRoll());
         post(legacy, "camera setup");
-        e.setYaw(legacy.getYaw());
-        e.setPitch(legacy.getPitch());
-        e.setRoll(legacy.getRoll());
+        // an angle that is no number would turn the whole picture black and never let the frustum search end (client/CameraWatch)
+        if (Float.isFinite(legacy.getYaw())) e.setYaw(legacy.getYaw());
+        if (Float.isFinite(legacy.getPitch())) e.setPitch(legacy.getPitch());
+        if (Float.isFinite(legacy.getRoll())) e.setRoll(legacy.getRoll());
     }
 
     private static void onFov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) {
@@ -1039,7 +1040,7 @@ public final class ClientEvents1122 {
         if (entity == null) return;
         var legacy = new EntityViewRenderEvent.FOVModifier(entityRenderer(), entity, stateAt(e.getCamera()), e.getPartialTick(), (float) e.getFOV());
         post(legacy, "field of view");
-        e.setFOV(legacy.getFOV());
+        if (Float.isFinite(legacy.getFOV())) e.setFOV(legacy.getFOV());
     }
 
     // ---------------------------------------------------------------- tooltips, input, screenshots
