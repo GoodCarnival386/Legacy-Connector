@@ -196,6 +196,22 @@ public final class MixinTargetCompat {
                 withAlpha(withBlue(withGreen(withRed(argb, (Float) args[5]), (Float) args[6]), (Float) args[7]), (Float) args[8]));
     }
 
+    /** {@code Operation} of 1.19.4's {@code input.tick(slow)} over the wrapped {@code tick(slow, sneakingSpeed)}. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> inputTick(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original, float sneakingSpeed) {
+        return args -> original.call(args[0], args[1], sneakingSpeed);
+    }
+
+    /** The loot a 1.18.2 {@code modifyLoot} hook took as a plain list: the same list, so what the hook adds or removes counts. */
+    public static java.util.List<?> lootList(it.unimi.dsi.fastutil.objects.ObjectArrayList<?> loot) {
+        return loot;
+    }
+
+    /** The loot a hook answered instead, as the {@code ObjectArrayList} 1.21.1 answers. */
+    public static Object lootAnswer(Object answer, Object original) {
+        if (answer == null || answer instanceof it.unimi.dsi.fastutil.objects.ObjectArrayList<?>) return answer;
+        return new it.unimi.dsi.fastutil.objects.ObjectArrayList<>((java.util.List<?>) answer);
+    }
+
     /** The int map id 1.20.1 passed (1.21.1: a {@code MapId}). */
     public static int mapIdInt(net.minecraft.world.level.saveddata.maps.MapId id) {
         return id.id();

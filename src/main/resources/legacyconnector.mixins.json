@@ -122,6 +122,7 @@
     "ScatteredOreFeatureEmulationMixin",
     "RecipeManagerEmulationMixin",
     "LootModifierListMissingEntryMixin",
+    "LootParamsLegacyCreateHooks1192Mixin",
     "LegacyRecipeIdBindMixin",
     "ModLoadedConditionLegacyMixin",
     "MinecraftServerLevelAliasMixin",

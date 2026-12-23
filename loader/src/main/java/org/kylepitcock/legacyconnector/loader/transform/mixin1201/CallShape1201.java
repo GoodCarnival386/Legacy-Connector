@@ -27,6 +27,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * new call no longer takes, such as a fresh pose stack). {@code operation}: {@code Helper.method@N...}, a static helper taking the wrapper's
  * {@code Operation} and the new operands N (comma free, joined by '+') and answering an {@code Operation} of the old operands. A MixinExtras
  * {@code @WrapWithCondition} of a call returning nothing needs no operation: its wrapper answers what the handler answers (whether the call is made).
+ * The token {@code this} is the target instance, for an old call a class made on itself (a 1.19.2 screen's own {@code renderTooltip}).
  * An operand index may also widen a new operand to {@code Object} where the old call took one. A {@code @Redirect} of an old call returning nothing
  * whose new call answers its receiver (a fluent {@code accept}) returns the receiver. A 10th column {@code in=name} limits the row to injectors into
  * methods of that name: the old call may still be made elsewhere ({@code Consumer.accept} is still {@code ServerEntity}'s broadcast). The 10th column
@@ -66,6 +67,9 @@ public final class CallShape1201 {
     static final String MODIFY_EXPRESSION = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
     static final java.util.Set<String> WRAP_WITH_CONDITION = java.util.Set.of("Lcom/llamalad7/mixinextras/injector/WrapWithCondition;",
             "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;");
+
+    /** The operand token for the instance the mixin is applied to. */
+    private static final String THIS = "this";
 
     private CallShape1201() {}
 
@@ -241,6 +245,13 @@ public final class CallShape1201 {
                 int i = newOps.size() + Integer.parseInt(tok.substring(1));
                 if (i >= wrapperArgs.size() || !wrapperArgs.get(i).equals(oldOps.get(p))) return false;
                 w.instructions.add(new VarInsnNode(oldOps.get(p).getOpcode(Opcodes.ILOAD), slots[i]));
+                continue;
+            }
+            if (tok.equals(THIS)) {
+                // the old call was made on the target instance itself
+                if (isStatic || oldOps.get(p).getSort() != Type.OBJECT) return false;
+                w.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                w.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, oldOps.get(p).getInternalName()));
                 continue;
             }
             if (at < 0) {
