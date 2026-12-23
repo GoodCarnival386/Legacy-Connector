@@ -81,6 +81,12 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         return args;
     }
 
+    /** 1.62 above posY, the feet here. With the client's 0.12 a mod's {@code eyeHeight -= x} on the server lifted the eye by 1.5 blocks. */
+    @Override
+    public float getDefaultEyeHeight() {
+        return 1.62F;
+    }
+
     public ServerPlayer mcc$serverPlayer() {
         return (ServerPlayer) mcc$entity;
     }
