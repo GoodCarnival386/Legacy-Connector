@@ -127,7 +127,7 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 | c | `fabric1201-c` | `fabric1201-blocks-c` | 10 that need a library (the library's 1.21.1 build is installed) |
 | d | `fabric1201-d` | `fabric1201-blocks-d` | 5 found risky while reading their code, apart so that they do not stop the others |
 | e | `fabric1201-e` | `fabric1201-blocks-e` | the next 9 by downloads that need few libraries |
-| f | `fabric1201-f` | `fabric1201-blocks-f` | 9 big ones or ones that need Trinkets, Cardinal Components, Patchouli, Pehkui, Necronomicon, Fzzy Config or Simple Voice Chat, and Fzzy Core for three of them |
+| f | `fabric1201-f` | `fabric1201-blocks-f` | 9 big ones or ones that need Trinkets, Cardinal Components, Patchouli, Pehkui, Necronomicon, Fzzy Config or Simple Voice Chat, and Fzzy Core for three of them; in a client without Minecraft Backrooms Found Footage (`spb-revamped`), which is alone in `fabric1201-blocks-veil` |
 
 - Suites: a line `fabric-1.20.1 <jar>` goes to `mods/fabric-1.20.1/`, Connector, Forgified Fabric API and libraries are `lib` lines. `verify.sh` then builds with
   `-PvanillaClean` and turns the lane on. `mods_loaded_fabric` counts the mods the runtime names at the end of loading, `mods_failed_fabric` every other jar of the
@@ -167,7 +167,14 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
   - SP-Backrooms Revamped: its copy of Veil loads the registries of its particles with the single steps of 1.20.1's `RegistryDataLoader`, which 1.21.1 changed (`RegistryLoaders1201`). The
     files are read from the registry's own folder too, as on Fabric; NeoForge's loader looks only below the namespace.
   - Little Maid: `RenderProvider` of GeckoLib's Fabric build is `GeoRenderProvider` in 4.9, with other method names and null for "none" (`GeckoClientRenderProviders`, `GeckoRenderProviders`, rows in `lib-*.tsv`).
-  These are not run in a game yet, so other errors may stand behind them.
+- The next client run of set f (2026-12-23): all 10 mods load, but the first resource reload fails and the game stays on a loading screen. The nested Veil 1.0.0 of Minecraft Backrooms Found
+  Footage puts shader objects of its own in place of the game's core shaders, made without a vertex format; 1.21.1 always asks for the format. Cured since, not run in a game yet:
+  - A core shader without a vertex format has no attributes to bind, as in 1.20.1 (`ShaderInstanceNoFormat1201Mixin`).
+  - A mixin that makes its own object where the game makes one, and fails, now gets the game's object (`RedirectedNew1201`). So one mod's shader no longer ends the reload of all.
+  - The bounds of a mixin's slice follow a call whose parameters changed (`InjectionRepair.sliceBounds`). Before, Veil's start of a frame was applied nowhere and it reported "ImGui state
+    de-synced" in every frame.
+  - "Failed to add import: #include veil:material" is not an error of the layer: the file is in Veil's resource pack `veil:deferred`, which is off at the start. The mod turns it on by itself
+    after the first loading, and the shaders compile in the next one.
 - What the hang of set f was: Trinkets adds a field to the data fixers' entity types, which makes every upgrade of an item from before the flattening throw. DataFixerUpper keeps the
   abandoned rewrite as pending, and the next upgrade waited for it for ever. The layer has a table for old item names now (`VanillaFlattening.upgradedItem`), its other calls into the
   fixers have a time limit (`FixerGuard`). Upgrading a world from before 1.13 with Trinkets installed still meets the defect in the game's own calls.
@@ -175,7 +182,8 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
   method still apply (Pehkui's in `GameRenderer.bobView`). If an installed mod replaces the same method, the installed mod's version is used.
 - An item model without a particle texture is named by the client scenarios, not counted as wrong: Bits And Chisels' own model answers none in 1.20.1 as well. All scenarios of these
   sets go on after a failed step (`failures: all`).
-- Likely to fail still: Minecraft Backrooms Found Footage in a client (its nested copy of Veil draws with the old renderer).
+- Likely to look wrong still: Minecraft Backrooms Found Footage in a client. Veil's deferred renderer hooks into places of 1.20.1's renderer that 1.21.1 does not have (7 injections of Veil and 5
+  of the mod are left out, among them the chunk layers), so its lights, sky and camera effects are not expected to work. It has a scenario of its own, `fabric1201-blocks-veil`.
 - Not in the sets although popular: Origins (has an official Fabric build for 1.21.1), Cosmetic Armor and other mods with a successor for 1.21.1, EnchantedShulkers (its nested copy of
   Polymer replaces network classes 1.21.1 does not have), and mods built on the 1.20.1 API of Spell Engine or Cobblemon.
 - Members with `@Environment` of the other side are taken out in the translation (`FabricTranslator.withoutOtherSide`), as Fabric Loader does it before anything reads the class.
