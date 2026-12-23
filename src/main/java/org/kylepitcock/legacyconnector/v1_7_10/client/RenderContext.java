@@ -123,6 +123,8 @@ public final class RenderContext {
         final Deque<Frame> frames = new ArrayDeque<>();
         final Deque<GuiMatrices> guiMatrices = new ArrayDeque<>();
         Capture capture;
+        /** The render type the draw being emitted went to, when {@link #holdable} (see GuiHold). */
+        RenderType drawType;
         final Deque<float[]> itemBrightness = new ArrayDeque<>();
         /** The slot's own pose while an item renderer draws a flat slot icon, else null (see {@link #setFlatSlot}). */
         PoseStack.Pose flatSlot;
@@ -407,6 +409,7 @@ public final class RenderContext {
     }
 
     public static void beginGui(GuiGraphics gui) {
+        GuiHold.settle();
         boolean locked = lockRender();
         State s = st();
         if (s.frames.isEmpty()) legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator.mcc$get$instance().mcc$reset();
@@ -435,6 +438,7 @@ public final class RenderContext {
     }
 
     public static void beginItem(PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        GuiHold.settle();
         float[] saved = {legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.lastBrightnessX,
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.lastBrightnessY};
         boolean locked = lockRender(ITEM_LOCK);
@@ -471,6 +475,7 @@ public final class RenderContext {
 
     /** Opt in when original multipass world rendering requires its precise depth and alpha-blend state. */
     public static void beginWorld(PoseStack pose, MultiBufferSource buffers, int light, int overlay, int kind, boolean exactDepthState) {
+        GuiHold.settle();
         boolean locked = lockRender();
         State s = st();
         if (s.frames.isEmpty()) {
@@ -494,6 +499,7 @@ public final class RenderContext {
     }
 
     public static void end() {
+        GuiHold.settle();
         State s = st();
         Frame f = s.frames.pop();
         f.order.end();
@@ -1215,6 +1221,7 @@ public final class RenderContext {
      */
     public static void mcc$flushGui(GuiGraphics gui) {
         State s = st();
+        GuiHold.settle();
         gui.flush();
         if (!s.frames.isEmpty()) {
             s.gl.save(LegacyGlState.DEPTH_TEST);
@@ -1750,6 +1757,7 @@ public final class RenderContext {
      * landed on the screen and the buffer's alpha was never carved, so the overworld sky showed across the whole sky).
      */
     public static void mcc$beforeTargetChange() {
+        GuiHold.settle();
         if (RenderSystem.isOnRenderThread()) flushBatch(st(), "a target, clear or texture change");
     }
 
@@ -1801,7 +1809,21 @@ public final class RenderContext {
     private static RenderType stated(State s, RenderType base, LegacyFixedFunction.Kind kind) {
         RenderType type = statedState(s, base, true), programmed = programmed(s, type);
         if (programmed != type) return programmed;
-        return LegacyFixedFunction.apply(type, kind, gui(s) == null, s.alphaTest, s.alphaFunc, s.alphaRef, s.fog, s.texProj, s.clip);
+        return s.drawType = LegacyFixedFunction.apply(type, kind, gui(s) == null, s.alphaTest, s.alphaFunc, s.alphaRef, s.fog, s.texProj, s.clip);
+    }
+
+    /** Whether the draw is an untextured one of a screen whose whole state its render type and corners carry ({@link GuiHold}). */
+    static boolean holdable(State s) {
+        return !s.texture2d && !s.flat && s.capture == null && s.clip == null && gui(s) != null && RenderSystem.isOnRenderThread() && !depthOnlyMask(s)
+                && !org.kylepitcock.legacyconnector.core.glsl.LegacyPrograms.anyCurrent() && !org.kylepitcock.legacyconnector.client.hud.HudLayout.measuring;
+    }
+
+    /** The one depth the corners are drawn at, or NaN. */
+    static float depthOf(State s, java.util.List<double[]> corners) {
+        PoseStack p = pose(s);
+        if (p == null) return Float.NaN;
+        var m = p.last().pose();
+        return GuiHold.depth(corners, m.m02(), m.m12(), m.m22(), m.m32());
     }
 
     /**
@@ -2886,6 +2908,7 @@ public final class RenderContext {
     }
 
     private static void flushBatch(State s) {
+        GuiHold.settle();
         if (org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.on) org.kylepitcock.legacyconnector.client.renderoracle.RenderTrace.event("RC.flushBatch");
         GuiGraphics gui = gui(s);
         if (gui != null) {
