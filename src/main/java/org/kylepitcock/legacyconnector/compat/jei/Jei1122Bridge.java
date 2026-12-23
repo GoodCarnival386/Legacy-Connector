@@ -709,7 +709,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
     private static boolean usedByRecipes(IJeiRuntime runtime, net.neoforged.neoforge.fluids.FluidStack stack) {
         try {
             var focuses = runtime.getJeiHelpers().getFocusFactory();
-            List<List<FluidUseRule.Part>> recipes = new ArrayList<>();
+            List<FluidUseRule.Recipe> recipes = new ArrayList<>();
             for (var role : new RecipeIngredientRole[] {RecipeIngredientRole.INPUT, RecipeIngredientRole.OUTPUT}) {
                 var focus = focuses.createFocus(role, NeoForgeTypes.FLUID_STACK, stack);
                 List<mezz.jei.api.recipe.category.IRecipeCategory<?>> categories;
@@ -726,7 +726,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
     }
 
     private static <T> void collectParts(IJeiRuntime runtime, mezz.jei.api.recipe.category.IRecipeCategory<T> category,
-            mezz.jei.api.recipe.IFocus<?> focus, net.neoforged.neoforge.fluids.FluidStack placeholder, List<List<FluidUseRule.Part>> out) {
+            mezz.jei.api.recipe.IFocus<?> focus, net.neoforged.neoforge.fluids.FluidStack placeholder, List<FluidUseRule.Recipe> out) {
         try (var recipes = runtime.getRecipeManager().createRecipeLookup(category.getRecipeType()).limitFocus(List.of(focus)).get()) {
             for (T recipe : (Iterable<T>) recipes::iterator) {
                 var supplier = runtime.getRecipeManager().getRecipeIngredients(category, recipe);
@@ -736,21 +736,25 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
                 if (java.util.stream.Stream.concat(in.stream(), made.stream()).noneMatch(i -> i.getIngredient() instanceof net.neoforged.neoforge.fluids.FluidStack f
                         && f.getFluid() == placeholder.getFluid() && f.getComponentsPatch().isEmpty())) continue;
                 var kept = FluidUseRule.onBothSides(itemsOf(in), itemsOf(made));
-                List<FluidUseRule.Part> parts = new ArrayList<>();
-                for (var side : List.of(in, made)) {
-                    for (var ingredient : side) {
-                        parts.add(ingredient.getIngredient() instanceof net.minecraft.world.item.ItemStack item && kept.contains(item.getItem())
-                                ? FluidUseRule.Part.CONTAINER : partOf(ingredient, placeholder));
-                    }
-                }
+                var parts = new FluidUseRule.Recipe(partsOf(in, kept, placeholder), partsOf(made, kept, placeholder));
+                out.add(parts);
                 if (!FluidUseRule.onlyMovesBetweenContainers(parts)) {
                     LOG.info("The plain {} stays in the item list: a recipe of {} uses it, {} -> {}", net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(placeholder.getFluid()),
                             category.getRecipeType().getUid(), in.stream().map(i -> i.getIngredient()).toList(), made.stream().map(i -> i.getIngredient()).toList());
+                    return;
                 }
-                out.add(parts);
-                if (!FluidUseRule.onlyMovesBetweenContainers(parts)) return;
             }
         }
+    }
+
+    private static List<FluidUseRule.Part> partsOf(List<? extends mezz.jei.api.ingredients.ITypedIngredient<?>> side, java.util.Set<net.minecraft.world.item.Item> kept,
+            net.neoforged.neoforge.fluids.FluidStack placeholder) {
+        List<FluidUseRule.Part> out = new ArrayList<>();
+        for (var ingredient : side) {
+            out.add(ingredient.getIngredient() instanceof net.minecraft.world.item.ItemStack item && kept.contains(item.getItem())
+                    ? FluidUseRule.Part.CONTAINER : partOf(ingredient, placeholder));
+        }
+        return out;
     }
 
     private static List<net.minecraft.world.item.Item> itemsOf(List<? extends mezz.jei.api.ingredients.ITypedIngredient<?>> side) {
@@ -762,7 +766,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
     private static FluidUseRule.Part partOf(mezz.jei.api.ingredients.ITypedIngredient<?> ingredient, net.neoforged.neoforge.fluids.FluidStack placeholder) {
         Object value = ingredient.getIngredient();
         if (value instanceof net.neoforged.neoforge.fluids.FluidStack fluid) {
-            return fluid.getFluid() == placeholder.getFluid() ? FluidUseRule.Part.SAME_FLUID : FluidUseRule.Part.OTHER;
+            return fluid.getFluid() == placeholder.getFluid() ? FluidUseRule.Part.SAME_FLUID : FluidUseRule.Part.OTHER_FLUID;
         }
         if (value instanceof net.minecraft.world.item.ItemStack item && !item.isEmpty()
                 && item.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) != null) {
