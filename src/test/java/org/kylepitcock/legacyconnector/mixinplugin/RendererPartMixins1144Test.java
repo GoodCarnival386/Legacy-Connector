@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.kylepitcock.legacyconnector.core.flags.Flags;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -19,7 +20,7 @@ import org.objectweb.asm.tree.MethodNode;
  * places is in the 1.21.1 method exactly once (they are optional injectors: a wrong place would be skipped without an error).
  */
 class RendererPartMixins1144Test {
-    private static final String LIVING = "net/minecraft/client/renderer/entity/LivingEntityRenderer";
+    private static final String ENTITY = "net/minecraft/client/renderer/entity/EntityRenderer", LIVING = "net/minecraft/client/renderer/entity/LivingEntityRenderer";
     private static final String REST = "FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
 
     private static MethodNode render(String owner, String entity) throws Exception {
@@ -60,11 +61,20 @@ class RendererPartMixins1144Test {
     }
 
     @Test
+    void theNameIsAskedForAndDrawnInOnePlace() throws Exception {
+        MethodNode m = render(ENTITY, "net/minecraft/world/entity/Entity");
+        assertEquals(1, calls(m, ENTITY, "shouldShowName", "(Lnet/minecraft/world/entity/Entity;)Z"));
+        assertEquals(1, calls(m, ENTITY, "renderNameTag", "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V"));
+        assertEquals(Type.VOID_TYPE, Type.getReturnType(m.desc));
+    }
+
+    @Test
     void theyApplyOnlyWithAModOfTheirVersions() {
         String key = LegacyMixinPlugin.SOURCES_PROPERTY, before = System.getProperty(key);
         assertEquals(Flags.FORGE1201_SOURCES.property(), key);
         try {
-            for (String mixin : List.of("LivingRenderParts1144Mixin")) {
+            for (String mixin : List.of("LivingRenderParts1144Mixin", "EntityNameParts1144Mixin")) {
                 System.clearProperty(key);
                 assertTrue(LegacyMixinPlugin.sourceMissing(mixin));
                 System.setProperty(key, "quark=1.16.5,jei=1.18.2");

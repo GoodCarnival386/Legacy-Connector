@@ -108,7 +108,15 @@ public final class FaintCutout {
 
     private static boolean faint(BakedQuad quad, Map<TextureAtlasSprite, Boolean> sprites) {
         TextureAtlasSprite sprite = quad.getSprite();
-        return sprite != null && sprites.computeIfAbsent(sprite, s -> faint(s.contents().width(), s.contents().height(), (x, y) -> s.getPixelRGBA(0, x, y)));
+        return sprite != null && sprites.computeIfAbsent(sprite, FaintCutout::faint);
+    }
+
+    private static boolean faint(TextureAtlasSprite s) {
+        try {
+            return faint(s.contents().width(), s.contents().height(), (x, y) -> s.getPixelRGBA(0, x, y));
+        } catch (RuntimeException e) {
+            return false; // pixels that cannot be read: drawn as they are (this is also asked while chunks are meshed)
+        }
     }
 
     /** Whether any texel is discarded by the old limit only. {@code pixels}: x, y to a colour with its alpha in the top byte. */

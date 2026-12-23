@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-218 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+219 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (36)
 
@@ -204,7 +204,7 @@ How they behave:
 | `legacyconnector.noLoadContainment` | flag | `false` | runtime | 1.20.1: do not contain exceptions of a translated mod's load-phase handlers (let FML stop the start as NeoForge does). |
 | `legacyconnector.renderLock` | flag | `unset` | both | true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state). |
 
-### Tool (37)
+### Tool (38)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -230,6 +230,7 @@ How they behave:
 | `legacyconnector.check.keep` | path | `unset` | loader | Directory the offline check keeps the translated jars in. |
 | `legacyconnector.check.layerClasses` | path | `unset` | loader | Compiled runtime classes the offline check indexes the layer's own classes from. |
 | `legacyconnector.check.quiet` | string | empty | loader | -q: the offline check does not print the link report. |
+| `legacyconnector.check.rate` | path | `unset` | loader | File with one jar path per line: the offline check translates and rates only these jars of its set. |
 | `legacyconnector.check.vanillaJar` | path | `unset` | loader | Vanilla jar of the offline check. |
 | `legacyconnector.check.verify` | string | `unset` | loader | false: the offline check skips the bytecode verification. |
 | `legacyconnector.check.verify.fail` | string | `unset` | loader | true: a non-zero exit code when the bytecode verification finds anything (CI). |

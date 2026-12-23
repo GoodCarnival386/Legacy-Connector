@@ -102,6 +102,27 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     @Override
+    public org.kylepitcock.legacyconnector.core.MissingContent.Lane missingContent() {
+        return new org.kylepitcock.legacyconnector.v1_12_2.bridge.MissingContent1122(event -> {
+            for (LegacyModRecord mod : LegacyMods.ordered()) {
+                if (!"1.12.2".equals(mod.version) || mod.instance == null || !(mod.platformData instanceof LegacyModContainer1122 container)) continue;
+                event.applyModContainer(container);
+                try {
+                    dispatch(mod, event);
+                } catch (Exception | LinkageError e) {
+                    LOG.error("{} failed handling the missing names of a world", mod.legacyId, e);
+                }
+            }
+        }, event -> {
+            try {
+                post(event);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.error("A 1.12.2 mod failed handling the missing names of a world", e);
+            }
+        });
+    }
+
+    @Override
     public String version() {
         return "1.12.2";
     }

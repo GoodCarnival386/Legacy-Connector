@@ -1973,6 +1973,24 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static int spawnFailures;
 
     /**
+     * {@code Chunk.addEntity}: the entity is in the world from here on, without the join event {@link #spawnEntity} posts. Mods call it from inside that
+     * event to swap one entity for another (Flux Networks' fireproof item, Lootr's cart), where a second event would run them again.
+     */
+    public void mcc$addWithoutEvent(Entity entity) {
+        if (entity == null || shifted()) return;
+        if (!(mcc$liveLevel() instanceof ServerLevel sl)) {
+            if (!(entity instanceof EntityPlayer)) spawnEntity(entity); // a generation region or a client level has no event to leave out
+            return;
+        }
+        var modern = modernOf(entity);
+        if (modern == null) modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.hostEntity(this, entity);
+        if (modern == null || modern instanceof net.minecraft.world.entity.player.Player || modern.isAddedToLevel() || modern.isRemoved() || modern.level() != sl) return;
+        if (Entity.mcc$get$world(entity) == null) Entity.mcc$set$world(entity, this);
+        mcc$entityListKey = Long.MIN_VALUE;
+        if (sl.entityManager.addNewEntityWithoutEvent(modern)) modern.onAddedToLevel();
+    }
+
+    /**
      * Adds the entity to the world. A legacy entity is added through its modern counterpart; one the layer cannot host yet is not
      * added (logged, throttled).
      */
@@ -2975,10 +2993,20 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void setInitialSpawnLocation() {
     }
 
+    /** Whether monsters and animals spawn in this world (the server sets both again when the difficulty changes, as in 1.12); the provider decides, as in Forge. */
     public void setAllowedSpawnTypes(boolean hostile, boolean peaceful) {
+        WorldProvider p = mcc$get$provider(this);
+        if (p != null) p.setAllowedSpawnTypes(hostile, peaceful);
+        else mcc$applySpawnTypes(hostile, peaceful);
     }
 
+    public void mcc$applySpawnTypes(boolean hostile, boolean peaceful) {
+        if (mcc$liveLevel() instanceof ServerLevel sl) sl.setSpawnSettings(hostile, peaceful);
+    }
+
+    /** Counts the sleeping players again (a mod put one to sleep or woke one itself). */
     public void updateAllPlayersSleepingFlag() {
+        if (mcc$liveLevel() instanceof ServerLevel sl && sl.getServer().isSameThread()) sl.updateSleepingPlayerList();
     }
 
     public String getDebugLoadedEntities() {

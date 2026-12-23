@@ -251,9 +251,13 @@ method; obfuscated names are not. `SourceCoremodNames` reads the string constant
   coremod's; class names in the hook descriptors are brought to 1.12.2's (`VertexBuffer` to `BufferBuilder`). A patch that still writes its own
   version's obfuscated names is left out and logged; names it got from FML's remapper (`unmap`) are the hosting version's and are read back.
 - **Names them otherwise** (Render Player API, issue 704; also a coremod with more than twice as many obfuscated descriptors as SRG ids, Customizable Player
-  Models): told `false` as before; only what it adds to game classes takes effect.
+  Models): told `false`, as in a development environment, and shown 1.12.2's classes under its version's MCP names (since batch 21). Patches that only add code are
+  taken; from one that renames or replaces methods only the members it adds are, as before.
 
-A method 1.12 dropped, code 1.12 changed inside a method and a target descriptor with a renamed class are not found. Suite: `tools/dev/verify.sh coremods1102`.
+Both kinds see the class names of their own version (`VertexBuffer`, `ServerConfigurationManager`) and the old SRG id of a method that only got a new one
+(`forward/1.11.2/coremod-methods.tsv`); the result is read back into 1.12.2's names (`SourceCoremodView`).
+
+A method 1.12 dropped and code 1.12 changed inside a method are not found. Suite: `tools/dev/verify.sh coremods1102`.
 Not yet run in a game (2026-12-22): checked with made-up coremods in `SourceCoremodSrgNamesTest`.
 
 **1.7.2** jars are hosted as 1.7.10 and sorted the same way, with one difference: only a coremod that writes obfuscated names is told `false`; one that names

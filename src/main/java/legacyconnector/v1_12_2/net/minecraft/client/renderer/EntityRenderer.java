@@ -192,8 +192,9 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
-    /** The GUI projection: screens and HUD overlays already draw in the modern GUI pass. */
+    /** The GUI's matrices again: HUD code calls it after drawing with a scale or a projection of its own (screens and overlays start with them). */
     public void setupOverlayRendering() {
+        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.mcc$setupOverlay();
     }
 
     /** The fog colour {@link #setupFogColor} turned black, put back by {@code setupFogColor(false)}. */

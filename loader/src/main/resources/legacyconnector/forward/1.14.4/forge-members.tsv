@@ -57,3 +57,6 @@ net/minecraftforge/event/entity/player/PlayerXpEvent$PickupXp	getEntityPlayer	ge
 net/minecraftforge/event/entity/player/PlayerXpEvent$XpChange	getEntityPlayer	getEntity	hand
 net/minecraftforge/event/entity/player/SleepingTimeCheckEvent	getEntityPlayer	getEntity	hand
 net/minecraftforge/event/entity/player/UseHoeEvent	getEntityPlayer	getEntity	hand
+# 1.15 named the textures of a stack and of a place like the fluid's own (calls and overrides)
+net/minecraftforge/fluids/FluidAttributes	getStill	getStillTexture	hand
+net/minecraftforge/fluids/FluidAttributes	getFlowing	getFlowingTexture	hand

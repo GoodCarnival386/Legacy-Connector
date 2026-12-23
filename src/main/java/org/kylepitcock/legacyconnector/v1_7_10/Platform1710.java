@@ -349,6 +349,14 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     @Override
+    public org.kylepitcock.legacyconnector.core.MissingContent.Lane missingContent() {
+        return new org.kylepitcock.legacyconnector.v1_7_10.bridge.MissingContent1710(event -> dispatchAll(mod -> {
+            event.applyModContainer((LegacyModContainer1710) mod.platformData);
+            return event;
+        }));
+    }
+
+    @Override
     public void beforePreInit() {
         // content holders of libraries a native successor replaces, read by add-ons in their preInit
         org.kylepitcock.legacyconnector.compat.Compat1710.beforePreInit();

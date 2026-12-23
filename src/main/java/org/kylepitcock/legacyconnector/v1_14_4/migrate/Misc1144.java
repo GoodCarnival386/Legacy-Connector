@@ -150,4 +150,13 @@ public final class Misc1144 {
         if (source instanceof LegacyBiomeSource1152 own) return own.getBiome(x, z);
         return Biomes1165.getNoiseBiome(source, x >> 2, 16, z >> 2);
     }
+
+    /** 1.14's respawn packet had no hashed seed (1.15: the client blends biomes with it): the running server's, as the game sends it. */
+    public static net.minecraft.network.protocol.game.ClientboundRespawnPacket respawnPacket(
+            org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyDimensionType1152 type, org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyLevelType1152 levelType,
+            net.minecraft.world.level.GameType gameType) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        long seed = server == null ? 0L : net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed());
+        return org.kylepitcock.legacyconnector.v1_15_2.migrate.Removed1152.respawnPacket(type, seed, levelType, gameType);
+    }
 }

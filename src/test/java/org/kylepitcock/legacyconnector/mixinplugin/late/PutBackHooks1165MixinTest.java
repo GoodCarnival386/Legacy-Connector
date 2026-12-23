@@ -64,6 +64,28 @@ class PutBackHooks1165MixinTest {
         }
     }
 
+    @Test
+    void aBlockHasForgesPlantQuestionAndItsStateAsksIt(@TempDir Path block, @TempDir Path state) throws Exception {
+        ClassNode n = applied(block, "BlockSoilLegacy1201Mixin", "net.minecraft.world.level.block.Block");
+        // one method of that name: mods' hooks name it without a descriptor
+        assertEquals(1, n.methods.stream().filter(m -> m.name.equals("canSustainPlant")).count());
+        MethodNode old = find(n, "canSustainPlant");
+        assertTrue((old.access & Opcodes.ACC_PUBLIC) != 0 && old.desc.endsWith("IPlantable;)Z"), old.desc);
+        assertTrue(n.interfaces.contains("org/kylepitcock/legacyconnector/v1_20_1/migrate/PlantSoil1201$Old"));
+        ClassNode s = applied(state, "BlockStateSoilLegacy1201Mixin", "net.minecraft.world.level.block.state.BlockState");
+        assertEquals("(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;"
+                + "Lnet/minecraft/world/level/block/state/BlockState;)Lnet/neoforged/neoforge/common/util/TriState;", find(s, "canSustainPlant").desc);
+        assertTrue(method(s, "canSustainPlant").indexOf("canSustainPlant") < method(s, "canSustainPlant").indexOf("ask"));
+    }
+
+    @Test
+    void theChunkMapHasBothDistances(@TempDir Path dir) throws Exception {
+        ClassNode n = applied(dir, "ChunkMapExtraTrackingMixin", "net.minecraft.server.level.ChunkMap");
+        assertEquals(java.util.Set.of("(Lnet/minecraft/world/level/ChunkPos;II)I", "(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/server/level/ServerPlayer;Z)I"),
+                n.methods.stream().filter(m -> m.name.equals("checkerboardDistance") && (m.access & Opcodes.ACC_STATIC) != 0).map(m -> m.desc)
+                        .collect(java.util.stream.Collectors.toSet()));
+    }
+
     private static MethodNode find(ClassNode n, String name) {
         return n.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow(() -> new AssertionError("no " + name));
     }

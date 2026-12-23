@@ -33,6 +33,19 @@ public final class Occlusion1144 {
         int getLightColor(BlockState state, BlockAndTintGetter level, BlockPos pos);
     }
 
+    /**
+     * A block class that overrides 1.14's {@code Block.getLightValue(state, level, pos)}. The answer may come from the place, which 1.21.1 wants to be told:
+     * the default here is more specific than the one of {@code IBlockExtension}, so it holds for the marked class.
+     */
+    public interface OldLightValue extends net.neoforged.neoforge.common.extensions.IBlockExtension {
+        int getLightValue(BlockState state, BlockAndTintGetter level, BlockPos pos);
+
+        @Override
+        default boolean hasDynamicLightEmission(BlockState state) {
+            return true;
+        }
+    }
+
     private static final int FULL_BRIGHT = 0xF000F0;
 
     /** Whether the class comes from a mod whose blocks still answered the 1.14 way. */
@@ -75,6 +88,31 @@ public final class Occlusion1144 {
         for (BlockState state : block.getStateDefinition().getPossibleStates()) {
             state.emissiveRendering = (s, level, pos) -> level instanceof BlockAndTintGetter tinted && source.getLightColor(s, tinted, pos) == FULL_BRIGHT;
         }
+    }
+
+    /** 1.21.1's {@code getLightEmission} of a marked block; a getter that is no view of the world (a chunk being read) gets the state's own light. */
+    public static int lightEmission(Object block, BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return block instanceof OldLightValue old && level instanceof BlockAndTintGetter view ? old.getLightValue(state, view, pos) : state.getLightEmission();
+    }
+
+    /** {@code state.getLightValue(level, pos)}. */
+    public static int lightValue(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+        return state.getLightEmission(level, pos);
+    }
+
+    /** {@code block.getLightValue(state, level, pos)}. */
+    public static int lightValue(Block block, BlockState state, BlockAndTintGetter level, BlockPos pos) {
+        return block.getLightEmission(state, level, pos);
+    }
+
+    /** {@code super.getLightValue(state, level, pos)}: the state's own light, as Forge answered. */
+    public static int superLightValue(Object block, BlockState state, BlockAndTintGetter level, BlockPos pos) {
+        return state.getLightEmission();
+    }
+
+    /** {@code state.getLightColor(level, pos)}. */
+    public static int lightColor(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+        return lightColor(state.getBlock(), state, level, pos);
     }
 
     /** {@code block.getLightColor(state, level, pos)}: the mod's answer, else Minecraft's. */

@@ -26,6 +26,16 @@ public final class NameTags1144 {
         void renderNameTag(Entity entity, String text, double x, double y, double z, int distance);
     }
 
+    /** A 1.14.4 renderer that overrides {@code renderName(entity, x, y, z)}. */
+    public interface OldName {
+        void renderName(Entity entity, double x, double y, double z);
+    }
+
+    /** The game's render is at the name of an entity whose renderer has a {@code renderName} of its own. */
+    public static void ownName(OldName renderer, Entity entity, PoseStack pose, MultiBufferSource buffers, int light) {
+        Render1144.posed(renderer, pose, buffers, light, () -> renderer.renderName(entity, 0.0, 0.0, 0.0));
+    }
+
     /** The distance 1.14 passed for every name. */
     private static final int DISTANCE = 64;
 

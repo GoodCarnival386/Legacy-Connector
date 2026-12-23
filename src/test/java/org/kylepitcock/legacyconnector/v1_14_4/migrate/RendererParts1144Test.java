@@ -63,6 +63,6 @@ class RendererParts1144Test {
                 seen++;
             }
         }
-        assertEquals(4, seen);
+        assertEquals(5, seen);
     }
 }

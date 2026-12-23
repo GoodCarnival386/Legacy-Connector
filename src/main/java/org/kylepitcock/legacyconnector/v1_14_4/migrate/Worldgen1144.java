@@ -27,4 +27,15 @@ public final class Worldgen1144 {
     public static java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<? extends net.minecraft.world.level.block.entity.ChestBlockEntity>> chestType() {
         return () -> net.minecraft.world.level.block.entity.BlockEntityType.CHEST;
     }
+
+    /** 1.14's {@code SimpleRandomFeatureConfig(features, configurations)}: one of the features, each as likely. */
+    public static net.minecraft.world.level.levelgen.feature.configurations.SimpleRandomFeatureConfiguration simpleRandom(
+            net.minecraft.world.level.levelgen.feature.Feature<?>[] features,
+            net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration[] configurations) {
+        java.util.List<Object> configured = new java.util.ArrayList<>();
+        for (int i = 0; i < features.length; i++) {
+            configured.add(org.kylepitcock.legacyconnector.v1_17_1.world.Features1171.configured(features[i], configurations[i]));
+        }
+        return org.kylepitcock.legacyconnector.v1_16_5.world.FeatureConfigs1165.simpleRandom(configured);
+    }
 }

@@ -40,6 +40,10 @@ public final class Gl1144 {
         DisplayLists1165.glDeleteLists(list, range);
     }
 
+    public static void deleteList(int list) {
+        deleteLists(list, 1);
+    }
+
     public static void begin(int mode) {
         Immediate1165.glBegin(mode);
     }

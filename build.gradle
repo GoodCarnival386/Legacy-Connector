@@ -950,6 +950,8 @@ tasks.register('checkLegacyMod', JavaExec) {
     }
     // -PcheckJson=<file> also writes a JSON record per jar (tools/compat/probe.py)
     if (project.findProperty('checkJson')) systemProperty 'legacyconnector.check.json', project.findProperty('checkJson').toString()
+    // -PcheckRate=<file> (one jar path per line): only these jars of the set are translated and rated, the others answer for their classes
+    if (project.findProperty('checkRate')) systemProperty 'legacyconnector.check.rate', project.findProperty('checkRate').toString()
     // -PkeepDir=<dir> keeps the translated jars there (input of textureReport)
     if (project.findProperty('keepDir')) systemProperty 'legacyconnector.check.keep', project.findProperty('keepDir').toString()
     // -Pverify=false: skip the offline bytecode verification (BytecodeCheck, on by default); -PverifyFail=true: exit code 1 when it finds anything
