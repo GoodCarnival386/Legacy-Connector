@@ -294,15 +294,26 @@ public final class Renderers1144 {
         return null;
     }
 
-    private static EntityRenderer<?> made(EntityRenderDispatcher dispatcher, EntityType<?> type) {
-        Minecraft mc = Minecraft.getInstance();
+    /** The provider {@code EntityRenderers} has for the type, or null. */
+    static EntityRendererProvider<?> provider(EntityType<?> type) {
+        if (type == null) return null;
         try {
             java.lang.reflect.Field providers = EntityRenderers.class.getDeclaredField("PROVIDERS");
             providers.setAccessible(true);
-            var provider = (EntityRendererProvider<?>) ((Map<?, ?>) providers.get(null)).get(type);
+            return (EntityRendererProvider<?>) ((Map<?, ?>) providers.get(null)).get(type);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (FAILED.add("providers")) LOG.warn("The game's entity renderers could not be read: {}", e.toString());
+            return null;
+        }
+    }
+
+    private static EntityRenderer<?> made(EntityRenderDispatcher dispatcher, EntityType<?> type) {
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            var provider = provider(type);
             return provider == null ? null : provider.create(new EntityRendererProvider.Context(dispatcher, mc.getItemRenderer(), mc.getBlockRenderer(),
                     dispatcher.getItemInHandRenderer(), mc.getResourceManager(), mc.getEntityModels(), mc.font));
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (RuntimeException e) {
             if (FAILED.add("renderer of " + type)) LOG.warn("The renderer of {} could not be made: {}", type, e.toString());
             return null;
         }
