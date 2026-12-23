@@ -10,6 +10,7 @@ public class GuiIngame extends Gui {
         this.overlayDebug = new GuiOverlayDebug(mcIn);
         this.overlayBoss = GuiBossOverlay.mcc$INSTANCE;
         this.overlaySubtitle = new GuiSubtitleOverlay(mcIn);
+        this.persistantChatGUI = GuiNewChat.mcc$INSTANCE;
     }
 
     /** The parts of the HUD that are classes of their own; a mod's HUD draws them itself, or puts its own in their place. */
@@ -375,15 +376,11 @@ public class GuiIngame extends Gui {
         return net.minecraft.client.Minecraft.getInstance().gui;
     }
 
-    /** Phantom: the chat (1.12's field name, misspelled as there). */
-    @Deprecated private GuiNewChat persistantChatGUI;
-
-    public static GuiNewChat mcc$get$persistantChatGUI(GuiIngame gui) {
-        return gui.getChatGUI();
-    }
+    /** The chat (1.12's field name, misspelled as there). Mods put one of their own here, which the game then uses (see Chat1122). */
+    protected GuiNewChat persistantChatGUI;
 
     public GuiNewChat getChatGUI() {
-        return GuiNewChat.mcc$INSTANCE;
+        return persistantChatGUI;
     }
 
     public int getUpdateCounter() {

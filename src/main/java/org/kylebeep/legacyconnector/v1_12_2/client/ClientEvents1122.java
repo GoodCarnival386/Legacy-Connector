@@ -75,6 +75,7 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onLayerPost);
         bus.addListener(ClientEvents1122::onDebugText);
         bus.addListener(ClientEvents1122::onChatPosition);
+        Chat1122.listen();
         bus.addListener(ClientEvents1122::onBossBar);
         org.kylebeep.legacyconnector.core.client.LegacyVillagerHat.register(bus);
         org.kylebeep.legacyconnector.core.client.BossStatusBar.register(bus, new org.kylebeep.legacyconnector.core.client.BossStatusBar.Fields() {
@@ -479,10 +480,11 @@ public final class ClientEvents1122 {
 
     private static void onChatPosition(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat e) {
         if (!wants(RenderGameOverlayEvent.Chat.class)) return;
-        var legacy = new RenderGameOverlayEvent.Chat(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), e.getPosX(), e.getPosY());
+        // 1.12.2 names the place 48 above the bottom edge, from which its chat goes 8 down; the modern one names the lower edge of the lines
+        var legacy = new RenderGameOverlayEvent.Chat(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), e.getPosX(), e.getPosY() - 8);
         post(legacy, "chat position");
         e.setPosX(legacy.getPosX());
-        e.setPosY(legacy.getPosY());
+        e.setPosY(legacy.getPosY() + 8);
     }
 
     private static void onBossBar(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress e) {

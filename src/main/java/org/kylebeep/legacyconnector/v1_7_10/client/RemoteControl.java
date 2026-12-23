@@ -203,7 +203,7 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
             }
             case "wait" -> waitTicks = Integer.parseInt(a[0]);
             case "shot" -> {
-                mc.gui.getChat().clearMessages(false);
+                if (a.length < 2 || !a[1].equals("chat")) mc.gui.getChat().clearMessages(false); // "shot <name> chat" leaves the chat in the picture
                 pendingShot = a.length > 0 ? a[0] : "shot";
                 shotDelay = 6;
             }
