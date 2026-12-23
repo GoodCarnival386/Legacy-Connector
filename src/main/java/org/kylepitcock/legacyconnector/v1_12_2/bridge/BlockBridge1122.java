@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.kylepitcock.legacyconnector.core.Ids;
 import org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 
 /** Turns 1.12.2 blocks registered through {@code RegistryEvent.Register<Block>} into modern blocks. */
@@ -18,8 +19,8 @@ public final class BlockBridge1122 {
     /** Whether the block's own class (not Block or BlockContainer) overrides hasTileEntity(IBlockState) or createTileEntity. */
     private static boolean decidesTileEntity(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
         try {
-            Class<?> has = block.getClass().getMethod("hasTileEntity", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class).getDeclaringClass();
-            Class<?> create = block.getClass().getMethod("createTileEntity", legacyconnector.v1_12_2.net.minecraft.world.World.class, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class).getDeclaringClass();
+            Class<?> has = Declared.publicMethod(block.getClass(), "hasTileEntity", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class).getDeclaringClass();
+            Class<?> create = Declared.publicMethod(block.getClass(), "createTileEntity", legacyconnector.v1_12_2.net.minecraft.world.World.class, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class).getDeclaringClass();
             return !isBase(has) || !isBase(create);
         } catch (NoSuchMethodException | LinkageError e) {
             return false;

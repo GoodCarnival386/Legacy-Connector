@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.TileEntityBridge;
 import org.slf4j.LoggerFactory;
 
@@ -264,7 +265,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylepitcock.le
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("updateEntity").getDeclaringClass() == TileEntity.class;
+                return Declared.publicMethod(type, "updateEntity").getDeclaringClass() == TileEntity.class;
             } catch (NoSuchMethodException | LinkageError | SecurityException e) {
                 return false;
             }

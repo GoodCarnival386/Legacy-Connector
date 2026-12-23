@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201;
 
 /**
@@ -22,7 +23,7 @@ public final class LegacyDurability1201 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                Class<?> owner = type.getMethod("isDamageable", ItemStack.class).getDeclaringClass();
+                Class<?> owner = Declared.publicMethod(type, "isDamageable", ItemStack.class).getDeclaringClass();
                 return owner != Item.class && !owner.isInterface() && LoadGuard1201.translatedModOf(owner) != null;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return false;

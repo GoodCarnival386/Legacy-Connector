@@ -15,6 +15,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -160,7 +161,7 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
             if (ContentB173.tileEntityRenderer(t) != null) return true;
             // a sign's lines are set by the server (a mod's panels write their text from its building tick) and the client copy draws them
             if (legacyconnector.vb1_7_3.net.minecraft.block.entity.SignBlockEntity.class.isAssignableFrom(t)) return true;
-            try { return t.getMethod("getDescriptionPacket").getDeclaringClass() != BlockEntity.class; }
+            try { return Declared.publicMethod(t, "getDescriptionPacket").getDeclaringClass() != BlockEntity.class; }
             catch (ReflectiveOperationException e) { return false; }
         });
     }
@@ -192,7 +193,7 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
             // a sign's text can change on the server at any time: it is visited each tick so syncToClients sends the change
             if (legacyconnector.vb1_7_3.net.minecraft.block.entity.SignBlockEntity.class.isAssignableFrom(t)) return true;
             try {
-                return t.getMethod("tick").getDeclaringClass() != BlockEntity.class;
+                return Declared.publicMethod(t, "tick").getDeclaringClass() != BlockEntity.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return false;
             }

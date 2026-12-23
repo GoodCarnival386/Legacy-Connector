@@ -9,6 +9,7 @@ import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /**
  * 1.12.2 vanilla blocks and items as legacy objects over the modern ones. A field name maps to a modern registry name (mostly its
@@ -650,7 +651,7 @@ public final class Vanilla1122 {
         boolean items = key.startsWith("net.minecraft.init.Items.");
         String field = key.substring(key.lastIndexOf('.') + 1);
         java.lang.reflect.Method getter = null;
-        for (var m : accessor.getDeclaredMethods()) if (m.getName().equals("sget$" + field)) getter = m;
+        for (var m : Declared.methods(accessor)) if (m.getName().equals("sget$" + field)) getter = m;
         if (getter == null) return null;
         Class<?> type = getter.getReturnType();
         // the compiler's own array of an enum's constants, which mods' class patches read by its name
@@ -871,7 +872,7 @@ public final class Vanilla1122 {
         Class<?> existing = CONCRETE.get(parent);
         if (existing != null) return existing;
         try {
-            java.lang.reflect.Constructor<?>[] ctors = parent.getDeclaredConstructors();
+            java.lang.reflect.Constructor<?>[] ctors = Declared.constructors(parent);
             java.lang.reflect.Constructor<?> smallest = null;
             for (var c : ctors) {
                 if (!java.lang.reflect.Modifier.isPrivate(c.getModifiers()) && (smallest == null || c.getParameterCount() < smallest.getParameterCount())) smallest = c;
@@ -926,7 +927,7 @@ public final class Vanilla1122 {
         java.util.Set<String> implemented = new java.util.HashSet<>();
         java.util.List<java.lang.reflect.Method> out = new java.util.ArrayList<>();
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (var m : c.getDeclaredMethods()) {
+            for (var m : Declared.methods(c)) {
                 int mod = m.getModifiers();
                 if (java.lang.reflect.Modifier.isStatic(mod) || m.isSynthetic()) continue;
                 String key = m.getName() + org.objectweb.asm.Type.getMethodDescriptor(m);
@@ -944,7 +945,7 @@ public final class Vanilla1122 {
             if (concrete == null) return null;
             type = concrete;
         }
-        var ctors = type.getDeclaredConstructors();
+        var ctors = Declared.constructors(type);
         java.util.Arrays.sort(ctors, java.util.Comparator.comparingInt(java.lang.reflect.Constructor::getParameterCount));
         for (var c : ctors) {
             try {
@@ -1042,7 +1043,7 @@ public final class Vanilla1122 {
         java.util.Set<String> out = new java.util.HashSet<>();
         for (String c : new String[] {"legacyconnector.v1_12_2.net.minecraft.init.Blocks", "legacyconnector.v1_12_2.net.minecraft.init.Items"}) {
             try {
-                for (Field f : Class.forName(c, false, Vanilla1122.class.getClassLoader()).getDeclaredFields()) {
+                for (Field f : Declared.fields(Class.forName(c, false, Vanilla1122.class.getClassLoader()))) {
                     if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) out.add(f.getName());
                 }
             } catch (ClassNotFoundException | LinkageError e) {
@@ -1115,7 +1116,7 @@ public final class Vanilla1122 {
                     try {
                         Class<?> c = Class.forName(name.toString(), true, VanillaBlock.class.getClassLoader());
                         if (Block.class.isAssignableFrom(c) && !java.lang.reflect.Modifier.isAbstract(c.getModifiers())) {
-                            var ctor = c.getDeclaredConstructor();
+                            var ctor = Declared.constructor(c);
                             ctor.setAccessible(true);
                             p = ctor.newInstance();
                         }

@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity;
 import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyEntityHost;
@@ -120,7 +121,7 @@ public final class TileEntityBridge {
             return null;
         }
         try {
-            var ctor = cls.getDeclaredConstructor();
+            var ctor = Declared.constructor(cls);
             ctor.setAccessible(true);
             return ctor.newInstance();
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {

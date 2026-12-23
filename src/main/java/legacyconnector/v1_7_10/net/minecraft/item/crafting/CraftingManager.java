@@ -8,6 +8,7 @@ import legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.RecipeBridge;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaRecipes1710;
 
@@ -183,7 +184,7 @@ public class CraftingManager {
                 if (loader == null) continue;
                 try {
                     Class<?> cls = Class.forName("Reika.DragonAPI.Instantiable.Data.Collections.EventRecipeList", true, loader);
-                    List swapped = (List) cls.getDeclaredConstructor().newInstance();
+                    List swapped = (List) Declared.constructor(cls).newInstance();
                     swapped.addAll(recipes);
                     recipes = swapped;
                     break;

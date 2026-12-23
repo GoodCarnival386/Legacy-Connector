@@ -23,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import org.kylepitcock.legacyconnector.core.Ids;
 import org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,7 +74,7 @@ public final class LegacyHosts {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                var m = type.getMethod("writeToNBTOptional", legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound.class);
+                var m = Declared.publicMethod(type, "writeToNBTOptional", legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound.class);
                 return !m.getDeclaringClass().getName().startsWith("legacyconnector.");
             } catch (ReflectiveOperationException | LinkageError e) {
                 return Boolean.FALSE;
@@ -379,11 +380,11 @@ public final class LegacyHosts {
         try {
             Constructor<?> c;
             try {
-                c = cls.getDeclaredConstructor(World.class);
+                c = Declared.constructor(cls, World.class);
             } catch (NoSuchMethodException none) {
                 // weather effects (lightning bolts: Hardcore Ender Expansion's) were never made by EntityList and only have
                 // (World, x, y, z); the host's position is set after construction, as for any spawn packet
-                c = cls.getDeclaredConstructor(World.class, double.class, double.class, double.class);
+                c = Declared.constructor(cls, World.class, double.class, double.class, double.class);
                 c.setAccessible(true);
                 return (Entity) c.newInstance(World.mcc$wrap(level), 0D, 0D, 0D);
             }
@@ -452,7 +453,7 @@ public final class LegacyHosts {
             for (Class<?> c = type; c != null && c != Object.class && Entity.class.isAssignableFrom(c); c = c.getSuperclass()) {
                 if (java.lang.reflect.Modifier.isAbstract(c.getModifiers())) continue;
                 try {
-                    c.getDeclaredConstructor(World.class);
+                    Declared.constructor(c, World.class);
                     return java.util.Optional.of(c);
                 } catch (NoSuchMethodException | LinkageError e) {
                     // keep looking up the hierarchy

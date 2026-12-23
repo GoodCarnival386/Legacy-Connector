@@ -32,6 +32,7 @@ import org.kylepitcock.legacyconnector.core.LegacyLifecycle;
 import org.kylepitcock.legacyconnector.core.LegacyModLocks;
 import org.kylepitcock.legacyconnector.core.worldgen.LegacyStructureRegistry;
 import org.kylepitcock.legacyconnector.core.worldgen.LegacyStructureSource;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /**
  * 1.7.10 {@code MapGenStructure}s that mods drive from their own world generators (an {@code IWorldGenerator} or a
@@ -118,8 +119,8 @@ public final class MapGenStructures1710 {
     /** True when the generator class places its structures its own way (overrides the per-chunk generation or placement). */
     private static boolean ownPlacement(Class<?> type) {
         try {
-            var generate = type.getMethod("generate", IChunkProvider.class, World.class, int.class, int.class, Block[].class);
-            var place = type.getMethod("generateStructuresInChunk", World.class, Random.class, int.class, int.class);
+            var generate = Declared.publicMethod(type, "generate", IChunkProvider.class, World.class, int.class, int.class, Block[].class);
+            var place = Declared.publicMethod(type, "generateStructuresInChunk", World.class, Random.class, int.class, int.class);
             return generate.getDeclaringClass() != MapGenStructure.class || place.getDeclaringClass() != MapGenStructure.class;
         } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
             return true;
@@ -132,7 +133,7 @@ public final class MapGenStructures1710 {
         for (Class<?> c = g.getClass(); c != null && c != MapGenStructure.class && legacy.isEmpty(); c = c.getSuperclass()) {
             // the village biomes of the game do not bind a subclass with a rule of its own
             if (c == legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage.class) break;
-            for (Field f : c.getDeclaredFields()) {
+            for (Field f : Declared.fields(c)) {
                 if (!Collection.class.isAssignableFrom(f.getType()) && f.getType() != BiomeGenBase[].class) continue;
                 try {
                     if (!f.trySetAccessible()) continue;
@@ -196,7 +197,7 @@ public final class MapGenStructures1710 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("generateStructure", World.class, Random.class, StructureBoundingBox.class).getDeclaringClass() != StructureStart.class;
+                return Declared.publicMethod(type, "generateStructure", World.class, Random.class, StructureBoundingBox.class).getDeclaringClass() != StructureStart.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return true;
             }

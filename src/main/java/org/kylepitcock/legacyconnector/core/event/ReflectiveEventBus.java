@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -277,7 +278,7 @@ public final class ReflectiveEventBus {
         // superclasses are walked for static subscribers too (Forge registered inherited public handlers); a handler two subscriber classes
         // share (Techguns' ClientProxy extends its CommonProxy, both @EventBusSubscriber) is kept to one run by staticHandlers below
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : Declared.methods(c)) {
                 Annotation sub = m.getAnnotation(adapter.subscribeAnnotation());
                 if (sub == null) continue;
                 if (SkippedHandlers.skip(c.getName(), m.getName())) continue;

@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.discovery.ModCandidate;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLEvent;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /**
  * FML's container of an {@code @Mod} class. Every legacy mod's container is one (mods dispatch events to other mods
@@ -115,7 +116,7 @@ public class FMLModContainer implements ModContainer {
         if (mod == null || event == null) return;
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (Class<?> c = mod.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Method m : c.getDeclaredMethods()) {
+            for (Method m : Declared.methods(c)) {
                 if (!m.isAnnotationPresent(Mod.EventHandler.class) || m.getParameterCount() != 1) continue;
                 if (!seen.add(m.getName() + ":" + m.getParameterTypes()[0].getName())) continue;
                 if (!m.getParameterTypes()[0].isInstance(event)) continue;

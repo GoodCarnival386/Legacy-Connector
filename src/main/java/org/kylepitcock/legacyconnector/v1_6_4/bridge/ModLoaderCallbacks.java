@@ -9,6 +9,7 @@ import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_7_10.net.minecraft.inventory.IInventory;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import net.minecraft.server.level.ServerPlayer;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -66,7 +67,7 @@ public final class ModLoaderCallbacks {
 
     static boolean overrides(Class<?> type, String name, Class<?>... params) {
         try {
-            return type.getMethod(name, params).getDeclaringClass() != BaseMod.class;
+            return Declared.publicMethod(type, name, params).getDeclaringClass() != BaseMod.class;
         } catch (NoSuchMethodException | LinkageError e) {
             return false;
         }
@@ -78,7 +79,7 @@ public final class ModLoaderCallbacks {
      */
     static boolean ignoresArguments(Class<?> type, String name, Class<?>... params) {
         try {
-            var method = type.getMethod(name, params);
+            var method = Declared.publicMethod(type, name, params);
             Class<?> owner = method.getDeclaringClass();
             try (var in = owner.getResourceAsStream("/" + owner.getName().replace('.', '/') + ".class")) {
                 if (in == null) return false;

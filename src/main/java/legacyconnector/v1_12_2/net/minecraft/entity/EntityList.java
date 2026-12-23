@@ -3,6 +3,7 @@ package legacyconnector.v1_12_2.net.minecraft.entity;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /** Entity names: registered entries by class, vanilla entity classes by their class name ("EntityCow" is "minecraft:cow"). */
 public class EntityList {
@@ -288,7 +289,7 @@ public class EntityList {
             if (e.getEntityClass() == clazz && !"minecraft".equals(e.getRegistryName().getNamespace())) return createEntityByIDFromName(e.getRegistryName(), world);
         }
         try {
-            var ctor = clazz.getConstructor(legacyconnector.v1_12_2.net.minecraft.world.World.class);
+            var ctor = Declared.publicConstructor(clazz, legacyconnector.v1_12_2.net.minecraft.world.World.class);
             return ctor.newInstance(world);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return null;

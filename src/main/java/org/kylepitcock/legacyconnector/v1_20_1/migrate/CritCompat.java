@@ -12,6 +12,7 @@ import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.LocationPredicate;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.ItemStack;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -223,7 +224,7 @@ public final class CritCompat {
     public static Codec directCodec(Object trigger) {
         java.lang.reflect.Method create = null;
         java.lang.reflect.Method bridge = null;
-        for (java.lang.reflect.Method m : trigger.getClass().getMethods()) {
+        for (java.lang.reflect.Method m : Declared.publicMethods(trigger.getClass())) {
             if (!m.getName().equals("createInstance") || m.getParameterCount() != 2 || !JsonObject.class.isAssignableFrom(m.getParameterTypes()[0])) continue;
             if (!m.isBridge() && !m.isSynthetic()) create = m;
             else bridge = m;
@@ -234,7 +235,7 @@ public final class CritCompat {
         final java.lang.reflect.Method createFinal = create;
         String id;
         try {
-            id = String.valueOf(trigger.getClass().getMethod("getId").invoke(trigger));
+            id = String.valueOf(Declared.publicMethod(trigger.getClass(), "getId").invoke(trigger));
         } catch (ReflectiveOperationException | RuntimeException e) {
             id = trigger.getClass().getName();
         }
@@ -266,7 +267,7 @@ public final class CritCompat {
             @Override
             public <U> com.mojang.serialization.DataResult<U> encode(Object instance, DynamicOps<U> ops, U prefix) {
                 try {
-                    JsonObject json = (JsonObject) instance.getClass().getMethod("serializeToJson", LegacySerializationContext.class).invoke(instance, LegacySerializationContext.INSTANCE);
+                    JsonObject json = (JsonObject) Declared.publicMethod(instance.getClass(), "serializeToJson", LegacySerializationContext.class).invoke(instance, LegacySerializationContext.INSTANCE);
                     return com.mojang.serialization.DataResult.success(JsonOps.INSTANCE.convertTo(ops, (JsonElement) json));
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     return com.mojang.serialization.DataResult.error(() -> "Cannot write the conditions of trigger " + name + ": " + e);

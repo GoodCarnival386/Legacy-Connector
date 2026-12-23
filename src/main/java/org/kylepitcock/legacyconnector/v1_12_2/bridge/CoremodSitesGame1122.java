@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.Level;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.Site;
 
@@ -510,7 +511,7 @@ public final class CoremodSitesGame1122 {
     private static float[] pair(Object values) {
         java.lang.reflect.Field[] f = VALUE_FIELDS.computeIfAbsent(values.getClass(), c -> {
             java.lang.reflect.Field hunger = null, saturation = null;
-            for (var field : c.getFields()) {
+            for (var field : Declared.publicFields(c)) {
                 if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
                 if (hunger == null && field.getType() == int.class) hunger = field;
                 else if (saturation == null && field.getType() == float.class) saturation = field;
@@ -528,7 +529,7 @@ public final class CoremodSitesGame1122 {
     private static void learn(Object values) {
         if (valueConstructor != null || values == null) return;
         try {
-            valueConstructor = values.getClass().getConstructor(int.class, float.class);
+            valueConstructor = Declared.publicConstructor(values.getClass(), int.class, float.class);
         } catch (ReflectiveOperationException | RuntimeException e) {
             // no such constructor: additions without a food stay without values
         }

@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.SoundBridge;
 
@@ -354,7 +355,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         if (!(legacy instanceof EntityLivingBase)) return false;
         return ARMOR_OVERRIDES.computeIfAbsent(legacy.getClass(), c -> {
             try {
-                return c.getMethod("getTotalArmorValue").getDeclaringClass() != EntityLivingBase.class;
+                return Declared.publicMethod(c, "getTotalArmorValue").getDeclaringClass() != EntityLivingBase.class;
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
             }

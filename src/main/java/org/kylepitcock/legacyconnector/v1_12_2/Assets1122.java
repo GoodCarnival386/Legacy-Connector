@@ -24,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import org.kylepitcock.legacyconnector.core.Ids;
 import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122;
@@ -925,17 +926,17 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         for (String name : names.split(",")) {
             try {
                 Class<?> c = Class.forName(name.trim(), true, Thread.currentThread().getContextClassLoader());
-                Object proxy = c.getDeclaredConstructor().newInstance();
+                Object proxy = Declared.constructor(c).newInstance();
                 for (String method : new String[] {"registerBlockRenders", "registerItemRenders", "registerModels"}) {
                     try {
-                        var m = c.getMethod(method);
+                        var m = Declared.publicMethod(c, method);
                         m.invoke(proxy);
                     } catch (NoSuchMethodException ignored) {
                         // this proxy has no such registration
                     }
                 }
                 // a proxy that subscribes itself to ModelRegistryEvent (SpeedsterHeroes' savitar blade model): the client's bus delivers it there
-                for (var m : c.getMethods()) {
+                for (var m : Declared.publicMethods(c)) {
                     if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent.class) {
                         m.invoke(proxy, new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent());
                     }

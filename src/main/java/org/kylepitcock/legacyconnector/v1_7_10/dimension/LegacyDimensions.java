@@ -11,6 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -302,7 +303,7 @@ public final class LegacyDimensions {
             Class<?> cls = id == 1 ? ReplacedEnd.provider() : DimensionManager.mcc$modDimensions().get(id);
             if (cls != null) {
                 try {
-                    var ctor = cls.getDeclaredConstructor();
+                    var ctor = Declared.constructor(cls);
                     ctor.setAccessible(true);
                     WorldProvider p = (WorldProvider) ctor.newInstance();
                     p.setDimension(id);
@@ -358,7 +359,7 @@ public final class LegacyDimensions {
             float ambient = 0.0F;
             float respawn = 1.0F;
             try {
-                var ctor = e.getValue().getDeclaredConstructor();
+                var ctor = Declared.constructor(e.getValue());
                 ctor.setAccessible(true);
                 WorldProvider p = (WorldProvider) ctor.newInstance();
                 sky = p.hasNoSky ? 0.0F : 1.0F;

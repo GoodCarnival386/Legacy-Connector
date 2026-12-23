@@ -7,6 +7,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability;
 import legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /** A 1.12.2 tile entity, hosted by a modern block entity once it is placed. */
 public abstract class TileEntity implements ICapabilityProvider {
@@ -153,7 +154,7 @@ public abstract class TileEntity implements ICapabilityProvider {
         var cls = org.kylepitcock.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.classOf(compound.getString("id"));
         if (cls == null) return null;
         try {
-            var ctor = cls.getDeclaredConstructor();
+            var ctor = Declared.constructor(cls);
             ctor.setAccessible(true);
             TileEntity te = ctor.newInstance();
             te.setWorld(world);

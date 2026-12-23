@@ -16,6 +16,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /**
  * 1.16-1.20.1's per-slot {@code ItemStack.getAttributeModifiers(slot)} on 1.21.1's per-stack attribute component. Forge's method answered the stack's
@@ -117,7 +118,7 @@ public final class AttributeSlots1201 {
     }
 
     static boolean scan(Class<?> c) {
-        for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+        for (java.lang.reflect.Method m : Declared.methods(c)) {
             boolean merged = LegacyEnchantmentViews.handlerName(m.getName());
             for (var a : m.getDeclaredAnnotations()) {
                 if (!a.annotationType().getName().endsWith(".MixinMerged")) continue;

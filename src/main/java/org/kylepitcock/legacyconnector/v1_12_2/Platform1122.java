@@ -21,6 +21,7 @@ import net.neoforged.neoforgespi.language.ModFileScanData;
 import org.kylepitcock.legacyconnector.core.LegacyModRecord;
 import org.kylepitcock.legacyconnector.core.LegacyMods;
 import org.kylepitcock.legacyconnector.core.LegacyPlatform;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.objectweb.asm.Type;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -189,7 +190,7 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     private static void injectInstanceAndMetadata(LegacyModRecord mod, LegacyModContainer1122 container) throws IllegalAccessException {
-        for (Field f : mod.mainClass.getDeclaredFields()) {
+        for (Field f : Declared.fields(mod.mainClass)) {
             Mod.Instance inst = f.getAnnotation(Mod.Instance.class);
             Mod.Metadata meta = f.getAnnotation(Mod.Metadata.class);
             if (inst == null && meta == null) continue;
@@ -223,7 +224,7 @@ public final class Platform1122 implements LegacyPlatform {
         // does not reach: its own @SidedProxy fields are read from the class
         Class<?> main = mod.instance != null ? mod.instance.getClass() : mod.mainClass;
         if (main != null) {
-            for (Field f : main.getDeclaredFields()) {
+            for (Field f : Declared.fields(main)) {
                 if (!f.isAnnotationPresent(SidedProxy.class)) continue;
                 boolean known = false;
                 for (String[] t : targets) known |= t[0].equals(main.getName()) && t[1].equals(f.getName());
@@ -262,7 +263,7 @@ public final class Platform1122 implements LegacyPlatform {
             }
             Object proxy;
             try {
-                var c = Class.forName(cls, true, loader).getDeclaredConstructor();
+                var c = Declared.constructor(Class.forName(cls, true, loader));
                 c.setAccessible(true);
                 proxy = c.newInstance();
             } catch (ClassNotFoundException e) {
@@ -290,7 +291,7 @@ public final class Platform1122 implements LegacyPlatform {
                 String member = a.memberName();
                 java.lang.reflect.Member target = null;
                 if (member.contains("(")) {
-                    for (Method m : owner.getDeclaredMethods()) if ((m.getName() + Type.getMethodDescriptor(m)).equals(member)) target = m;
+                    for (Method m : Declared.methods(owner)) if ((m.getName() + Type.getMethodDescriptor(m)).equals(member)) target = m;
                 } else {
                     target = owner.getDeclaredField(member);
                 }
@@ -315,7 +316,7 @@ public final class Platform1122 implements LegacyPlatform {
                 String member = a.getObjectName();
                 java.lang.reflect.Member target = null;
                 if (member.contains("(")) {
-                    for (Method m : owner.getDeclaredMethods()) if ((m.getName() + Type.getMethodDescriptor(m)).equals(member)) target = m;
+                    for (Method m : Declared.methods(owner)) if ((m.getName() + Type.getMethodDescriptor(m)).equals(member)) target = m;
                 } else {
                     target = owner.getDeclaredField(member);
                 }

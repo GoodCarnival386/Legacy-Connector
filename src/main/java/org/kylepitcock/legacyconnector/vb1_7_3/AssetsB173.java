@@ -30,6 +30,7 @@ import net.minecraft.server.packs.PackType;
 import org.kylepitcock.legacyconnector.core.LegacyMods;
 import org.kylepitcock.legacyconnector.core.LegacyModRecord;
 import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -220,7 +221,7 @@ public final class AssetsB173 implements GeneratedPack.Contributor {
     /** Palette baked into the atlas for world-dependent face selection. */
     public static Map<Integer,String> worldTextures(Block block) { return WORLD_TEXTURES.getOrDefault(block,Map.of()); }
     public static boolean usesWorldTextures(Block block) {
-        try { return block.getClass().getMethod("getTextureId",legacyconnector.vb1_7_3.net.minecraft.world.BlockView.class,int.class,int.class,int.class,int.class).getDeclaringClass()!=Block.class; }
+        try { return Declared.publicMethod(block.getClass(), "getTextureId",legacyconnector.vb1_7_3.net.minecraft.world.BlockView.class,int.class,int.class,int.class,int.class).getDeclaringClass()!=Block.class; }
         catch(ReflectiveOperationException e){return false;}
     }
     private static final Map<Block,java.util.concurrent.locks.ReentrantLock> FACE_LOCKS = new java.util.concurrent.ConcurrentHashMap<>();

@@ -3,6 +3,7 @@ package org.kylepitcock.legacyconnector.vb1_7_3;
 import legacyconnector.vb1_7_3.net.minecraft.entity.Entity;
 import legacyconnector.vb1_7_3.net.minecraft.entity.PathAwareEntity;
 import legacyconnector.vb1_7_3.net.minecraft.world.World;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /** Stable entity identities within callbacks, with weakly held ordinary views between callbacks. */
 public final class EntityViewsB173 {
@@ -120,7 +121,7 @@ public final class EntityViewsB173 {
             var fields=new java.util.ArrayList<java.lang.reflect.Field>();
             try{
                 for(Class<?> c=type;c!=null&&Entity.class.isAssignableFrom(c);c=c.getSuperclass()){
-                    for(var field:c.getDeclaredFields())if(!java.lang.reflect.Modifier.isStatic(field.getModifiers())&&Entity.class.isAssignableFrom(field.getType())){field.setAccessible(true);fields.add(field);}
+                    for(var field:Declared.fields(c))if(!java.lang.reflect.Modifier.isStatic(field.getModifiers())&&Entity.class.isAssignableFrom(field.getType())){field.setAccessible(true);fields.add(field);}
                 }
                 return java.util.List.copyOf(fields);
             }catch(RuntimeException|LinkageError error){throw new IllegalStateException("Cannot inspect retained Beta entity references of "+type.getName(),error);}

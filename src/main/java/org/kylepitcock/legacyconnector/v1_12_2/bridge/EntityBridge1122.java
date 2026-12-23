@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -147,11 +148,11 @@ public final class EntityBridge1122 {
             java.lang.reflect.Constructor<?> ctor;
             Object made;
             try {
-                ctor = cls.getDeclaredConstructor(World.class);
+                ctor = Declared.constructor(cls, World.class);
                 ctor.setAccessible(true);
                 made = ctor.newInstance(WorldBridge1122.wrap(modern.level()));
             } catch (NoSuchMethodException e) {
-                ctor = cls.getDeclaredConstructor();
+                ctor = Declared.constructor(cls);
                 ctor.setAccessible(true);
                 made = ctor.newInstance();
             }

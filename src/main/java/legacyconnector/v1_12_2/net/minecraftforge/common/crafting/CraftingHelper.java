@@ -9,6 +9,7 @@ import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient;
 import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreIngredient;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 public class CraftingHelper {
     /** A parsed shaped-recipe description. */
@@ -202,7 +203,7 @@ public class CraftingHelper {
                 com.google.gson.JsonObject root = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
                 if (!root.has(kind) || !root.getAsJsonObject(kind).has(name)) return null;
                 String className = root.getAsJsonObject(kind).get(name).getAsString();
-                return Class.forName(className, true, loader).getDeclaredConstructor().newInstance();
+                return Declared.constructor(Class.forName(className, true, loader)).newInstance();
             }
         } catch (java.io.IOException | ReflectiveOperationException | RuntimeException | LinkageError e) {
             return null;

@@ -6,6 +6,7 @@ import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /**
  * One method a mod class declares itself, by name and signature. Reflection cannot answer that on a dedicated server for every class:
@@ -23,7 +24,7 @@ public final class OwnMethods1201 {
     @Nullable
     public static MethodHandle declared(Class<?> owner, String name, Class<?> returns, Class<?>... params) {
         try {
-            Method m = owner.getDeclaredMethod(name, params);
+            Method m = Declared.method(owner, name, params);
             m.setAccessible(true);
             return MethodHandles.lookup().unreflect(m);
         } catch (NoSuchMethodException e) {

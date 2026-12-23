@@ -9,6 +9,7 @@ import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.OreDictBridge;
 
 /**
@@ -308,7 +309,7 @@ public class OreDictionary {
     public static Object mcc$ingredient(Object o) {
         if (o == null || o instanceof ItemStack || o instanceof String || o instanceof java.util.List) return o;
         try {
-            java.lang.reflect.Method m = o.getClass().getMethod("asItemStack");
+            java.lang.reflect.Method m = Declared.publicMethod(o.getClass(), "asItemStack");
             if (ItemStack.class.isAssignableFrom(m.getReturnType())) {
                 Object stack = m.invoke(o);
                 if (stack != null) return stack;

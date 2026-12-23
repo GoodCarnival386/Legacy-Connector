@@ -27,6 +27,7 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.WorldGenBridge;
 import org.slf4j.Logger;
@@ -415,7 +416,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                Class<?> declaring = type.getMethod("findClosestStructure", World.class, String.class, int.class, int.class, int.class).getDeclaringClass();
+                Class<?> declaring = Declared.publicMethod(type, "findClosestStructure", World.class, String.class, int.class, int.class, int.class).getDeclaringClass();
                 return !declaring.getName().startsWith("legacyconnector.") && !declaring.getName().startsWith("org.kylepitcock.");
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
@@ -432,7 +433,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                Class<?> declaring = type.getMethod("getSeed").getDeclaringClass();
+                Class<?> declaring = Declared.publicMethod(type, "getSeed").getDeclaringClass();
                 return !declaring.getName().startsWith("legacyconnector.") && !declaring.getName().startsWith("org.kylepitcock.");
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
@@ -497,7 +498,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         if (overridesRecreate == 0) {
             boolean own = false;
             try {
-                Class<?> declaring = provider.getClass().getMethod("recreateStructures", int.class, int.class).getDeclaringClass();
+                Class<?> declaring = Declared.publicMethod(provider.getClass(), "recreateStructures", int.class, int.class).getDeclaringClass();
                 own = !declaring.getName().startsWith("legacyconnector.") && !declaring.getName().startsWith("org.kylepitcock.");
             } catch (ReflectiveOperationException | LinkageError ignored) {
                 // no such method: nothing to call

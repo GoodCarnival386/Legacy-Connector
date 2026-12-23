@@ -13,6 +13,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /** Neutral physics/navigation host. All legacy simulation phases enter through original virtual callbacks. */
 public final class LegacyB173Animal extends PathfinderMob implements B173LivingHost, Saddleable, net.neoforged.neoforge.entity.IEntityWithComplexSpawn {
@@ -55,7 +56,7 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     public net.minecraft.world.phys.Vec3 lastPreTravelVelocity(){return preTravelVelocity;}
     public LegacyB173Animal(EntityType<? extends PathfinderMob> type,Level level,LivingEntity original){
         super(type,level);
-        try{legacy=original!=null?original:(LivingEntity)AnimalsB173.info(type).registration().type().getConstructor(World.class).newInstance(World.mcc$wrap(level));}
+        try{legacy=original!=null?original:(LivingEntity)Declared.publicConstructor(AnimalsB173.info(type).registration().type(), World.class).newInstance(World.mcc$wrap(level));}
         catch(ReflectiveOperationException e){throw new IllegalStateException("Beta animal constructor failed",e);}
         legacy.mcc$modern=this;legacy.world=World.mcc$wrap(level);
         setYHeadRot(legacy.yaw);yHeadRotO=legacy.prevYaw;
@@ -124,7 +125,7 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     private static final ClassValue<Boolean> ENVELOPE=new ClassValue<>(){
         @Override protected Boolean computeValue(Class<?> type){
             for(Class<?> c=type;c!=null&&!c.getName().startsWith("legacyconnector.");c=c.getSuperclass())
-                for(var m:c.getDeclaredMethods())if((m.getName().equals("write")||m.getName().equals("read"))&&m.getParameterCount()==1
+                for(var m:Declared.methods(c))if((m.getName().equals("write")||m.getName().equals("read"))&&m.getParameterCount()==1
                         &&m.getParameterTypes()[0]==legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound.class&&!m.isBridge()
                         &&!java.lang.reflect.Modifier.isStatic(m.getModifiers()))return true;
             return false;
@@ -254,8 +255,8 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     private boolean[] fluidOverrides(){
         return FLUID_OVERRIDES.computeIfAbsent(legacy.getClass(),c->{
             boolean lava=false,water=false;
-            try{lava=c.getMethod("isTouchingLava").getDeclaringClass()!=legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class;}catch(ReflectiveOperationException e){}
-            try{water=c.getMethod("isSubmergedInWater").getDeclaringClass()!=legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class;}catch(ReflectiveOperationException e){}
+            try{lava=Declared.publicMethod(c, "isTouchingLava").getDeclaringClass()!=legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class;}catch(ReflectiveOperationException e){}
+            try{water=Declared.publicMethod(c, "isSubmergedInWater").getDeclaringClass()!=legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class;}catch(ReflectiveOperationException e){}
             return new boolean[]{lava,water};
         });
     }

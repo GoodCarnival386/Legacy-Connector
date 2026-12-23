@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /**
  * Forge's dimension registry. Provider types and dimension ids that mods register are recorded (mods probe for free
@@ -330,7 +331,7 @@ public class DimensionManager {
         Class<?> cls = type == null ? null : providers.get(type);
         if (cls == null) return null;
         try {
-            WorldProvider provider = (WorldProvider) cls.getDeclaredConstructor().newInstance();
+            WorldProvider provider = (WorldProvider) Declared.constructor(cls).newInstance();
             provider.setDimension(dim);
             return provider;
         } catch (ReflectiveOperationException | RuntimeException e) {

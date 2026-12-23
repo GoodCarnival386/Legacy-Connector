@@ -14,6 +14,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import org.kylepitcock.legacyconnector.core.network.LegacyNetwork;
 import org.kylepitcock.legacyconnector.core.network.LegacyPayload;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,7 +52,7 @@ public final class MixedViews1122 {
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
                 try {
-                    for (var m : c.getDeclaredMethods()) {
+                    for (var m : Declared.methods(c)) {
                         // only injector callbacks count (a parameter of Mixin's CallbackInfo types): code that runs inside the class's
                         // own methods; merged accessors or shadow stubs (on EntityLiving, so on every mob) need no forwarding
                         boolean callback = false;

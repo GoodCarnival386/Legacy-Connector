@@ -28,6 +28,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import org.kylepitcock.legacyconnector.core.LegacyConfig;
 import org.kylepitcock.legacyconnector.core.terrain.ModernTerrainShaper;
 import org.kylepitcock.legacyconnector.core.terrain.TerrainBytecodeScan;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,7 +66,7 @@ public final class ModernTerrain1710 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("genTerrainBlocks", World.class, Random.class, Block[].class, byte[].class, int.class, int.class, double.class)
+                return Declared.publicMethod(type, "genTerrainBlocks", World.class, Random.class, Block[].class, byte[].class, int.class, int.class, double.class)
                         .getDeclaringClass() != BiomeGenBase.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
@@ -180,7 +181,7 @@ public final class ModernTerrain1710 {
         List<Class<?>> chain = new ArrayList<>();
         for (Class<?> c = provider.getClass(); c != null && c != Object.class; c = c.getSuperclass()) chain.add(0, c);
         for (Class<?> c : chain) { // declaration order, superclass first: the fallback order
-            for (Field f : c.getDeclaredFields()) {
+            for (Field f : Declared.fields(c)) {
                 if (Modifier.isStatic(f.getModifiers()) || !MapGenBase.class.isAssignableFrom(f.getType())) continue;
                 try {
                     f.setAccessible(true);

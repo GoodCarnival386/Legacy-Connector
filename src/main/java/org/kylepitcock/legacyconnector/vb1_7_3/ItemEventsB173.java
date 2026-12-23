@@ -1,5 +1,7 @@
 package org.kylepitcock.legacyconnector.vb1_7_3;
 
+import org.kylepitcock.legacyconnector.util.Declared;
+
 /** Native result-slot events invoke the original ModLoader callbacks, including vanilla recipe outputs. */
 public final class ItemEventsB173 {
     private static boolean installed;
@@ -83,7 +85,7 @@ public final class ItemEventsB173 {
     private static java.util.Set<String> ownHooks(Class<?> type){
         var own=new java.util.HashSet<String>();
         for(var c=type;c!=null&&c!=legacyconnector.vb1_7_3.net.minecraft.src.BaseMod.class;c=c.getSuperclass())
-            try{for(var method:c.getDeclaredMethods())own.add(method.getName());}
+            try{for(var method:Declared.methods(c))own.add(method.getName());}
             catch(LinkageError error){return java.util.Set.of("OnItemPickup","DispenseEntity");}
         return own;
     }

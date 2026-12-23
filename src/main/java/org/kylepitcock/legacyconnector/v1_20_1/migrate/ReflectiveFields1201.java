@@ -2,6 +2,7 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import java.util.Map;
 import net.minecraft.world.item.crafting.RecipeManager;
+import org.kylepitcock.legacyconnector.util.Declared;
 
 /**
  * {@code ObfuscationReflectionHelper.getPrivateValue/setPrivateValue} of a translated mod (stage D rows, 1.20.1 and older) on a game field that 1.21.1
@@ -57,14 +58,14 @@ public final class ReflectiveFields1201 {
     /** The access row of a field 1.21.1 kept by name but not by type ({@link FieldAccessRows1201#retyped}), or null. */
     private static FieldAccessRows1201.Accessor retyped(Class<?> cls, String name) {
         if (cls == null || name == null) return null;
-        for (java.lang.reflect.Field f : cls.getDeclaredFields()) if (f.getName().equals(name)) return FieldAccessRows1201.retyped(f);
+        for (java.lang.reflect.Field f : Declared.fields(cls)) if (f.getName().equals(name)) return FieldAccessRows1201.retyped(f);
         return null;
     }
 
     /** Whether {@code cls} or a super class declares a field {@code name}. */
     static boolean hasField(Class<?> cls, String name) {
         for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            for (java.lang.reflect.Field f : c.getDeclaredFields()) if (f.getName().equals(name)) return true;
+            for (java.lang.reflect.Field f : Declared.fields(c)) if (f.getName().equals(name)) return true;
         }
         return false;
     }

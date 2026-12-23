@@ -31,6 +31,7 @@ import org.kylepitcock.legacyconnector.core.swap.PlayerSwapRuntime;
 import org.kylepitcock.legacyconnector.core.swap.SwapAdapter;
 import org.kylepitcock.legacyconnector.core.swap.SwapGuard;
 import org.kylepitcock.legacyconnector.core.swap.SwapSlot;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.util.OwnMethods;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.PlayerSwaps1710;
 import org.slf4j.Logger;
@@ -193,7 +194,7 @@ public final class PlayerHooks implements SwapAdapter {
     private static Constructor<?> constructor(Class<?> type, Class<?> api) {
         for (Class<?>[] shape : new Class<?>[][] {{api, String.class}, {api}}) {
             try {
-                Constructor<?> c = type.getDeclaredConstructor(shape);
+                Constructor<?> c = Declared.constructor(type, shape);
                 c.setAccessible(true);
                 return c;
             } catch (NoSuchMethodException e) {

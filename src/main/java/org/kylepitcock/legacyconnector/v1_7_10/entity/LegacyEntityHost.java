@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge;
 
 /** Host of a non-living legacy entity (projectiles, orbs, special items, ...). */
@@ -299,7 +300,7 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         @Override
         protected Boolean computeValue(Class<?> cls) {
             try {
-                cls.getDeclaredConstructor(legacyconnector.v1_7_10.net.minecraft.world.World.class);
+                Declared.constructor(cls, legacyconnector.v1_7_10.net.minecraft.world.World.class);
                 return true;
             } catch (NoSuchMethodException e) {
                 return false;

@@ -24,6 +24,7 @@ import org.kylepitcock.legacyconnector.core.Ids;
 import org.kylepitcock.legacyconnector.core.data.CompatComponents;
 import org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening;
 import org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710;
 import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockItemAdapter;
@@ -308,11 +309,11 @@ public final class ItemBridge {
             Class<? extends T> cls = runtimeClass(full.substring(full.indexOf(':') + 1), type);
             Constructor<? extends T> c;
             try {
-                c = cls.getConstructor(VanillaInfo.class);
+                c = Declared.publicConstructor(cls, VanillaInfo.class);
             } catch (NoSuchMethodException e) {
                 // a hand-written legacy class without the wrapper constructor must not turn into a plain Item unnoticed (mods' instanceof checks fail)
                 if (cls != type && WITHOUT_WRAPPER.add(cls.getName())) LOG.warn("Vanilla item {} needs {} but it has no VanillaInfo constructor: a plain {} is used", full, cls.getName(), type.getName());
-                c = type.getConstructor(VanillaInfo.class);
+                c = Declared.publicConstructor(type, VanillaInfo.class);
             }
             T item = c.newInstance(new VanillaInfo(full, id, null));
             index(full, id, item);
@@ -387,7 +388,7 @@ public final class ItemBridge {
         // Ready once the generated class's last constant is assigned (a call during its own static initializer returns early, before that).
         try {
             var c = Class.forName("legacyconnector.v1_7_10.net.minecraft.init.Items", false, ItemBridge.class.getClassLoader());
-            var fields = c.getDeclaredFields();
+            var fields = Declared.fields(c);
             if (fields.length > 0 && fields[fields.length - 1].get(null) != null) vanillaReady = true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             // stays on the slow path

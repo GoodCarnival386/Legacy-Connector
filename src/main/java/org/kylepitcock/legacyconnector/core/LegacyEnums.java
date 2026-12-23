@@ -8,6 +8,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,7 +25,7 @@ public final class LegacyEnums {
     /** Parameter types inferred from the values, by what reflection accepts (Forge built the constant reflectively): the closest constructor. */
     public static <T extends Enum<?>> T add(Class<T> enumType, String enumName, Object... paramValues) {
         if (!Enum.class.isAssignableFrom(enumType)) return addPseudo(enumType, enumName, null, paramValues);
-        Class<?>[] user = closest(enumType.getDeclaredConstructors(), 2, paramValues);
+        Class<?>[] user = closest(Declared.constructors(enumType), 2, paramValues);
         if (user != null) return add(enumType, enumName, user, paramValues);
         LOG.warn("No constructor of {} matches {} for {}", enumType.getName(), java.util.Arrays.toString(paramValues), enumName);
         return null;
@@ -32,7 +33,7 @@ public final class LegacyEnums {
 
     /** Whether {@link #add(Class, String, Object...)} finds a constructor of the enum for these values. */
     public static boolean accepts(Class<?> enumType, Object... values) {
-        return closest(enumType.getDeclaredConstructors(), 2, values) != null;
+        return closest(Declared.constructors(enumType), 2, values) != null;
     }
 
     /** Counterpart of add for shim tiers implemented as extensible classes. Their constructors register the constant. */
@@ -44,14 +45,14 @@ public final class LegacyEnums {
             Object[] args = new Object[values.length + 1];
             args[0] = name;
             System.arraycopy(values, 0, args, 1, values.length);
-            return type.getConstructor(signature).newInstance(args);
+            return Declared.publicConstructor(type, signature).newInstance(args);
         } catch (ReflectiveOperationException ex) {
             throw new IllegalArgumentException("Could not construct " + type.getName() + "." + name, ex);
         }
     }
 
     public static Object addClassConstant(Class<?> type, String name, Object[] values) {
-        Class<?>[] user = closest(type.getConstructors(), 1, values);
+        Class<?>[] user = closest(Declared.publicConstructors(type), 1, values);
         if (user != null) return addClassConstant(type, name, user, values);
         throw new IllegalArgumentException("No matching constructor for " + type.getName() + "." + name);
     }
@@ -216,8 +217,8 @@ public final class LegacyEnums {
      */
     @SuppressWarnings("unchecked")
     private static <T> T addPseudo(Class<?> type, String name, Class<?>[] paramTypes, Object[] paramValues) {
-        Class<?>[] wanted = paramTypes != null ? paramTypes : closest(type.getDeclaredConstructors(), 1, paramValues);
-        for (Constructor<?> c : type.getDeclaredConstructors()) {
+        Class<?>[] wanted = paramTypes != null ? paramTypes : closest(Declared.constructors(type), 1, paramValues);
+        for (Constructor<?> c : Declared.constructors(type)) {
             Class<?>[] p = c.getParameterTypes();
             if (wanted == null || p.length != paramValues.length + 1 || p[0] != String.class) continue;
             if (!java.util.Arrays.equals(java.util.Arrays.copyOfRange(p, 1, p.length), wanted)) continue;
@@ -282,7 +283,7 @@ public final class LegacyEnums {
     }
 
     private static Field valuesField(Class<?> enumType) throws NoSuchFieldException {
-        for (Field f : enumType.getDeclaredFields()) {
+        for (Field f : Declared.fields(enumType)) {
             if (f.isSynthetic() && Modifier.isStatic(f.getModifiers()) && f.getType().isArray() && f.getType().getComponentType() == enumType) {
                 f.setAccessible(true);
                 return f;

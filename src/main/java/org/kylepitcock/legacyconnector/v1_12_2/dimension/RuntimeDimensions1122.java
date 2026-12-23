@@ -26,6 +26,7 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.WorldData;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -97,7 +98,7 @@ public final class RuntimeDimensions1122 {
             throws ReflectiveOperationException {
         boolean sky = true;
         try {
-            var ctor = providerClass.getDeclaredConstructor();
+            var ctor = Declared.constructor(providerClass);
             ctor.setAccessible(true);
             sky = ((legacyconnector.v1_12_2.net.minecraft.world.WorldProvider) ctor.newInstance()).hasSkyLight();
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {

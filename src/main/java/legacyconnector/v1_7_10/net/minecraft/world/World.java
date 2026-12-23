@@ -1,6 +1,7 @@
 package legacyconnector.v1_7_10.net.minecraft.world;
 
 import java.util.ArrayList;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockAccessView;
 import java.util.Collections;
 import java.util.List;
@@ -2160,7 +2161,7 @@ public class World implements IBlockAccess {
                 for (Class<?> i : c.getInterfaces()) {
                     if (!i.getName().equals("Reika.DragonAPI.Interfaces.CustomBiomeDistributionWorld")) continue;
                     try {
-                        return i.getMethod("getBiomeID", legacyconnector.v1_7_10.net.minecraft.world.World.class, int.class, int.class);
+                        return Declared.publicMethod(i, "getBiomeID", legacyconnector.v1_7_10.net.minecraft.world.World.class, int.class, int.class);
                     } catch (ReflectiveOperationException e) {
                         return null;
                     }

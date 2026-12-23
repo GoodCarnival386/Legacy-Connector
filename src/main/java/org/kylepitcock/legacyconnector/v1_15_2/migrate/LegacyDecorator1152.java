@@ -15,6 +15,7 @@ import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_17_1.world.ChanceDecoratorConfiguration1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.ConfiguredDecorator1171;
 import org.kylepitcock.legacyconnector.v1_17_1.world.DecoratorConfiguration1171;
@@ -47,7 +48,7 @@ public class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfigura
     /** Whether a mod's subclass places by its own {@code getPositions}. */
     private boolean ownPositions() {
         try {
-            return getClass().getMethod("getPositions", org.kylepitcock.legacyconnector.v1_17_1.world.DecorationContext1171.class, java.util.Random.class,
+            return Declared.publicMethod(getClass(), "getPositions", org.kylepitcock.legacyconnector.v1_17_1.world.DecorationContext1171.class, java.util.Random.class,
                     DecoratorConfiguration1171.class, net.minecraft.core.BlockPos.class).getDeclaringClass() != FeatureDecorator1171.class;
         } catch (NoSuchMethodException | LinkageError e) {
             return false;

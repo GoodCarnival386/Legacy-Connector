@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.kylepitcock.legacyconnector.core.Ids;
 import org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening;
 import org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710;
 import org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 import org.slf4j.Logger;
@@ -206,7 +207,7 @@ public final class BlockBridge {
 
     private static boolean hasVanillaConstructor(Class<?> c) {
         try {
-            c.getConstructor(VanillaInfo.class);
+            Declared.publicConstructor(c, VanillaInfo.class);
             return true;
         } catch (NoSuchMethodException e) {
             return false;
@@ -244,9 +245,9 @@ public final class BlockBridge {
             Class<? extends T> cls = runtimeClass(full.substring(full.indexOf(':') + 1), type);
             Constructor<? extends T> c;
             try {
-                c = cls.getConstructor(VanillaInfo.class);
+                c = Declared.publicConstructor(cls, VanillaInfo.class);
             } catch (NoSuchMethodException e) {
-                c = type.getConstructor(VanillaInfo.class);
+                c = Declared.publicConstructor(type, VanillaInfo.class);
             }
             T block = c.newInstance(info);
             BY_NAME.put(full, block);
@@ -1112,7 +1113,7 @@ public final class BlockBridge {
         full[0] = block;
         if (args != null) System.arraycopy(args, 0, full, 1, args.length);
         outer:
-        for (Constructor<?> c : cls.getDeclaredConstructors()) {
+        for (Constructor<?> c : Declared.constructors(cls)) {
             Class<?>[] p = c.getParameterTypes();
             if (p.length != full.length) continue;
             for (int i = 0; i < p.length; i++) {
@@ -1127,7 +1128,7 @@ public final class BlockBridge {
             }
         }
         // A 1.6.4 ItemBlock subclass takes the id of its block minus 256 where 1.7.10's takes the block (Forge 9.11's registerBlock(block, itemClass, name)).
-        for (Constructor<?> c : cls.getDeclaredConstructors()) {
+        for (Constructor<?> c : Declared.constructors(cls)) {
             Class<?>[] p = c.getParameterTypes();
             if (p.length != full.length || p[0] != int.class) continue;
             Object[] byId = full.clone();
@@ -1145,7 +1146,7 @@ public final class BlockBridge {
         }
         // FML 1.6.4's registerBlock(block, itemClass, name) tried the item's (int) constructor and then (int, Block): an ItemBlock subclass that
         // needs its block declares (int id, Block block, extra args...).
-        for (Constructor<?> c : cls.getDeclaredConstructors()) {
+        for (Constructor<?> c : Declared.constructors(cls)) {
             Class<?>[] p = c.getParameterTypes();
             if (p.length != full.length + 1 || p[0] != int.class || !box(p[1]).isInstance(block)) continue;
             Object[] withId = new Object[p.length];
@@ -1284,7 +1285,7 @@ public final class BlockBridge {
         // Ready once the generated class's last constant is assigned (a call during its own static initializer returns early, before that).
         try {
             var c = Class.forName("legacyconnector.v1_7_10.net.minecraft.init.Blocks", false, BlockBridge.class.getClassLoader());
-            var fields = c.getDeclaredFields();
+            var fields = Declared.fields(c);
             if (fields.length > 0 && fields[fields.length - 1].get(null) != null) vanillaReady = true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             // stays on the slow path

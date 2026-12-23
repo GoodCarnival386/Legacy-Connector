@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
+import org.kylepitcock.legacyconnector.util.Declared;
 import org.kylepitcock.legacyconnector.v1_12_2.LegacyModContainer1122;
 
 /** Inter-mod messages between legacy mods, delivered at the IMC phase (after init, before postInit). */
@@ -190,7 +191,7 @@ public class FMLInterModComms {
             Class<?> c = functionClass();
             if (c != null) {
                 try {
-                    var ctor = c.getDeclaredConstructor();
+                    var ctor = Declared.constructor(c);
                     ctor.setAccessible(true);
                     return java.util.Optional.of((java.util.function.Function<T, V>) ctor.newInstance());
                 } catch (ReflectiveOperationException | RuntimeException e) {
