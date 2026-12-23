@@ -2137,3 +2137,6 @@ net/minecraft/world/entity/player/Player	openTextEdit	(Lnet/minecraft/world/leve
 net/minecraft/server/level/ServerPlayer	doCheckFallDamage	(DZ)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	doCheckFallDamage	(Lnet/minecraft/server/level/ServerPlayer;DZ)V
 net/minecraft/data/recipes/SingleItemRecipeBuilder	stonecutting	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/SingleItemRecipeBuilder;	org/kylepitcock/legacyconnector/v1_19_2/migrate/LinkGaps1192	stonecutting	-
 net/minecraft/world/level/block/Block	isPossibleToRespawnInThis	()Z@special	org/kylepitcock/legacyconnector/v1_16_5/migrate/Blocks1165	superPossibleToRespawnInThis	(Lnet/minecraft/world/level/block/Block;)Z
+# up to 1.19.3 a recipe collection was made without the registries (#728: its lists hold holders now)
+net/minecraft/client/gui/screens/recipebook/RecipeCollection	<init>	(Ljava/util/List;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecipeCollections1201	create	(Ljava/util/List;)Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;
+net/minecraft/client/ClientRecipeBook	setupCollections	(Ljava/lang/Iterable;)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/RecipeCollections1201	setupCollections	(Lnet/minecraft/client/ClientRecipeBook;Ljava/lang/Iterable;)V
