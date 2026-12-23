@@ -298,6 +298,14 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         if (NeiBridge.emiNative()) return;
         jeiRuntime = runtime;
         NeiBridge.lookupOpener = (usage, ingredient) -> show(runtime, usage, ingredient);
+        var relisted = NeiBridge.relistedItems();
+        if (!relisted.isEmpty()) {
+            List<net.minecraft.world.item.ItemStack> own = new ArrayList<>();
+            for (var s : runtime.getIngredientManager().getAllIngredients(VanillaTypes.ITEM_STACK)) if (relisted.contains(s.getItem())) own.add(s);
+            if (!own.isEmpty()) runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, own);
+        }
+        List<net.minecraft.world.item.ItemStack> listed = NeiBridge.listedItems();
+        if (!listed.isEmpty()) runtime.getIngredientManager().addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, listed);
         List<net.minecraft.world.item.ItemStack> hidden = NeiBridge.hiddenItems();
         hidden = new ArrayList<>(hidden);
         hidden.replaceAll(ListedSubtypes::hidingAnyDamage);
