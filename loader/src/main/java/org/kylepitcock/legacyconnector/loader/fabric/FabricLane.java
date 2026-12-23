@@ -57,6 +57,10 @@ public final class FabricLane {
     public final List<String> notLoaded = new ArrayList<>(), loaded = new ArrayList<>();
     private final List<Path> jars = new ArrayList<>();
     private final FabricNameTable table;
+    /** Ids of the mods installed for 1.21.1 (as {@link #key}), those nested in Fabric mods included, to the file they come from. */
+    private final Map<String, String> installed = new HashMap<>();
+    /** Per jar: the ids of its nested jars that are left out, and why. */
+    private final Map<Path, Map<String, String>> leftOut = new HashMap<>();
     private boolean connector;
     private Path fabricApi, connectorJar;
     /** How many of the jars the last {@link #run} translated (the others came from the cache). */
@@ -94,7 +98,6 @@ public final class FabricLane {
     public void collect(Path modsDir, boolean sort) {
         if (!enabled()) return;
         List<Path> open = new ArrayList<>(); // jars for 1.20.1 that admit 1.21.1 too
-        Map<String, String> installed = new HashMap<>(); // mod id to the file in mods/ the game or Connector loads it from
         for (Path jar : archives(modsDir)) {
             try (ZipFile zip = new ZipFile(jar.toFile())) {
                 if (text(zip, "META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator").contains("org.sinytra.connector")) {
@@ -113,7 +116,8 @@ public final class FabricLane {
             if (meta == null) continue;
             if (!meta.for1201(false)) {
                 if (meta.openRange()) open.add(jar);
-                installed.put(key(meta.id()), jar.getFileName().toString());
+                for (String id : FabricLibraries.ids(meta)) installed.put(key(id), jar.getFileName().toString());
+                for (String id : FabricLibraries.nestedIds(jar)) installed.putIfAbsent(key(id), jar.getFileName().toString());
                 continue;
             }
             Path target = modsDir.resolve(FOLDER).resolve(jar.getFileName());
@@ -152,6 +156,40 @@ public final class FabricLane {
                 jars.add(jar);
             }
         }
+        for (Path jar : List.copyOf(jars)) libraries(jar);
+    }
+
+    /**
+     * What becomes of the libraries a jar carries or needs: a nested one that is installed for 1.21.1 is left out, as a mod of the folder is; one whose copy for
+     * 1.20.1 cannot be used ({@code replaced-libraries.tsv}) must be installed, otherwise the jar stays out with a line that says so (Connector would stop the
+     * whole game at the missing dependency).
+     */
+    private void libraries(Path jar) {
+        FabricMetadata meta = FabricMetadata.of(jar);
+        Set<String> nested = FabricLibraries.nestedIds(jar), missing = new TreeSet<>();
+        Map<String, String> out = new java.util.TreeMap<>();
+        for (String id : nested) {
+            String file = installed.get(key(id));
+            FabricLibraries.Library replaced = FabricLibraries.replaced(id);
+            if (file != null) out.put(id, file + " is used");
+            else if (replaced != null && replaced.nested()) {
+                // a module the library no longer has beside its others: no copy of the old one can take its place
+                if (installed.keySet().stream().anyMatch(i -> replaced.id().matcher(i.replace('_', '-')).matches())) out.put(id, replaced.name() + " for 1.21.1 is used");
+                else missing.add(replaced.name());
+            }
+        }
+        for (String id : meta == null ? Set.<String>of() : meta.depends()) {
+            FabricLibraries.Library replaced = FabricLibraries.replaced(id);
+            if (replaced == null || installed.containsKey(key(id)) || nested.contains(id) || jars.stream().anyMatch(j -> {
+                FabricMetadata other = FabricMetadata.of(j);
+                return other != null && FabricLibraries.ids(other).contains(id);
+            })) continue;
+            missing.add(replaced.name());
+        }
+        if (!missing.isEmpty()) {
+            jars.remove(jar);
+            refuse(jar, "it needs " + String.join(" and ", missing) + ": install the version for Minecraft 1.21.1 (Fabric) in mods/");
+        } else leftOut.put(jar, out);
     }
 
     private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("\\b(?:class|method|field)_[0-9]+\\b");
@@ -229,8 +267,15 @@ public final class FabricLane {
             Path api = root.resolve("api-" + stamp(List.of(fabricApi)));
             used.add(api);
             List<Path> natives = new ArrayList<>(nativeMods);
-            natives.addAll(unpackedApi(api));
-            NativeClasses1201.setJars(natives, hostNames()); // the scan of the legacy jars sets its own list again after this
+            natives.addAll(unpacked(fabricApi, api));
+            for (Path jar : nativeMods) {
+                if (!FabricLibraries.is(jar)) continue;
+                // the libraries in an installed Fabric mod (Cardinal Components is only a jar of jars): a mod links against them as against the mod itself
+                Path dir = root.resolve("nested-" + stamp(List.of(jar)));
+                used.add(dir);
+                natives.addAll(unpacked(jar, dir));
+            }
+            NativeClasses1201.setJars(natives, names(connectorJar)); // the scan of the legacy jars sets its own list again after this
             List<Path> read = new ArrayList<>(natives);
             read.add(connectorJar); // the names
             Path nativeFactsFile = root.resolve("native-" + hash(buildId + "|" + stamp(read)) + ".txt");
@@ -246,7 +291,7 @@ public final class FabricLane {
             List<Entry> entries = new ArrayList<>();
             for (Path jar : jars) {
                 String digest = digest(jar);
-                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + game.id() + "|" + jar.getFileName() + "|" + digest));
+                Path dir = root.resolve(hash(buildId + "|" + switches() + "|" + game.id() + "|" + jar.getFileName() + "|" + digest + "|" + leftOut.get(jar)));
                 used.add(dir);
                 entries.add(new Entry(jar, digest, dir));
             }
@@ -318,7 +363,7 @@ public final class FabricLane {
         for (var it = entries.iterator(); it.hasNext(); ) {
             Entry e = it.next();
             try {
-                translator.add(e.jar);
+                translator.installed(leftOut.getOrDefault(e.jar, Map.of())).add(e.jar);
             } catch (IOException | RuntimeException ex) {
                 LOG.error("Legacy Connector: could not read the Fabric mod {}", e.jar.getFileName(), ex);
                 notLoaded.add(e.jar.getFileName() + ": could not be read (" + ex + ")");
@@ -360,11 +405,24 @@ public final class FabricLane {
         return sb.toString();
     }
 
-    private List<Path> unpackedApi(Path dir) throws IOException {
+    /** The ids a Fabric mod for 1.21.1 brings, its nested jars' too, to the report's reason (tools). */
+    public static Map<String, String> idsOf(Path jar) {
+        Map<String, String> out = new HashMap<>();
+        for (String id : FabricLibraries.ids(FabricMetadata.of(jar))) out.put(id, jar.getFileName() + " is used");
+        for (String id : FabricLibraries.nestedIds(jar)) out.put(id, jar.getFileName() + " is used");
+        return out;
+    }
+
+    private static List<Path> unpacked(Path jar, Path dir) throws IOException {
         Path done = dir.resolve("done.txt");
         if (!Files.exists(done)) {
             ToolTemp.deleteTree(dir);
-            modules(fabricApi, Files.createDirectories(dir));
+            List<Path> level = modules(jar, Files.createDirectories(dir));
+            for (int depth = 0; depth < 3 && !level.isEmpty(); depth++) {
+                List<Path> next = new ArrayList<>();
+                for (Path inner : level) next.addAll(modules(inner, dir));
+                level = next;
+            }
             Files.writeString(done, "");
         }
         return archives(dir);
@@ -390,7 +448,7 @@ public final class FabricLane {
     }
 
     /** Renames classes of Fabric mods for the installed game to Mojang's names, by the table in Connector's jar (read when the first such class is). */
-    private java.util.function.UnaryOperator<byte[]> hostNames() {
+    public static java.util.function.UnaryOperator<byte[]> names(Path connectorJar) {
         FabricNames[] names = new FabricNames[1];
         return data -> {
             synchronized (names) {

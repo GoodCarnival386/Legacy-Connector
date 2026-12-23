@@ -38,18 +38,31 @@ public final class TranslateFabric {
         Path work = ToolTemp.createDirectory("legacyconnector-fabric");
         Map<String, ClassInfo> platform = Map.of();
         GameCode game = GameCode.NONE;
+        List<Path> natives = List.of();
+        Map<String, String> installed = new java.util.HashMap<>();
         for (int i = 2; i < args.length; i++) {
             if (args[i].startsWith("api=")) {
                 List<Path> modules = FabricLane.modules(Path.of(args[i].substring(4)), Files.createDirectory(work.resolve("api")));
                 NativeClasses1201.setJars(modules);
+                natives = modules;
                 platform = FabricLane.mixinAdditions(modules);
+            } else if (args[i].startsWith("native=")) { // native=<Connector's jar>;<a Fabric mod for 1.21.1>;... after api=
+                List<Path> files = java.util.Arrays.stream(args[i].substring(7).split(";")).map(Path::of).toList();
+                natives = new ArrayList<>(natives);
+                for (Path mod : files.subList(1, files.size())) {
+                    natives.add(mod);
+                    natives.addAll(FabricLane.modules(mod, Files.createDirectory(work.resolve("native" + natives.size()))));
+                    installed.putAll(FabricLane.idsOf(mod));
+                }
+                NativeClasses1201.setJars(natives, FabricLane.names(files.get(0)));
+                platform = FabricLane.mixinAdditions(natives);
             } else if (args[i].startsWith("game=")) {
                 String[] two = args[i].substring(5).split(";");
                 game = new GameCode(Path.of(two[0]), Path.of(two[1]));
             } else if (args[i].startsWith("@")) Files.readAllLines(Path.of(args[i].substring(1))).stream().filter(l -> !l.isBlank()).map(Path::of).forEach(jars::add);
             else jars.add(Path.of(args[i]));
         }
-        FabricTranslator translator = new FabricTranslator(index, work).platform(platform).game(game);
+        FabricTranslator translator = new FabricTranslator(index, work).platform(platform).game(game).installed(installed);
         for (Path jar : jars) translator.add(jar);
         Map<String, Integer> missing = new TreeMap<>();
         for (FabricTranslator.Result r : translator.translate(Path.of(args[1]))) {

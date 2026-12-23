@@ -242,7 +242,10 @@ What each does, and its limits:
   registry lookup. Needs Cardinal Components 6 for 1.21.1 installed. Item components, `PlayerCopyCallback` and `PlayerComponent` stay reported gaps (few jars).
 - **Screen handlers** (`FabricScreens`): the opening data written to a buffer travels through the codec form of 1.21.1.
 - **Resource conditions, custom ingredients, fluid and item variants, model loading** (`FabricConditions`, `FabricIngredients`, `FabricTransfer`, `FabricModels`): old JSON, NBT and
-  buffer forms on the codecs. Conditions and `fabric:nbt` ingredients a mod's data files name by an id that is gone (`fabric:any_mod_loaded`) are not converted yet.
+  buffer forms on the codecs. Data files go through the Forge lane's converter (`DataConverter1201`), which also
+  turns `fabric:any_mod_loaded`, the per-kind tag conditions and `fabric:nbt` ingredients into their 1.21.1 forms; jars that hold only data are converted too.
+- **Libraries** (`FabricLibraries`, `fabric/replaced-libraries.tsv`): a nested library that is installed for 1.21.1 is left out. Cardinal Components 5 and Fabric Language Kotlin
+  must be there when a mod needs them; otherwise that mod stays out with a line naming what to install. Classes whose superclass an installed library dropped are named in the report.
 - **Data generation** never runs in a player's game: such classes are emptied, not translated. 9 of the 90 jars have open names there; it is the only gap of 7.
   Without it, 5 of the 90 have an open Fabric API name.
 
