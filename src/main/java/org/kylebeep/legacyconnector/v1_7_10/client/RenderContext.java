@@ -153,11 +153,14 @@ public final class RenderContext {
         /** GL_FOG: sky geometry fogs by it, world geometry through LegacyFixedFunction (on: the frame's or the legacy code's own fog; off: none). */
         boolean fog = true;
         /**
-         * GL_CULL_FACE as legacy code set it in this context, with glCullFace and glFrontFace: carried by the render types (see stated). Off when a
+         * GL_CULL_FACE as legacy code set it in this context, with glCullFace and glFrontFace: carried by the render types (see stated), of raw
+         * geometry and of model boxes. Off when a
          * world context starts, as the emulation always drew legacy geometry from both sides; a hosted screen starts with it on; an item drawn by an item renderer or a block handler starts with
          * 1.7.10's value (LegacyItemRenderer.culls).
          */
         boolean cull;
+        /** The old game had GL_CULL_FACE on where this context starts and legacy code has not set it since: see {@link #startCulled}. */
+        boolean startCulled;
         int cullFace = 1029; // GL_BACK
         int frontFace = 2305; // GL_CCW
         /** glShadeModel(GL_FLAT): every corner of a primitive takes its provoking vertex's colour (see quad). */
@@ -1717,9 +1720,38 @@ public final class RenderContext {
     /** glEnable / glDisable(GL_CULL_FACE): carried by the render types (see stated); a screen draws what it batched first, in order. */
     public static void setCull(boolean on) {
         State s = st();
+        s.startCulled = false;
         if (on == s.cull) return;
         if (gui(s) != null) mcc$flushIfRenderThread(s, "culling");
         s.cull = on;
+    }
+
+    /**
+     * A tile entity's or entity's own renderer starts: the old game had GL_CULL_FACE on there. Its geometry is still drawn from both sides until it
+     * sets the state itself, but for model boxes without thickness: their two faces lie in one plane with different parts of the texture, and only
+     * culling decides which one is seen (drawn both, they flicker through each other).
+     */
+    public static void startCulled() {
+        State s = st();
+        if (s.frames.size() == 1 && !s.cull) s.startCulled = true;
+    }
+
+    /** Whether boxes without thickness are drawn apart from the others, through {@link #flatModelBuffer}. */
+    public static boolean flatBoxesApart() {
+        State s = st();
+        return s.startCulled && !s.cull && gui(s) == null;
+    }
+
+    /** {@link #modelBuffer} for boxes without thickness: only the face turned to the viewer is drawn. Ends the use of a buffer taken before. */
+    public static VertexConsumer flatModelBuffer() {
+        State s = st();
+        boolean cull = s.cull;
+        s.cull = true;
+        try {
+            return modelBuffer();
+        } finally {
+            s.cull = cull;
+        }
     }
 
     /** glCullFace: carried by the render types while culling is on (see stated); the real call follows as before. */
@@ -1856,7 +1888,7 @@ public final class RenderContext {
         out[3] = s.a;
     }
 
-    /** {@code cullable}: legacy culling applies (raw geometry; model boxes are drawn from both sides as before). */
+    /** {@code cullable}: legacy culling applies. */
     private static RenderType statedState(State s, RenderType base, boolean cullable) {
         Frame frame=s.frames.peek();boolean exactDepthState=frame!=null&&frame.exactDepthState;
         // Blended geometry drawn with glDepthMask(false) must not hide what is drawn behind it later: the game's own blended entity types write depth
@@ -2160,6 +2192,7 @@ public final class RenderContext {
         s.texture2d = true;
         s.blend = false;
         s.cull = false;
+        s.startCulled = false;
         s.blendSrc = 770;
         s.blendDst = 771;
         s.depthTest = true;
@@ -2192,7 +2225,7 @@ public final class RenderContext {
 
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
-            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, int cullFace, int frontFace, boolean flat,
+            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat,
             boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
@@ -2204,7 +2237,7 @@ public final class RenderContext {
         boolean gl = RenderSystem.isOnRenderThread();
         s.attribs.push(new Attribs(mask, s.texture2d, s.blend, s.blendSrc, s.blendDst, s.legacyDepthTest, s.depthTest, s.depthFunc, s.depthWrite,
                 s.colorWrite, s.lighting, s.alphaTest, s.alphaFunc, s.alphaRef, s.r, s.g, s.b, s.a, s.activeUnit, s.lightmap, s.texture, s.sheet,
-                s.fog, s.cull, s.cullFace, s.frontFace, s.flat,
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat,
                 // the scissor test, its box and the viewport go to GL at once (not batched): read back from GL, only when the mask saves them
                 // and only on the render thread (the one with a GL context)
                 gl && (mask & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST),
@@ -2262,6 +2295,7 @@ public final class RenderContext {
         }
         if ((m & (GL_ENABLE_BIT | GL_FOG_BIT)) != 0) enable(2912, s.fog()); // GL_FOG
         if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) enable(2884, s.cull()); // GL_CULL_FACE
+        if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) st.startCulled = s.startCulled();
         if ((m & GL_POLYGON_BIT) != 0) {
             if (s.cullFace() != st.cullFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glCullFace(s.cullFace());
             if (s.frontFace() != st.frontFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glFrontFace(s.frontFace());
@@ -2402,8 +2436,10 @@ public final class RenderContext {
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
         MultiBufferSource ordered = orderedBuffers(s);
-        boolean cullable = gui(s) != null; // boxes in the world stay two-sided
-        MultiBufferSource buffers = !cullable ? ordered : type -> {
+        // Boxes follow GL_CULL_FACE like raw geometry. In the world they were always drawn from both sides, so a model of boxes without thickness whose
+        // renderer switched culling on around it showed both faces of each box in one plane (Fisk's pizza box, #151). Off is still two-sided.
+        boolean cullable = gui(s) != null || s.cull;
+        MultiBufferSource buffers = gui(s) == null ? ordered : type -> {
             VertexConsumer buffer = ordered.getBuffer(type);
             GuiHold.boxes(type); // after: getting the buffer can end a batch of the same type
             return buffer;
@@ -2429,7 +2465,8 @@ public final class RenderContext {
                 // a lamp layer of a few texels drawn as plain alpha shows nothing in vanilla rendering (Doctor Octopus's claw lights:
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
-                return buffers.getBuffer(programmed(s, RenderType.entityCutoutNoCull(texture)));
+                RenderType cutout = RenderType.entityCutoutNoCull(texture);
+                return buffers.getBuffer(programmed(s, cullable ? statedState(s, cutout, true) : cutout));
             }
             return buffers.getBuffer(fixed(s, statedState(s, RenderType.entityTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
@@ -2437,7 +2474,7 @@ public final class RenderContext {
         return buffers.getBuffer(fixed(s, cullable ? statedState(s, solid, true) : solid, LegacyFixedFunction.Kind.LIT));
     }
 
-    /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction), without the culling raw geometry carries. */
+    /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction). */
     private static RenderType fixed(State s, RenderType type, LegacyFixedFunction.Kind kind) {
         RenderType programmed = programmed(s, type);
         if (programmed != type) return programmed;
@@ -2471,7 +2508,7 @@ public final class RenderContext {
             boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, boolean lineMode,
             boolean armorLayering, boolean exactDepthState, boolean compatPack, int forcedLight, int blendSrc, int blendDst, int depthFunc,
             int colorWrite, int light, int overlay, int kind, float r, float g, float b, float a, boolean alphaTest, int alphaFunc, float alphaRef,
-            boolean fog, boolean cull, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog) {}
+            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog) {}
 
     /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass); racy counts for logs. */
     static final int[] NOT_ELIGIBLE = new int[15];
@@ -2517,7 +2554,7 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
     }
 
     /** The caller's current pose (positions of a baked list are placed with it). */
@@ -2563,7 +2600,7 @@ public final class RenderContext {
         return new BakeState(k.texture(), k.sheet(), k.texture2d(), k.blend(), k.depthTest(), k.additive(), k.additiveAlpha(), k.lighting(), k.lightmap(),
                 k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
                 k.blendDst(), k.depthFunc(), k.colorWrite(), k.light(), k.overlay(), k.kind(), 0, 0, 0, 0, k.alphaTest(), k.alphaFunc(), k.alphaRef(),
-                k.fog(), k.cull(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog());
+                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog());
     }
 
     /** Ends a baking run and puts the emulated state back as it was at the call (the list ran against it only to be recorded). */
@@ -2596,6 +2633,7 @@ public final class RenderContext {
         s.alphaRef = before.alphaRef();
         s.fog = before.fog();
         s.cull = before.cull();
+        s.startCulled = before.startCulled();
         s.cullFace = before.cullFace();
         s.frontFace = before.frontFace();
         s.flat = before.flat();
@@ -2610,7 +2648,11 @@ public final class RenderContext {
         State s = st();
         Frame f = s.frames.peek();
         if (f == null || s.matrixMode != GL_MODELVIEW || s.activeUnit != 0 || !s.itemBrightness.isEmpty()) return false;
+        // a list that only switches culling off leaves the state as it was: where the context started with it is no GL state
+        boolean started = s.startCulled;
+        s.startCulled = before.startCulled();
         BakeState now = bakeStateNow(s, f);
+        s.startCulled = started;
         return ignoreColor ? withoutColor(now).equals(withoutColor(before)) : now.equals(before);
     }
 
@@ -2642,7 +2684,7 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
     }
 
     // ------------------------------------------------------------------ matrix stack

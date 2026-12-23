@@ -363,11 +363,13 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   (JER's ore distribution graphs plot their curves as `glPointSize(1.3)` points). Not covered: points through a mod's own GLSL program
   (user-attribute path), round (`GL_POINT_SMOOTH`) points, and 1.16.5+ code calling LWJGL 3 directly.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
-- *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes in screens, in the world they
-  stay two-sided; lines and points are never culled). A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render
+- *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type, for raw geometry and for model boxes
+  (`ModelRenderer`); lines and points are never culled. A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render
   context starts with it off, as the emulation always drew both sides, except `RenderWorldLastEvent` (1.7.10 and 1.12.2), which starts with it on
   as both games posted it; an item drawn by an `IItemRenderer` or a block handler
   starts with 1.7.10's state (on in slots, first person, dropped and framed; in third person and on the head only for blocks of render pass 1).
+  In a tile entity's or entity's renderer that has not set the state, model boxes without thickness are culled all the same, as the old game
+  did: their two faces share one plane with different texture areas and flickered through each other.
 - *Lighting off*: with `GL_LIGHTING` off in the world, model boxes (`ModelRenderer`) take the same normal as raw geometry (straight up, or
   the slot's normal for an item), which the entity shader lights fully. With their face normals the shader darkened the faces turned away
   from its lights, though GL drew them unshaded (Advanced Lightsabers' white blade core had a grey side).

@@ -41,3 +41,5 @@ fisk1710-beam
 biomancy1201-bioforge
 geckolib1122-mob
 portalmod1165-place
+fisk1710-filter-tab
+fisk1710-pizza-box

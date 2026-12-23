@@ -145,6 +145,7 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
                 double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - cam.z;
                 int overlay = entity instanceof LivingEntity l ? LivingEntityRenderer.getOverlayCoords(l, 0.0F) : OverlayTexture.NO_OVERLAY;
                 RenderContext.beginWorld(pose, buffers, light, overlay, RenderContext.KIND_WORLD, org.kylebeep.legacyconnector.v1_12_2.compat.OrbBoomPasses1122.needed(renderer));
+                RenderContext.startCulled(); // a living entity's renderer switches it off
                 pose.pushPose();
                 try {
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
@@ -196,6 +197,7 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
         double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - cam.z;
         // the exact depth state: a pass that writes depth alone (colorMask off) is flushed with it
         RenderContext.beginWorld(pose, buffers, light, overlay, RenderContext.KIND_WORLD, true);
+        RenderContext.startCulled();
         pose.pushPose();
         try {
             legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
