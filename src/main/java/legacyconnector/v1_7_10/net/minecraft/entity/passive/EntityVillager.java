@@ -234,4 +234,10 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
     public boolean isAIEnabled() {
         return true;
     }
+
+    /** 1.7.10: a villager never despawns. */
+    @Override
+    protected boolean canDespawn() {
+        return false;
+    }
 }

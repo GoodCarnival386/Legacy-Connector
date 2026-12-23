@@ -72,4 +72,10 @@ public class EntityOcelot extends EntityTameable {
     public EntityAgeable createChild(EntityAgeable mate) {
         return null;
     }
+
+    /** 1.7.10: a wild one does after two minutes. */
+    @Override
+    protected boolean canDespawn() {
+        return !isTamed() && mcc$get$ticksExisted(this) > 2400;
+    }
 }
