@@ -24,7 +24,7 @@ public class BossInfoClient extends BossInfo {
     @Override
     public ITextComponent getName() {
         return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(
-                org.kylepitcock.legacyconnector.v1_12_2.client.ClientGui1122.legacyText(modern.getName()));
+                org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.legacyText(modern.getName()));
     }
 
     @Override

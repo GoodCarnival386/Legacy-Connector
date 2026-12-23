@@ -79,7 +79,7 @@ public class PacketDistributor<T> {
     @SuppressWarnings("unchecked")
     static <T> T levelKey(Supplier<?> input) {
         Object dimension = input.get();
-        return (T) (dimension instanceof org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyDimensionType1152 type ? type.key() : dimension);
+        return (T) (dimension instanceof org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyDimensionType1152 type ? type.key() : dimension);
     }
 
     public PacketTarget noArg() {

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** Forge asked BiomeEvent.GetVillageBlockID and GetVillageBlockMeta for every block of a village; both decide with the result DENY. */
 class VillageBlockEvents1710Test {

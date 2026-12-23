@@ -22,7 +22,7 @@ public class FMLClientHandler {
     }
 
     /** FML's reference to the game's list of default packs, the same list as {@code Minecraft.defaultResourcePacks} (mods add to either by reflection). */
-    private final java.util.List resourcePackList = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyResourcePacks.DEFAULT_PACKS;
+    private final java.util.List resourcePackList = org.kylebeep.legacyconnector.v1_7_10.client.LegacyResourcePacks.DEFAULT_PACKS;
     private final java.util.Map resourcePackMap = new java.util.HashMap();
 
     public Minecraft getClient() {
@@ -107,8 +107,8 @@ public class FMLClientHandler {
         if (pack == null) return;
         resourcePackList.add(pack);
         resourcePackMap.put(container.getModId(), pack);
-        if (!(container instanceof org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710)) {
-            org.kylepitcock.legacyconnector.v1_7_10.LegacyModPacks.mcc$addContainer(container);
+        if (!(container instanceof org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710)) {
+            org.kylebeep.legacyconnector.v1_7_10.LegacyModPacks.mcc$addContainer(container);
         }
     }
 
@@ -120,7 +120,7 @@ public class FMLClientHandler {
                 cls = container.getSource().isDirectory() ? FMLFolderResourcePack.class : FMLFileResourcePack.class;
             }
             Object pack = cls.getConstructor(legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer.class).newInstance(container);
-            org.kylepitcock.legacyconnector.v1_7_10.client.LegacyResourcePacks.container(pack);
+            org.kylebeep.legacyconnector.v1_7_10.client.LegacyResourcePacks.container(pack);
             return pack;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/ModPacks").warn("No resource pack for {}: {}", container.getModId(), e.toString());
@@ -132,8 +132,8 @@ public class FMLClientHandler {
 
     /** The mod's {@code @Mod(guiFactory)} instance, or null. */
     public IModGuiFactory getGuiFactoryFor(legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer container) {
-        if (!(container instanceof org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710 legacy)) return null;
-        return org.kylepitcock.legacyconnector.v1_7_10.client.LegacyConfigScreens.factory(legacy.record());
+        if (!(container instanceof org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710 legacy)) return null;
+        return org.kylebeep.legacyconnector.v1_7_10.client.LegacyConfigScreens.factory(legacy.record());
     }
 
     /** Joins a server entry, coming back to the current screen if the connection fails. */

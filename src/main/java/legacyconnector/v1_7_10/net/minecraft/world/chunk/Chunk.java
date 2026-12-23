@@ -47,7 +47,7 @@ public class Chunk {
             // ChunkEvent.Unload (ComputerCraft's handler walks the map) and the chunk is on its way out
             var blockEntity = source.getBlockEntity(pos);
             TileEntity te;
-            if (blockEntity instanceof org.kylepitcock.legacyconnector.v1_7_10.adapter.LegacyBlockEntity legacy) {
+            if (blockEntity instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity legacy) {
                 te = legacy.legacy(c.worldObj);
             } else if (c.worldObj.mcc$level() instanceof net.minecraft.world.level.Level live
                     && live.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null) {
@@ -328,7 +328,7 @@ public class Chunk {
         if (fast != null) {
             // 1.7.10's overworld always had bedrock at y=0 (World.getBlock: mcc$bedrockFloor)
             if (x == 0 && y == 0 && z == 0 && xPosition == 0 && zPosition == 0 && fast.isAir() && modern.getMinBuildHeight() < 0) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
-            return org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(fast);
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(fast);
         }
         if (mcc$blocks != null) {
             if (y < 0 || y >= mcc$height) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
@@ -340,7 +340,7 @@ public class Chunk {
 
     public int getBlockMetadata(int x, int y, int z) {
         var fast = mcc$directState(x, y, z);
-        if (fast != null) return org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(fast);
+        if (fast != null) return org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(fast);
         if (mcc$blocks != null) return y < 0 || y >= mcc$height ? 0 : mcc$meta[index(x, y, z)] & 15;
         return worldObj.getBlockMetadata(wx(x), y, wz(z));
     }
@@ -356,7 +356,7 @@ public class Chunk {
 
     /**
      * A write straight into this chunk's storage ({@code ExtendedBlockStorage}): {@code block} null keeps the block, {@code meta} below zero keeps the
-     * metadata. 1.7.10 changed the section array only; see {@link org.kylepitcock.legacyconnector.v1_7_10.bridge.RawStorageWrites}. Falls back to an
+     * metadata. 1.7.10 changed the section array only; see {@link org.kylebeep.legacyconnector.v1_7_10.bridge.RawStorageWrites}. Falls back to an
      * ordinary block change without neighbour updates where that shortcut does not apply.
      */
     public void mcc$rawStorageWrite(int x, int y, int z, Block block, int meta) {
@@ -373,10 +373,10 @@ public class Chunk {
             var p = new net.minecraft.core.BlockPos(wx(x), y, wz(z));
             if (!sl.isOutsideBuildHeight(p)) {
                 var old = loaded.getBlockState(p);
-                Block b = block != null ? block : org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(old);
-                int m = meta >= 0 ? meta : org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(old);
-                if (org.kylepitcock.legacyconnector.v1_7_10.bridge.RawStorageWrites.write(sl, loaded, p, old,
-                        org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(b, m))) return;
+                Block b = block != null ? block : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(old);
+                int m = meta >= 0 ? meta : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(old);
+                if (org.kylebeep.legacyconnector.v1_7_10.bridge.RawStorageWrites.write(sl, loaded, p, old,
+                        org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(b, m))) return;
             }
         }
         if (block == null && !(worldObj.mcc$level() instanceof net.minecraft.world.level.Level)) {
@@ -389,8 +389,8 @@ public class Chunk {
         int m = meta >= 0 ? meta : getBlockMetadata(x, y, z);
         if (worldObj.mcc$level() instanceof net.minecraft.world.level.Level live) {
             var p = new net.minecraft.core.BlockPos(wx(x), y, wz(z));
-            if (org.kylepitcock.legacyconnector.v1_7_10.bridge.RawStorageWrites.write(live,
-                    p, org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(b, m))) return;
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.RawStorageWrites.write(live,
+                    p, org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(b, m))) return;
         }
         World.mcc$ownSetBlock(worldObj, wx(x), y, wz(z), b, m, 2);
     }
@@ -478,7 +478,7 @@ public class Chunk {
         for (int i = 0; i < 256; i++) {
             if (mcc$biomes[i] == mcc$biomesRead[i]) continue;
             var legacy = legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.getBiome(mcc$biomes[i] & 255);
-            var id = org.kylepitcock.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.modernBiome(legacy);
+            var id = org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.modernBiome(legacy);
             if (id == null) continue;
             var holder = registry.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, id));
             if (holder.isEmpty()) continue;
@@ -636,7 +636,7 @@ public class Chunk {
     public int getPrecipitationHeight(int x, int z) {
         if (mcc$blocks != null || worldObj == null) {
             int top = getHeightValue(x, z);
-            return top == 0 ? org.kylepitcock.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : top;
+            return top == 0 ? org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : top;
         }
         return worldObj.getPrecipitationHeight(wx(x), wz(z));
     }
@@ -653,7 +653,7 @@ public class Chunk {
     /** Light is stored by the modern light engine, which computes it from the blocks; a written block light has it look at the block again (see {@code World.setLightValue}). */
     public void setLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock type, int x, int y, int z, int value) {
         if (type != legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Block || worldObj == null || !(mcc$modern() instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return;
-        org.kylepitcock.legacyconnector.core.network.LightRecheck.written(chunk.getLevel(), new net.minecraft.core.BlockPos(wx(x), y, wz(z)), value);
+        org.kylebeep.legacyconnector.core.network.LightRecheck.written(chunk.getLevel(), new net.minecraft.core.BlockPos(wx(x), y, wz(z)), value);
     }
 
     public TileEntity getTileEntityUnsafe(int x, int y, int z) {
@@ -683,7 +683,7 @@ public class Chunk {
             for (int i = 0; i < 16; i++) mcc$storage[i] = new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4);
         }
         // an index outside 0..15 (a block below y=0 of the modern world) is answered with a view of this chunk at that height
-        org.kylepitcock.legacyconnector.v1_7_10.bridge.ChunkSections.remember(mcc$storage, i -> new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.ChunkSections.remember(mcc$storage, i -> new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4));
         return mcc$storage;
     }
 

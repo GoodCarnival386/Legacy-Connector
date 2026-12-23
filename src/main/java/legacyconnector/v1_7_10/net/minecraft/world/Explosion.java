@@ -46,7 +46,7 @@ public class Explosion {
             if (known.add(position)) affectedBlockPositions.add(position);
         }
         for (var e : modern.getHitPlayers().entrySet()) {
-            var player = org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(e.getKey());
+            var player = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(e.getKey());
             var push = e.getValue();
             if (player != null) mcc$knockback.put(player, legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(push.x, push.y, push.z));
         }
@@ -82,7 +82,7 @@ public class Explosion {
 
     public legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase getExplosivePlacedBy() {
         if (exploder != null && exploder.mcc$entity() instanceof net.minecraft.world.entity.item.PrimedTnt tnt && tnt.getOwner() != null) {
-            return org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(tnt.getOwner()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase by ? by : null;
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(tnt.getOwner()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase by ? by : null;
         }
         return exploder instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living ? living : null;
     }

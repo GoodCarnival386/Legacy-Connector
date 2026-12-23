@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderItemInFrameEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** 1.7.10 had the item frame's and the wither skull's renderer in the tile entity renderers' package: mods cast to those names. */
 class FrameRenderers1710Test {

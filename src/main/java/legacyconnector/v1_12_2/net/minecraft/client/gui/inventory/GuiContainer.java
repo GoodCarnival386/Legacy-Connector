@@ -45,9 +45,9 @@ public abstract class GuiContainer extends GuiScreen {
 
     /** Draws a stack with its count (or {@code altText}) at a GUI position, raised above the slots as the carried stack is. */
     protected void drawItemStack(ItemStack stack, int x, int y, String altText) {
-        var gui = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.gui();
+        var gui = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.gui();
         if (gui == null || stack == null || stack.isEmpty()) return;
-        var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+        var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
         gui.pose().pushPose();
         gui.pose().translate(0.0F, 0.0F, 232.0F);
         gui.renderItem(modern, x, y);
@@ -68,7 +68,7 @@ public abstract class GuiContainer extends GuiScreen {
             mcc$modernSlotDrawer.accept(slotIn);
             return;
         }
-        var gui = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.gui();
+        var gui = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.gui();
         if (gui == null || slotIn == null) return;
         ItemStack stack = slotIn.getStack();
         if (stack.isEmpty()) {
@@ -79,7 +79,7 @@ public abstract class GuiContainer extends GuiScreen {
             }
             return;
         }
-        var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+        var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
         gui.renderItem(modern, slotIn.xPos, slotIn.yPos);
         gui.renderItemDecorations(net.minecraft.client.Minecraft.getInstance().font, modern, slotIn.xPos, slotIn.yPos);
     }
@@ -115,13 +115,13 @@ public abstract class GuiContainer extends GuiScreen {
         else super.drawScreen(mouseX, mouseY, partialTicks);
         // vanilla called this after the background and again between the slots and the foreground layer, at the container's corner: mods' mixins draw
         // at the second one (here the container is complete by then)
-        boolean lighting = org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.isLightingEnabled();
+        boolean lighting = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.isLightingEnabled();
         RenderHelper.disableStandardItemLighting();
         GlStateManager.pushMatrix();
         GlStateManager.translate((float) guiLeft, (float) guiTop, 0.0F);
         RenderHelper.disableStandardItemLighting();
         GlStateManager.popMatrix();
-        org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext.setLighting(lighting);
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setLighting(lighting);
     }
 
     /** The tooltip of the stack under the mouse when nothing is carried. */
@@ -180,7 +180,7 @@ public abstract class GuiContainer extends GuiScreen {
 
     private static boolean keyMatches(net.minecraft.client.KeyMapping mapping, int legacyKey) {
         if (legacyKey <= 0) return false;
-        int glfw = org.kylepitcock.legacyconnector.v1_7_10.client.KeyCodes.toGlfw(legacyKey);
+        int glfw = org.kylebeep.legacyconnector.v1_7_10.client.KeyCodes.toGlfw(legacyKey);
         return glfw > 0 && mapping.matches(glfw, 0);
     }
 
@@ -270,7 +270,7 @@ public abstract class GuiContainer extends GuiScreen {
             zLevel = 0.0F;
             if (itemRender != null) itemRender.zLevel = 0.0F;
         }
-        if (org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.SLOT_OVERLAYS.listed()) org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylepitcock.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.SLOT_OVERLAYS, this); // coremod hook site (no-op unless listed): after the slots, before the foreground
+        if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.SLOT_OVERLAYS.listed()) org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.SLOT_OVERLAYS, this); // coremod hook site (no-op unless listed): after the slots, before the foreground
         drawGuiContainerForegroundLayer(mouseX, mouseY);
         mcc$post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.GuiContainerEvent.DrawForeground(this, mouseX, mouseY));
         for (var b : buttonList) {
@@ -297,7 +297,7 @@ public abstract class GuiContainer extends GuiScreen {
     public void updateDragSplitting() {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (!dragSplitting || player == null || player.containerMenu.getCarried().isEmpty()) return;
-        dragSplittingRemnant = mcc$remnant(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(player.containerMenu.getCarried()));
+        dragSplittingRemnant = mcc$remnant(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(player.containerMenu.getCarried()));
     }
 
     private int mcc$remnant(ItemStack carried) {

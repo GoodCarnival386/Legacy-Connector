@@ -1,0 +1,91 @@
+package org.kylebeep.legacyconnector.core.pack;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext;
+
+/**
+ * A modern stack as recipe JSON. Enchantments are data since 1.21: the registries a data pack is generated with may have none, or those of
+ * the world before, and the whole recipe was lost with them (a mod's tool that is crafted enchanted). They are written by name here.
+ */
+public final class RecipeStacks {
+    private RecipeStacks() {}
+
+    /** The result JSON of {@code stack} (item, count, components). */
+    public static JsonElement encode(ItemStack stack) {
+        return named(stack, plain -> ItemStack.CODEC.encodeStart(ops(), plain).getOrThrow());
+    }
+
+    /** The ingredient that takes this item with (at least) the stack's components. */
+    public static JsonElement ingredient(ItemStack stack) {
+        return named(stack, plain -> Ingredient.CODEC.encodeStart(ops(), DataComponentIngredient.of(false, plain)).getOrThrow());
+    }
+
+    /** An ingredient that lists whole stacks under {@code field}, made by {@code kind}. */
+    public static JsonElement ingredient(List<ItemStack> stacks, Function<List<ItemStack>, Ingredient> kind, String field) {
+        return named(stacks, field, plain -> Ingredient.CODEC.encodeStart(ops(), kind.apply(plain)).getOrThrow());
+    }
+
+    /** The JSON {@code write} makes of the stack without its enchantments, with these put into its {@code components} by name. */
+    static JsonElement named(ItemStack stack, Function<ItemStack, JsonElement> write) {
+        ItemStack plain = stack.copy();
+        JsonObject named = takeEnchantments(plain);
+        return withNamed(write.apply(plain), named);
+    }
+
+    static JsonElement named(List<ItemStack> stacks, String field, Function<List<ItemStack>, JsonElement> write) {
+        List<ItemStack> plain = stacks.stream().map(ItemStack::copy).toList();
+        List<JsonObject> named = plain.stream().map(RecipeStacks::takeEnchantments).toList();
+        JsonElement json = write.apply(plain);
+        for (int i = 0; i < named.size(); i++) if (!named.get(i).isEmpty()) withNamed(json.getAsJsonObject().getAsJsonArray(field).get(i), named.get(i));
+        return json;
+    }
+
+    /** Empties the stack's enchantment components and returns them written by name. */
+    private static JsonObject takeEnchantments(ItemStack plain) {
+        JsonObject named = new JsonObject();
+        for (DataComponentType<ItemEnchantments> type : List.of(DataComponents.ENCHANTMENTS, DataComponents.STORED_ENCHANTMENTS)) {
+            ItemEnchantments enchantments = plain.get(type);
+            if (enchantments == null || enchantments.isEmpty()) continue;
+            named.add(String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type)), byName(enchantments));
+            plain.set(type, ItemEnchantments.EMPTY);
+        }
+        return named;
+    }
+
+    private static JsonElement withNamed(JsonElement json, JsonObject named) {
+        if (named.isEmpty()) return json;
+        JsonObject out = json.getAsJsonObject();
+        JsonObject components = out.has("components") ? out.getAsJsonObject("components") : new JsonObject();
+        // the emptied component was written too, or left out where empty is the item's default
+        named.entrySet().forEach(e -> components.add(e.getKey(), e.getValue()));
+        out.add("components", components);
+        return out;
+    }
+
+    /** JSON with the registries of the world being loaded or running, else the built-in ones. */
+    public static RegistryOps<JsonElement> ops() {
+        return RegistryOps.create(JsonOps.INSTANCE, MigrateContext.registries());
+    }
+
+    private static JsonObject byName(ItemEnchantments enchantments) {
+        JsonObject levels = new JsonObject();
+        for (var e : enchantments.entrySet()) {
+            e.getKey().unwrapKey().ifPresent(key -> levels.addProperty(key.location().toString(), e.getIntValue()));
+        }
+        JsonObject out = new JsonObject();
+        out.add("levels", levels);
+        return out;
+    }
+}

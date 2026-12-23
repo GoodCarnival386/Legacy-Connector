@@ -28,7 +28,7 @@ public final class Item {
             var block = ib.mcc$block();
             int tile;
             try {
-                tile = org.kylepitcock.legacyconnector.v1_6_4.bridge.Redirects147.blockTextureFromSide(block, 2);
+                tile = org.kylebeep.legacyconnector.v1_6_4.bridge.Redirects147.blockTextureFromSide(block, 2);
             } catch (RuntimeException | LinkageError e) {
                 tile = block.blockIndexInTexture;
             }
@@ -42,7 +42,7 @@ public final class Item {
         @Override
         protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c != legacyconnector.v1_7_10.net.minecraft.item.Item.class; c = c.getSuperclass()) {
-                java.lang.invoke.MethodHandle m = org.kylepitcock.legacyconnector.util.OwnMethods.own(c, "getIconFromDamage", int.class);
+                java.lang.invoke.MethodHandle m = org.kylebeep.legacyconnector.util.OwnMethods.own(c, "getIconFromDamage", int.class);
                 if (m != null && m.type().returnType() == int.class) return m;
             }
             return null;
@@ -62,7 +62,7 @@ public final class Item {
         java.lang.invoke.MethodHandle override = ICON_FROM_DAMAGE.get(self.getClass());
         if (override != null) {
             try {
-                return (Integer) org.kylepitcock.legacyconnector.util.OwnMethods.invoke(override, self, damage);
+                return (Integer) org.kylebeep.legacyconnector.util.OwnMethods.invoke(override, self, damage);
             } catch (RuntimeException | LinkageError ignored) {
                 // fall back to the plain tile
             }

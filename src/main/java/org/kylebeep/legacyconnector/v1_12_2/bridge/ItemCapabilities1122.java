@@ -1,0 +1,189 @@
+package org.kylebeep.legacyconnector.v1_12_2.bridge;
+
+import legacyconnector.v1_12_2.net.minecraft.item.Item;
+import legacyconnector.v1_12_2.net.minecraftforge.energy.CapabilityEnergy;
+import legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import legacyconnector.v1_12_2.net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.items.IItemHandler;
+import org.kylebeep.legacyconnector.api.internal.BuiltinAdapters;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Items of 1.12.2 mods that attach capabilities in {@code Item.initCapabilities} (fluid containers, battery items, backpacks) as NeoForge
+ * item capabilities. Modern stacks are copied and re-created all the time, so nothing is cached: every call looks the legacy provider
+ * up again on a view of the stack (the state lives in the stack's data) and writes changes back to it.
+ */
+public final class ItemCapabilities1122 {
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/ItemCaps1122");
+
+    private static final MethodType INIT_TYPE = MethodType.methodType(
+            legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider.class,
+            legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class,
+            legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound.class);
+    private static final java.util.concurrent.atomic.AtomicInteger UNREADABLE_CLASSES = new java.util.concurrent.atomic.AtomicInteger();
+    private static final ClassValue<Boolean> DECLARES_CAPABILITIES = new ClassValue<>() {
+        @Override protected Boolean computeValue(Class<?> type) { return inspectCapabilities(type); }
+    };
+
+    private ItemCapabilities1122() {}
+
+    public static void register(RegisterCapabilitiesEvent event) {
+        int count = 0;
+        for (Item item : ItemBridge1122.modItems()) {
+            if (!declaresCapabilities(item.getClass())) continue;
+            var variants = ItemBridge1122.variants(item).values().toArray(new net.minecraft.world.item.Item[0]);
+            if (variants.length == 0) continue;
+            event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> holdsFluid(stack) ? FluidBridge1122.forStack(stack) : null, variants);
+            event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) -> has(stack, CapabilityEnergy.ENERGY) ? new Energy(stack) : null, variants);
+            event.registerItem(Capabilities.ItemHandler.ITEM, (stack, ctx) -> has(stack, CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) ? new Items(stack) : null, variants);
+            count++;
+        }
+        LOG.info("{} 1.12.2 item(s) registered for capability queries", count);
+    }
+
+    public static boolean declaresCapabilities(Class<?> type) {
+        return DECLARES_CAPABILITIES.get(type);
+    }
+
+    /** Resolve just this method on the actual transformed class, without enumerating client-only signatures. */
+    private static boolean inspectCapabilities(Class<?> type) {
+        try {
+            var lookup = MethodHandles.publicLookup();
+            var method = lookup.findVirtual(type, "initCapabilities", INIT_TYPE);
+            return lookup.revealDirect(method).getDeclaringClass() != Item.class;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            // a non-public item class: ask with the access of its own package
+            try {
+                var own = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
+                return own.revealDirect(own.findVirtual(type, "initCapabilities", INIT_TYPE)).getDeclaringClass() != Item.class;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError alsoDenied) {
+                // a package that is not opened to the layer
+            }
+            // Their original initCapabilities callback remains the authority when each capability is requested.
+            return unreadable(type, failure.toString());
+        }
+    }
+
+    private static boolean unreadable(Class<?> type, String reason) {
+        if (UNREADABLE_CLASSES.incrementAndGet() <= 8) LOG.warn("Cannot resolve capabilities of {}; registering conservatively: {}", type.getName(), reason);
+        return true;
+    }
+
+    /** A bucket that answers only the item capability keeps the bucket handler {@link FluidBridge1122#registerCapabilities} gives it. */
+    private static boolean holdsFluid(ItemStack stack) {
+        return has(stack, CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY)
+                || has(stack, CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY) && !FluidBridge1122.isBucket(stack.getItem());
+    }
+
+    private static boolean has(ItemStack stack, legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability) {
+        try {
+            return Stacks1122.fromModern(stack).getCapability(capability, null) != null;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /** The stack to ask: its live view when the call changes something, since many providers keep their state in the tag of the stack they were made for. */
+    private static legacyconnector.v1_12_2.net.minecraft.item.ItemStack legacy(ItemStack stack, boolean simulate) {
+        return simulate ? Stacks1122.fromModern(stack) : Stacks1122.view(stack);
+    }
+
+    private record Energy(ItemStack stack) implements IEnergyStorage {
+        private legacyconnector.v1_12_2.net.minecraftforge.energy.IEnergyStorage live() {
+            return live(true);
+        }
+
+        private legacyconnector.v1_12_2.net.minecraftforge.energy.IEnergyStorage live(boolean simulate) {
+            var s = legacy(stack, simulate).getCapability(CapabilityEnergy.ENERGY, null);
+            return s == null ? EMPTY : s;
+        }
+
+        @Override
+        public int receiveEnergy(int amount, boolean simulate) {
+            int r = live(simulate).receiveEnergy(amount, simulate);
+            if (!simulate) Stacks1122.flushViews();
+            return r;
+        }
+
+        @Override
+        public int extractEnergy(int amount, boolean simulate) {
+            int r = live(simulate).extractEnergy(amount, simulate);
+            if (!simulate) Stacks1122.flushViews();
+            return r;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return live().getEnergyStored();
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return live().getMaxEnergyStored();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return live().canExtract();
+        }
+
+        @Override
+        public boolean canReceive() {
+            return live().canReceive();
+        }
+    }
+
+    private static final legacyconnector.v1_12_2.net.minecraftforge.energy.IEnergyStorage EMPTY = new legacyconnector.v1_12_2.net.minecraftforge.energy.EnergyStorage(0);
+
+    private record Items(ItemStack stack) implements IItemHandler {
+        private IItemHandler live() {
+            return live(true);
+        }
+
+        private IItemHandler live(boolean simulate) {
+            var h = legacy(stack, simulate).getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
+            return h == null ? new net.neoforged.neoforge.items.ItemStackHandler(0) : BuiltinAdapters.wrapItems1122(h);
+        }
+
+        @Override
+        public int getSlots() {
+            return live().getSlots();
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return live().getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack s, boolean simulate) {
+            ItemStack r = live(simulate).insertItem(slot, s, simulate);
+            if (!simulate) Stacks1122.flushViews();
+            return r;
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            ItemStack r = live(simulate).extractItem(slot, amount, simulate);
+            if (!simulate) Stacks1122.flushViews();
+            return r;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return live().getSlotLimit(slot);
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack s) {
+            return live().isItemValid(slot, s);
+        }
+    }
+}

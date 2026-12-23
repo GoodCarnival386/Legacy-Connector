@@ -1,6 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.passive;
 
-import static org.kylepitcock.legacyconnector.v1_12_2.entity.Sounds1122.legacy;
+import static org.kylebeep.legacyconnector.v1_12_2.entity.Sounds1122.legacy;
 
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityAgeable;
@@ -48,7 +48,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     public static int mcc$get$careerId(EntityVillager self) {
         var v = self.mcc$villager();
         if (v == null) return self.mcc$careerId;
-        var career = org.kylepitcock.legacyconnector.v1_12_2.entity.Professions1122.career(v);
+        var career = org.kylebeep.legacyconnector.v1_12_2.entity.Professions1122.career(v);
         return career == null ? 0 : career.getId() + 1;
     }
 
@@ -56,8 +56,8 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         self.mcc$careerId = id;
         var v = self.mcc$villager();
         if (v == null) return;
-        var profession = org.kylepitcock.legacyconnector.v1_12_2.entity.Professions1122.legacy(v.getVillagerData().getProfession());
-        if (profession != null) org.kylepitcock.legacyconnector.v1_12_2.entity.Professions1122.career(v, id <= 0 ? null : profession.getCareer(id - 1));
+        var profession = org.kylebeep.legacyconnector.v1_12_2.entity.Professions1122.legacy(v.getVillagerData().getProfession());
+        if (profession != null) org.kylebeep.legacyconnector.v1_12_2.entity.Professions1122.career(v, id <= 0 ? null : profession.getCareer(id - 1));
     }
 
     /** How many levels of the career's trades the villager offers. */
@@ -104,7 +104,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
             case 5 -> net.minecraft.world.entity.npc.VillagerProfession.NITWIT;
             default -> {
                 var profession = id < 0 ? null : legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.getById(id);
-                var modern = profession == null ? null : org.kylepitcock.legacyconnector.v1_12_2.entity.Professions1122.modern(profession);
+                var modern = profession == null ? null : org.kylebeep.legacyconnector.v1_12_2.entity.Professions1122.modern(profession);
                 yield modern != null ? modern : net.minecraft.world.entity.npc.VillagerProfession.NONE;
             }
         };
@@ -119,7 +119,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
                 || p == net.minecraft.world.entity.npc.VillagerProfession.TOOLSMITH) return 3;
         if (p == net.minecraft.world.entity.npc.VillagerProfession.BUTCHER || p == net.minecraft.world.entity.npc.VillagerProfession.LEATHERWORKER) return 4;
         if (p == net.minecraft.world.entity.npc.VillagerProfession.NITWIT) return 5;
-        var legacy = org.kylepitcock.legacyconnector.v1_12_2.entity.Professions1122.legacy(p);
+        var legacy = org.kylebeep.legacyconnector.v1_12_2.entity.Professions1122.legacy(p);
         if (legacy != null) return legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.getId(legacy);
         return 0;
     }
@@ -134,7 +134,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         var v = mcc$villager();
         if (v != null) {
             v.setVillagerData(v.getVillagerData().setProfession(mcc$modernProfession(professionId)));
-            org.kylepitcock.legacyconnector.core.entity.LegacyProfessions.keep(v);
+            org.kylebeep.legacyconnector.core.entity.LegacyProfessions.keep(v);
             return;
         }
         dataManager.set(PROFESSION, professionId);
@@ -370,7 +370,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         var v = mcc$villager();
         if (v != null) {
             var p = v.getTradingPlayer();
-            return p == null ? null : (EntityPlayer) org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(p);
+            return p == null ? null : (EntityPlayer) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(p);
         }
         return buyingPlayer;
     }
@@ -581,7 +581,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     public static class ListEnchantedBookForEmeralds implements ITradeList {
         @Override
         public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
-            var site = org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.ENCHANTED_BOOK_TRADE; // coremod hook site (no-op unless listed)
+            var site = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.ENCHANTED_BOOK_TRADE; // coremod hook site (no-op unless listed)
             if (site.listed() && site.active() && site.stands(recipeList, random)) return;
             legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByLocation("protection"); // the vanilla enchantments register on first use
             legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment = legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.REGISTRY.getRandomObject(random);

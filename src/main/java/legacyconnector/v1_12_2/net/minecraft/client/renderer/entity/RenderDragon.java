@@ -7,7 +7,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
-import org.kylepitcock.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
+import org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
 
 /**
  * 1.12.2 dragon renderer. Mods use its crystal beam (texture and {@link #renderCrystalBeams}) for the beams of their own bosses. The dragon
@@ -23,7 +23,7 @@ public class RenderDragon extends RenderLiving<EntityDragon> {
 
     @Override
     public void doRender(EntityDragon entity, double x, double y, double z, float entityYaw, float partialTicks) {
-        if (entity.mcc$entity != null && !(entity.mcc$entity instanceof org.kylepitcock.legacyconnector.v1_12_2.entity.Host1122)) {
+        if (entity.mcc$entity != null && !(entity.mcc$entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122)) {
             LegacyEntityRenderer1122.drawModern(entity.mcc$entity, x, y, z, entityYaw, partialTicks);
             return;
         }

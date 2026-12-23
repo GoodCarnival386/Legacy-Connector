@@ -13,9 +13,9 @@ var SOL = typeof SOL === 'undefined' ? null : SOL;
   var Blocks = Java.type('net.minecraft.world.level.block.Blocks'), Block = Java.type('net.minecraft.world.level.block.Block');
   var Liquid = Java.type('net.minecraft.world.level.block.LiquidBlock'), Layer = Java.type('net.minecraft.world.level.LightLayer');
   var Reg = Java.type('net.minecraft.core.registries.BuiltInRegistries');
-  var Rule = Java.type('org.kylepitcock.legacyconnector.v1_14_4.migrate.Occlusion1144');
-  var Source = Java.type('org.kylepitcock.legacyconnector.v1_14_4.migrate.Occlusion1144$Source');
-  var Callers = Java.type('org.kylepitcock.legacyconnector.util.LegacyCallers');
+  var Rule = Java.type('org.kylebeep.legacyconnector.v1_14_4.migrate.Occlusion1144');
+  var Source = Java.type('org.kylebeep.legacyconnector.v1_14_4.migrate.Occlusion1144$Source');
+  var Callers = Java.type('org.kylebeep.legacyconnector.util.LegacyCallers');
   // A block's own class is never looked into by the script: for a call on it Nashorn loads every public class nested in it, and Cyclic's BlockSound nests a
   // client sound, which a server refuses (as it did on 1.14.4). So calls on a mod's block go through the method of the game's class.
   var ObjectClass = Java.type('java.lang.Object').class, StateClass = Java.type('net.minecraft.world.level.block.state.BlockState').class;

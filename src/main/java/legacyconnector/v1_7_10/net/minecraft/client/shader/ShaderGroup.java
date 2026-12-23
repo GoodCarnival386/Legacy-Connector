@@ -59,8 +59,8 @@ public class ShaderGroup {
         }
         try {
             var modern = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                    org.kylepitcock.legacyconnector.core.Ids.namespace(location.getResourceDomain()),
-                    org.kylepitcock.legacyconnector.core.Ids.normalizePath(location.getResourcePath()));
+                    org.kylebeep.legacyconnector.core.Ids.namespace(location.getResourceDomain()),
+                    org.kylebeep.legacyconnector.core.Ids.normalizePath(location.getResourcePath()));
             // through Object: the verifier would load both client classes to check the assignment (a dedicated server refuses that)
             mcc$chain = (PostChain) (Object) new Chain(mc, target, modern);
             mcc$chain.resize(target.width, target.height);

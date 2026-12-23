@@ -42,7 +42,7 @@ public abstract class ServerCommandDelegate extends CommandBase {
     /** Asks no permission, as 1.12.2 did here: the command handler asked before. */
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-        org.kylepitcock.legacyconnector.v1_12_2.bridge.OldCommands1122.run(sender, mcc$line(args), Math.max(level, 2)); // some that anybody could use ask for 2 now
+        org.kylebeep.legacyconnector.v1_12_2.bridge.OldCommands1122.run(sender, mcc$line(args), Math.max(level, 2)); // some that anybody could use ask for 2 now
     }
 
     @Override

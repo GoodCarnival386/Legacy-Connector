@@ -66,7 +66,7 @@ if (tick == 20) {
   put(170, ofMod("oven"), [0, 0, 0, 0]); put(172, ofMod("shooter"), [0, 0, 0, 0]); put(174, ofMod("crate"), [0, 0, 0, 0]); put(176, ofMod("variant"), [6, 7, 8, 9]);
   var sp = Java.type("net.neoforged.neoforge.common.util.FakePlayerFactory").getMinecraft(level), Hand = Java.type("net.minecraft.world.InteractionHand");
   var V3 = Java.type("net.minecraft.world.phys.Vec3"), Hit = Java.type("net.minecraft.world.phys.BlockHitResult"), Up = Java.type("net.minecraft.core.Direction").UP;
-  var who = Java.type("org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge").wrap(sp), IS = Java.type("net.minecraft.world.item.ItemStack");
+  var who = Java.type("org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge").wrap(sp), IS = Java.type("net.minecraft.world.item.ItemStack");
   var items = Java.type("net.minecraft.core.registries.BuiltInRegistries").ITEM, Loc = Java.type("net.minecraft.resources.ResourceLocation");
   sp.getAbilities().instabuild = true;
   ["fix1710:oven", "fix1710:shooter", "fix1710:crate", "fix1710:variant", "minecraft:furnace", "minecraft:dispenser", "minecraft:chest"].forEach(function (id, k) {

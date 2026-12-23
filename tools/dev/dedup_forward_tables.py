@@ -22,7 +22,7 @@ PACKAGE = {'1.14.4': 'v1_14_4', '1.15.2': 'v1_15_2', '1.16.5': 'v1_16_5', '1.17.
 
 
 def helper_package(stage):
-    return 'org/kylepitcock/legacyconnector/' + PACKAGE[stage] + '/migrate/'
+    return 'org/kylebeep/legacyconnector/' + PACKAGE[stage] + '/migrate/'
 
 
 def norm(kind, stage, f):

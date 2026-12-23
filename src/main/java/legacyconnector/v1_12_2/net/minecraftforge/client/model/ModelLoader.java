@@ -149,7 +149,7 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
         } catch (RuntimeException | LinkageError e) {
             return java.util.List.of();
         }
-        return java.util.List.copyOf(mcc$unlistedModels(registered, org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).keySet()));
+        return java.util.List.copyOf(mcc$unlistedModels(registered, org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).keySet()));
     }
 
     /** The distinct models of an item's registered metadata values, those of the listed values first; empty when no unlisted value adds one. */
@@ -175,7 +175,7 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
     public static ItemMeshDefinition mcc$stackMesh(Item item, net.minecraft.world.item.Item modern) {
         ItemMeshDefinition mesh = mcc$mesh(item);
         if (mesh != null || mcc$unlistedModels(item).isEmpty()) return mesh;
-        var variants = org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).values().iterator();
+        var variants = org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).values().iterator();
         if (!variants.hasNext() || variants.next() != modern) return null;
         var registered = mcc$registeredLocations(item.delegate);
         return stack -> registered.get(stack.getMetadata());
@@ -230,7 +230,7 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
     /** The variant names an item's models were registered under (each subtype's model location). */
     public java.util.List<String> getVariantNames(Item item) {
         java.util.List<String> names = new java.util.ArrayList<>();
-        for (int meta : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.subtypeMetas(item)) {
+        for (int meta : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.subtypeMetas(item)) {
             ModelResourceLocation m = mcc$model(item, meta);
             if (m != null && !names.contains(m.toString())) names.add(m.toString());
         }

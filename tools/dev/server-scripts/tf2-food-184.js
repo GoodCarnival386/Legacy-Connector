@@ -19,7 +19,7 @@ if (tick == 10) {
   });
   ["bonk", "critcola"].forEach(function (n) {
     add("tf2 " + n, function () {
-      var S = Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122");
+      var S = Java.type("org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122");
       var m = S.toModern(Java.type("rafradek.TF2weapons.item.ItemFromData").getNewStack(n));
       m.setCount(3);
       return m;
