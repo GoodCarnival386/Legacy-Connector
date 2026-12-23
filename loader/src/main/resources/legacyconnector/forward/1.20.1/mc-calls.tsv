@@ -2859,3 +2859,5 @@ net/minecraft/world/scores/Objective	<init>	(Lnet/minecraft/world/scores/Scorebo
 
 # 1.20.2 replaced the row of the widget texture by sprites: OBTAINED 0, UNOBTAINED 1
 net/minecraft/client/gui/screens/advancements/AdvancementWidgetType	getIndex	()I	=	ordinal	-
+net/minecraft/advancements/critereon/MobEffectsPredicate	effects	()Lnet/minecraft/advancements/critereon/MobEffectsPredicate;	org/kylepitcock/legacyconnector/v1_19_2/migrate/RemovedCalls1192	effects	-
+net/minecraft/client/gui/screens/BackupConfirmScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/gui/screens/BackupConfirmScreen$Listener;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Z)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/RemovedClientCalls1192.back@0,1,2,3,4	(Ljava/lang/Runnable;Lnet/minecraft/client/gui/screens/BackupConfirmScreen$Listener;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Z)V
