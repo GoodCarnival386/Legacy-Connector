@@ -389,10 +389,11 @@ counted against the village's own houses, and each building at most as often per
 When a coremod replaced 1.7.10's village piece list (DragonAPI gives its buildings a per-village chance from the village's start chunk), that list is
 built for each village (a legacy `MapGenVillage.Start` at the modern village's start chunk), and a building it leaves out is not added there.
 Each added piece also carries the village's streets and other pieces, which its legacy component sees in 1.7.10's component
-list: streets as `Path`s, buildings as one-block `Path` strips along their street (code that takes the village's extent from its
-paths then covers the modern buildings, which reach deeper than 1.7.10's). This is how Witchery's town walls come back: its
+list: streets as `Path`s, buildings as components that are no `Path`, plus one-block `Path` strips along their street: always the row at the
+street, and the rows deeper than 12 blocks, the depth of 1.7.10's deepest house (code that takes the village's extent from its
+paths then covers the modern buildings and stands no further out than it did). This is how Witchery's town walls come back: its
 district handler's `Wall` is a 2x2 post whose block entity, about two seconds after the chunk is loaded, builds the wall around
-the paths of the list it was given (each path widened by 20 blocks along it and 7 across, gates where streets end), so the
+the paths of the list it was given (each path widened by 20 blocks across it and 7 along it, gates where streets end), so the
 wall stands outside the village with gaps at its streets. Handlers are told apart by handler class and component class (Witchery's
 district registers one handler class for its wall, keep, watchtowers and town clusters), small components are added too (they take
 no house's place), and handlers that only add vanilla's own 1.7.10 houses (Witchery's town clusters) are left out, as the modern

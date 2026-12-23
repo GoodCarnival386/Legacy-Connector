@@ -1951,6 +1951,8 @@ public final class Mc1201Migration {
             rule = t.specialRuleFor(call.name, call.desc);
         }
         if (rule == null) return false;
+        // a level of a mod that hands the call it was given on to another level passes on what is translated already
+        if (rule.desc().endsWith("@outside") && (m.access & Opcodes.ACC_STATIC) == 0 && m.name.equals(call.name)) return false;
         // a method the native 1.21.1 library still declares is a real target, so rows leave it alone; an @native row is for a method that kept its
         // signature but answers differently for a translated mod (PuzzlesLib's loader query), on a call made through the library's own class
         boolean nativeTarget = nativeRow && NativeClasses1201.info(call.owner) != null;
