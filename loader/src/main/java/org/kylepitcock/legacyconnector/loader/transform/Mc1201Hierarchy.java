@@ -426,6 +426,7 @@ public final class Mc1201Hierarchy {
             // item and block stand-ins: calls on a mod subclass (this.isEdible()) must reach the rules of Item/Block
             Map.entry(MIG + "LegacyBowlFoodItem", "net/minecraft/world/item/Item"),
             Map.entry(MIG + "LegacyRecordItem", "net/minecraft/world/item/Item"),
+            Map.entry(MIG + "LegacyEnchantedGoldenAppleItem", "net/minecraft/world/item/Item"),
             Map.entry(MIG + "LegacyDyeableArmorItem", "net/minecraft/world/item/ArmorItem"),
             Map.entry(MIG + "LegacyHorseArmorItem", "net/minecraft/world/item/AnimalArmorItem"),
             Map.entry(MIG + "LegacyDyeableHorseArmorItem", MIG + "LegacyHorseArmorItem"),
