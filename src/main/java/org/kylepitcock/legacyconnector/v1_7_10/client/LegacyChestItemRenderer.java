@@ -78,13 +78,11 @@ public class LegacyChestItemRenderer extends BlockEntityWithoutLevelRenderer {
     public static void renderDefault(Block block) {
         PoseStack pose = RenderContext.pose();
         if (pose == null || block == null) return;
-        pose.pushPose();
-        // the legacy chest without a world faced south; the modern block state's default faces north
-        pose.translate(0.5, 0.5, 0.5);
-        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
-        pose.translate(-0.5, -0.5, -0.5);
+        // The legacy chest without a world faced south, and so does the game's: its renderer asks a chest without a level for no block state.
+        // Both chest renderers of 1.7.10 set white before the model and left white behind.
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         renderVanillaChest(block, pose, RenderContext.buffers(), RenderContext.light(), RenderContext.overlay());
-        pose.popPose();
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     private static void renderVanillaChest(Block block, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {

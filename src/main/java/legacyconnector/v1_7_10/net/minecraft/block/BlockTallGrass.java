@@ -35,12 +35,27 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
 
     @Override
     public int getRenderColor(int meta) {
-        return 0x7CBD6B;
+        return meta == 0 ? 0xFFFFFF : legacyconnector.v1_7_10.net.minecraft.world.ColorizerGrass.getGrassColor(0.5D, 1.0D);
     }
 
     @Override
     public int colorMultiplier(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
         return world.mcc$blockTint(x, y, z, 0);
+    }
+
+    private static final String[] mcc$iconNames = {"deadbush", "tallgrass", "fern"};
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon[] icons;
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0 || icons == null) return super.getIcon(side, meta);
+        return icons[meta >= icons.length ? 0 : meta];
+    }
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        icons = new legacyconnector.v1_7_10.net.minecraft.util.IIcon[mcc$iconNames.length];
+        for (int i = 0; i < icons.length; i++) icons[i] = register.registerIcon(mcc$iconNames[i]);
     }
 
     /** Forge: shears take the plant itself. */
