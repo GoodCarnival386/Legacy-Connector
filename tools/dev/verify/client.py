@@ -43,6 +43,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fabric_drop  # noqa: E402
+import verify  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -821,6 +822,19 @@ def run_scenario(sc, out_root):
     return run_group([sc], out_root)[0]
 
 
+def fabric_note(mods, log):
+    """How many of the scenario's Fabric mods the game loaded, how many failed, and which ones the layer left out because something they need is not
+    installed, with its sentence (verify.py counts them the same way); None for a scenario without Fabric mods. mods: the scenario's (version, jar)."""
+    jars = {j for ver, j in mods if ver.startswith("fabric-")}
+    if not jars:
+        return None
+    lacking = {j: why for j, why in verify.LEFT_OUT.findall(log) if j in jars}
+    line = verify.FABRIC_LINE.search(log)
+    loaded = len([n for n in line.group(1).split(", ") if n]) if line else 0
+    text = "Fabric mods: %d loaded, %d failed, %d left out" % (loaded, max(0, len(jars) - loaded - len(lacking)), len(lacking))
+    return text + "".join("; left out: %s: %s" % i for i in sorted(lacking.items()))
+
+
 def run_group(scs, out_root):
     """run_scenarios; a Fabric mod that ends the game is taken out and the client started again (fabric_drop.py), so that it does not hide the others. The
     scenario fails then in any case, with each such mod and what the rest did."""
@@ -832,6 +846,9 @@ def run_group(scs, out_root):
     while True:
         results = run_scenarios(scs, out_root, out)
         status, detail = results[0]
+        note = fabric_note(scs[0].mods, fabric_drop.read(os.path.join(CLIENT_DIR, scs[0].name, "logs", "latest.log"))) if status != "SKIP" else None
+        if note:
+            print("%s: %s" % (scs[0].name, note), flush=True)
         if len(scs) > 1 or not any(ver.startswith("fabric-") for ver, _ in scs[0].mods):
             return results
         game_dir = os.path.join(CLIENT_DIR, scs[0].name)

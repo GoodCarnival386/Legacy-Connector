@@ -251,6 +251,7 @@ def run(names, scs):
         bad, rows = judge(n, scs[n], code, output, answers, log)
         notes = ["%d screenshot(s), uploaded only on request (input screenshots)" % publish_shots(n, os.path.join(work, n), os.path.join(OUT, "shots"))]
         notes += [m.group(0) for m in re.finditer(r"=== \d+ legacy mod\(s\) failed to load[^\n]*", log)][:1]
+        notes += [note for note in [client.fabric_note(scs[n].mods, log)] if note]
         summary += report(n, bad, rows, notes) + "\n"
         rows_out.append({"scenario": n, "status": "FAIL" if bad else "PASS", "problems": bad, "expects": [[no, a] for no, _, a in rows]})
     general = client_problems(code, [r["problems"] for r in rows_out], [client.crash_summary(c) or os.path.basename(c) for c in crashes])
