@@ -272,7 +272,8 @@ AbyssalCraft, Atum, The Midnight, LLibrary, Forgelin) and removed without a swit
 - Package merge (`SplitPackageResolver`): a launch whose merged library and stripped jars exist reads no class at all; building them is parallel per jar, and a
   stripped jar is a byte copy of the translated jar with the shared classes deleted in place (no inflating and deflating of the resources). Cold: 9 s -> 1.2 s.
 - `VanillaFlattening.item` runs each (legacy name, damage) through the data fixers (about a millisecond each; Thaumcraft's crafting scan asks for thousands). The
-  answers are kept in `.legacyconnector/vanilla-items-<data version>.txt`. Thaumcraft's pre-initialization 4.3-5.2 s -> 0.3 s once the file exists.
+  answers are kept in `.legacyconnector/vanilla-items-<data version>.txt`. Thaumcraft's pre-initialization 4.3-5.2 s -> 0.3 s once the file exists. Since 2026-12-23 a bare
+  item does not go through the data fixers at all (flattening table plus later renames, `VanillaFlattening.upgradedItem`), and the file is no longer written.
 - 1.12.2 asset translation: existence checks of mod resources and parsed model JSON are cached by path for the translation run (each check walks the
   class loader's modules, which grows with the pack's mod count). 5.4 s -> 1.2 s in the test set.
 - Loading screen after "Legacy mods loaded" (client, 2026-12-08). Two causes, both general:

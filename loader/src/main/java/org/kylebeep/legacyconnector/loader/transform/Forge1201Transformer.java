@@ -2513,6 +2513,9 @@ public final class Forge1201Transformer {
             if (ownUnit) result.notes.add("Side-by-side library: mod id(s) " + ownIds + " load as separate unit(s), packages relocated under " + SideBySide.prefix(sbsVersion()));
             else result.notes.add("Side-by-side: references to isolated libraries " + plan.units().stream().filter(u -> u.version() == VER).map(SideBySide.Unit::modId).toList() + " link to their relocated copies");
         }
+        List<String> replacing = OverwritePriority1201.apply(outClasses, outResources);
+        if (!replacing.isEmpty()) result.notes.add("Mixins that replace a game method now apply just below the default priority, so that other mods' hooks in it keep working: "
+                + String.join(", ", replacing));
         // hooks the coremods insert into vanilla classes: vanilla-typed overloads of the mod's hooks (the guard points those calls at them)
         int hookOverloads = CoremodHookBridges1201.apply(outClasses, coremodTexts);
         if (hookOverloads > 0) result.notes.add("JavaScript coremods: " + hookOverloads + " hook overload(s) taking vanilla types added for calls the scripts insert into vanilla classes");

@@ -160,10 +160,13 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
   | f | none starts: 9 load, Bewitchment does not, then the server hangs before its first world | none starts: 8 load and the title screen comes, Bewitchment and SP-Backrooms Revamped do not load, and creating a world hangs |
 
   So 23 of the 33 start on a server and 14 in a client. Sets b and c were not run again.
-- Cured since those runs, but not run in a game yet: Bewitchment (a library in it registers an attribute under `mod:name` through the game's own helper, which 1.21 only lets take
-  plain names) and SP-Backrooms Revamped (it replaces the method that sways the view, and a hook of the layer in the same method had no higher priority, so `GameRenderer` did not load).
-- Not cured: the hang of set f. The cause is not known; both sides stop before the layer's generated data pack is built, the client's memory use stands still meanwhile. Its next run prints the stacks
-  of the threads that hold it up, on a server too (`StuckThreads`).
+- Set f since then: all 10 mods load on a server; the client takes out Bewitchment and SP-Backrooms Revamped, and both sides hang before the first world. Cured, but not run in a game yet:
+  - The hang: Trinkets adds a field to the data fixers' entity types, which makes every upgrade of an item from before the flattening throw. DataFixerUpper keeps the abandoned rewrite
+    as pending, so the next upgrade waited for it for ever. The layer asked for such upgrades itself, for the old names of vanilla items. It now has a table for those
+    (`VanillaFlattening.upgradedItem`), its other calls into the fixers have a time limit (`FixerGuard`), and the search for RedPower items that began it needs a mod of the 1.7.10 family.
+    Upgrading a world from before 1.13 with Trinkets installed still meets the defect in the game's own calls.
+  - The two mods: SP-Backrooms Revamped replaces `GameRenderer.bobView`, and Pehkui hooks into it at the same priority, which Mixin refuses. A translated mixin that replaces a game method and
+    names no priority now gets 999 (`OverwritePriority1201`; the Forge versions translated in place too). If an installed mod replaces the same method, the installed mod's version is used.
 - An item model without a particle texture is named by the client scenarios, not counted as wrong: Bits And Chisels' own model answers none in 1.20.1 as well. All scenarios of these
   sets go on after a failed step (`failures: all`).
 - Likely to fail still: Minecraft Backrooms Found Footage in a client (its nested copy of Veil draws with the old renderer).
