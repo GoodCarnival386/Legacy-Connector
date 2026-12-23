@@ -346,6 +346,7 @@ public final class FabricLane {
             Set<String> ids = new java.util.LinkedHashSet<>();
             for (Entry e : entries) {
                 if (stale.contains(e) && !translate(translator, e, answers, whole)) continue;
+                if (failed != null) failed.translated(e.jar, e.output());
                 // starts the 1.20.1 runtime; the id as the mod's namespaces have it, and as its container has it
                 FabricMetadata meta = FabricMetadata.of(e.jar);
                 if (meta != null) {
@@ -372,6 +373,9 @@ public final class FabricLane {
         }
     }
 
+    /** Null when nothing is remembered. */
+    private FailedStarts failed;
+
     /** Takes the jars out that ended the last start, and has this one's failures noted when the game closes. */
     private void failedStarts(Path dir, List<Path> nativeMods, String buildId) {
         String installed;
@@ -382,7 +386,7 @@ public final class FabricLane {
         } catch (IOException e) {
             installed = "-";
         }
-        FailedStarts failed = new FailedStarts(dir, buildId, installed);
+        failed = new FailedStarts(dir, buildId, installed);
         Map<Path, String> ids = new LinkedHashMap<>();
         for (Path jar : List.copyOf(jars)) {
             FabricMetadata meta = FabricMetadata.of(jar);

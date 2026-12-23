@@ -43,6 +43,10 @@ Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerEr
 Caused by: org.spongepowered.asm.mixin.transformer.throwables.MixinPreProcessorException: Attach error for second.mixins.json:EntityMixin from mod second during activity: [Transform]
 Caused by: java.lang.ClassNotFoundException: net.minecraft.client.Minecraft
 """
+CLINIT = """Exception in thread "main" java.lang.RuntimeException: java.lang.reflect.InvocationTargetException
+Caused by: java.lang.NoSuchFieldError: Class net.minecraft.world.item.ItemStack does not have member field 'java.text.NumberFormat FORMAT'
+\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.world.item.ItemStack.<clinit>(ItemStack.java:181)
+"""
 MERGED = """java.lang.RuntimeException: java.lang.NoSuchMethodError: 'int x.Y.z()'
 \tat TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:114) ~[x.jar%23206!/:?] {re:classloading}
 Caused by: java.lang.NoSuchMethodError: 'int x.Y.z()'
@@ -91,6 +95,17 @@ class Drop(unittest.TestCase):
     def test_a_mixin_that_ends_the_game(self):
         self.assertEqual({"second-2.0.jar": "java.lang.ClassNotFoundException: net.minecraft.client.Minecraft"}, self.blamed(ATTACH))
         self.assertEqual(["third-3.0.jar"], list(self.blamed(MERGED)))
+
+    def test_an_error_that_names_no_mod_is_the_one_the_layer_noted(self):
+        folder = os.path.join(self.temp.name, ".legacyconnector")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "fabric-failed.tsv"), "w", encoding="utf-8") as f:
+            f.write("gone.jar|1|2\tb\t-\told\nsecond-2.0.jar|1|2\tb\t-\tjava.lang.NoSuchFieldError: FORMAT, from its mixin a/B\n")
+        notes = fabric_drop.noted(self.mods)
+        jars = fabric_drop.mods(self.mods)
+        self.assertEqual({"second-2.0.jar": ("java.lang.NoSuchFieldError: FORMAT, from its mixin a/B", [])}, fabric_drop.culprits([CLINIT], jars, notes))
+        self.assertEqual({}, fabric_drop.culprits([CLINIT], jars))
+        self.assertEqual(["third-3.0.jar"], list(fabric_drop.culprits([ENTRY], jars, notes)), "the loader's own word comes first")
 
     def test_the_jar_leaves_the_folder_and_is_noted(self):
         aside, record = os.path.join(self.temp.name, "aside"), os.path.join(self.temp.name, "record.json")

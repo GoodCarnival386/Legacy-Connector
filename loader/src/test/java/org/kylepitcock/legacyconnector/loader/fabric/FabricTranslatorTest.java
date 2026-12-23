@@ -526,6 +526,19 @@ class FabricTranslatorTest {
         server.visitInsn(Opcodes.RETURN);
         server.visitMaxs(0, 1);
         n.methods.addAll(List.of(client, server));
+        // a constant only a client uses, set in the initializer both sides run, and one nothing uses
+        for (String name : List.of("FORMAT", "UNUSED")) {
+            var f = new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, name, "Ljava/lang/String;", null, null);
+            f.visitAnnotation(environment, false).visitEnum("value", type, "CLIENT");
+            n.fields.add(f);
+        }
+        MethodNode initializer = new MethodNode(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        initializer.visitLdcInsn("0");
+        initializer.visitFieldInsn(Opcodes.PUTSTATIC, n.name, "FORMAT", "Ljava/lang/String;");
+        initializer.visitInsn(Opcodes.RETURN);
+        initializer.visitMaxs(1, 0);
+        n.methods.add(initializer);
+        before++;
         ClassWriter w = new ClassWriter(0);
         n.accept(w);
         byte[] data = w.toByteArray();
@@ -533,6 +546,9 @@ class FabricTranslatorTest {
             ClassNode out = node(FabricTranslator.withoutOtherSide(data, side));
             assertEquals(before + 1, out.methods.size());
             assertEquals(side.equals("SERVER"), out.methods.stream().anyMatch(m -> m.name.equals("console")));
+            assertEquals(side.equals("CLIENT"), out.fields.stream().anyMatch(f -> f.name.equals("UNUSED")));
+            var format = out.fields.stream().filter(f -> f.name.equals("FORMAT")).findFirst().orElseThrow();
+            assertEquals(side.equals("SERVER"), format.invisibleAnnotations == null || format.invisibleAnnotations.isEmpty(), "Connector would take it out");
         }
         assertEquals(before + 2, node(FabricTranslator.withoutOtherSide(data, null)).methods.size());
     }

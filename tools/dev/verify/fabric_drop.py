@@ -3,6 +3,9 @@
 takes out the jars the failed start names and starts again (verify.sh for the server suites, client.py for the client scenarios). Each jar taken out counts
 as a failed mod with its reason. Only the test's own mods folder is touched.
 
+Some errors name no mod at all: a mixin's code in the game's own class (a static initializer without a field it sets). The layer finds the mod by the mixins
+of the jars it translated and notes it in .legacyconnector/fabric-failed.tsv (loader class FailedStarts); that note is read when the log names nobody.
+
 usage: fabric_drop.py <mods/fabric-... folder> <folder for the jars taken out> <record.json> <log or crash report> [...]
 Exit 0 when at least one jar was taken out (start again), 1 when the failure names none of them.
 """
@@ -75,8 +78,19 @@ def reason(text, at):
     return re.sub(r"\xa7.", "", (task + ": " if task else "") + words)[:300], [l[:300] for l in lines[:1] + shown]
 
 
-def culprits(texts, jars):
-    """{jar file name: (reason, trace lines)} of the mods a failed start blames. Every mod the loader names; only when it names none, the first mod in a trace."""
+def noted(folder):
+    """{jar file name: reason} of the layer's own note about the start that just ended; folder: <game>/mods/fabric-..."""
+    out = {}
+    for line in read(os.path.join(folder, "..", "..", ".legacyconnector", "fabric-failed.tsv")).splitlines():
+        parts = line.split("\t", 3)
+        if len(parts) == 4:
+            out[parts[0].split("|", 1)[0]] = parts[3]
+    return out
+
+
+def culprits(texts, jars, notes=None):
+    """{jar file name: (reason, trace lines)} of the mods a failed start blames. Every mod the loader names; when it names none, those of the layer's note
+    (noted), and without one the first mod in a trace."""
     owner = {}
     for name, ids in jars.items():
         for i, ident in enumerate(ids):
@@ -98,6 +112,8 @@ def culprits(texts, jars):
                     if name and name not in out:
                         out[name] = reason(text, hit.start())
     if not out:
+        out = {name: (why, []) for name, why in sorted((notes or {}).items()) if name in jars}
+    if not out:
         for text in texts:
             for hit in FRAME.finditer(text):
                 name = owner.get((hit.group(2) or hit.group(1)).replace("-", "_"))
@@ -110,7 +126,7 @@ def culprits(texts, jars):
 
 def take_out(folder, aside, record, texts):
     """Moves the blamed jars out of the folder and notes them; {jar: reason}."""
-    found = culprits(texts, mods(folder))
+    found = culprits(texts, mods(folder), noted(folder))
     if not found:
         return {}
     os.makedirs(aside, exist_ok=True)
