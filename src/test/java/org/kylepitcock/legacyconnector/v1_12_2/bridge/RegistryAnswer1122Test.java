@@ -23,7 +23,7 @@ class RegistryAnswer1122Test {
     @Test
     void foundByNameAndNotListed() {
         var name = new ResourceLocation("answertest", "cast");
-        assertNull(Item.REGISTRY.getObject(name));
+        assertNull(Registries1122.ITEMS.getValue(name)); // Item.REGISTRY itself answers air for an unknown name
         int listed = Registries1122.ITEMS.getKeys().size();
         var item = new Item();
         Registries1122.ITEMS.answer(name, item);
