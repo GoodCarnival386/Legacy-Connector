@@ -47,7 +47,15 @@ public class Ingredient implements Predicate<ItemStack> {
     /** The matching stacks packed as recipe-helper ids (item id and metadata; wildcards expanded to the item's subtypes), sorted. */
     public it.unimi.dsi.fastutil.ints.IntList getValidItemStacksPacked() {
         it.unimi.dsi.fastutil.ints.IntArrayList packed = new it.unimi.dsi.fastutil.ints.IntArrayList();
-        for (ItemStack stack : getMatchingStacks()) {
+        for (ItemStack stack : mcc$exploded()) packed.add(legacyconnector.v1_12_2.net.minecraft.client.util.RecipeItemHelper.pack(stack));
+        packed.sort(it.unimi.dsi.fastutil.ints.IntComparators.NATURAL_COMPARATOR);
+        return packed;
+    }
+
+    /** The stacks given to the constructor, a wildcard as the item's subtypes. */
+    private java.util.List<ItemStack> mcc$exploded() {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        for (ItemStack stack : matchingStacks) {
             if (stack == null || stack.isEmpty()) continue;
             if (stack.getMetadata() == 32767) {
                 legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> subs = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create();
@@ -57,21 +65,25 @@ public class Ingredient implements Predicate<ItemStack> {
                     // the item lists no subtypes outside the client
                 }
                 if (subs.isEmpty()) subs.add(new ItemStack(stack.getItem()));
-                for (ItemStack sub : subs) packed.add(legacyconnector.v1_12_2.net.minecraft.client.util.RecipeItemHelper.pack(sub));
+                out.addAll(subs);
             } else {
-                packed.add(legacyconnector.v1_12_2.net.minecraft.client.util.RecipeItemHelper.pack(stack));
+                out.add(stack);
             }
         }
-        packed.sort(it.unimi.dsi.fastutil.ints.IntComparators.NATURAL_COMPARATOR);
-        return packed;
+        return out;
     }
 
     /** Forge: drops cached match data after the ingredient's contents changed (this implementation caches none). */
     protected void invalidate() {
     }
 
+    /** Whether item and subtype say it all: a shapeless recipe of such ingredients only counts items, it never asks {@link #apply}. */
     public boolean isSimple() {
-        return true;
+        if (this == EMPTY) return true;
+        for (ItemStack stack : matchingStacks) {
+            if (stack != null && !stack.isEmpty() && stack.getItem().isDamageable()) return false;
+        }
+        return !mcc$exploded().isEmpty();
     }
 
     public static Ingredient fromItem(Item item) {
