@@ -14,6 +14,7 @@ import java.util.Set;
 import org.kylepitcock.legacyconnector.loader.LegacyVersion;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.synth.CtorChooser;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -21,6 +22,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -69,7 +71,7 @@ public final class BridgeMethods {
         Map<String, List<Rule>> byOld = new java.util.HashMap<>();
         for (Rule r : rules) if (!r.declarationsOnly()) byOld.computeIfAbsent(r.oldName() + r.oldDesc(), k -> new ArrayList<>()).add(r);
 
-        int n = 0;
+        int n = lambdas(node, rules, h);
         for (MethodNode method : List.copyOf(node.methods)) {
             if (method.instructions == null || method.instructions.size() == 0) continue;
             SpillSlots spill = new SpillSlots(method);
@@ -104,6 +106,82 @@ public final class BridgeMethods {
             }
         }
         return n;
+    }
+
+    // ------------------------------------------------------------------ lambdas
+
+    /** A lambda or method reference that implements the old shape of an interface method: the object made for it only has the old method, the shim calls the new one. */
+    private static int lambdas(ClassNode node, List<Rule> rules, Hierarchy h) {
+        int n = 0;
+        for (MethodNode method : List.copyOf(node.methods)) {
+            if (method.instructions == null) continue;
+            for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (!(insn instanceof InvokeDynamicInsnNode d) || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || !d.bsm.getName().equals("metafactory")
+                        || !d.bsmArgs[0].equals(d.bsmArgs[2])) continue;
+                Type itf = Type.getReturnType(d.desc);
+                for (Rule rule : rules) {
+                    if (rule.from() != null || rule.guard() != null || !d.name.equals(rule.oldName()) || !((Type) d.bsmArgs[0]).getDescriptor().equals(rule.oldDesc())
+                            || !h.isSubclassOf(itf.getInternalName(), rule.owner())) continue;
+                    MethodNode shaped = lambdaBridge(node, d, rule, h);
+                    if (shaped == null) continue;
+                    node.methods.add(shaped);
+                    Type now = Type.getMethodType(rule.newDesc());
+                    d.name = rule.newName();
+                    d.bsmArgs = new Object[] {now, new Handle(Opcodes.H_INVOKESTATIC, node.name, shaped.name, shaped.desc, (node.access & Opcodes.ACC_INTERFACE) != 0), now};
+                    n++;
+                    break;
+                }
+            }
+        }
+        return n;
+    }
+
+    /** {@code static <new result> (captured..., new arguments)}: converts the arguments, calls the lambda's own body, converts the result; null when that is not possible. */
+    private static MethodNode lambdaBridge(ClassNode node, InvokeDynamicInsnNode d, Rule rule, Hierarchy h) {
+        Handle body = (Handle) d.bsmArgs[1];
+        int opcode = switch (body.getTag()) {
+            case Opcodes.H_INVOKESTATIC -> Opcodes.INVOKESTATIC;
+            case Opcodes.H_INVOKEVIRTUAL -> Opcodes.INVOKEVIRTUAL;
+            case Opcodes.H_INVOKEINTERFACE -> Opcodes.INVOKEINTERFACE;
+            case Opcodes.H_INVOKESPECIAL -> Opcodes.INVOKESPECIAL;
+            default -> -1;
+        };
+        if (opcode < 0) return null;
+        List<Type> takes = new ArrayList<>();
+        if (opcode != Opcodes.INVOKESTATIC) takes.add(Type.getObjectType(body.getOwner()));
+        takes.addAll(List.of(Type.getArgumentTypes(body.getDesc())));
+        Type[] captured = Type.getArgumentTypes(d.desc), oldArgs = Type.getArgumentTypes(rule.oldDesc()), newArgs = Type.getArgumentTypes(rule.newDesc());
+        if (oldArgs.length != newArgs.length || takes.size() != captured.length + oldArgs.length) return null;
+        InsnList il = new InsnList();
+        List<Type> params = new ArrayList<>(List.of(captured));
+        params.addAll(List.of(newArgs));
+        int slot = 0, stack = 2;
+        for (int i = 0; i < params.size(); i++) {
+            Type given = params.get(i);
+            il.add(new VarInsnNode(given.getOpcode(Opcodes.ILOAD), slot));
+            slot += given.getSize();
+            if (i >= captured.length) {
+                Type old = oldArgs[i - captured.length];
+                if (!convert(il, given, old, rule, h)) return null;
+                given = old;
+            }
+            if (!given.equals(takes.get(i))) {
+                if (given.getSort() < Type.ARRAY || takes.get(i).getSort() < Type.ARRAY) return null;
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, takes.get(i).getInternalName()));
+            }
+            stack += 2;
+        }
+        il.add(new MethodInsnNode(opcode, body.getOwner(), body.getName(), body.getDesc(), body.isInterface()));
+        Type gives = Type.getReturnType(body.getDesc()), oldRet = Type.getReturnType(rule.oldDesc()), newRet = Type.getReturnType(rule.newDesc());
+        if (!gives.equals(oldRet)) return null;
+        if (oldRet.getSort() == Type.VOID ? newRet.getSort() != Type.VOID : newRet.getSort() == Type.VOID || !convert(il, oldRet, newRet, rule, h)) return null;
+        il.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$shaped$" + node.methods.size(),
+                Type.getMethodDescriptor(newRet, params.toArray(new Type[0])), null, null);
+        m.instructions = il;
+        m.maxLocals = slot;
+        m.maxStack = stack;
+        return m;
     }
 
     // ------------------------------------------------------------------ bridge
@@ -525,8 +603,10 @@ public final class BridgeMethods {
             for (int i = oldArgs.length - 1; i >= 0; i--) pre.add(new VarInsnNode(oldArgs[i].getOpcode(Opcodes.ISTORE), slots[i]));
             // the receiver, now on top, for the parameters only it can supply
             int receiver = slot++;
-            pre.add(new InsnNode(Opcodes.DUP));
-            pre.add(new VarInsnNode(Opcodes.ASTORE, receiver));
+            if (m.getOpcode() != Opcodes.INVOKESTATIC) {   // a static call has none, whatever lies below its arguments
+                pre.add(new InsnNode(Opcodes.DUP));
+                pre.add(new VarInsnNode(Opcodes.ASTORE, receiver));
+            }
             int pushed = 0;
             for (int j = 0; j < newArgs.length; j++) {
                 int i = rule.target(j, oldArgs.length);
