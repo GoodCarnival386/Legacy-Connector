@@ -89,6 +89,7 @@
     "ServerLevelChunkPosLegacy1165Mixin", "EntitySectionCallbackLegacy1165Mixin",
     "BaseContainerCapabilitiesLegacy1201Mixin",
     "FurnaceCapabilitiesLegacy1201Mixin",
+    "BlockSoilLegacy1201Mixin", "BlockStateSoilLegacy1201Mixin",
     "PlantableVanilla1201Mixin", "PlantableCactus1201Mixin", "PlantableSugarCane1201Mixin",
     "MobEffectNoCounterLegacyMixin",
     "ArmorTrimUpgradeHoverLegacy1201Mixin",
