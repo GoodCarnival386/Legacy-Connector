@@ -51,7 +51,7 @@ class RendererParts1144Test {
         for (String row : rows("mc-bridges.tsv")) {
             String[] f = row.split("\t");
             if (row.startsWith("#") || f.length < 7) continue;
-            for (Class<?> helper : HELPERS) {
+            for (Class<?> helper : List.of(NameTags1144.class, LivingParts1144.class, Skulls1144.class, Renderers1144.class)) {
                 if (!f[6].contains(Type.getInternalName(helper) + "$")) continue;
                 String[] parts = f[6].split(":");
                 Class<?> itf = Class.forName(parts[parts.length - 1].replace('/', '.'), false, getClass().getClassLoader());
@@ -63,7 +63,7 @@ class RendererParts1144Test {
                 seen++;
             }
         }
-        assertEquals(5, seen);
+        assertEquals(7, seen);
     }
 
     @Test
