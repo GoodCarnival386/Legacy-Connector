@@ -700,7 +700,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
                 && Boolean.TRUE.equals(org.kylepitcock.legacyconnector.v1_7_10.bridge.Achievements1710.vanillaUnlocked(sp, achievement));
     }
 
+    /** Forge: a server player's achievement is announced each time, earned before or not; a handler that cancels it withholds it. */
     public void addStat(legacyconnector.v1_7_10.net.minecraft.stats.StatBase stat, int amount) {
+        if (stat instanceof legacyconnector.v1_7_10.net.minecraft.stats.Achievement achievement && mcc$player() instanceof net.minecraft.server.level.ServerPlayer
+                && legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                        new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.AchievementEvent(this, achievement))) return;
+        mcc$count(stat, amount);
+    }
+
+    /** What the statistics file did for {@link #addStat}, without Forge's event. */
+    public void mcc$count(legacyconnector.v1_7_10.net.minecraft.stats.StatBase stat, int amount) {
         if (!(stat instanceof legacyconnector.v1_7_10.net.minecraft.stats.Achievement achievement)) {
             if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) org.kylepitcock.legacyconnector.v1_7_10.bridge.StatBridge1710.award(sp, stat, amount);
             return;
