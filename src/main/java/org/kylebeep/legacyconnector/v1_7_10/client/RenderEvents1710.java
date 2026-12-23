@@ -103,6 +103,9 @@ public final class RenderEvents1710 {
         if (origin != cam) pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         RenderContext.disableLightmap();
+        // renderWorld switched GL_CULL_FACE on again before it posted this event. Glow shells built of many see-through boxes count on it: with both
+        // sides of each box drawn they came out twice as strong, a solid tube that hid the beams' cores
+        RenderContext.setCull(true);
         org.kylebeep.legacyconnector.client.WorldLastDepth.draw(() -> {
             try {
                 MinecraftForge.EVENT_BUS.post(new RenderWorldLastEvent(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().renderGlobal,
