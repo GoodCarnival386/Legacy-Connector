@@ -113,7 +113,9 @@ public final class HostForwards1122 {
 
     /** {@code shouldDismountInWater(rider)}: whether the rider is thrown off under water. */
     public static Boolean dismountsUnderwater(Entity legacy, net.minecraft.world.entity.Entity passenger) {
-        if (!declares(legacy, "shouldDismountInWater", Entity.class)) return null;
+        if (legacy == null) return null;
+        // the default: living mounts let the rider go
+        if (!declares(legacy, "shouldDismountInWater", Entity.class)) return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
         Entity rider = passenger == null ? null : EntityBridge1122.wrap(passenger);
         return (Boolean) run(legacy, "shouldDismountInWater", () -> legacy.mcc$shouldDismountInWater(rider));
     }

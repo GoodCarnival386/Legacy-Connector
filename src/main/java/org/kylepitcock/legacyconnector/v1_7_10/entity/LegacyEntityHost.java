@@ -234,6 +234,14 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         if (legacy != null) legacy.onCollideWithPlayer((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) EntityBridge.wrap(player));
     }
 
+    /** Forge 1.7.10 {@code shouldDismountInWater}: a living mount lets its rider go under water. */
+    @Override
+    public boolean dismountsUnderwater() {
+        if (legacy == null) return super.dismountsUnderwater();
+        var rider = getFirstPassenger();
+        return legacy.shouldDismountInWater(rider == null ? null : EntityBridge.wrap(rider));
+    }
+
     /** Forge 1.7.10 {@code shouldRiderSit}: stand-on vehicles (OreSpawn's Hoverboard) say false, and the renderers ask the vehicle. */
     @Override
     public boolean shouldRiderSit() {
