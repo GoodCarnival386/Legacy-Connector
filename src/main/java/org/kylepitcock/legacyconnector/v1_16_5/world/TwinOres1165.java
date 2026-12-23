@@ -90,7 +90,10 @@ public final class TwinOres1165 {
             "lamp", "lantern", "torch", "sign", "banner", "carpet", "bed", "head", "skull", "flower", "crop",
             "plant", "vine", "moss", "mushroom", "ingot", "nugget", "dust", "raw", "chunk", "crushed", "shard",
             "crystal", "gem", "cluster", "bud", "budding", "storage", "compact", "compressed", "pillar", "tile",
-            "tiles", "chiseled", "polished", "cut", "smooth", "infested");
+            "tiles", "chiseled", "polished", "cut", "smooth", "infested", "cleanser", "fermenter", "sieve", "sample", "cane");
+
+    /** Words of {@link #NON_STONE_TOKENS} that name what an ore holds when the name ends in "ore": {@code heart_crystal_ore}. */
+    private static final Set<String> ORE_CONTENTS = Set.of("crystal", "gem");
 
     private TwinOres1165() {}
 
@@ -121,9 +124,19 @@ public final class TwinOres1165 {
         for (String t : tokens) {
             if (t.isEmpty()) continue;
             if (t.equals("ore") || t.equals("ores")) hasOre = true;
-            if (NON_STONE_TOKENS.contains(t)) return false;
+            if (NON_STONE_TOKENS.contains(t) && !(ORE_CONTENTS.contains(t) && lower.endsWith("_ore"))) return false;
         }
         return hasOre;
+    }
+
+    /** Whether the block can be an ore in the ground: a whole cube without a block entity (no machine, sample or plant with "ore" in its name). */
+    static boolean isCube(Block block) {
+        if (block instanceof net.minecraft.world.level.block.EntityBlock) return false;
+        try {
+            return Block.isShapeFullBlock(block.defaultBlockState().getShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO));
+        } catch (RuntimeException | LinkageError e) {
+            return true; // a shape that needs the world says nothing
+        }
     }
 
     private static boolean enabled() {
@@ -142,7 +155,7 @@ public final class TwinOres1165 {
             for (var entry : BuiltInRegistries.BLOCK.entrySet()) {
                 ResourceLocation id = entry.getKey().location();
                 if (!is1165Namespace(id.getNamespace())) continue;
-                if (!isStoneOrePath(id.getPath())) continue;
+                if (!isStoneOrePath(id.getPath()) || !isCube(entry.getValue())) continue;
                 ResourceLocation deepslateSuffix = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate");
                 ResourceLocation deepslatePrefix = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "deepslate_" + id.getPath());
                 if (BuiltInRegistries.BLOCK.containsKey(deepslateSuffix) || BuiltInRegistries.BLOCK.containsKey(deepslatePrefix)) continue;
@@ -327,6 +340,7 @@ public final class TwinOres1165 {
         for (Twin twin : TWINS) {
             String baseStr = twin.baseId().toString();
             String twinStr = twin.twinId().toString();
+            tagBase(baseStr, BuiltInRegistries.ITEM.containsKey(twin.baseId()), blockTags, itemTags);
             blockTags.computeIfAbsent("data/minecraft/tags/block/mineable/pickaxe.json", k -> new LinkedHashSet<>()).add(twinStr);
             blockTags.computeIfAbsent("data/c/tags/block/ores.json", k -> new LinkedHashSet<>()).add(twinStr);
             blockTags.computeIfAbsent("data/c/tags/block/ores_in_ground/deepslate.json", k -> new LinkedHashSet<>()).add(twinStr);
@@ -421,6 +435,14 @@ public final class TwinOres1165 {
             String dest = normalizedPath.substring(0, normalizedPath.length() - ".json".length()) + "_deepslate.json";
             putJson(out, dest, copy);
         } catch (IOException | RuntimeException ignored) {
+        }
+    }
+
+    /** The stone ore itself: most mods of these versions put none of their ores in {@code forge:ores}, so tools that look for ores knew only the twin. */
+    static void tagBase(String id, boolean hasItem, Map<String, Set<String>> blockTags, Map<String, Set<String>> itemTags) {
+        for (String tag : List.of("data/c/tags/%s/ores.json", "data/c/tags/%s/ores_in_ground/stone.json", "data/forge/tags/%s/ores.json")) {
+            blockTags.computeIfAbsent(tag.formatted("block"), k -> new LinkedHashSet<>()).add(id);
+            if (hasItem) itemTags.computeIfAbsent(tag.formatted("item"), k -> new LinkedHashSet<>()).add(id);
         }
     }
 
