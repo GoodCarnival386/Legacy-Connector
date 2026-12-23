@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * Forge 1.18.2's registry entry names ({@code IForgeRegistryEntry}: {@code Block}, {@code Item}, ... extended {@code ForgeRegistryEntry} and carried
@@ -38,7 +39,7 @@ public final class RegistryNames1182 {
         @Override
         protected Optional<Method> computeValue(Class<?> type) {
             try {
-                Method m = type.getMethod("getRegistryName");
+                Method m = Declared.publicMethod(type, "getRegistryName");
                 if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() != ResourceLocation.class) return Optional.empty();
                 // the layer's own method of a former ForgeRegistryEntry subclass calls back here; an interface default never answered for an entry
                 // on Forge 40 (the entry's inherited method won) and may ask another object of the mod, which asks the entry: neither is the class's own
@@ -60,7 +61,7 @@ public final class RegistryNames1182 {
         @Override
         protected Optional<Method> computeValue(Class<?> type) {
             try {
-                for (Method m : type.getMethods()) {
+                for (Method m : Declared.publicMethods(type)) {
                     if (!m.getName().equals("setRegistryName") || m.getParameterCount() != 1 || m.getParameterTypes()[0] != ResourceLocation.class) continue;
                     if (Modifier.isStatic(m.getModifiers()) || m.isSynthetic() || m.isBridge() || m.getDeclaringClass().isInterface()) continue;
                     String owner = m.getDeclaringClass().getName();
@@ -235,7 +236,7 @@ public final class RegistryNames1182 {
     static Class<?> recordedType(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
             try {
-                java.lang.reflect.Method m = c.getDeclaredMethod("mcc$registryType");
+                java.lang.reflect.Method m = Declared.method(c, "mcc$registryType");
                 if (m.isSynthetic() && java.lang.reflect.Modifier.isStatic(m.getModifiers()) && m.getReturnType() == Class.class) {
                     m.setAccessible(true);
                     return (Class<?>) m.invoke(null);

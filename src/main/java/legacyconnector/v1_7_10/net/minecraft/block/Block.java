@@ -21,6 +21,7 @@ import legacyconnector.v1_7_10.net.minecraft.util.StatCollector;
 import legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 
 /**
@@ -416,7 +417,7 @@ public class Block {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("getHardness", int.class).getDeclaringClass() != Block.class;
+                return Declared.publicMethod(type, "getHardness", int.class).getDeclaringClass() != Block.class;
             } catch (ReflectiveOperationException e) {
                 return false;
             }

@@ -21,6 +21,7 @@ import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes;
 import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary;
 import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreIngredient;
+import legacyconnector.v1_12_2.net.minecraftforge.common.crafting.CompoundIngredient;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.OreDictBridge;
@@ -206,7 +207,7 @@ public final class RecipeBridge1122 {
             StringBuilder row = new StringBuilder();
             for (int x = 0; x < s.recipeWidth; x++) {
                 Ingredient ing = s.recipeItems.get(x + y * s.recipeWidth);
-                JsonElement j = ingredient(ing);
+                JsonElement j = ingredient(s, s.recipeItems, x + y * s.recipeWidth);
                 if (j == null) {
                     if (ing != Ingredient.EMPTY && ing.getMatchingStacks().length > 0) return null; // an ingredient that cannot be expressed
                     row.append(' ');
@@ -235,8 +236,8 @@ public final class RecipeBridge1122 {
         o.addProperty("type", "minecraft:crafting_shapeless");
         o.addProperty("category", "misc");
         JsonArray ings = new JsonArray();
-        for (Ingredient in : s.recipeItems) {
-            JsonElement j = ingredient(in);
+        for (int i = 0; i < s.recipeItems.size(); i++) {
+            JsonElement j = ingredient(s, s.recipeItems, i);
             if (j == null) return null;
             ings.add(j);
         }
@@ -252,10 +253,92 @@ public final class RecipeBridge1122 {
         return org.kylebeep.legacyconnector.core.pack.RecipeStacks.encode(modern);
     }
 
+    /**
+     * The JSON of one slot of a recipe. An ingredient whose matching is a mod's own code asks that code, through the recipe's slot. A shapeless recipe whose
+     * ingredients are all simple never did in 1.12.2: it counted the items they list.
+     */
+    static JsonElement ingredient(IRecipe r, List<Ingredient> slots, int slot) {
+        Ingredient ing = slots.get(slot);
+        if (ing == null || ing == Ingredient.EMPTY || !ownMatching(ing)) return ingredient(ing);
+        if (r instanceof ShapelessRecipes && slots.stream().allMatch(i -> i == null || i.isSimple())) {
+            List<ItemStack> counted = new ArrayList<>();
+            for (int packed : ing.getValidItemStacksPacked()) {
+                counted.add(legacyconnector.v1_12_2.net.minecraft.client.util.RecipeItemHelper.unpack(packed));
+            }
+            return ingredient(Ingredient.fromStacks(counted.toArray(new ItemStack[0])));
+        }
+        int first = 0;
+        while (slots.get(first) != ing) first++;
+        JsonObject o = new JsonObject();
+        o.addProperty("type", LegacyRecipes1122.ingredientType());
+        o.addProperty("legacy", r.getRegistryName().toString());
+        o.addProperty("slot", first);
+        JsonArray shown = new JsonArray();
+        for (var stack : shown(ing)) shown.add(org.kylebeep.legacyconnector.core.pack.RecipeStacks.encode(stack));
+        o.add("stacks", shown);
+        return o;
+    }
+
+    /** Whether a mod's class decides what the ingredient, or a part of it, takes (or a part takes the empty slot, which no data pack ingredient does). */
+    static boolean ownMatching(Ingredient ing) {
+        for (Class<?> c = ing.getClass(); c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            if (org.kylebeep.legacyconnector.util.OwnMethods.declaresAny(c, m -> !m.isBridge() && !m.isStatic() && m.name().equals("apply") && m.count() == 1)) return true;
+        }
+        if (!(ing instanceof CompoundIngredient all)) return false;
+        for (Ingredient child : all.getChildren()) if (child == Ingredient.EMPTY || child != null && ownMatching(child)) return true;
+        return false;
+    }
+
+    /** What recipe viewers show for the ingredient: its own stacks, a wildcard as every subtype. */
+    private static List<net.minecraft.world.item.ItemStack> shown(Ingredient ing) {
+        List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
+        ItemStack[] stacks = ing.getMatchingStacks();
+        if (stacks != null) for (ItemStack stack : stacks) {
+            if (stack == null || stack.isEmpty()) continue;
+            if (stack.getMetadata() != OreDictionary.WILDCARD_VALUE) {
+                var modern = Stacks1122.toModern(stack);
+                if (!modern.isEmpty()) out.add(modern.copyWithCount(1));
+                continue;
+            }
+            var base = ItemBridge1122.modern(stack.getItem(), 0);
+            if (base != null) out.add(new net.minecraft.world.item.ItemStack(base));
+            for (String id : variants(stack)) out.add(new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id))));
+        }
+        return out;
+    }
+
+    /** Each part as it is alone: items and tags in one list, NeoForge's compound ingredient when a part needs more (its NBT). */
+    private static JsonElement compound(CompoundIngredient all) {
+        List<JsonElement> children = new ArrayList<>();
+        for (Ingredient child : all.getChildren()) children.add(ingredient(child));
+        return compound(children);
+    }
+
+    static JsonElement compound(List<JsonElement> children) {
+        Set<JsonElement> parts = new LinkedHashSet<>();
+        boolean plain = true;
+        for (JsonElement j : children) {
+            if (j == null) continue;
+            if (j.isJsonArray()) j.getAsJsonArray().forEach(parts::add);
+            else if (j.getAsJsonObject().has("children")) j.getAsJsonObject().getAsJsonArray("children").forEach(parts::add);
+            else parts.add(j);
+        }
+        for (JsonElement part : parts) plain &= !part.getAsJsonObject().has("type");
+        if (parts.size() < 2) return parts.isEmpty() ? null : parts.iterator().next();
+        JsonArray list = new JsonArray();
+        parts.forEach(list::add);
+        if (plain) return list;
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "neoforge:compound");
+        o.add("children", list);
+        return o;
+    }
+
     /** Ingredient JSON, or null for an empty or inexpressible ingredient. */
     private static JsonElement ingredient(Ingredient ing) {
         if (ing == null || ing == Ingredient.EMPTY) return null;
         if (ing instanceof OreIngredient ore) return tag(ore.mcc$ore());
+        if (ing instanceof CompoundIngredient all) return compound(all);
         if (ing.mcc$source instanceof String name) return tag(name);
         JsonElement shown = shownWithNbt(ing);
         if (shown != null) return shown;
@@ -264,7 +347,7 @@ public final class RecipeBridge1122 {
             var modern = Stacks1122.toModern(nbt.mcc$stack());
             if (!modern.isEmpty() && !modern.getComponentsPatch().isEmpty()) {
                 try {
-                    return org.kylebeep.legacyconnector.core.pack.RecipeStacks.ingredient(modern);
+                    return org.kylebeep.legacyconnector.core.pack.RecipeStacks.ingredient(modern, StoredEnchantments1122.NAMES);
                 } catch (RuntimeException e) {
                     // fall through to the plain item
                 }

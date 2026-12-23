@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.core.degraded.LegacyCall;
 import org.kylebeep.legacyconnector.core.flatten.VanillaFlattening;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -188,7 +189,7 @@ public final class VanillaSwap1122 {
     private static int constants(Class<?> owner, Object original, Object replacement) {
         var name = ((legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry<?>) replacement).getRegistryName();
         int n = 0;
-        for (var f : owner.getDeclaredFields()) {
+        for (var f : Declared.fields(owner)) {
             if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !f.getType().isInstance(replacement)) continue;
             try {
                 f.setAccessible(true);

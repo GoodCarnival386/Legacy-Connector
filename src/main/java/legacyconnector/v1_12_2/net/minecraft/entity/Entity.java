@@ -1037,7 +1037,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Marks a legacy object bound to a host later (spawnEntity adopting one constructed without a world). */
     public final void mcc$markHosted() {
         mcc$hostedFlag = true;
+        mcc$hostBound();
     }
+
+    /** This object, made without a world, got its host: what it kept itself until now can move there. */
+    protected void mcc$hostBound() {}
 
     protected final org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 mcc$host() {
         return mcc$hosted() ? (org.kylebeep.legacyconnector.v1_12_2.entity.Host1122) mcc$entity : null;

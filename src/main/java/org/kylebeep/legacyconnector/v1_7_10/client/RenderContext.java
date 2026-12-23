@@ -2401,8 +2401,13 @@ public final class RenderContext {
     private static VertexConsumer modelBuffer(State s) {
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
-        MultiBufferSource buffers = orderedBuffers(s);
+        MultiBufferSource ordered = orderedBuffers(s);
         boolean cullable = gui(s) != null; // boxes in the world stay two-sided
+        MultiBufferSource buffers = !cullable ? ordered : type -> {
+            VertexConsumer buffer = ordered.getBuffer(type);
+            GuiHold.boxes(type); // after: getting the buffer can end a batch of the same type
+            return buffer;
+        };
         // GL_TEXTURE_2D off: the boxes are drawn in the current colour alone. Left on the bound texture they showed whatever was
         // bound last (Advanced Lightsabers' crystals, coloured but with another block's pixels)
         ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;

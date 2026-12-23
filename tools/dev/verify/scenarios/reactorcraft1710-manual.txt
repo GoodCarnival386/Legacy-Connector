@@ -44,6 +44,8 @@ shot manual-wastecontainer
 expect ^PAGE :: turn('SOLARTOP')
 wait 8
 shot manual-solartop
+# only the tower's thin pipes are black outside a world, not its column
+expect ^TOWER textured :: (function(){var N=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()),w=N.getWidth(),h=N.getHeight(),lit=0,all=0;for(var x=Math.floor(w*0.545);x<w*0.58;x++)for(var y=Math.floor(h*0.23);y<h*0.33;y++){var c=N.getPixelRGBA(x,y);all++;if((c&255)+(c>>8&255)+(c>>16&255)>60)lit++;}N.close();return 'TOWER '+(lit*4>all?'textured':'black')+' '+lit+' of '+all;})()
 expect ^PAGE :: turn('FLYWHEEL')
 wait 8
 shot manual-flywheel

@@ -16,6 +16,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** Helpers of 1.20.1 calls that 1.21.1 dropped (ATM 9 ranking round of 2026-11-08). */
 public final class RoundCompat {
@@ -64,7 +65,7 @@ public final class RoundCompat {
         return () -> {
             try {
                 Class<?> launcher = Class.forName("cpw.mods.modlauncher.Launcher");
-                Object board = launcher.getMethod("blackboard").invoke(launcher.getField("INSTANCE").get(null));
+                Object board = Declared.publicMethod(launcher, "blackboard").invoke(launcher.getField("INSTANCE").get(null));
                 Class<?> map = Class.forName("cpw.mods.modlauncher.api.TypesafeMap");
                 return Class.forName("cpw.mods.modlauncher.api.TypesafeMap$Key").getMethod("getOrCreate", map, String.class, Class.class).invoke(null, board, "legacyconnector.naming", String.class);
             } catch (ReflectiveOperationException e) {
@@ -255,7 +256,7 @@ public final class RoundCompat {
     /** The recipe type a cached check was made for ({@code createCheck(type)} keeps it in a field of the check), or null when it holds none. */
     private static net.minecraft.world.item.crafting.RecipeType<?> checkType(Object check) {
         java.util.Optional<java.lang.reflect.Field> f = CHECK_TYPE.computeIfAbsent(check.getClass(), c -> {
-            for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+            for (java.lang.reflect.Field field : Declared.fields(c)) {
                 if (!net.minecraft.world.item.crafting.RecipeType.class.isAssignableFrom(field.getType())) continue;
                 try {
                     field.setAccessible(true);
@@ -438,7 +439,7 @@ public final class RoundCompat {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("toString").getDeclaringClass() != net.minecraft.world.item.Item.class;
+                return Declared.publicMethod(type, "toString").getDeclaringClass() != net.minecraft.world.item.Item.class;
             } catch (NoSuchMethodException e) {
                 return false;
             } catch (LinkageError | RuntimeException e) {

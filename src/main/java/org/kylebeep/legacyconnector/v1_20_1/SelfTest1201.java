@@ -45,6 +45,8 @@ public final class SelfTest1201 {
     private static final int TICKS = 20;
     /** Below the grids of the other self tests, which start 60 below the build limit. */
     private static final int BELOW_LIMIT = 100;
+    /** Spots for the blocks: rows of {@link #ROW} along x and z and {@link #LAYERS} layers, all under the other tests' grids and inside the spawn chunks. */
+    static final int STEP = 6, ROW = 11, LAYERS = 4;
 
     private SelfTest1201() {}
 
@@ -63,16 +65,27 @@ public final class SelfTest1201 {
         return mods.contains(id.getNamespace());
     }
 
-    private static void blocks(ServerLevel level, BlockPos pos) {
+    /**
+     * A block's own spot. Everything here runs in one tick, and a mod may put a block back on the next one (a grave that only its owner may remove): on one
+     * shared spot two such blocks replace each other without end. Used again from the start after {@code ROW * ROW * LAYERS} blocks.
+     */
+    static BlockPos spot(BlockPos at, int index) {
+        int i = index % (ROW * ROW * LAYERS);
+        return at.offset((i % ROW - ROW / 2) * STEP, i / (ROW * ROW) * STEP, (i / ROW % ROW - ROW / 2) * STEP);
+    }
+
+    private static void blocks(ServerLevel level, BlockPos at) {
         Map<String, String> problems = new TreeMap<>();
         List<String> gone = new ArrayList<>();
         int placed = 0;
         int blockEntities = 0;
+        int tried = 0;
         FakePlayer player = FakePlayerFactory.getMinecraft(level);
-        player.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() - 1.5, 0.0F, 0.0F);
         for (Block block : new ArrayList<>(BuiltInRegistries.BLOCK.stream().toList())) {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
             if (!ours(id)) continue;
+            BlockPos pos = spot(at, tried++);
+            player.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() - 1.5, 0.0F, 0.0F);
             String step = "placing";
             try {
                 clear(level, pos);
@@ -114,7 +127,11 @@ public final class SelfTest1201 {
                 problems.putIfAbsent(id.toString(), step + " threw " + describe(e));
             }
         }
-        clear(level, pos);
+        for (int i = 0; i < Math.min(tried, ROW * ROW * LAYERS); i++) {
+            BlockPos pos = spot(at, i);
+            clear(level, pos);
+            level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
         // a line each, so a log cut down to the lines with a time keeps them
         problems.forEach((k, v) -> LOG.warn("In-place problem, {}: {}", k, v));
         if (!gone.isEmpty()) LOG.info("In-place blocks that did not stay on a bare stone block: {}", gone);

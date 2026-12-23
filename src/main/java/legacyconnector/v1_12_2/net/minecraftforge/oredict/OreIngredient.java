@@ -33,6 +33,11 @@ public class OreIngredient extends Ingredient {
     }
 
     @Override
+    public boolean isSimple() {
+        return true;
+    }
+
+    @Override
     public boolean apply(ItemStack input) {
         if (input == null) return false;
         for (ItemStack s : OreDictionary.getOres(ore)) if (OreDictionary.itemMatches(s, input, false)) return true;

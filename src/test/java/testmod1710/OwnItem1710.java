@@ -29,6 +29,38 @@ public class OwnItem1710 extends EntityItem {
         own = tag.getInteger("Own");
     }
 
+    /** Notes which hooks ran. */
+    public static class Counting extends OwnItem1710 {
+        public final java.util.List<String> calls = new java.util.ArrayList<>();
+
+        public Counting(ItemStack stack) {
+            super(stack);
+        }
+
+        @Override
+        public void onUpdate() {
+            calls.add("update"); // the game's own needs a world
+        }
+
+        @Override
+        public boolean attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource source, float amount) {
+            calls.add("attack");
+            return super.attackEntityFrom(source, amount);
+        }
+
+        @Override
+        public void writeEntityToNBT(NBTTagCompound tag) {
+            calls.add("write");
+            super.writeEntityToNBT(tag);
+        }
+
+        @Override
+        public void readEntityFromNBT(NBTTagCompound tag) {
+            calls.add("read");
+            super.readEntityFromNBT(tag);
+        }
+    }
+
     /** A mod that keeps the stack itself, after the game's class did (or did not). */
     public static class Keeper extends OwnItem1710 {
         public Keeper(ItemStack stack) {

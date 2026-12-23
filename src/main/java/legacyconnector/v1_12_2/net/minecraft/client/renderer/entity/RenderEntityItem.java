@@ -44,7 +44,7 @@ public class RenderEntityItem extends Render<EntityItem> {
         if (host != null && (!bob || !spread)) {
             // a subclass that keeps the item still or its copies together (a display, a pedestal): the modern renderer always does both
             mcc$drawStill(entity, host, x, y, z, partialTicks, bob, spread);
-        } else if (host != null && !(host instanceof net.minecraft.world.entity.item.ItemEntity)) {
+        } else if (host instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122) {
             // a mod's subclass: the game's item renderer draws a stand-in with its stack, age and bob phase
             var shown = new net.minecraft.world.entity.item.ItemEntity(host.level(), host.getX(), host.getY(), host.getZ(), entity.mcc$modernStack().copy());
             shown.setId(host.getId());

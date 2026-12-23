@@ -235,6 +235,7 @@ public final class LegacyJarTransformer {
             }
             c.notes.addAll(Notch125To147.apply(jar, c.classes));
         }
+        if (jar.neighbour != null) c.notes.add(NeighbourNames.apply(jar.neighbour, jar.version.id(), c.classes));
         c.notes.addAll(editedEnums(c.classes, jar.version));
         return c;
     }
@@ -706,8 +707,13 @@ public final class LegacyJarTransformer {
         dropBundledVanilla(classes, remapper.version());
         Map<String, String[]> locals = new java.util.HashMap<>();
         Map<String, java.util.Set<String>> methods = new java.util.HashMap<>();
-        // packaged classes only: a peer jar that carries vanilla classes under their notch names (a jar mod) must not hide them from this jar
-        for (ClassInfo peer : peers.values()) if (peer.originalSupers != null && peer.name.indexOf('/') > 0) locals.put(peer.name, peer.originalSupers);
+        // a peer jar that carries vanilla classes under their notch names (a jar mod) must not hide them from this jar; its other default-package classes are
+        // named by this jar as its own are (Tropicraft's creatures extend CoroAI's c_EnhAI) and lead on to the game classes they extend
+        for (ClassInfo peer : peers.values()) {
+            if (peer.originalSupers == null) continue;
+            if (peer.name.indexOf('/') > 0) locals.put(peer.name, peer.originalSupers);
+            if (peer.originalName != null && peer.originalName.indexOf('/') < 0 && !remapper.gameClass(peer.originalName)) locals.put(peer.originalName, peer.originalSupers);
+        }
         for (byte[] data : classes.values()) {
             try {
                 ClassReader r = new ClassReader(data);

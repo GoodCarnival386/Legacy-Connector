@@ -4,6 +4,7 @@ import legacyconnector.v1_12_2.net.minecraft.block.material.MapColor;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** 1.12.2 {@code Block}: a registry entry with a material, hardness/resistance, light and a creative tab. */
 public class Block extends IForgeRegistryEntry.Impl<Block> {
@@ -439,7 +440,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("getLightValue", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
+                return Declared.publicMethod(type, "getLightValue", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
                         legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class).getDeclaringClass() != Block.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;

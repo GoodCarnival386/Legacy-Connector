@@ -2,6 +2,7 @@
 # modern item entity, ticks by its own class, merges, is still that class after the world was saved and opened again, goes into a hopper and is picked up.
 # judge (ownitems1710): the dropped sticks lie on the stone, bobbing and turning like any dropped item.
 mods: 1.7.10 appliedenergistics2-rv3-beta-6
+cmd /gamerule fallDamage false
 cmd /gamemode survival
 cmd /gamerule doMobSpawning false
 cmd /fill -6 148 -6 6 148 6 minecraft:stone

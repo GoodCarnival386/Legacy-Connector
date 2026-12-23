@@ -31,6 +31,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import org.kylebeep.legacyconnector.core.pack.SmeltingContent;
 import org.kylebeep.legacyconnector.core.data.CompatComponents;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -227,7 +228,7 @@ public final class RecipeBridge {
     private static boolean addDescribedGrid(IRecipe recipe) {
         try {
             Class<?> c = recipe.getClass();
-            java.lang.reflect.Method w = c.getMethod("getWidth"), h = c.getMethod("getHeight"), g = c.getMethod("getIngredients");
+            java.lang.reflect.Method w = Declared.publicMethod(c, "getWidth"), h = Declared.publicMethod(c, "getHeight"), g = Declared.publicMethod(c, "getIngredients");
             if (w.getReturnType() != int.class || h.getReturnType() != int.class || g.getReturnType() != Object[].class) return false;
             int width = (Integer) w.invoke(recipe), height = (Integer) h.invoke(recipe);
             Object[] cells = (Object[]) g.invoke(recipe);
@@ -263,8 +264,8 @@ public final class RecipeBridge {
     private static boolean overridesLogic(IRecipe recipe, Class<?> base) {
         if (recipe.getClass() == base) return false;
         try {
-            return recipe.getClass().getMethod("getCraftingResult", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class).getDeclaringClass() != base
-                    || recipe.getClass().getMethod("matches", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class,
+            return Declared.publicMethod(recipe.getClass(), "getCraftingResult", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class).getDeclaringClass() != base
+                    || Declared.publicMethod(recipe.getClass(), "matches", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class,
                             legacyconnector.v1_7_10.net.minecraft.world.World.class).getDeclaringClass() != base;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;
@@ -274,7 +275,7 @@ public final class RecipeBridge {
     /** The recipe a recipe-viewer wrapper delegates to ({@code getWrappedRecipe()}), or null. */
     private static IRecipe wrapped(IRecipe wrapper) {
         try {
-            return wrapper.getClass().getMethod("getWrappedRecipe").invoke(wrapper) instanceof IRecipe r ? r : null;
+            return Declared.publicMethod(wrapper.getClass(), "getWrappedRecipe").invoke(wrapper) instanceof IRecipe r ? r : null;
         } catch (ReflectiveOperationException | LinkageError e) {
             return null;
         }

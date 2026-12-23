@@ -12,6 +12,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * Legacy views of the game's own block entities, so 1.12.2 code that asks a world for the tile entity at a chest, furnace, sign or
@@ -128,7 +129,7 @@ public final class TileViews1122 {
             view = at.get(p.asLong());
             if (view == null || view.getClass() != type.get()) {
                 try {
-                    view = type.get().getConstructor().newInstance();
+                    view = Declared.publicConstructor(type.get()).newInstance();
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                     return null;
                 }
@@ -221,7 +222,7 @@ public final class TileViews1122 {
         /** The block entity's progress values (brewing time, fuel...): 1.12.2's getField/setField/getFieldCount. */
         private net.minecraft.world.inventory.ContainerData data() {
             for (Class<?> c = modern.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                for (var f : c.getDeclaredFields()) {
+                for (var f : Declared.fields(c)) {
                     if (!net.minecraft.world.inventory.ContainerData.class.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                     try {
                         f.setAccessible(true);

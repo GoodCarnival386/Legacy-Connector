@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts;
 import org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs;
 
@@ -166,7 +167,7 @@ public class EntityList {
         // vanilla classes that are views of a modern entity can be created (MFR's safari nets, spawners); the others have no behaviour
         if (cls == null || VANILLA.contains(cls) && !org.kylebeep.legacyconnector.v1_7_10.entity.VanillaEntities.isVanilla(cls)) return null;
         try {
-            return (Entity) cls.getConstructor(World.class).newInstance(world);
+            return (Entity) Declared.publicConstructor(cls, World.class).newInstance(world);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return null;
         }

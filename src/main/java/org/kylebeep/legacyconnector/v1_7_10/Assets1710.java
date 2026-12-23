@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.pack.GeneratedPack;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge;
 import org.slf4j.Logger;
@@ -911,7 +912,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         for (Class<?> c = item.getClass(); c != null && c != Item.class; c = c.getSuperclass()) {
             if (c.getName().startsWith("legacyconnector.")) continue; // shim classes forward to the damage-based icons
             try {
-                c.getDeclaredMethod("getIcon", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class);
+                Declared.method(c, "getIcon", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class);
                 return true;
             } catch (NoSuchMethodException ignored) {
             } catch (LinkageError e) {
@@ -919,7 +920,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             }
             // the holder's icon (a mod bow's pulling icons): drawn per frame with the holder by LegacyItemRenderer
             try {
-                c.getDeclaredMethod("getIcon", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class,
+                Declared.method(c, "getIcon", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class,
                         legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class);
                 return true;
             } catch (NoSuchMethodException ignored) {

@@ -301,7 +301,9 @@ public final class EntityEvents1122 {
             EntityPlayer p = player(e.getPlayer());
             if (p == null || !(entity(e.getItemEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item)) return;
             var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.EntityItemPickupEvent(p, item);
-            if (post(legacy) || legacy.getResult() == Event.Result.DENY) e.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
+            // 1.12.2 knew cancelled and ALLOW only
+            boolean denied = legacy.getResult() == Event.Result.DENY && !(e.getItemEntity() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122);
+            if (post(legacy) || denied) e.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
             else if (legacy.getResult() == Event.Result.ALLOW) e.setCanPickup(net.neoforged.neoforge.common.util.TriState.TRUE);
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerXpEvent.PickupXp e) -> {

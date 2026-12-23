@@ -14,6 +14,7 @@ import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import org.spongepowered.asm.mixin.throwables.MixinError;
 
 /**
  * What a mod class declares itself. {@code getDeclaredMethod(s)} loads the types of all the methods of a class, whichever was asked for: one method that
@@ -35,7 +36,7 @@ public final class OwnMethods {
             MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
             MethodHandle h = lookup.findVirtual(type, name, desc);
             return new Found(h, lookup.revealDirect(h).getDeclaringClass());
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError | MixinError e) {
             return null;
         }
     }
@@ -77,7 +78,7 @@ public final class OwnMethods {
     public static List<Sig> of(Class<?> owner) {
         try {
             List<Sig> out = new ArrayList<>();
-            for (Method m : owner.getDeclaredMethods()) out.add(new Sig(m.getModifiers(), m.getName(), Type.getMethodDescriptor(m)));
+            for (Method m : Declared.methods(owner)) out.add(new Sig(m.getModifiers(), m.getName(), Type.getMethodDescriptor(m)));
             return out;
         } catch (LinkageError | RuntimeException e) {
             return ofFile(owner);
@@ -107,7 +108,7 @@ public final class OwnMethods {
     /** Whether {@code owner} itself declares a method of that name with exactly these parameters. */
     public static boolean declares(Class<?> owner, String name, Class<?>... params) {
         try {
-            owner.getDeclaredMethod(name, params);
+            Declared.method(owner, name, params);
             return true;
         } catch (NoSuchMethodException e) {
             return false;
@@ -149,7 +150,7 @@ public final class OwnMethods {
     public static MethodHandle handle(Class<?> owner, Sig method) {
         try {
             return resolved(owner, method.name, MethodType.fromMethodDescriptorString(method.desc, owner.getClassLoader()));
-        } catch (RuntimeException | LinkageError e) {   // TypeNotPresentException: a class of an absent mod
+        } catch (RuntimeException | LinkageError | MixinError e) {   // TypeNotPresentException: a class of an absent mod
             return null;
         }
     }

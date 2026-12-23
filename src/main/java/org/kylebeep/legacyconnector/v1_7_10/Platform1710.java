@@ -19,6 +19,7 @@ import net.neoforged.neoforgespi.language.ModFileScanData;
 import org.kylebeep.legacyconnector.core.LegacyModRecord;
 import org.kylebeep.legacyconnector.core.LegacyMods;
 import org.kylebeep.legacyconnector.core.LegacyPlatform;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CreativeTabBridge;
@@ -75,7 +76,7 @@ public final class Platform1710 implements LegacyPlatform {
             } else if (scalaModule != null) {
                 mod.instance = scalaModule.getField("MODULE$").get(null);
             } else {
-                var ctor = mod.mainClass.getDeclaredConstructor();
+                var ctor = Declared.constructor(mod.mainClass);
                 ctor.setAccessible(true);
                 mod.instance = ctor.newInstance();
             }
@@ -113,7 +114,7 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     private static void injectInstanceAndMetadata(LegacyModRecord mod, LegacyModContainer1710 container) throws IllegalAccessException {
-        for (Field f : mod.mainClass.getDeclaredFields()) {
+        for (Field f : Declared.fields(mod.mainClass)) {
             Mod.Instance inst = f.getAnnotation(Mod.Instance.class);
             Mod.Metadata meta = f.getAnnotation(Mod.Metadata.class);
             if (inst == null && meta == null) continue;
@@ -211,7 +212,7 @@ public final class Platform1710 implements LegacyPlatform {
         }
         if (annotation == null || annotation.modLanguageAdapter().isEmpty()) return null;
         try {
-            var ctor = Class.forName(annotation.modLanguageAdapter(), true, loader).getDeclaredConstructor();
+            var ctor = Declared.constructor(Class.forName(annotation.modLanguageAdapter(), true, loader));
             ctor.setAccessible(true);
             return (legacyconnector.v1_7_10.cpw.mods.fml.common.ILanguageAdapter) ctor.newInstance();
         } catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
@@ -253,7 +254,7 @@ public final class Platform1710 implements LegacyPlatform {
             if (cls.isEmpty()) cls = f.getType().getName();
             Object proxy;
             try {
-                var c = Class.forName(cls, true, loader).getDeclaredConstructor();
+                var c = Declared.constructor(Class.forName(cls, true, loader));
                 c.setAccessible(true);
                 proxy = c.newInstance();
             } catch (ClassNotFoundException e) {
@@ -330,7 +331,7 @@ public final class Platform1710 implements LegacyPlatform {
         List<Method> out = org.kylebeep.legacyconnector.core.LifecycleHandlers.of(cls, Platform1710::isLifecycleHandler);
         for (Class<?> c = cls.getSuperclass(); c != null; c = c.getSuperclass()) {
             if (!c.getName().startsWith("legacyconnector.")) continue;
-            for (Method m : c.getDeclaredMethods()) if (isLifecycleHandler(m) && m.getParameterCount() == 1) out.add(m);
+            for (Method m : Declared.methods(c)) if (isLifecycleHandler(m) && m.getParameterCount() == 1) out.add(m);
         }
         return out;
     }

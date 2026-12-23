@@ -16,6 +16,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguratio
 import net.minecraft.world.level.levelgen.feature.configurations.ProbabilityFeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.SpikeConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * Minecraft 1.15's world generation types were built from a deserializer ({@code Function<Dynamic<?>, FC>}, DataFixerUpper 2) where 1.16 takes a
@@ -51,7 +52,7 @@ public final class Worldgen1152 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static <T> DataResult<T> write(Object value, DynamicOps<T> ops, T prefix) {
         try {
-            for (Method m : value.getClass().getMethods()) {
+            for (Method m : Declared.publicMethods(value.getClass())) {
                 if (!m.getName().equals("serialize") || m.getParameterCount() != 1 || m.getParameterTypes()[0] != DynamicOps.class
                         || !Dynamic.class.isAssignableFrom(m.getReturnType())) continue;
                 m.setAccessible(true);
