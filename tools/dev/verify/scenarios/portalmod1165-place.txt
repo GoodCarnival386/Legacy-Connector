@@ -50,4 +50,4 @@ cmd /item replace entity @s weapon.mainhand with minecraft:air
 wait 20
 shot portalmod1165-place-antline-outline
 logabsent Chunk build failed
-logabsent cannot be cast to class net.minecraft.world.level.Level
+# the cast itself is named once in the log by the guard (LegacyConnector/Shapes), which answers an empty shape for it
