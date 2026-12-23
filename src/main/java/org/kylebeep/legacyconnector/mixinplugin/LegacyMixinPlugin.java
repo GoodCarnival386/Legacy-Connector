@@ -152,6 +152,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"LivingRiderControl1182Mixin", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
         {"BlockEntitySetPosition1144Mixin", "1.14.4", "1.13.2"},
         {"TemplateTurn1165Mixin", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
+        {"PlateSounds1192Mixin", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
         {"BlockEntityCache1165Mixin", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
         {"LootModifierOldOreDropsMixin", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
         // Don't rewrite the ServerLevel constructor arguments under native NEW wrappers without a possible withSeed override.
