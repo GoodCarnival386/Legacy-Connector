@@ -1000,4 +1000,21 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     public static void mcc$set$actionKeyF3(Minecraft m, boolean v) {
         // the game's keyboard handler tracks F3 combinations itself
     }
+
+    /** Ctrl and pick block: the tile entity's data goes into the stack (placed again by {@code ItemBlock.setTileEntityNBT}); a skull keeps its owner only. */
+    public legacyconnector.v1_12_2.net.minecraft.item.ItemStack storeTEInStack(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack,
+            legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te) {
+        var data = te.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
+        if (stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.SKULL && data.hasKey("Owner")) {
+            stack.setTagInfo("SkullOwner", data.getCompoundTag("Owner"));
+            return stack;
+        }
+        stack.setTagInfo("BlockEntityTag", data);
+        var lore = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        lore.appendTag(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagString("(+NBT)"));
+        var display = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        display.setTag("Lore", lore);
+        stack.setTagInfo("display", display);
+        return stack;
+    }
 }

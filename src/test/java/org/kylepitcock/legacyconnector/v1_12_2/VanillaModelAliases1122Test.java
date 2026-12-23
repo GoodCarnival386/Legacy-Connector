@@ -24,19 +24,26 @@ class VanillaModelAliases1122Test {
     }
 
     private static boolean vanillaModel(String path) {
-        return VanillaModelAliases1122Test.class.getClassLoader().getResource("assets/minecraft/models/block/" + path + ".json") != null;
+        return VanillaModelAliases1122Test.class.getClassLoader().getResource("assets/minecraft/models/" + path + ".json") != null;
     }
 
     @Test
     void aliasesNeverShadowALiveVanillaModelAndNameOneThatExists() throws Exception {
-        assumeTrue(vanillaModel("stone"), "the Minecraft client resources are not on the test classpath");
-        var f = Assets1122.class.getDeclaredField("VANILLA_MODEL_ALIASES");
-        f.setAccessible(true);
+        assumeTrue(vanillaModel("block/stone"), "the Minecraft client resources are not on the test classpath");
         List<String> wrong = new ArrayList<>();
-        for (String[] r : (String[][]) f.get(null)) {
-            if (vanillaModel(r[0])) wrong.add(r[0] + " is a 1.21.1 model");
-            if (!vanillaModel(r[1])) wrong.add(r[0] + " -> " + r[1] + ": no such 1.21.1 model");
-        }
+        Assets1122.VANILLA_MODEL_ALIASES.forEach((old, now) -> {
+            if (vanillaModel(old)) wrong.add(old + " is a 1.21.1 model");
+            if (!vanillaModel(now)) wrong.add(old + " -> " + now + ": no such 1.21.1 model");
+        });
         assertEquals(List.of(), wrong);
+    }
+
+    /** A mod's own blockstate names the magma block's model as 1.12.2 called it (#717), items and the flattened blocks are renamed the same way. */
+    @Test
+    void theRenamedModelsAreCovered() {
+        var names = Assets1122.VANILLA_MODEL_ALIASES;
+        assertEquals("block/magma_block", names.get("block/magma"));
+        assertTrue(names.size() > 400, "only " + names.size() + " renamed models");
+        assertTrue(names.keySet().stream().anyMatch(n -> n.startsWith("item/")), "no item model");
     }
 }

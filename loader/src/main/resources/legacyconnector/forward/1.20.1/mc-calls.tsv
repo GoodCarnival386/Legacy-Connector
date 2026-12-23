@@ -2293,6 +2293,8 @@ net/minecraft/world/item/Item	$set$isFireResistant	(Z)V	ItemComponentFields1201	
 net/minecraft/world/item/Item	$set$rarity	(Lnet/minecraft/world/item/Rarity;)V	ItemComponentFields1201	setRarity	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Rarity;)V
 net/minecraft/world/item/Item	$set$foodProperties	(Lnet/minecraft/world/food/FoodProperties;)V	ItemComponentFields1201	setFoodProperties	(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/food/FoodProperties;)V
 net/minecraft/world/entity/ai/sensing/TemptingSensor	$get$temptations	()Lnet/minecraft/world/item/crafting/Ingredient;	org/kylepitcock/legacyconnector/v1_20_1/migrate/PredicateIngredient1201	temptations	(Lnet/minecraft/world/entity/ai/sensing/TemptingSensor;)Lnet/minecraft/world/item/crafting/Ingredient;
+net/minecraft/client/multiplayer/PlayerInfo	$get$pendingTextures	()Z	Round15ClientCompat	pendingTextures	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Z
+net/minecraft/client/multiplayer/PlayerInfo	$set$pendingTextures	(Z)V	Round15ClientCompat	setPendingTextures	(Lnet/minecraft/client/multiplayer/PlayerInfo;Z)V
 net/minecraft/client/multiplayer/PlayerInfo	$get$textureLocations	()Ljava/util/Map;	Round15ClientCompat	playerTextureLocations	(Lnet/minecraft/client/multiplayer/PlayerInfo;)Ljava/util/Map;
 # mods' accessors of fields 1.21.1 retyped: Mob.lootTable (a resource key) and AbstractCauldronBlock.interactions (a named record around the item map)
 net/minecraft/world/entity/Mob	$get$lootTable	()Lnet/minecraft/resources/ResourceLocation;	Members1201Compat	mobLootTable	(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;
@@ -2738,7 +2740,9 @@ net/minecraft/world/level/storage/PrimaryLevelData	setXSpawn	(I)V	org/kylepitcoc
 net/minecraft/world/level/storage/PrimaryLevelData	setYSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setYSpawn	-
 net/minecraft/world/level/storage/PrimaryLevelData	setZSpawn	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/LevelStorage1165	setZSpawn	-
 net/minecraft/world/level/storage/DimensionDataStorage	readTagFromDisk	(Ljava/lang/String;I)Lnet/minecraft/nbt/CompoundTag;	=args	0,org/kylepitcock/legacyconnector/v1_16_5/migrate/Saved1165.noFix@,1	(Ljava/lang/String;Lnet/minecraft/util/datafix/DataFixTypes;I)Lnet/minecraft/nbt/CompoundTag;
+# TorchBlock.flameParticle (an IParticleData; 1.21.1: a SimpleParticleType; the redstone torch no longer is a TorchBlock and has none: its dust)
 net/minecraft/world/level/block/TorchBlock	$get$flameParticle	()Lnet/minecraft/core/particles/ParticleOptions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	flameParticle	(Ljava/lang/Object;)Lnet/minecraft/core/particles/ParticleOptions;
+net/minecraft/world/level/block/RedstoneTorchBlock	$get$flameParticle	()Lnet/minecraft/core/particles/ParticleOptions;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	flameParticle	(Ljava/lang/Object;)Lnet/minecraft/core/particles/ParticleOptions;
 net/minecraft/client/renderer/GameRenderer	$get$effectIndex	()I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	effectIndex	(Lnet/minecraft/client/renderer/GameRenderer;)I
 net/minecraft/client/renderer/GameRenderer	$set$effectIndex	(I)V	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	setEffectIndex	(Lnet/minecraft/client/renderer/GameRenderer;I)V
 net/minecraft/network/FriendlyByteBuf	getVarIntSize	(I)I	org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165	getVarIntSize
@@ -2750,6 +2754,7 @@ net/minecraft/network/protocol/game/ClientboundPlaceGhostRecipePacket	<init>	(IL
 net/minecraft/world/entity/ai/attributes/AttributeMap	hasModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/util/UUID;)Z	MemberGaps1201	hasModifier	-
 net/minecraft/world/entity/ai/attributes/AttributeMap	hasModifier	(Lnet/minecraft/core/Holder;Ljava/util/UUID;)Z	MemberGaps1201	hasModifier	-
 net/minecraft/world/scores/Scoreboard	resetPlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)V	MemberGaps1201	resetPlayerScore	-
+net/minecraft/world/scores/Scoreboard	forAllObjectives	(Lnet/minecraft/world/scores/criteria/ObjectiveCriteria;Ljava/lang/String;Ljava/util/function/Consumer;)V	MemberGaps1201	forAllObjectives	-
 net/minecraft/world/entity/projectile/ThrownTrident	isChanneling	()Z	MemberGaps1201	isChanneling	-
 net/minecraft/world/entity/Entity	getBoundingBoxForPose	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/phys/AABB;	MemberGaps1201	boundingBoxForPose	-
 net/minecraft/world/level/block/entity/BannerPattern	byHash	(Ljava/lang/String;)Lnet/minecraft/core/Holder;	MemberGaps1201	bannerByHash	-
@@ -2898,6 +2903,13 @@ net/minecraft/advancements/critereon/MobEffectsPredicate	effects	()Lnet/minecraf
 net/minecraft/recipebook/ServerPlaceRecipe	addItemToSlot	(Ljava/util/Iterator;IIII)V	=args	RemovedMembers1201.nextItem@0,1,2,3,4	(Ljava/lang/Integer;IIII)V
 net/minecraft/client/gui/screens/BackupConfirmScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/gui/screens/BackupConfirmScreen$Listener;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Z)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/RemovedClientCalls1192.back@0,1,2,3,4	(Ljava/lang/Runnable;Lnet/minecraft/client/gui/screens/BackupConfirmScreen$Listener;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Z)V
 net/minecraft/world/level/levelgen/structure/StructureCheck	checkStart	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/levelgen/structure/Structure;Z)Lnet/minecraft/world/level/levelgen/structure/StructureCheckResult;	RemovedMembers1201	checkStart	-
+net/minecraft/advancements/critereon/DistanceTrigger	<init>	(Lnet/minecraft/resources/ResourceLocation;)V	RemovedMembers1201	newDistanceTrigger	-
+net/minecraft/advancements/critereon/DistanceTrigger$TriggerInstance	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/advancements/critereon/LocationPredicate;Lnet/minecraft/advancements/critereon/DistancePredicate;)V	RemovedMembers1201	distanceCondition	-
+net/minecraft/advancements/Criterion	criterionFromJson	(Lcom/google/gson/JsonObject;Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;)Lnet/minecraft/advancements/Criterion;	RemovedMembers1201	criterionFromJson	-
+net/minecraft/world/level/saveddata/SavedData$Factory	<init>	(Ljava/util/function/Supplier;Ljava/util/function/Function;Lnet/minecraft/util/datafix/DataFixTypes;)V	=args	0,RemovedMembers1201.withRegistries@1,2	(Ljava/util/function/Supplier;Ljava/util/function/BiFunction;Lnet/minecraft/util/datafix/DataFixTypes;)V
+# the sprites of an atlas were suppliers; 1.20.2 gives them the loader they read with
+net/minecraft/client/renderer/texture/atlas/SpriteSourceList	list	(Lnet/minecraft/server/packs/resources/ResourceManager;)Ljava/util/List;	SpriteSuppliersClient1201	list	-
+net/minecraft/client/renderer/texture/SpriteLoader	runSpriteSuppliers	(Ljava/util/List;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	SpriteSuppliersClient1201	run	-
 net/minecraft/commands/functions/CommandFunction	<init>	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FunctionEntry1201;)V	CommandFunctionCompat	function	-
 # the meat flag of a food (FoodMeat1201)
 net/minecraft/world/food/FoodProperties$Builder	build	()Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	build	(Lnet/minecraft/world/food/FoodProperties$Builder;)Lnet/minecraft/world/food/FoodProperties;

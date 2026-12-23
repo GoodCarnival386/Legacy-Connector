@@ -175,16 +175,21 @@ public final class DeferredGenWrites {
      * the block is placed. A metadata write to the waiting block clears it, and so does saving to disk.
      */
     static final int FROM_WALLS = 1 << 30;
+    /**
+     * Set in a packed block state id that a generator gave a block which already stood there for it: a metadata write, or (1.12) another state of the same
+     * block. The old game ran the block's {@code onBlockAdded} at the first write only, so what it changes in the block itself is undone again.
+     */
+    static final int SET_AGAIN = 1 << 29;
     /** The same for an unpacked block write: its {@code meta} (not {@link #REDSTONE_UPDATE}, which places nothing). */
     static final int META_FROM_WALLS = -3;
 
     /** The packed value of a waiting block after a metadata write: the block with that metadata, and a direction of its own from then on. */
     static int withMetadata(int waiting, int meta) {
-        return net.minecraft.world.level.block.Block.getId(BlockBridge.withMeta(stateOf(waiting), meta));
+        return net.minecraft.world.level.block.Block.getId(BlockBridge.withMeta(stateOf(waiting), meta)) | SET_AGAIN;
     }
 
     static BlockState stateOf(int value) {
-        return net.minecraft.world.level.block.Block.stateById(value & ~FROM_WALLS);
+        return net.minecraft.world.level.block.Block.stateById(value & ~(FROM_WALLS | SET_AGAIN));
     }
 
     public static void block(ServerLevel level, BlockPos pos, BlockState state) {
@@ -273,6 +278,8 @@ public final class DeferredGenWrites {
                 inPlace = true;
             } else {
                 inPlace = sameBlock(was, stateOf(value)); // its tile entity stays, so does its turn
+                // 1.7.10 ran onBlockAdded for another metadata of the same block too, 1.12 only for another block
+                if (inPlace && stateOf(value).getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) value |= SET_AGAIN;
             }
         }
         if (counted) {
@@ -797,11 +804,13 @@ public final class DeferredGenWrites {
             var f = file(level);
             var palette = new java.util.LinkedHashMap<BlockState, Integer>();
             var data = new it.unimi.dsi.fastutil.ints.IntArrayList();
+            var again = new it.unimi.dsi.fastutil.ints.IntArrayList(); // the writes with SET_AGAIN, by number
             if (byChunk != null) {
                 byChunk.forEach((key, w) -> {
                     int baseX = ChunkPos.getX(key) << 4, baseZ = ChunkPos.getZ(key) << 4;
                     synchronized (w) {
                         w.blocks.forEach((x, y, z, value, source) -> {
+                            if (value >= 0 && (value & SET_AGAIN) != 0) again.add(data.size() / 4);
                             data.add(baseX + x);
                             data.add(y);
                             data.add(baseZ + z);
@@ -829,6 +838,7 @@ public final class DeferredGenWrites {
             for (BlockState st : palette.keySet()) list.add(net.minecraft.nbt.NbtUtils.writeBlockState(st));
             tag.put("palette", list);
             tag.putIntArray("writes", data.toIntArray());
+            if (!again.isEmpty()) tag.putIntArray("again", again.toIntArray());
             if (!tiles.isEmpty()) tag.put("tiles", tiles);
             if (redstone.length > 0) tag.putLongArray("redstone", redstone);
             java.nio.file.Files.createDirectories(f.getParent());
@@ -849,6 +859,7 @@ public final class DeferredGenWrites {
             BlockState[] palette = new BlockState[list.size()];
             for (int i = 0; i < palette.length; i++) palette[i] = net.minecraft.nbt.NbtUtils.readBlockState(lookup, list.getCompound(i));
             int[] flat = tag.getIntArray("writes");
+            var again = new it.unimi.dsi.fastutil.ints.IntOpenHashSet(tag.getIntArray("again"));
             RESTORED.add(level);
             int source = source("restored");
             int n = 0;
@@ -856,7 +867,7 @@ public final class DeferredGenWrites {
                 var pos = new BlockPos(flat[i], flat[i + 1], flat[i + 2]);
                 int v = flat[i + 3];
                 if (v >= palette.length || level.isOutsideBuildHeight(pos)) continue;
-                int value = v >= 0 ? net.minecraft.world.level.block.Block.getId(palette[v]) : v;
+                int value = v >= 0 ? net.minecraft.world.level.block.Block.getId(palette[v]) | (again.contains(i / 4) ? SET_AGAIN : 0) : v;
                 // they had room when they were saved
                 queue(level, key(pos), w -> merge(w, pos.getX(), pos.getY(), pos.getZ(), value, source, true, true));
                 n++;
@@ -974,7 +985,7 @@ public final class DeferredGenWrites {
             BlockPos pos = new BlockPos((chunkX << 4) + x, y, (chunkZ << 4) + z);
             try {
                 if (value >= 0) {
-                    placeInRegion(region, pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, stateOf(value), pos, true), (value & FROM_WALLS) != 0);
+                    placeInRegion(region, pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, stateOf(value), pos, true), (value & FROM_WALLS) != 0, (value & SET_AGAIN) != 0);
                 } else {
                     BlockState current = region.getBlockState(pos);
                     BlockState next = BlockBridge.withMeta(current, -1 - value);
@@ -1003,7 +1014,7 @@ public final class DeferredGenWrites {
                 BlockState next = w.state != null ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(region, w.state, w.pos, true)
                         : BlockBridge.withMeta(region.getBlockState(w.pos), w.meta);
                 forget(level, w);
-                if (w.state != null) placeInRegion(region, w.pos, next, w.meta == META_FROM_WALLS);
+                if (w.state != null) placeInRegion(region, w.pos, next, w.meta == META_FROM_WALLS, false);
                 else if (region.setBlock(w.pos, next, 2)) refreshShapes(region, w.pos);
             } catch (RuntimeException e) {
                 LOG.debug("Deferred legacy generation write at {} failed", w.pos, e);
@@ -1011,12 +1022,33 @@ public final class DeferredGenWrites {
         }
     }
 
-    private static void placeInRegion(net.minecraft.world.level.WorldGenLevel region, BlockPos pos, BlockState state, boolean fromWalls) {
+    /**
+     * One waiting block into the chunk being generated. The old games ran {@code onBlockAdded} for every block a generator wrote, and a region runs
+     * nothing: a door that builds its other parts there stayed a single block and broke (The Betweenlands' rune doors, #316).
+     */
+    private static void placeInRegion(net.minecraft.world.level.WorldGenLevel region, BlockPos pos, BlockState state, boolean fromWalls, boolean setAgain) {
+        BlockState before = region.getBlockState(pos);
         BlockState placed = settle(region, pos, state, fromWalls);
         if (!region.setBlock(pos, placed, 2)) return;
         refreshShapes(region, pos);
-        if (region instanceof net.minecraft.server.level.WorldGenRegion r) org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, pos, placed);
-        if (fromWalls) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredFrontAdded(region, pos, placed);
+        if (region instanceof net.minecraft.server.level.WorldGenRegion r) {
+            org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, pos, placed);
+            if (before == placed) return;
+            legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(r, pos, placed);
+            BlockState written = region.getBlockState(pos);
+            if (placed.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
+                if (!before.is(placed.getBlock())) legacyconnector.v1_12_2.net.minecraft.world.World.mcc$deferredBlockAdded(r, pos, placed);
+            } else {
+                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredBlockAdded(r, pos, placed, fromWalls);
+            }
+            if (setAgain) keepSetAgain(region, pos, written, 2);
+        }
+    }
+
+    /** What a block's {@code onBlockAdded} made of itself gives way to the state its generator set afterwards; another block it put there stays. */
+    private static void keepSetAgain(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState written, int flags) {
+        BlockState now = level.getBlockState(pos);
+        if (now != written && sameBlock(now, written)) level.setBlock(pos, written, flags);
     }
 
     /** Torches, fronts and double chests take their direction from the blocks around them, which can be read only now. */
@@ -1062,6 +1094,7 @@ public final class DeferredGenWrites {
                         : BlockBridge.withMeta(current, -1 - value);
                 if (next == current) return;
                 if (level.setBlock(pos, next, WRITE_FLAGS) || value >= 0) refreshShapes(level, pos);
+                if (value >= 0 && (value & SET_AGAIN) != 0) keepSetAgain(level, pos, next, WRITE_FLAGS);
             } catch (RuntimeException e) {
                 LOG.debug("Deferred legacy generation write at {} failed", pos, e);
             }

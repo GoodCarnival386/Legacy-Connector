@@ -149,3 +149,5 @@ net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	play
 net/minecraft/world/entity/Entity	getControllingPassenger	()Lnet/minecraft/world/entity/Entity;	getControllingPassenger	hand
 # --- member rows are looked up by the source name of their class: the same member under the name this version had
 com/mojang/bridge/game/Language	isBidirectional	()Z	bidirectional	hand
+# ContainerEventHandler.magicalSpecialHackyFocus(listener) only called setFocused(listener); 1.19.4 dropped the alias
+net/minecraft/client/gui/components/events/ContainerEventHandler	magicalSpecialHackyFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V	setFocused	hand

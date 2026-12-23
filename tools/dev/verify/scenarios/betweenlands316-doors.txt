@@ -1,0 +1,15 @@
+# KyleBeep/Legacy-Connector#316, The Betweenlands 3.9.6 (1.12.2): rune doors of the Sludge Worm Dungeon vanished right after the land was made. The door's
+# centre was written while its chunk still waited, and its onBlockAdded, which builds the other eight blocks, never ran. Six of ten were gone.
+# The doors stand where the reported seed puts them, so the world needs it:
+#   VERIFY_EXTRA=-PshotSeed=7075129770057340151 SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh betweenlands316-doors
+# judge: only the check's line; the picture shows the dungeon from above.
+mods: 1.12.2 TheBetweenlands-3.9.6
+cmd /gamemode creative @s
+wait 20
+expect ^SEED 7075129770057340151$ :: (function(){return 'SEED '+Java.type('java.lang.Long').toString(server.overworld().getSeed());})()
+expect ^moved to .*betweenlands :: (function(){return server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var it=server.getAllLevels().iterator(),l=null;while(it.hasNext()){var k=it.next();if((''+k.dimension().location()).indexOf('betweenlands')>=0)l=k;}if(l==null)return 'no level';var p=server.getPlayerList().getPlayers().get(0);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,727.5,170.0,250.5,0.0,60.0);return 'moved to '+l.dimension().location();}catch(e){return 'error '+e;}}})).get();})()
+# every door's tile entity looks at its nine blocks each five ticks: well after the chunks are there
+expect within 180 ^client full .*betweenlands :: (function(){var p=mc.player,l=mc.level,n=0,all=0;for(var x=-2;x<=2;x++)for(var z=-2;z<=2;z++){all++;if(l.getChunkSource().hasChunk(p.chunkPosition().x+x,p.chunkPosition().z+z))n++;}return (n==all?'client full ':'client missing ')+n+' of '+all+' in '+l.dimension().location();})()
+wait 200
+expect ^DOORS 6 of 6 :: (function(){return server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var l=server.getPlayerList().getPlayers().get(0).serverLevel(),BP=Java.type('net.minecraft.core.BlockPos'),out=[],ok=0;[[742,91,264],[742,103,264],[742,115,264],[742,126,264],[741,103,239],[716,91,264]].forEach(function(d){var c=l.getBlockState(new BP(d[0],d[1],d[2])),n=0;if(!c.isAir())for(var a=-1;a<=1;a++)for(var y=-1;y<=1;y++){if(l.getBlockState(new BP(d[0]+a,d[1]+y,d[2])).getBlock()===c.getBlock())n+=1;if(l.getBlockState(new BP(d[0],d[1]+y,d[2]+a)).getBlock()===c.getBlock())n+=100;}var whole=String(c).indexOf('door')>=0&&(n%100==9||n>=900);if(whole)ok++;else out.push(d.join(' ')+' '+c+' '+n);});return 'DOORS '+ok+' of 6 '+out.join('; ');}catch(e){return 'error '+e;}}})).get();})()
+shot betweenlands316-doors

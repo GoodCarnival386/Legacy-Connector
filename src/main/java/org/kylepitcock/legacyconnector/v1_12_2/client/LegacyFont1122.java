@@ -115,13 +115,18 @@ public final class LegacyFont1122 extends Font {
         LOG.warn("A legacy item font ({}) failed; drawing that text in the game font", legacy.getClass().getName(), e);
     }
 
-    /** Styled text as a 1.12 string: each change of style becomes {@code §r}, the colour code, then the style codes. */
+    /** Styled text as a 1.12 string: each change of style becomes {@code §r}, the colour code (three private-use characters for a full colour), then the style codes. */
     public static String legacyText(FormattedCharSequence text) {
+        return legacyText(text, true);
+    }
+
+    /** @param fullColours whether the renderer knows a full colour's three characters (1.7.10's do not: such a text keeps the line's colour) */
+    public static String legacyText(FormattedCharSequence text, boolean fullColours) {
         StringBuilder out = new StringBuilder();
         Style[] last = {Style.EMPTY};
         text.accept((index, style, codePoint) -> {
             if (!style.equals(last[0])) {
-                out.append(codes(style));
+                out.append(codes(style, fullColours));
                 last[0] = style;
             }
             out.appendCodePoint(codePoint);
@@ -131,11 +136,15 @@ public final class LegacyFont1122 extends Font {
     }
 
     public static String legacyText(FormattedText text) {
+        return legacyText(text, true);
+    }
+
+    public static String legacyText(FormattedText text, boolean fullColours) {
         StringBuilder out = new StringBuilder();
         Style[] last = {Style.EMPTY};
         text.visit((style, part) -> {
             if (!style.equals(last[0])) {
-                out.append(codes(style));
+                out.append(codes(style, fullColours));
                 last[0] = style;
             }
             out.append(part);
@@ -144,11 +153,12 @@ public final class LegacyFont1122 extends Font {
         return out.toString();
     }
 
-    private static String codes(Style style) {
+    private static String codes(Style style, boolean fullColours) {
         StringBuilder b = new StringBuilder("§r");
         TextColor color = style.getColor();
         ChatFormatting format = color == null ? null : ChatFormatting.getByName(color.serialize());
         if (format != null && format.isColor()) b.append('§').append(format.getChar());
+        else if (color != null && fullColours) b.append(org.kylepitcock.legacyconnector.core.PrivateUseColors.encode(color.getValue())); // 1.12 has no code for it
         if (style.isObfuscated()) b.append("§k");
         if (style.isBold()) b.append("§l");
         if (style.isStrikethrough()) b.append("§m");

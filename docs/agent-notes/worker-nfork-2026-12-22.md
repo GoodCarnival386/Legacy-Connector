@@ -274,6 +274,18 @@ Checked: small javac runs and unit tests. Not run: Gradle, a server, a client.
 
 Checked: small javac runs and unit tests. Not run: Gradle, a server, a client.
 
+## Round 13: the fork up to 57e19eacb7
+
+- **Read and merged** (16 commits): copies of cut-out sprites without their faint texels, hooks of the jukebox, the dragon fight, sent packets and the settings packet, block entities whose type forgot the
+  block, model data compared with `==`, rarity names, the probe's choice of builds. None of it doubles a helper of ours; no workflow, network or secret in it.
+- **Corrected: 1.13.2 block entities keep ticking.** The fork holds back the ticks of a block entity whose type does not list its block, as 1.14.4 to 1.16.5 did. 1.13.2's `TileEntityType` had no list
+  (MCPConfig names none), so a 1.13.2 block with a game block entity (a chest or furnace type) must tick.
+- **Added: the settings packet's getters of 1.16.5 and 1.17.1** (`getViewDistance`, `getChatColors`, `getModelCustomisation`, `isTextFilteringEnabled`) reach the fork's `ClientInformation1201`.
+- **Left as it is**: 1.17.1 to 1.20.1 did not tick a block entity of an unlisted block either (the chunk's ticker asked the type and logged once); here it ticks. Hooks into the dragon fight's older
+  constructor without a seed (1.14.4, 1.15.2) are not put back; no local jar has one.
+- **Open, found for the pose questions**: `RenderWorldLastEvent` of 1.13.2 and 1.14.4 had the camera's rotation in GL and no pose stack. Both reach `RenderLevelLast1182`, whose pose such a mod does not
+  know, and the model view holds no rotation then. The same is so for the stages `AFTER_SKY`, `AFTER_SOLID_BLOCKS` and the two cut-out ones, which 1.21.1 posts before the level turns the model view.
+
 ## Server checks owed
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
@@ -318,6 +330,9 @@ Round 11, client scenarios: `securitycraft1122-feed-far`, `securitycraft1122-fee
 texels, also while a piston pushes it; a plant hook on a mod's soil block.
 
 Round 12, client scenarios: `securitycraft1122-watched-chunks` and `securitycraft1122-feed-server` again (their bookkeeping moved to `FarChunkSets`).
+
+Round 13, client scenarios: `atum723`, `betweenlands316-items`, `faint1165`, `faintcrops705`, `furniture705` (also with a shader pack), `ie1165-reinforced-crate`, `mcwfurniture1165-drawer`,
+`create1182-outlines`, `moved-hooks1201-jukebox`, `sent-packet1182`, `sent-packet1192`, `dragonfight-own-keys1182`, `dragonfight-own-keys1192`. By hand: a 1.13.2 machine with a game block entity runs.
 
 ```checks
 check: item-data-round

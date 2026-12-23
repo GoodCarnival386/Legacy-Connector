@@ -204,7 +204,7 @@ public final class LegacySprites {
          * FontRenderer (Thaumcraft's Thaumonomicon) measure glyphs by the blue channel, so every glyph measured 9 pixels and
          * book text wrapped after a few words and ran off the page. Vanilla font textures are handed out the 1.7.10 way.
          */
-        static byte[] legacyFontPixels(String ns, String path, byte[] png) {
+        public static byte[] legacyFontPixels(String ns, String path, byte[] png) {
             if (!ns.equals("minecraft") || !path.startsWith("textures/font/") || !path.endsWith(".png")) return png;
             return LEGACY_FONTS.computeIfAbsent(path + "#" + png.length, k -> {
                 try {

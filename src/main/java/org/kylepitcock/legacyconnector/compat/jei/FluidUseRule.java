@@ -13,8 +13,11 @@ import java.util.Set;
 final class FluidUseRule {
     private FluidUseRule() {}
 
-    /** One ingredient of a recipe: the fluid itself, a fluid container (item or fluid-handling stack), or anything else. */
-    enum Part { SAME_FLUID, CONTAINER, OTHER }
+    /** One ingredient of a recipe: the fluid itself, a fluid container (item or fluid-handling stack), another fluid, or anything else. */
+    enum Part { SAME_FLUID, CONTAINER, OTHER_FLUID, OTHER }
+
+    /** What a recipe takes and makes. JEI gives a slot's alternatives one by one, so a slot that cycles through fluids looks like several fluids. */
+    record Recipe(List<Part> in, List<Part> made) {}
 
     /**
      * The items a recipe takes and gives back: they carry the fluid whether or not they have a tank to ask. Thermal Expansion's Fluid Transposer fills a
@@ -26,15 +29,25 @@ final class FluidUseRule {
         return both;
     }
 
-    /** A recipe moves the fluid between containers when every ingredient on either side is the fluid itself or a container. */
-    static boolean onlyMovesBetweenContainers(List<Part> parts) {
-        for (Part part : parts) if (part == Part.OTHER) return false;
-        return true;
+    /**
+     * A recipe moves the fluid between containers when every ingredient on either side is the fluid itself or a container. A machine page that offers
+     * every fluid to one container is a single recipe with all fluids as alternatives (Thermal Expansion's Fluid Transposer has one per tank item, and one
+     * for all florbs): fluids on one side only, nothing but containers beside them, and a container among what is on the other side. The other items there
+     * are the same page's entries for other fluids, which cannot be told apart.
+     */
+    static boolean onlyMovesBetweenContainers(Recipe recipe) {
+        if (!recipe.in().contains(Part.OTHER_FLUID) && !recipe.made().contains(Part.OTHER_FLUID)) {
+            return !recipe.in().contains(Part.OTHER) && !recipe.made().contains(Part.OTHER);
+        }
+        boolean fills = recipe.in().contains(Part.SAME_FLUID);
+        List<Part> fluidSide = fills ? recipe.in() : recipe.made(), filledSide = fills ? recipe.made() : recipe.in();
+        return fluidSide.contains(Part.SAME_FLUID) && fluidSide.contains(Part.CONTAINER) && !fluidSide.contains(Part.OTHER)
+                && filledSide.contains(Part.CONTAINER) && !filledSide.contains(Part.SAME_FLUID) && !filledSide.contains(Part.OTHER_FLUID);
     }
 
     /** True when some recipe uses the fluid for something other than a container move. */
-    static boolean usedBeyondContainerMoves(List<List<Part>> recipes) {
-        for (List<Part> recipe : recipes) if (!onlyMovesBetweenContainers(recipe)) return true;
+    static boolean usedBeyondContainerMoves(List<Recipe> recipes) {
+        for (Recipe recipe : recipes) if (!onlyMovesBetweenContainers(recipe)) return true;
         return false;
     }
 }

@@ -218,10 +218,11 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         else super.handleEntityEvent(id);
     }
 
-    /** Legacy carts push and are pushed by their own rule (EntityMinecart.applyEntityCollision). */
+    /** Legacy carts push and are pushed by their own rule (EntityMinecart.applyEntityCollision), and so does an entity whose class has one. */
     @Override
     public void push(net.minecraft.world.entity.Entity other) {
-        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart) {
+        if (legacy != null && (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart
+                || LegacyHosts.overrides(legacy.getClass(), "applyEntityCollision", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class))) {
             var wrapped = EntityBridge.wrap(other);
             if (wrapped != null) legacy.applyEntityCollision(wrapped);
         } else {
@@ -230,8 +231,21 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
     }
 
     @Override
+    public void mcc$superPush(net.minecraft.world.entity.Entity other) {
+        super.push(other);
+    }
+
+    @Override
     public void playerTouch(Player player) {
         if (legacy != null) legacy.onCollideWithPlayer((legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) EntityBridge.wrap(player));
+    }
+
+    /** Forge 1.7.10 {@code shouldDismountInWater}: a living mount lets its rider go under water. */
+    @Override
+    public boolean dismountsUnderwater() {
+        if (legacy == null) return super.dismountsUnderwater();
+        var rider = getFirstPassenger();
+        return legacy.shouldDismountInWater(rider == null ? null : EntityBridge.wrap(rider));
     }
 
     /** Forge 1.7.10 {@code shouldRiderSit}: stand-on vehicles (OreSpawn's Hoverboard) say false, and the renderers ask the vehicle. */

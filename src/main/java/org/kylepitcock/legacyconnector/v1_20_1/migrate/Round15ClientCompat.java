@@ -167,6 +167,23 @@ public final class Round15ClientCompat {
 
     private static Field texturesByName;
 
+    /** 1.20.1's {@code PlayerInfo.pendingTextures}: whether the player's textures were asked for already (kept by PlayerInfoPendingTextures1201Mixin). */
+    public static boolean pendingTextures(net.minecraft.client.multiplayer.PlayerInfo info) {
+        return ((PendingTextures) info).legacyconnector$pendingTextures();
+    }
+
+    /** Set to false, the next skin getter runs the hooks of {@code registerTextures} as for a new player (a cape mod reloading after its setting changed). */
+    public static void setPendingTextures(net.minecraft.client.multiplayer.PlayerInfo info, boolean pending) {
+        ((PendingTextures) info).legacyconnector$setPendingTextures(pending);
+    }
+
+    /** The flag 1.20.1 kept in {@code PlayerInfo}. */
+    public interface PendingTextures {
+        boolean legacyconnector$pendingTextures();
+
+        void legacyconnector$setPendingTextures(boolean pending);
+    }
+
     /**
      * 1.20.1 {@code PlayerInfo.textureLocations} (skin, cape and elytra texture by profile texture type, read through a mod's accessor or field access):
      * 1.21.1 keeps them in the player's skin record; a map of the ones it has.

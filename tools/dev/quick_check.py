@@ -14,6 +14,7 @@ Exit code 1 and one line per problem. Checks (the test or task that would fail):
   access    a test class overrides a shim method with weaker access than public: the build widens the shim
   removed   a member of the hand-written shim that tools/dev/shim-members.txt.gz lists is gone, or has other types (check_shim_members.py)
   duplicate the same method twice in a class (merges)
+  boot      a test starts the game's registries without a list of mods: it fails when it is the first of a run, and the later ones with it
 and the scripts of ./gradlew check that need no build. It reads sources (javasource.py): a type it cannot tell is skipped, so "ok" is not the gate.
 """
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
@@ -276,6 +277,13 @@ def removed(paths, base):
                     report("removed", path, 0, f"{simple(name)}.{m[1]} {m[2]}{' (static)' if m[3] else ''}: restore it, or accept it with check_shim_members.py --update")
 
 
+# --- tests that start the game
+def boots(path):
+    text = read(path)
+    at = text.find("Bootstrap.bootStrap()")
+    if at >= 0 and "LoadingModList.of(" not in text: report("boot", path, text.count("\n", 0, at) + 1, "Bootstrap.bootStrap() without LoadingModList.of(...): call GameForTests.boot()")
+
+
 # --- the same method twice
 def duplicates(src):
     for ty in src.all:
@@ -306,6 +314,7 @@ def jdk():
 def script(cmd):
     name, *args = cmd.split()
     env = dict(os.environ)
+    if name == "check_runtime_resources.py" and not os.path.isdir(os.path.join(ROOT, "build/resources/main")): return cmd, None, "nothing built yet (build/resources/main)"
     if name == "check_mixin_targets.py":
         jar, home = game_jar(), jdk()
         if not jar or not (home or shutil.which("javap")): return cmd, None, "no game jar (build/moddev/artifacts) or no JDK 21"
@@ -315,10 +324,18 @@ def script(cmd):
     return cmd, r.returncode, (r.stdout + r.stderr).strip()
 
 
+def default_base():
+    """Where the branch left origin/master; without origin/master or a common commit (a shallow clone) the commit before, else HEAD itself."""
+    for args in (("merge-base", "HEAD", "origin/master"), ("rev-parse", "-q", "--verify", "HEAD^1"), ("rev-parse", "HEAD")):
+        r = subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True)
+        if r.returncode == 0: return r.stdout.strip()
+    sys.exit("quick_check: not a git checkout")
+
+
 def main():
     started = time.time()
     everything = "--all" in sys.argv
-    base = next((a for a in sys.argv[1:] if not a.startswith("-")), None) or git("merge-base", "HEAD", "origin/master").strip()
+    base = next((a for a in sys.argv[1:] if not a.startswith("-")), None) or default_base()
     java = [p for p in git("ls-files", "-co", "--exclude-standard", "--", *ROOTS).splitlines() if p.endswith(".java") and os.path.isfile(os.path.join(ROOT, p))]
     java = list(dict.fromkeys(java))
     diff = set(git("diff", "--name-only", "--no-renames", base, "--").splitlines()) | set(git("ls-files", "-o", "--exclude-standard").splitlines())
@@ -344,7 +361,7 @@ def main():
         for p in main_changed + readers:
             if p.startswith("src/main/"): phantom(p)
         removed(diff, base); clinit(set(main_changed)); standins(); switches(changed)
-        for p in tests: members(repo.source(p)); access(repo.source(p))
+        for p in tests: members(repo.source(p)); access(repo.source(p)); boots(p)
         for p in changed: duplicates(repo.source(p))
         for r in runs:
             cmd, code, out = r.result()

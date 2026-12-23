@@ -149,6 +149,9 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         if (pose == null) return (int) x + getStringWidth(text);
         // text in the world (labels over blocks): drawn with the legacy matrix; without depth testing it shows through blocks
         var mode = RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH;
+        if (org.kylepitcock.legacyconnector.core.PrivateUseColors.has(text)) {
+            return font().drawInBatch(org.kylepitcock.legacyconnector.core.PrivateUseColors.decode(text), x, y, argb, dropShadow, pose.last().pose(), RenderContext.buffers(), mode, 0, RenderContext.light());
+        }
         if (unicodeFlag) return font().drawInBatch(mcc$uniform(text), x, y, argb, dropShadow, pose.last().pose(), RenderContext.buffers(), mode, 0, RenderContext.light());
         return font().drawInBatch(text, x, y, argb, dropShadow, pose.last().pose(), RenderContext.buffers(),
                 mode, 0, RenderContext.light());
@@ -211,6 +214,14 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
                     setColor(red, blue, green, alpha);
                 }
                 i++;
+                continue;
+            }
+            if (org.kylepitcock.legacyconnector.core.PrivateUseColors.at(text, i)) {
+                // a full colour, for a renderer that knows these characters and for one that does not
+                textColor = org.kylepitcock.legacyconnector.core.PrivateUseColors.rgb(text, i);
+                if (shadow) textColor = (textColor & 0xFCFCFC) >> 2;
+                setColor((textColor >> 16) / 255.0F, (textColor >> 8 & 255) / 255.0F, (textColor & 255) / 255.0F, alpha);
+                i += 2;
                 continue;
             }
             int index = ASCII.indexOf(c);
@@ -331,6 +342,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     /** Draws one character at the pen position and returns its advance (1.12: spaces, then the ASCII sheet or a unicode page). */
     protected float renderChar(char ch, boolean italic) {
         if (ch == 160 || ch == ' ') return 4.0F;
+        if (org.kylepitcock.legacyconnector.core.PrivateUseColors.channel(ch)) return 0.0F;
         int index = ASCII.indexOf(ch);
         return index != -1 && !unicodeFlag ? renderDefaultChar(index, italic) : renderUnicodeChar(ch, italic);
     }

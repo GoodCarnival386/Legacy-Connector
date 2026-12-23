@@ -961,6 +961,13 @@ public final class TargetRemap {
         return null;
     }
 
+    /** The {@code at=} text of a C row (the row is only for hooks at a call whose target contains it), or null. */
+    public static String movedCall(String[] row) {
+        if (row.length < 5) return null;
+        for (String flag : row[4].split(",")) if (flag.startsWith("at=")) return flag.substring(3);
+        return null;
+    }
+
     /** The remap of a method target, or null. */
     public static synchronized Entry method(String owner, String name, String oldDesc) {
         load();

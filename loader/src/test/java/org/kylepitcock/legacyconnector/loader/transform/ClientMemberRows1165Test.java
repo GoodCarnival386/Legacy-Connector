@@ -53,6 +53,24 @@ class ClientMemberRows1165Test implements Opcodes {
         return calls;
     }
 
+    /** The settings packet had getters up to 1.17.1 and the components of a record up to 1.20.1; 1.21.1's holds one ClientInformation. */
+    @Test
+    void theSettingsPacketIsReadThroughItsClientInformation() {
+        // the transformer names the member first (under the packet's old class name), then the calls of the packet by its new name are migrated
+        String old = "net/minecraft/network/protocol/game/ServerboundClientInformationPacket";
+        String packet = "net/minecraft/network/protocol/common/ServerboundClientInformationPacket";
+        String now = "org/kylepitcock/legacyconnector/v1_20_1/migrate/ClientInformation1201.";
+        for (String[] r : new String[][] {{"getViewDistance", "viewDistance", "I"}, {"getChatColors", "chatColors", "Z"}, {"getModelCustomisation", "modelCustomisation", "I"},
+                {"isTextFilteringEnabled", "textFilteringEnabled", "Z"}, {"getMainHand", "mainHand", "Lnet/minecraft/world/entity/HumanoidArm;"}}) {
+            String desc = "()" + r[2];
+            for (String source : List.of("1.16.5", "1.17.1")) assertEquals(r[1], Mc1201Tables.forSource(source).renamedMember(old, r[0], desc), source + " " + r[0]);
+            for (String source : List.of("1.16.5", "1.17.1", "1.18.2", "1.20.1")) {
+                assertEquals(r[1], Mc1201Tables.forSource(source).renamedMember(old, r[1], desc), source + " " + r[1]);
+                assertEquals(List.of(now + r[1] + "(L" + packet + ";)" + r[2]), migrated(source, packet, r[1], desc), source + " " + r[1]);
+            }
+        }
+    }
+
     @Test
     void theMouseTurnsThePlayerThroughTheMethodThatReadsTheClock() {
         for (String source : List.of("1.16.5", "1.20.1")) {

@@ -69,6 +69,7 @@ org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getColor(Ljava
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getColor(Lnet/minecraft/world/item/ItemStack;)I
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getColor(Lnet/minecraft/world/item/alchemy/Potion;)I
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getCustomEffects(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/List;
+org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getCustomEffects(Lnet/minecraft/nbt/CompoundTag;Ljava/util/List;)V
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getCustomEffects(Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getMobEffects(Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;
 org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getPotion(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/item/alchemy/Potion;

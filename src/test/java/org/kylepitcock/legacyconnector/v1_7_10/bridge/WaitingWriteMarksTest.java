@@ -50,6 +50,22 @@ class WaitingWriteMarksTest {
         assertEquals(3, writes.sourceOf(1, 64, 2));
     }
 
+    /** A block's own onBlockAdded runs when the waiting block is placed; a state its generator set after the block has to win over what that made of it. */
+    @Test
+    void aMetadataWriteToAWaitingBlockIsMarkedAsLater() {
+        for (var state : Blocks.FURNACE.getStateDefinition().getPossibleStates()) {
+            if (Block.BLOCK_STATE_REGISTRY.getId(state) < 0) Block.BLOCK_STATE_REGISTRY.add(state);
+        }
+        int id = Block.getId(Blocks.FURNACE.defaultBlockState());
+        int value = DeferredGenWrites.withMetadata(id | DeferredGenWrites.FROM_WALLS, 5);
+        assertTrue(value >= 0, "a negative value is a metadata change");
+        assertEquals(DeferredGenWrites.SET_AGAIN, value & DeferredGenWrites.SET_AGAIN);
+        assertEquals(0, value & DeferredGenWrites.FROM_WALLS, "it has a direction of its own now");
+        assertSame(Blocks.FURNACE, DeferredGenWrites.stateOf(value).getBlock());
+        assertEquals(net.minecraft.core.Direction.EAST, DeferredGenWrites.stateOf(value).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
+        assertTrue(Block.BLOCK_STATE_REGISTRY.size() < DeferredGenWrites.SET_AGAIN);
+    }
+
     /** Only a write that is new asks the server for a look at its chunk; one put back to wait for a neighbouring chunk asked again and again, and no chunk task ran any more. */
     @Test
     void aBlockWaitingForANeighbourAsksForNoOtherLook() throws Exception {

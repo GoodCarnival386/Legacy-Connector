@@ -858,40 +858,53 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
     }
 
-    /** Vanilla block models the 1.13 flattening renamed (1.12.2 name to 1.21.1 name): mods' models and blockstates still name the old ones as parents. */
-    private static final String[][] VANILLA_MODEL_ALIASES = {
-            // These names occur directly in legacy model registrations, including generated model parents.
-            {"lit_furnace", "furnace_on"}, {"cauldron_empty", "cauldron"},
-            {"orchid", "blue_orchid"}, {"houstonia", "azure_bluet"}, {"daisy", "oxeye_daisy"},
-            {"half_slab", "slab"}, {"wall_side", "template_wall_side"}, {"wall_post", "template_wall_post"},
-            {"mob_spawner_cage", "spawner"},
-            {"lit_redstone_torch", "redstone_torch"}, {"lit_redstone_torch_wall", "redstone_wall_torch"},
-            {"unlit_redstone_torch", "redstone_torch_off"}, {"unlit_redstone_torch_wall", "redstone_wall_torch_off"},
-            {"comparator_unlit", "comparator"}, {"comparator_unlit_subtract", "comparator_subtract"},
-            {"comparator_lit", "comparator_on"}, {"comparator_lit_subtract", "comparator_on_subtract"},
-            // the vanilla models of single blocks 1.13 renamed (a mod table naming "enchanting_table_base" with its own top, side and bottom)
-            {"enchanting_table_base", "enchanting_table"}, {"anvil_undamaged", "anvil"}, {"anvil_slightly_damaged", "chipped_anvil"}, {"anvil_very_damaged", "damaged_anvil"}, {"farmland_dry", "farmland"}, {"hopper_down", "hopper"}, {"end_portal_frame_empty", "end_portal_frame"},
-    };
+    /**
+     * Vanilla models of 1.12.2 that 1.21.1 has under another name, all of them ({@code legacyconnector/resource/vanilla-model-renames.tsv}, generated from
+     * both client jars by tools/gen_vanilla_models_1122.py): mods' models, blockstates and code still name the old ones. Paths below {@code models/}.
+     */
+    static final Map<String, String> VANILLA_MODEL_ALIASES = vanillaModelTable();
+
+    private static Map<String, String> vanillaModelTable() {
+        Map<String, String> table = new java.util.LinkedHashMap<>();
+        try (var in = Assets1122.class.getResourceAsStream("/legacyconnector/resource/vanilla-model-renames.tsv")) {
+            if (in == null) return table;
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                int tab = line.indexOf('\t');
+                if (tab > 0 && line.charAt(0) != '#') table.put(line.substring(0, tab), line.substring(tab + 1).trim());
+            }
+        } catch (IOException ignored) {
+            // without the table the old names stay as they are
+        }
+        return table;
+    }
 
     /** Writes a model file of the old name that only names the renamed vanilla model as its parent. */
     private static void vanillaModelAliases(Map<String, Supplier<byte[]>> out) {
-        java.util.List<String[]> renames = new java.util.ArrayList<>();
-        for (String[] r : VANILLA_MODEL_ALIASES) renames.add(r);
+        VANILLA_MODEL_ALIASES.forEach((old, now) -> vanillaModel(out, old, "{\"parent\":\"minecraft:" + now + "\"}"));
         for (int ticks = 1; ticks <= 4; ticks++) {
-            renames.add(new String[] {"repeater_on_" + ticks + "tick", "repeater_" + ticks + "tick_on"});
-            renames.add(new String[] {"repeater_on_" + ticks + "tick_locked", "repeater_" + ticks + "tick_on_locked"});
-            // 1.12's own names of the locked repeater (blockstates of mods that copy vanilla's, Colored Redstone)
-            renames.add(new String[] {"repeater_locked_" + ticks + "tick", "repeater_" + ticks + "tick_locked"});
-            renames.add(new String[] {"repeater_on_locked_" + ticks + "tick", "repeater_" + ticks + "tick_on_locked"});
+            vanillaModel(out, "block/repeater_on_" + ticks + "tick_locked", "{\"parent\":\"minecraft:block/repeater_" + ticks + "tick_on_locked\"}");
         }
-        for (String[] r : renames) {
-            byte[] bytes = ("{\"parent\":\"minecraft:block/" + r[1] + "\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            out.putIfAbsent("assets/minecraft/models/block/" + r[0] + ".json", () -> bytes);
+        vanillaModel(out, "block/quartz_top", "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"minecraft:block/quartz_block_top\"}}");
+        // 1.12 had a cube for each position on a huge mushroom, with the skin on its outer sides; 1.21.1 puts it together from single faces
+        String inside = "minecraft:block/mushroom_block_inside";
+        for (String colour : new String[] {"red", "brown"}) {
+            String name = "block/" + colour + "_mushroom_block";
+            for (String at : new String[] {"c", "n", "s", "e", "w", "ne", "nw", "se", "sw"}) {
+                StringBuilder textures = new StringBuilder("\"particle\":\"" + inside + "\",\"down\":\"" + inside + "\",\"up\":\"minecraft:" + name + "\"");
+                for (String side : new String[] {"north", "south", "east", "west"}) {
+                    boolean outer = !at.equals("c") && at.indexOf(side.charAt(0)) >= 0;
+                    textures.append(",\"").append(side).append("\":\"").append(outer ? "minecraft:" + name : inside).append('"');
+                }
+                vanillaModel(out, name + "_" + at, "{\"parent\":\"minecraft:block/cube\",\"textures\":{" + textures + "}}");
+            }
+            vanillaModel(out, name + "_inside_all", "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"" + inside + "\"}}");
+            vanillaModel(out, name + "_stem", "{\"parent\":\"minecraft:block/cube_column\",\"textures\":{\"side\":\"minecraft:block/mushroom_stem\",\"end\":\"" + inside + "\"}}");
         }
-        // The old all-sides mushroom model was a cube, not the modern single-face model.
-        byte[] mushroomInside = ("{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"minecraft:block/mushroom_block_inside\"}}")
-                .getBytes(StandardCharsets.UTF_8);
-        out.putIfAbsent("assets/minecraft/models/block/brown_mushroom_block_inside_all.json", () -> mushroomInside);
+    }
+
+    private static void vanillaModel(Map<String, Supplier<byte[]>> out, String path, String json) {
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        out.putIfAbsent("assets/minecraft/models/" + path + ".json", () -> bytes);
     }
 
     /**

@@ -61,12 +61,12 @@ class BlockEntityPlace1165Test {
         assertTrue(BlockEntity1165.holds(BlockEntityType.CHEST, Blocks.CHEST.defaultBlockState(), Set.of()), "a listed block");
     }
 
-    /** 1.16's tick asked the type's list, 1.21.1's asks it too but the layer has added the block: only these versions' mods are held back. */
+    /** 1.14's to 1.16's tick asked the type's list (1.13.2's types had none), 1.21.1's asks it too but the layer has added the block: only these versions' mods are held back. */
     @Test
     void theVersionsWhoseUnlistedBlocksNeverTicked() {
-        for (String v : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5")) assertTrue(BlockEntity1165.upTo1165(v), v);
-        for (String v : List.of("1.17.1", "1.18.2", "1.20.1")) assertFalse(BlockEntity1165.upTo1165(v), v);
-        assertFalse(BlockEntity1165.upTo1165(null), "no in-place mod");
+        for (String v : List.of("1.14.4", "1.15.2", "1.16.5")) assertTrue(BlockEntity1165.askedOnTick(v), v);
+        for (String v : List.of("1.13.2", "1.17.1", "1.18.2", "1.20.1")) assertFalse(BlockEntity1165.askedOnTick(v), v);
+        assertFalse(BlockEntity1165.askedOnTick(null), "no in-place mod");
         assertFalse(BlockEntity1165.neverTicked(BlockEntityType.CHEST, Blocks.CHEST.defaultBlockState()), "a listed block");
     }
 

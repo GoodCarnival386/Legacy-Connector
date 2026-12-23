@@ -315,6 +315,9 @@ class MovedInjectorSplitTest implements Opcodes {
                 "(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;" + CI + "Ljava/lang/Object;)V");
         AnnotationNode a = inject(h, "doPostDamageEffects", "TAIL", null);
         a.values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+        // the handler reads the captured local (one that never does needs no capture and follows the row)
+        h.instructions.insert(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        h.instructions.insert(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, 3));
         run(n);
         assertTrue(n.methods.stream().noneMatch(m -> m.desc.startsWith("(Lnet/minecraft/server/level/ServerLevel;")), "no wrapper passes old locals on");
     }

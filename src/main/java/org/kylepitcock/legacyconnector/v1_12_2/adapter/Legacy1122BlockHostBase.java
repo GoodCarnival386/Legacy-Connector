@@ -186,6 +186,8 @@ public interface Legacy1122BlockHostBase {
 
     int mcc$super$getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos);
 
+    float mcc$super$getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos);
+
     float mcc$super$getFriction(BlockState state, LevelReader level, BlockPos pos, Entity entity);
 
     float mcc$super$getExplosionResistance(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion);

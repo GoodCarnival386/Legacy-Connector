@@ -58,6 +58,14 @@ public abstract class EntityForgeCapsMixin implements Caps1201.Holder1201, ICapa
         CapsSave1201.load(this, tag);
     }
 
+    /** Forge's remove() (1.13.2 to 1.20.1) invalidated the entity's capabilities. A player's stay: see {@code CapsInvalidation1201}. */
+    @Inject(method = "remove", at = @At("RETURN"))
+    private void legacyconnector$invalidateCaps(Entity.RemovalReason reason, CallbackInfo ci) {
+        if (!((Object) this instanceof net.minecraft.world.entity.player.Player)) {
+            org.kylepitcock.legacyconnector.v1_20_1.migrate.CapsInvalidation1201.removed(this);
+        }
+    }
+
     /** Forge 1.20.1's game objects were capability providers: this one is one again, answering through the layer (see {@link Caps1201#objectGetCapability}). */
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {

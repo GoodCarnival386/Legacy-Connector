@@ -303,7 +303,7 @@ final class Mixin1201 {
                     if (!org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
                     for (String n : org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
                         int paren = n.indexOf('(');
-                        String[] row = movedRow(rows, srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc);
+                        String[] row = movedRow(rowsAt(rows, a), srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc);
                         if (row != null) standIn = row[1];
                     }
                 }
@@ -668,7 +668,7 @@ final class Mixin1201 {
         List<String> out = new ArrayList<>();
         for (String n : org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a)) {
             int paren = n.indexOf('(');
-            if (movedRow(rows, srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc) != null) out.add(n);
+            if (movedRow(rowsAt(rows, a), srgName(paren < 0 ? n : n.substring(0, paren), srg), paren < 0 ? null : n.substring(paren), m.desc) != null) out.add(n);
         }
         return out;
     }
@@ -1476,7 +1476,9 @@ final class Mixin1201 {
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String v) name = v;
         if (name == null) name = invokerTargetName(m.name);
         if (name == null || name.startsWith("<") || name.matches("[fm]_\\d+_.*")) return false;
-        Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc);
+        // a row for invokers alone comes first: plain calls of the method are renamed in place, which an invoker's caller cannot do (1.16's Screen.addButton)
+        Mc1201Tables.Call rule = tables.calls.get(target + "." + name + m.desc + "@invoker");
+        if (rule == null) rule = tables.calls.get(target + "." + name + m.desc);
         // an invoker's call is a virtual one: a row only for virtual calls applies too (1.18.2 LivingEntity.getExperienceReward(Player), whose
         // super calls go elsewhere: Ars Nouveau's ExpInvokerMixin, found in 1.18.2 by its descriptor alone)
         if (rule == null) rule = tables.calls.get(target + "." + name + m.desc + "@virtual");
@@ -4208,7 +4210,9 @@ final class Mixin1201 {
      * the advancement reader ({@code Advancement.Builder.fromJson}) is asked for each advancement read.
      */
     static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyLootData",
-            "org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201");
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/AdvancementJson1201",
+            // the names of an atlas's sprites, collected by TextureAtlas.prepareToStitch up to 1.19.2 (Watut's icons)
+            "org/kylepitcock/legacyconnector/v1_20_1/migrate/AtlasStitch1201");
 
     /**
      * The enchantment stand-ins ({@code Enchantment}, {@code DamageEnchantment}...: data in 1.21.1). A mixin into one applies to the stand-in, whose objects
@@ -4411,7 +4415,7 @@ final class Mixin1201 {
                         String n = String.valueOf(sel);
                         int paren = n.indexOf('(');
                         String selected = srgName(paren < 0 ? n : n.substring(0, paren), srg);
-                        String[] row = movedRow(rows, selected, paren < 0 ? null : n.substring(paren), m.desc);
+                        String[] row = movedRow(rowsAt(rows, a), selected, paren < 0 ? null : n.substring(paren), m.desc);
                         if (row == null || newOwner != null && !newOwner.equals(row[1])) return null;
                         newOwner = row[1];
                         String[] helper = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.receiverHelper(row);
@@ -4428,7 +4432,8 @@ final class Mixin1201 {
                         if (unsafe != null) return target + "." + selected + " moved to " + newOwner + "; " + unsafe + ", so the mixin is left out";
                         // a row of one overload keeps its descriptor: the new owner has the method under several (1.18.2's defaultDimensions)
                         int rowParen = row[0].indexOf('(');
-                        String newName = (row.length > 3 ? row[3] : row[0]) + (rowParen < 0 ? "" : row[0].substring(rowParen));
+                        String newName = row.length > 3 && row[3].indexOf('(') > 0 ? row[3]
+                                : (row.length > 3 ? row[3] : row[0]) + (rowParen < 0 ? "" : row[0].substring(rowParen));
                         if (!names.contains(newName)) names.add(newName);
                     }
                     newNames.put(a, names);
@@ -4613,6 +4618,36 @@ final class Mixin1201 {
         if (srg == null || name.length() <= 3 || !(name.charAt(1) == '_' || name.startsWith("func_"))) return name;
         String mojang = srg.get(name);
         return mojang != null ? mojang : name;
+    }
+
+    /**
+     * The C rows that hold for the injector: a row with the flag {@code at=text} is only for hooks whose {@code @At} targets contain the text (a method that
+     * stayed, of which one call moved to another class).
+     */
+    static List<String[]> rowsAt(List<String[]> rows, AnnotationNode injector) {
+        List<String[]> out = new ArrayList<>();
+        for (String[] r : rows) {
+            String at = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedCall(r);
+            if (at == null || aimsAt(injector, at)) out.add(r);
+        }
+        return out;
+    }
+
+    private static boolean aimsAt(AnnotationNode injector, String text) {
+        for (int i = 0; injector.values != null && i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            Object v = injector.values.get(i + 1);
+            List<?> ats = v instanceof List<?> l ? l : List.of(v);
+            for (Object o : ats) {
+                boolean hit = false;
+                if (o instanceof AnnotationNode at && at.values != null) {
+                    for (int j = 0; j + 1 < at.values.size(); j += 2) hit |= "target".equals(at.values.get(j)) && String.valueOf(at.values.get(j + 1)).contains(text);
+                }
+                if (!hit) return false;
+            }
+            return !ats.isEmpty();
+        }
+        return false;
     }
 
     static String[] movedRow(List<String[]> rows, String name, String selectorDesc, String handlerDesc) {

@@ -31,6 +31,39 @@ class ResourceCompatNamesTest {
         assertNull(ResourceCompat.gamePath("assets/minecraft/"));
     }
 
+    /** Files old mods read whose content moved or is put together again; a folder or name of the mod's own is none of them. */
+    @Test
+    void oldRootFilesHaveAPlace() {
+        assertEquals("terrain.png", ResourceCompat.gamePath("/terrain.png"));
+        assertEquals("gui/items.png", ResourceCompat.gamePath("gui/items.png"));
+        assertEquals("font.txt", ResourceCompat.gamePath("/font.txt"));
+        assertEquals("texts/end.txt", ResourceCompat.gamePath("/title/win.txt"));
+        assertEquals("pack.png", ResourceCompat.gamePath("/pack.png"));
+        assertEquals("lang/en_US.lang", ResourceCompat.gamePath("/lang/en_US.lang"));
+        assertNull(ResourceCompat.gamePath("/lang/ee3/en_US.properties"));
+        assertNull(ResourceCompat.gamePath("/achievement/map.txt"));
+    }
+
+    /** The character at place i of font.txt is tile 32 + i of the font image: a mod's font renderer counts on it. */
+    @Test
+    void theOldCharacterListFollowsTheFontImage() {
+        StringBuilder all = new StringBuilder();
+        for (String line : ResourceCompat.FONT_TXT.split("\n")) if (!line.startsWith("#")) all.append(line);
+        assertEquals(144, all.length());
+        assertEquals('A', all.charAt('A' - 32));
+        assertEquals('~', all.charAt('~' - 32));
+        assertEquals('\u00c7', all.charAt(128 - 32));
+        assertEquals('\u00bb', all.charAt(175 - 32));
+    }
+
+    @Test
+    void onlyTheGamesFontImagesGetTheirOldPixels() {
+        org.junit.jupiter.api.Assertions.assertTrue(ResourceCompat.isGameFont("/assets/minecraft/textures/font/ascii.png"));
+        org.junit.jupiter.api.Assertions.assertTrue(ResourceCompat.isGameFont("assets/minecraft/textures/font/ascii_sga.png"));
+        org.junit.jupiter.api.Assertions.assertFalse(ResourceCompat.isGameFont("assets/somemod/textures/font/ascii.png"));
+        org.junit.jupiter.api.Assertions.assertFalse(ResourceCompat.isGameFont("assets/minecraft/textures/gui/icons.png"));
+    }
+
     @Test
     void aFileFromMemoryOpensAsAUrl() throws Exception {
         var url = ResourceCompat.bytesUrl("/font/glyph_sizes.bin", new byte[] {1, 2, 3});
