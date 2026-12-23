@@ -342,7 +342,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (legacy == null) return super.hurt(source, amount);
+        if (HookState1122.ownFireDamage(legacy, source, amount)) return false;
         return legacy.attackEntityFrom(legacySource(source), amount);
+    }
+
+    @Override
+    public void lavaHurt() {
+        if (!HookState1122.ownLavaDamage(legacy)) super.lavaHurt();
     }
 
     @Override
