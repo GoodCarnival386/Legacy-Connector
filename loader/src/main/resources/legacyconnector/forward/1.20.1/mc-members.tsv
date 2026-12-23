@@ -165,3 +165,5 @@ net/minecraft/world/entity/Display	DATA_INTERPOLATION_DURATION_ID	:Lnet/minecraf
 net/minecraft/world/entity/Display	DATA_INTERPOLATION_START_DELTA_TICKS_ID	:Lnet/minecraft/network/syncher/EntityDataAccessor;	DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID
 net/minecraft/client/Minecraft	chunkPath	:Z	sectionPath
 net/minecraft/client/Minecraft	chunkVisibility	:Z	sectionVisibility
+# the vertical wheel since 1.20.2 added horizontal scrolling
+net/minecraft/client/MouseHandler	accumulatedScroll	:D	accumulatedScrollY

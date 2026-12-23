@@ -39,6 +39,8 @@ class AtlasSpritesTest {
         assertSame(beside, index.at(12 / 1024F, 4 / 1024F));
         assertSame(large, index.at(513 / 1024F, 257 / 1024F));
         assertSame(large, index.at(767 / 1024F, 511 / 1024F));
+        assertSame(beside, index.at(8 / 1024F, 0F), "a border shows the texel after it");
+        assertSame(small, index.at(4 / 1024F, 8 / 1024F), "nothing after it");
         assertNull(index.at(300 / 1024F, 300 / 1024F));
         assertNull(index.at(Float.NaN, 0.5F));
         assertNull(index.at(7.5F, 0.5F));

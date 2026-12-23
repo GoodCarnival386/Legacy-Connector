@@ -56,6 +56,10 @@ class OwnPackages(unittest.TestCase):
         # without the jar's packages both count, as before
         self.assertEqual(2, len(resolve_probe_deps.wanted_packages(records)))
 
+    def test_an_overridden_final_method_asks_for_no_other_jar(self):
+        records = [{"jar": "a.jar", "result": "unresolved", "missing": ["other.mod.Widget.isFocused<final, overridden by other.mod.Sub>"]}]
+        self.assertEqual({}, dict(resolve_probe_deps.wanted_packages(records)))
+
     def test_jar_packages_lists_class_packages(self):
         tmp = pathlib.Path(__file__).with_name("_test_probe_deps.jar")
         try:

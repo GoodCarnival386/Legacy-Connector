@@ -2335,9 +2335,19 @@ public final class InjectionRepair {
         boolean staleHint = desc == null && old != null && !lk.declared().contains(old) && TargetRemap.method(owner, name, old, idx.allSupers(owner)) == null;
         if ((old == null || staleHint) && !captured.isEmpty() && !lk.declared().isEmpty() && lk.declared().stream().noneMatch(d -> captured.equals(Arrays.asList(Type.getArgumentTypes(d))) && callbackFits(voidCb, d))) {
             String unique = TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
+            // the row of another version's method (1.16's void MapItemSavedData.load(tag) for a hook of 1.18.2's static one that answers the map)
+            if (unique != null && !callbackFits(voidCb, unique)) unique = null;
             if (unique != null || !staleHint) {
                 if (!localsCapture) old = unique;
                 remapOld = unique;
+            }
+        }
+        // no refmap, no captured parameter: the callback's old return type names the one old method, where every overload 1.21.1 has returns another type
+        if (old == null && captured.isEmpty() && !voidCb && !localsCapture && !lk.declared().isEmpty()) {
+            String returned = callbackReturnType(handler, cb);
+            if (returned != null && lk.declared().stream().allMatch(d -> !callbackFits(false, d) || returnConflicts(idx, returned, Type.getReturnType(d)))) {
+                String unique = TargetRemap.uniqueOldDescriptor(owner, name, captured, idx.allSupers(owner));
+                if (unique != null && Type.getReturnType(unique).getSort() == Type.OBJECT && Type.getReturnType(unique).getInternalName().equals(returned)) old = remapOld = unique;
             }
         }
         if (remapOld != null) {
@@ -2529,8 +2539,11 @@ public final class InjectionRepair {
             // row says the new body holds that type's variables in the old order (sameLocals): the same variable at the same point
             // a handler that also takes the old parameters gets them from a wrapper (TargetRemap.wrapCapture), as a @Redirect's does; whether its point
             // still exists (a call with a parameter added does) is judged with the other points
-            if (capturesOldParameters(handler, a, ha, desc, re)) return Outcome.remap(selector, re.capturing(1));
             int slot = value(a, "index") instanceof Integer old ? re.movedSlot(old) : -1;
+            if (capturesOldParameters(handler, a, ha, desc, re)) {
+                if (slot >= 0) setValue(a, "index", slot);
+                return Outcome.remap(selector, re.capturing(1));
+            }
             if (ha.length != 1 || has(a, "index") && slot < 0 || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || !re.sameLocals(ha[0])) return null;
             AnnotationNode mvAt = singleAt(a);
             String mvGone = callGone(idx, mvAt);
@@ -2570,12 +2583,14 @@ public final class InjectionRepair {
     /**
      * A {@code @ModifyVariable} selecting a body variable by type and ordinal whose handler also takes a prefix of the target's old parameters
      * ({@code DispenserBlock.dispenseFrom}: the behaviour, then the level and the position, which 1.21.1 has the state between). The row must say that the
-     * new body holds that type's variables in the old order (sameLocals), and no parameter may be of the type, so the selection cannot move.
+     * new body holds that type's variables in the old order (sameLocals), and no parameter may be of the type, so the selection cannot move. A selection by
+     * slot ({@code index}) needs the row to name the slot's new place ({@code vars=}).
      */
     private static boolean capturesOldParameters(MethodNode handler, AnnotationNode a, Type[] ha, String desc, TargetRemap.Entry re) {
         Type[] old = Type.getArgumentTypes(desc);
         if (ha.length < 2 || ha.length - 1 > old.length || !ha[0].equals(Type.getReturnType(handler.desc)) || !re.sameLocals(ha[0])) return false;
-        if (has(a, "index") || has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || hasParamAnnotations(handler, 0, ha.length)) return false;
+        if (value(a, "index") instanceof Integer slot && slot >= 0 && re.movedSlot(slot) < 0) return false;
+        if (has(a, "name") || Boolean.TRUE.equals(value(a, "argsOnly")) || hasParamAnnotations(handler, 0, ha.length)) return false;
         if (Arrays.asList(old).contains(ha[0]) || Arrays.asList(Type.getArgumentTypes(re.newDesc())).contains(ha[0])) return false;
         for (int i = 1; i < ha.length; i++) if (!ha[i].equals(old[i - 1])) return false;
         return true;

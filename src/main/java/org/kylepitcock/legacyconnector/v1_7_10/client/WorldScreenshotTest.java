@@ -1456,7 +1456,7 @@ public final class WorldScreenshotTest {
         if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen && !"control".equals(Flags.SHOT_SCENARIO.get())) mc.setScreen(null);
         confirmWarnings(mc);
         if (mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen && !switchingServer) {
-            LOG.error("The game disconnected during the screenshot test");
+            LOG.error("The game disconnected during the screenshot test: {}", mc.screen.getNarrationMessage().getString());
             shotNow(mc, "disconnected");
             mc.stop();
             return;
