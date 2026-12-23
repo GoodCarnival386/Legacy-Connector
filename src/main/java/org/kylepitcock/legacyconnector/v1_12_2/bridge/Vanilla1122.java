@@ -773,8 +773,18 @@ public final class Vanilla1122 {
         return flat == net.minecraft.world.item.Items.AIR ? base : flat;
     }
 
-    /** {legacy item, meta} of a modern item that is a metadata variant of a 1.12 vanilla item, or null. */
+    /** {legacy item, meta} of the modern items that {@link ItemBridge1122#bindVariants} bound. */
+    private static final Map<net.minecraft.world.item.Item, Object[]> BOUND_VARIANTS = new IdentityHashMap<>();
+
+    /** The modern item reads as this legacy item with the metadata (the first one bound counts). */
+    static synchronized void aliasVariant(Item legacy, int meta, net.minecraft.world.item.Item modern) {
+        BOUND_VARIANTS.putIfAbsent(modern, new Object[] {legacy, meta});
+    }
+
+    /** {legacy item, meta} of a modern item that is a metadata variant of a 1.12 vanilla item or of a bound one, or null. */
     public static synchronized Object[] legacyVariant(net.minecraft.world.item.Item modern) {
+        Object[] bound = BOUND_VARIANTS.get(modern);
+        if (bound != null) return bound;
         if (variantReverse == null) {
             variantReverse = org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening.reverseItems(java.util.List.of(VARIANT_ITEMS));
         }
