@@ -540,6 +540,7 @@ reload                                    saves, closes and opens the singleplay
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
 logabsent StackOverflowError          fails when logs/latest.log contains the pattern
+serverexpect ^1$ :: server.getPlayerCount()   an expect evaluated on the dedicated server's thread (binding `server`; needs server:)
 serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/latest.log (needs server:)
 ```
 

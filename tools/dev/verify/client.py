@@ -17,6 +17,7 @@ reference fails the scenario), then one step per line:
                                    its JavaScript must only read: a call that acts (ACTING_CALL: set*, use, place, spawn, ...) is a parse error
   shot <name>                      screenshot, copied to build/devtools/verify-client/<scenario>/<name>.png
   logabsent <regex>                fails when logs/latest.log of the game contains the pattern
+  serverexpect <regex> :: <JavaScript>   an expect evaluated on the dedicated server's thread (binding `server`; needs `server:`)
   serverlogabsent <regex>          the same for the scenario's dedicated server (needs `server:`)
   # comment
 
@@ -177,13 +178,14 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             if not frag:
                 raise ScenarioError("%s:%d: data needs '<zip fragment>'" % (name, no))
             data.append(frag)
-        elif low.startswith("expect "):
-            rest, within = line[7:], None
+        elif low.startswith("expect ") or low.startswith("serverexpect "):
+            kind = low.split()[0]
+            rest, within = line[len(kind) + 1:], None
             m = re.match(r"within\s+(\d+)\s+(.*)$", rest)
             if m:  # expect within <seconds> <regex> :: <JavaScript>: asks once a second until the answer matches or the time is up
                 within, rest = int(m.group(1)), m.group(2)
             if " :: " not in rest:
-                raise ScenarioError("%s:%d: expect needs '[within <seconds>] <regex> :: <JavaScript>'" % (name, no))
+                raise ScenarioError("%s:%d: %s needs '[within <seconds>] <regex> :: <JavaScript>'" % (name, no, kind))
             pat, js = rest.split(" :: ", 1)
             pat, js = pat.strip(), js.strip()
             if not pat or not js:
@@ -193,7 +195,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             if act:
                 raise ScenarioError("%s:%d: expect within asks once a second, but its JavaScript acts (%s): keep a wait before a plain expect, "
                                     "or move the action to a step of its own" % (name, no, act))
-            steps.append(Step("expect", line, no, pattern=pat, js=js, within=within))
+            steps.append(Step(kind, line, no, pattern=pat, js=js, within=within))
         elif low.startswith("logabsent ") or low.startswith("serverlogabsent "):
             kind = low.split()[0]
             pat = line[len(kind):].strip()
@@ -207,8 +209,9 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
         raise ScenarioError("%s: no steps" % name)
     if server is None and any(st.kind == "control" and st.text.split()[0] == "connect" and len(st.text.split()) == 1 for st in steps):
         raise ScenarioError("%s: a bare 'connect' needs a 'server:' header" % name)
-    if server is None and any(st.kind == "serverlogabsent" for st in steps):
-        raise ScenarioError("%s: 'serverlogabsent' needs a 'server:' header" % name)
+    for kind in ("serverlogabsent", "serverexpect"):
+        if server is None and any(st.kind == kind for st in steps):
+            raise ScenarioError("%s: '%s' needs a 'server:' header" % (name, kind))
     if server is not None:
         for st in steps:
             if st.kind == "control" and st.text.strip() == "connect":
@@ -619,6 +622,7 @@ class Server:
 
     def __init__(self, game_dir, port):
         self.dir, self.port, self.proc, self.log = game_dir + "-server", port, None, None
+        self.scripts, self.asked = os.path.join(self.dir, "dev-scripts"), 0
 
     def latest_log(self):
         """The server's logs/latest.log so far ("" before it exists)."""
@@ -628,14 +632,32 @@ class Server:
         except OSError:
             return ""
 
+    def eval(self, js, timeout):
+        """Evaluates the JavaScript on the server thread through the layer's ServerDevScript folder and returns what it printed or answered."""
+        self.asked += 1
+        name = os.path.join(self.scripts, "step%d" % self.asked)
+        with open(name + ".tmp", "w", encoding="utf-8") as f:
+            f.write(js)
+        os.replace(name + ".tmp", name + ".js")  # the server must not read half a file
+        end = time.time() + timeout
+        while time.time() < end:
+            if os.path.exists(name + ".js.done"):  # renamed after the answer is written
+                with open(name + ".txt", encoding="utf-8", errors="replace") as f:
+                    return f.read().strip()
+            if self.proc is not None and self.proc.poll() is not None:
+                return "error: the dedicated server has exited"
+            time.sleep(0.2)
+        return "error: no answer from the dedicated server after %ds" % timeout
+
     def start(self, jars, world, out_dir, timeout):
-        for sub in ("mods", "world", "logs", "crash-reports", os.path.join(".legacyconnector", "cache")):
+        for sub in ("mods", "world", "logs", "crash-reports", "dev-scripts", os.path.join(".legacyconnector", "cache")):
             shutil.rmtree(os.path.join(self.dir, sub), ignore_errors=True)
         os.makedirs(os.path.join(self.dir, "mods"), exist_ok=True)
         for ver, jar in jars:
             d = os.path.join(self.dir, "mods", ver)
             os.makedirs(d, exist_ok=True)
             shutil.copy2(jar, d)
+        os.makedirs(self.scripts, exist_ok=True)
         with open(os.path.join(self.dir, "eula.txt"), "w") as f:
             f.write("eula=true\n")
         with open(os.path.join(self.dir, "server.properties"), "w") as f:
@@ -660,6 +682,8 @@ class Server:
             raise RuntimeError(err)
         with open(launch, encoding="utf-8") as f:
             cmd = server_command([l.rstrip("\r\n") for l in f if l.strip()])
+        # right after java: an @argfile later on does not name this property
+        cmd.insert(1, "-Dlegacyconnector.serverDevScript=" + os.path.abspath(self.scripts))
         env = dict(os.environ)
         if os.path.isfile(envf):
             for kv in open(envf, encoding="utf-8").read().splitlines():
@@ -903,15 +927,15 @@ def run_step(cl, st, server=None):
     if st.kind == "serverlogabsent":
         hit = log_hit(st.pattern, server.latest_log() if server is not None else "")
         return "server log contains: " + hit[:200] if hit else None
-    if st.kind == "expect":
+    if st.kind in ("expect", "serverexpect"):
         end = time.time() + (st.within if st.within is not None else EXPECT_RETRY)
         while True:
-            ans = cl.send("js " + st.js, 60)
+            ans = cl.send("js " + st.js, 60) if st.kind == "expect" else server.eval(st.js, 60)
             if matches(st.pattern, ans):
-                print("  expect line %d -> %s" % (st.no, ans[:300]), file=sys.stderr, flush=True)   # what a PASS saw, kept in the run's log
+                print("  %s line %d -> %s" % (st.kind, st.no, ans[:300]), file=sys.stderr, flush=True)   # what a PASS saw, kept in the run's log
                 return None
             if time.time() >= end:
-                return "expected /%s/ but the game answered: %s" % (st.pattern, ans[:300])
+                return "expected /%s/ but the %s answered: %s" % (st.pattern, "game" if st.kind == "expect" else "server", ans[:300])
             time.sleep(1)
     if st.kind == "shot":
         ans = cl.send("shot " + st.text, 60)

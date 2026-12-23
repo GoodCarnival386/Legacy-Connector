@@ -7,6 +7,7 @@ import unittest
 import unittest.mock
 import shutil
 import subprocess
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -263,6 +264,32 @@ class ServerTest(unittest.TestCase):
         self.assertIn("level-type=minecraft\\:flat", props)
         self.assertIn("generator-settings=", props)
         self.assertNotIn("generator-settings=", client.server_properties(25760, "minecraft:normal"))
+
+    def test_serverexpect_asks_the_dedicated_server(self):
+        sc = client.parse_scenario("x", "server:\nserverexpect ^players 1$ :: 'players ' + server.getPlayerCount()\n")
+        self.assertEqual("serverexpect", sc.steps[0].kind)
+        self.assertEqual("^players 1$", sc.steps[0].pattern)
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("x", "serverexpect a :: b\n")
+        d = tempfile.mkdtemp()
+        try:
+            srv = client.Server(os.path.join(d, "g"), 25799)
+            os.makedirs(srv.scripts)
+
+            def answer():
+                js = os.path.join(srv.scripts, "step1.js")
+                while not os.path.exists(js):
+                    time.sleep(0.02)
+                with open(os.path.join(srv.scripts, "step1.txt"), "w") as f:
+                    f.write("players 1\n")
+                os.replace(js, js + ".done")
+            t = threading.Thread(target=answer)
+            t.start()
+            self.assertIsNone(client.run_step(None, sc.steps[0], srv))
+            t.join()
+            self.assertIn("no answer", srv.eval("1", 0.1))
+        finally:
+            shutil.rmtree(d)
 
     def test_serverlogabsent_reads_the_server_log(self):
         sc = client.parse_scenario("x", "server:\nserverlogabsent invalid dist\n")

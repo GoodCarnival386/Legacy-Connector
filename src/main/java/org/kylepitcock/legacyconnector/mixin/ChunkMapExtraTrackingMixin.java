@@ -36,6 +36,8 @@ public abstract class ChunkMapExtraTrackingMixin implements ExtraChunkTracking.H
 
     @Unique
     private final Map<ServerPlayer, LongSet> legacyconnector$extraTracked = new WeakHashMap<>();
+    @Unique
+    private final Map<ServerPlayer, LongSet> legacyconnector$watched = new WeakHashMap<>();
 
     @Shadow
     abstract int getPlayerViewDistance(ServerPlayer player);
@@ -53,6 +55,11 @@ public abstract class ChunkMapExtraTrackingMixin implements ExtraChunkTracking.H
     @Override
     public Map<ServerPlayer, LongSet> legacyconnector$extraTracked() {
         return legacyconnector$extraTracked;
+    }
+
+    @Override
+    public Map<ServerPlayer, LongSet> legacyconnector$watched() {
+        return legacyconnector$watched;
     }
 
     @Override
@@ -83,6 +90,11 @@ public abstract class ChunkMapExtraTrackingMixin implements ExtraChunkTracking.H
     @Inject(method = "dropChunk", at = @At("HEAD"), cancellable = true)
     private static void legacyconnector$keepTrackedBeyondView(ServerPlayer player, ChunkPos pos, CallbackInfo ci) {
         if (ExtraChunkTracking.keeps(player, pos)) ci.cancel();
+    }
+
+    @Inject(method = "onChunkReadyToSend", at = @At("TAIL"))
+    private void legacyconnector$sendToWatchers(LevelChunk chunk, CallbackInfo ci) {
+        ExtraChunkTracking.chunkReady((ChunkMap) (Object) this, chunk);
     }
 
     @Inject(method = "updatePlayerStatus", at = @At("HEAD"))

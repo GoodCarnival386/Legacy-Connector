@@ -476,10 +476,12 @@ successor). Not tested in a game client.
 - **Blended block items.** 1.12's item renderer blended every item; the game cuts out a block item unless its block is on the translucent layer.
   A block item drawn with the cutout sheet only, whose own textures have half-transparent texels (a stained pane), gets the translucent
   item sheet (`BlendedBlockItems1122`). 1.13.2 and 1.14.4 mods too: the game went over to the block's layer in 1.15.
-- **Half see-through texels in the cut-out layer.** Terrain was cut off at alpha 0.5 up to 1.12.2; the modern `cutout` type cuts at 0.1. Faces of a
-  cut-out block whose texture has texels between the two (stained glass in an oven's door) get a vertex alpha of 0.2, which puts the modern
-  limit on the old one, so they are holes again (`HalfCutOutBlocks1122`). `cutout_mipped` cuts at 0.5 in the game but at 0.1 with Sodium. Not
-  covered: models a mod wrote in code, blocks of the mipped layer with Sodium, and 1.7.10's blocks (same old limit). Not tested with a shader pack.
+- **Half see-through texels in the cut-out layer.** From 1.7 to 1.16 terrain was cut off at alpha 0.5; the modern `cutout` type cuts at 0.1. Faces of
+  those versions' cut-out blocks whose texture has texels between the two (stained glass in an oven's door) get a vertex alpha of 0.2, which puts the
+  modern limit on the old one, so they are holes again (`client/FaintCutout`; the faces of a 1.7.10
+  block renderer are looked at as they are drawn). `cutout_mipped` cuts at 0.5 in the game but at 0.1 with Sodium, so
+  drawing them there is not enough. Not covered: models a 1.8 to 1.12.2 mod wrote in code and blocks of the mipped layer
+  with Sodium. Not tested with a shader pack.
 - **Metadata an item never lists.** A model registered for a damage value outside the item's `getSubItems` (the paint on a brush) has no
   modern item of its own; the listed item carries all of them and picks one by the stack's metadata (`ModelLoader.mcc$unlistedModels`).
 - **UVs past the texture.** `ModelUv1122` ends a face's uv at the edge of its texture. Past it lies whatever the atlas put there.
@@ -526,7 +528,12 @@ lid from each) is hit and outlined by that whole box where the look meets it, as
   projection, fog and the block entity and entity dispatchers' cameras are restored, and its own visibility and compile passes are skipped
   for the frame (`LevelRendererSecondViewMixin`). A second view inside a second view draws nothing. Under Sodium, Sodium's own render lists
   are built for the second camera, and the next main frame has Sodium search again from the main camera (`compat/SodiumSecondView`,
-  reached reflectively; it does nothing without Sodium). On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
+  reached reflectively; it does nothing without Sodium). Under a shader pack the view has its own frame in Iris: its own shadow map pass and
+  its own previous camera, and the ground Sodium holds is drawn by Sodium only. A place outside the player's view distance: 1.12.2 mods add
+  the player to its chunks (`PlayerChunkMap.getOrCreateEntry(x, z).addPlayer`), and 1.12's client kept every chunk it was sent. The server
+  tracks those chunks (`core/ExtraChunkTracking.watch`) and names them to the client, whose chunk cache keeps them beside its own square
+  (`core/FarChunks`, `ClientChunkCacheFarChunksMixin`) until the mod removes the player or the player has been there and leaves. The mod has
+  to keep the chunks loaded itself (its forced-chunk ticket). Scenario `securitycraft1122-feed-far`: a camera 400 blocks away. On 1.7.10 (and 1.6.4) a mod's `renderWorld` draws into the framebuffer object it
   bound itself, often a raw one made with GL calls, at the viewport it set (`client/BoundGlTarget`, `v1_7_10/client/SecondView1710`);
   with the main target bound, or from a coremod hook of the main frame's world draw, the call does nothing, since the game draws its own
   view. 1.7.10's chunk lists (`RenderGlobal.sortedWorldRenderers`) are not read there: the view picks the game's sections in its
