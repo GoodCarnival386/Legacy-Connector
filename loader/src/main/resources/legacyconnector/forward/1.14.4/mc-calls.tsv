@@ -471,3 +471,7 @@ net/minecraft/world/level/Level	getSkyColorBody	(Lnet/minecraft/core/BlockPos;F)
 net/minecraft/world/level/Level	getCloudColor	(F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	cloudColor	(Lnet/minecraft/world/level/Level;F)Lnet/minecraft/world/phys/Vec3;
 net/minecraft/world/level/Level	getCloudColorBody	(F)Lnet/minecraft/world/phys/Vec3;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	cloudColor	(Lnet/minecraft/world/level/Level;F)Lnet/minecraft/world/phys/Vec3;
 net/minecraft/world/level/Level	getSkyFlashTime	()I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Env1144	skyFlashTime	(Lnet/minecraft/world/level/Level;)I
+# 1.14 asked a biome for its colours at a block, and for the sky by temperature (LegacyBiome1152)
+net/minecraft/world/level/biome/Biome	getGrassColor	(Lnet/minecraft/core/BlockPos;)I	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152	grassColor	(Lnet/minecraft/world/level/biome/Biome;Lnet/minecraft/core/BlockPos;)I
+net/minecraft/world/level/biome/Biome	getFoliageColor	(Lnet/minecraft/core/BlockPos;)I	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152	foliageColor	(Lnet/minecraft/world/level/biome/Biome;Lnet/minecraft/core/BlockPos;)I
+net/minecraft/world/level/biome/Biome	getSkyColor	(F)I	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyBiome1152	skyColor	(Lnet/minecraft/world/level/biome/Biome;F)I
