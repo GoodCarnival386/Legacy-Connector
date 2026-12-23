@@ -235,6 +235,35 @@ public final class StatesBridge1122 {
         return state.withProperty(property, value);
     }
 
+    /**
+     * A legacy block object that stands for blocks of another mod: its states are the modern ones given per item metadata (the first one for a metadata
+     * without one), turned the way the legacy state is where the modern block has a property of the same name. It is no registered block of its own.
+     */
+    public static void bindStates(Block legacy, Map<Integer, BlockState> byMeta) {
+        BlockState first = byMeta.values().iterator().next();
+        VanillaBlocks1122.bind(legacy, first.getBlock());
+        for (IBlockState state : legacy.getBlockState().getValidStates()) {
+            BlockState modern = first;
+            try {
+                modern = byMeta.getOrDefault(legacy.damageDropped(state), first);
+            } catch (RuntimeException | LinkageError e) {
+                // a block whose drop needs its registered item: the first one
+            }
+            for (var e : state.getProperties().entrySet()) modern = withNamed(modern, e.getKey().getName(), String.valueOf(e.getValue()));
+            TO_MODERN.put(state, modern);
+        }
+    }
+
+    /** The state with the property of this name set to the value of this name, or as it is when it has none such. */
+    private static BlockState withNamed(BlockState state, String property, String value) {
+        var p = state.getBlock().getStateDefinition().getProperty(property);
+        return p == null ? state : withNamed(state, p, value.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private static <T extends Comparable<T>> BlockState withNamed(BlockState state, net.minecraft.world.level.block.state.properties.Property<T> property, String value) {
+        return property.getValue(value).map(v -> state.setValue(property, v)).orElse(state);
+    }
+
     public static BlockState toModern(IBlockState state) {
         if (state == null) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         Block legacy = state.getBlock();
