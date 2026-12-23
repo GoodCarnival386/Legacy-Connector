@@ -47,6 +47,15 @@ override-never-called	*BaseMod.getPriorities*	ModLoader load-order metadata; the
 override-shim-only	*/BaseMod.load()V	ModLoader entry point: BaseMod's own @Mod.EventHandlers (init, post-init) call it, dispatched by reflection like a mod's handlers, which the liveness scan cannot follow
 override-shim-only	*/BaseMod.modsLoaded()V	ModLoader entry point: BaseMod's own @Mod.EventHandlers (init, post-init) call it, dispatched by reflection like a mod's handlers, which the liveness scan cannot follow
 override-shim-only	*/BaseMod.addRenderer(*	ModLoader entry point: ModLoader.mcc$load and the client renderer registration call it from BaseMod's init handler, dispatched by reflection like a mod's handlers, which the liveness scan cannot follow
+override-shim-only	*/BaseModMp.handleLogin(*	ModLoaderMp calls it from the packet receivers and the login event it registers (mcc$register), which the liveness scan takes for the shim calling itself
+override-shim-only	*/BaseModMp.handlePacket(*	ModLoaderMp calls it from the packet receivers and the login event it registers (mcc$register), which the liveness scan takes for the shim calling itself
+override-shim-only	*/BaseModMp.handleTileEntityPacket(*	ModLoaderMp calls it from the packet receivers and the login event it registers (mcc$register), which the liveness scan takes for the shim calling itself
+override-shim-only	*/BaseModMp.handleSendKey(*	ModLoaderMp calls it from the packet receivers and the login event it registers (mcc$register), which the liveness scan takes for the shim calling itself
+override-shim-only	*/BaseMod.onItemPickup(*	ModLoaderCallbacks calls it from the item events and the dispenser, for the mods that override it
+override-shim-only	*/BaseMod.takenFromCrafting(*	ModLoaderCallbacks calls it from the item events and the dispenser, for the mods that override it
+override-shim-only	*/BaseMod.takenFromFurnace(*	ModLoaderCallbacks calls it from the item events and the dispenser, for the mods that override it
+override-shim-only	*/BaseMod.dispenseEntity(*	ModLoaderCallbacks calls it from the item events and the dispenser, for the mods that override it
+override-never-called	*/BaseModMp.hasClientSide()Z	ModLoaderMP left a mod without a client side out of the mod list it compared at login; NeoForge compares the mods here
 override-never-called	*LoadingDisplay.*	loading screen text and progress; the host owns the loading screens
 override-never-called	*ChunkSource.canSave*	chunk loading, saving and ticking belong to the host's chunk system; only a legacy source's generation methods are used
 override-never-called	*ChunkSource.getDebugInfo*	chunk loading, saving and ticking belong to the host's chunk system; only a legacy source's generation methods are used
