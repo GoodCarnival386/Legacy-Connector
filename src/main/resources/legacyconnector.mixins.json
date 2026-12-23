@@ -201,6 +201,7 @@
     "ItemEntityHook1122Mixin",
     "FireTickHook1122Mixin",
     "SwellGoalHook1122Mixin",
+    "FramedMapUpdates1122Mixin",
     "ItemFrameHook1122Mixin",
     "BiomeWeatherHook1122Mixin",
     "BiomeColorEventsMixin",

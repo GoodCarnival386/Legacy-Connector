@@ -629,6 +629,23 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         }
     }
 
+    private void populate(IChunkGenerator generator, int cx, int cz) {
+        order.writeLock().lock();
+        try {
+            synchronized (generator) {
+                org.kylebeep.legacyconnector.core.worldgen.TerrainRandom.population(generator, chunkSeed(cx, cz), legacyLevel == null ? null : WorldBridge1122.wrap(legacyLevel).rand);
+                // 1.8's populate is handed the world's chunk provider
+                if (generator instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkProvider189 old && legacyLevel != null) {
+                    old.populate(WorldBridge1122.wrap(legacyLevel).mcc$serverChunkProvider(), cx, cz);
+                } else {
+                    generator.populate(cx, cz);
+                }
+            }
+        } finally {
+            order.writeLock().unlock();
+        }
+    }
+
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         IChunkGenerator generator = legacy();
@@ -648,20 +665,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
             if (generator != null) {
                 try {
                     long t0 = System.nanoTime();
-                    order.writeLock().lock();
-                    try {
-                        synchronized (generator) {
-                            org.kylebeep.legacyconnector.core.worldgen.TerrainRandom.population(generator, chunkSeed(cx, cz), legacyLevel == null ? null : WorldBridge1122.wrap(legacyLevel).rand);
-                            // 1.8's populate is handed the world's chunk provider
-                            if (generator instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkProvider189 old && legacyLevel != null) {
-                                old.populate(WorldBridge1122.wrap(legacyLevel).mcc$serverChunkProvider(), cx, cz);
-                            } else {
-                                generator.populate(cx, cz);
-                            }
-                        }
-                    } finally {
-                        order.writeLock().unlock();
-                    }
+                    org.kylebeep.legacyconnector.core.LegacyModLocks.population(generator, legacyLevel, cx, cz, () -> populate(generator, cx, cz));
                     if (org.kylebeep.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.timing()) {
                         org.kylebeep.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.time("dimension " + dimension + " populate", System.nanoTime() - t0);
                     }
