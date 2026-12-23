@@ -528,7 +528,8 @@ lid from each) is hit and outlined by that whole box where the look meets it, as
   (the far side of a portal, limited by the stencil; a mirror into the mod's target). `client/NestedLevelRender` makes that call between saving and
   restoring what 1.21.1 keeps of the frame: cull frustum, visible sections, translucent sort position, dispatcher cameras, model-view, projection, fog,
   lights, the stencil and the other GL state, targets and viewport. The mod's target, stencil and main camera stay in force. A GL clip plane that is on
-  becomes the near plane of the projection, since no 1.21.1 terrain shader knows clip planes. Sections come from the view's frustum without an occlusion
+  becomes the near plane of the projection, since no 1.21.1 terrain shader knows clip planes; that spreads the depth anew, so the view's depth is
+  emptied afterwards and what the mod draws on the opening (a rim) passes its depth test. Sections come from the view's frustum without an occlusion
   search (a portal's camera often stands inside rock); Sodium searches for the view and again for the rest of the frame, and Iris's fields of the running
   level render are kept. With a shader pack on nothing is drawn. A failure is logged once and switches such views off;
   `-Dlegacyconnector.nestedLevel=false` does too. Mods that draw a whole frame after the game's (`GameRenderer.renderLevel`: SecurityCraft's feeds,
