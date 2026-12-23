@@ -1,9 +1,9 @@
 # A 1.12.2 item with an entity of its own (Item.createEntity: Draconic Evolution's persistent items): dropped it is that one entity, and lava does not hurt it.
 # judge (ownitems-drops1122): an item lies in the lava pit.
-mods: 1.12.2 Draconic-Evolution-1.12.2
-mods: 1.12.2 BrandonsCore-1.12.2
-mods: 1.12.2 CodeChickenLib-1.12.2
-mods: 1.12.2 RedstoneFlux
+# No Redstone Flux jar: the layer never loads it, its own copy of that API stands in. Exact files: Draconic Evolution wants BrandonsCore 2.4.19 or later.
+mods: 1.12.2 Draconic-Evolution-1.12.2-2.3.28.354-universal.jar
+mods: 1.12.2 BrandonsCore-1.12.2-2.4.20.162-universal.jar
+mods: 1.12.2 CodeChickenLib-1.12.2-3.2.3.358-universal.jar
 cmd /gamerule fallDamage false
 cmd /gamerule doMobSpawning false
 cmd /gamerule doFireTick false
