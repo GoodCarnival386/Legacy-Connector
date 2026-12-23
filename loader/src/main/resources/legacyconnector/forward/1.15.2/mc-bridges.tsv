@@ -95,3 +95,5 @@ net/minecraft/client/gui/components/AbstractSelectionList	renderHeader	(IILcom/m
 net/minecraft/client/gui/components/AbstractSelectionList	renderList	(IIIIF)V	renderListItems	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.rowLeft@this,org/kylepitcock/legacyconnector/v1_16_5/client/gui/GuiLists1165.listTop@this,1,2,3	-	-
 # a mod's own command source, without the sender 1.16 gave the message
 net/minecraft/commands/CommandSource	sendMessage	(Lnet/minecraft/network/chat/Component;)V	sendSystemMessage	(Lnet/minecraft/network/chat/Component;)V	-	-	-
+# a list's entry (the 1.19.2 table's row takes the pose stack form on)
+net/minecraft/client/gui/components/AbstractSelectionList$Entry	render	(IIIIIIIZF)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIIIIZF)V	1,2,3,4,5,6,7,8,9	-	-
