@@ -257,7 +257,10 @@ class FabricTranslatorTest {
         w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/world/entity/Entity", null, "java/lang/Object", null);
         var m = w.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
         m.visitCode();
-        for (String c : calls) m.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/A", c, "()V", false);
+        for (String c : calls) {
+            m.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/A", c, c.startsWith("asks") ? "()Z" : "()V", false);
+            if (c.startsWith("asks")) m.visitInsn(Opcodes.POP);
+        }
         m.visitInsn(Opcodes.RETURN);
         m.visitMaxs(0, 0);
         m.visitEnd();
@@ -317,6 +320,23 @@ class FabricTranslatorTest {
                 n.accept(w);
                 AnnotationNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0).visibleAnnotations.get(0);
                 assertEquals(captures ? null : 0, value(out, "require"));
+            }
+        }
+    }
+
+    @Test
+    void anArgumentOfAQuestionNeoForgeAsksAnotherWayIsTakenOut(@TempDir Path temp) throws Exception {
+        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "asks", "asksBoth", "moved"), gameJar(temp.resolve("patched.jar"), "asksBoth"))) {
+            for (String[] c : new String[][] {{"ModifyArg", "asks()Z", "false"}, {"ModifyArg", "asksBoth()Z", "true"}, {"ModifyArg", "moved()V", "true"}, {"Redirect", "asks()Z", "true"}}) {
+                ClassNode n = node(mixin());
+                ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
+                AnnotationNode a = new AnnotationNode(MIXIN + "injection/" + c[0] + ";");
+                a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V")), "at", at("value", "INVOKE", "target", "Lnet/minecraft/A;" + c[1])));
+                n.methods.get(0).visibleAnnotations = new ArrayList<>(List.of(a));
+                ClassWriter w = new ClassWriter(0);
+                n.accept(w);
+                MethodNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0);
+                assertEquals(Boolean.valueOf(c[2]), out.visibleAnnotations != null && !out.visibleAnnotations.isEmpty(), String.join(" ", c));
             }
         }
     }
