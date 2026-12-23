@@ -16,7 +16,8 @@ import org.slf4j.LoggerFactory;
 
 /** Modern block entity hosting a 1.12.2 tile entity; the legacy NBT is stored verbatim under "legacy". */
 public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entity.BlockEntity
-        implements org.kylepitcock.legacyconnector.core.perf.StaticTickers.Host, org.kylepitcock.legacyconnector.core.crossversion.Hybrid.Outer {
+        implements org.kylepitcock.legacyconnector.core.perf.StaticTickers.Host, org.kylepitcock.legacyconnector.core.crossversion.Hybrid.Outer,
+        org.kylepitcock.legacyconnector.core.BlockEntityJoins.HostsOnLoad {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/TileEntities");
     private TileEntity legacy;
     /**
@@ -90,7 +91,10 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     /** The legacy tile entity, created on first use (its creation may need the world). */
     public TileEntity legacy() {
-        if (legacy == null && !failed && !creating && level != null) create(WorldBridge1122.wrap(level));
+        if (legacy == null && !failed && !creating && level != null) {
+            create(WorldBridge1122.wrap(level));
+            tellLoaded(legacy);
+        }
         return legacy;
     }
 
@@ -191,6 +195,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         pending = null;
         bind(te, level == null ? null : WorldBridge1122.wrap(level));
         adoptHybrid();
+        tellLoaded(te);
         setChanged();
         tickerMayChange();
     }
@@ -201,9 +206,11 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         tag.putInt("x", worldPosition.getX());
         tag.putInt("y", worldPosition.getY());
         tag.putInt("z", worldPosition.getZ());
-        legacy = null;
-        failed = false;
-        pending = tag;
+        if (!readInPlace(tag)) {
+            legacy = null;
+            failed = false;
+            pending = tag;
+        }
         setChanged();
         tickerMayChange();
     }
@@ -215,17 +222,48 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         te.validate();
     }
 
+    /** This block entity is in the world and was told so; from then on every tile entity it takes over is told too. */
+    private boolean joined;
+    /** The tile entity that was told {@code onLoad} last. */
+    private TileEntity told;
+
+    /** As Forge did, at once when it joins the world ({@link org.kylepitcock.legacyconnector.core.BlockEntityJoins}), not in the next tick. */
     @Override
     public void onLoad() {
         super.onLoad();
-        TileEntity te = legacy();
-        if (te != null) {
-            try {
-                te.onLoad();
-            } catch (RuntimeException | LinkageError e) {
-                LOG.warn("Legacy tile entity {} failed in onLoad: {}", te.getClass().getName(), e.toString());
-            }
+        joined = true;
+        told = null;
+        tellLoaded(legacy());
+    }
+
+    /** {@code onLoad}, once per tile entity: Forge called it for each one the world was given, also for one set in another's place later. */
+    private void tellLoaded(TileEntity te) {
+        if (!joined || te == null || te == told) return;
+        told = te;
+        try {
+            te.onLoad();
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Legacy tile entity {} failed in onLoad: {}", te.getClass().getName(), e.toString());
         }
+    }
+
+    /**
+     * Data for a tile entity that was told {@code onLoad} already (a structure or a command places the block, then gives it its data): 1.12 read it into
+     * that tile entity. A new one in its place would leave the first behind in whatever it joined. False when there is no such tile entity.
+     */
+    private boolean readInPlace(CompoundTag tag) {
+        TileEntity te = legacy;
+        if (te == null || te != told || !joined || hosted != null) return false;
+        CompoundTag data = tag.copy();
+        data.putInt("x", worldPosition.getX());
+        data.putInt("y", worldPosition.getY());
+        data.putInt("z", worldPosition.getZ());
+        try {
+            te.readFromNBT(new NBTTagCompound(data));
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Legacy tile entity {} at {} failed to read its data: {}", te.getClass().getName(), worldPosition, e.toString());
+        }
+        return true;
     }
 
     /** The hosts of client levels, whose chunks cannot be walked as the server's can (see {@code World.loadedTileEntityList}). */
@@ -244,6 +282,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     @Override
     public void setRemoved() {
+        joined = false;
         CLIENT_HOSTS.remove(level, this);
         if (hosted != null) hosted.removed();
         if (legacy != null && !chunkUnloading) {
@@ -496,6 +535,10 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
                 pending.putInt("z", worldPosition.getZ());
             }
             lastGood = pending;
+            if (readInPlace(pending)) {
+                pending = null;
+                return;
+            }
             legacy = null;
             failed = false;
         }

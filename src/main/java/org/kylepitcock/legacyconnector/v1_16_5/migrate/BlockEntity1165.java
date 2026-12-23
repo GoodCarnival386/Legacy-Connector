@@ -208,7 +208,7 @@ public final class BlockEntity1165 {
      * <p>The place matters: 1.21.1's {@code LevelChunk.setBlockEntity} binds a block entity to the level at {@code getBlockPos()}, and refuses one whose
      * position holds no block entity block. A tile made at the origin was handed to the mod unbound ({@code getLevel()} null), where 1.16's
      * {@code World.getBlockEntity} from a block's {@code onPlace} gave a tile with its level and position set (Forge 36 {@code Chunk.getBlockEntity(pos,
-     * IMMEDIATE)} -> {@code World.setBlockEntity} -> {@code setLevelAndPosition}, {@code clearRemoved}; {@code onLoad} through the fresh block entity list).</p>
+     * IMMEDIATE)} -> {@code World.setBlockEntity} -> {@code setLevelAndPosition}, {@code clearRemoved}, {@code onLoad}).</p>
      */
     public static BlockEntity create(BlockEntityType<?> type) {
         BlockPos pos = pos((Object) type);
