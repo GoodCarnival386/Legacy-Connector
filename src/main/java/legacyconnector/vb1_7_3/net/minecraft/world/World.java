@@ -297,6 +297,14 @@ public class World implements BlockView {
         else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.ChestBlockEntity chest&&nativeEntity instanceof net.minecraft.world.level.block.entity.ChestBlockEntity nativeChest){
             chest.world=this;org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.attachChest(chest,nativeChest);org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.flush(chest);
         }
+        else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.DispenserBlockEntity dispenser&&nativeEntity instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity nativeDispenser){
+            dispenser.world=this;org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.attachDispenser(dispenser,nativeDispenser);org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.flush(dispenser);
+        }
+        else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.FurnaceBlockEntity furnace&&nativeEntity instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity nativeFurnace){
+            furnace.world=this;org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.attachFurnace(furnace,nativeFurnace);
+            furnace.mcc$seenBurn=furnace.mcc$seenFuel=furnace.mcc$seenCook=Integer.MIN_VALUE; // the times it brings are all new to this furnace
+            org.kylebeep.legacyconnector.vb1_7_3.BlockEntityViewsB173.flush(furnace);
+        }
         else if(te instanceof legacyconnector.vb1_7_3.net.minecraft.block.entity.MobSpawnerBlockEntity spawner&&nativeEntity instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity nativeSpawner){
             spawner.world=this;spawner.x=x;spawner.y=y;spawner.z=z;spawner.mcc$host=nativeSpawner;spawner.mcc$apply();
         }

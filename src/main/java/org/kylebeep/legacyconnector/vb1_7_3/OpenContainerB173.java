@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.vb1_7_3;
 
 import java.util.List;
+import legacyconnector.vb1_7_3.net.minecraft.block.entity.DispenserBlockEntity;
 import legacyconnector.vb1_7_3.net.minecraft.block.entity.FurnaceBlockEntity;
 import legacyconnector.vb1_7_3.net.minecraft.client.gui.screen.ingame.HandledScreen;
 import legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity;
@@ -9,6 +10,7 @@ import legacyconnector.vb1_7_3.net.minecraft.inventory.CraftingInventory;
 import legacyconnector.vb1_7_3.net.minecraft.inventory.Inventory;
 import legacyconnector.vb1_7_3.net.minecraft.item.ItemStack;
 import legacyconnector.vb1_7_3.net.minecraft.screen.CraftingScreenHandler;
+import legacyconnector.vb1_7_3.net.minecraft.screen.DispenserScreenHandler;
 import legacyconnector.vb1_7_3.net.minecraft.screen.FurnaceScreenHandler;
 import legacyconnector.vb1_7_3.net.minecraft.screen.GenericContainerScreenHandler;
 import legacyconnector.vb1_7_3.net.minecraft.screen.ScreenHandler;
@@ -20,6 +22,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import org.kylebeep.legacyconnector.core.MenuViews;
@@ -60,6 +63,7 @@ public final class OpenContainerB173 {
         if (menu instanceof ChestMenu m) return new Chest(inventory, m);
         if (menu instanceof CraftingMenu m) return new Workbench(inventory, m);
         if (menu instanceof AbstractFurnaceMenu m) return new Furnace(inventory, m);
+        if (menu instanceof DispenserMenu m) return new Dispenser(inventory, m);
         return new Other(inventory, menu);
     }
 
@@ -238,6 +242,32 @@ public final class OpenContainerB173 {
         @Override public ItemStack quickMove(int index) { return shiftClick(this, index); }
         @Override public boolean canUse(PlayerEntity player) { return !(player.mcc$modern instanceof Player p) || modern.stillValid(p); }
         /** The modern menu works out results and gives back what lies in it. */
+        @Override public void onSlotUpdate(Inventory inventory) {}
+        @Override public void onClosed(PlayerEntity player) {}
+    }
+
+    private static final class Dispenser extends DispenserScreenHandler implements View {
+        private final AbstractContainerMenu modern;
+        private final MenuSlots own;
+
+        Dispenser(PlayerInventory inventory, DispenserMenu menu) {
+            this(inventory, menu, new MenuSlots(chestSlots(menu), 3, 3, "Trap"));
+        }
+
+        private Dispenser(PlayerInventory inventory, DispenserMenu menu, MenuSlots own) {
+            super(inventory, menu.slots.get(0).container instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity be
+                    && BlockEntityViewsB173.wrap(be) instanceof DispenserBlockEntity tile ? tile : new DispenserBlockEntity(), own);
+            this.modern = menu;
+            this.own = own;
+            this.syncId = menu.containerId;
+        }
+
+        @Override public AbstractContainerMenu modern() { return modern; }
+        @Override public MenuSlots own() { return own; }
+        @Override public ItemStack onSlotClick(int slot, int button, boolean quick, PlayerEntity player) { return click(this, slot, button, quick, player); }
+        @Override public ItemStack quickMove(int index) { return shiftClick(this, index); }
+        @Override public boolean canUse(PlayerEntity player) { return !(player.mcc$modern instanceof Player p) || modern.stillValid(p); }
+        /** The modern menu gives back what lies in it. */
         @Override public void onSlotUpdate(Inventory inventory) {}
         @Override public void onClosed(PlayerEntity player) {}
     }
