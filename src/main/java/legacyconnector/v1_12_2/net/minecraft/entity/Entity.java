@@ -249,6 +249,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** The modern entity this one stands for. */
     public net.minecraft.world.entity.Entity mcc$entity;
+    /** The 1.8.9 {@code dataWatcher}, made when first read ({@code Redirects189.dataWatcher}). */
+    public DataWatcher mcc$dataWatcher;
     /** This constructor is a view of an entity that already owns its native attributes and state. */
     private boolean mcc$existingNativeView;
     protected final boolean mcc$existingNativeView(){return mcc$existingNativeView;}

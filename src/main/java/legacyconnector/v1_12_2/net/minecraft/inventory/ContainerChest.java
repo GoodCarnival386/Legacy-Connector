@@ -8,12 +8,6 @@ public class ContainerChest extends Container {
     private final IInventory lowerChestInventory;
     private final int numRows;
 
-    /** A view of an open modern chest: its slots are added by the view. */
-    protected ContainerChest(IInventory chestInventory) {
-        this.lowerChestInventory = chestInventory;
-        this.numRows = chestInventory.getSizeInventory() / 9;
-    }
-
     public ContainerChest(IInventory playerInventory, IInventory chestInventory, EntityPlayer player) {
         this.lowerChestInventory = chestInventory;
         this.numRows = chestInventory.getSizeInventory() / 9;
@@ -26,6 +20,12 @@ public class ContainerChest extends Container {
             for (int j1 = 0; j1 < 9; ++j1) addSlotToContainer(new Slot(playerInventory, j1 + l * 9 + 9, 8 + j1 * 18, 103 + l * 18 + i));
         }
         for (int i1 = 0; i1 < 9; ++i1) addSlotToContainer(new Slot(playerInventory, i1, 8 + i1 * 18, 161 + i));
+    }
+
+    /** A view of an open modern chest: its slots are added by the view. */
+    protected ContainerChest(IInventory chestInventory) {
+        this.lowerChestInventory = chestInventory;
+        this.numRows = chestInventory.getSizeInventory() / 9;
     }
 
     @Override

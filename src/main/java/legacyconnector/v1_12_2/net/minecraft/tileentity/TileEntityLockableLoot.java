@@ -96,11 +96,26 @@ public abstract class TileEntityLockableLoot extends TileEntityLockable {
 
     @Override
     public boolean hasCustomName() {
+        Object viewed = mcc$viewed();
+        if (viewed != null) customName = org.kylebeep.legacyconnector.core.TileNames.get(viewed);
         return customName != null && !customName.isEmpty();
+    }
+
+    /** For a view of one of the game's containers: its block entity, which holds the name. */
+    protected Object mcc$viewed() {
+        return null;
+    }
+
+    /** The name in saved data (none there: it stays). */
+    protected void mcc$readName(NBTTagCompound compound) {
+        if (!compound.hasKey("CustomName", 8)) return;
+        customName = compound.getString("CustomName");
+        org.kylebeep.legacyconnector.core.TileNames.set(mcc$viewed(), customName);
     }
 
     public void setCustomName(String name) {
         this.customName = name;
+        org.kylebeep.legacyconnector.core.TileNames.set(mcc$viewed(), name);
     }
 
     @Override

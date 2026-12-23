@@ -37,12 +37,26 @@ public class LegacyMenu extends AbstractContainerMenu {
         this.legacy = legacy;
         this.clientGui = clientGui;
         this.player = playerInventory.player;
-        this.overridesSlotClick = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(legacy, "slotClick", int.class, int.class, int.class, EntityPlayer.class);
+        this.overridesSlotClick = !(legacy instanceof ModernMenuView1710) && org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(legacy, "slotClick", int.class, int.class, int.class, EntityPlayer.class);
         this.overridesRetrySlotClick = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(legacy, "retrySlotClick", int.class, int.class, boolean.class, EntityPlayer.class);
         this.preDragEra = isPreDragEraClass(legacy.getClass());
-        legacy.windowId = windowId;
-        legacy.mcc$menu = this;
+        if (!(legacy instanceof ModernMenuView1710)) { // a mod's screen over the player's own inventory: that container stays the inventory's
+            legacy.windowId = windowId;
+            legacy.mcc$menu = this;
+        }
         for (Object o : legacy.inventorySlots) addSlot(new LegacySlot((legacyconnector.v1_7_10.net.minecraft.inventory.Slot) o));
+    }
+
+    /** Over the player's own inventory the clicks are that menu's, and so is the stack on the cursor. */
+    @Override
+    public net.minecraft.world.item.ItemStack getCarried() {
+        return legacy instanceof ModernMenuView1710 view ? view.mcc$modern().getCarried() : super.getCarried();
+    }
+
+    @Override
+    public void setCarried(net.minecraft.world.item.ItemStack stack) {
+        if (legacy instanceof ModernMenuView1710 view) view.mcc$modern().setCarried(stack);
+        else super.setCarried(stack);
     }
 
     @Override
@@ -267,7 +281,7 @@ public class LegacyMenu extends AbstractContainerMenu {
         if (CONTAINER_ID == null) return false;
         try {
             CONTAINER_ID.setInt(this, id);
-            legacy.windowId = id;
+            if (!(legacy instanceof ModernMenuView1710)) legacy.windowId = id;
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             return false;

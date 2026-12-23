@@ -104,6 +104,11 @@ public final class Compat1201 {
         return net.neoforged.neoforge.common.crafting.CompoundIngredient.of(children.toArray(new net.minecraft.world.item.crafting.Ingredient[0]));
     }
 
+    /** {@code getChildren()} of a mod's own subclass of the compound ingredient, which {@link #compoundIngredient} builds as a plain ingredient. */
+    public static java.util.List<net.minecraft.world.item.crafting.Ingredient> compoundChildren(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        return ingredient.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.CompoundIngredient compound ? compound.children() : java.util.List.of(ingredient);
+    }
+
     /**
      * Palladium 4.5.x's addon-pack folder is a child of the game directory. Minecraft
      * 1.21.1 requires the repository's symlink validator explicitly; use the same

@@ -5,13 +5,10 @@ import legacyconnector.v1_12_2.net.minecraft.inventory.ClickType;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ContainerWorkbench;
 import legacyconnector.v1_12_2.net.minecraft.inventory.IInventory;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
-import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
-import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import org.kylebeep.legacyconnector.mixin.CraftingMenuAccess1122;
-import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
 
 /**
  * An open crafting table as 1.12.2's {@link ContainerWorkbench}, with the table's world and position (the server's; a client's table was at
@@ -25,8 +22,7 @@ public class ModernWorkbenchContainer1122 extends ContainerWorkbench implements 
     }
 
     private ModernWorkbenchContainer1122(CraftingMenu modern, ContainerLevelAccess access) {
-        super(access.evaluate((level, pos) -> WorldBridge1122.wrap(level)).orElse(null),
-                access.evaluate((level, pos) -> new BlockPos(pos.getX(), pos.getY(), pos.getZ())).orElse(BlockPos.ORIGIN));
+        super(MenuParts1122.world(modern, access), MenuParts1122.pos(access));
         this.modern = modern;
         this.windowId = modern.containerId;
         this.craftResult = new ModernGrid1122.Result(modern.slots.get(modern.getResultSlotIndex()).container);
@@ -41,9 +37,7 @@ public class ModernWorkbenchContainer1122 extends ContainerWorkbench implements 
 
     @Override
     public void mcc$sync() {
-        while (inventorySlots.size() < modern.slots.size()) {
-            addSlotToContainer(new ModernContainer1122.ViewSlot(modern.slots.get(inventorySlots.size())));
-        }
+        MenuParts1122.addSlots(this, modern, null);
     }
 
     @Override

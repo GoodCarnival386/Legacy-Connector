@@ -182,6 +182,10 @@ public final class Client1152 {
         return Text1152.getColoredString(event.getContent());
     }
 
+    public static String nameTagOriginalContent(net.neoforged.neoforge.client.event.RenderNameTagEvent event) {
+        return Text1152.getColoredString(event.getOriginalContent());
+    }
+
     public static void setNameTagContent(net.neoforged.neoforge.client.event.RenderNameTagEvent event, String content) {
         event.setContent(Gui1152.literal(content));
     }
@@ -286,5 +290,10 @@ public final class Client1152 {
     /** The flag 1.16 added to {@code LivingEntityRenderer.getRenderType(entity, visible, ghost)}: whether the entity is drawn with an outline. */
     public static boolean glows(net.minecraft.world.entity.LivingEntity entity) {
         return net.minecraft.client.Minecraft.getInstance().shouldEntityAppearGlowing(entity);
+    }
+
+    /** Forge 28 and 31's {@code IForgeVertexBuilder.getVertexBuilder()}: the vertex consumer itself. */
+    public static com.mojang.blaze3d.vertex.VertexConsumer vertexBuilder(com.mojang.blaze3d.vertex.VertexConsumer consumer) {
+        return consumer;
     }
 }

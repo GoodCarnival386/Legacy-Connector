@@ -41,8 +41,8 @@ import org.kylebeep.legacyconnector.util.Declared;
 public final class HandlerOverrides164 {
     private HandlerOverrides164() {}
 
-    /** Server players whose legacy handler overrides a dispatched packet method. */
-    private static final Map<ServerPlayer, NetHandlerPlayServer> TRACKED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** Server players whose legacy handler overrides a dispatched packet method. By identity: a respawned player equals the dead one (same id), whose object would stay the weak key. */
+    private static final Map<ServerPlayer, NetHandlerPlayServer> TRACKED = new com.google.common.collect.MapMaker().weakKeys().makeMap();
     private static volatile boolean any;
 
     /** The 1.6.4 handler methods the host dispatches (1.6.4 MCP names; the riding input kept its SRG name). */

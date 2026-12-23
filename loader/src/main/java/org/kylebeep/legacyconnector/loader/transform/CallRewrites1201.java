@@ -696,6 +696,13 @@ public final class CallRewrites1201 {
                     m.instructions.insert(field, unwrap);
                     n++;
                 } else if (in instanceof MethodInsnNode call) {
+                    if (call.getOpcode() == Opcodes.INVOKEVIRTUAL && compoundSubclasses.test(call.owner)
+                            && (call.name.equals("getChildren") && call.desc.equals("()Ljava/util/Collection;") || call.name.equals("children") && call.desc.equals("()Ljava/util/List;"))) {
+                        // the subclass's objects are plain ingredients: the parts are read from the compound ingredient they carry
+                        m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "compoundChildren", "(Lnet/minecraft/world/item/crafting/Ingredient;)Ljava/util/List;", false));
+                        n++;
+                        continue;
+                    }
                     if (call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>")) {
                         TypeInsnNode made = news.isEmpty() ? null : news.peek();
                         if (made != null && made.desc.equals(call.owner)) {

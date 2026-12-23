@@ -31,8 +31,8 @@ CLIENT = os.path.join(JARS, "client")
 API = "https://api.modrinth.com/v2"
 CDN = "https://cdn.modrinth.com/data/"
 AGENT = {"User-Agent": "mod-suite-fetch/1.0"}
-# the folder under mods/: "." is mods/ itself (native 1.21.1 jars), "1.12.2/api" the libraries of a version, "fabric-1.20.1", "fabric-1.19.2" the Fabric lane
-VERSION = re.compile(r"^(?:lib|\.|b1\.7\.3|fabric-1\.(?:19\.2|20\.1)|1\.\d{1,2}(?:\.\d{1,2})?(?:/api)?)$")
+# the folder under mods/: "." is mods/ itself (native 1.21.1 jars), "1.12.2/api" the libraries of a version, "fabric-1.20.1", "fabric-1.19.2", "fabric-1.18.2" the Fabric lane
+VERSION = re.compile(r"^(?:lib|\.|b1\.7\.3|fabric-1\.(?:18\.2|19\.2|20\.1)|1\.\d{1,2}(?:\.\d{1,2})?(?:/api)?)$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 FILE = re.compile(r"^[^/\\:*?\"<>|\x00-\x1f]{1,200}\.(?:jar|zip|litemod)$", re.I)
 MAX_BYTES = 300 << 20

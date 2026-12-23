@@ -109,10 +109,54 @@ class OwnIngredients1122Test {
     void aModsPartOfAMixedOneIsAskedToo() {
         var mixed = new CompoundIngredient(List.of(new OwnIngredients1122.Named(), Ingredient.fromStacks(new ItemStack(Items.APPLE))));
         var json = written("namedpart", new ShapelessRecipes("", result(), slots(mixed))).getAsJsonArray("ingredients").get(0).getAsJsonObject();
+        var parts = json.getAsJsonArray("children");
+        assertEquals("{\"item\":\"minecraft:apple\"}", parts.get(1).toString());
+        var ingredient = OwnIngredient.CODEC.codec().parse(JsonOps.INSTANCE, parts.get(0)).getOrThrow();
+        assertEquals(0, ingredient.part());
+        var stick = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
+        assertFalse(ingredient.test(stick));
+        stick.set(DataComponents.CUSTOM_NAME, Component.literal("Rod"));
+        assertTrue(ingredient.test(stick));
+    }
+
+    /** Forge's IngredientNBT.apply: the item, the metadata and a tag equal to the asked one, not one that merely holds it. */
+    @Test
+    void aStackWithNbtIsAskedForExactly() {
+        var json = written("exact", new ShapelessRecipes("", result(), slots(new IngredientNBT(tiered())))).getAsJsonArray("ingredients").get(0);
         var ingredient = OwnIngredient.CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow();
-        assertTrue(ingredient.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE)));
-        assertFalse(ingredient.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK)));
+        assertTrue(ingredient.test(Stacks1122.toModern(tiered())));
+        assertTrue(ingredient.getItems().allMatch(ingredient::test), "what recipe viewers show is accepted");
         assertEquals(1, ingredient.getItems().count());
+        var more = tiered();
+        more.setTagInfo("owner", new NBTTagInt(1));
+        assertFalse(ingredient.test(Stacks1122.toModern(more)));
+        assertFalse(ingredient.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)));
+    }
+
+    /** A potion brewed in the modern game reads as the tag a mod asks for. */
+    @Test
+    void aPotionIsTakenByItsTag() {
+        var asked = new ItemStack(Items.POTIONITEM);
+        asked.setTagInfo("Potion", new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagString("minecraft:strength"));
+        var json = written("potion", new ShapelessRecipes("", result(), slots(new IngredientNBT(asked)))).getAsJsonArray("ingredients").get(0);
+        var ingredient = OwnIngredient.CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertTrue(ingredient.test(net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION, net.minecraft.world.item.alchemy.Potions.STRENGTH)));
+        assertFalse(ingredient.test(net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION, net.minecraft.world.item.alchemy.Potions.LONG_STRENGTH)));
+    }
+
+    /** The share tag is what the item sends to clients: a part the item keeps to itself does not count. */
+    @Test
+    void onlyTheShareTagCounts() {
+        var item = new legacyconnector.v1_12_2.net.minecraft.item.Item() {
+            @Override
+            public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound getNBTShareTag(ItemStack stack) {
+                return null;
+            }
+        };
+        var tagged = new ItemStack(item);
+        tagged.setTagInfo("private", new NBTTagInt(1));
+        assertTrue(new IngredientNBT(new ItemStack(item)).apply(tagged));
+        assertFalse(ItemStack.areItemStackTagsEqual(new ItemStack(item), tagged));
     }
 
     /** 1.12.2 counted the items of a shapeless recipe whose ingredients are all simple and never asked {@code apply}. */

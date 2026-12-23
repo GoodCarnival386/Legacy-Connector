@@ -168,7 +168,10 @@ public class TileEntityChest extends TileEntity implements IInventory {
     @Override
     public void readFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.readFromNBT(tag);
-        if (mcc$inv != null) return;
+        if (mcc$inv != null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.read(this, mcc$inv, tag);
+            return;
+        }
         var items = tag.getTagList("Items", 10);
         chestContents = new ItemStack[getSizeInventory()];
         mcc$customName = tag.hasKey("CustomName", 8) ? tag.getString("CustomName") : null;
@@ -182,7 +185,10 @@ public class TileEntityChest extends TileEntity implements IInventory {
     @Override
     public void writeToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeToNBT(tag);
-        if (mcc$inv != null) return;
+        if (mcc$inv != null) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.write(this, tag);
+            return;
+        }
         var items = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
         for (int slot = 0; slot < chestContents.length; slot++) {
             if (chestContents[slot] == null) continue;
@@ -263,12 +269,17 @@ public class TileEntityChest extends TileEntity implements IInventory {
 
     @Override
     public String getInventoryName() {
-        return mcc$customName != null ? mcc$customName : "container.chest";
+        String name = mcc$name();
+        return name != null ? name : "container.chest";
     }
 
     @Override
     public boolean hasCustomInventoryName() {
-        return mcc$customName != null;
+        return mcc$name() != null;
+    }
+
+    private String mcc$name() {
+        return mcc$inv != null ? org.kylebeep.legacyconnector.core.TileNames.get(mcc$inv) : mcc$customName;
     }
 
     private String mcc$customName;
@@ -276,6 +287,7 @@ public class TileEntityChest extends TileEntity implements IInventory {
     /** 1.6.4 {@code setChestGuiName}/{@code setCustomName}: the title shown by the chest's GUI. */
     public void setCustomName(String name) {
         this.mcc$customName = name == null || name.isEmpty() ? null : name;
+        org.kylebeep.legacyconnector.core.TileNames.set(mcc$inv, name);
     }
 
     public void func_145976_a(String name) {

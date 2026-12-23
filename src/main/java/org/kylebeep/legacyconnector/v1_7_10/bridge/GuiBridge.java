@@ -143,7 +143,11 @@ public final class GuiBridge {
     public static void openManual(ServerPlayer sp, int currentWindowId, Container container) {
         if (container == null || menuType == null || sp instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
         if (container.mcc$menu instanceof LegacyMenu m && sp.containerMenu == m) return;
-        if (container instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerPlayer) return; // "close": the player's own container
+        if (container instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerPlayer) {
+            // "close": the player's own container again (the mod closed the other one itself), so the inventory takes clicks
+            sp.containerMenu = sp.inventoryMenu;
+            return;
+        }
         int id = container.windowId != 0 ? container.windowId : currentWindowId > 0 && currentWindowId <= 100 ? currentWindowId : sp.containerMenu.containerId % 100 + 1;
         if (sp.containerMenu != sp.inventoryMenu) sp.closeContainer();
         LegacyMenu menu = new LegacyMenu(menuType, id, sp.getInventory(), container, null);

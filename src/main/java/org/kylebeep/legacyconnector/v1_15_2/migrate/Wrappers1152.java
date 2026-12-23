@@ -158,4 +158,9 @@ public final class Wrappers1152 {
     public static void updateOptions(ServerPlayer player, ServerboundClientInformationPacket packet) {
         player.updateOptions(packet.information());
     }
+
+    /** 1.15's {@code player.drop(all)}, which both players' classes have and {@code Player} lacks since 1.16: whether something was dropped. */
+    public static boolean dropSelected(Player player, boolean all) {
+        return drop(player, all) != null;
+    }
 }

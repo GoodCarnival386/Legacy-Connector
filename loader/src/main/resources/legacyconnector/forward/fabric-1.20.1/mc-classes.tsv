@@ -18,3 +18,20 @@ net/fabricmc/fabric/api/screenhandler/v1/ScreenHandlerRegistry$ExtendedClientHan
 # extra models by ModelLoadingRegistry (deprecated in 1.20.1, gone since)
 net/fabricmc/fabric/api/client/model/ModelLoadingRegistry	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyModelLoadingRegistry	hand
 net/fabricmc/fabric/api/client/model/ExtraModelProvider	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyExtraModelProvider	hand
+# loot api v1 (deprecated since 1.19, gone in 1.21); its two interfaces of every pool and table are those classes themselves (mc-calls.tsv has their methods)
+net/fabricmc/fabric/api/loot/v1/event/LootTableLoadingCallback	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyLootLoadingCallback	hand
+net/fabricmc/fabric/api/loot/v1/event/LootTableLoadingCallback$LootTableSetter	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyLootLoadingCallback$LootTableSetter	hand
+net/fabricmc/fabric/api/loot/v1/FabricLootPoolBuilder	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyLootPoolBuilder	hand
+net/fabricmc/fabric/api/loot/v1/FabricLootSupplierBuilder	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyLootTableBuilder	hand
+net/fabricmc/fabric/api/loot/v1/FabricLootPool	net/minecraft/world/level/storage/loot/LootPool	hand
+net/fabricmc/fabric/api/loot/v1/FabricLootSupplier	net/minecraft/world/level/storage/loot/LootTable	hand
+# command api v1 (deprecated since 1.19)
+net/fabricmc/fabric/api/command/v1/CommandRegistrationCallback	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyCommandCallback	hand
+# networking v0 (deprecated since 1.16)
+net/fabricmc/fabric/api/network/PacketRegistry	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyPacketRegistry	hand
+net/fabricmc/fabric/api/network/PacketConsumer	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyPacketConsumer	hand
+net/fabricmc/fabric/api/network/PacketContext	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyPacketContext	hand
+net/fabricmc/fabric/api/network/ClientSidePacketRegistry	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyClientPacketRegistry	hand
+net/fabricmc/fabric/api/network/ServerSidePacketRegistry	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyServerPacketRegistry	hand
+net/fabricmc/fabric/impl/networking/ClientSidePacketRegistryImpl	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyClientPacketRegistry	hand
+net/fabricmc/fabric/impl/networking/ServerSidePacketRegistryImpl	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyServerPacketRegistry	hand

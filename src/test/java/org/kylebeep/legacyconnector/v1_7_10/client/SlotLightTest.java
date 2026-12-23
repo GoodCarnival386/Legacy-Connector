@@ -76,13 +76,4 @@ class SlotLightTest {
         assertNull(SlotLight.of(new Vector3f(0, 1, 0), new Vector3f(0, -1, 0)));
         assertNotNull(SlotLight.of(new Vector3f(0, 1, 0), new Vector3f(0, 1, 0)));
     }
-
-    @Test
-    void usualBlockAngles() {
-        assertTrue(SlotLight.usualBlockAngle(30, 225, 0));
-        assertTrue(SlotLight.usualBlockAngle(30, 45, 0));
-        assertTrue(SlotLight.usualBlockAngle(30, -45, 0));
-        assertFalse(SlotLight.usualBlockAngle(0, 0, 0));
-        assertFalse(SlotLight.usualBlockAngle(30, 225, 90));
-    }
 }

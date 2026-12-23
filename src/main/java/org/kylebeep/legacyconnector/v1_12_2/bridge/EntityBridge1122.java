@@ -35,6 +35,46 @@ public final class EntityBridge1122 {
 
     private EntityBridge1122() {}
 
+    /** The mod classes among the views of entities that host nothing (see {@link #wanted}). */
+    private static final org.kylebeep.legacyconnector.core.EntityViewSearch.OwnViews OWN_VIEWS = new org.kylebeep.legacyconnector.core.EntityViewSearch.OwnViews();
+
+    private static void remember(net.minecraft.world.entity.Entity modern, Entity view) {
+        if (!(modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122)) OWN_VIEWS.note(view.getClass());
+        ENTITIES.put(modern, view);
+    }
+
+    /** Hosts and views for {@link org.kylebeep.legacyconnector.core.EntityViewSearch}. */
+    public static final org.kylebeep.legacyconnector.core.EntityViewSearch.Views<net.minecraft.world.entity.Entity, Entity> SEARCH =
+            new org.kylebeep.legacyconnector.core.EntityViewSearch.Views<>() {
+                @Override
+                public Entity hosted(net.minecraft.world.entity.Entity modern) {
+                    return modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 h ? h.mcc$legacy() : null;
+                }
+
+                @Override
+                public Entity view(net.minecraft.world.entity.Entity modern) {
+                    return wrap(modern);
+                }
+            };
+
+    /** Which entities that host nothing can have a view of the legacy class {@code type}. */
+    public static org.kylebeep.legacyconnector.core.EntityViewSearch.Wanted wanted(Class<?> type) {
+        boolean player = legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.class.isAssignableFrom(type);
+        // a swapped class is only known once its view is made: players always, other entities when a coremod swapped one
+        boolean hostsOnly = !player && !org.kylebeep.legacyconnector.core.swap.ClassSwaps.NON_PLAYER && OWN_VIEWS.none(type);
+        return new org.kylebeep.legacyconnector.core.EntityViewSearch.Wanted(player ? net.minecraft.world.entity.player.Player.class : modernBase(type), hostsOnly);
+    }
+
+    /**
+     * The modern class every entity has that is, or whose view is, of the legacy class {@code type}: living entities are hosted by mobs, items by
+     * item entities ({@code Hosts1122.kindOf}). The level keeps its entities by class, so a search asks it for these only.
+     */
+    public static Class<? extends net.minecraft.world.entity.Entity> modernBase(Class<?> type) {
+        if (legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.class.isAssignableFrom(type)) return LivingEntity.class;
+        if (legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class.isAssignableFrom(type)) return net.minecraft.world.entity.item.ItemEntity.class;
+        return net.minecraft.world.entity.Entity.class;
+    }
+
     public static Entity wrap(net.minecraft.world.entity.Entity modern) {
         if (modern == null) return null;
         if (modern instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && part.legacy() instanceof Entity legacy) return legacy;
@@ -44,7 +84,7 @@ public final class EntityBridge1122 {
             view = ENTITIES.get(modern);
             if (view != null) return view;
             view = create(modern);
-            ENTITIES.put(modern, view);
+            remember(modern, view);
         }
         // legacy fired EntityConstructing and attached capabilities for every entity
         view.mcc$fireConstructing();
@@ -67,7 +107,7 @@ public final class EntityBridge1122 {
             Entity now = ENTITIES.get(modern);
             if (now instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityThrowable t) return t;
             HostedThrowableView t = new HostedThrowableView(modern);
-            ENTITIES.put(modern, t);
+            remember(modern, t);
             return t;
         }
     }
@@ -189,7 +229,7 @@ public final class EntityBridge1122 {
     /** Registers a legacy object as the view of a modern entity (a host's legacy object, or a vanilla class a mod constructed). */
     public static void bind(Entity legacy, net.minecraft.world.entity.Entity modern) {
         legacy.mcc$entity = modern;
-        ENTITIES.put(modern, legacy);
+        remember(modern, legacy);
     }
 
     /**
@@ -204,7 +244,7 @@ public final class EntityBridge1122 {
             entity.mcc$entity = host.mcc$self();
             entity.mcc$markHosted();
         }
-        if (entity.mcc$entity != null) ENTITIES.put(entity.mcc$entity, entity);
+        if (entity.mcc$entity != null) remember(entity.mcc$entity, entity);
         return entity.mcc$entity;
     }
 
@@ -223,7 +263,7 @@ public final class EntityBridge1122 {
             entity.mcc$markHosted();
         }
         var modern = entity.mcc$entity;
-        ENTITIES.put(modern, entity);
+        remember(modern, entity);
         org.kylebeep.legacyconnector.core.EntityKinds.spawning(modern);
         // 1.12 added a dead entity and dropped it on the next tick; the modern level refuses it (and logs every attempt)
         if (modern.isRemoved()) return false;

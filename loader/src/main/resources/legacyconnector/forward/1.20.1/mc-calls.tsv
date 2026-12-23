@@ -3002,3 +3002,10 @@ net/minecraft/world/item/BoneMealItem	addGrowthParticles	(Lnet/minecraft/world/l
 # --- Fabric round 17: Horse.equipArmor(player, stack) is AbstractHorse.equipBodyArmor; PacketListener.shouldPropagateHandlingExceptions() is gone
 net/minecraft/world/entity/animal/horse/Horse	equipArmor	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	equipHorseArmor	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/network/PacketListener	shouldPropagateHandlingExceptions	()Z	RemovedCalls1201	propagatesHandlingExceptions	-
+# --- the inventory of a horse with 1.20.1's slots: saddle, armour, chest (1.21.1: saddle, chest; the armour is the body slot)
+net/minecraft/world/entity/animal/horse/AbstractHorse	$get$inventory	()Lnet/minecraft/world/SimpleContainer;	HorseInventory1201	inventory	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)Lnet/minecraft/world/SimpleContainer;
+net/minecraft/world/entity/animal/horse/AbstractHorse	$set$inventory	(Lnet/minecraft/world/SimpleContainer;)V	HorseInventory1201	setInventory	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/world/SimpleContainer;)V
+net/minecraft/world/entity/animal/horse/AbstractHorse	getInventorySize	()I	HorseInventory1201	inventorySize	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)I
+# Forge's protected capability methods, called by a mod's own block entity on itself
+net/minecraft/world/level/block/entity/BlockEntity	getCapabilities	()Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	legacyconnector/v1_20_1/Caps1201	blockEntityCapabilities	-
+net/minecraft/world/level/block/entity/BlockEntity	serializeCaps	()Lnet/minecraft/nbt/CompoundTag;	legacyconnector/v1_20_1/Caps1201	blockEntitySerializeCaps	-

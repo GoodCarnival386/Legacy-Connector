@@ -56,7 +56,7 @@ public abstract class TileEntity implements ICapabilityProvider {
 
     /** Writes the registered id, the position and Forge's custom data, as 1.12 did. */
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
-        String id = org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.nameOf(getClass());
+        String id = org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.idOf(this, mcc$host);
         if (id != null) compound.setString("id", id);
         compound.setInteger("x", pos.getX());
         compound.setInteger("y", pos.getY());
@@ -225,9 +225,15 @@ public abstract class TileEntity implements ICapabilityProvider {
     public void onChunkUnload() {
     }
 
+    /**
+     * Whether a state change of the block gives it a new tile entity. Forge's default: the game's own only for another block, a mod's for every other
+     * state unless it overrides this ({@code Legacy1122BlockEntity} keeps one the block would only replace by its like).
+     */
     public boolean shouldRefresh(World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState oldState,
             legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState newState) {
-        return oldState.getBlock() != newState.getBlock();
+        String name = getClass().getName();
+        boolean vanilla = name.startsWith("legacyconnector.") || name.startsWith("org.kylebeep.legacyconnector.");
+        return vanilla ? oldState.getBlock() != newState.getBlock() : oldState != newState;
     }
 
     /** The name shown for this tile entity (container titles); none for plain tile entities. */
@@ -272,7 +278,7 @@ public abstract class TileEntity implements ICapabilityProvider {
                 }
             };
 
-    // the game's own (the brewing stand has no class of its own in the shim)
+    // the game's own
     static {
         register("furnace", TileEntityFurnace.class);
         register("chest", TileEntityChest.class);
@@ -298,6 +304,7 @@ public abstract class TileEntity implements ICapabilityProvider {
         register("command_block", TileEntityCommandBlock.class);
         register("shulker_box", TileEntityShulkerBox.class);
         register("bed", TileEntityBed.class);
+        register("brewing_stand", TileEntityBrewingStand.class);
     }
 
     /** Places a legacy view of a game block entity at its world and position (see {@code TileViews1122}). */
