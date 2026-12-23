@@ -3080,7 +3080,7 @@ public final class InjectionRepair {
         if (m == null || !m.matches() || m.group(3) == null) return -1;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
         if (row == null || row.scope() != null && !row.scope().equals(scopeMethod)) return -1;
-        int n = m.group(3).startsWith(":") ? 1 : 1 + Type.getArgumentTypes(m.group(3)).length;
+        int n = m.group(3).startsWith(":") ? 1 : (row.oldStatic() ? 0 : 1) + Type.getArgumentTypes(m.group(3)).length;
         return WRAP_OPERATION.equals(injector) ? n + 1 : n;
     }
 

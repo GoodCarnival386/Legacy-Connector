@@ -216,6 +216,13 @@ public class Block {
 
     public static Block getBlockFromName(String name) {
         Block found = BlockBridge.byName(name);
+        if (found == null) {
+            try {
+                found = BlockBridge.byId(Integer.parseInt(name)); // 1.7.10 also takes a number written as text (configs, commands)
+            } catch (NumberFormatException e) {
+                // a name
+            }
+        }
         if (found == null) org.kylepitcock.legacyconnector.core.degraded.Ledgers.missName("block", String.valueOf(name));
         return found;
     }
