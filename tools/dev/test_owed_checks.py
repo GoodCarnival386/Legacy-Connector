@@ -97,8 +97,8 @@ class OwedChecksTest(unittest.TestCase):
     def test_the_reports_remark_on_absent_mods_is_no_error(self):
         check = {"reject-log": ["(VerifyError|NoClassDefFoundError)"]}
         remark = "  note: 1 method(s) use mods that are not installed; they throw NoClassDefFoundError if called\n"
-        self.assertEqual("PASS", owed_checks.evaluate(check, {}, "ready\n" + remark, [])[0])
-        self.assertEqual("FAIL", owed_checks.evaluate(check, {}, remark + "java.lang.NoClassDefFoundError: a/B\n", [])[0])
+        self.assertEqual("PASS", owed.evaluate(check, {}, "ready\n" + remark, [])[0])
+        self.assertEqual("FAIL", owed.evaluate(check, {}, remark + "java.lang.NoClassDefFoundError: a/B\n", [])[0])
 
     def test_failed_mods_of_a_run_with_in_place_mods_only(self):
         check = {"expect": ["mods_failed == 0"]}
