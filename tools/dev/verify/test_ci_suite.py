@@ -97,6 +97,20 @@ class Published(unittest.TestCase):
         self.assertLessEqual(max(map(len, text.splitlines())), ci_suite.LINE_CHARS)
         self.assertEqual("", ci_suite.complaints(log, [{"reject-log": ["never"]}]))
 
+    def test_script_logs_keep_kubejs_own_lines_without_json(self):
+        with tempfile.TemporaryDirectory() as run:
+            self.assertEqual("", ci_suite.script_logs(run))
+            os.makedirs(os.path.join(run, "logs", "kubejs"))
+            with open(os.path.join(run, "logs", "kubejs", "server.txt"), "w", encoding="utf-8") as f:
+                f.write("[01:09:42] [INFO ] Scripts loaded\n[01:09:43] [WARN] Failed to parse recipe a:b: {\"type\": \"x\"}\n  {\"content\": 1}\n")
+                f.write("[01:09:44] [INFO] many\n" * 500)
+            text = ci_suite.script_logs(run)
+            self.assertIn("kubejs server.txt:\n[01:09:42] [INFO ] Scripts loaded\n[01:09:43] [WARN] Failed to parse recipe a:b: \n", text)
+            self.assertNotIn("type", text)
+            self.assertNotIn("content", text)
+            self.assertIn("lines cut", text)
+            self.assertLess(len(text.splitlines()), 210)
+
     def test_the_workflow_uploads_three_text_files_and_pastes_no_input(self):
         with open(os.path.join(ci_suite.ROOT, ".github", "workflows", "suites.yml"), encoding="utf-8") as f:
             text = f.read()

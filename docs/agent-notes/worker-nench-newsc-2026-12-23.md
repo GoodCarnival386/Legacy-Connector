@@ -34,3 +34,12 @@ When Forge called `onLoad`, read in the patches of its userdev jars (1.8.9, 1.9.
 - 1.7.10 has no `onLoad`; `validate` runs when the host takes the tile entity (`LegacyBlockEntity.attach`), not delayed; so does the Beta 1.7.3 one (`LegacyB173BlockEntity.attach`, `cancelRemoval`).
 - `ie1165-wire-unload` provokes the race: both chunk packets are handled again and the connectors' model data asked for with no tick in between.
 - botania1165-terra-pick was the scenario's mistake: a Terra Shatterer that is switched on uses mana every tick, so 10,000,000 is below rank B when it is swung.
+
+KubeJS 1802 and LootJS 2.7.7 (1.18.2), read in the jars, NeoForge's sources and the tables; nothing run yet:
+
+- `lootjs1182` "rules 0": LootJS posts its event from a `@Redirect` of `ArrayList.forEach` in `LootModifierManager.apply`, which NeoForge does not call. LootJS 1.19.2
+  injects at `RETURN` instead, so it passes. No other jar of the workers' test folders (2436 different file names) hooks that class.
+- Tag scripts: KubeJS 1802 builds the event name from `TagLoader.directory` (`tags/items`), which is `tags/item` in 1.21.1. KubeJS 1902 uses the registry key.
+- Hooks that look whole: script load on `/reload` (`MinecraftServer`, the same hook as 1902's, which works), at world start (`WorldStem.load`, `C` row), recipes
+  (`RecipeManager.apply`), tag registries (`TagManager.createLoader`), loot tables (`LootTables.apply`, `LegacyLootData`).
+- `kubejs1182-reload` (new) checks tags and a recipe of a script after `/reload`. The client and suite artifacts now hold KubeJS's own log lines, cut before any JSON.
