@@ -48,7 +48,12 @@ evaluationDependsOn(':loader')
 
 repositories {
     mavenLocal()
-    mavenCentral()
+    // groups that are only on a server of their own below: Maven Central is asked first and answers 429 to such requests at times, which failed the build
+    mavenCentral {
+        content {
+            ['dev.latvian.mods', 'dev.emi', 'maven.modrinth', 'com.github.glitchfiend', 'org.sinytra.forgified-fabric-api', 'com.simibubi.create'].each { excludeGroup it }
+        }
+    }
     maven { // Rhino is an optional KubeJS integration; compile-only for its Context-injection method signature
         url = 'https://maven.latvian.dev/releases'
         content { includeGroup 'dev.latvian.mods' }

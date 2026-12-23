@@ -32,8 +32,15 @@ if (lcTmp) {
 }
 
 repositories {
-    // Ornithe is only on its own server: Maven Central answers 429 to such requests at times, which failed the build of the name tables
-    mavenCentral { content { excludeGroup 'net.ornithemc' } }
+    // these are only on servers of their own: Maven Central answers 429 to such requests at times, which failed the build of the name tables
+    mavenCentral {
+        content {
+            excludeGroup 'net.ornithemc'
+            excludeModule 'net.fabricmc', 'intermediary'
+            excludeModule 'babric', 'intermediary'
+            excludeModule 'net.glasslauncher', 'biny'
+        }
+    }
     maven { url = 'https://maven.neoforged.net/releases' }
 }
 
