@@ -10,6 +10,8 @@ mods: . player-animation-lib
 mods: . caelus-neoforge
 mods: 1.20.1 apprentice_codex
 wait 40
+# no jar here names the two items the 1.21.1 build dropped, so they are not there
+expect ^false false$ :: (function(){var I=Java.type('net.minecraft.core.registries.BuiltInRegistries').ITEM;var RL=Java.type('net.minecraft.resources.ResourceLocation');return I.containsKey(RL.parse('irons_spellbooks:arcane_salvage'))+' '+I.containsKey(RL.parse('irons_spellbooks:arcane_debris'));})()
 cmd /gamemode creative
 cmd /time set noon
 cmd /tp @s 0.5 -60 0.5 0 5

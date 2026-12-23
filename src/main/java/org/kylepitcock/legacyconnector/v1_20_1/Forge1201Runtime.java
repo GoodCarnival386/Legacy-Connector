@@ -81,6 +81,8 @@ public final class Forge1201Runtime {
                 legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.completed("NETWORK_LOCK"));
         // Forge filled @ObjectHolder fields after each registry's event
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> ObjectHolders1201.inject());
+        // items a bridged library's native build dropped and installed add-ons still name
+        modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylepitcock.legacyconnector.v1_20_1.compat.ironsspells.DroppedItems1201::onRegister);
         // vanilla states a refused block override took over after its registration go back to the vanilla block
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.registries.RegisterEvent e) -> legacyconnector.v1_20_1.ForgeApi1201.returnRefusedStates());
         // registries fire one after another for all mods: by a later registry's event the pot patterns of every mod are in
