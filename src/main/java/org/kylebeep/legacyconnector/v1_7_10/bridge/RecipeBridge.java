@@ -671,6 +671,8 @@ public final class RecipeBridge {
             int meta = stack.getItemDamage();
             Item item = stack.getItem();
             if (item == null) return null;
+            // the size of an ingredient never counted, and mods wrote 0 ("new ItemStack(Item.dyePowder, 0, 0)"): a modern stack of 0 is air
+            if (stack.mcc$count() <= 0) stack = new ItemStack(item, 1, meta);
             if (meta == OreDictionary.WILDCARD_VALUE) {
                 for (int m : metasOf(item)) ids.add(itemId(new ItemStack(item, 1, m).mcc$modern()));
             } else {
