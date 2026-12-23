@@ -97,6 +97,16 @@ final class ForgeEvents {
             public void onChunkUnload(ChunkEvent.Unload e) {
                 handler.onChunkUnload(e.world, e.getChunk());
             }
+
+            @SubscribeEvent
+            public void onChunkLoadData(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load e) {
+                handler.onChunkLoadData(e.world, e.getChunk(), e.getData());
+            }
+
+            @SubscribeEvent
+            public void onChunkSaveData(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save e) {
+                handler.onChunkSaveData(e.world, e.getChunk(), e.getData());
+            }
         });
     }
 
