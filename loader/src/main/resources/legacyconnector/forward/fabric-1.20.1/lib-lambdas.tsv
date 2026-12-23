@@ -12,3 +12,7 @@ net/fabricmc/fabric/api/loot/v2/LootTableEvents$Loaded	onLootTablesLoaded	(Lnet/
 # client callbacks: the tooltip context is new, the partial tick is inside the delta tracker
 net/fabricmc/fabric/api/client/item/v1/ItemTooltipCallback	getTooltip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/TooltipFlag;Ljava/util/List;)V	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/Item$TooltipContext;Lnet/minecraft/world/item/TooltipFlag;Ljava/util/List;)V	-	0,2,3
 net/fabricmc/fabric/api/client/rendering/v1/HudRenderCallback	onHudRender	(Lnet/minecraft/client/gui/GuiGraphics;F)V	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	-,ApiCompatClient.deltaPartial
+# Cardinal Components 6 (a library, see lib-classes.tsv)
+org/ladysnake/cca/api/v3/entity/RespawnCopyStrategy	copyForRespawn	(Lorg/ladysnake/cca/api/v3/component/Component;Lorg/ladysnake/cca/api/v3/component/Component;ZZZ)V	(Lorg/ladysnake/cca/api/v3/component/Component;Lorg/ladysnake/cca/api/v3/component/Component;Lnet/minecraft/core/HolderLookup$Provider;ZZZ)V	-	0,1,3,4,5
+org/ladysnake/cca/api/v3/component/sync/ComponentPacketWriter	writeSyncPacket	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/server/level/ServerPlayer;)V	(Lnet/minecraft/network/RegistryFriendlyByteBuf;Lnet/minecraft/server/level/ServerPlayer;)V	-	0,1
+# screen handlers
