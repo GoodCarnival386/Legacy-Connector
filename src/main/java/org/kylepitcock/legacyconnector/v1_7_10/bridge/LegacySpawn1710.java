@@ -50,16 +50,10 @@ public final class LegacySpawn1710 {
                 ChunkPosition p = manager.findBiomePosition(x, z, range, spawnBiomes, random);
                 return p == null ? null : new int[] {p.chunkPosX, p.chunkPosZ};
             }, provider::canCoordinateBeSpawn);
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, xz[0], xz[1]);
+            int y = height(level, xz[0], xz[1], type.getMinimumSpawnHeight(world));
             BlockPos spawn = new BlockPos(xz[0], y, xz[1]);
             data.setSpawn(spawn, 0.0F);
-            // the modern search placed the bonus chest after the spawn; the canceled search does not, so it is placed here
-            var server = level.getServer();
-            if (server != null && server.getWorldData().worldGenOptions().generateBonusChest()) {
-                level.registryAccess().registry(Registries.CONFIGURED_FEATURE)
-                        .flatMap(r -> r.getHolder(MiscOverworldFeatures.BONUS_CHEST))
-                        .ifPresent(h -> h.value().place(level, level.getChunkSource().getGenerator(), level.random, spawn));
-            }
+            bonusChest(level, spawn);
             LOG.info("World type {}: spawn at {} {} {}, chosen by its biome provider", type.getWorldTypeName(), spawn.getX(), spawn.getY(), spawn.getZ());
             return true;
         } catch (RuntimeException | LinkageError e) {
@@ -68,23 +62,39 @@ public final class LegacySpawn1710 {
         }
     }
 
-    /** The search itself, free of game types (unit tested). */
-    static final class Search {
+    /** The top of a column; a column of a sky or void world has none, and the type's own spawn height serves. */
+    public static int height(ServerLevel level, int x, int z, int without) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        return y > level.getMinBuildHeight() ? y : without;
+    }
+
+    /** The modern search placed the bonus chest after the spawn; the canceled search does not, so it is placed here. */
+    public static void bonusChest(ServerLevel level, BlockPos spawn) {
+        var server = level.getServer();
+        if (server != null && server.getWorldData().worldGenOptions().generateBonusChest()) {
+            level.registryAccess().registry(Registries.CONFIGURED_FEATURE)
+                    .flatMap(r -> r.getHolder(MiscOverworldFeatures.BONUS_CHEST))
+                    .ifPresent(h -> h.value().place(level, level.getChunkSource().getGenerator(), level.random, spawn));
+        }
+    }
+
+    /** The search itself, free of game types (unit tested); 1.12.2 kept it. */
+    public static final class Search {
         private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Spawn");
 
         private Search() {}
 
         /** The biome provider's pick: a column {x, z}, or null when no spawn biome is in range. */
-        interface BiomePosition {
+        public interface BiomePosition {
             int[] find(int x, int z, int range, Random random);
         }
 
-        interface Column {
+        public interface Column {
             boolean canSpawn(int x, int z);
         }
 
         /** {x, z} as 1.7.10 chose it: one random of the world seed serves the biome pick and then the walk. */
-        static int[] choose(long seed, BiomePosition biomes, Column column) {
+        public static int[] choose(long seed, BiomePosition biomes, Column column) {
             Random random = new Random(seed);
             int[] found = biomes.find(0, 0, 256, random);
             int x = 0;
