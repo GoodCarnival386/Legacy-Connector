@@ -573,6 +573,19 @@ net/minecraft/client/model/QuadrupedModel	<init>	(IF)V	=args	org/kylepitcock/leg
 net/minecraft/client/model/ShieldModel	render	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	render	(Lnet/minecraft/client/model/ShieldModel;)V
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	setSolidRendering	(Z)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	setSolidRendering	(Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Z)V
 net/minecraft/client/renderer/block/model/Variant	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/resources/model/BlockModelRotation;ZI)V	=args	0,org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.rotation@1,2,3	(Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/math/Transformation;ZI)V
-# Forge 28's name of the item renderer getter, and its block hook whose default answered the hit it was given
+# Forge 28's name of the item renderer getter
 net/minecraft/world/item/Item	getTileEntityItemStackRenderer	()Lnet/minecraft/client/renderer/BlockEntityWithoutLevelRenderer;	org/kylepitcock/legacyconnector/v1_16_5/migrate/Client1165	getItemStackTileEntityRenderer	-
-net/minecraft/world/level/block/Block	getRayTraceResult	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/phys/HitResult;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Leftovers1144	rayTraceResult	-
+# Forge 28's background of an empty slot: a sprite name and the texture it is on
+net/minecraft/world/inventory/Slot	$get$backgroundLocation	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	location	-
+net/minecraft/world/inventory/Slot	$set$backgroundLocation	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	setLocation	-
+net/minecraft/world/inventory/Slot	getBackgroundLocation	()Lnet/minecraft/resources/ResourceLocation;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	locationOrAtlas	-
+net/minecraft/world/inventory/Slot	setBackgroundLocation	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	setLocation	-
+net/minecraft/world/inventory/Slot	$get$backgroundName	()Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	name	-
+net/minecraft/world/inventory/Slot	$set$backgroundName	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	setName	-
+net/minecraft/world/inventory/Slot	setBackgroundName	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	setName	-
+# a sprite a mod makes itself: its place on the texture (1.15 gave it to the constructor)
+net/minecraft/client/renderer/texture/TextureAtlasSprite	init	(IIII)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Textures1144	init	(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIII)V
+# the armor layer: super.render of a mod's own one, and the glint drawn over a mod's model
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
+net/minecraft/client/renderer/entity/layers/ElytraLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderFoil	(Ljava/util/function/Consumer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/model/EntityModel;FFFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ArmorGlint1144	renderFoil	-

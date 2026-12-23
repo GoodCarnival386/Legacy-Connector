@@ -251,3 +251,4 @@ org/kylepitcock/legacyconnector/v1_16_5/migrate/FunctionEntry1165	java/lang/Obje
 org/kylepitcock/legacyconnector/v1_16_5/client/PushOutOfBlocksEvent1165	net/neoforged/neoforge/event/entity/player/PlayerEvent
 # a packet type only named
 org/kylepitcock/legacyconnector/v1_16_5/migrate/TitlesPacket1165	java/lang/Object
+org/kylepitcock/legacyconnector/v1_16_5/client/IAnimationStateMachine1165	java/lang/Object
