@@ -57,8 +57,14 @@ public record ForwardStage(String source, String target, String dir, String help
      */
     public static final ForwardStage Y0_1132 = new ForwardStage("1.13.2", "1.14.4", "1.13.2", "org/kylepitcock/legacyconnector/v1_13_2/migrate/");
 
+    /**
+     * Stage F: Fabric 1.20.1 jars, in front of stage D ({@code fabric.FabricTranslator}, docs/wiki/Fabric-1.20.1.md). Minecraft does not change in it: its rows
+     * are what Fabric API changed between 1.20.1 and 1.21.1, keyed by Mojang's 1.20.1 names. A Fabric jar has no {@code LegacyVersion} of its own.
+     */
+    public static final ForwardStage F_1201 = new ForwardStage("fabric-1.20.1", "1.20.1", "fabric-1.20.1", "org/kylepitcock/legacyconnector/fabric/v1_20_1/");
+
     /** All known stages, oldest first. */
-    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, A1_1165, A2_1171, B_1182, C_1192, D_1201);
+    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, A1_1165, A2_1171, B_1182, C_1192, F_1201, D_1201);
 
     /** Resource path of a table file of this stage, e.g. {@code legacyconnector/forward/1.20.1/mc-classes.tsv}. */
     public String resource(String file) {

@@ -236,6 +236,20 @@ public final class SoftLink1201 implements Opcodes {
         return false;
     }
 
+    /** What a mixin class of an installed native jar adds to its targets, as a peer's record says it (names, no code); null for a class that is no mixin. */
+    public static org.kylepitcock.legacyconnector.loader.shim.ClassInfo mixinInfo(byte[] data) {
+        ClassNode n = new ClassNode();
+        new org.objectweb.asm.ClassReader(data).accept(n, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG);
+        List<String> targets = mixinTargets(n);
+        if (targets.isEmpty()) return null;
+        var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(n.name, n.superName, List.copyOf(n.interfaces), n.access);
+        Set<String> added = new HashSet<>();
+        for (MethodNode m : n.methods) if (addedByMixin(m)) added.add(m.name + m.desc);
+        info.mixinTargets = targets;
+        info.mixinMethods = added;
+        return info;
+    }
+
     /** The classes a {@code @Mixin} class targets ({@code value} and {@code targets}), slashed; empty for any other class. */
     static List<String> mixinTargets(ClassNode n) {
         List<String> out = new ArrayList<>();
