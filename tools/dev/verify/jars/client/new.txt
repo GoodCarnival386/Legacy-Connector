@@ -16,6 +16,7 @@ lootjs1192
 kubejs1182-reload
 ie1165-reinforced-crate
 portalmod1165-light
+portalmod1165-portals
 securitycraft1122-feed-server
 securitycraft1122-watched-chunks
 konkrete1165-chatline
