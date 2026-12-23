@@ -5,7 +5,8 @@ Mixin refuses an injection into a method another mixin merged (an @Overwrite) wh
 ("cannot inject into ... merged by ... with priority N"), and that stops the game when the target class loads. The layer's own mixins
 mostly run at the default priority (1000), as do mods' mixins, so a layer injector into a vanilla method that a legacy mod overwrites crashes
 the game with that mod. This lists every such pair: the layer's mixins (src/main/resources/legacyconnector*.mixins.json, compiled classes
-from build/classes/java/main; run ./gradlew compileJava first) against the @Overwrite methods of the translated legacy jars given (the
+from build/classes/java/main; run ./gradlew compileJava first: of a mixin whose source is newer than its class only the priority is
+read from the source, and a note says so) against the @Overwrite methods of the translated legacy jars given (the
 translation cache of a pack run: <run dir>/.legacyconnector/cache, or single jars). A layer injector clears a hit with a priority above the
 mod's; where the mod's body leaves nothing to inject into, the injector must not be required (require = 0).
 
@@ -14,7 +15,7 @@ Without arguments (what `./gradlew check` runs) it reads the overwrites recorded
 
 Run: py -3 tools/dev/check_layer_priority.py [--report] [--snapshot] [<cache dir or translated jar> ...]   (exit 1 when a pair is found)
 """
-import glob, json, os, sys, zipfile
+import glob, json, os, re, sys, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from host_symbol_diff import parse  # noqa: E402
@@ -84,13 +85,28 @@ def configs(names):
     return out
 
 
-def layer_injectors():
+def source_priority(text, default):
+    """The priority of the @Mixin in a mixin's source, `default` without one, None when it is not a plain number."""
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+    m = re.search(r"@Mixin\s*\(((?:[^()]|\([^()]*\))*)\)", text)
+    if not m:
+        return None
+    p = re.search(r"\bpriority\s*=\s*([^,)\s]+)", m.group(1))
+    return default if not p else int(p.group(1)) if p.group(1).isdigit() else None
+
+
+def layer_injectors(outdated=None):
+    """The layer's injectors; `outdated` gets the mixins whose source is newer than their class, or that have none."""
     base = os.path.join(ROOT, "build", "classes", "java", "main")
     files = [(f, open(f, encoding="utf-8").read()) for f in sorted(glob.glob(os.path.join(ROOT, "src/main/resources/legacyconnector*.mixins.json")))]
     out = []
     for pkg, prio, classes in configs(files):
         for c in classes:
             path = os.path.join(base, pkg, c + ".class")
+            source = os.path.join(ROOT, "src", "main", "java", pkg, c + ".java")
+            newer = os.path.exists(source) and (not os.path.exists(path) or os.path.getmtime(source) > os.path.getmtime(path))
+            if newer and outdated is not None:
+                outdated.append(c)
             if not os.path.exists(path):
                 continue
             info = parse(open(path, "rb").read(), with_refs=False, with_annots=True)
@@ -99,6 +115,10 @@ def layer_injectors():
                 continue
             targets, own = mt
             p = own if own is not None else prio
+            if newer:
+                with open(source, encoding="utf-8") as f:
+                    written = source_priority(f.read(), prio)
+                p = written if written is not None else p
             for key, al in info["mannots"].items():
                 if key[0] != "m":
                     continue
@@ -196,8 +216,8 @@ def main():
     by_name = {}
     for (t, n, d), v in over.items():
         by_name.setdefault((t, n), []).append((d, v))
-    hits = []
-    for t, name, desc, prio, layer, handler, kind in layer_injectors():
+    hits, outdated = [], []
+    for t, name, desc, prio, layer, handler, kind in layer_injectors(outdated):
         for d, mods in by_name.get((t, name), []):
             if desc is not None and desc != d:
                 continue
@@ -206,6 +226,9 @@ def main():
                     hits.append((t, name + d, layer, prio, kind, handler, mod_mixin, mp, jar))
     for h in sorted(set(hits)):
         print("\t".join(str(x) for x in h))
+    if outdated:
+        print("check_layer_priority: note: %d mixin(s) changed since the last compile (%s%s): only their priority is read from the source; compile to check the rest"
+              % (len(outdated), ", ".join(outdated[:5]), ", ..." if len(outdated) > 5 else ""), file=sys.stderr)
     print("check_layer_priority: %d layer injector(s) into methods a mod overwrites at the same or a higher priority (%d overwritten methods seen)"
           % (len(set(hits)), len(over)), file=sys.stderr)
     return 0 if report or not hits else 1

@@ -85,6 +85,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         if (unlocalizedName == null) {
             var rn = getRegistryName();
             if (rn != null && "minecraft".equals(rn.getNamespace())) unlocalizedName = org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaNames.unlocalized(false, rn.getPath());
+            else if (rn != null && mcc$vanillaModern != null) unlocalizedName = rn.getNamespace() + "." + rn.getPath(); // a stand-in: no mod named it, "item.null" for all
         }
         return "item." + unlocalizedName;
     }
@@ -310,7 +311,14 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
 
     /** 1.12's name of a stack: the translation of its key (mods call super.getItemStackDisplayName and decorate the result: AbyssalCraft's tools showed "null"). */
     public String getItemStackDisplayName(ItemStack stack) {
-        return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(getUnlocalizedNameInefficiently(stack) + ".name").trim();
+        String key = getUnlocalizedNameInefficiently(stack) + ".name";
+        String name = legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(key).trim();
+        if (mcc$vanillaModern != null && stack != null && name.equals(key)) {
+            // a stand-in's key is in no language file: the name the modern item shows
+            var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+            if (!modern.isEmpty()) return modern.getItem().getName(modern).getString();
+        }
+        return name;
     }
 
     public boolean hasEffect(ItemStack stack) {

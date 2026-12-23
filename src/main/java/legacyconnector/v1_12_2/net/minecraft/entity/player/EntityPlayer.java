@@ -432,7 +432,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** Opens a mod's GUI (FML's IGuiHandler); the GUI bridge does the opening. */
     public void openGui(Object mod, int modGuiId, World world, int x, int y, int z) {
-        org.kylepitcock.legacyconnector.v1_12_2.entity.PlayerHooks1122.openGui(this, mod, modGuiId, world, x, y, z);
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.internal.FMLNetworkHandler.openGui(this, mod, modGuiId, world, x, y, z);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.FoodStats getFoodStats() {
