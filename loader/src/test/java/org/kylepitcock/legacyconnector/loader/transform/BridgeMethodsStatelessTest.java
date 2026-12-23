@@ -241,4 +241,38 @@ class BridgeMethodsStatelessTest implements Opcodes {
         assertEquals(List.of(INVOKESTATIC + " soundName(Ljava/lang/Object;)Ljava/lang/Object;", INVOKEVIRTUAL + " playSound(Ljava/lang/String;DDDFF)V"),
                 ops(find(n, "playSoundToAllNearExcept", "(" + l(PLAYER) + l(SOUND) + l(category) + "DDDFF)V")));
     }
+
+    /** Armour layers counted slots from the feet: the layer's texture question of another class, and a mod's own layer. */
+    @Test
+    void anArmourLayerIsAskedWithTheSlot() {
+        String layers = P + "client/renderer/entity/layers/", base = layers + "LayerArmorBase", biped = layers + "LayerBipedArmor", slot = P + "inventory/EntityEquipmentSlot";
+        String entity = P + "entity/Entity", model = P + "client/model/ModelBase", location = P + "util/ResourceLocation";
+        Map<String, ClassInfo> shim = new HashMap<>();
+        for (String c : List.of(base, slot, entity, STACK, model, location)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
+        shim.put(biped, new ClassInfo(biped, base, List.of(), ACC_PUBLIC));
+        shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
+        Hierarchy h = new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_8_9);
+        String old = "(" + l(entity) + l(STACK) + "ILjava/lang/String;)" + l(location);
+        String now = "(" + l(entity) + l(STACK) + l(slot) + "Ljava/lang/String;)" + l(location);
+        ClassNode n = new ClassNode();
+        n.version = V1_8;
+        n.access = ACC_PUBLIC;
+        n.name = "mod/Robot";
+        n.superName = "java/lang/Object";
+        MethodNode ask = new MethodNode(ACC_PUBLIC, "ask", "(" + l(biped) + old.substring(1), null, null);
+        for (int i = 1; i <= 3; i++) ask.instructions.add(new VarInsnNode(ALOAD, i));
+        ask.instructions.add(new VarInsnNode(ILOAD, 4));
+        ask.instructions.add(new VarInsnNode(ALOAD, 5));
+        ask.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, biped, "getArmorResource", old, false));
+        ask.instructions.add(new InsnNode(ARETURN));
+        n.methods.add(ask);
+        h.addLocal(ClassInfo.of(n));
+        assertEquals(1, BridgeMethods.apply(n, h, LegacyVersion.V1_8_9));
+        assertEquals(List.of(INVOKESTATIC + " slotOfIndex(I)Ljava/lang/Object;", INVOKEVIRTUAL + " getArmorResource" + now), ops(ask));
+
+        ClassNode own = mod(h, base, "setModelPartVisible", "(" + l(model) + "I)V");
+        assertEquals(1, BridgeMethods.apply(own, h, LegacyVersion.V1_8_9));
+        assertEquals(List.of(INVOKESTATIC + " slotIndexOf(Ljava/lang/Object;)I", INVOKEVIRTUAL + " setModelPartVisible(" + l(model) + "I)V"),
+                ops(find(own, "setModelSlotVisible", "(" + l(model) + l(slot) + ")V")));
+    }
 }
