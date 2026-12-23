@@ -168,6 +168,27 @@ class SourceCoremodSrgNamesTest {
         assertEquals("Lnet/minecraft/client/renderer/entity/RenderPlayer;", changes.get(0).after().fields.get(0).desc);
     }
 
+    private static final String BY_NOTCH_OR_MCP = "m.name.equals(Plugin.obf ? \"a\" : \"setRotationAngles\") && m.desc.equals(Plugin.obf ? \"(FFFFFFLrr;)V\" : \"(FFFFFFLnet/minecraft/entity/Entity;)V\")";
+
+    /** A coremod told that it runs in a development environment finds the names it had there. */
+    @Test
+    void notchCoremodFindsItsMcpNames() throws Exception {
+        LegacyJar jar = coremod("bymcp", BY_NOTCH_OR_MCP, "hook(m, \"(Lnet/minecraft/client/renderer/VertexBuffer;)V\");", LegacyVersion.V1_9_4);
+        assertFalse(SourceCoremodNames.bySrgId(jar));
+        List<String> hooks = hooks(jar);
+        assertEquals(1, hooks.size(), hooks.toString());
+        assertTrue(hooks.get(0).startsWith("net/minecraft/client/model/ModelBiped.func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V"), hooks.get(0));
+        assertTrue(hooks.get(0).endsWith("bymcp/Hooks.pose(Lnet/minecraft/client/renderer/BufferBuilder;)V"), hooks.get(0));
+        assertEquals(Map.of("bymcp.Transformer", "1.9.4"), load(jar).mcpSources("1.12.2"));
+    }
+
+    /** One that renames what it patches (Render Player API) keeps only what it adds. */
+    @Test
+    void renamedMethodsAreNotTaken() throws Exception {
+        LegacyJar jar = coremod("wraps", BY_NOTCH_OR_MCP, "m.name = \"localSetRotationAngles\";", LegacyVersion.V1_9_4);
+        assertEquals(List.of(), CoremodHookScan.changes(load(jar), vanilla, "1.12.2"));
+    }
+
     @Test
     void patchWithOwnNotchNamesIsLeftOut() throws Exception {
         LegacyJar jar = coremod("mixed", BY_ID, "hook(m, Plugin.obf ? \"(Lbuh;)V\" : \"(Ljava/lang/Object;)V\");", LegacyVersion.V1_9_4);

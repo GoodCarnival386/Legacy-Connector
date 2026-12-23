@@ -41,6 +41,43 @@ import org.slf4j.LoggerFactory;
 public final class Redirects189 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.8.9");
 
+    /**
+     * {@code FluidUtil.interactWithTank(stack, player, tank, side)} (1.8.9 only): fills the held container from the tank, else empties it into the tank. The
+     * later {@code interactWithFluidHandler} did the same on the side-less handler.
+     */
+    public static boolean interactWithTank(ItemStack stack, EntityPlayer player, legacyconnector.v1_12_2.net.minecraftforge.fluids.IFluidHandler tank,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        if (stack == null || stack.isEmpty() || tank == null) return false;
+        return org.kylepitcock.legacyconnector.v1_10_2.bridge.Redirects1102.interactWithFluidHandler(stack,
+                org.kylepitcock.legacyconnector.v1_12_2.bridge.OldFluidHandlers1122.of(tank, side), player);
+    }
+
+    /** {@code BiomeGenBase.BIOME_ID_MAP}: a live view of the biomes, keyed by display name ("Extreme Hills"); of two with one name the first. */
+    public static final java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.world.biome.Biome> BIOME_ID_MAP = new java.util.AbstractMap<>() {
+        private java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.world.biome.Biome> read() {
+            var out = new java.util.LinkedHashMap<String, legacyconnector.v1_12_2.net.minecraft.world.biome.Biome>();
+            for (var biome : legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.REGISTRY) {
+                if (biome != null && biome.getBiomeName() != null) out.putIfAbsent(biome.getBiomeName(), biome);
+            }
+            return out;
+        }
+
+        @Override
+        public java.util.Set<Entry<String, legacyconnector.v1_12_2.net.minecraft.world.biome.Biome>> entrySet() {
+            return read().entrySet();
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.world.biome.Biome get(Object key) {
+            return read().get(key);
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            return read().containsKey(key);
+        }
+    };
+
     private Redirects189() {}
 
     // ------------------------------------------------------------------ results of bridged hooks (called from the loader's bridge methods)

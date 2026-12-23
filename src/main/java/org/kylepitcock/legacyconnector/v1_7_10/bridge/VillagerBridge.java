@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.registry.VillagerRegistry;
 import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityVillager;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
@@ -16,16 +15,13 @@ import legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipe;
 import legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.PackType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.village.VillagerTradesEvent;
-import org.kylepitcock.legacyconnector.core.pack.GeneratedPack;
 import org.kylepitcock.legacyconnector.core.registry.LegacyRegistrar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,8 +39,6 @@ public final class VillagerBridge {
     private static final Map<Integer, ResourceLocation> SKINS = new ConcurrentHashMap<>();
     private static final Map<Integer, List<VillagerRegistry.IVillageTradeHandler>> HANDLERS = new ConcurrentHashMap<>();
     private static final List<VillagerRegistry.IVillageCreationHandler> CREATION_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
-    /** A share of unemployed villagers become a modded profession when they first appear. */
-    private static final float ADOPTION_CHANCE = 0.3F;
     private static boolean registered;
 
     private VillagerBridge() {}
@@ -53,9 +47,6 @@ public final class VillagerBridge {
         if (registered) return;
         registered = true;
         NeoForge.EVENT_BUS.addListener(VillagerBridge::onTrades);
-        NeoForge.EVENT_BUS.addListener(VillagerBridge::onJoin);
-        NeoForge.EVENT_BUS.addListener(VillagerBridge::onVillagerTick);
-        GeneratedPack.addContributor(VillagerBridge::contribute);
     }
 
     // ------------------------------------------------------------------ registration
@@ -72,6 +63,7 @@ public final class VillagerBridge {
             try {
                 VillagerProfession registered = LegacyRegistrar.register(BuiltInRegistries.VILLAGER_PROFESSION, key, profession);
                 aliasOldKey(i, key);
+                org.kylepitcock.legacyconnector.core.entity.LegacyProfessions.add(registered, key, () -> SKINS.get(i), null);
                 return registered;
             } catch (RuntimeException e) {
                 LOG.warn("Could not register villager profession {}: {}", i, e.toString());
@@ -141,14 +133,6 @@ public final class VillagerBridge {
 
     public static ResourceLocation skin(int id) {
         return SKINS.get(id);
-    }
-
-    /** Whether villagers of the profession wear a 1.7.10 skin: the whole villager, for a model without the modern hat. */
-    public static boolean wearsLegacySkin(VillagerProfession profession) {
-        for (var e : CUSTOM.entrySet()) {
-            if (e.getValue() == profession) return SKINS.containsKey(e.getKey());
-        }
-        return false;
     }
 
     /** The ids mods registered, without vanilla's five. */
@@ -337,93 +321,5 @@ public final class VillagerBridge {
             }
             return new MerchantOffer(new ItemCost(buy.getItem(), buy.getCount()), second, sell, 0, Math.max(1, recipe.getMaxTradeUses()), 5, 0.05F);
         };
-    }
-
-    // ------------------------------------------------------------------ restocking
-
-    /** Restocks per day of a villager at its job site (vanilla: two). */
-    private static final long RESTOCK_PERIOD = 12000L;
-    private static final String RESTOCK_KEY = "legacyconnector_restock";
-
-    /**
-     * A villager of a legacy profession has no job site to work at (1.7.10 professions had none), so vanilla's "go to work and restock" never runs
-     * and the offers stayed used up for good: its trades are restocked twice a day, as at a job site. Villagers of vanilla professions keep their own schedule.
-     */
-    private static void onVillagerTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
-        if (CUSTOM.isEmpty() || !(event.getEntity() instanceof Villager villager) || villager.level().isClientSide() || villager.tickCount % 100 != 7) return;
-        VillagerProfession profession = villager.getVillagerData().getProfession();
-        if (profession == VillagerProfession.NONE || !CUSTOM.containsValue(profession) || villager.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.JOB_SITE)) return;
-        long slot = villager.level().getGameTime() / RESTOCK_PERIOD;
-        var data = villager.getPersistentData();
-        if (data.contains(RESTOCK_KEY) && data.getLong(RESTOCK_KEY) == slot) return;
-        data.putLong(RESTOCK_KEY, slot);
-        for (MerchantOffer offer : villager.getOffers()) offer.resetUses();
-    }
-
-    // ------------------------------------------------------------------ professions of new villagers
-
-    private static void onJoin(EntityJoinLevelEvent event) {
-        if (CUSTOM.isEmpty() || event.loadedFromDisk() || event.getLevel().isClientSide()) return;
-        if (!(event.getEntity() instanceof Villager villager) || villager.isBaby()) return;
-        if (villager.getVillagerData().getProfession() != VillagerProfession.NONE) return;
-        if (villager.getRandom().nextFloat() >= ADOPTION_CHANCE) return;
-        List<VillagerProfession> choices = new ArrayList<>();
-        for (var p : CUSTOM.values()) if (p != null) choices.add(p);
-        if (choices.isEmpty()) return;
-        var profession = choices.get(villager.getRandom().nextInt(choices.size()));
-        villager.setVillagerData(villager.getVillagerData().setProfession(profession));
-        // A villager without a job site and without experience loses its profession again.
-        villager.setVillagerXp(1);
-    }
-
-    // ------------------------------------------------------------------ skins
-
-    private static void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
-        if (type != PackType.CLIENT_RESOURCES) return;
-        for (var e : SKINS.entrySet()) {
-            if (!CUSTOM.containsKey(e.getKey())) continue;
-            ResourceLocation from = e.getValue();
-            String target = "assets/minecraft/textures/entity/villager/profession/villager_" + e.getKey() + ".png";
-            out.put(target, () -> withoutHat(read(from)));
-            // a 1.7.10 skin was the whole villager: the biome type's hat (the swamp's and taiga's hoods) is not drawn over it
-            out.put(target + ".mcmeta", () -> "{\"villager\":{\"hat\":\"full\"}}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        }
-    }
-
-    /**
-     * The skin with the areas of the modern model's hat (a layer over the head) and hat brim cleared: 1.7.10's villager model had neither, so a
-     * skin may have anything there (often an opaque background), which drew a hat and covered the face.
-     */
-    static byte[] withoutHat(byte[] png) {
-        if (png.length == 0) return png;
-        try (com.mojang.blaze3d.platform.NativeImage image = com.mojang.blaze3d.platform.NativeImage.read(png)) {
-            int scale = Math.max(1, image.getWidth() / 64);
-            clear(image, 32 * scale, 0, 64 * scale, 18 * scale);   // hat: texture offset 32,0, box 8x10x8
-            clear(image, 30 * scale, 47 * scale, 64 * scale, 64 * scale); // hat brim: texture offset 30,47, box 16x16x1
-            return image.asByteArray();
-        } catch (java.io.IOException | RuntimeException e) {
-            LOG.debug("Villager skin left as it is: {}", e.toString());
-            return png;
-        }
-    }
-
-    private static void clear(com.mojang.blaze3d.platform.NativeImage image, int x0, int y0, int x1, int y1) {
-        for (int y = y0; y < Math.min(y1, image.getHeight()); y++) {
-            for (int x = x0; x < Math.min(x1, image.getWidth()); x++) image.setPixelRGBA(x, y, 0);
-        }
-    }
-
-    private static byte[] read(ResourceLocation location) {
-        try {
-            var found = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(location);
-            if (found.isPresent()) {
-                try (var in = found.get().open()) {
-                    return in.readAllBytes();
-                }
-            }
-        } catch (Exception | LinkageError e) {
-            LOG.debug("Villager skin {} not readable yet: {}", location, e.toString());
-        }
-        return new byte[0];
     }
 }
