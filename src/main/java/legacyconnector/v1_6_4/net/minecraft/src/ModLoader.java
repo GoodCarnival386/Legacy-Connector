@@ -62,6 +62,7 @@ public class ModLoader {
         mod.load();
         registerWorldGen(mod);
         registerFuel(mod);
+        org.kylepitcock.legacyconnector.v1_6_4.bridge.ModLoaderCallbacks.register(mod);
         if (FMLCommonHandler.instance().getSide() == Side.CLIENT) {
             try {
                 ClientHooks.registerRenderers(mod);
