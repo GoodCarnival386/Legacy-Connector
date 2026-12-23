@@ -951,7 +951,7 @@ public final class BlockBridge {
             int meta = damage == legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE ? 0 : item.getMetadata(damage) & 15;
             if (block.getMaterial() != Material.rock && block.getMaterial() != Material.iron) return;
             if (block.hasTileEntity(meta)) return;
-            if (block.getRenderType() != 0 && !(block.isOpaqueCube() && block.renderAsNormalBlock())) return;
+            if (block.getRenderType() != 0 && !block.isOpaqueCube()) return;
         } catch (RuntimeException | LinkageError e) {
             return;
         }
@@ -1063,8 +1063,8 @@ public final class BlockBridge {
     static boolean isOre(Block block, String name) {
         if (!oreNamed(block, name)) return false;
         try {
-            return block.getMaterial() == Material.rock
-                    && (block.getRenderType() == 0 || block.isOpaqueCube() && block.renderAsNormalBlock());
+            // a renderer of its own says renderAsNormalBlock false for a full cube too (one that adds a glow or an overlay, #721): the opaque cube decides
+            return block.getMaterial() == Material.rock && (block.getRenderType() == 0 || block.isOpaqueCube());
         } catch (RuntimeException | LinkageError e) {
             return false;
         }

@@ -173,6 +173,8 @@ public final class RenderContext {
         /** In a slot: the lights it is drawn with (see {@link #beginSlotItem}), else null. */
         SlotLight slotLight;
         int forcedLight = -1;
+        /** The overlay (hurt red, flash white) of the living model being drawn in place of the frame's, or -1 ({@link #beginTint}). */
+        int tintOverlay = -1;
         /** The emulated active texture unit, relative to GL_TEXTURE0. */
         int activeUnit;
         /** GL textures legacy code bound on units 1-31 (index = unit; 0 for none): what a bound legacy program's samplers read (see LegacyProgramDraw). */
@@ -876,7 +878,29 @@ public final class RenderContext {
 
     public static int overlay() {
         Frame f = frames().peek();
-        return f == null ? OverlayTexture.NO_OVERLAY : f.overlay;
+        return f == null ? OverlayTexture.NO_OVERLAY : overlay(st(), f);
+    }
+
+    private static int overlay(State s, Frame f) {
+        return s.tintOverlay >= 0 ? s.tintOverlay : f.overlay;
+    }
+
+    /**
+     * Lays the ARGB colour of a living renderer's {@code getColorMultiplier} over what is drawn until {@link #endTint}; false (nothing to end) when the
+     * colour has no alpha. A hurt model keeps its red, which the overlay texture cannot mix with white.
+     */
+    public static boolean beginTint(int argb) {
+        var tint = org.kylepitcock.legacyconnector.core.client.LivingTint.of(argb);
+        if (tint == null) return false;
+        int row = overlay() >> 16;
+        st().tintOverlay = OverlayTexture.pack(tint.white(), row);
+        if (tint.coloured()) color(tint.r(), tint.g(), tint.b(), 1.0F);
+        return true;
+    }
+
+    public static void endTint() {
+        st().tintOverlay = -1;
+        color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     /** This thread's glBegin/glEnd vertices (GL11's immediate mode). */
@@ -1913,7 +1937,7 @@ public final class RenderContext {
         }
         PoseStack.Pose last = p.last();
         boolean entity = s.texture2d && (!depthOnlyMask(s) || texturedDepthMask(s));
-        int overlay = s.frames.peek().overlay;
+        int overlay = overlay(s, s.frames.peek());
         emitCorner(s, buffer, last, entity, overlay, v0, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v1, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v2, nx, ny, nz);
@@ -2363,7 +2387,7 @@ public final class RenderContext {
         }
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
-                s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, f.overlay, f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
+                s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
                 s.fog, s.cull, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
     }
 
@@ -2377,7 +2401,7 @@ public final class RenderContext {
         State s = st();
         Frame top = s.frames.peek();
         PoseStack pose = new PoseStack();
-        Frame f = new Frame(null, pose, recorder, top.light, top.overlay, pose.last(), false, top.kind, top.exactDepthState);
+        Frame f = new Frame(null, pose, recorder, top.light, overlay(s, top), pose.last(), false, top.kind, top.exactDepthState);
         BakeRun r = new BakeRun(s, pose, f);
         s.frames.push(f);
         s.bakeColor = 1;
@@ -2488,7 +2512,7 @@ public final class RenderContext {
     private static BakeState bakeStateNow(State s, Frame f) {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
-                s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, f.overlay, f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
+                s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
                 s.fog, s.cull, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
     }
 
