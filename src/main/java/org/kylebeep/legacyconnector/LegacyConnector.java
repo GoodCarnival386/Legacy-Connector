@@ -245,6 +245,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.vb1_7_3.SpawnOverrideModifierB173.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.core.worldgen.LegacyClimateModifier.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.vb1_7_3.BetaMetadataIngredient.REGISTER.register(modBus);
+        org.kylebeep.legacyconnector.vb1_7_3.CustomRecipeB173.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.v1_20_1.migrate.PredicateIngredient1201.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.core.recipe.OversizedCraftingRecipe.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.core.recipe.StrictShapedRecipe.REGISTER.register(modBus);
@@ -380,6 +381,7 @@ public final class LegacyConnector {
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOreRecipes1710.generate(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOreRecipes1710.generate1122(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaRecipes1710.generateRemovals(out);
+            org.kylebeep.legacyconnector.vb1_7_3.RecipesB173.generateRemovals(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.generate(out);
         });
         org.kylebeep.legacyconnector.compat.Compat1710.register();
@@ -396,6 +398,8 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals::changedSinceGenerate);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge::changedSinceGenerate);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeBridge1122::changedSinceGenerate);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.add(org.kylebeep.legacyconnector.vb1_7_3.RecipesB173::removedSmelting);
+        org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.vb1_7_3.RecipesB173::changedSinceGenerate);
         GeneratedPack.addRecipeContributor((type, out) -> {
             if (type == net.minecraft.server.packs.PackType.SERVER_DATA) org.kylebeep.legacyconnector.vb1_7_3.RecipesB173.generate(out);
         });

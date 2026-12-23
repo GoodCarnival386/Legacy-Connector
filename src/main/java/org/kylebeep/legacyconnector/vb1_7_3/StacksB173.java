@@ -204,9 +204,25 @@ public final class StacksB173 {
         return v.contains(modern);
     }
 
+    private static volatile java.util.Map<net.minecraft.world.item.Item, int[]> vanillaIds;
+
+    /** The b1.7.3 id and damage of one of the game's items Beta had, else null. Mods' items play no part, so it may be asked while mods load. */
+    static int[] vanillaId(net.minecraft.world.item.Item modern) {
+        var ids = vanillaIds;
+        if (ids == null) {
+            ids = new java.util.HashMap<>();
+            addVanillaReverse(ids, 256, Math.min(Item.ITEMS.length, 2300));
+            addVanillaReverse(ids, 1, Math.min(Item.ITEMS.length, 256));
+            ids.remove(net.minecraft.world.item.Items.AIR);
+            vanillaIds = ids;
+        }
+        return ids.get(modern);
+    }
+
     private static void addVanillaReverse(java.util.Map<net.minecraft.world.item.Item,int[]> r,int start,int end){
             for (int id = start; id < end; id++) {
                 if (!VanillaB173.isVanillaId(id)) continue;
+                if (id == 75) continue; // the unlit redstone torch block; the torch one holds and crafts with is 76
                 int variants = switch (id) {
                     case 35, 351 -> 16;
                     case 17, 18, 6, 31 -> 3;
