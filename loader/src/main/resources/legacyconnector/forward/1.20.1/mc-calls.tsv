@@ -2843,3 +2843,5 @@ net/minecraft/client/particle/FireworkParticles$Starter	<init>	(Lnet/minecraft/c
 # NeoForge renamed the pack size question and the horse armour tick (IItemExtension.onAnimalArmorTick)
 net/neoforged/neoforge/event/EventHooks	getMaxSpawnPackSize	(Lnet/minecraft/world/entity/Mob;)I	=	getMaxSpawnClusterSize	-
 net/minecraft/world/item/ItemStack	onHorseArmorTick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Mob;)V	=	onAnimalArmorTick	-
+# 1.20.2 replaced the row of the widget texture by sprites: OBTAINED 0, UNOBTAINED 1
+net/minecraft/client/gui/screens/advancements/AdvancementWidgetType	getIndex	()I	=	ordinal	-
