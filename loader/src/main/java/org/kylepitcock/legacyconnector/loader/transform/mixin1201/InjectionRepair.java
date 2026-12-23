@@ -598,7 +598,7 @@ public final class InjectionRepair {
     // ---- a @ModifyVariable at HEAD of a parameter of a reshaped method ------------------------------------------------------------
 
     /**
-     * A {@code @ModifyVariable} at {@code HEAD} that selects a parameter by its type (implicitly, or by {@code ordinal}; no index or name) of a method whose
+     * A {@code @ModifyVariable} at {@code HEAD} that selects a parameter by its type (implicitly, or by {@code ordinal}) or its variable {@code index} (no name) of a method whose
      * parameters 1.21.1 changed ({@code M} row of mixin-targets.tsv). The one path for this case of every version that ends at stage D.
      * <ul>
      * <li>The row keeps the parameter, and the new parameters hold its type in the same order: the same selection picks it, so only the selector moves.</li>
@@ -623,13 +623,16 @@ public final class InjectionRepair {
         if (ha.length != 1 || !ha[0].equals(ret)) return false;
         boolean changed = false;
         for (AnnotationNode a : injectors) {
-            if (!MODIFY_VARIABLE.equals(a.desc) || has(a, "index") || has(a, "name")) continue;
+            if (!MODIFY_VARIABLE.equals(a.desc) || has(a, "name")) continue;
+            Integer index = intValue(a, "index");
+            if (index == null && has(a, "index")) continue;
             List<Object> methods = stringList(a, "method");
             AnnotationNode at = singleAt(a);
             if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel) || at == null) continue;
             // a parameter-only selection (argsOnly) picks the same parameter at any point of the method: the kept-parameter case below applies to it too
             boolean head = "HEAD".equals(string(at, "value"));
-            if (!head && !Boolean.TRUE.equals(value(a, "argsOnly"))) continue;
+            // (a variable index names a parameter for certain at the head only)
+            if (!head && (index != null || !Boolean.TRUE.equals(value(a, "argsOnly")))) continue;
             Matcher m = SELECTOR.matcher(sel);
             if (!m.matches()) continue;
             Integer ordinal = intValue(a, "ordinal");
@@ -646,8 +649,9 @@ public final class InjectionRepair {
                 if (lk.gone() || !lk.declared().contains(e.newDesc())) continue;
                 Type[] oldArgs = Type.getArgumentTypes(old);
                 if (e.argMap().size() != oldArgs.length) continue;
-                int p = nthOfType(oldArgs, ret, ord);
-                if (p < 0) continue;
+                boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+                int p = index != null ? argumentAt(oldArgs, index, isStatic) : nthOfType(oldArgs, ret, ord);
+                if (p < 0 || !oldArgs[p].equals(ret)) continue;
                 // a row that also converts the return value (Camera.getMaxZoom: double -> float) leaves the parameter to its rewrap flag; without one the
                 // @ModifyVariable is not repaired here
                 if ((e.valueAdapted() || e.returnConverted()) && e.rewrap(p) == null && e.rewrapSelf(p) == null) continue;
@@ -662,6 +666,15 @@ public final class InjectionRepair {
                     Type[] na = Type.getArgumentTypes(e.newDesc());
                     int i = Integer.parseInt(tok);
                     if (i < 0 || i >= na.length || !na[i].equals(ret)) continue;
+                    if (index != null) {
+                        setList(a, "method", new ArrayList<>(List.of(newSel)));
+                        setValue(a, "index", slotOf(na, i, isStatic));
+                        counts.repaired++;
+                        counts.notes.add(id + " reads parameter " + p + " (" + ret.getClassName() + ") by its variable, which 1.21.1 keeps as parameter " + i + "; it follows to "
+                                + newSel + " (variable " + slotOf(na, i, isStatic) + ")");
+                        changed = true;
+                        break;
+                    }
                     int newOrd = 0;
                     for (int j = 0; j < i; j++) if (na[j].equals(ret)) newOrd++;
                     boolean reordinal = nthOfType(na, ret, ord) != i;
@@ -727,6 +740,19 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /** The parameter in local variable {@code slot} of a method, -1 when none starts there. */
+    private static int argumentAt(Type[] args, int slot, boolean isStatic) {
+        for (int i = 0; i < args.length; i++) if (slotOf(args, i, isStatic) == slot) return i;
+        return -1;
+    }
+
+    /** The local variable of parameter {@code i}. */
+    private static int slotOf(Type[] args, int i, boolean isStatic) {
+        int slot = isStatic ? 0 : 1;
+        for (int j = 0; j < i; j++) slot += args[j].getSize();
+        return slot;
     }
 
     /** Takes the injector {@code from} off the handler and puts {@code to} on the added method, visible or invisible as the injector was. */

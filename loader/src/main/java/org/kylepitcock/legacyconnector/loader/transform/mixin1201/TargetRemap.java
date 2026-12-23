@@ -1077,7 +1077,8 @@ public final class TargetRemap {
             boolean ok = true;
             for (int i = 0; i < captured.size() && ok; i++) ok = captured.get(i).equals(args[i]);
             if (!ok) continue;
-            if (found != null) return null;
+            // an ancestor's row of the same descriptor (Block.use beside AbstractCauldronBlock.use) is no second answer
+            if (found != null && !found.equals(old)) return null;
             found = old;
         }
         if (found == null && captured.size() == 5) {
@@ -1912,12 +1913,14 @@ public final class TargetRemap {
         Type oldRet = Type.getReturnType(handler.desc);
         Type newRet = Type.getReturnType(e.newDesc());
         if (ha.length < 1 || !ha[0].equals(oldRet) || !oldRet.equals(Type.getType(e.oldReturn()))) return false;
-        if (ha.length - 1 > e.argMap().size()) return false;
         Type[] newArgs = Type.getArgumentTypes(e.newDesc());
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
-        Type[] wa = new Type[newArgs.length + 1];
+        // @Local parameters instead of captured ones: Mixin finds them in the new method by type, the wrapper takes them with their annotations
+        boolean sugar = ha.length > 1 && localsKeepTheirMeaning(handler, ha, newArgs);
+        if (!sugar && ha.length - 1 > e.argMap().size()) return false;
+        Type[] wa = sugar ? ha.clone() : new Type[newArgs.length + 1];
         wa[0] = newRet;
-        System.arraycopy(newArgs, 0, wa, 1, newArgs.length);
+        if (!sugar) System.arraycopy(newArgs, 0, wa, 1, newArgs.length);
         String desc = Type.getMethodDescriptor(newRet, wa);
         String name = handler.name + "$mcc1201";
         for (MethodNode m : node.methods) if (m.name.equals(name) && m.desc.equals(desc)) return false;
@@ -1933,6 +1936,10 @@ public final class TargetRemap {
         il.add(helper(e.retOld(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
         unbox(il, oldRet);
         for (int p = 1; p < ha.length; p++) {
+            if (sugar) {
+                il.add(new VarInsnNode(ha[p].getOpcode(Opcodes.ILOAD), slots[p]));
+                continue;
+            }
             String tok = e.argMap().get(p - 1).trim();
             int at = tok.indexOf('@');
             if (tok.equals(THIS)) return false;
@@ -1965,8 +1972,29 @@ public final class TargetRemap {
         w.maxLocals = slot + 1;
         w.maxStack = 8 + ha.length * 2;
         if (!moveAnnotation(handler, w, annotation)) return false;
+        if (sugar) moveSugar(handler, 0, w, 1);
         node.methods.add(w);
         return true;
+    }
+
+    /**
+     * Whether every parameter of a value handler after the value is MixinExtras sugar that names the same thing in the new method: a
+     * {@code @Local(argsOnly = true)} by type alone whose type one new parameter has, or sugar that does not depend on the parameters ({@link #sugarOnly}).
+     */
+    private static boolean localsKeepTheirMeaning(MethodNode handler, Type[] ha, Type[] newArgs) {
+        int[] byType = new int[ha.length - 1];
+        for (int p = 1; p < ha.length; p++) {
+            byType[p - 1] = -1;
+            for (List<AnnotationNode>[] all : java.util.Arrays.asList(handler.invisibleParameterAnnotations, handler.visibleParameterAnnotations)) {
+                if (all == null || p >= all.length || all[p] == null) continue;
+                for (AnnotationNode a : all[p]) {
+                    if (!a.desc.equals(SUGAR + "Local;") || a.values == null || a.values.size() != 2 || !"argsOnly".equals(a.values.get(0)) || !Boolean.TRUE.equals(a.values.get(1))) continue;
+                    Type type = ha[p];
+                    if (java.util.Arrays.stream(newArgs).filter(type::equals).count() == 1) byType[p - 1] = 0;
+                }
+            }
+        }
+        return sugarOnly(handler, 0, ha.length, byType);
     }
 
     /**

@@ -437,6 +437,7 @@ public final class ClientEvents1122 {
     private static void onStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent e) {
         if (e.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) {
             setCamera(e.getCamera().getPosition());
+            LegacyDimensionEffects1122.lowerSky(e);
             return;
         }
         if (e.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL || !wants(RenderWorldLastEvent.class)) return;

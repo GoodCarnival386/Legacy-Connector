@@ -73,8 +73,12 @@ public final class MethodMaximums {
         set(1, Opcodes.NEW);
     }
 
-    /** A writer that keeps the class's own frames, after {@link #raise}: for {@code node.accept(writer)}. */
+    /**
+     * A writer that keeps the class's own frames, after {@link #raise}: for {@code node.accept(writer)}. A method the translation made too long for the
+     * class file is divided first ({@link MethodSplitter}).
+     */
     static ClassWriter writer(ClassNode node) {
+        MethodSplitter.apply(node);
         raise(node);
         return new ClassWriter(0);
     }
@@ -112,8 +116,18 @@ public final class MethodMaximums {
     }
 
     private static int stack(MethodNode m) {
+        return stack(m, new int[m.instructions.size()]);
+    }
+
+    /** The stack's height before each instruction, plus one; 0 = not reached. */
+    static int[] heights(MethodNode m) {
+        int[] height = new int[m.instructions.size()];
+        stack(m, height);
+        return height;
+    }
+
+    private static int stack(MethodNode m, int[] height) {
         AbstractInsnNode[] insns = m.instructions.toArray();
-        int[] height = new int[insns.length]; // before the instruction, plus one; 0 = not reached
         Walk w = new Walk(m, height, new int[insns.length]);
         w.reach(0, 0);
         if (m.tryCatchBlocks != null) for (TryCatchBlockNode t : m.tryCatchBlocks) w.reach(t.handler, 1);

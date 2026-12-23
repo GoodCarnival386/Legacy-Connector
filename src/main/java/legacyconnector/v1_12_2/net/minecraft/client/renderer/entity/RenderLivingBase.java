@@ -47,6 +47,15 @@ public abstract class RenderLivingBase<T extends EntityLivingBase> extends Rende
         return layerRenderers.add(cast);
     }
 
+    /** 1.8.9 (gone in 1.9): takes a layer off the renderer. */
+    public <V extends EntityLivingBase, U extends LayerRenderer<V>> boolean removeLayer(U layer) {
+        int at = layerRenderers.indexOf(layer);
+        if (at < 0) return false;
+        layerRenderers.remove(at);
+        if (at < mcc$builtInLayers) mcc$builtInLayers--;
+        return true;
+    }
+
     public ModelBase getMainModel() {
         return mainModel;
     }

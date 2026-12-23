@@ -103,6 +103,53 @@ public final class BlockEntity1165 {
         return version != null && (version.startsWith("1.13") || version.startsWith("1.14") || version.startsWith("1.15") || version.startsWith("1.16"));
     }
 
+    /** Per block entity class: whether it comes from a mod written for 1.13.2 to 1.16.5. */
+    private static final ClassValue<Boolean> WRITTEN_UP_TO_1165 = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return upTo1165(org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(type));
+        }
+    };
+
+    /** {@code BlockEntity.setRemoved()} itself, whatever the block entity's class overrides. Looked up at the first unload, not when the helper loads. */
+    private static final class GameSetRemoved {
+        static final java.lang.invoke.MethodHandle HANDLE = find();
+
+        private static java.lang.invoke.MethodHandle find() {
+            try {
+                return java.lang.invoke.MethodHandles.privateLookupIn(BlockEntity.class, java.lang.invoke.MethodHandles.lookup())
+                        .findSpecial(BlockEntity.class, "setRemoved", java.lang.invoke.MethodType.methodType(void.class), BlockEntity.class);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+    }
+
+    /**
+     * The second half of a chunk's unload, after {@code onChunkUnloaded}: 1.17 began to call {@code setRemoved} on every block entity of the chunk. Until
+     * 1.16 the level put them in {@code blockEntitiesToUnload} and Forge told them {@code onChunkUnloaded}, nothing more (Forge's patches of
+     * {@code World.tickBlockEntities}, 1.13.2 to 1.16.5), so those mods' {@code setRemoved} means that the block is gone: Immersive Engineering's connectors
+     * take their wires down in it and ask for the chunk at the other end, for which an unloading level may wait for ever. Such a block entity is only marked
+     * as removed, as the game itself does; every other one gets {@code setRemoved}.
+     */
+    public static void leaveWithChunk(BlockEntity be, java.util.function.Consumer<? super BlockEntity> setRemoved) {
+        leaveWithChunk(be, setRemoved, WRITTEN_UP_TO_1165.get(be.getClass()));
+    }
+
+    static void leaveWithChunk(BlockEntity be, java.util.function.Consumer<? super BlockEntity> setRemoved, boolean upTo1165) {
+        if (!upTo1165) {
+            setRemoved.accept(be);
+            return;
+        }
+        try {
+            GameSetRemoved.HANDLE.invokeExact(be);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
     private static final java.util.Map<Class<?>, BlockEntityType<?>> VANILLA_TYPES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The vanilla type whose constant in {@code BlockEntityType} is declared for exactly this block entity class ({@code BlockEntityType<ChestBlockEntity> CHEST}). */

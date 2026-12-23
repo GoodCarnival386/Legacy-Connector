@@ -21,6 +21,16 @@ public final class ModelBakeryCompat {
                 textureGetter.get(ModelResourceLocation.standalone(location), material);
     }
 
+    /** 1.20.1's {@code ModelBakery.blockStateResources} (the block state files by their path), which 1.21.1 only hands to the bakery's constructor. */
+    public static Map<ResourceLocation, java.util.List<net.minecraft.client.resources.model.BlockStateModelLoader.LoadedJson>> blockStateResources(ModelBakery bakery) {
+        return ((BlockStateFiles) bakery).legacyconnector$blockStateResources();
+    }
+
+    /** The bakery with the block state files it was made with (its mixin). */
+    public interface BlockStateFiles {
+        Map<ResourceLocation, java.util.List<net.minecraft.client.resources.model.BlockStateModelLoader.LoadedJson>> legacyconnector$blockStateResources();
+    }
+
     /**
      * 1.20.1's {@code cacheAndQueueDependencies(location, model)}: the model is the one for that location, and its dependencies load. A mixin that
      * replaced a block's or item's model at the old {@code loadModel} (a library rendering those blocks itself: the hook moved to {@code registerModel},

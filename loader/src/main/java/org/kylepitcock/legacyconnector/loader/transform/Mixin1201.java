@@ -2920,6 +2920,10 @@ final class Mixin1201 {
                 notes.add("Mixin " + node.name + ": shadow field " + f.name + " (retyped in 1.21.1) goes through the migration helpers");
                 continue;
             }
+            if (shadowOfReplacedClass(node, f, target, h)) {
+                notes.add("Mixin " + node.name + ": shadow field " + shadowName + " (" + was + ") is read as 1.21.1's " + Type.getType(f.desc).getClassName());
+                continue;
+            }
             Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
             if (dropConstructorOnlyShadow(f, u, node.name)) {
                 goneFields.add(f);
@@ -3220,7 +3224,15 @@ final class Mixin1201 {
     static boolean rerouteShadowedField(ClassNode node, FieldNode f, String target, Mc1201Tables t) {
         Mc1201Tables.Call get = t.calls.get(target + ".$get$" + f.name + "()" + f.desc);
         Mc1201Tables.Call set = t.calls.get(target + ".$set$" + f.name + "(" + f.desc + ")V");
-        if (get == null) get = helperOfStaticField(t.fields.get(target + "." + f.name + ":" + f.desc));
+        Mc1201Tables.Field row = get == null ? t.fields.get(target + "." + f.name + ":" + f.desc) : null;
+        if (get == null) get = helperOfStaticField(row);
+        // a static field 1.21.1 renamed or retyped (ModelBakery.MISSING_MODEL_LOCATION): the read is of the new one, through the row's helper
+        boolean retyped = get == null && (f.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 && row != null && row.newDesc().startsWith("L") && row.post().lastIndexOf('.') > 0;
+        if (retyped) {
+            int dot = row.post().lastIndexOf('.');
+            String cls = row.post().substring(0, dot);
+            get = new Mc1201Tables.Call(row.owner(), row.name(), row.desc(), cls.contains("/") ? cls : Mc1201Tables.HELPER_PACKAGE + cls, row.post().substring(dot + 1), "(" + row.newDesc() + ")" + row.desc());
+        }
         // a field the mixin only reads needs only the read helper (1.16's final BoatRenderer.model, ModelPart.children)
         boolean writes = false;
         for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
@@ -3258,6 +3270,7 @@ final class Mixin1201 {
                         set.helperDesc() != null ? set.helperDesc() : "(L" + target + ";" + f.desc + ")V", false));
             } else if (op == org.objectweb.asm.Opcodes.GETSTATIC) {
                 // a static field 1.21.1 no longer has (OreFeatures.NETHERRACK, a local of the data bootstrap now): the helper is its value
+                if (retyped) l.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETSTATIC, target, row.newName().equals("-") ? f.name : row.newName(), row.newDesc()));
                 l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, get.helper(), get.helperName(),
                         get.helperDesc() != null ? get.helperDesc() : "()" + f.desc, false));
             } else if (op == org.objectweb.asm.Opcodes.PUTSTATIC) {
@@ -3267,6 +3280,40 @@ final class Mixin1201 {
             m.instructions.insertBefore(fi, l);
             m.instructions.remove(fi);
         }
+        return true;
+    }
+
+    /**
+     * A {@code @Shadow} field of a game class that mods get a stand-in for, where the stand-in extends that class (AbstractSkeleton.meleeGoal, a
+     * {@code MeleeAttackGoal}): the target's own field holds the game's object, which is no stand-in. When the mixin only reads it, and only as what the
+     * game's class is too ({@link #usesOnlyAs}), the shadow and its reads take the field's real type. Returns whether it did (nothing changed otherwise).
+     */
+    static boolean shadowOfReplacedClass(ClassNode node, FieldNode f, String target, Mc1201Hierarchy h) {
+        if (!f.desc.startsWith("Lorg/kylepitcock/legacyconnector/") && !f.desc.startsWith("Llegacyconnector/")) return false;
+        McMembers1201.Members own = McMembers1201.get(target);
+        String prefix = f.name + ":", now = own == null ? null : own.fields().stream().filter(x -> x.startsWith(prefix)).findFirst().map(x -> x.substring(prefix.length())).orElse(null);
+        if (now == null || !now.startsWith("L")) return false;
+        String type = now.substring(1, now.length() - 1);
+        if (!h.isSubclassOf(f.desc.substring(1, f.desc.length() - 1), type)) return false;
+        List<org.objectweb.asm.tree.FieldInsnNode> reads = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            Set<org.objectweb.asm.tree.AbstractInsnNode> from = new HashSet<>();
+            for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
+                if (fi.getOpcode() != org.objectweb.asm.Opcodes.GETFIELD && fi.getOpcode() != org.objectweb.asm.Opcodes.GETSTATIC) return false;
+                from.add(fi);
+                reads.add(fi);
+            }
+            if (from.isEmpty()) continue;
+            try {
+                if (!usesOnlyAs(m, new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.SourceInterpreter()).analyze(node.name, m), from, type, h)) return false;
+            } catch (org.objectweb.asm.tree.analysis.AnalyzerException | RuntimeException e) {
+                return false;
+            }
+        }
+        for (org.objectweb.asm.tree.FieldInsnNode fi : reads) fi.desc = now;
+        f.desc = now;
+        f.signature = null;
         return true;
     }
 
@@ -4742,10 +4789,12 @@ final class Mixin1201 {
      * ({@code renderLeftText(Lnet/minecraft/client/util/math/MatrixStack;)V}) and resolve them through the refmap, which the layer removes. When the refmap
      * value of the exact annotation string names an SRG member whose Mojang name is not the annotation's, the value (owner, SRG name, descriptor in Mojang
      * class names) replaces it, and the usual SRG and table rules take it from there; so does one whose owner or descriptor names other classes than the
-     * value's (same member name, Yarn class names). A Mojang-named annotation (the refmap value is its own SRG id) stays.
+     * value's (same member name, Yarn class names), also for a member without an SRG id (Forge's own, or an override of a Java method). A Mojang-named annotation (the refmap value is its own SRG id) stays.
      * Injector selectors and {@code @At} targets only: accessor and invoker names go through {@link #nameImpliedAccessor}, which asks the target first.
      */
     private static final String RANDOM_1182 = "Ljava/util/Random;";
+    /** A member or class id the names table does not know: SRG's, or Fabric's intermediary. */
+    private static final Pattern UNKNOWN_ID = Pattern.compile("(?:^|[;/$])(?:[mf]_\\d+_|func_\\d+_|field_\\d+|method_\\d+|comp_\\d+|class_\\d+)");
 
     static String refmapSpelling(String spec, Ctx ctx) {
         if (ctx.refmap == null || spec.isEmpty()) return spec;
@@ -4755,7 +4804,12 @@ final class Mixin1201 {
         Matcher mapped = MEMBER.matcher(v);
         if (!own.matches() || !mapped.matches()) return spec;
         String mojang = ctx.srg.get(mapped.group(2));
-        if (mojang == null) return spec;
+        // a member without an SRG id: one Forge added (TooltipRenderUtil.renderTooltipBackground with colours) or one that overrides a Java method
+        // (NonNullList.get) has its own name in the refmap; an id of another mapping (a Fabric refmap in a jar for both loaders) says nothing here
+        if (mojang == null) {
+            if (UNKNOWN_ID.matcher(v).find()) return spec;
+            mojang = mapped.group(2);
+        }
         // the member keeps its name but the annotation spells its owner or descriptor in Yarn classes (Neruina's
         // Lnet/minecraft/block/BlockState;randomTick(...)): the refmap's owner and descriptor are the Mojang ones. Parts the annotation leaves out stay out
         boolean otherClasses = own.group(1) != null && !own.group(1).equals(mapped.group(1)) || own.group(3) != null && !own.group(3).equals(mapped.group(3));
