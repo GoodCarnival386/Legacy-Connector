@@ -101,8 +101,7 @@ public final class CheckJar {
     public static void main(String[] args) throws Exception {
         BytecodeCheck.probeMissingAssign = !"false".equalsIgnoreCase(LoaderFlags.CHECK_VERIFY.get());
         // the bridges that need no modern mod (CoFH RF) are always active in the game: the shim replaces the shaded copies of their API
-        LegacyVersion.setBridgedRoots(org.kylepitcock.legacyconnector.loader.LibraryBridges.KNOWN.stream().filter(b -> b.modernModId() == null)
-                .map(org.kylepitcock.legacyconnector.loader.LibraryBridges.Bridge::apiRoot).toList());
+        LegacyVersion.setBridges(org.kylepitcock.legacyconnector.loader.LibraryBridges.KNOWN.stream().filter(b -> b.modernModId() == null).toList());
         ShimIndex index;
         try (InputStream in = Files.newInputStream(Path.of(args[0]))) {
             index = ShimIndex.read(in);
@@ -203,7 +202,7 @@ public final class CheckJar {
         if (!"false".equalsIgnoreCase(LoaderFlags.CHECK_BRIDGES.get())) {
             boolean realCcl = holdsCodeChickenLib(jars);
             List<LibraryBridges.Bridge> bridges = LibraryBridges.KNOWN.stream().filter(b -> !(realCcl && "codechicken/lib/".equals(b.apiRoot()))).toList();
-            LegacyVersion.setBridgedRoots(bridges.stream().map(LibraryBridges.Bridge::apiRoot).toList());
+            LegacyVersion.setBridges(bridges);
             for (LegacyJar jar : List.copyOf(jars)) {
                 LibraryBridges.Bridge replaced = LibraryBridges.replacing(jar, bridges);
                 if (replaced != null) {

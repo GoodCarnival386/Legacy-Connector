@@ -124,7 +124,7 @@ public final class Hierarchy {
     /** Maps an unrelocated legacy name the way {@link LegacyRemapper} does. */
     public String relocate(String legacyName) {
         if (legacyName == null) return null;
-        if (!LegacyVersion.isRelocatedRoot(legacyName)) return legacyName;
+        if (!version.relocatesRoot(legacyName)) return legacyName;
         if (version.forward() != null) {
             String own = version.shimPrefix() + ForwardRenames.map(version, legacyName);
             if (shim.contains(own)) return own;

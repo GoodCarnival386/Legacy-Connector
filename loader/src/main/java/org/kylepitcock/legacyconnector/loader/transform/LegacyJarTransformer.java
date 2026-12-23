@@ -67,7 +67,7 @@ public final class LegacyJarTransformer {
     private final ClassLoader libraries;
 
     /** Lower-cased ids of the legacy mods being loaded, for {@code @Optional} stripping. */
-    private java.util.Set<String> presentMods = java.util.Set.of();
+    private java.util.Map<LegacyVersion, java.util.Set<String>> presentMods = java.util.Map.of();
 
     public LegacyJarTransformer(ShimIndex shim, ClassLoader libraries) {
         this.shim = shim;
@@ -258,11 +258,27 @@ public final class LegacyJarTransformer {
         });
     }
 
+    /** The installed legacy mods; an id with a version family in front ({@code 1.7.10:Name}, a library bridged for that family only) counts for its jars. */
     public LegacyJarTransformer presentMods(java.util.Collection<String> legacyIds) {
-        java.util.Set<String> s = new java.util.HashSet<>();
-        for (String id : legacyIds) s.add(id.toLowerCase(java.util.Locale.ROOT));
-        this.presentMods = s;
+        java.util.Map<LegacyVersion, java.util.Set<String>> byFamily = new java.util.EnumMap<>(LegacyVersion.class);
+        for (LegacyVersion v : LegacyVersion.values()) {
+            java.util.Set<String> s = new java.util.HashSet<>();
+            for (String id : presentFor(legacyIds, v)) s.add(id.toLowerCase(java.util.Locale.ROOT));
+            byFamily.put(v, s);
+        }
+        this.presentMods = byFamily;
         return this;
+    }
+
+    /** The ids of {@link #presentMods} that count for a jar of {@code version}, without the family. */
+    public static java.util.List<String> presentFor(java.util.Collection<String> ids, LegacyVersion version) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String id : ids) {
+            int colon = id.indexOf(':');
+            if (colon < 0) out.add(id);
+            else if (id.substring(0, colon).equals(version.family().id())) out.add(id.substring(colon + 1));
+        }
+        return out;
     }
 
     public static final class Result {
@@ -874,7 +890,7 @@ public final class LegacyJarTransformer {
         if (downloaders > 0) result.notes.add(downloaders + " runtime dependency downloader entry point(s) turned off (Minecraft 1.21.1 ships the libraries)");
         int optionalStripped = 0;
         for (ClassNode node : nodes.values()) {
-            int n = OptionalStripper.apply(node, version.linkPrefix(), presentMods, hierarchy, result.links.optionalRemoved, crossVersionFit.owners()::containsKey);
+            int n = OptionalStripper.apply(node, version.linkPrefix(), presentMods.getOrDefault(version, java.util.Set.of()), hierarchy, result.links.optionalRemoved, crossVersionFit.owners()::containsKey);
             if (n > 0) hierarchy.addLocal(ClassInfo.of(node));
             optionalStripped += n;
         }
@@ -1098,7 +1114,7 @@ public final class LegacyJarTransformer {
             jar.mixinConfigResources.clear();
             java.util.Set<String> droppedMixins = new java.util.HashSet<>(), reducedMixins = new java.util.HashSet<>();
             result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map,
-                    id -> presentMods.contains(id.toLowerCase(java.util.Locale.ROOT)), reducedMixins));
+                    id -> presentMods.getOrDefault(version, java.util.Set.of()).contains(id.toLowerCase(java.util.Locale.ROOT)), reducedMixins));
             for (String name : reducedMixins) outClasses.put(name + ".class", bytes(nodes.get(name)));
             // a mixin that is not applied is never loaded: what it references of the legacy API is not a placeholder in use
             result.links.forgetReferencesFrom(droppedMixins);

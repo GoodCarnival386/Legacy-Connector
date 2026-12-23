@@ -56,17 +56,17 @@ class HostedLibraryRootsTest {
         LegacyVersion.setHostedRoots(hosted(forestry, nei));
 
         for (String name : List.of("forestry/api/apiculture/IBeeGenome", "forestry/core/gui/GuiForestry", "forestry/core/gui/GuiForestry$SlotManager", "codechicken/nei/API")) {
-            assertFalse(LegacyVersion.isRelocatedRoot(name, LegacyVersion.V1_2_5), name);
-            assertTrue(LegacyVersion.isRelocatedRoot(name, null), name + " in a 1.4.7 jar");
-            assertTrue(LegacyVersion.isRelocatedRoot(name, LegacyVersion.V1_1), name + " in a jar of another ModLoader version");
+            assertFalse(LegacyVersion.V1_4_7.relocatesRoot(name, LegacyVersion.V1_2_5), name);
+            assertTrue(LegacyVersion.V1_4_7.relocatesRoot(name, null), name + " in a 1.4.7 jar");
+            assertTrue(LegacyVersion.V1_4_7.relocatesRoot(name, LegacyVersion.V1_1), name + " in a jar of another ModLoader version");
         }
         // Minecraft, Forge and the bridges of other libraries are not concerned
-        assertTrue(LegacyVersion.isRelocatedRoot("net/minecraft/src/Block", LegacyVersion.V1_2_5));
-        assertTrue(LegacyVersion.isRelocatedRoot("codechicken/lib/vec/Vector3", LegacyVersion.V1_2_5));
+        assertTrue(LegacyVersion.V1_4_7.relocatesRoot("net/minecraft/src/Block", LegacyVersion.V1_2_5));
+        assertTrue(LegacyVersion.V1_4_7.relocatesRoot("codechicken/lib/vec/Vector3", LegacyVersion.V1_2_5));
         assertTrue(forestry.notes.stream().anyMatch(n -> n.contains("mod_Forestry")), forestry.notes.toString());
 
         LegacyVersion.setBridgedRoots(List.of("forestry/api/"));
-        assertTrue(LegacyVersion.isRelocatedRoot("forestry/api/apiculture/IBeeGenome", LegacyVersion.V1_2_5), "a new bridge list starts without hosted builds");
+        assertTrue(LegacyVersion.V1_4_7.relocatesRoot("forestry/api/apiculture/IBeeGenome", LegacyVersion.V1_2_5), "a new bridge list starts without hosted builds");
     }
 
     @Test

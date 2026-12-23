@@ -770,7 +770,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             // active() first (it records the native mods), then the relocation before duplicates are resolved: a 1.12.2 Tinkers beside
             // Tinkers 1.7.10 is an API library, not a second copy loaded side by side
-            List<LibraryBridges.Bridge> bridges = LibraryBridges.active(modsDir);
+            List<LibraryBridges.Bridge> bridges = LibraryBridges.withoutOutgrown(legacy, LibraryBridges.active(modsDir), (host, c) -> index.contains(host.shimPrefix() + c));
             for (LegacyJar j : LibraryBridges.hostEngineLibraries(legacy)) {
                 LOG.info("Legacy Connector: {} {}", j.fileName(), j.notes.get(j.notes.size() - 1));
             }
@@ -856,7 +856,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             libraryNotes = libraries.notes();
             liteNotes = liteLoaderNotes(List.of(modsDir, modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             liteNotes.addAll(apiOnlyNotes(modsDir, legacy));
-            LegacyVersion.setBridgedRoots(bridges.stream().map(LibraryBridges.Bridge::apiRoot).toList());
+            LegacyVersion.setBridges(bridges);
             // a mod that is never loaded (an engine mod, one the pack switched off) is not there: integrations would call its missing classes
             // (Slab Machines extended FastWorkbench's container). Dependencies on it still count as satisfied (obsoleteIds).
             // A client-only mod on a dedicated server is not there either: FML dropped it, so isModLoaded said false and its integrations stayed off
@@ -878,7 +878,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 present.add("TConstruct");
                 presentTagged.add("TConstruct");
             }
-            for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) present.add(b.legacyModId());
+            for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) present.add(b.taggedId());
             // APIs a jar declares (@API in a package-info) were mods to FML: @Optional and dependencies name them
             // (Forestry's BuildCraft pipe code is @Optional.Method(modid = "BuildCraftAPI|transport")).
             java.util.Map<String, String> apis = new java.util.LinkedHashMap<>();
@@ -888,7 +888,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 apiPackages.add(api[3]);
             }
             present.addAll(apis.keySet());
-            for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) presentTagged.add(b.legacyModId());
+            for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) presentTagged.add(b.taggedId());
             presentTagged.addAll(apis.keySet());
             LoaderFlags.LEGACY_APIS.set(apis.entrySet().stream().map(e -> e.getKey() + "@" + e.getValue())
                     .collect(java.util.stream.Collectors.joining(",")));
@@ -911,7 +911,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             String loaderSwitches = LoaderFlags.nonDefaultSummary();
             if (!loaderSwitches.isEmpty()) LOG.info("Legacy Connector: loader switches set to a non-default value: {}", loaderSwitches);
             // Read by the runtime's Loader.isModLoaded: bridged libraries count as loaded.
-            LoaderFlags.BRIDGED_MODS.set(String.join(",", java.util.stream.Stream.concat(bridges.stream().map(LibraryBridges.Bridge::legacyModId),
+            LoaderFlags.BRIDGED_MODS.set(String.join(",", java.util.stream.Stream.concat(bridges.stream().filter(b -> b.legacyModId() != null).map(LibraryBridges.Bridge::taggedId).distinct(),
                     java.util.stream.Stream.of(tinkersReplaced ? "TConstruct" : null)).filter(java.util.Objects::nonNull).toList()));
             if (!bridges.isEmpty()) LOG.info("Legacy Connector: bridging {} to their modern replacements", bridges);
             // Mods whose required dependency is not installed do not run: FML would not have started them either.
@@ -930,8 +930,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 List<LegacyDependencies.Problem> problems = new ArrayList<>(LegacyDependencies.check(checked, have, bridges, "CLIENT".equals(side())));
                 List<Path> allJars = new ArrayList<>(legacy.stream().map(LegacyJar::existing).toList());
                 allJars.addAll(nativeJars(modsDir));
-                problems.addAll(MissingLegacyApi.check(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet()), LibraryBridges.seenModernIds(), allJars,
-                        c -> index.contains("legacyconnector/v1_12_2/" + c) || index.contains("legacyconnector/v1_7_10/" + c), donors));
+                // a bridge counts for the versions it serves; one that offers a part of an API is asked for the classes a mod needs
+                for (LegacyVersion family : checked.stream().filter(j -> j.version != null).map(j -> j.version.family()).distinct().toList()) {
+                    List<LibraryBridges.Bridge> whole = bridges.stream().filter(b -> b.serves(family) && !b.part()).toList();
+                    problems.addAll(MissingLegacyApi.check(checked.stream().filter(j -> j.version != null && j.version.family() == family).toList(),
+                            LegacyDependencies.presentIds(legacy, whole, Set.of(), apis.keySet()), LibraryBridges.seenModernIds(), allJars,
+                            c -> index.contains("legacyconnector/v1_12_2/" + c) || index.contains("legacyconnector/v1_7_10/" + c), donors));
+                }
                 problems.addAll(MissingLegacyApi.undeclared(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet())));
                 for (LegacyDependencies.Problem p : problems) {
                     LegacyJar owner = checked.stream().filter(j -> j.mods.contains(p.mod())).findFirst().orElse(null);
@@ -1025,7 +1030,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     if (captureThaumcraftFix && api == LegacyVersion.V1_12_2) {
                         transformers = org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.load(loading, cacheDir, gameDir, side, runtimeJar, api,
                                 null, true, org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence::captureClass,
-                                (plugin, loader) -> org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.captureLate(plugin, loader, present), libraryKeep);
+                                (plugin, loader) -> org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.captureLate(plugin, loader,
+                                        LegacyJarTransformer.presentFor(present, LegacyVersion.V1_12_2)), libraryKeep);
                         transformers.observeOnly(org.kylepitcock.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.select(loading));
                     } else {
                         transformers = org.kylepitcock.legacyconnector.loader.transform.LegacyCoreModTransformers.load(loading, cacheDir, gameDir, side, runtimeJar, api,
@@ -1871,7 +1877,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     String n = en.nextElement().getName();
                     if (!n.endsWith(".class") || n.startsWith("META-INF/") || n.lastIndexOf('/') <= 0) continue;
                     String name = n.substring(0, n.length() - ".class".length());
-                    if (LegacyVersion.isRelocatedRoot(name, jar.sourceVersion)) continue; // Minecraft, Forge and bridged APIs go to each version's shim anyway
+                    if (jar.version.relocatesRoot(name, jar.sourceVersion)) continue; // Minecraft, Forge and bridged APIs go to each version's shim anyway
                     if (org.kylepitcock.legacyconnector.loader.transform.LegacyJarTransformer.isProvidedLibrary(name)) continue; // the game's copy serves it (lang3, Guava...): never relocated
                     out.add(jar.version, name);
                 }

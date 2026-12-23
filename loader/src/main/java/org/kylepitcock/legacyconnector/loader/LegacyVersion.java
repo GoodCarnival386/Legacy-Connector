@@ -289,10 +289,20 @@ public enum LegacyVersion {
     }
 
     /** API packages of bridged legacy libraries (see {@link LibraryBridges}); relocated into the shim like Forge. */
-    private static volatile List<String> bridgedRoots = List.of();
+    private static volatile List<BridgedRoot> bridgedRoots = List.of();
 
+    /** {@code host}: the only shim that has the API ({@link LibraryBridges.Bridge#host}), null for every one. */
+    private record BridgedRoot(String root, LegacyVersion host) {}
+
+    /** Roots that go to the shim of whatever version asks. */
     public static void setBridgedRoots(List<String> roots) {
-        bridgedRoots = List.copyOf(roots);
+        bridgedRoots = roots.stream().map(r -> new BridgedRoot(r, null)).toList();
+        hostedRoots = java.util.Map.of();
+    }
+
+    /** The roots of the active bridges, each for the jars its bridge serves. */
+    public static void setBridges(List<LibraryBridges.Bridge> bridges) {
+        bridgedRoots = bridges.stream().map(b -> new BridgedRoot(b.apiRoot(), b.host())).toList();
         hostedRoots = java.util.Map.of();
     }
 
@@ -314,14 +324,26 @@ public enum LegacyVersion {
         return hostedRoots.toString();
     }
 
-    /** {@link #isRelocatedRoot(String)} for a name in a jar of the source version {@code source} (null: a jar hosted as what it is). */
-    public static boolean isRelocatedRoot(String internalName, LegacyVersion source) {
+    /** {@link #relocatesRoot} for a name in a jar of the source version {@code source} (null: a jar hosted as what it is). */
+    public boolean relocatesRoot(String internalName, LegacyVersion source) {
         for (String root : hostedRoots(source)) if (matchesRoot(internalName, root)) return false;
-        return isRelocatedRoot(internalName);
+        return relocatesRoot(internalName);
     }
 
+    /** Whether a name in a jar hosted as this version goes to the shim: Minecraft, Forge, and the APIs of the bridges that serve this version. */
+    public boolean relocatesRoot(String internalName) {
+        LegacyVersion family = family();
+        for (BridgedRoot b : bridgedRoots) if ((b.host == null || b.host == family) && matchesRoot(internalName, b.root)) return true;
+        return ownRoot(internalName);
+    }
+
+    /** {@link #relocatesRoot} for any version. */
     public static boolean isRelocatedRoot(String internalName) {
-        for (String root : bridgedRoots) if (matchesRoot(internalName, root)) return true;
+        for (BridgedRoot b : bridgedRoots) if (matchesRoot(internalName, b.root)) return true;
+        return ownRoot(internalName);
+    }
+
+    private static boolean ownRoot(String internalName) {
         if (lwjgl3Util(internalName)) return false;
         for (String root : RELOCATED_ROOTS) if (matchesRoot(internalName, root)) return true;
         return false;

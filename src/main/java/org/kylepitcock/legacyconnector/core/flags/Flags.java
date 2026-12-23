@@ -233,7 +233,7 @@ public enum Flags implements Switch {
     /** Switch for A/B checks of 1.2.5 client callbacks (read live). */
     MC125_CLIENT_CALLBACKS("legacyconnector.mc125.clientCallbacks", Type.FLAG, "false", Category.WORKAROUND, "Switch for A/B checks of 1.2.5 client callbacks (read live)."),
     /** Set by the loader: legacy libraries replaced by a modern mod (they count as loaded). */
-    BRIDGED_MODS("legacyconnector.bridgedMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy libraries replaced by a modern mod (they count as loaded)."),
+    BRIDGED_MODS("legacyconnector.bridgedMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy libraries replaced by a modern mod (they count as loaded), as family:id when the bridge is for one version family."),
     /** Set by the loader: ids of the legacy mods and APIs present in the pack. */
     LEGACY_SPLASH("legacyconnector.legacySplash", Type.FLAG, "false", Category.INTERNAL, "Set by the loader: the legacy-style early loading screen is showing (the runtime's model loading progress follows it)."),
     CROSS_VERSION_MODS("legacyconnector.crossVersionMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: family:modId pairs, mods of another legacy version whose API the family's mods link to (they count as loaded for them)."),

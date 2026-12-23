@@ -51,7 +51,7 @@ public final class CacheCheck1201 {
         Path natives = Path.of(args[2]), cache = Path.of(args[3]);
         Files.createDirectories(cache);
         List<LibraryBridges.Bridge> bridges = LibraryBridges.active(natives);
-        LegacyVersion.setBridgedRoots(bridges.stream().map(LibraryBridges.Bridge::apiRoot).toList());
+        LegacyVersion.setBridges(bridges);
         Set<String> installed = LibraryBridges.installedModernIds();
         List<LegacyJar> jars = new ArrayList<>();
         Set<String> ids = new HashSet<>();

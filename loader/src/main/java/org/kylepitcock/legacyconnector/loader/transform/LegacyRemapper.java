@@ -106,9 +106,9 @@ public final class LegacyRemapper extends Remapper {
         this.source = source;
     }
 
-    /** {@link LegacyVersion#isRelocatedRoot(String, LegacyVersion)} for the jar's own source version. */
+    /** {@link LegacyVersion#relocatesRoot(String, LegacyVersion)} for the jar's own source version. */
     boolean relocatedRoot(String internalName) {
-        return LegacyVersion.isRelocatedRoot(internalName, source);
+        return version.relocatesRoot(internalName, source);
     }
 
     /** Names owned by this legacy jar set take precedence over an optional shim with the same binary name. */
