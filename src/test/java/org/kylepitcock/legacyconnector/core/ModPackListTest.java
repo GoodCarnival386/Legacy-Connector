@@ -170,4 +170,74 @@ class ModPackListTest {
             if (pack instanceof java.io.Closeable c) c.close();
         }
     }
+
+    /** A pack class of a mod's own ({@code ModContainer.getCustomResourcePackClass}) that is not one of FML's. */
+    public static final class CustomPack extends legacyconnector.v1_7_10.net.minecraft.client.resources.FileResourcePack {
+        public CustomPack(legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer container) {
+            super(container.getSource());
+        }
+    }
+
+    @Test
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    void a1710PackAddedToFmlsListIsServedAndTheModsOwnAreNot() throws Exception {
+        String id = "packlistf";
+        mod("1.7.10", id);
+        Path addon = dir.resolve("addon.jar");
+        Files.copy(dir.resolve(id + ".jar"), addon);
+        var handler = legacyconnector.v1_7_10.cpw.mods.fml.client.FMLClientHandler.instance();
+        List list = (List) field(legacyconnector.v1_7_10.cpw.mods.fml.client.FMLClientHandler.class, "resourcePackList").get(handler);
+        org.junit.jupiter.api.Assertions.assertSame(org.kylepitcock.legacyconnector.v1_7_10.client.LegacyResourcePacks.DEFAULT_PACKS, list,
+                "the list Minecraft.defaultResourcePacks holds");
+        List<Object> before = new ArrayList<>(list);
+        var container = new legacyconnector.v1_7_10.cpw.mods.fml.common.DummyModContainer(new legacyconnector.v1_7_10.cpw.mods.fml.common.ModMetadata()) {
+            @Override
+            public String getModId() {
+                return id;
+            }
+
+            @Override
+            public java.io.File getSource() {
+                return dir.resolve(id + ".jar").toFile();
+            }
+
+            @Override
+            public Class<?> getCustomResourcePackClass() {
+                return CustomPack.class;
+            }
+        };
+        try {
+            handler.addModAsResource(container);
+            assertEquals(CustomPack.class, list.getLast().getClass(), "listed, for mods that search the list");
+            var served = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyResourcePacks.behindPlayers();
+            assertTrue(served.stream().noneMatch(p -> p instanceof CustomPack), "its files are in the game already, translated");
+            var first = new legacyconnector.v1_7_10.net.minecraft.client.resources.FileResourcePack(addon.toFile());
+            var second = new legacyconnector.v1_7_10.net.minecraft.client.resources.FileResourcePack(addon.toFile());
+            list.add(first);
+            list.add(second);
+            list.add(first);
+            served = org.kylepitcock.legacyconnector.v1_7_10.client.LegacyResourcePacks.behindPlayers();
+            assertEquals(List.of(first, second), served.subList(served.size() - 2, served.size()), "in the order of the list, each once");
+            assertEquals(served, org.kylepitcock.legacyconnector.v1_7_10.client.LegacyResourcePacks.injected());
+            first.close();
+            second.close();
+        } finally {
+            for (Object o : list.toArray()) if (o instanceof CustomPack c) c.close();
+            list.clear();
+            list.addAll(before);
+        }
+    }
+
+    @Test
+    void takingAPackOutOfItsDomainsLeavesTheOthers() throws Exception {
+        mod("1.12.2", "packlistg");
+        var manager = new legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager();
+        try (var hooked = new FileResourcePack(dir.resolve("packlistg.jar").toFile()); var added = new FileResourcePack(dir.resolve("packlistg.jar").toFile())) {
+            manager.reloadResourcePack(added);
+            manager.reloadResourcePack(hooked);
+            manager.mcc$remove(List.of(hooked));
+            assertTrue(manager.mcc$has(added));
+            assertFalse(manager.mcc$has(hooked));
+        }
+    }
 }

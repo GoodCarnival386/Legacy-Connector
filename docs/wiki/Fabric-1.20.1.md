@@ -149,6 +149,23 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
   above), Bits And Chisels in a client (model providers), Bewitchment (methods that are only inherited), Amethyst Imbuement (a class of the old Forge), SP's Backrooms (client code in a
   common mixin) and Umu Little Maid (`Pose`). Offline all 24 jars of the three sets pass Connector's own transformer.
 - The block model step of the client scenarios does not count a state that the mod's own blockstate file leaves out (Wetlands' mire block above level 4).
+- Latest runs (2026-12-23) of sets a, d, e and f, 33 different mods (Fzzy Core is in two sets). "Starts" means that the server reached "Done" and stopped by itself, or that the
+  client had the mod loaded in a world:
+
+  | Set | Server | Client |
+  |---|---|---|
+  | a | 9 start: Dawn API, Windchimes, AutoTag, Compressed Blocks, Runtime Resource Pack (ARRP), Prominence Original Soundtrack, Tree Hollows, Spelunker, Pick Up Me. Polymorphic Tom's Simple Storage is left out (above) | not in these runs |
+  | d | all 5 start: AutoSlabs, Fzzy Core, Convenient Name Tags, Quick Shulker, Archeology Plus | all 5 start, every step passes (8 of 8 blocks placed and drawn) |
+  | e | all 9 start: More Geodes, Crafting Pad, Diggus Maximus, Beacon Overhaul, Path Under Fence Gates, Grappling Hook Mod, Wetlands, Pocket Tools, Bits And Chisels | all 9 start, 77 block models are right; the script stopped at the item models, so items, tooltips, placing and entities are not checked |
+  | f | none starts: 9 load, Bewitchment does not, then the server hangs before its first world | none starts: 8 load and the title screen comes, Bewitchment and SP-Backrooms Revamped do not load, and creating a world hangs |
+
+  So 23 of the 33 start on a server and 14 in a client. Sets b and c were not run again.
+- Cured since those runs, but not run in a game yet: Bewitchment (a library in it registers an attribute under `mod:name` through the game's own helper, which 1.21 only lets take
+  plain names) and SP-Backrooms Revamped (it replaces the method that sways the view, and a hook of the layer in the same method had no higher priority, so `GameRenderer` did not load).
+- Not cured: the hang of set f. The cause is not known; both sides stop before the layer's generated data pack is built, the client's memory use stands still meanwhile. Its next run prints the stacks
+  of the threads that hold it up, on a server too (`StuckThreads`).
+- An item model without a particle texture is named by the client scenarios, not counted as wrong: Bits And Chisels' own model answers none in 1.20.1 as well. All scenarios of these
+  sets go on after a failed step (`failures: all`).
 - Likely to fail still: Minecraft Backrooms Found Footage in a client (its nested copy of Veil draws with the old renderer).
 - Not in the sets although popular: Origins (has an official Fabric build for 1.21.1), Cosmetic Armor and other mods with a successor for 1.21.1, EnchantedShulkers (its nested copy of
   Polymer replaces network classes 1.21.1 does not have), and mods built on the 1.20.1 API of Spell Engine or Cobblemon.
@@ -192,7 +209,8 @@ Limits known so far:
 - The set is translated on one thread.
 - Libraries (Cloth Config, Architectury, GeckoLib, Trinkets...) need their Fabric or NeoForge 1.21.1 build; calls to API they changed are not adapted beyond the
   `lib-*` rows of the 1.20.1 stage.
-- Trinkets 3.10 names attribute modifiers of a trinket by id instead of UUID: a mod's own `getModifiers` with the UUID is not called, so its trinkets give no attributes.
+- Trinkets 3.10 names the slot of a trinket by id instead of UUID and takes attribute holders. A mod's own `getModifiers` with the UUID is called through a bridge (rows in
+  `forward/1.20.1/lib-*.tsv`, runtime `AccessoryModifiers`, shared with Curios); `TrinketInventory.getModifiers()` still answers with ids as keys.
 
 ## Development runs
 

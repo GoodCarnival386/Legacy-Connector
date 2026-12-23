@@ -32,4 +32,27 @@ class GeneratedPackOrderTest {
         List<String> data = List.of("legacyconnector_legacy_data", "vanilla", "mod_data");
         assertSame(data, GeneratedPackOrder.aboveMods(data, Function.identity()));
     }
+
+    /** 1.7.10 and 1.12.2: default packs (the mods' and those mods added), then the player's; a hook right before the load appended behind them. */
+    @Test
+    void packsModsAddLieBetweenTheModsAndThePlayers() {
+        List<String> packs = List.of("legacyconnector_mod_packs", "vanilla", "mod_resources", "mod/old", "legacyconnector_forced_packs_1710", "file/player.zip",
+                "legacyconnector_legacy_assets", "file/second.zip", "legacyconnector_runtime_packs_1710", "legacyconnector_runtime_packs_1122");
+        List<String> ordered = GeneratedPackOrder.order(packs, Function.identity());
+        assertEquals(List.of("legacyconnector_mod_packs", "vanilla", "mod_resources", "mod/old", "file/player.zip", "legacyconnector_legacy_assets",
+                "legacyconnector_runtime_packs_1710", "legacyconnector_runtime_packs_1122", "file/second.zip", "legacyconnector_forced_packs_1710"), ordered);
+        assertSame(ordered, GeneratedPackOrder.order(ordered, Function.identity()));
+    }
+
+    @Test
+    void addedPacksSavedBelowTheModsGoAboveThem() {
+        assertEquals(List.of("vanilla", "mod_resources", "legacyconnector_legacy_assets", "legacyconnector_runtime_packs_1710", "file/player.zip"),
+                GeneratedPackOrder.order(List.of("legacyconnector_runtime_packs_1710", "vanilla", "legacyconnector_legacy_assets", "mod_resources", "file/player.zip"), Function.identity()));
+    }
+
+    @Test
+    void aListWithoutThemIsLeftAlone() {
+        List<String> data = List.of("vanilla", "mod_data", "legacyconnector_legacy_data", "file/world");
+        assertSame(data, GeneratedPackOrder.order(data, Function.identity()));
+    }
 }

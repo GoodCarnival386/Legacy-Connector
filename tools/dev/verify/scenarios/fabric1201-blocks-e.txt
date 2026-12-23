@@ -14,4 +14,5 @@ mods: . fabric-language-kotlin-1.13.14+kotlin.2.4.20.jar
 mods: . cloth-config-15.0.166-neoforge.jar
 mods: . geckolib-neoforge-1.21.1-4.9.6.jar
 prop: legacyconnector.fabric1201=true
+failures: all
 steps: fabric1201-blocks-a
