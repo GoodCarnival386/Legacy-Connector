@@ -107,14 +107,16 @@ public class ServerConfigurationManager {
         // the player elsewhere (back out of a dimension) must not be undone by the placement that follows
         java.util.List<Runnable> held = new java.util.ArrayList<>();
         var outer = MCC_HELD_EVENTS.get();
-        MCC_HELD_EVENTS.set(held);
         try {
-            sp.teleportTo(target, x, y, z, yaw, sp.getXRot());
-        } finally {
-            MCC_HELD_EVENTS.set(outer);
-        }
-        try {
-            if (teleporter != null) mcc$placeAndSync(teleporter, player, sp, from, x, y, z, yaw);
+            org.kylepitcock.legacyconnector.core.LegacyTravel.go(target, net.minecraft.server.level.ServerPlayer::serverLevel, () -> {
+                MCC_HELD_EVENTS.set(held);
+                try {
+                    return org.kylepitcock.legacyconnector.core.LegacyTravel.move(sp, target, x, y, z);
+                } finally {
+                    MCC_HELD_EVENTS.set(outer);
+                }
+            }, teleporter == null ? null : there -> mcc$place(teleporter, player, sp, from, x, y, z, yaw),
+                    legacyconnector.v1_7_10.net.minecraft.server.management.ServerConfigurationManager::mcc$syncPosition);
         } finally {
             for (Runnable r : held) r.run();
         }
@@ -123,7 +125,7 @@ public class ServerConfigurationManager {
     /** Set while a legacy transfer runs: the dimension change events wait there until the player was placed. */
     public static final ThreadLocal<java.util.List<Runnable>> MCC_HELD_EVENTS = new ThreadLocal<>();
 
-    private static void mcc$placeAndSync(legacyconnector.v1_7_10.net.minecraft.world.Teleporter teleporter, EntityPlayerMP player,
+    private static void mcc$place(legacyconnector.v1_7_10.net.minecraft.world.Teleporter teleporter, EntityPlayerMP player,
             net.minecraft.server.level.ServerPlayer sp, net.minecraft.server.level.ServerLevel from, double x, double y, double z, float yaw) {
         if (legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(sp.serverLevel()) instanceof legacyconnector.v1_7_10.net.minecraft.world.WorldServer ws) ws.mcc$rememberTeleporter(teleporter);
         // the transfer called setWorld only after placeInPortal: during it the player's worldObj was still the world they left. A copied
@@ -137,7 +139,6 @@ public class ServerConfigurationManager {
         } finally {
             player.mcc$worldOverride = before;
         }
-        mcc$syncPosition(sp);
     }
 
     /** Runs the teleporter with block reads loading the chunks they touch (1.7.10 generated them on demand: portal searches scan 128 blocks). */
@@ -265,22 +266,22 @@ public class ServerConfigurationManager {
         if (m == null) return;
         double x = m.getX(), y = m.getY(), z = m.getZ();
         float yaw = m.getYRot();
-        legacyconnector.v1_7_10.net.minecraft.entity.Entity moved = entity;
-        if (m instanceof net.minecraft.server.level.ServerPlayer sp) {
-            sp.teleportTo(target, x, y, z, yaw, sp.getXRot());
-        } else if (m.level() != target) {
-            var copy = m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(), m.getDeltaMovement(), yaw,
-                    m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
-            if (copy == null) return;
-            moved = EntityBridge.wrap(copy);
-        }
-        if (teleporter == null || moved == null) return;
-        try {
-            mcc$place(teleporter, moved, x, y, z, yaw);
-        } catch (RuntimeException | LinkageError e) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Dimensions").error("The teleporter {} failed", teleporter.getClass().getName(), e);
-        }
-        if (moved.mcc$entity instanceof net.minecraft.server.level.ServerPlayer sp) mcc$syncPosition(sp);
+        org.kylepitcock.legacyconnector.core.LegacyTravel.<net.minecraft.world.entity.Entity, net.minecraft.world.level.Level>go(target,
+                net.minecraft.world.entity.Entity::level, () -> {
+            if (m instanceof net.minecraft.server.level.ServerPlayer sp) return org.kylepitcock.legacyconnector.core.LegacyTravel.move(sp, target, x, y, z);
+            return m.level() == target ? m : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(),
+                    m.getDeltaMovement(), yaw, m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+        }, teleporter == null ? null : there -> {
+            var moved = there == m ? entity : EntityBridge.wrap(there);
+            if (moved == null) return;
+            try {
+                mcc$place(teleporter, moved, x, y, z, yaw);
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Dimensions").error("The teleporter {} failed", teleporter.getClass().getName(), e);
+            }
+        }, there -> {
+            if (there instanceof net.minecraft.server.level.ServerPlayer sp) mcc$syncPosition(sp);
+        });
     }
 
     // ------------------------------------------------------------------ user lists
