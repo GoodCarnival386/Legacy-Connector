@@ -448,6 +448,7 @@
     "VehicleDestroyedHookMixin",
     "TargetingHiddenHookMixin",
     "ServerLevelLegacySleepFlagMixin",
+    "LivingEntityHostedBedMixin",
     "ServerLevelSleepHookMixin",
     "ServerLevelSleepStatusAccess",
     "StatsCustomNamespaceMixin",

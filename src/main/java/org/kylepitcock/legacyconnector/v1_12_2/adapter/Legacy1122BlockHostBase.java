@@ -200,6 +200,14 @@ public interface Legacy1122BlockHostBase {
 
     int mcc$super$getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, BlockEntity blockEntity, Entity breaker, net.minecraft.world.item.ItemStack tool);
 
+    boolean mcc$super$isBed(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable LivingEntity sleeper);
+
+    net.minecraft.core.Direction mcc$super$getBedDirection(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos);
+
+    void mcc$super$setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied);
+
+    java.util.Optional<net.minecraft.server.level.ServerPlayer.RespawnPosAngle> mcc$super$getRespawnPosition(BlockState state, net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelReader level, BlockPos pos, float yaw);
+
     default Block legacy() {
         return mcc$core().legacy();
     }

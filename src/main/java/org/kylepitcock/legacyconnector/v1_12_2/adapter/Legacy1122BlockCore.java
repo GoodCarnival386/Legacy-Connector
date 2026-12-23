@@ -2054,4 +2054,52 @@ public final class Legacy1122BlockCore {
             return 0;
         }
     }
+
+    // ------------------------------------------------------------------ beds (the game's side: core.HostedBeds)
+
+    /** Forge's {@code isBed}: a sleeper stays asleep only in a block that says it is one. */
+    @HostOverride
+    public boolean isBed(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable LivingEntity sleeper) {
+        try {
+            return legacy.isBed(state(state), WorldBridge1122.access(level), pos(pos), entity(sleeper));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isBed", legacy, e, null);
+            return false;
+        }
+    }
+
+    @HostOverride
+    public net.minecraft.core.Direction getBedDirection(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        try {
+            return legacy.getBedDirection(state(state), WorldBridge1122.access(level), pos(pos)).mcc$modern();
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getBedDirection", legacy, e, null);
+            return net.minecraft.core.Direction.NORTH;
+        }
+    }
+
+    @HostOverride
+    public void setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+        try {
+            legacy.setBedOccupied(world(level), pos(pos), sleeper instanceof Player p ? player(p) : null, occupied);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("setBedOccupied", legacy, e, null);
+        }
+    }
+
+    /** Forge's {@code getBedSpawnPosition}: where one gets up from the bed, or respawns by it; none when the way is blocked. */
+    @HostOverride
+    public java.util.Optional<net.minecraft.server.level.ServerPlayer.RespawnPosAngle> getRespawnPosition(BlockState state, net.minecraft.world.entity.EntityType<?> type,
+            net.minecraft.world.level.LevelReader level, BlockPos pos, float yaw) {
+        if (!isBed(state, level, pos, null)) return java.util.Optional.empty();
+        try {
+            var spot = legacy.getBedSpawnPosition(state(state), WorldBridge1122.access(level), pos(pos), null);
+            if (spot == null) return java.util.Optional.empty();
+            var at = net.minecraft.world.phys.Vec3.atBottomCenterOf(spot.mcc$modern());
+            return java.util.Optional.of(net.minecraft.server.level.ServerPlayer.RespawnPosAngle.of(at.add(0, 0.1, 0), pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getBedSpawnPosition", legacy, e, null);
+            return java.util.Optional.empty();
+        }
+    }
 }

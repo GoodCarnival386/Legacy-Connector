@@ -63,6 +63,7 @@ public final class ForgeEvents1122 {
     }
 
     public static void register(net.neoforged.bus.api.IEventBus game) {
+        org.kylepitcock.legacyconnector.core.HostedBeds.install(game);
         game.addListener((net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent e) -> {
             EntityPlayer p = player(e.getEntity());
             if (p == null) return;
@@ -243,8 +244,33 @@ public final class ForgeEvents1122 {
         return e == null ? null : EntityBridge1122.wrap(e);
     }
 
+    private static final Class<?>[] SPAWN_PARAMS = {legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class};
+
+    /**
+     * {@code Block.canEntitySpawn(state, entity)}: {@code EntityLiving.getCanSpawnHere} asked the block under a mob that was about to spawn. Not when a chunk is
+     * generated: the old game did not ask then. A mod's CheckSpawn handler comes later and may still allow the spawn.
+     */
+    static void groundRefuses(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
+        if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return;
+        var ground = e.getLevel().getBlockState(net.minecraft.core.BlockPos.containing(e.getX(), e.getY(), e.getZ()).below());
+        if (refusesSpawn(ground, e.getEntity())) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
+    }
+
+    static boolean refusesSpawn(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.entity.Entity mob) {
+        if (!(state.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block host)) return false;
+        var block = host.mcc$core().legacy();
+        if (!org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block.overrides(block, "canEntitySpawn", SPAWN_PARAMS)) return false;
+        try {
+            return !block.canEntitySpawn(org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state), entity(mob));
+        } catch (RuntimeException | LinkageError failed) {
+            Hosts1122.failed(block.getClass(), "canEntitySpawn", failed);
+            return false;
+        }
+    }
+
     /** Entity, spawn, sound, container, dimension, taming, sleeping, minecart and save-file events (only built when a mod listens). */
     private static void registerEntityEvents(net.neoforged.bus.api.IEventBus game) {
+        game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, ForgeEvents1122::groundRefuses);
         game.addListener((net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn.class)) return;
             if (!(entity(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving mob)) return;

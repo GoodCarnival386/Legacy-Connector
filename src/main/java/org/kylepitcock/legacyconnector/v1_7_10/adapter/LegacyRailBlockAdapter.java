@@ -567,6 +567,31 @@ public class LegacyRailBlockAdapter extends BaseRailBlock implements LegacyBlock
     }
 
     @Override
+    public boolean isBed(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable LivingEntity sleeper) {
+        LegacyBlockCore c = core;
+        return c == null ? super.isBed(state, level, pos, sleeper) : c.isBed(state, level, pos, sleeper);
+    }
+
+    @Override
+    public Direction getBedDirection(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        LegacyBlockCore c = core;
+        return c == null ? super.getBedDirection(state, level, pos) : c.getBedDirection(state, level, pos);
+    }
+
+    @Override
+    public void setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+        LegacyBlockCore c = core;
+        if (c == null) super.setBedOccupied(state, level, pos, sleeper, occupied);
+        else c.setBedOccupied(state, level, pos, sleeper, occupied);
+    }
+
+    @Override
+    public java.util.Optional<net.minecraft.server.level.ServerPlayer.RespawnPosAngle> getRespawnPosition(BlockState state, net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelReader level, BlockPos pos, float yaw) {
+        LegacyBlockCore c = core;
+        return c == null ? super.getRespawnPosition(state, type, level, pos, yaw) : c.getRespawnPosition(state, type, level, pos, yaw);
+    }
+
+    @Override
     public net.minecraft.world.level.pathfinder.PathType mcc$super$getBlockPathType(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
         return super.getBlockPathType(state, level, pos, mob);
     }
@@ -879,5 +904,25 @@ public class LegacyRailBlockAdapter extends BaseRailBlock implements LegacyBlock
     @Override
     public net.minecraft.world.item.ItemStack mcc$super$getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return super.getCloneItemStack(level, pos, state);
+    }
+
+    @Override
+    public boolean mcc$super$isBed(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable LivingEntity sleeper) {
+        return super.isBed(state, level, pos, sleeper);
+    }
+
+    @Override
+    public Direction mcc$super$getBedDirection(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        return super.getBedDirection(state, level, pos);
+    }
+
+    @Override
+    public void mcc$super$setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+        super.setBedOccupied(state, level, pos, sleeper, occupied);
+    }
+
+    @Override
+    public java.util.Optional<net.minecraft.server.level.ServerPlayer.RespawnPosAngle> mcc$super$getRespawnPosition(BlockState state, net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelReader level, BlockPos pos, float yaw) {
+        return super.getRespawnPosition(state, type, level, pos, yaw);
     }
 }

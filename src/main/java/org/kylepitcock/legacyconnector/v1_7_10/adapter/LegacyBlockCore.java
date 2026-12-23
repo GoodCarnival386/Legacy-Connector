@@ -486,6 +486,18 @@ public final class LegacyBlockCore {
             p.isSuffocating((s, g, pos) -> false);
             p.isRedstoneConductor((s, g, pos) -> false);
         }
+        // Forge's positional isNormalCube, where the mod answers it itself (by metadata or tile entity): what redstone, torches and rails go by
+        if (overrides(legacy, "isNormalCube", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class)) {
+            boolean otherwise = legacy.isOpaqueCube();
+            p.isRedstoneConductor((s, g, pos) -> {
+                try {
+                    return legacy.isNormalCube(BlockAccessView.of(g), pos.getX(), pos.getY(), pos.getZ());
+                } catch (RuntimeException | LinkageError e) {
+                    LegacyCall.failed("isNormalCube", legacy, e, null);
+                    return otherwise;
+                }
+            });
+        }
         // Material.air blocks (Railcraft's hidden residual-heat markers, force fields): not solid, not selectable,
         // not rendered - they are air that carries a tile entity.
         if (material == Material.air) p.air();
@@ -1010,6 +1022,8 @@ public final class LegacyBlockCore {
         // another flattened block of the same legacy block: a metadata change; the tile entity stays (the host type accepts the whole family)
         if (newState.getBlock() != block && sameFamily(newState)) return;
         try {
+            // Chunk.func_150807_a asked it on the server just before the block went; its tile entity is still there now, as then
+            if (!newState.is(block) && !(moving && movesTileEntity(state))) preDestroy(level, pos, state);
             if (!newState.is(block) && !(moving && movesTileEntity(state))) legacy.breakBlock(world(level), pos.getX(), pos.getY(), pos.getZ(), legacy, meta(state));
             if (!newState.is(block) && movesTileEntity(state)) notifyTileNeighbours(level, pos);
         } catch (RuntimeException | LinkageError e) {
@@ -1018,6 +1032,15 @@ public final class LegacyBlockCore {
             legacyFailure("breakBlock", e);
         }
         host.mcc$super$onRemove(state, level, pos, newState, moving);
+    }
+
+    /** A failing {@code onBlockPreDestroy} must not keep {@code breakBlock} from running. */
+    private void preDestroy(Level level, BlockPos pos, BlockState state) {
+        try {
+            legacy.onBlockPreDestroy(world(level), pos.getX(), pos.getY(), pos.getZ(), meta(state));
+        } catch (RuntimeException | LinkageError e) {
+            legacyFailure("onBlockPreDestroy", e);
+        }
     }
 
     /**
@@ -2116,5 +2139,54 @@ public final class LegacyBlockCore {
                 && !overrides(legacy, "idPicked", World.class, int.class, int.class, int.class)) return true;
         return !overrides(legacy, "damageDropped", int.class) && !overrides(legacy, "getDamageValue", World.class, int.class, int.class, int.class)
                 && !overrides(legacy, "idPicked", World.class, int.class, int.class, int.class);
+    }
+
+    // ------------------------------------------------------------------ beds (the game's side: core.HostedBeds)
+
+    /** Forge's {@code isBed}: a sleeper stays asleep only in a block that says it is one. */
+    @HostOverride
+    public boolean isBed(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable LivingEntity sleeper) {
+        try {
+            return legacy.isBed(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ(),
+                    sleeper != null && EntityBridge.wrap(sleeper) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l ? l : null);
+        } catch (RuntimeException | LinkageError e) {
+            legacyFailure("isBed", e);
+            return false;
+        }
+    }
+
+    @HostOverride
+    public Direction getBedDirection(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        try {
+            return Direction.from2DDataValue(legacy.getBedDirection(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ()) & 3);
+        } catch (RuntimeException | LinkageError e) {
+            legacyFailure("getBedDirection", e);
+            return Direction.NORTH;
+        }
+    }
+
+    @HostOverride
+    public void setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+        try {
+            legacy.setBedOccupied(world(level), pos.getX(), pos.getY(), pos.getZ(), sleeper instanceof Player p ? player(p) : null, occupied);
+        } catch (RuntimeException | LinkageError e) {
+            legacyFailure("setBedOccupied", e);
+        }
+    }
+
+    /** Forge's {@code getBedSpawnPosition}: where one gets up from the bed, or respawns by it; none when the way is blocked. */
+    @HostOverride
+    public java.util.Optional<net.minecraft.server.level.ServerPlayer.RespawnPosAngle> getRespawnPosition(BlockState state, net.minecraft.world.entity.EntityType<?> type,
+            net.minecraft.world.level.LevelReader level, BlockPos pos, float yaw) {
+        if (!isBed(state, level, pos, null)) return java.util.Optional.empty();
+        try {
+            var spot = legacy.getBedSpawnPosition(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ(), null);
+            if (spot == null) return java.util.Optional.empty();
+            var at = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(spot.posX, spot.posY, spot.posZ));
+            return java.util.Optional.of(net.minecraft.server.level.ServerPlayer.RespawnPosAngle.of(at.add(0, 0.1, 0), pos));
+        } catch (RuntimeException | LinkageError e) {
+            legacyFailure("getBedSpawnPosition", e);
+            return java.util.Optional.empty();
+        }
     }
 }

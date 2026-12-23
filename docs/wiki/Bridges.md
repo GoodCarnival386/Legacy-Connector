@@ -718,6 +718,18 @@ nothing here applies: the 1.20.1 jar and its add-ons are translated together. Wi
 Not covered: the still older keys `ISBUpgrades`, `ISBEnhance` and `furledMapData`; loot and advancement predicates that test these keys in item NBT; a 1.20.1 world's
 own stacks with `ISB_Spells`; add-ons' mixins into code the 1.21.1 build changed (each such hook is left out and named in the log).
 
+## Beds of 1.7.10 and 1.12.2 mods
+
+A mod's bed answers Forge's `isBed`, `getBedDirection`, `setBedOccupied` and `getBedSpawnPosition`; its modern block passes NeoForge's questions on. Its direction is in the metadata, not in a
+block state property, and the game does three things only for a bed with that property. `core/HostedBeds` does them for the others: the rules of lying down (night, distance, monsters; a mod's
+`PlayerSleepInBedEvent` handler runs after them and may decide otherwise), the respawn point when the sleeper gets up, and the place beside the bed. Vanilla's beds and beds
+with the property stay the game's. Checked by unit tests; a night in such a bed was not played.
+
+## Curative items of 1.12.2 effects
+
+`Potion.getCurativeItems` and `PotionEffect.setCurativeItems` become NeoForge's effect cures (`Cures1122`): the milk bucket is the milk cure, any other item a cure named
+`legacyconnector:item/<id>`, as on the 1.7.10 shim, and an empty list means that not even milk ends the effect. `curePotionEffects(stack)` looks for the stack's cure.
+
 ## 1.7.10 fluids in the world
 
 A 1.7.10 fluid block stays a legacy block in the world (its modern fluid exists for tanks, stacks and buckets), so the engine's fluid physics

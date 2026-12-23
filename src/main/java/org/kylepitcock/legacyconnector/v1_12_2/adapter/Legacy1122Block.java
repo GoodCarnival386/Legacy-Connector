@@ -21,7 +21,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  *     <li>random ticks: the legacy {@code randomTick} (an update tick by default) when the block asked for them.</li>
  * </ul>
  */
-public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.world.level.block.BonemealableBlock {
+public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.world.level.block.BonemealableBlock,
+        org.kylepitcock.legacyconnector.core.HostedBeds.Host {
     IntegerProperty META = Legacy1122BlockCore.META;
 
     /**
