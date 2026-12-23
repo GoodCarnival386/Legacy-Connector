@@ -30,5 +30,6 @@ fabric1201-blocks-c
 fabric1201-blocks-d
 jojo1165-stands
 jojo1165-timestop
+batches1122-galacticraft
 fabric1201-blocks-e
 fabric1201-blocks-f

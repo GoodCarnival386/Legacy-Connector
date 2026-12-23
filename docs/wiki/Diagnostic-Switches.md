@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-223 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+224 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (38)
 
@@ -140,7 +140,7 @@ How they behave:
 | `mc125.corpus` | path | `unset` | loader | Directory of the real 1.2.5 archives of the bridge corpus test. |
 | `shim.client.update` | string | `unset` | runtime | true: unit test rewrites the shim client type baseline when nothing is new; force: also adds new entries. |
 
-### Perf (12)
+### Perf (13)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -150,6 +150,7 @@ How they behave:
 | `legacyconnector.displayListBakeMb` | int | `256` | runtime | Megabytes of GPU geometry the baked display lists may hold in all (more lists are replayed). |
 | `legacyconnector.itemLock` | toggle | `true` | runtime | false turns off the render lock that item rendering forces (measurement switch). |
 | `legacyconnector.perf.classPreload` | toggle | `true` | runtime | false turns off loading (without initializing) the classes of the translated legacy jars and the legacy API shim on spare cores while the game starts, ahead of the mods' own code. |
+| `legacyconnector.render.uniformCache` | flag | `false` | runtime | true: the fixed-function programs of legacy drawing send only the uniforms whose value changed (experimental, off: for measuring; see UniformCache for when a value counts as known). |
 | `legacyconnector.sharedCache` | path | `unset` | loader | Directory of a translation cache shared by several game directories or worktrees (read through on a local miss, published to after a translation); env LEGACYCONNECTOR_SHARED_CACHE is the fallback. |
 | `legacyconnector.sharedCacheDays` | int | `14` | loader | Days a shared translation cache entry is kept after it was last published or read (0 = no age limit); pruned at most once a day, in the background. |
 | `legacyconnector.sharedCacheMaxGb` | int | `20` | loader | Size cap of the shared translation cache in GiB (0 = no cap): past it the least recently used entries go first, down to 90% of the cap. |

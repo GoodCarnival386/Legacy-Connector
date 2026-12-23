@@ -29,3 +29,14 @@ the game's fields; with a batching mod's own source read the batch counts only.
   programs add about 15 of their own, the multi-texture one about 30. Skipping unchanged ones needs the certainty that our program was the bound one at every earlier upload; code that calls
   `glUseProgram` past the game's cache breaks that. The most promising next step if the batch counts are as high as reported.
 - The stencil state read before the first stencil change of a renderer: 16 GL queries (`LegacyGlState.save`). The game's cache holds only part of it, and no enable bit.
+
+## Measuring it (branch `b21-nfps2`)
+
+- `legacyconnector.render.uniformCache` (off by default, class `UniformCache`): the fixed-function programs send only changed uniforms. A value counts as known only
+  when the game's own path really called `glUseProgram` for the program inside the same `apply()`, and the program was unbound (`clear()`) after the last one; a program
+  left bound, a raw program bound by a mod or a uniform call from elsewhere makes everything be sent again. Not seen: a raw `glUniform` made inside the draw call, and `glProgramUniform`.
+- Scenario `betweenlands316-batches` (doors, Beam Origin, sky with the rift), `betweenlands316-batches-perf` (the same with Sodium and ImmediatelyFast): a `VIEW` line per
+  view with all uniforms sent and with the changed ones only, and `PICTURE same|differs` (all of them judged by the last step) from `StillFrames`: one moment drawn off, on, off, on, off without a tick in between.
+  The Betweenlands is not on Modrinth, so neither has a pin or runs on GitHub: `SEARCH_EXTRA=<test jars>`, `NOPERF=1` for the first.
+- `batches1122-galacticraft` (group `new`) is the same measurement with a mod the runners can fetch.
+- To decide: `uniforms: N sent` of `-all` against `-changed` says how many calls go away; `PICTURE differs` rules the cache out as it is. Milliseconds need a real GPU.

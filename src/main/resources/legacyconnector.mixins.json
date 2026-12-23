@@ -740,6 +740,8 @@
     "ClientGuiInactiveProfilerHookMixin",
     "ClientShaderPassHookMixin",
     "ShaderInstanceBlend1201Mixin",
+    "UniformCacheMixin",
+    "UniformCacheProgramMixin",
     "ClientShaderWorldHookMixin",
     "ClientWorldListsHookMixin",
     "ClientGuiMusicHookMixin",
