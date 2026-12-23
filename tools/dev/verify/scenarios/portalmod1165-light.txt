@@ -5,6 +5,8 @@
 #   NOPERF=1 SEARCH_EXTRA=<folder with the PortalMod jar> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh portalmod1165-light
 mods: 1.16.5 portalmod-1.3.2-forge-1.16.5
 world: minecraft:flat
+# the frame before the first tick has a field of view of 0: PortalMod's projection then held nothing and the game searched for ever
+expect within 20 ^first frame true :: (function(){var out='not run';mc.executeBlocking(function(){var f=null,o=null;var g=mc.gameRenderer;try{var G=Java.type('net.minecraft.client.renderer.GameRenderer').class;f=G.getDeclaredField('fov');o=G.getDeclaredField('oldFov');f.setAccessible(true);o.setAccessible(true);var fw=f.get(g),ow=o.get(g);var F=Java.type('java.lang.Float');var p;try{f.set(g,F.valueOf('0'));o.set(g,F.valueOf('0'));p=g.getProjectionMatrix(77);}finally{f.set(g,F.valueOf(''+fw));o.set(g,F.valueOf(''+ow));}var d=p.determinant();out='first frame '+(p.isFinite()&&isFinite(d)&&d!=0&&p.m11()<100)+' m11 '+p.m11()+' determinant '+d;}catch(e){out='first frame error '+e;}});return out;})()
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false
 cmd /time set noon

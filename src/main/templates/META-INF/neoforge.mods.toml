@@ -51,3 +51,12 @@ type = "optional"
 versionRange = "[3.8,)"
 ordering = "NONE"
 side = "BOTH"
+
+# Extras before 0.2.0 were built against the package names of before nightly 712 and stop the start with a missing class; this names the reason.
+[[dependencies."${mod_id}"]]
+modId = "legacyconnector_extras"
+type = "incompatible"
+reason = "Legacy Connector Extras 0.2.0 or newer is needed"
+versionRange = "(,0.2.0)"
+ordering = "NONE"
+side = "BOTH"

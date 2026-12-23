@@ -459,6 +459,7 @@
     "ServerLevelLegacySleepFlagMixin",
     "ServerLevelSleepHookMixin",
     "ServerLevelSleepStatusAccess",
+    "ResourceLocationOldNames1201Mixin",
     "StatsCustomNamespaceMixin",
     "PlayerListRuntimeDimensionMixin",
     "FlowingFluidBlockedHookMixin",

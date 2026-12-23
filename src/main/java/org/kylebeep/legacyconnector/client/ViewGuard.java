@@ -37,6 +37,9 @@ public final class ViewGuard {
 
     public static double fov(double answered, double setting, float zoomed, float zoomedBefore) {
         if (usableFov(answered)) return answered;
+        // before the player's first tick the factor is 0. The game looks for what is in view with at least the setting; an old mod's own projection
+        // (1.16.5's getProjectionMatrix asked the camera itself) asks for the angle again and would search a view of no width for ever
+        if (answered == 0.0 && zoomed == 0.0F && zoomedBefore == 0.0F) return setting;
         broken++;
         if (!fovTold) {
             fovTold = true;
