@@ -351,6 +351,23 @@ public final class Legacy1122BlockCore {
                 legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class));
     }
 
+    private static final java.util.Map<Class<?>, Boolean> OWN_LEAVES_ANSWER = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether a tree may grow into the hosted block at {@code pos}, when its class overrides {@code canBeReplacedByLeaves}; null: the modern tags decide. */
+    public static Boolean mcc$leavesReplaceable(net.minecraft.world.level.LevelSimulatedReader reader, BlockPos pos) {
+        if (!(reader instanceof net.minecraft.world.level.BlockGetter level)) return null;
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof Legacy1122Block host)) return null;
+        Block block = host.legacy();
+        if (block == null || !OWN_LEAVES_ANSWER.computeIfAbsent(block.getClass(), c -> overrides(block, "canBeReplacedByLeaves", IBlockState.class,
+                legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class))) return null;
+        try {
+            return block.canBeReplacedByLeaves(state(state), WorldBridge1122.access(level), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos));
+        } catch (RuntimeException | LinkageError e) {
+            return null; // asked for every leaf of every tree: no log line, the tags decide
+        }
+    }
+
     /** The states of every host: the metadata (a rail host adds its shape). Runs inside the Block constructor, before the core exists. */
     static void defineStates(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
         builder.add(META);

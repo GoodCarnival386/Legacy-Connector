@@ -504,6 +504,7 @@
     "EntityTypeBuilderClientFactory1201Mixin",
     "ItemToolTypes1165Mixin",
     "TreeReplace1165Mixin",
+    "TreeReplace1122Mixin",
     "TreeLegacyPlace1165Mixin",
     "TrunkReplace1165Mixin",
     "LivingEntityFlyingSpeed1165Mixin",
