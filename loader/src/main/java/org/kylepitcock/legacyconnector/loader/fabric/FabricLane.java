@@ -277,8 +277,16 @@ public final class FabricLane {
                 translator = translator(shim, work = work(cacheDir), platform, game, entries, facts);
             }
             translated = stale.size();
+            Set<String> ids = new java.util.LinkedHashSet<>();
             for (Entry e : entries) {
                 if (stale.contains(e) && !translate(translator, e, answers, whole)) continue;
+                // starts the 1.20.1 runtime; the id as the mod's namespaces have it, and as its container has it
+                FabricMetadata meta = FabricMetadata.of(e.jar);
+                if (meta != null) {
+                    ids.add(meta.id());
+                    ids.add(key(meta.id()));
+                    LoaderFlags.FABRIC1201_MODS.set(String.join(",", ids));
+                }
                 loaded.add(e.jar.getFileName() + ": translated for Minecraft 1.21.1, loaded by Sinytra Connector (experimental)");
                 for (String line : Files.readAllLines(e.report())) loaded.add("  " + line);
                 String before = System.getProperty(CONNECTOR_LOCATIONS);

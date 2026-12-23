@@ -9,7 +9,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
-import org.kylepitcock.legacyconnector.core.flags.Flags;
 
 /**
  * Registry entries a 1.20.1 mod adds to the files the registry loader found (All The Trims: a trim material per item), as resources it makes itself on the pack of one of
@@ -20,7 +19,7 @@ public final class KnownPackEntries1201 {
     private KnownPackEntries1201() {}
 
     public static RegistrationInfo info(Registry<?> registry, ResourceKey<?> key, Resource resource, RegistrationInfo info) {
-        if (info.knownPackInfo().isEmpty() || Flags.FORGE1201_MODS.get("").isBlank()) return info;
+        if (info.knownPackInfo().isEmpty() || !org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.needed()) return info;
         return info(FileToIdConverter.json(Registries.elementsDirPath(registry.key())).idToFile(key.location()), resource, info);
     }
 

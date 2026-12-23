@@ -29,7 +29,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Runtime half of the Forge 1.20.1 facades ({@code legacyconnector/v1_20_1}): turns NeoForge 1.21.1's events into the old events the translated mods listen
  * to (tick events, the capability registration event) and exposes the capabilities of legacy block entities and entities to NeoForge. Created by the
- * runtime mod when the loader translated at least one Forge 1.20.1 jar ({@code legacyconnector.forge1201.mods}).
+ * runtime mod when the loader translated at least one 1.20.1 jar, Forge or Fabric ({@link #needed}).
  */
 public final class Forge1201Runtime {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Forge1201");
@@ -39,7 +39,7 @@ public final class Forge1201Runtime {
     private Forge1201Runtime() {
     }
 
-    /** True once the Forge 1.20.1 facades are installed (a translated 1.20.1 mod is present): the layer's own hooks of 1.20.1 events ask it. */
+    /** True once the Forge 1.20.1 facades are installed (a translated 1.20.1 mod of either loader is present): the layer's own hooks of 1.20.1 events ask it. */
     public static boolean active() {
         return active;
     }
@@ -47,7 +47,8 @@ public final class Forge1201Runtime {
     public static void init(IEventBus modBus) {
         active = true;
         Set<String> modIds = modIds();
-        LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
+        if (!modIds.isEmpty()) LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
+        if (!FABRIC.isEmpty()) LOG.info("1.20.1 helpers active for {} Fabric mod(s): {}", FABRIC.size(), FABRIC);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
         // NeoForge's milk fluid exists only when a mod enables it: a legacy mod whose data or code names it (MilkFluid1201)
         org.kylepitcock.legacyconnector.v1_20_1.migrate.MilkFluid1201.enableIfNamed();
@@ -246,7 +247,42 @@ public final class Forge1201Runtime {
     }
 
     /**
-     * The translated 1.20.1 mods. Read from the loader's flag on first use, not in {@link #init}: mods are constructed in parallel, and one that registers
+     * The Fabric 1.20.1 mods the loader translated for Sinytra Connector. They use the layer's 1.20.1 helpers (payloads, components, enchantments), but are
+     * none of {@link #modIds}: those have Forge mod containers, listeners and load order.
+     */
+    public static Set<String> fabricModIds() {
+        return FABRIC;
+    }
+
+    private static final Set<String> FABRIC = ids(Flags.FABRIC1201_MODS.get(""));
+
+    /** Whether a mod for 1.20.1 or an older in-place version, of either loader, is translated: the runtime starts, and the game reads some things the 1.20.1 way. */
+    public static boolean needed() {
+        return NEEDED;
+    }
+
+    /** Read once: registry lookups ask it, and the loader sets both flags before any game class loads. */
+    private static final boolean NEEDED = needed(Flags.FORGE1201_MODS.get(""), Flags.FABRIC1201_MODS.get(""));
+
+    static boolean needed(String forge, String fabric) {
+        return !ids(forge).isEmpty() || !ids(fabric).isEmpty();
+    }
+
+    /** The translated mods of both loaders, for what concerns a mod's data and assets. */
+    public static Set<String> contentModIds() {
+        Set<String> all = new HashSet<>(modIds());
+        all.addAll(FABRIC);
+        return all;
+    }
+
+    private static Set<String> ids(String list) {
+        Set<String> out = new HashSet<>();
+        for (String id : list.split(",")) if (!id.isBlank()) out.add(id.strip());
+        return java.util.Collections.unmodifiableSet(out);
+    }
+
+    /**
+     * The translated Forge 1.20.1 mods. Read from the loader's flag on first use, not in {@link #init}: mods are constructed in parallel, and one that registers
      * listeners before this mod's constructor ran must already count as translated (its handlers get the load guard and Forge's register order).
      */
     public static Set<String> modIds() {
