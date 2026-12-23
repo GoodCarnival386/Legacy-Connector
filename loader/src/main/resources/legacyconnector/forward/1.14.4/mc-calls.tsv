@@ -494,3 +494,16 @@ net/minecraft/world/level/chunk/LevelChunk	getBiome	(Lnet/minecraft/core/BlockPo
 net/minecraft/world/level/chunk/ProtoChunk	getBiomes	()[Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/ChunkBiomes1144	getBiomes	(Lnet/minecraft/world/level/chunk/ChunkAccess;)[Lnet/minecraft/world/level/biome/Biome;
 net/minecraft/world/level/chunk/ProtoChunk	setBiomes	([Lnet/minecraft/world/level/biome/Biome;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ChunkBiomes1144	setBiomes	(Lnet/minecraft/world/level/chunk/ChunkAccess;[Lnet/minecraft/world/level/biome/Biome;)V
 net/minecraft/world/level/chunk/ProtoChunk	getBiome	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome;	org/kylepitcock/legacyconnector/v1_14_4/migrate/ChunkBiomes1144	getBiome	(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome;
+# finished vertices changed in place (putColorMultiplier, putBrightness4, putPosition, putColor4), noColor and the translation's fields
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	getStartingColorIndex	(I)I	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	startingColorIndex	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	putColorRGBA	(IIIII)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	putColorRGBA	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	faceTint	(FFFI)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	faceTint	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	faceTex2	(IIII)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	faceTex2	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	postProcessFacePosition	(DDD)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	postProcessFacePosition	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	fixupQuadColor	(I)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	fixupQuadColor	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	fixupQuadColor	(FFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	fixupQuadColor	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	noColor	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	noColor	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	isColorDisabled	()Z	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	isColorDisabled	-
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$xo	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	xo	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)D
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$yo	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	yo	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)D
+org/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	$get$zo	()D	org/kylepitcock/legacyconnector/v1_14_4/migrate/Buffer1144	zo	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)D
