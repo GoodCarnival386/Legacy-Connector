@@ -18,6 +18,7 @@ import java.util.TreeMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
+import org.kylepitcock.legacyconnector.loader.ArchiveBudget;
 import org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -121,7 +122,7 @@ final class NativeOverwrites1201 {
                 for (var en = zip.entries(); en.hasMoreElements(); ) {
                     ZipEntry e = en.nextElement();
                     if (config(e.getName())) read(bytes(zip, e), mixins);
-                    else if (e.getName().startsWith("META-INF/jarjar/") && e.getName().endsWith(".jar")) nested.add(e);
+                    else if (NativeClasses1201.nestedJar(zip, e.getName())) nested.add(e);
                 }
                 for (var mixin : mixins.entrySet()) {
                     ZipEntry e = zip.getEntry(mixin.getKey() + ".class");
@@ -139,12 +140,13 @@ final class NativeOverwrites1201 {
     private static void nested(ZipFile zip, ZipEntry jar, Map<String, Map<String, Integer>> out) throws IOException {
         Map<String, Integer> mixins = new HashMap<>();
         Map<String, byte[]> marked = new HashMap<>();
+        ArchiveBudget budget = ArchiveBudget.inMemory();
         try (var in = new ZipInputStream(zip.getInputStream(jar))) {
             for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
                 String n = e.getName();
-                if (config(n)) read(in.readAllBytes(), mixins);
+                if (config(n)) read(budget.read(in), mixins);
                 else if (n.endsWith(".class") && n.toLowerCase(java.util.Locale.ROOT).contains("mixin")) {
-                    byte[] b = in.readAllBytes();
+                    byte[] b = budget.read(in);
                     if (marked(b)) marked.put(n.substring(0, n.length() - 6), b);
                 }
             }
@@ -189,7 +191,7 @@ final class NativeOverwrites1201 {
     private static void note(byte[] mixin, int defaultPriority, Map<String, Map<String, Integer>> out) {
         if (!marked(mixin)) return;
         ClassNode node = new ClassNode();
-        new ClassReader(mixin).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        new ClassReader(NativeClasses1201.named(mixin)).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         int priority = priority(node, defaultPriority);
         Set<String> methods = new HashSet<>();
         for (MethodNode m : node.methods) for (List<AnnotationNode> l : lists(m)) for (AnnotationNode a : l) if (a.desc.equals(OVERWRITE)) methods.add(m.name + m.desc);

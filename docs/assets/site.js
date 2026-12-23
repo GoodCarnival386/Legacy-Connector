@@ -61,7 +61,7 @@
   function safeLink(url) { return /^https?:\/\//i.test(url || "") ? url : ""; }
   // option labels of the "legacy-version" dropdown of .github/ISSUE_TEMPLATE/compatibility_report.yml (GitHub prefills a dropdown from a matching label)
   // values are the exact option texts of .github/ISSUE_TEMPLATE/compatibility_report.yml (a different text does not preselect)
-  var FORM_VERSION = { "1.7.10": "1.7.10", "1.12.2": "1.12.2", "1.6.4": "1.6.4", "1.5.2": "1.5.2", "1.4.7": "1.4.7", "1.19.2": "1.19.2", "1.18.2": "1.18.2", "1.17.1": "1.17.1", "1.16.5": "1.16.5", "1.11.2": "1.11.2", "1.10.2": "1.10.2", "1.9.4": "1.9.4", "1.8.9": "1.8.9", "1.2.5": "1.2.5", "1.20.1": "1.20.1 (Forge)", "b1.7.3": "Beta 1.7.3" };
+  var FORM_VERSION = { "1.7.10": "1.7.10", "1.12.2": "1.12.2", "1.6.4": "1.6.4", "1.5.2": "1.5.2", "1.4.7": "1.4.7", "1.19.2": "1.19.2", "1.18.2": "1.18.2", "1.17.1": "1.17.1", "1.16.5": "1.16.5", "1.15.2": "1.15.2", "1.14.4": "1.14.4", "1.13.2": "1.13.2", "1.3.2": "1.3.2", "1.1": "1.1", "1.0": "1.0", "1.11.2": "1.11.2", "1.10.2": "1.10.2", "1.9.4": "1.9.4", "1.8.9": "1.8.9", "1.2.5": "1.2.5", "1.20.1": "1.20.1 (Forge)", "b1.7.3": "Beta 1.7.3" };
   function reportUrl(name, mc) {
     var u = "https://github.com/" + REPO + "/issues/new?template=compatibility_report.yml";
     if (name) u += "&mod=" + encodeURIComponent(name) + "&title=" + encodeURIComponent("[Compat] " + name + (mc ? " (" + mc + ")" : ""));
@@ -153,8 +153,9 @@
     community.forEach(function (r) {
       var mc = mcOf(r.mc);
       if (!mc) {
-        // no usable version in the report: file it where the mod already is, else under 1.7.10 (the first supported version)
-        mc = SUPPORTED.filter(function (v) { return withMc[norm(r.mod) + "|" + v]; })[0] || "1.7.10";
+        // no usable version in the report: file it where the mod already is, else leave it out (every table is one version's; a guess misleads)
+        mc = SUPPORTED.concat(PLANNED).filter(function (v) { return withMc[norm(r.mod) + "|" + v]; })[0];
+        if (!mc) return;
       }
       slot(r.mod, mc).entries.push({ source: "community", version: "", mc: mc, status: r.status, notes: r.details, issue: r.issue,
         date: r.date, lc: r.lc, link: safeLink(r.link), open: r.open, awaitingRetest: !!r.awaiting_retest, reportedAs: r.reported_as || "", note: r.note || "" });

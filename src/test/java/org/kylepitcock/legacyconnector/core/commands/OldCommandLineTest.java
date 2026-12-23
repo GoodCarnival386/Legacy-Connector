@@ -37,6 +37,11 @@ class OldCommandLineTest {
         public String effect(String name) {
             return name.equals("1") ? "minecraft:speed" : null;
         }
+
+        @Override
+        public String enchantment(int id) {
+            return id == 16 ? "minecraft:sharpness" : null;
+        }
     };
 
     private static void line(String now, String old) {
@@ -49,6 +54,25 @@ class OldCommandLineTest {
         line("summon minecraft:boat 1 2 3", "/summon Boat 1 2 3");
         line("summon minecraft:bat", "summon Bat");
         line("summon nobody ~ ~ ~", "summon nobody ~ ~ ~");
+    }
+
+    @Test
+    void enchantLocateReplaceitem() {
+        line("enchant Bob minecraft:sharpness 5", "/enchant Bob 16 5");
+        line("enchant Bob 250", "/enchant Bob 250");
+        line("enchant Bob mod:one 2", "/enchant Bob mod:one 2");
+        line("locate structure #minecraft:village", "/locate Village");
+        line("locate structure minecraft:end_city", "/locate EndCity");
+        line("locate biome minecraft:plains", "locate biome minecraft:plains");
+        line("item replace entity @p[distance=..5] armor.head with wool/14{a:1} 1", "/replaceitem entity @p[r=5] slot.armor.head wool 1 14 {a:1}");
+        line("item replace block 1 2 3 container.4 with stone/0", "/replaceitem block 1 2 3 slot.container.4 stone");
+        line("item replace entity Bob weapon.mainhand with stone/0 2", "/replaceitem entity Bob slot.weapon stone 2");
+    }
+
+    @Test
+    void aModsOwnCommandIsNotOurs() {
+        org.junit.jupiter.api.Assertions.assertTrue(OldCommandLine.isGames("/give Bob stone"));
+        for (String s : new String[] {"/warp @p[r=5]", "give me that", "/giveall x", "/"}) org.junit.jupiter.api.Assertions.assertFalse(OldCommandLine.isGames(s), s);
     }
 
     @Test

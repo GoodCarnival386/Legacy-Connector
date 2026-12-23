@@ -450,6 +450,10 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
   failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached. The placement test puts the level back after
   each item, stops an item after 50,000 blocks (listed as "wrote more than"), and names an item that has not returned after 30 s (`has not returned`). A block that builds something and removes itself counts as placed and is listed apart.
+  Mods hosted in place (1.13.2 to 1.20.1) have a test of their own (`SelfTest1201`, same parts `blocks` and `entities`): one at a time, each block is placed,
+  saved, loaded, ticked, right-clicked and broken, each entity made, saved, loaded, spawned and ticked 20 times, with the test calling the ticks, so an
+  exception is listed under the block or entity (`IN-PLACE BLOCKS:`, `IN-PLACE ENTITIES:`; metrics `inplace_blocks_*`, `inplace_entities_*`) instead of
+  stopping the server. A baseline compares them once it holds them (`--update`).
   The block self test places each legacy block (metadata 0 and 1) on an 80 by 80 grid around spawn and counts those still there after 60 ticks.
   Its chunks are force-loaded for the test (a server with no player ticks only the chunks around spawn, so a block further out was counted as kept
   without ever ticking), and each legacy fluid block's cell is walled with glass (a denser neighbour's flow displaced it, as Forge 1.7.10 does). The
@@ -496,6 +500,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
 - **Watchdog:** `verify.sh`, `run-subset.sh` and `run-corpus.sh` write `max-tick-time=-1` into the `server.properties` of the run directory:
   the dimension self test of big packs blocks the main thread for more than the 60 s watchdog, which killed the run. (A hand-made run directory
   needs the same line.)
+- **A server that seems to hang in the self tests** says what it does (`SelfTestStalls`, lines `SELF TEST STALL`): when a tick runs for more than 10 s, the server
+  thread's stack, and at its end the mods' methods the time went to (four stack samples a second); the same when 10 s pass with fewer than 5 ticks a second.
+  The CI report names how many such lines there are.
+- **`DIMENSION SELF TEST`** counts a dimension of only air apart: `void by the mod's own generator` when the generator ran without an error (a void world on
+  purpose), `EMPTY` with the reason when it did not (metric `dimensions_empty`, shown in the report, not compared with the baseline).
 - **Entity self test determinism:** the test pins the world to night with the daylight/weather cycles and mob griefing off (undead no longer burn
   in sunlight, whose timing made `entOk` vary between identical runs); the AI still runs, so an entity that dies from its own code counts as removed.
   Test spawns cannot hurt each other: damage with another entity behind it (a neighbouring mob, what it threw) and explosions are refused for them
@@ -530,6 +539,7 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 - **Header lines** only this runner reads: `# script: [lib+]<name> <autostop ticks> <first tick>` (a file of `tools/dev/server-scripts`, run without the sprint),
   `# answers: <note> / <check>` (that check is judged on this run although it names other jars), `# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:` (a
   check of the suite itself).
+- **Fabric mods**: suite lines `fabric-1.20.1 <jar>`, with Sinytra Connector and Forgified Fabric API as `lib` lines ([Fabric 1.20.1](Fabric-1.20.1.md), "More mods").
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
   hash), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
@@ -538,9 +548,9 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 ### Client scenarios on GitHub's runners
 
 `.github/workflows/client-scenario.yml` (Actions > **Client scenarios**, started by hand, input `scenarios`: names, a Minecraft version such as `1.16.5`
-for all pinned scenarios with a jar of it, or the groups `default`, `new`, `all`; at most 80 clients in one run, so `all` is refused by now) runs scenarios
+for all pinned scenarios with a jar of it, or the groups `default`, `more`, `new`, `all`; at most 80 clients in one run, so `all` is refused by now) runs scenarios
 of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
-`tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `default` once it passed.
+`tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `more` once it passed, or to `default` (about 130 runner minutes, 28 on the clock) when it covers something that list lacks. `attack` mines there too: a hidden test client counts as focused.
 
 - Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
   whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
@@ -653,7 +663,8 @@ exit code non-zero when a scenario failed.
 
 **One client per group.** Scenarios given in one run that load the same mods in the same world type share one client: the first runs in the
 world the client starts in, each next one in a new world (RemoteControl `newworld`, set up like the first: creative, noon, no daylight, mob or
-weather cycle, `tp @s 0 150 0`), so no scenario sees another's world. A group holds at most `VERIFY_GROUP_MAX` (default 8). A scenario runs in a
+weather cycle, `tp @s 0 150 0`), so no scenario sees another's world. The player hovers there: `/gamemode survival` before it stands on something drops it 210 blocks to its
+death, and a dead player neither walks nor keeps items (`client.py check` prints a note; a failed step says `[player: DEAD ...]`). A group holds at most `VERIFY_GROUP_MAX` (default 8). A scenario runs in a
 client of its own when it has `server:`, `script:` or `data:`, or its steps change what a new world does not reset (`mc.options`, system
 properties, config or other files of the game folder, `title`, `connect`, `quit`, `forcekey`, `forcebutton`); `--no-group` (or
 `VERIFY_NO_GROUP=1`) runs every scenario alone, and so do runs with `VERIFY_KEEP_SAVES` or `-PshotLoadWorld`. Results stay per scenario: a
@@ -1290,6 +1301,28 @@ abstract methods left unimplemented (A), members that resolve to nothing (B), la
 - A package shipped by several mod jars (shaded copies of an API) resolves as the game resolves it: the jar whose copy of the package declares
   the most fields and methods wins (`SplitPackageResolver`), not the first jar read. The run prints how many classes were taken from a richer copy;
   an old API copy inside a library no longer shadows the API's own jar (about 1,600 false B rows in one 280-jar 1.7.10 pack).
+
+## Applying mixins without the game
+
+`tools/dev/mixin_apply.py` applies the mixins of a whole mod set to the classes they target, with the game's own Mixin and MixinExtras and the layer's own step
+before the mixins of a class (`LegacyMixinPlugin`), but without the game. A set of 400 jars takes about a minute. `mixinCheck` above only compares names; this
+one finds what stops the game when a class loads.
+
+```sh
+./gradlew linkAuditPlatform                          # once: the class path, build/link-audit-platform.txt
+python tools/dev/mixin_apply.py --native <folder of native 1.21.1 mods> --translated <folder of translated jars>
+```
+
+The translated jars are those of a gap survey (`-Pgap.translated.dir`) or a game folder's `.legacyconnector/cache`. The native mods run alone without the layer, the
+translated ones alone with it, then all together; with `--native` alone the second run is left out, which shows what the layer changes for native mods.
+
+- `FAIL`: a class fails only in the last run, or fails over one of the layer's own mixins in any run. When Mixin says "cannot inject into ... merged by", record the
+  overwrite with `check_layer_priority.py --snapshot <translated jars>` and raise the priority of the layer's mixin.
+- `LOST`: a handler that a mod's mixin adds is called less often than before. Often that is the native mod's design (Sodium replaces the section drawing).
+- Failures the mods have alone are only in the reports (`build/mixin-apply/*.txt`). Config plugins do not run, so mixins for a mod that is not in the set fail there.
+- What a handler does is not tested, and neither are the classes of mixins that a plugin adds by itself.
+
+Test: `python tools/dev/test_mixin_apply.py`.
 
 ## Resource check (rendering smoke test without the game)
 

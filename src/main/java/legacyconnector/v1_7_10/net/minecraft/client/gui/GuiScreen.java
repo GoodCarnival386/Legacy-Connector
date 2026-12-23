@@ -196,19 +196,29 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
 
     public void drawDefaultBackground() {
         drawWorldBackground(0);
+        org.kylepitcock.legacyconnector.v1_7_10.client.LegacyBackgrounds.drawn(this);
     }
 
     public void drawWorldBackground(int tint) {
         var gui = RenderContext.gui();
         if (gui == null) return;
-        gui.fillGradient(0, 0, width, height, -1072689136, -804253680);
+        if (net.minecraft.client.Minecraft.getInstance().level != null) gui.fillGradient(0, 0, width, height, -1072689136, -804253680);
+        else drawBackground(tint);
         // drawn now, its depth (z=0) kept as 1.7.10 kept it: screens draw behind it with GL_GEQUAL to mark the area they clip to
         // (the Thaumonomicon's research map at z=-200; see RenderContext.mcc$beginScreenDepth)
         RenderContext.mcc$flushGui(gui);
     }
 
+    /**
+     * The options background tiled over the screen (1.7.10's dirt image is the dirt block texture now). As in 1.7.10 the world background asks
+     * for this one when no world is open, never the other way round: a screen's own drawWorldBackground may call it.
+     */
     public void drawBackground(int tint) {
-        drawWorldBackground(tint);
+        var gui = RenderContext.gui();
+        if (gui == null) return;
+        gui.setColor(0.25F, 0.25F, 0.25F, 1.0F);
+        gui.blit(net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/block/dirt.png"), 0, 0, 0.0F, (float) tint, width, height, 32, 32);
+        gui.setColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     public boolean doesGuiPauseGame() {

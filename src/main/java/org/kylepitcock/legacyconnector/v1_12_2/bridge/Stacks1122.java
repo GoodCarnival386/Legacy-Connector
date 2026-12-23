@@ -462,8 +462,8 @@ public final class Stacks1122 {
         if (stack.getItem().components().has(DataComponents.MAX_DAMAGE) && out.getMetadata() == stack.getDamageValue()) patch = patch.forget(t -> t == DataComponents.DAMAGE);
         if (patch.isEmpty()) return;
         try {
-            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries());
-            var encoded = net.minecraft.core.component.DataComponentPatch.CODEC.encodeStart(ops, patch).result();
+            // the client's stacks hold the client's enchantments: written with the server's registries alone they were lost in single player
+            var encoded = org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.encode(net.minecraft.core.component.DataComponentPatch.CODEC, patch).result();
             if (encoded.isEmpty()) return;
             NBTTagCompound tag = out.hasTagCompound() ? out.getTagCompound() : new NBTTagCompound();
             tag.mcc$modern().put(COMPONENTS, encoded.get());
@@ -479,7 +479,7 @@ public final class Stacks1122 {
         if (saved == null) return;
         data.remove(COMPONENTS);
         try {
-            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries());
+            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
             net.minecraft.core.component.DataComponentPatch.CODEC.parse(ops, saved).result().ifPresent(out::applyComponents);
         } catch (RuntimeException | LinkageError e) {
             // the item and count stay

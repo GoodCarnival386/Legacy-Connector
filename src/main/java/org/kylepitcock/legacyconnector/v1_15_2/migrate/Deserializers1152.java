@@ -11,7 +11,6 @@ import net.minecraft.world.level.levelgen.feature.configurations.ReplaceBlockCon
 import net.minecraft.world.level.levelgen.feature.configurations.SimpleBlockConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.SimpleRandomFeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.SpringConfiguration;
-import org.kylepitcock.legacyconnector.v1_16_5.migrate.DepthAverageConfiguration1165;
 import org.kylepitcock.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfig1165;
 import org.kylepitcock.legacyconnector.v1_16_5.world.NoneCarverConfiguration1165;
 import org.kylepitcock.legacyconnector.v1_17_1.world.CarvingMaskDecoratorConfiguration1171;
@@ -71,10 +70,6 @@ public final class Deserializers1152 {
 
     public static RandomPatchConfiguration1171 randomPatch(Dynamic<?> dynamic) {
         return parse(RandomPatchConfiguration1171.CODEC, dynamic);
-    }
-
-    public static DepthAverageConfiguration1165 depthAverageDecorator(Dynamic<?> dynamic) {
-        return parse(DepthAverageConfiguration1165.CODEC, dynamic);
     }
 
     public static SurfaceBuilderConfig1165 surfaceBuilder(Dynamic<?> dynamic) {

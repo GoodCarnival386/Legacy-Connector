@@ -32,7 +32,7 @@ OPS = {"==": lambda a, b: a == b, "!=": lambda a, b: a != b, "<=": lambda a, b: 
        "<": lambda a, b: a < b, ">": lambda a, b: a > b}
 # metrics that stay meaningful with other checks' jars in the same game, as long as the expectation is "none"
 SHAREABLE = {"mods_failed", "mods_failed_1201", "crash_reports", "verify_errors", "blocks_problems", "entities_failed", "entities_not_spawned",
-             "silent_failed", "real_level_sites", "mixins_not_applied", "blocks_lost", "stand_ins"}
+             "inplace_blocks_problems", "inplace_entities_problems", "silent_failed", "real_level_sites", "mixins_not_applied", "blocks_lost", "stand_ins"}
 GROUP_JARS = 40
 
 

@@ -1,6 +1,5 @@
 package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
-import com.google.common.base.Splitter;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Optional;
@@ -140,11 +139,6 @@ public final class Round11ClientCompat {
     public static void advancementProgress(ClientAdvancements.Listener listener, AdvancementHolder holder, AdvancementProgress progress) {
         AdvancementNode n = node(holder);
         if (n != null) listener.onUpdateAdvancementProgress(n, progress);
-    }
-
-    /** {@code FilePackResources.SPLITTER}: the path splitter of the 1.20.1 class (a private constant that 1.21.1 no longer has). */
-    public static Splitter filePackSplitter() {
-        return Splitter.on('/').omitEmptyStrings().limit(3);
     }
 
     /** {@code BeaconRenderer.renderBeaconBeam(..., float[] colours, ...)}: the colour is one packed int in 1.21.1. */

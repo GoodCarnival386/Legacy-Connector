@@ -20,6 +20,8 @@ public class CommandHandler implements ICommandManager {
     // Keep builtin commands before later registrations when mods snapshot, clear and rebuild the map.
     private final Map<String, ICommand> commandMap = new LinkedHashMap<>();
     private final Set<ICommand> commandSet = new LinkedHashSet<>();
+    /** The game's own commands as mods look them up: the modern dispatcher has them already. */
+    private final Set<ICommand> mcc$views = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     @Override
     public int executeCommand(ICommandSender sender, String rawCommand) {
@@ -31,8 +33,10 @@ public class CommandHandler implements ICommandManager {
         synchronized (this) {
             command = commandMap.get(parts[0]);
         }
-        if (command == null && this == MinecraftServer.mcc$instance().getCommandManager() && mcc$running()) {
-            return org.kylepitcock.legacyconnector.v1_12_2.bridge.OldCommands1122.run(sender, raw); // the game's or another mod's
+        boolean view = command != null && mcc$views.contains(command);
+        if ((command == null || view) && this == MinecraftServer.mcc$instance().getCommandManager() && mcc$running()) { // the game's or another mod's
+            return org.kylepitcock.legacyconnector.v1_12_2.bridge.OldCommands1122.run(sender,
+                    command instanceof legacyconnector.v1_12_2.net.minecraft.command.server.ServerCommandDelegate d ? d.mcc$line(args) : raw);
         }
         if (command == null) {
             sender.sendMessage(error("commands.generic.notFound"));
@@ -71,6 +75,7 @@ public class CommandHandler implements ICommandManager {
 
     public ICommand registerCommand(ICommand command) {
         mcc$addCommand(command);
+        if (mcc$views.contains(command)) return command; // put back by a mod that rebuilt the map
         org.kylepitcock.legacyconnector.v1_12_2.bridge.CommandBridge1122.registered(this, command);
         return command;
     }
@@ -89,6 +94,11 @@ public class CommandHandler implements ICommandManager {
                 }
             }
         }
+    }
+
+    protected final void mcc$addView(ICommand command) {
+        mcc$views.add(command);
+        mcc$addCommand(command);
     }
 
     @Override
@@ -129,8 +139,10 @@ public class CommandHandler implements ICommandManager {
         return commandMap;
     }
 
-    /** The registered commands, each once. */
+    /** The commands mods registered, each once. */
     public synchronized List<ICommand> mcc$commands() {
-        return new ArrayList<>(commandSet);
+        List<ICommand> out = new ArrayList<>(commandSet);
+        out.removeIf(mcc$views::contains);
+        return out;
     }
 }

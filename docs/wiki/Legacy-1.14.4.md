@@ -204,6 +204,16 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - **UUID strings with parts that are too long** (all in-place versions) are cut as Java 8 did; the older lanes had this already.
 - **`biome.getFeaturesForStep(step).set(i, feature)`** (1.13.2 to 1.15.2) takes the game's feature out of the biome and adds the mod's.
 
+## Slice 15 (2026-12-23, n1144): what the first client start with Botania showed. Not run again; shared with 1.13.2 and 1.15.2 unless said
+
+- `Projectile` was an interface up to 1.15.2 and is a base class since. Stand-in `LegacyProjectile1152`; the game's arrows, throwables, llama spit and firework rockets
+  have it too (`OldProjectile1152Mixin`), so `instanceof` and casts hold. Dispenser behaviours: `LegacyProjectileDispense1152`, whose `getProjectile` gives that interface.
+- `ForgeEventFactory.onProjectileImpact(entity, hit)` (up to Forge 36, so 1.16.5 too) takes any entity; the translated call cast it to the game's `Projectile`.
+- Wall sides were booleans up to 1.15.2. `WallStates1152` reads `true` as low or tall and `false` as none, in multipart conditions, in blockstate variants and in structure
+  files (for a mod's code: `Walls1152`). Only values a wall does not know are translated. Not covered: chunks saved by such a version.
+- `ModelLoader.instance()` answers the bakery that is loading, from its first model on (every version that has it), and null instead of an exception before the first load.
+- 1.13.2 and 1.14.4: a Forge blockstate's `custom` data reaches the model of a mod's own model loader (its `process` and `retexture`).
+
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
 - The rows of stage A0 above ("Library members" and "Shared members" in [Legacy 1.15.2](Legacy-1.15.2.md)) also serve 1.14.4. Of 1.14.4 alone: `GLX.lastBrightnessX/Y`,

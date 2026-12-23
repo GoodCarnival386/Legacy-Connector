@@ -1,5 +1,6 @@
 # Botania 1.16.5: the Terra Shatterer breaks the blocks around the one that is hit in Forge's onBlockStartBreak, a hook NeoForge dropped. Switched on and
-# with 10,000,000 mana (rank B) it takes 5x5 at once; switched off it takes the one block.
+# with 11,000,000 mana it takes 5x5 at once; switched off it takes the one block. Rank B (5x5) begins at 10,000,000, and a pick that is switched on uses
+# mana every tick: with exactly that much it is rank C (3x3) before it is swung.
 # judge: a stone wall with a square hole of five by five blocks and, beside it, a single missing block
 mods: 1.16.5 Botania-1.16.5
 mods: 1.16.5 Patchouli-1.16
@@ -10,7 +11,7 @@ cmd /gamemode creative @s
 cmd /fill -12 148 -6 12 148 6 minecraft:stone
 cmd /fill -12 149 -6 12 158 6 minecraft:air
 cmd /fill -10 149 -2 10 157 -2 minecraft:stone
-cmd /item replace entity @s weapon.mainhand with botania:terra_pick[custom_data={enabled:1b,mana:10000000}]
+cmd /item replace entity @s weapon.mainhand with botania:terra_pick[custom_data={enabled:1b,mana:11000000}]
 cmd /tp @s 0.5 149 0.5 180 -5
 wait 40
 attack

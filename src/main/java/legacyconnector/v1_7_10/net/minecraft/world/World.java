@@ -221,9 +221,15 @@ public class World implements IBlockAccess {
 
     public static WorldProvider mcc$get$provider(World w) {
         WorldProvider p = w.mcc$provider;
-        if (p != null) return p;
+        if (p != null && !mcc$registeredSince(w, p)) return p;
         synchronized (w) {
-            if (w.mcc$provider != null) return w.mcc$provider;
+            p = w.mcc$provider;
+            if (p != null) {
+                if (!mcc$registeredSince(w, p)) return p;
+                w.mcc$provider = null;
+                w.mcc$placeholder = false;
+                w.mcc$providerFailed = false;
+            }
             // the provider being built, for the mod's own registerWorldChunkManager (same thread, the lock is held); other threads (world
             // generation workers, the level load event) wait for the lock instead of seeing a provider whose controller is not built yet
             if (w.mcc$building != null) return w.mcc$building;
@@ -253,8 +259,9 @@ public class World implements IBlockAccess {
                 }
             } catch (RuntimeException | LinkageError e) {
                 w.mcc$providerFailed = true;
+                w.mcc$placeholder = org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.placeholderFailed(created.dimensionId, e);
                 w.mcc$provider = created; // stays, half built
-                throw e;
+                if (!w.mcc$placeholder) throw e;
             } finally {
                 w.mcc$building = null;
             }
@@ -264,6 +271,14 @@ public class World implements IBlockAccess {
     }
 
     private WorldProvider mcc$building;
+
+    /** The half-built provider belongs to a placeholder dimension (a provider type no mod had registered a dimension for). */
+    private volatile boolean mcc$placeholder;
+
+    /** A mod registered the placeholder's dimension after its provider failed: the provider is built again, now with the dimension's data. */
+    private static boolean mcc$registeredSince(World w, WorldProvider p) {
+        return w.mcc$placeholder && legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$registered(p.dimensionId);
+    }
 
     /** True if the mod's world provider threw while being attached to this world (it stays, half built, as {@code provider}). */
     public boolean mcc$providerFailed;
@@ -1364,6 +1379,42 @@ public class World implements IBlockAccess {
         var b = state.getBlock();
         return b instanceof net.minecraft.world.level.block.CrossCollisionBlock || b instanceof net.minecraft.world.level.block.WallBlock
                 || b instanceof net.minecraft.world.level.block.StairBlock;
+    }
+
+    /**
+     * This class's own {@code setBlock}, whatever a mod's world overrides. A chunk writes through these: 1.7.10's World called the chunk and the
+     * chunk never the world, so a mod's stand-in world whose {@code setBlock} hands the block to its chunk must not be asked again by that chunk.
+     */
+    public static boolean mcc$ownSetBlock(World world, int x, int y, int z, Block block, int meta, int flags) {
+        try {
+            return (boolean) MCC$OWN_SET_BLOCK.invokeExact(world, x, y, z, block, meta, flags);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** This class's own {@code setBlockMetadataWithNotify}; see {@link #mcc$ownSetBlock}. */
+    public static boolean mcc$ownSetMetadata(World world, int x, int y, int z, int meta, int flags) {
+        try {
+            return (boolean) MCC$OWN_SET_META.invokeExact(world, x, y, z, meta, flags);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    private static final java.lang.invoke.MethodHandle MCC$OWN_SET_BLOCK = mcc$own("setBlock", int.class, int.class, int.class, Block.class, int.class, int.class);
+    private static final java.lang.invoke.MethodHandle MCC$OWN_SET_META = mcc$own("setBlockMetadataWithNotify", int.class, int.class, int.class, int.class, int.class);
+
+    private static java.lang.invoke.MethodHandle mcc$own(String name, Class<?>... params) {
+        try {
+            return java.lang.invoke.MethodHandles.lookup().findSpecial(World.class, name, java.lang.invoke.MethodType.methodType(boolean.class, params), World.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
     }
 
     public boolean setBlock(int x, int y, int z, Block block) {

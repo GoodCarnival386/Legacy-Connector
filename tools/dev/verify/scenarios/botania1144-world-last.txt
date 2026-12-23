@@ -2,7 +2,7 @@
 # without it (before 444050e80d) the outline hung in front of the camera and turned with it. The room is black, the outline is the only colour on
 # the screen: straight ahead it is in the middle, after a turn to the right by 20 degrees it is left of it, after a turn to the left right of it.
 # only a picture shows: that the outline runs along the edges of the one block.
-mods: 1.14.4 Botania
+mods: 1.14.4 Botania+r1.11
 mods: 1.14.4 Patchouli-1.14.4
 mods: 1.14.4 curios-FORGE-1.14.4
 cmd /gamemode creative @s

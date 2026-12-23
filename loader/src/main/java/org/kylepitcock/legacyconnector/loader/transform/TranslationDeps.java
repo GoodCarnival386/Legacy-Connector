@@ -211,9 +211,10 @@ public final class TranslationDeps {
         }
 
         @Override
-        public Map<String, Set<String>> mixinsOn(String target) {
-            if (deps.whole == null) deps.answer("mixin-adds\t" + target, () -> deps.peers == null ? null : deps.peers.answer("mixin-adds", target));
-            return PeerMixins.of(all).mixinsOn(target);
+        public Set<String> adding(String target, String member) {
+            String question = PeerMixins.question(target, member);
+            if (deps.whole == null) deps.answer("mixin-adds\t" + question, () -> deps.peers == null ? null : deps.peers.answer("mixin-adds", question));
+            return PeerMixins.of(all).adding(target, member);
         }
 
         @Override

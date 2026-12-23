@@ -91,3 +91,10 @@ that call runs before the health is taken. For players the hook is Forge's `ISpe
 `ContainerEnchantment` and `GuiEnchantment` have vanilla's methods, local names and call order. The game's enchanting table opens them instead of the modern
 menu when (and only when) a mod's mixin gives the container slots or synchronised values of its own (a hook on its constructor, `broadcastData` or
 `updateProgressBar`; `EnchantingTable1122`). Hooks on the offers alone keep the modern menu.
+
+## Mobs of 1.6.4 and older mods
+
+- **Spawn weights.** 1.7 multiplied the overworld's monster weights by ten (zombie 10 to 100). A monster a 1.0 to 1.6.4 mod adds with its own number gets the same factor
+  (`LegacyEntitySpawns.presentWeight`); animals, the Nether and the End kept their numbers.
+- **Melee damage.** 1.0 to 1.2.5 had the field `EntityMob.attackStrength`, 1.3.2 to 1.5.2 the method `getAttackStrength(Entity)`. The shim's `EntityMob` asks both before a hit
+  and puts the answer into the attack damage attribute; a mob that states neither keeps its attribute.

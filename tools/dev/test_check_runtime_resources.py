@@ -17,7 +17,14 @@ tasks.named('processResources') {
         into 'legacyconnector/some'
     }
     from(project(':loader').layout.projectDirectory.dir('src/res/less')) { into 'legacyconnector/less'; exclude 'x.tsv' }
+    from(project(':loader').layout.buildDirectory.dir('generated/made'))
+    from(project(':loader').layout.buildDirectory.dir('generated/part')) { include 'b.tsv' }
 }
+"""
+LOADER_GRADLE = """
+def madeDir = layout.buildDirectory.dir('generated/made')
+def made = madeDir.map { it.file('legacyconnector/made/a.tsv') }
+def part = layout.buildDirectory.dir('generated/part').map { it.file('legacyconnector/part/a.tsv') }
 """
 
 
@@ -28,6 +35,7 @@ class T(unittest.TestCase):
                 os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
                 with open(os.path.join(root, path), "w", encoding="utf-8") as f: f.write(text)
             write("build.gradle", GRADLE)
+            write("loader/build.gradle", LOADER_GRADLE)
             write("src/main/java/org/A.java", 'class A { String s = "/legacyconnector/%s"; }' % name)
             if source: write("loader/src/res/" + name, "x")
             if built: write("build/resources/main/legacyconnector/" + name, "x")
@@ -46,6 +54,12 @@ class T(unittest.TestCase):
     def test_a_choice_of_files_or_another_task_does_not_count(self):
         for name in ("some/b.tsv", "less/x.tsv", "off/a.tsv", "other/a.tsv"):
             self.assertEqual(1, self.run_check(name, "--before-build"), name)
+
+    def test_before_the_build_a_file_a_task_makes_counts(self):
+        self.assertEqual(0, self.run_check("made/a.tsv", "--before-build", source=False))
+        self.assertEqual(1, self.run_check("made/a.tsv", source=False))
+        for name in ("made/other.tsv", "part/a.tsv"):
+            self.assertEqual(1, self.run_check(name, "--before-build", source=False), name)
 
     def test_the_real_build_file_is_read(self):
         with open(os.path.join(check.ROOT, "build.gradle"), encoding="utf-8") as f: copies = check.whole_folder_copies(f.read())

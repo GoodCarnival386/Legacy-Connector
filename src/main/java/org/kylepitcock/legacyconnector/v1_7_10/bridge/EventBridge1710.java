@@ -681,6 +681,7 @@ public final class EventBridge1710 {
         });
 
         // ---- Forge bus: entities
+        EnteringChunk1710.register(gameBus);
         gameBus.addListener((EntityJoinLevelEvent e) -> {
             if (!wants(forge(), EntityJoinWorldEvent.class)) return;
             if (forge().post(new EntityJoinWorldEvent(EntityBridge.wrap(e.getEntity()), World.mcc$wrap(e.getLevel())))) e.setCanceled(true);
@@ -1584,7 +1585,6 @@ public final class EventBridge1710 {
      * wispy cotton). The modern level runs the weather itself, so only providers that declare their own are called.
      */
     private static void providerWeather(net.minecraft.world.level.Level level) {
-        if (level instanceof net.minecraft.server.level.ServerLevel sl && isTemplateDimension(sl)) return;
         World world = World.mcc$wrap(level);
         var provider = world == null ? null : World.mcc$get$provider(world);
         if (provider == null || !OWN_WEATHER.get(provider.getClass())) return;
@@ -1596,6 +1596,7 @@ public final class EventBridge1710 {
     }
 
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
+        if (level instanceof net.minecraft.server.level.ServerLevel sl && org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.emptyPlaceholder(sl)) return; // no world of 1.7.10's
         if (phase == TickEvent.Phase.START) providerWeather(level);
         // 1.7.10 posted WorldTickEvent for server worlds only (the client had ClientTickEvent); handlers cast event.world to
         // WorldServer without checking the side (Galacticraft's TickHandlerServer).
@@ -1607,28 +1608,10 @@ public final class EventBridge1710 {
 
     /** Load, Unload and Save: the interest check must use the concrete event class (listeners subscribe to {@code WorldEvent.Load}, not to the base class). */
     private static void worldEvent(LevelAccessor level, java.util.function.Function<World, WorldEvent> factory) {
-        if (level instanceof net.minecraft.server.level.ServerLevel sl && isTemplateDimension(sl)) return;
+        if (level instanceof net.minecraft.server.level.ServerLevel sl && org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.emptyPlaceholder(sl)) return;
         WorldEvent event = factory.apply(World.mcc$wrap(level));
         if (!wants(forge(), event.getClass())) return;
         forge().post(event);
-    }
-
-    /**
-     * The level this layer makes for a provider type nobody registered a dimension for (Mystcraft registers its provider type and
-     * creates the dimensions of its ages later): 1.7.10 had no such world, and a provider that needs its dimension's data cannot be
-     * built there. Mods must not see load/unload/save events of it (Mystcraft's handler dereferenced the missing age data).
-     */
-    private static boolean isTemplateDimension(net.minecraft.server.level.ServerLevel level) {
-        Integer id = org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.idOf(level.dimension().location());
-        if (id == null || legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$registered(id)) return false;
-        if (org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.providerBroken(id)) return true;
-        try {
-            var w = World.mcc$wrap(level);
-            World.mcc$get$provider(w);
-            return w.mcc$providerFailed;
-        } catch (RuntimeException | LinkageError e) {
-            return true;
-        }
     }
 
     private static EntityPlayer player(net.minecraft.world.entity.player.Player p) {

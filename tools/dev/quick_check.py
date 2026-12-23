@@ -10,6 +10,7 @@ Exit code 1 and one line per problem. Checks (the test or task that would fail):
   clinit    a helper class of the forward tables touches a Minecraft class in its static initialiser (HelperStaticInitTest)
   standin   a 1.20.1 class rename's stand-in is missing in Mc1201Hierarchy.STAND_IN_SUPERS (StandInSupers1201Test)
   targets   a stand-in's members and its rows in forward/1.20.1/stand-in-mixin-targets.tsv differ (StandInMixinTargets1201Test); it prints the rows
+  implements a stand-in declares a method an mc-defaults.tsv row adds, and forward/1.20.1/stand-in-implements.tsv has no row for it (StandInImplements1201Test)
   helper    a forward table row gives a helper that does not exist, public and static, with that descriptor; a stage 3 row of forward/1.19.2 gives no
             descriptor (Client1192HelpersTest)
   switches  docs/wiki/Diagnostic-Switches.md does not match the switch registries, or a property is read outside them (SwitchRegistryTest)
@@ -35,7 +36,7 @@ LAYER = "org/kylepitcock/legacyconnector/"
 MIGRATE = LAYER + "v1_20_1/migrate/"
 FLAGS = ["src/main/java/" + LAYER + "core/flags/Flags.java", "src/main/java/" + LAYER + "compat/CompatFlags.java", "loader/src/main/java/" + LAYER + "loader/LoaderFlags.java"]
 SWITCH_PAGE = "docs/wiki/Diagnostic-Switches.md"
-SCRIPTS = ["check_forward_tables.py", "check_mod_specific.py", "check_mixin_wrap_types.py", "check_layer_priority.py", "check_name_lists.py",
+SCRIPTS = ["check_forward_tables.py", "check_mod_specific.py", "check_mixin_wrap_types.py", "check_exclusive_injectors.py", "check_layer_priority.py", "check_name_lists.py",
            "check_runtime_resources.py --before-build", "gen_block_hosts.py --check", "gen_projectile_host.py --check", "check_mixin_targets.py --any"]
 ALWAYS_EARLY = {"net/minecraft/resources/ResourceLocation", "net/minecraft/resources/ResourceKey", "net/minecraft/core/registries/Registries"}
 repo = Repo()
@@ -197,6 +198,30 @@ def mixin_targets():
             if hit: del left[hit]
             else: report("targets", path, 0, f"add the row  {name}\t{text}")
         for r, line in left.items(): report("targets", path, line, f"{simple(name)} does not declare {r}: remove the row")
+
+
+# --- methods of mc-defaults.tsv rows that a stand-in has itself (StandInImplements1201Test)
+def implements():
+    path = FORWARD + "/1.20.1/stand-in-implements.tsv"
+    data = lambda p: [(i, l.split("\t")) for i, l in enumerate(read(p).splitlines(), 1) if l.strip() and not l.startswith("#")]
+    tables = lambda name: sorted(os.path.relpath(p, ROOT).replace(os.sep, "/") for p in glob.glob(os.path.join(ROOT, FORWARD, "1.*", name)))
+    added = collections.defaultdict(set)
+    for t in tables("mc-defaults.tsv"):
+        for _, c in data(t):
+            for key in [c[1] + c[2]] + ([c[4]] if len(c) > 4 and c[4] != "-" else []): added[key.split("(")[0]].add(key)
+    hierarchy = read("loader/src/main/java/" + LAYER + "loader/transform/Mc1201Hierarchy.java")
+    names = {MIGRATE + n for n in re.findall(r'Map\.entry\(\s*MIG \+ "([^"]+)"', hierarchy)} | {c[0] for t in tables("stand-in-supers.tsv") for _, c in data(t)}
+    rows = {(c[0], c[1]): i for i, c in data(path)}
+    for name in sorted(names):
+        ty = repo.load(name)
+        for m in ty.methods if ty else ():
+            if is_abstract(ty, m): continue
+            key = f"{m.name}({''.join(descriptor(ty, p) for p, _ in m.params)}){descriptor(ty, m.type)}" if m.type else None
+            if key in added.get(m.name, ()) and (name, key) not in rows: report("implements", path, 0, f"add the row  {name}\t{key}")
+    for (name, key), line in rows.items():
+        ty, method = repo.load(name), key.split("(")[0]
+        # a method of the same name may have the row's descriptor as its bridge: only a compiled class tells
+        if name not in names or key not in added[method] or not ty or not any(m.name == method for m in ty.methods): report("implements", path, line, f"{simple(name)} does not declare {key}, or no mc-defaults row adds it: remove the row")
 
 
 # --- helpers the forward tables name with a descriptor (Client1192HelpersTest)
@@ -610,7 +635,7 @@ def main():
         runs = [pool.submit(script, s) for s in SCRIPTS]
         for p in main_changed + readers:
             if p.startswith("src/main/"): phantom(p)
-        removed(diff, base); clinit(set(main_changed)); standins(); mixin_targets(); helper_rows(); switches(changed)
+        removed(diff, base); clinit(set(main_changed)); standins(); mixin_targets(); implements(); helper_rows(); switches(changed)
         for p in tests: members(repo.source(p)); access(repo.source(p)); boots(p)
         for p in changed: duplicates(repo.source(p))
         compile_too = {}

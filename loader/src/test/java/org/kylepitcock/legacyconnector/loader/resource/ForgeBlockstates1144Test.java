@@ -99,6 +99,24 @@ class ForgeBlockstates1144Test {
     }
 
     @Test
+    void customDataOfALoadersModelIsKept() {
+        String state = """
+                {"forge_marker": 1, "defaults": {"model": "m_special:island", "custom": {"flower": "m:block/x", "big": true}}, "variants": {"": [{}]}}""";
+        Map<String, byte[]> out = convert(state);
+        JsonObject entry = variants(out).getAsJsonObject("");
+        assertTrue(entry.get("model").getAsString().startsWith("m:block/legacyconnector_states/custom_"), entry.toString());
+        JsonObject model = model(out, entry);
+        assertEquals("m_special:island", model.get("parent").getAsString());
+        assertEquals("\"m:block/x\"", model.getAsJsonObject("legacyconnector_custom").get("flower").getAsString());
+        assertEquals("true", model.getAsJsonObject("legacyconnector_custom").get("big").getAsString());
+        // a model the jar has a file for never read such data
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("assets/m/blockstates/b.json", state.replace("m_special:island", "m:block/base").getBytes(StandardCharsets.UTF_8));
+        in.put("assets/m/models/block/base.json", "{}".getBytes(StandardCharsets.UTF_8));
+        assertEquals("m:block/base", variants(ForgeBlockstates1144.convertAll(in, new DataConverter1201.Stats())).getAsJsonObject("").get("model").getAsString());
+    }
+
+    @Test
     void otherAndUnreadableFilesStay() {
         for (String text : new String[] {"{\"variants\": {\"\": {\"model\": \"m:block/x\"}}}", "{\"forge_marker\": 1, \"variants\": 3}", "{\"forge_marker\": 1, "}) {
             byte[] data = text.getBytes(StandardCharsets.UTF_8);

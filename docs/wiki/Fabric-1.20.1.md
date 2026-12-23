@@ -1,7 +1,7 @@
 # Fabric mods of Minecraft 1.20.1
 
-Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on) and **not tried in a game yet**: what is described
-here as working was checked offline only (see [Status](#status)).
+Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on). One mod, Windchimes, has run in a
+client; everything else described here as working was checked offline only (see [Status](#status)).
 
 Sinytra Connector loads Fabric mods of 1.21.1 on NeoForge 1.21.1. This lane turns a Fabric mod of 1.20.1 into one of 1.21.1 and hands it to Connector, which
 then does what it always does: mixin adaptation, entrypoints, the Fabric Loader API, metadata. The player installs
@@ -51,8 +51,8 @@ without opening them. When an answer changed, all jars are read and only those c
 The lane passes the ids of the translated mods to the runtime (`legacyconnector.fabric1201.mods`). They start the 1.20.1 runtime (`Forge1201Runtime.needed`: payload
 types, data components, enchantments, item modifiers) also when no Forge mod is there, and count where a mod's data, shaders and recipes are read leniently
 (`contentModIds`). They are not in `modIds()`: load guard, `@ObjectHolder`, config screens, quarantine and the addon API's list are for Forge mod containers.
-Nested mods are not listed. Not run in a game. The client scenarios `fabric1201-start` (with a Forge mod of 1.20.1 beside it) and `fabric1201-start-alone` are the first
-start: Connector, Forgified Fabric API and Windchimes from Modrinth (Development, "Client scenarios on GitHub's runners", group `new`).
+Nested mods are not listed. The client scenarios `fabric1201-start` (with a Forge mod of 1.20.1 beside it) and `fabric1201-start-alone` are the first
+start: Connector, Forgified Fabric API and Windchimes from Modrinth (Development, "Client scenarios on GitHub's runners").
 
 ## Why the jar stays in Mojang names
 
@@ -74,8 +74,13 @@ Traps handled in `ConnectorMixins`:
   launch. Such an injector is taken off its method, with a report line.
 - An injector whose place is gone in 1.21.1 makes Connector stop the first start with a list (its mixin safeguard). It is taken off with a report line
   when the target method exists and neither Mojang's nor NeoForge's code of it holds the call, field access or construction the `@At` names. A place that is in
-  Mojang's code only is left to Connector's adapter. Read from the game jars in `libraries/` (a development run: next section); where they are not found nothing is taken
+  Mojang's code only is left to Connector's adapter, but made optional (`require = 0`), so that a failed adaptation loses the feature and not the start. A `@ModifyVariable` at
+  a `STORE` or `LOAD` is taken off when the method has no variable of that kind at all. Read from the game jars in `libraries/` (a development run: next section); where they are not found nothing is taken
   off. The feature behind such an injector is missing in the game: the lines are the worklist for real replacements.
+- The adapter gives up on a few injectors whose place NeoForge's code does have (a grindstone handler of Origins' library; the cause was not found). Injectors like that are marked
+  `require = 0` as well: Mixin still applies them, and Connector's list no longer stops the start. Not those that capture local variables, which can differ.
+- The adapter expects a name and a local variable entry for every parameter of a handler and fails on jars whose build left them out. Missing ones are added.
+- A redirect whose call moved into a NeoForge method with fewer values loses the trailing parameters it never reads.
 
 ## Status
 
@@ -93,12 +98,49 @@ Checked offline (2026-12-23), with Connector 2.0.0-beta.17 and Forgified Fabric 
 - `FabricTranslatorTest`: a small mod made in the test, through every step; the version ranges; the hand-over to a stand-in Connector jar (setting, cache per jar);
   hostile names and sizes of nested jars; injections with and without a place; tags; the report lines.
 
-Not checked: anything in a running game, the Gradle tasks `genFabricNames1201` and `translateFabric`.
+In a running game (GitHub's runners, 2026-12-23): `fabric1201-start` and `fabric1201-start-alone` pass. Windchimes registers its content, its recipes and models load, its block
+entities are drawn, with and without a Forge mod of 1.20.1 beside it.
+
+**More mods**: 35 mods without an official NeoForge 1.21.1 build and, by the offline check, with no or few open names, in four sets.
+
+| Set | Server suite | Client scenario | Mods |
+|---|---|---|---|
+| a | `fabric1201-a` | `fabric1201-blocks-a` | the 10 most downloaded that need no other mod |
+| b | `fabric1201-b` | `fabric1201-blocks-b` | the next 10 of that kind |
+| c | `fabric1201-c` | `fabric1201-blocks-c` | 10 that need a library (the library's 1.21.1 build is installed) |
+| d | `fabric1201-d` | `fabric1201-blocks-d` | 5 found risky while reading their code, apart so that they do not stop the others |
+
+- Suites: a line `fabric-1.20.1 <jar>` goes to `mods/fabric-1.20.1/`, Connector, Forgified Fabric API and libraries are `lib` lines. `verify.sh` then builds with
+  `-PvanillaClean` and turns the lane on. `mods_loaded_fabric` counts the mods the runtime names at the end of loading, `mods_failed_fabric` every other jar of the
+  folder, with FML's reason where it gives one.
+- One mod that fails ends the start for all. `tools/dev/verify/fabric_drop.py` therefore takes the jars the failure names out of the test's folder and the harness starts again, up to
+  eight starts in all, no new one after 35 minutes. Each such mod counts as failed with its reason. A client scenario that lost a mod fails, and its result says how the others did.
+- First runs (2026-12-23, before that): no set started. Causes: two mixins that broke Connector's adapter (Spelunker, Pick Me Up; the traps above), Crop Growth Modifier needs Cloth
+  Config without declaring it (now in set b), Nether's Delight needs Porting Lib, one mixin of set d has no place, and the newest Fabric Language Kotlin (next section).
+- The client scenarios share their steps, which name no mod: all loaded, block and item models and particle textures, tooltips, one of every block placed, block entities, one of
+  every entity type. Each step lists the ids that are wrong. How things look only the two pictures show.
+
+## A mod that ends the start
+
+Connector stops the whole game when it cannot transform one jar, when a mixin has no place or when an entrypoint throws. When the game closes after such an error, the jars it names are
+written to `.legacyconnector/fabric-failed.tsv` and the next start leaves them out, with the reason in the log and the report (`versions.fabric1201.leaveOutFailed`, default on; loader class
+`FailedStarts`). It cannot be done in the same start: Connector transforms after the lane has handed the jars over. A jar is tried again when it or Legacy Connector changes, and after a
+missing class or dependency also when the installed files change. A mod that has finished loading once in this game folder (`fabric-worked.txt`) is never left out, because a world may hold
+its content; the log then says which jar to take out by hand. Checked by unit tests only.
+
+To turn it off, set `versions.fabric1201.leaveOutFailed = false` in Legacy Connector's config file: every start then tries all jars. To try the left out ones once more, delete
+`.legacyconnector/fabric-failed.tsv`.
+
+## Libraries
+
+- **Fabric Language Kotlin**: 1.13.x (1.13.14 is the one in the test sets). The 1.14 builds are made for a Fabric Loader newer than Connector's 0.19.3 and are not in intermediary names; Connector refuses them
+  ("unsupported mapping official", without naming the jar). The lane says it first, in the log, the report and the game's list of loading problems: any Fabric jar that asks for a newer
+  Fabric Loader than Connector's or is in other names is named with what to install instead. Such a jar has to be replaced by hand.
+- **Porting Lib** of 1.20.1: a mod that nests it brings its own copy, which is translated with the mod. A mod that relies on another mod to bring it (Nether's Delight, from the old Fabric
+  Farmer's Delight) is left out with a line that says so. It is found by the package its code uses (`legacyconnector/fabric/library-hints.tsv`), because such mods do not declare it. It is not bridged to NeoForge's classes: its events, transfer and model API are too wide for that.
 
 Limits known so far:
 
-- **Connector's adapter can break on a handler**: an index error on the captured locals of Architectury 9's `MixinLevel` (nested in Eldritch End) and on the removed
-  parameters of Apoli's `ElytraFeatureRendererMixin` (in Origins). Connector passes such an error on, so it is expected to stop the start. Not handled yet.
 - A few injectors of that half still count as failing (Architectury's `MixinNaturalSpawner`, `MixinEffectInstance`, Apoli's `GrindstoneScreenHandlerOutputSlotMixin`,
   Additional Entity Attributes' `BackgroundRendererMixin`): the safeguard would stop the first start (`enableMixinSafeguard=false` in Connector's config turns it off).
 - The set is translated on one thread.

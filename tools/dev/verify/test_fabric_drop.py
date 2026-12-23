@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""python -m unittest test_fabric_drop (in tools/dev/verify)"""
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import client  # noqa: E402
+import fabric_drop  # noqa: E402
+
+TRANSFORM = """[11:06:53] [main/INFO] [Legacy Connector/]: Legacy Connector: 3 Fabric 1.20.1 mods
+[11:06:56] [pool-2-thread-12/ERROR] [or.si.co.tr.ja.JarTransformInstance/]: Encountered error while transforming jar file /run/cache/fabric/acf4/mods/first-1.0.jar
+java.lang.RuntimeException: Failed to execute task a/b/PlayerMixin.class
+\tat java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317) ~[?:?] {}
+Caused by: java.util.concurrent.ExecutionException: java.lang.NullPointerException
+Caused by: java.lang.NullPointerException: Cannot invoke it
+[11:06:57] [pool-2-thread-9/ERROR] [or.si.co.tr.ja.JarTransformInstance/]: Encountered error while transforming jar file C:\\run\\mods\\second-2.0$inner-1.jar
+java.lang.IllegalStateException: other
+[11:07:05] [main/FATAL] [ne.ne.fm.ModLoader/CORE]: Error during pre-loading phase: [Connector] Error transforming file first-1.0.jar
+"""
+ENTRY = """[11:07:12] [main/FATAL] [ne.ne.fm.ModLoader/CORE]: Error during pre-loading phase: [Connector] Encountered error during early mod loading
+java.lang.RuntimeException: Could not execute entrypoint stage 'main' due to errors, provided by 'third-mod' at 'x.Main'!
+\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.server.Main.main(Main.java:124) ~[?:?] {}
+Caused by: java.lang.NoClassDefFoundError: lib/Config
+Caused by: java.lang.ClassNotFoundException: lib.Config
+[11:07:13] [main/ERROR] [minecraft/Main]: Failed to start the minecraft server
+"""
+SAFEGUARD = "[11:07:22] [main/ERROR] [x/]: Illegal format found `Found 1 incompatible Fabric mod. Details are provided below.\n\n" \
+            "Mod file \xa7esecond-2.0.jar\xa7r has failing mixins:\n - \xa7csecond.mixins.json/SlabMixin\xa77#\xa73place\xa7r\n\n`\n"
+TICK = """[11:09:00] [Server thread/ERROR] [minecraft/MinecraftServer]: Encountered an unexpected exception
+java.lang.NullPointerException: tick
+\tat TRANSFORMER/minecraft@1.21.1/net.minecraft.server.MinecraftServer.tick(MinecraftServer.java:1) ~[?:?] {}
+\tat TRANSFORMER/third_mod@1.0/x.Main.tick(Main.java:9) ~[?:?] {}
+"""
+
+
+def jar(folder, name, ident, nested=None):
+    with zipfile.ZipFile(os.path.join(folder, name), "w") as z:
+        z.writestr("fabric.mod.json", json.dumps({"id": ident}))
+        if nested:
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as inner:
+                inner.writestr("fabric.mod.json", json.dumps({"id": nested}))
+            z.writestr("META-INF/jars/" + nested + ".jar", data.getvalue())
+
+
+class Drop(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.mods = os.path.join(self.temp.name, "mods", "fabric-1.20.1")
+        os.makedirs(self.mods)
+        jar(self.mods, "first-1.0.jar", "first")
+        jar(self.mods, "second-2.0.jar", "second", "shared-lib")
+        jar(self.mods, "third-3.0.jar", "third-mod", "shared-lib")
+
+    def blamed(self, text):
+        return {n: why for n, (why, _) in fabric_drop.culprits([text], fabric_drop.mods(self.mods)).items()}
+
+    def test_every_jar_the_loader_names(self):
+        self.assertEqual({"first-1.0.jar": "a/b/PlayerMixin: java.lang.NullPointerException: Cannot invoke it",
+                          "second-2.0.jar": self.blamed(TRANSFORM)["second-2.0.jar"]}, self.blamed(TRANSFORM))
+
+    def test_entrypoint_and_mixin_safeguard(self):
+        self.assertEqual({"third-3.0.jar": "java.lang.ClassNotFoundException: lib.Config"}, self.blamed(ENTRY))
+        found = self.blamed(SAFEGUARD)
+        self.assertEqual(["second-2.0.jar"], list(found))
+        self.assertIn("SlabMixin#place", found["second-2.0.jar"])
+
+    def test_a_trace_names_a_mod_only_when_the_loader_names_none(self):
+        self.assertEqual(["third-3.0.jar"], list(self.blamed(TICK)))
+        self.assertEqual(["third-3.0.jar"], list(self.blamed(ENTRY + TICK)))
+        self.assertEqual({}, self.blamed("[11:09:00] [main/ERROR] [x/]: out of memory\n"))
+
+    def test_the_jar_leaves_the_folder_and_is_noted(self):
+        aside, record = os.path.join(self.temp.name, "aside"), os.path.join(self.temp.name, "record.json")
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            fabric_drop.take_out(self.mods, aside, record, [ENTRY])
+            fabric_drop.take_out(self.mods, aside, record, [TRANSFORM])
+        self.assertEqual([], os.listdir(self.mods))
+        with open(record, encoding="utf-8") as f:
+            self.assertEqual({"first-1.0.jar", "second-2.0.jar", "third-3.0.jar"}, set(json.load(f)))
+        self.assertIn("Fabric mod taken out: third-3.0.jar: ", said.getvalue())
+
+
+class ClientStartsAgain(unittest.TestCase):
+    def run_with(self, answers, blamed):
+        sc = client.parse_scenario("x", "mods: fabric-1.20.1 a.jar\nmods: fabric-1.20.1 b.jar\nwait 1\n")
+        starts, found = [], list(blamed)
+
+        def scenarios(scs, out_root, without=()):
+            starts.append(sorted(without))
+            return [answers[len(starts) - 1]]
+        old = client.run_scenarios, fabric_drop.take_out
+        client.run_scenarios, fabric_drop.take_out = scenarios, lambda *a: found.pop(0)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return client.run_group([sc], "out"), starts
+        finally:
+            client.run_scenarios, fabric_drop.take_out = old
+
+    def test_without_the_mod_that_ended_it(self):
+        crash = ("FAIL", "the game crashed: x before the world loaded")
+        results, starts = self.run_with([crash, ("PASS", "")], [{"a.jar": "why"}])
+        self.assertEqual([[], ["a.jar"]], starts)
+        self.assertEqual("FAIL", results[0][0])
+        self.assertIn("a.jar (why)", results[0][1])
+        self.assertIn("PASS", results[0][1])
+
+    def test_no_second_start_without_a_name_or_after_a_wrong_answer(self):
+        self.assertEqual(1, len(self.run_with([("FAIL", "the game crashed: x")], [{}])[1]))
+        self.assertEqual(1, len(self.run_with([("FAIL", "step line 3: wrong answer")], [])[1]))
+        self.assertEqual(([("PASS", "")], [[]]), self.run_with([("PASS", "")], []))
+
+
+if __name__ == "__main__":
+    unittest.main()

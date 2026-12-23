@@ -113,7 +113,9 @@ sprint=(-PautostopSprint); [ "${VERIFY_SPRINT:-1}" = 0 ] && sprint=()
 LAUNCH=build/moddev/serverSubTestLaunch.txt; direct=""
 if [ -z "${VERIFY_FAKE:-}" ] && [ "${VERIFY_GRADLE:-}" != 1 ]; then
   mkdir -p build/devtools
-  if ./gradlew writeServerSubTestLaunch "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${GRADLE_EXTRA:-} > build/devtools/verify-launch-gradle.log 2>&1 && [ -s "$LAUNCH" ]; then
+  # a suite with Fabric mods: Sinytra Connector needs Minecraft without NeoForge's patches (build.gradle, vanillaClean)
+  clean=(); for s in "${names[@]}"; do grep -qs '^fabric-' "$SUITES_DIR/$s.txt" && clean=(-PvanillaClean); done
+  if ./gradlew writeServerSubTestLaunch ${clean[@]+"${clean[@]}"} "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${GRADLE_EXTRA:-} > build/devtools/verify-launch-gradle.log 2>&1 && [ -s "$LAUNCH" ]; then
     direct=1
   else
     echo "writeServerSubTestLaunch failed (build/devtools/verify-launch-gradle.log): one Gradle run per suite" >&2
@@ -156,7 +158,8 @@ run_suite() {
   # the dimension self test of big packs blocks the main thread for longer than the 60 s watchdog: never let it kill the test run
   sed -i '/^max-tick-time=/d' "$D/server.properties"; echo "max-tick-time=-1" >> "$D/server.properties"
 
-  rm -f "build/devtools/verify-$s-exit.txt"
+  rm -f "build/devtools/verify-$s-exit.txt" build/devtools/verify-"$s"-taken-out-*.txt build/devtools/verify-"$s"-early-*.log; rm -rf "$D/taken-out" "$D/.legacyconnector/fabric-failed.tsv"
+  local starts=1 suite_start=$SECONDS
   for ((k=1; k<=launches; k++)); do
   glog="build/devtools/verify-$s-gradle.log"; [ "$k" -gt 1 ] && glog="build/devtools/verify-$s-gradle-launch$k.log"
   # a report left by the launch before must not name jars for this one
@@ -167,6 +170,8 @@ run_suite() {
     # the game directory is the working directory (the program arguments say --gameDir .); MSYS must not rewrite the Windows arguments
     mapfile -t cmd < <(tr -d '\r' < "$LAUNCH")
     cmd[0]="$(cygpath -u "${cmd[0]}")"
+    # the lane of Fabric mods is off by default
+    case " ${jars[*]}" in *" fabric-"*) cmd=("${cmd[0]}" -Dlegacyconnector.fabric1201=true "${cmd[@]:1}");; esac
     ( cd "$D" && while IFS= read -r kv; do [ -n "$kv" ] && export "$kv"; done < <(tr -d '\r' < "$ROOT/build/moddev/serverSubTestLaunchEnv.txt" 2>/dev/null)
       MSYS2_ARG_CONV_EXCL='*' exec "${cmd[@]}" ) > "$glog" 2>&1 < /dev/null &
   else
@@ -183,9 +188,19 @@ run_suite() {
   [ "$mode" = parallel ] || kill_server
   drop_slot
 
+  # one Fabric mod that cannot be loaded ends the start for all: take out the jars the failure names (they count as failed) and start again (fabric_drop.py)
+  if [ -d "$D/mods/fabric-1.20.1" ] && [ "$launches" = 1 ] && [ -z "$timedout" ] && [ "$starts" -lt 8 ] && [ $((SECONDS-suite_start)) -lt "${VERIFY_DROP_BUDGET:-2100}" ] \
+      && { ! grep -q 'Fabric 1.20.1 mods: ' "$glog" || [ -n "$(ls "$D/crash-reports" 2>/dev/null)" ]; } \
+      && "$PY" tools/dev/verify/fabric_drop.py "$D/mods/fabric-1.20.1" "$D/taken-out" "$D/logs/fabric-taken-out.json" "$glog" "$D"/crash-reports/*.txt > "build/devtools/verify-$s-taken-out-$starts.txt"; then
+    grep '^Fabric mod taken out' "build/devtools/verify-$s-taken-out-$starts.txt" >&2
+    mv -f "$glog" "build/devtools/verify-$s-early-$starts.log"
+    rm -rf "$D/crash-reports" "$D/world"; rm -f "build/devtools/verify-$s-exit.txt"
+    starts=$((starts+1)); k=$((k-1)); continue
+  fi
+
   # latest.log rotates at midnight; the per-launch capture retains every startup and self-test line.
   "$PY" tools/dev/verify/verify.py parse "$glog" "$D/crash-reports" "$D/logs/legacyconnector-degraded.txt" \
-    "$D/logs/verify-jars.txt" "$D/logs/legacyconnector-report.txt" > "build/devtools/verify-$s-metrics.json"
+    "$D/logs/verify-jars.txt" "$D/logs/legacyconnector-report.txt" "$D/logs/fabric-taken-out.json" > "build/devtools/verify-$s-metrics.json"
   if [ "$launches" -gt 1 ] || [ "$place" = root ]; then
     lm="build/devtools/verify-$s-launch$k"
     cp -f "build/devtools/verify-$s-metrics.json" "$lm.json"
@@ -237,6 +252,8 @@ for s in "${names[@]}"; do
   if [ -n "$missing" ]; then echo "  skipped, missing:$missing" >&2; emit "$s" "{\"suite\":\"$s\",\"skipped\":\"${missing# }\"}"; continue; fi
 
   # Minecraft 1.0, 1.1, 1.2.5 and 1.3.2 are on by default; a dev build has no join table unless -Pmappings125 puts it on the classpath
+  if [ -z "$direct" ]; then case " ${jars[*]}" in *" fabric-"*)
+    echo "  SETUP: a suite with Fabric mods needs the direct start (no VERIFY_GRADLE=1)" >&2; emit "$s" "{\"suite\":\"$s\",\"setup\":\"direct start\"}"; continue;; esac; fi
   extra=(); for e in "${jars[@]}"; do case "${e%%|*}" in 1.0|1.1|1.2.5|1.3.2) extra=("-Pmappings125");; esac; done
   # VERIFY_JOBS=N: up to N suites at once, each with its own server slot and port (only where there is memory for N servers).
   # A suite that needs a Gradle run of its own (1.2.5) runs alone: stopping a Gradle-started server stops every server of this checkout.

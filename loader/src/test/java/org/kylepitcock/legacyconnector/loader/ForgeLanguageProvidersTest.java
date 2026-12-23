@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.loader;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -55,6 +56,15 @@ class ForgeLanguageProvidersTest {
         Path p = write("all.jar", zip("META-INF/MANIFEST.MF", manifest("LIBRARY"),
                 "META-INF/jarjar/lang.jar", nested("LANGPROVIDER"), "META-INF/jarjar/lib.jar", nested("GAMELIBRARY")));
         assertTrue(ForgeLanguageProviders.isProvider(p));
+    }
+
+    @Test
+    void nestedJarsAreReadWithinTheArchiveBudget() throws Exception {
+        byte[] jar = zip("META-INF/jarjar/big.jar", "x".repeat(100_000), "META-INF/jarjar/lang.jar", nested("LANGPROVIDER"));
+        assertTrue(ForgeLanguageProviders.nestedLanguageProvider(jar, 1, new ArchiveBudget(200_000, 200_000)));
+        assertFalse(ForgeLanguageProviders.nestedLanguageProvider(jar, 1, new ArchiveBudget(50_000, 200_000)));
+        assertFalse(ForgeLanguageProviders.nestedLanguageProvider(jar, 1, new ArchiveBudget(200_000, 100_000)), "all levels count together");
+        assertThrows(ArchiveBudget.LimitException.class, () -> Forge1201Holdbacks.nested(jar, new java.util.HashSet<>(), 1, new ArchiveBudget(50_000, 200_000)));
     }
 
     @Test

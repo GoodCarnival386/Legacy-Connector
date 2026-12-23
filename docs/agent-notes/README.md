@@ -96,3 +96,4 @@ One file per worker of a parallel run: what it did, what it verified, where it s
 - [worker-nench-ghsuites-2026-12-23](worker-nench-ghsuites-2026-12-23.md)
 - [worker-nench-ghsuites2-2026-12-23](worker-nench-ghsuites2-2026-12-23.md)
 - [worker-nench-ghclient-2026-12-23](worker-nench-ghclient-2026-12-23.md)
+- [worker-nench-newsc-2026-12-23](worker-nench-newsc-2026-12-23.md)
