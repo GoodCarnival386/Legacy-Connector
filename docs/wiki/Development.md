@@ -534,6 +534,8 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 - **Jars** come from Modrinth at run time, each as the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, SHA-512). They are
   never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and
   neither the baseline nor an owed check is applied (`NOT COMPARED`). A suite with less than half of its jars on Modrinth has no manifest and cannot be named.
+- **A wrong name** (unknown, without a manifest, or with one that no longer fits) is left out, here and in the client workflow: the others run, and the job
+  "Names left out" says which and why and fails, so the run is not green.
 - **Verdict** (`tools/dev/verify/ci_suite.py`): besides the baseline comparison, a missing result, a timeout, an exit code other than 0, a crash report, or
   a server that did not finish its self tests and save is a failure, also when a baseline holds that value. The `owed` checks of `docs/agent-notes/worker-*.md`
   that name the suite, or whose jars are all in it, are judged on the same run and listed in the job's summary.
