@@ -1,6 +1,7 @@
 package org.kylepitcock.legacyconnector.loader;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -23,6 +24,16 @@ class EmbeddedJarTest {
             }
             assertArrayEquals(Files.readAllBytes(jar), api.bytes(), "the same bytes every time");
         }
+    }
+
+    @Test
+    void findsTheJarBehindAResource() {
+        String root = Path.of("/").toAbsolutePath().toUri().toString().substring("file://".length());
+        Path jar = Path.of("/").toAbsolutePath().resolve("a b").resolve("x+1.jar");
+        assertEquals(jar, EmbeddedJar.archiveOf("union:" + root + "a%20b/x+1.jar%23167!/META-INF/a.index"));
+        assertEquals(jar, EmbeddedJar.archiveOf("jar:file:" + root + "a%20b/x+1.jar!/META-INF/a.index"));
+        assertNull(EmbeddedJar.archiveOf("file:" + root + "classes/META-INF/a.index"));
+        assertNull(EmbeddedJar.archiveOf("null"));
     }
 
     @Test
