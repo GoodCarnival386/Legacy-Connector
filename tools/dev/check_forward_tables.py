@@ -26,7 +26,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FWD = ROOT / "loader/src/main/resources/legacyconnector/forward"
 SRC = ROOT / "src/main/java"
 BASELINE = ROOT / "tools/dev/forward-tables-baseline.txt"
-STAGE_PACKAGES = {"1.15.2": "v1_15_2", "1.16.5": "v1_16_5", "1.17.1": "v1_17_1", "1.18.2": "v1_18_2", "1.19.2": "v1_19_2", "1.20.1": "v1_20_1"}
+STAGE_PACKAGES = {"1.13.2": "v1_13_2", "1.14.4": "v1_14_4", "1.15.2": "v1_15_2", "1.16.5": "v1_16_5", "1.17.1": "v1_17_1", "1.18.2": "v1_18_2", "1.19.2": "v1_19_2", "1.20.1": "v1_20_1"}
 # stages whose helpers are not in <package>/migrate/ (ForwardStage.helperPackage)
 OWN_PACKAGES = {"fabric-1.20.1": "org/kylepitcock/legacyconnector/fabric/v1_20_1/"}
 D_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/"
@@ -73,6 +73,12 @@ def scan():
             report(f"missing\t{table}\t{cls}", f"{table}:{line}")
         elif not re.search(r"\b" + re.escape(method) + r"\s*\(", text):
             report(f"missing\t{table}\t{cls}.{method}", f"{table}:{line}")
+
+    def check_producer(table, line, cls, method):
+        """The helper of a mc-fields row of kind "none" is called without arguments: a static field of that name is not enough."""
+        text = source(cls) if cls and cls.startswith(("org/kylepitcock/", "legacyconnector/")) else None
+        if text is not None and not re.search(r"\bstatic\b[^;={]*?\b" + re.escape(method) + r"\s*\(\s*\)", text):
+            report(f"missing\t{table}\t{cls}.{method}()", f"{table}:{line}")
 
     def check_class(table, line, cls):
         """A class of this repository a row names (a stand-in, a marker interface) has a source file."""
@@ -143,6 +149,8 @@ def scan():
             for line, f in rows(version_dir / name):
                 if len(f) >= 6 and f[5] not in ("-", "value", "location"):
                     check_helper(f"{version}/{name}", line, *split_token(f[5], D_PACKAGE))
+                    if f[4] == "none":
+                        check_producer(f"{version}/{name}", line, *split_token(f[5], D_PACKAGE))
         for name in ("mc-bridges.tsv", "lib-bridges.tsv"):
             for line, f in rows(version_dir / name):
                 if len(f) >= 6 and f[5] != "-":
