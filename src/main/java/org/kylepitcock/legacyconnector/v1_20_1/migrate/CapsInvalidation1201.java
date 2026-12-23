@@ -52,14 +52,8 @@ public final class CapsInvalidation1201 {
         run(OVERRIDE.get(object.getClass()), object);
     }
 
+    /** A mod's failure is written down and does not stop the removal ({@link CapsLifecycle1201#run}). */
     static void run(MethodHandle override, Object object) {
-        if (override == null) return;
-        try {
-            override.invoke(object);
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable t) {
-            throw new RuntimeException(t);
-        }
+        if (override != null) CapsLifecycle1201.run(override, object);
     }
 }

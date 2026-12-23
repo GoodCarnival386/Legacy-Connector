@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
@@ -231,11 +232,216 @@ class FabricTranslatorTest {
         ClassWriter w = new ClassWriter(0);
         n.accept(w);
         List<String> notes = new ArrayList<>();
-        ClassNode out = node(FabricTranslator.forConnector(w.toByteArray(), java.util.Set.of("my/mod/BeforeFoo"), notes));
+        ClassNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of("my/mod/BeforeFoo"), GameCode.NONE, notes));
         assertTrue(out.methods.get(0).visibleAnnotations == null || out.methods.get(0).visibleAnnotations.isEmpty());
         assertEquals(1, notes.size());
         // the points Mixin knows stay
-        assertEquals(1, node(FabricTranslator.forConnector(mixin(), java.util.Set.of("my/mod/BeforeFoo"), notes)).methods.get(0).visibleAnnotations.size());
+        assertEquals(1, node(ConnectorMixins.fit(mixin(), java.util.Set.of("my/mod/BeforeFoo"), GameCode.NONE, notes)).methods.get(0).visibleAnnotations.size());
+    }
+
+    private static Path gameJar(Path file, String... calls) throws Exception {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/world/entity/Entity", null, "java/lang/Object", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
+        m.visitCode();
+        for (String c : calls) m.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/A", c, "()V", false);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return Files.write(file, FabricTranslator.zip(Map.of("net/minecraft/world/entity/Entity.class", w.toByteArray())));
+    }
+
+    /** The handler of {@link #mixin} with an {@code INVOKE} point in {@code method}; whether its injection is kept. */
+    private static boolean kept(GameCode game, String method, String target, int ordinal) {
+        ClassNode n = node(mixin());
+        AnnotationNode inject = n.methods.get(0).visibleAnnotations.get(0);
+        inject.values.set(1, new ArrayList<>(List.of(method)));
+        ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
+        AnnotationNode at = (AnnotationNode) ((List<?>) value(inject, "at")).get(0);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", target, "ordinal", ordinal));
+        MethodNode other = new MethodNode(Opcodes.ACC_PRIVATE, "onTick", "()V", null, null);
+        other.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(MIXIN + "injection/Surrogate;")));
+        other.visitInsn(Opcodes.RETURN);
+        other.visitMaxs(0, 1);
+        n.methods.add(other);
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        List<String> notes = new ArrayList<>();
+        ClassNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, notes));
+        boolean kept = out.methods.get(0).visibleAnnotations != null && !out.methods.get(0).visibleAnnotations.isEmpty();
+        assertEquals(kept ? 0 : 1, notes.size());
+        assertEquals(kept ? 2 : 1, out.methods.size(), "the surrogate goes with its handler");
+        return kept;
+    }
+
+    @Test
+    void anInjectionWithoutAPlaceIn1211IsTakenOut(@TempDir Path temp) throws Exception {
+        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "both", "moved"), gameJar(temp.resolve("patched.jar"), "both", "added"))) {
+            String tick = "Lnet/minecraft/world/entity/Entity;tick()V";
+            assertTrue(kept(game, tick, "Lnet/minecraft/A;both()V", 0));
+            assertTrue(kept(game, "tick", "Lnet/minecraft/A;both()V", 0));
+            assertTrue(kept(game, tick, "Lnet/minecraft/A;moved()V", 0), "Connector's adapter finds what NeoForge moved");
+            assertTrue(kept(game, tick, "Lnet/minecraft/A;added()V", 0));
+            assertFalse(kept(game, tick, "Lnet/minecraft/A;gone()V", 0));
+            assertFalse(kept(game, tick, "Lnet/minecraft/A;both()V", 1), "the second call of one");
+            assertTrue(kept(game, "gone()V", "Lnet/minecraft/A;gone()V", 0), "no such method: not this rule's");
+            assertTrue(kept(GameCode.NONE, tick, "Lnet/minecraft/A;gone()V", 0));
+        }
+    }
+
+    private static byte[] nesting(String id, String path, byte[] inner) throws Exception {
+        return FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"" + id + "\",\"version\":\"1\",\"jars\":[{\"file\":"
+                + new JsonPrimitive(path) + "}]}"), path, inner));
+    }
+
+    @Test
+    void namesOfNestedJarsDoNotLeadOutOfTheFolder(@TempDir Path temp) throws Exception {
+        byte[] lib = FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"lib\",\"version\":\"1\"}"), "x.txt", bytes("x")));
+        for (String path : List.of("..\\..\\evil.jar", "META-INF/jars/..\\..\\..\\evil.jar", "../../evil.jar", "C:evil.jar", "C:\\evil.jar", "META-INF/jars/", "jars/con.jar",
+                "jars/x.jar:s")) {
+            Path base = Files.createTempDirectory(temp, "t");
+            Path work = Files.createDirectories(base.resolve("a/b/work"));
+            Path jar = Files.write(base.resolve("mod.jar"), nesting("mod", path, lib));
+            FabricTranslator t = new FabricTranslator(ShimIndex.empty(), work, table());
+            t.add(jar);
+            var r = t.translate(base.resolve("a/b/out")).get(0);
+            assertNull(r.failure, path);
+            Map<String, byte[]> out = FabricTranslator.read(Files.readAllBytes(r.output));
+            assertFalse(new String(out.get("fabric.mod.json"), StandardCharsets.UTF_8).contains("evil"), path);
+            try (var files = Files.walk(base)) {
+                assertEquals(List.of(), files.filter(f -> f.getFileName().toString().contains("evil")).toList(), path);
+            }
+        }
+        assertFalse(Files.exists(Path.of("evil.jar")));
+        // the modules of Fabric API
+        Path api = Files.write(temp.resolve("api.jar"), FabricTranslator.zip(Map.of("META-INF/jars/..\\..\\evil.jar", lib, "META-INF/jars/ok.jar", lib)));
+        Path dir = Files.createDirectories(temp.resolve("x/y/api"));
+        assertEquals(List.of(dir.resolve("ok.jar")), FabricLane.modules(api, dir));
+        assertFalse(Files.exists(temp.resolve("x/evil.jar")));
+    }
+
+    @Test
+    void depthAndUnpackedSizeAreBounded(@TempDir Path temp) throws Exception {
+        byte[] jar = FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"deepest\",\"version\":\"1\"}")));
+        for (int i = 0; i < 6; i++) jar = nesting("m" + i, "jars/n" + i + ".jar", jar);
+        Path deep = Files.write(temp.resolve("deep.jar"), jar);
+        FabricTranslator t = new FabricTranslator(ShimIndex.empty(), Files.createDirectory(temp.resolve("work")), table());
+        t.add(deep);
+        var r = t.translate(temp.resolve("out")).get(0);
+        assertNull(r.failure);
+        assertEquals(1, r.report.size(), r.report.toString());
+        assertTrue(r.report.get(0).contains("n2.jar") && r.report.get(0).contains("too deep"), r.report.get(0));
+
+        // 4 MB of zeros in a few KB, nested: the bytes that come out count, over all levels
+        Path bomb = Files.write(temp.resolve("bomb.jar"), nesting("bomb", "jars/b.jar", FabricTranslator.zip(Map.of("a", new byte[2 << 20], "b", new byte[2 << 20]))));
+        assertThrows(java.io.IOException.class, () -> t.add(bomb, new org.kylepitcock.legacyconnector.loader.ArchiveBudget(1 << 20, 64 << 20)));
+        assertThrows(java.io.IOException.class, () -> t.add(bomb, new org.kylepitcock.legacyconnector.loader.ArchiveBudget(3 << 20, 3 << 20)));
+        assertEquals(1, t.translate(temp.resolve("out2")).size(), "a refused jar leaves nothing in the set");
+    }
+
+    @Test
+    void commonTagsGetTheir1211Names() {
+        assertEquals("c:ingots/iron", FabricTags.map("item", "c:iron_ingots"));
+        assertEquals("c:raw_materials/tin", FabricTags.map("block", "c:raw_tin_ores"));
+        assertEquals("c:storage_blocks/raw_tin", FabricTags.map("item", "c:raw_tin_blocks"));
+        assertEquals("c:glass_blocks", FabricTags.map("item", "c:glass_blocks"));
+        assertEquals("c:dyes/light_blue", FabricTags.map("item", "c:light_blue_dyes"));
+        assertEquals("c:wooden_pressure_plates", FabricTags.map("item", "c:wooden_pressure_plates"));
+        assertEquals("c:ingots/iron", FabricTags.map("item", "c:ingots/iron"));
+        assertEquals("c:strings", FabricTags.map("item", "c:string"), "by the Forge lane's names");
+        assertEquals("c:is_desert", FabricTags.map("worldgen/biome", "c:desert"));
+        assertEquals("c:boats", FabricTags.map("entity_type", "c:boats"));
+        assertEquals("my:iron_ingots", FabricTags.map("item", "my:iron_ingots"));
+
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("data/c/tags/items/iron_ingots.json", bytes("{\"values\":[\"my:iron\"]}"));
+        in.put("data/c/tags/items/ingots/iron.json", bytes("{\"values\":[\"my:iron2\"]}"));
+        in.put("data/c/tags/worldgen/biome/badlands.json", bytes("{\"values\":[{\"id\":\"#c:mesa\",\"required\":false},\"my:red\"]}"));
+        in.put("data/my/recipes/a.json", bytes("{\"ingredient\":[{\"tag\":\"c:axes\"},{\"tag\":\"c:copper_ingots\"}],\"note\":\"c:copper_ingots\"}"));
+        in.put("data/my/worldgen/x.json", bytes("{\"biomes\":\"#c:in_nether\"}"));
+        in.put("assets/my/a.json", bytes("{\"tag\":\"c:axes\"}"));
+        Map<String, String> out = new LinkedHashMap<>();
+        FabricTags.data(in).forEach((k, v) -> out.put(k, new String(v, StandardCharsets.UTF_8)));
+        String iron = out.get("data/c/tags/items/ingots/iron.json");
+        assertTrue(iron.contains("my:iron\"") && iron.contains("my:iron2"), iron);
+        assertFalse(out.containsKey("data/c/tags/items/iron_ingots.json"));
+        assertEquals("{\"values\":[\"my:red\"]}", out.get("data/c/tags/worldgen/biome/is_badlands.json"));
+        assertEquals("{\"ingredient\":[{\"tag\":\"c:axes\"},{\"tag\":\"c:ingots/copper\"}],\"note\":\"c:copper_ingots\"}", out.get("data/my/recipes/a.json"));
+        assertTrue(out.get("data/c/tags/items/axes.json").contains("minecraft:iron_axe"), "a tag without a counterpart comes with its items");
+        assertEquals("{\"biomes\":\"#c:is_nether\"}", out.get("data/my/worldgen/x.json"));
+        assertEquals("{\"tag\":\"c:axes\"}", out.get("assets/my/a.json"));
+    }
+
+    /** A class of {@code id}'s own package, calling into {@code other}. */
+    private static byte[] small(String id, String other, String text) throws Exception {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, id + "/Main", null, other == null ? "java/lang/Object" : other + "/Main", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "run", "(Lnet/minecraft/class_2248;)V", null, null);
+        m.visitCode();
+        m.visitLdcInsn(text);
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return FabricTranslator.zip(Map.of(id + "/Main.class", w.toByteArray(), "fabric.mod.json",
+                bytes("{\"id\":\"" + id + "\",\"version\":\"1\",\"depends\":{\"minecraft\":\"1.20.1\"}}")));
+    }
+
+    private static FabricLane launch(Path mods, int translated) throws Exception {
+        System.clearProperty(FabricLane.CONNECTOR_LOCATIONS);
+        FabricLane lane = new FabricLane(table());
+        lane.collect(mods, true);
+        lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertEquals(List.of(), lane.notLoaded);
+        assertEquals(translated, lane.translated);
+        return lane;
+    }
+
+    @Test
+    void onlyJarsWhoseAnswersChangedAreTranslatedAgain(@TempDir Path mods) throws Exception {
+        installConnector(mods);
+        Path folder = Files.createDirectories(mods.resolve(FabricLane.FOLDER));
+        Files.write(folder.resolve("lib.jar"), small("lib", null, "1"));
+        Files.write(folder.resolve("addon.jar"), small("addon", "lib", "1"));
+        Files.write(folder.resolve("alone.jar"), small("alone", null, "1"));
+        launch(mods, 3);
+        launch(mods, 0);
+        Files.write(folder.resolve("alone.jar"), small("alone", null, "2"));
+        launch(mods, 1);
+        Files.write(folder.resolve("new.jar"), small("fresh", null, "1"));
+        launch(mods, 1);
+        // the add-on's super class is in it
+        Files.write(folder.resolve("lib.jar"), small("lib", null, "2"));
+        launch(mods, 2);
+        Files.delete(folder.resolve("new.jar"));
+        assertEquals(3, launch(mods, 0).loaded.size());
+        assertEquals(3, System.getProperty(FabricLane.CONNECTOR_LOCATIONS).split(",").length);
+        try (var left = Files.list(mods.resolve("cache/fabric"))) {
+            assertEquals(5, left.count(), "three jars, Fabric API's modules, the native mods' facts");
+        }
+    }
+
+    @Test
+    void aJarForBothVersionsWithNamesOf1201IsPointedOut(@TempDir Path mods) throws Exception {
+        installConnector(mods);
+        Files.write(mods.resolve("open.jar"), jar(">=1.20"));
+        FabricLane lane = new FabricLane(table());
+        lane.collect(mods, true);
+        assertTrue(Files.exists(mods.resolve("open.jar")), "Connector's own business");
+        assertEquals(1, lane.loaded.size(), lane.loaded.toString());
+        assertTrue(lane.loaded.get(0).startsWith("open.jar: left to Sinytra Connector") && lane.loaded.get(0).contains(FabricLane.FOLDER), lane.loaded.get(0));
+    }
+
+    private static void installConnector(Path mods) throws Exception {
+        Files.write(mods.resolve("connector.jar"), FabricTranslator.zip(Map.of("META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator",
+                bytes("org.sinytra.connector.locator.ConnectorLocator"), "mappings/mappings.tiny", bytes("tiny\t2\t0\nc\ta\tnet/minecraft/class_2248\n"))));
+        Files.write(mods.resolve("api.jar"), FabricTranslator.zip(Map.of("META-INF/neoforge.mods.toml",
+                bytes("[[mods]]\nmodId = \"fabric_api\"\ndisplayName = \"Forgified Fabric API\"\n"))));
+        Properties on = new Properties();
+        on.setProperty(FabricLane.CONFIG_KEY, "true");
+        FabricLane.configure(on);
     }
 
     @Test
@@ -258,13 +464,7 @@ class FabricTranslatorTest {
     @Test
     void handsTheTranslationToConnectorInTheSameLaunch(@TempDir Path mods) throws Exception {
         Files.write(mods.resolve("my, mod.jar"), jar("1.20.1"));
-        Files.write(mods.resolve("connector.jar"), FabricTranslator.zip(Map.of("META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator",
-                bytes("org.sinytra.connector.locator.ConnectorLocator"))));
-        Files.write(mods.resolve("api.jar"), FabricTranslator.zip(Map.of("META-INF/neoforge.mods.toml",
-                bytes("[[mods]]\nmodId = \"fabric_api\"\ndisplayName = \"Forgified Fabric API\"\n"))));
-        Properties on = new Properties();
-        on.setProperty(FabricLane.CONFIG_KEY, "true");
-        FabricLane.configure(on);
+        installConnector(mods);
         System.setProperty(FabricLane.CONNECTOR_LOCATIONS, "elsewhere");
         String first = null;
         for (int launch = 0; launch < 2; launch++) { // the second one takes the cache
