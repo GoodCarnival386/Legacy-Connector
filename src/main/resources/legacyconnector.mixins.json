@@ -291,6 +291,7 @@
     "RegistryDataSizeMixin",
     "RegistrySyncFullMixin",
     "ItemStackOversizedResultMixin",
+    "ItemStackSavedCountsMixin",
     "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
     "RecipeManagerReloadContextMixin",
