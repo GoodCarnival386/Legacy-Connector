@@ -256,7 +256,8 @@ class EntityMembers1152Test {
             assertEquals(List.of("ClientGaps1192.sprintTime"), fieldCalls(s, player, Opcodes.GETFIELD, "sprintTime", "I"), s);
             assertEquals(List.of("ClientGaps1192.setSprintTime"), fieldCalls(s, player, Opcodes.PUTFIELD, "sprintTime", "I"), s);
         }
-        for (String s : List.of("1.14.4", "1.15.2", "1.16.5")) {
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.20.1")) {
+            boolean old = !s.equals("1.17.1") && !s.equals("1.20.1");   // 1.17 gave an entry the depth and the trace
             // new CommandFunction(id, entries): the class is an interface now
             MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
             String function = MC + "commands/functions/CommandFunction";
@@ -265,11 +266,11 @@ class EntityMembers1152Test {
             m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
             m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
             m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, function, "<init>",
-                    "(L" + MC + "resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_16_5/migrate/FunctionEntry1165;)V", false));
+                    "(L" + MC + "resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/" + (old ? "v1_16_5/migrate/FunctionEntry1165" : "v1_20_1/migrate/FunctionEntry1201") + ";)V", false));
             m.instructions.add(new InsnNode(Opcodes.POP));
             m.instructions.add(new InsnNode(Opcodes.RETURN));
             migrate(s, "java/lang/Object", m);
-            assertEquals(List.of("Misc1165.commandFunction"), calls(m), s);
+            assertEquals(List.of(old ? "Misc1165.commandFunction" : "CommandFunctionCompat.function"), calls(m), s);
         }
     }
 }

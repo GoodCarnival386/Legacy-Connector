@@ -284,3 +284,5 @@ net/minecraft/client/gui/screens/LanguageSelectScreen$LanguageSelectionList	net/
 net/minecraft/world/entity/monster/Spider$SpiderAttackGoal	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacySpiderAttackGoal
 # the visitor of an item's enchantments got the enchantment, not its holder
 net/minecraft/world/item/enchantment/EnchantmentHelper$EnchantmentVisitor	org/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyEnchantmentVisitor
+net/minecraft/commands/CommandFunction$Entry	org/kylepitcock/legacyconnector/v1_20_1/migrate/FunctionEntry1201
+net/minecraft/server/ServerFunctionManager$TraceCallbacks	org/kylepitcock/legacyconnector/v1_20_1/migrate/FunctionTrace1201
