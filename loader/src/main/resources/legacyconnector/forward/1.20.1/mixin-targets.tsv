@@ -552,6 +552,21 @@ E	net/minecraft/client/multiplayer/ClientPacketListener	lc$unownedPayload	(Lnet/
 E	net/minecraft/server/network/ServerGamePacketListenerImpl	lc$unownedPayload	(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V	layer
 S	net/minecraft/client/multiplayer/ClientPacketListener	handleCustomPayload	(Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;)V	lc$unownedPayload	(Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;)V	Lorg/slf4j/Logger;warn(	Lorg/slf4j/Logger;warn(Ljava/lang/String;Ljava/lang/Object;)V
 S	net/minecraft/server/network/ServerGamePacketListenerImpl	handleCustomPayload	(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V	lc$unownedPayload	(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V	Llegacyconnector/v1_20_1/net/minecraftforge/network/NetworkHooks;onCustomPayload(	Llegacyconnector/v1_20_1/net/minecraftforge/network/NetworkHooks;onCustomPayload(Llegacyconnector/v1_20_1/net/minecraftforge/network/ICustomPacket;Lnet/minecraft/network/Connection;)Z
+# 1.20.1 Player.attack called EnchantmentHelper.doPostHurtEffects(victim, player) once per hit of a living target, right after setLastHurtMob and on both sides
+# (Forge 47.4.0, offsets 997-1012); 1.21.1 runs doPostAttackEffects later, on the server, for any target and per swept entity. The layer's
+# lc$postHurtEffects makes the old call at the old place (PlayerPostHurtEffectsLegacy1201Mixin)
+E	net/minecraft/world/entity/player/Player	lc$postHurtEffects	(Lnet/minecraft/world/entity/Entity;)V	layer
+S	net/minecraft/world/entity/player/Player	attack	(Lnet/minecraft/world/entity/Entity;)V	lc$postHurtEffects	(Lnet/minecraft/world/entity/Entity;)V	Lnet/minecraft/world/item/enchantment/EnchantmentHelper;doPostHurtEffects(	Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/ApiCompat;doPostHurtEffects(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V							nolocals
+# Forge 1.20.1's doLoadLevel(lastScreen, levelId, safeMode, askForBackup, confirmWarning), which every opened world passed (WorldOpenFlowsLoadLegacy1201Mixin)
+E	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	doLoadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;ZZZ)V	private
+# 1.20.1 ServerPlayer.<init> ended with fudgeSpawnLocation(level), which searched the spawn spot and moved there; 1.21.1 writes that out in the constructor.
+# The layer puts the method back and, when a mod hooks it, the constructor asks it (ServerPlayerFudgeSpawnLegacy1201Mixin)
+E	net/minecraft/server/level/ServerPlayer	fudgeSpawnLocation	(Lnet/minecraft/server/level/ServerLevel;)V	public source=private
+E	net/minecraft/server/level/ServerPlayer	lc$constructSpawn	(Lnet/minecraft/server/level/ServerLevel;)V	layer
+S	net/minecraft/server/level/ServerPlayer	<init>	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;)V	lc$constructSpawn	(Lnet/minecraft/server/level/ServerLevel;)V	Lnet/minecraft/server/level/ServerPlayer;fudgeSpawnLocation(	Lnet/minecraft/server/level/ServerPlayer;fudgeSpawnLocation(Lnet/minecraft/server/level/ServerLevel;)V
+# Jade 11's storage providers took a BlockAccessor and were asked for blocks only; Jade 15's take any Accessor (Jade 11.13.4 and 15.11.0)
+M	snownee/jade/addon/universal/FluidStorageProvider	appendServerData	(Lnet/minecraft/nbt/CompoundTag;Lsnownee/jade/api/BlockAccessor;)V	(Lnet/minecraft/nbt/CompoundTag;Lsnownee/jade/api/Accessor;)V	0,JadeCompat.blockAccessor@1		onlyIf=JadeCompat.isBlockAccessor@1
+M	snownee/jade/addon/universal/ItemStorageProvider	appendServerData	(Lnet/minecraft/nbt/CompoundTag;Lsnownee/jade/api/BlockAccessor;)V	(Lnet/minecraft/nbt/CompoundTag;Lsnownee/jade/api/Accessor;)V	0,JadeCompat.blockAccessor@1		onlyIf=JadeCompat.isBlockAccessor@1
 # ServerAdvancementManager.apply: 1.20.1 put the parsed builders into new AdvancementList(); 1.21.1 parses into holders. The layer runs lc$legacyApply
 # after that (builders map as local 4, Advancements1201.legacyListPoint() where the list was made): @Inject at the old call moves there
 E	net/minecraft/server/ServerAdvancementManager	lc$legacyApply	(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V	layer
