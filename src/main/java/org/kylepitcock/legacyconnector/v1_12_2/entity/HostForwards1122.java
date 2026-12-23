@@ -206,6 +206,12 @@ public final class HostForwards1122 {
         return wrapped != null && Boolean.TRUE.equals(guarded(legacy, "isEntityEqual", () -> legacy.isEntityEqual(wrapped)));
     }
 
+    /** {@code getPickedResult}: the stack a middle click gives; null when the class leaves it to the modern {@code getPickResult}. */
+    public static legacyconnector.v1_12_2.net.minecraft.item.ItemStack picked(Entity legacy) {
+        if (legacy == null || !HookState1122.customPick(legacy)) return null;
+        return (legacyconnector.v1_12_2.net.minecraft.item.ItemStack) guarded(legacy, "getPickedResult", () -> legacy.getPickedResult(null));
+    }
+
     /** {@code getIsInvulnerable}: the entity's own invulnerable flag (the modern {@code isInvulnerable}). */
     public static Boolean invulnerableFlag(Entity legacy) {
         return declares(legacy, "getIsInvulnerable") ? (Boolean) guarded(legacy, "getIsInvulnerable", legacy::getIsInvulnerable) : null;

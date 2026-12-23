@@ -1413,11 +1413,9 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** 1.12 / Forge {@code getPickedResult}: the stack the middle click gives. */
     @Override
     public net.minecraft.world.item.ItemStack getPickResult() {
-        if (legacy != null && HookState1122.customPick(legacy)) {
-            var stack = legacy.getPickedResult(null);
-            return stack == null || stack.isEmpty() ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
-        }
-        return super.getPickResult();
+        var stack = HostForwards1122.picked(legacy);
+        if (stack == null) return super.getPickResult();
+        return stack.isEmpty() ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
     }
 
     /** 1.12 {@code isOnLadder}. */
