@@ -99,6 +99,22 @@ class OwedChecksTest(unittest.TestCase):
         remark = "  note: 1 method(s) use mods that are not installed; they throw NoClassDefFoundError if called\n"
         self.assertEqual("PASS", owed.evaluate(check, {}, "ready\n" + remark, [])[0])
         self.assertEqual("FAIL", owed.evaluate(check, {}, remark + "java.lang.NoClassDefFoundError: a/B\n", [])[0])
+        self.assertEqual("FAIL", owed.evaluate(check, {}, "  note: a.B threw NoClassDefFoundError\n", [])[0])
+        self.assertEqual("FAIL", owed.evaluate({"reject-log": ["use mods that are not installed"]}, {}, remark, [])[0])
+
+    def test_the_remarks_are_the_loaders_own_texts(self):
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "loader", "src", "main", "java", "org", "kylepitcock",
+                              "legacyconnector", "loader", "transform")
+        for name, before, words in (
+                ("LegacyJarTransformer.java", "1", " method(s) use mods that are not installed; they throw NoClassDefFoundError if called"),
+                ("LegacyJarTransformer.java", "2", " client class probe(s) (catch NoClassDefFoundError) now see the class as absent on this dedicated server"),
+                ("Forge1201Transformer.java", "Mixin a.B calls a mixin class of another mod that is not installed (Mixin 0.8.7 of NeoForge fails on that, "
+                 "Forge's 0.8.5 did not): 3", " call(s) throw NoClassDefFoundError when run"),
+                ("Mixin1201.java", "Mixin a/B: accessor/invoker x, y",
+                 " has no target in 1.21.1 and was removed (a caller gets NoSuchMethodError, the rest of the mixin applies)")):
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                self.assertIn('"' + words + '"', f.read())
+            self.assertNotRegex(owed.without_remarks("  note: " + before + words + "\n"), "No[A-Z]")
 
     def test_failed_mods_of_a_run_with_in_place_mods_only(self):
         check = {"expect": ["mods_failed == 0"]}
