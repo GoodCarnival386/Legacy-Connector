@@ -442,11 +442,10 @@ public final class EventBridge1710 {
             if (!wants(forge(), BlockEvent.HarvestDropsEvent.class)) return;
             java.util.ArrayList<ItemStack> stacks = new java.util.ArrayList<>();
             // iron and gold ore dropped themselves in this version: shown so, and the raw metal again if no handler touches it
-            java.util.Set<ItemStack> shownAsOre = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             for (var item : e.getDrops()) {
                 var before = org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(e.getState(), item.getItem());
                 ItemStack shown = ItemStack.mcc$wrap(before != null ? before : item.getItem());
-                if (before != null) shownAsOre.add(shown);
+                if (before != null && shown != null) shown.mcc$shownAsOre = true;
                 stacks.add(shown);
             }
             int fortune = 0;
@@ -464,7 +463,7 @@ public final class EventBridge1710 {
             e.getDrops().clear();
             for (ItemStack s : legacy.drops) {
                 if (s == null) continue;
-                var modern = shownAsOre.contains(s) ? org.kylebeep.legacyconnector.core.OldOreDrops.asNow(s.mcc$modern()) : s.mcc$modern();
+                var modern = ItemStack.mcc$dropped(s);
                 if (modern.isEmpty() || legacy.dropChance < 1.0F && e.getLevel().random.nextFloat() > legacy.dropChance) continue;
                 e.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(e.getLevel(), p.getX() + 0.5D, p.getY() + 0.5D, p.getZ() + 0.5D, modern));
             }
@@ -1336,6 +1335,7 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> {
             var manager = legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.mcc$of(e.getConnection());
             postClientConnected(e.getConnection());
+            org.kylebeep.legacyconnector.v1_6_4.bridge.Players164.clientLoggedIn(manager);
             FmlChannelBridge.fireHandshake(legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side.CLIENT,
                     legacyconnector.v1_7_10.cpw.mods.fml.common.network.handshake.NetworkDispatcher.get(manager),
                     legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.INSTANCE);

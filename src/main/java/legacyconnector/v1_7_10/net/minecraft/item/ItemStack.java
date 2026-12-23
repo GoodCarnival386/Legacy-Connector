@@ -242,6 +242,18 @@ public final class ItemStack {
         }
     }
 
+    /**
+     * This stack is the ore block shown for an iron or gold ore's drop, which is raw metal in the game ({@code OldOreDrops}). Copies and splits keep
+     * the mark, and a dropped item made of a stack that still is that ore is the raw metal.
+     */
+    public boolean mcc$shownAsOre;
+
+    /** The modern stack to put into the world for this one: the raw metal for an ore block that only stands for it, else the stack itself. */
+    public static net.minecraft.world.item.ItemStack mcc$dropped(ItemStack stack) {
+        net.minecraft.world.item.ItemStack modern = mcc$toModern(stack);
+        return stack != null && stack.mcc$shownAsOre ? org.kylebeep.legacyconnector.core.OldOreDrops.asNow(modern) : modern;
+    }
+
     /** The damage this view had when legacy code took its count to 0 (see {@link #mcc$setCount}); -1 otherwise. */
     private int mcc$emptiedMeta = -1;
 
@@ -838,6 +850,7 @@ public final class ItemStack {
         }
         ItemStack c = new ItemStack(ItemBridge.upgradeVariant(mcc$item, mcc$stack.copy()), mcc$item);
         c.mcc$enchantmentsWait = mcc$enchantmentsWait;
+        c.mcc$shownAsOre = mcc$shownAsOre;
         return c;
     }
 
@@ -864,6 +877,7 @@ public final class ItemStack {
         mcc$setCount(mcc$count() - split.getCount());
         ItemStack part = new ItemStack(split, mcc$item);
         part.mcc$enchantmentsWait = mcc$enchantmentsWait;
+        part.mcc$shownAsOre = mcc$shownAsOre;
         return part;
     }
 

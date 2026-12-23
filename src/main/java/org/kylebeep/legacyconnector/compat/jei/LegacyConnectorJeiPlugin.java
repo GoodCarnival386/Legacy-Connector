@@ -55,7 +55,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             if (!(item instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder)) continue;
             registration.registerSubtypeInterpreter(item, (stack, context) -> {
                 if (context == mezz.jei.api.ingredients.subtypes.UidContext.Ingredient) return ListedSubtypes.of(stack);
-                Integer meta = stack.get(org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta());
+                Integer meta = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder.recipeSubtype(stack);
                 return meta == null ? mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE : "#" + meta;
             });
         }

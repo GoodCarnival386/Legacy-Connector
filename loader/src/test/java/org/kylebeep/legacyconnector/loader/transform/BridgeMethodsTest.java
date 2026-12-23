@@ -41,7 +41,7 @@ class BridgeMethodsTest implements Opcodes {
         return new ClassInfo(name, sup, List.of(itf), ACC_PUBLIC);
     }
 
-    private static Hierarchy hierarchy() {
+    private static Hierarchy hierarchy(ClassInfo... more) {
         Map<String, ClassInfo> shim = new HashMap<>();
         ClassInfo obj = cls("java/lang/Object", null);
         ClassInfo block = cls(BLOCK, "java/lang/Object");
@@ -60,6 +60,7 @@ class BridgeMethodsTest implements Opcodes {
         ClassInfo rfConn = new ClassInfo(RF_CONN, "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
         rfConn.methods.put("canConnectEnergy(L" + FD + ";)Z", ACC_PUBLIC | ACC_ABSTRACT);
         for (ClassInfo c : List.of(obj, block, item, world, access, plantable, fBlock, fItem, rfConn, cls(FD, "java/lang/Object"))) shim.put(c.name, c);
+        for (ClassInfo c : more) shim.put(c.name, c);
         return new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_6_4);
     }
 
@@ -119,6 +120,21 @@ class BridgeMethodsTest implements Opcodes {
         assertEquals(0, BridgeMethods.apply(sub, h, LegacyVersion.V1_6_4));
         assertEquals(0, BridgeMethods.apply(other, h, LegacyVersion.V1_6_4)); // not a Block
         assertNull(find(other, "onNeighborBlockChange", NEIGHBOR_NEW));
+    }
+
+    /** Pipes and cables keep their tile entity over a metadata change by answering with block ids; the engine asks with blocks. */
+    @Test
+    void aTileEntitysShouldRefreshWithIdsIsAskedWithBlocks() {
+        String tile = P7 + "tileentity/TileEntity";
+        String old = "(IIIIL" + WORLD + ";III)Z";
+        String now = "(L" + BLOCK + ";L" + BLOCK + ";IIL" + WORLD + ";III)Z";
+        Hierarchy h = hierarchy(cls(tile, "java/lang/Object"));
+        ClassNode mod = mod(h, "mod/PipeTile", tile, n -> method(n, "shouldRefresh", old));
+        assertEquals(1, BridgeMethods.apply(mod, h, LegacyVersion.V1_6_4));
+        MethodNode bridge = find(mod, "shouldRefresh", now);
+        assertNotNull(bridge);
+        String id = INVOKESTATIC + ":" + P6 + "block/Block.mcc$get$blockID(L" + BLOCK + ";)I";
+        assertEquals(List.of(id, id, INVOKEVIRTUAL + ":mod/PipeTile.shouldRefresh" + old), ops(bridge));
     }
 
     @Test
