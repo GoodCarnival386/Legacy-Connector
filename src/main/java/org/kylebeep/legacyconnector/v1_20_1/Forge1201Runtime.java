@@ -186,6 +186,7 @@ public final class Forge1201Runtime {
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onPlayerTickPost);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onEntityJoin);
         LegacyQueries1201.enable(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.HorseInventory1201::onArmour);
         org.kylebeep.legacyconnector.v1_20_1.migrate.AttributeSlots1201.enable(NeoForge.EVENT_BUS);
         legacyconnector.v1_20_1.CapsSave1201.enable(NeoForge.EVENT_BUS);
         Forge1201Events.init();

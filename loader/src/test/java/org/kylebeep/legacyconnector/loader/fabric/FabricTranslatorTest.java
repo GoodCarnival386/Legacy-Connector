@@ -522,6 +522,66 @@ class FabricTranslatorTest {
     }
 
     @Test
+    void whatEndsConnectorsAdapterInAnErrorIsTakenOff(@TempDir Path temp) throws Exception {
+        String entity = "net/minecraft/world/entity/Entity";
+        List<Path> jars = new ArrayList<>();
+        for (boolean patched : new boolean[] {false, true}) { // Mojang's code asks for an ArrayList and calls old(int), NeoForge's does neither
+            ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, entity, null, "java/lang/Object", null);
+            var m = w.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
+            m.visitCode();
+            var start = new org.objectweb.asm.Label();
+            var end = new org.objectweb.asm.Label();
+            m.visitInsn(Opcodes.ACONST_NULL);
+            m.visitVarInsn(Opcodes.ASTORE, 1);
+            m.visitLabel(start);
+            m.visitVarInsn(Opcodes.ALOAD, 1);
+            m.visitTypeInsn(Opcodes.INSTANCEOF, patched ? "java/util/LinkedList" : "java/util/ArrayList");
+            m.visitMethodInsn(Opcodes.INVOKESTATIC, entity, patched ? "now" : "old", "(I)V", false);
+            m.visitInsn(Opcodes.RETURN);
+            m.visitLabel(end);
+            m.visitLocalVariable("one", "Ljava/util/Optional;", null, start, end, 1);
+            m.visitMaxs(0, 0);
+            m.visitEnd();
+            w.visitEnd();
+            Path jar = temp.resolve(patched + ".jar");
+            Files.write(jar, FabricTranslator.zip(Map.of(entity + ".class", w.toByteArray())));
+            jars.add(jar);
+        }
+        String wrap = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", variable = MIXIN + "injection/ModifyVariable;";
+        try (GameCode game = new GameCode(jars.get(0), jars.get(1))) {
+            for (String kind : List.of("list", "optional", "constant", "constant here", "marked", "unmarked", "dotted", "dotted here")) {
+                AnnotationNode a = new AnnotationNode(kind.equals("list") || kind.equals("optional") ? variable : wrap);
+                a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V"))));
+                String type = kind.equals("list") ? "Ljava/util/List;" : "Ljava/util/Optional;";
+                if (a.desc.equals(variable)) a.values.addAll(List.of("at", at("value", "STORE"), "ordinal", 0));
+                else if (kind.startsWith("constant")) {
+                    AnnotationNode c = new AnnotationNode(MIXIN + "injection/Constant;");
+                    c.values = new ArrayList<>(List.of("classValue", Type.getObjectType(kind.equals("constant") ? "java/util/ArrayList" : "java/util/LinkedList")));
+                    a.values.addAll(List.of("constant", new ArrayList<>(List.of(c))));
+                } else a.values.addAll(List.of("at", new ArrayList<>(List.of(at("value", "INVOKE", "target",
+                        kind.startsWith("dotted") ? entity + (kind.equals("dotted") ? ".never(I)V" : ".now(I)V") : "L" + entity + ";old(I)V")))));
+                MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "handler", "(" + type + ")" + type, null, null);
+                h.visitVarInsn(Opcodes.ALOAD, 1);
+                h.visitInsn(Opcodes.ARETURN);
+                h.visitMaxs(1, 2);
+                h.visibleAnnotations = new ArrayList<>(List.of(a));
+                if (kind.equals("marked")) h.visitParameterAnnotation(0, "Lcom/llamalad7/mixinextras/sugar/Local;", false).visitEnd();
+                ClassNode n = node(mixin());
+                ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType(entity))));
+                n.methods.clear();
+                n.methods.add(h);
+                ClassWriter out = new ClassWriter(0);
+                n.accept(out);
+                List<String> notes = new ArrayList<>();
+                MethodNode now = node(ConnectorMixins.fit(out.toByteArray(), java.util.Set.of(), game, notes)).methods.get(0);
+                boolean stays = now.visibleAnnotations != null && !now.visibleAnnotations.isEmpty();
+                assertEquals(List.of("optional", "constant here", "unmarked", "dotted here").contains(kind), stays, kind + " " + notes);
+            }
+        }
+    }
+
+    @Test
     void aVariableOfAKindTheMethodDoesNotHaveIsNoPlace(@TempDir Path temp) throws Exception {
         ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/world/entity/Entity", null, "java/lang/Object", null);

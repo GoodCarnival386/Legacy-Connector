@@ -1162,9 +1162,9 @@ public final class Mc1201Migration {
                 news.push(ti);
             } else if (in instanceof TypeInsnNode ti && (ti.getOpcode() == Opcodes.CHECKCAST || ti.getOpcode() == Opcodes.INSTANCEOF)
                     && ti.desc.equals("java/util/function/Supplier")) {
-                // Forge's Holder was a Supplier: a getDelegate(..) holder kept in a Supplier list and cast back is one again (HolderCompat.supplier)
+                // Forge's Holder was a Supplier: a getDelegate(..) holder kept in a Supplier list and cast back is one again (EarlyCalls1201.supplier, which a mixin plugin may call)
                 boolean cast = ti.getOpcode() == Opcodes.CHECKCAST;
-                m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_20_1/migrate/HolderCompat",
+                m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_20_1/migrate/EarlyCalls1201",
                         cast ? "supplier" : "isSupplier", cast ? "(Ljava/lang/Object;)Ljava/util/function/Supplier;" : "(Ljava/lang/Object;)Z", false));
                 c.calls++;
             } else if (in instanceof TypeInsnNode ti && ti.getOpcode() == Opcodes.CHECKCAST && ti.desc.equals(CODEC) && suppliedValue(ti)) {

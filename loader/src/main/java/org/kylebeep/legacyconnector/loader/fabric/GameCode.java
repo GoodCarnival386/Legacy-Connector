@@ -107,7 +107,7 @@ public final class GameCode implements AutoCloseable {
         if (e == null) return null;
         try (InputStream in = zip.getInputStream(e)) {
             ClassNode n = new ClassNode();
-            new ClassReader(in.readAllBytes()).accept(n, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            new ClassReader(in.readAllBytes()).accept(n, ClassReader.SKIP_FRAMES);
             return n;
         } catch (IOException ex) {
             throw new java.io.UncheckedIOException(ex);
