@@ -50,7 +50,7 @@ if (tick == 140) {
   out += P("cure", function () {
     var m = mob("ZOMBIE_VILLAGER", 8.5), box = m.getBoundingBox().inflate(0.5), V = T("net.minecraft.world.entity.npc.Villager").class;
     var F = T("legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager").class.getDeclaredMethod("finishConversion"); F.setAccessible(true);
-    F.invoke(T("org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(m));
+    F.invoke(T("org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(m));
     var found = level.getEntitiesOfClass(V, box).size();
     return m.isRemoved() && found == 1 ? "zombie villager cured OK" : "WRONG, removed " + m.isRemoved() + ", villagers " + found;
   });

@@ -12,11 +12,11 @@ import legacyconnector.v1_7_10.net.minecraft.util.DamageSource;
 import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import net.minecraft.world.entity.item.ItemEntity;
-import org.kylepitcock.legacyconnector.v1_12_2.entity.ItemEntityAccess1122;
+import org.kylebeep.legacyconnector.v1_12_2.entity.ItemEntityAccess1122;
 
 /**
  * A dropped item. An exact EntityItem is a view of a modern item entity. A mod's subclass is an entity of its own, hosted by
- * {@link org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyItemHost}: it falls, merges, expires, is picked up and is saved by 1.7.10's rules here,
+ * {@link org.kylebeep.legacyconnector.v1_7_10.entity.LegacyItemHost}: it falls, merges, expires, is picked up and is saved by 1.7.10's rules here,
  * while the modern item entity under it holds the stack, the age, the lifespan and the pickup delay.
  */
 public class EntityItem extends Entity {
@@ -54,7 +54,7 @@ public class EntityItem extends Entity {
 
     /** In a constructor (the host does not know this object yet): whether it stands for a modern entity. */
     private boolean mcc$madeView() {
-        return mcc$entity != null && !(mcc$entity instanceof org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHost);
+        return mcc$entity != null && !(mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost);
     }
 
     /** Whether this stands for a modern item entity, which does everything itself. */
@@ -115,7 +115,7 @@ public class EntityItem extends Entity {
         }
         // the level as an object only (entity construction; a generator's region view is allowed), and no draw from the level's random,
         // which throws when a generation thread shares it with the server thread
-        return org.kylepitcock.legacyconnector.core.worldgen.GenerationSafe.itemEntity(world.mcc$levelObject(), x, y, z, stack);
+        return org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(world.mcc$levelObject(), x, y, z, stack);
     }
 
     /** The client's level on a client, else the server's overworld; null before either exists. */

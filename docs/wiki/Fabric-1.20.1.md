@@ -32,7 +32,7 @@ Code: loader package `fabric/`; `FabricLane` (game), `tools/TranslateFabric` (of
 3. **Minecraft 1.20.1 to 1.21.1**: the existing [1.20.1 pipeline](Legacy-1.20.1-Estimate.md) (`Forge1201Transformer`), with the stage `F_1201` in front. Rules
    for Forge classes find nothing to act on in a Fabric jar.
 4. **Fabric API 1.20.1 to 1.21.1**: the rows of `legacyconnector/forward/fabric-1.20.1/` (stage `F_1201`), same file formats as `forward/1.20.1/`, keyed by Mojang
-   names; helpers in `org/kylepitcock/legacyconnector/fabric/v1_20_1/` (a helper column without a `/` means that package). Methods Fabric API adds to Minecraft
+   names; helpers in `org/kylebeep/legacyconnector/fabric/v1_20_1/` (a helper column without a `/` means that package). Methods Fabric API adds to Minecraft
    classes are read from the mixins of the installed Forgified Fabric API, so calls to them link.
 5. **Common tags** (`FabricTags`, before step 3): `c:iron_ingots` is `c:ingots/iron` in 1.21.1. Tag files, references in data and the keys code makes
    (`TagKey.create`, runtime `FabricConventionTags`) get the new names from `legacyconnector/fabric/c-tag-names.tsv`; what has no row goes on through the

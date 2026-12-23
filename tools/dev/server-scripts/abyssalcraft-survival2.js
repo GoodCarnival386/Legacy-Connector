@@ -5,7 +5,7 @@
 // and the plain pig (keeps full health). The mobs' chunks are force-loaded and each mob's tickCount is printed: 0 means nothing was measured.
 // Not run since the control, the forced chunks and the armour ids were added. Output lines start with ABY:.
 var RL12 = function (s) { return new (T("legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation"))(s); };
-var wrap = function (e) { return T("org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(e); };
+var wrap = function (e) { return T("org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(e); };
 function mob(type, dx, dz) {
   var e = BR.ENTITY_TYPE.get(RLc.parse(type)).create(G.lvl);
   e.moveTo(G.x + dx + 0.5, G.y, G.z + dz + 0.5, 0, 0);

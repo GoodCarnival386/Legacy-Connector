@@ -51,7 +51,7 @@ public class DamageSource {
     }
 
     public static DamageSource causePlayerDamage(EntityPlayer player) {
-        DamageSource hooked = org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.playerDamage(player); // coremod hook site (no-op unless listed)
+        DamageSource hooked = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.playerDamage(player); // coremod hook site (no-op unless listed)
         if (hooked != null) return hooked;
         return new EntityDamageSource("player", player);
     }
@@ -191,7 +191,7 @@ public class DamageSource {
         protected Boolean computeValue(Class<?> type) {
             // a mod class only: the shim's own sources (EntityDamageSource...) keep the modern message
             for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "getDeathMessage", EntityLivingBase.class)) return true;
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "getDeathMessage", EntityLivingBase.class)) return true;
             }
             return false;
         }
@@ -214,7 +214,7 @@ public class DamageSource {
         if (inside[0]) return null;
         inside[0] = true;
         try {
-            var view = org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(victim);
+            var view = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(victim);
             var message = legacy.getDeathMessage(view instanceof EntityLivingBase l ? l : null);
             return message == null ? null : message.mcc$modern();
         } catch (RuntimeException | LinkageError e) {
@@ -232,8 +232,8 @@ public class DamageSource {
         if (made != null) return made;
         var key = modern.typeHolder().unwrapKey().map(k -> k.location()).orElse(null);
         String type = key == null ? modern.getMsgId() : LEGACY_NAMES.getOrDefault(key.getPath(), modern.getMsgId());
-        Entity direct = org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(modern.getDirectEntity());
-        Entity attacker = org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(modern.getEntity());
+        Entity direct = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(modern.getDirectEntity());
+        Entity attacker = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(modern.getEntity());
         if (direct == null && attacker == null) {
             // the 1.12 constant of that name, so handlers comparing with == (source == DamageSource.FALL) match
             for (var f : DamageSource.class.getFields()) {

@@ -68,7 +68,7 @@ public abstract class ServerCommandDelegate extends CommandBase {
         String outer = running;
         running = line;
         try {
-            org.kylepitcock.legacyconnector.v1_7_10.bridge.OldCommands1710.run(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer(), sender,
+            org.kylebeep.legacyconnector.v1_7_10.bridge.OldCommands1710.run(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer(), sender,
                     line, Math.max(level, 2)); // some that anybody could use ask for 2 now
         } finally {
             running = outer;

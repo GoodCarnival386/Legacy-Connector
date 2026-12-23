@@ -28,9 +28,9 @@ var V = {
     item: "diamond_sword", bookItem: "enchanted_book"
   },
   "1.12.2": {
-    wrap: function (m) { return T("org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122").view(m); },
+    wrap: function (m) { return T("org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122").view(m); },
     make: function (item) { return new (T(S12 + "item.ItemStack"))(T(S12 + "init.Items")[item], 1, 0); },
-    modern: function (l) { return T("org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122").toModern(l); },
+    modern: function (l) { return T("org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122").toModern(l); },
     flush: function (l) { l.mcc$commit(); },
     ench: function (id, lvl) { return new (T(S12 + "enchantment.EnchantmentData"))(T(S12 + "enchantment.Enchantment").getEnchantmentByID(id), lvl); },
     book: function (l, data) {

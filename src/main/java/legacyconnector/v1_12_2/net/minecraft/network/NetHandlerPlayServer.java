@@ -61,7 +61,7 @@ public class NetHandlerPlayServer implements legacyconnector.v1_12_2.net.minecra
     @Override
     public void processChatMessage(legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketChatMessage packet) {
         var m = modern();
-        if (m != null) org.kylepitcock.legacyconnector.core.TypedChat.process(m.player, packet.getMessage());
+        if (m != null) org.kylebeep.legacyconnector.core.TypedChat.process(m.player, packet.getMessage());
     }
 
     private static java.lang.reflect.Field aboveGroundField() throws ReflectiveOperationException {

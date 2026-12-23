@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 
 /** A mod subclass of a client player class, constructed as the view of the game's player, reads that player's inventory and abilities. */
 class SwappedClientPlayerViewTest {
@@ -24,7 +24,7 @@ class SwappedClientPlayerViewTest {
         net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
-        org.kylepitcock.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     private static final class ModPlayer extends EntityOtherPlayerMP {

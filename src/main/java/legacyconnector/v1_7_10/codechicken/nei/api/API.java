@@ -5,7 +5,7 @@ import legacyconnector.v1_7_10.codechicken.nei.recipe.IUsageHandler;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
-import org.kylepitcock.legacyconnector.compat.nei.NeiBridge;
+import org.kylebeep.legacyconnector.compat.nei.NeiBridge;
 
 /** NEI's public registration API, recorded for the JEI bridge. GUI overlay handlers become JEI recipe transfers. */
 public class API {
@@ -119,7 +119,7 @@ public class API {
     }
 
     public static void registerNEIGuiHandler(INEIGuiHandler handler) {
-        org.kylepitcock.legacyconnector.compat.nei.NeiBridge.registerGuiHandler(handler);
+        org.kylebeep.legacyconnector.compat.nei.NeiBridge.registerGuiHandler(handler);
     }
 
     public static void setGuiOffset(Class<? extends GuiContainer> gui, int x, int y) {

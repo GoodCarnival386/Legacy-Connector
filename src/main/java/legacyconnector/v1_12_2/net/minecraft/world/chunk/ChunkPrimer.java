@@ -134,7 +134,7 @@ public class ChunkPrimer {
 
     private static IBlockState air() {
         IBlockState a = AIR;
-        if (a == null) AIR = a = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
+        if (a == null) AIR = a = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.airState();
         return a;
     }
 }

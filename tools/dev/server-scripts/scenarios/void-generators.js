@@ -56,7 +56,7 @@ if (VG.stage === 1 && tick >= 153) {
     VG.stage = 2;
     var live = "";
     try { live += " 1.7.10 " + Java.type("legacyconnector.v1_7_10.net.minecraft.world.World").mcc$wrap(end).isAirBlock(400, -1, 100); } catch (e) { live += " " + e; }
-    try { live += " 1.12.2 " + Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122").wrap(end).isAirBlock(new (Java.type("legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos"))(400, -1, 100)); } catch (e) { live += " " + e; }
+    try { live += " 1.12.2 " + Java.type("org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122").wrap(end).isAirBlock(new (Java.type("legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos"))(400, -1, 100)); } catch (e) { live += " " + e; }
     log.info("SERVERSCRIPT: VOID GENERATORS end=" + JSON.stringify(VG.end) + "\n   overworld (control, build=true expected)=" + JSON.stringify(VG.over) + "\n   running End, air at y=-1 (control, false expected):" + live
       + "\n   end stone blocks=" + VG.solid + " foreign=" + JSON.stringify(VG.foreign) + "\n   errors=" + JSON.stringify(VG.errors));
   }

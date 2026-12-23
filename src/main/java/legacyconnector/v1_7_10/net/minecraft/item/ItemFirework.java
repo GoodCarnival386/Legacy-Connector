@@ -9,7 +9,7 @@ import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList;
 import legacyconnector.v1_7_10.net.minecraft.util.StatCollector;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
-import org.kylepitcock.legacyconnector.v1_7_10.bridge.VanillaInfo;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo;
 
 /** A firework rocket: used on a block it starts there with the explosions of its {@code Fireworks} tag, which the tooltip lists. */
 public class ItemFirework extends Item {

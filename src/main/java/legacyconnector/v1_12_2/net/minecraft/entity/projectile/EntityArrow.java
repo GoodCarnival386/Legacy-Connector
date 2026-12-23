@@ -90,7 +90,7 @@ public class EntityArrow extends Entity implements IProjectile {
 
     public static Entity mcc$get$shootingEntity(EntityArrow e) {
         var a = e.mcc$arrow();
-        return a != null ? org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(a.getOwner()) : e.mcc$shooter;
+        return a != null ? org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(a.getOwner()) : e.mcc$shooter;
     }
 
     public static void mcc$set$shootingEntity(EntityArrow e, Entity v) {
@@ -98,7 +98,7 @@ public class EntityArrow extends Entity implements IProjectile {
         var a = e.mcc$arrow();
         if (a == null) return;
         var pickup = a.pickup; // a modern arrow given a player as its owner becomes one players can pick up; writing 1.12's field changed nothing else
-        org.kylepitcock.legacyconnector.core.entity.ProjectileOwner.set(a, v == null ? null : v.mcc$entity);
+        org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(a, v == null ? null : v.mcc$entity);
         a.pickup = pickup;
     }
 
@@ -194,7 +194,7 @@ public class EntityArrow extends Entity implements IProjectile {
         }
         if (arrowShake > 0) --arrowShake;
         if (inGround) {
-            if (org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(state) == inTile && !level.noCollision(self.getBoundingBox().inflate(0.05D))) {
+            if (org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(state) == inTile && !level.noCollision(self.getBoundingBox().inflate(0.05D))) {
                 ++ticksInGround;
                 if (ticksInGround >= 1200) setDead();
             } else {
@@ -221,7 +221,7 @@ public class EntityArrow extends Entity implements IProjectile {
         if (result != null && result.entityHit instanceof EntityPlayer target && mcc$get$shootingEntity(this) instanceof EntityPlayer shooter && !shooter.canAttackPlayer(target)) {
             result = null;
         }
-        if (result != null && !org.kylepitcock.legacyconnector.v1_12_2.entity.ProjectileEvents1122.impact(this, result)) onHit(result);
+        if (result != null && !org.kylebeep.legacyconnector.v1_12_2.entity.ProjectileEvents1122.impact(this, result)) onHit(result);
         if (getIsCritical() && level instanceof net.minecraft.server.level.ServerLevel sl) {
             var d = self.getDeltaMovement();
             for (int k = 0; k < 4; ++k) {
@@ -296,7 +296,7 @@ public class EntityArrow extends Entity implements IProjectile {
                     }
                     arrowHit(living);
                 }
-                playSound(org.kylepitcock.legacyconnector.v1_12_2.entity.Sounds1122.legacy(net.minecraft.sounds.SoundEvents.ARROW_HIT), 1.0F,
+                playSound(org.kylebeep.legacyconnector.v1_12_2.entity.Sounds1122.legacy(net.minecraft.sounds.SoundEvents.ARROW_HIT), 1.0F,
                         1.2F / (rand.nextFloat() * 0.2F + 0.9F));
                 if (!(entity.mcc$entity instanceof net.minecraft.world.entity.monster.EnderMan)) setDead();
             } else {
@@ -320,7 +320,7 @@ public class EntityArrow extends Entity implements IProjectile {
         yTile = pos.getY();
         zTile = pos.getZ();
         var state = self.level().getBlockState(pos.mcc$modern());
-        inTile = org.kylepitcock.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(state);
+        inTile = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(state);
         var hitVec = result.hitVec;
         mcc$set$motionX(this, hitVec.x - mcc$x());
         mcc$set$motionY(this, hitVec.y - mcc$y());
@@ -331,7 +331,7 @@ public class EntityArrow extends Entity implements IProjectile {
             setPosition(mcc$x() - mcc$get$motionX(this) / f * 0.05000000074505806D, mcc$y() - mcc$get$motionY(this) / f * 0.05000000074505806D,
                     mcc$z() - mcc$get$motionZ(this) / f * 0.05000000074505806D);
         }
-        playSound(org.kylepitcock.legacyconnector.v1_12_2.entity.Sounds1122.legacy(net.minecraft.sounds.SoundEvents.ARROW_HIT), 1.0F,
+        playSound(org.kylebeep.legacyconnector.v1_12_2.entity.Sounds1122.legacy(net.minecraft.sounds.SoundEvents.ARROW_HIT), 1.0F,
                 1.2F / (rand.nextFloat() * 0.2F + 0.9F));
         inGround = true;
         arrowShake = 7;
@@ -351,7 +351,7 @@ public class EntityArrow extends Entity implements IProjectile {
         var from = start.mcc$modern();
         var to = end.mcc$modern();
         for (var candidate : self.level().getEntities(self, self.getBoundingBox().expandTowards(self.getDeltaMovement()).inflate(1.0D))) {
-            var view = org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(candidate);
+            var view = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(candidate);
             if (view == null || !view.canBeCollidedWith() || view == mcc$get$shootingEntity(this) && ticksInAir < 5) continue;
             var intercept = candidate.getBoundingBox().inflate(0.30000001192092896D).clip(from, to);
             if (intercept.isPresent()) {
@@ -401,7 +401,7 @@ public class EntityArrow extends Entity implements IProjectile {
     public void setKnockbackStrength(int strength) {
         this.knockbackStrength = strength;
         var a = mcc$arrow();
-        if (a != null) org.kylepitcock.legacyconnector.core.LegacyArrowKnockback.set(a, strength);
+        if (a != null) org.kylebeep.legacyconnector.core.LegacyArrowKnockback.set(a, strength);
     }
 
     @Override

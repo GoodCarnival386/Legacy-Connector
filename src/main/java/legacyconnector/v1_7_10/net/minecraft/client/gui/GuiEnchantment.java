@@ -14,7 +14,7 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext;
+import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
  * 1.7.10's enchanting table screen over a {@link ContainerEnchantment} (mods extend it: Enchanting Plus' vanilla table with a tab button). One item slot

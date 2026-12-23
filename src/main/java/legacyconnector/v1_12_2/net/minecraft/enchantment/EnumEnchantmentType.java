@@ -94,6 +94,6 @@ public class EnumEnchantmentType {
     }
 
     public static EnumEnchantmentType valueOf(String name) {
-        return org.kylepitcock.legacyconnector.core.LegacyEnums.valueOf(EnumEnchantmentType.class, values(), EnumEnchantmentType::name, name);
+        return org.kylebeep.legacyconnector.core.LegacyEnums.valueOf(EnumEnchantmentType.class, values(), EnumEnchantmentType::name, name);
     }
 }

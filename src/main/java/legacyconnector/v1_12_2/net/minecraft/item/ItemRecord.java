@@ -69,7 +69,7 @@ public class ItemRecord extends Item {
 
     /** 1.8: a disc names its sound ({@code records.<name>}), which {@link #getRecordResource} may place in the mod's own assets. */
     protected ItemRecord(String name) {
-        this(name, org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("records." + name));
+        this(name, org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.sound("records." + name));
         mcc$recordName = name;
     }
 

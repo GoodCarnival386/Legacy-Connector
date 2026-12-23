@@ -69563,7 +69563,7 @@
      "Dungeon Crawl",
      "2.3.0-a",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureStart1171.postProcess"
+     "org.kylebeep.legacyconnector.v1_17_1.world.structure.StructureStart1171.postProcess"
     ],
     [
      "Dynmap",
@@ -71117,7 +71117,7 @@
      "Tool Kit",
      "1.15.2-1.6.4",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_17_1.world.structure.StructureFeature1171.isInsideFeature"
+     "org.kylebeep.legacyconnector.v1_17_1.world.structure.StructureFeature1171.isInsideFeature"
     ],
     [
      "ToolStats",
@@ -72758,7 +72758,7 @@
      "LuckyTNTMod",
      "1.3.3",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_17_1.world.structure.OceanMonumentFeature1171$OceanMonumentStart.generatePieces"
+     "org.kylebeep.legacyconnector.v1_17_1.world.structure.OceanMonumentFeature1171$OceanMonumentStart.generatePieces"
     ],
     [
      "Macaw's Biomes O' Plenty",
@@ -77580,7 +77580,7 @@
      "Enigmatic Legacy",
      "2.11.12",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_16_5.client.TooltipPostBackground1165.<init>"
+     "org.kylebeep.legacyconnector.v1_16_5.client.TooltipPostBackground1165.<init>"
     ],
     [
      "Environmental",
@@ -87789,7 +87789,7 @@
      "Balkon's WeaponMod: Legacy",
      "1.26.0",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyDigDurabilityEnchantment.shouldIgnoreDurabilityDrop"
+     "org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyDigDurabilityEnchantment.shouldIgnoreDurabilityDrop"
     ],
     [
      "Ballistix",
@@ -90356,7 +90356,7 @@
      "Balkon's WeaponMod: Legacy",
      "1.26.0",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyDigDurabilityEnchantment.shouldIgnoreDurabilityDrop"
+     "org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyDigDurabilityEnchantment.shouldIgnoreDurabilityDrop"
     ],
     [
      "Ballistix",
@@ -92969,7 +92969,7 @@
      "Balkon's WeaponMod: Legacy",
      "1.26.0",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.getCustomEffects"
+     "org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.getCustomEffects"
     ],
     [
      "Ballistix",
@@ -95627,7 +95627,7 @@
      "Balkon's WeaponMod: Legacy",
      "1.26.0",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.getCustomEffects"
+     "org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyPotionUtils.getCustomEffects"
     ],
     [
      "Ballistix",
@@ -98396,7 +98396,7 @@
      "Additional Additions",
      "4.0.5",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
     ],
     [
      "Additional Structures",
@@ -101087,7 +101087,7 @@
      "Additional Additions",
      "4.0.5",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
     ],
     [
      "Additional Structures",
@@ -103469,7 +103469,7 @@
      "Tough As Nails",
      "",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
     ],
     [
      "Touhou Little Maid",
@@ -103807,7 +103807,7 @@
      "Additional Additions",
      "4.0.5",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
     ],
     [
      "Additional Structures",
@@ -106195,7 +106195,7 @@
      "Tough As Nails",
      "",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
     ],
     [
      "Touhou Little Maid",
@@ -106654,7 +106654,7 @@
      "Additional Additions",
      "4.0.5",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
     ],
     [
      "Additional Structures",
@@ -109042,7 +109042,7 @@
      "Tough As Nails",
      "",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
     ],
     [
      "Touhou Little Maid",
@@ -109650,7 +109650,7 @@
      "Additional Additions",
      "4.0.5",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
     ],
     [
      "Additional Structures",
@@ -112038,7 +112038,7 @@
      "Tough As Nails",
      "",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
     ],
     [
      "Touhou Little Maid",
@@ -112366,7 +112366,7 @@
      "Additional Additions",
      "4.0.5",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderSpyglassOverlay"
     ],
     [
      "Additional Structures",
@@ -114754,7 +114754,7 @@
      "Tough As Nails",
      "",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
+     "org.kylebeep.legacyconnector.v1_18_2.client.gui.ForgeIngameGui1182.renderTextureOverlay"
     ],
     [
      "Touhou Little Maid",
@@ -119877,7 +119877,7 @@
      "Quark",
      "3.4-418",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRecordItem.fillItemCategory"
+     "org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyRecordItem.fillItemCategory"
     ],
     [
      "Reactive Music",
@@ -122623,7 +122623,7 @@
      "Quark",
      "3.4-418",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_20_1.migrate.LegacyRecordItem.fillItemCategory"
+     "org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyRecordItem.fillItemCategory"
     ],
     [
      "Reactive Music",
@@ -151678,7 +151678,7 @@
      "Chunks Fade In",
      "3.0.30-1.20",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_20_1.migrate.SodiumWorldRenderer02.instance"
+     "org.kylebeep.legacyconnector.v1_20_1.migrate.SodiumWorldRenderer02.instance"
     ],
     [
      "Citadel",
@@ -154580,7 +154580,7 @@
      "Chunks Fade In",
      "3.0.30-1.20",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_20_1.migrate.SodiumWorldRenderer02.instance"
+     "org.kylebeep.legacyconnector.v1_20_1.migrate.SodiumWorldRenderer02.instance"
     ],
     [
      "Citadel",
@@ -157639,7 +157639,7 @@
      "Chunks Fade In",
      "3.0.30-1.20",
      "gap_mod",
-     "org.kylepitcock.legacyconnector.v1_20_1.migrate.SodiumWorldRenderer02.instance"
+     "org.kylebeep.legacyconnector.v1_20_1.migrate.SodiumWorldRenderer02.instance"
     ],
     [
      "Citadel",

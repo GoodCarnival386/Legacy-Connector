@@ -21,7 +21,7 @@ public class EntityAITempt extends GoalTask1122 {
         try {
             Object p = MCC$PLAYER == null || !(t.mcc$goal() instanceof net.minecraft.world.entity.ai.goal.TemptGoal g) ? null : MCC$PLAYER.get(g);
             return p instanceof net.minecraft.world.entity.player.Player player
-                    && org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer ep
+                    && org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer ep
                     ? ep : null;
         } catch (IllegalAccessException e) {
             return null;
@@ -49,7 +49,7 @@ public class EntityAITempt extends GoalTask1122 {
     private EntityAITempt(legacyconnector.v1_12_2.net.minecraft.entity.EntityCreature creature, double speed, boolean scaredByPlayerMovement,
             java.util.Set<legacyconnector.v1_12_2.net.minecraft.item.Item> items, EntityAITempt[] self) {
         super(creature, 3, pathfinder(m -> new net.minecraft.world.entity.ai.goal.TemptGoal(m, speed,
-                s -> self[0] != null && self[0].isTempting(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(s)), scaredByPlayerMovement)));
+                s -> self[0] != null && self[0].isTempting(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(s)), scaredByPlayerMovement)));
         this.temptItem = items;
         self[0] = this;
     }

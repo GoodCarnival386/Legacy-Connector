@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.kylepitcock.legacyconnector.core.DiggingState;
+import org.kylebeep.legacyconnector.core.DiggingState;
 
 /**
  * The per-player block breaking/interaction manager (1.7.10); modern code keeps this in the player's

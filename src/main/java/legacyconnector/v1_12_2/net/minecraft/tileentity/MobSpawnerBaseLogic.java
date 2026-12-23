@@ -142,14 +142,14 @@ public abstract class MobSpawnerBaseLogic {
     /** 1.8 to 1.10: the old name of the entity ("Pig"). */
     public String getEntityNameToSpawn() {
         ResourceLocation id = getEntityId();
-        String old = id == null ? null : org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.oldNameOf(id);
+        String old = id == null ? null : org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.oldNameOf(id);
         return old == null ? "Pig" : old;
     }
 
     public void setEntityId(ResourceLocation id) {
         if (id == null) return;
         spawnData.getNbt().setString("id", id.toString());
-        var modernId = net.minecraft.resources.ResourceLocation.tryParse(org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.modernEntityId(id.toString()));
+        var modernId = net.minecraft.resources.ResourceLocation.tryParse(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.modernEntityId(id.toString()));
         var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(modernId);
         if (type.isPresent()) {
             // off the server thread (a structure placed during generation) the level's random is not used: it throws when two threads share it
@@ -190,8 +190,8 @@ public abstract class MobSpawnerBaseLogic {
     }
 
     public void readFromNBT(NBTTagCompound compound) {
-        var modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.toModern(compound.mcc$modern());
-        var nbt = new NBTTagCompound(org.kylepitcock.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.toLegacy(compound.mcc$modern()));
+        var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.toModern(compound.mcc$modern());
+        var nbt = new NBTTagCompound(org.kylebeep.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.toLegacy(compound.mcc$modern()));
         mcc$spawner.load(mcc$spawnerLevel(), mcc$pos(), modern);
         if (nbt.hasKey("SpawnData", 10)) spawnData = new WeightedSpawnerEntity(1, nbt.getCompoundTag("SpawnData"));
         potentialSpawns.clear();
@@ -209,7 +209,7 @@ public abstract class MobSpawnerBaseLogic {
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
         if (getEntityId() == null) return compound;
         mcc$push();
-        var tag = org.kylepitcock.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.toLegacy(mcc$spawner.save(new net.minecraft.nbt.CompoundTag()));
+        var tag = org.kylebeep.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.toLegacy(mcc$spawner.save(new net.minecraft.nbt.CompoundTag()));
         for (String key : tag.getAllKeys()) compound.mcc$modern().put(key, tag.get(key).copy());
         return compound;
     }
@@ -219,7 +219,7 @@ public abstract class MobSpawnerBaseLogic {
         var level = mcc$level();
         if (cachedEntity == null && level != null) {
             var modern = mcc$spawner.getOrCreateDisplayEntity(level, mcc$pos());
-            cachedEntity = modern == null ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(modern);
+            cachedEntity = modern == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(modern);
         }
         return cachedEntity;
     }
@@ -246,7 +246,7 @@ public abstract class MobSpawnerBaseLogic {
         if (next == null) return;
         var target = next.getEntityToSpawn();
         for (String key : java.util.List.copyOf(target.getAllKeys())) if (!"id".equals(key)) target.remove(key);
-        var data = org.kylepitcock.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.entity(p_184993_1_.getNbt().mcc$modern());
+        var data = org.kylebeep.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.entity(p_184993_1_.getNbt().mcc$modern());
         for (String key : data.getAllKeys()) if (!"id".equals(key)) target.put(key, data.get(key).copy());
     }
 
@@ -279,7 +279,7 @@ public abstract class MobSpawnerBaseLogic {
 
         private WeightedSpawnerEntity mcc$entry() {
             var data = nbtData == null ? new NBTTagCompound() : nbtData.copy();
-            ResourceLocation id = org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.keyOfName(entityType);
+            ResourceLocation id = org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.keyOfName(entityType);
             data.setString("id", id != null ? id.toString() : entityType);
             return new WeightedSpawnerEntity(itemWeight, data);
         }
