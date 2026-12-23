@@ -43,7 +43,8 @@ public final class Mc1144Jars {
      * Why a {@code mods.toml} jar is a Minecraft 1.14.x jar, or null. {@code mc} is the {@code minecraft} dependency range (null: none declared),
      * {@code forgeMajor} the lower bound of the Forge (or loader) range (-1: none).
      * <ol>
-     *   <li>a {@code minecraft} range that contains a 1.14 version and nothing newer ({@code [1.14.4]}, {@code [1.14,1.15)});</li>
+     *   <li>a {@code minecraft} range that contains a 1.14 version and nothing newer ({@code [1.14.4]}, {@code [1.14,1.15)}), unless the classes name
+     *       methods 1.15 added ({@link #idSince115});</li>
      *   <li>Forge 29 or later, or a range that names no 1.14 version: not 1.14;</li>
      *   <li>otherwise: classes that use MCP class names only 1.14 has ({@link #classEvidence}) or call SRG methods only 1.14 has ({@link #SRG_ONLY_114}), or the
      *       file sitting in {@code mods/1.14.4/}.</li>
@@ -57,12 +58,13 @@ public final class Mc1144Jars {
         boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*");
         boolean has114 = !wide && names114(mc);
         boolean newer = !wide && namesNewer(mc);
-        if (has114 && !newer) return "mods.toml depends on minecraft " + mc.strip();
+        // a range left over from the 1.14 build of a mod ported to 1.15 ([1.14.4], [1.14]): methods 1.15 added decide against it
+        if (has114 && !newer) return idSince115(zip) != null ? null : "mods.toml depends on minecraft " + mc.strip();
         if (forgeMajor >= 29) return null;
         if (!wide && !has114) return null;
         if (Mc1165Jars.mojangApi(zip) != null) return null;
         String classes = classEvidence(zip);
-        if (classes != null) return classes;
+        if (classes != null && idSince115(zip) == null) return classes;   // a class name kept as text by a 1.15 build is no evidence
         String id = Mc1152Jars.srgMember(zip, SRG_ONLY_114);
         if (id != null) return "classes use " + id + " (a Minecraft 1.14 SRG method 1.15 does not have)";
         // the folder is the user's word: it decides when nothing above ruled 1.14 out (no 1.15+ Forge, no range without 1.14, no Mojang names)
@@ -107,6 +109,28 @@ public final class Mc1144Jars {
     static final java.util.Set<String> SRG_ONLY_114 = java.util.Set.of("func_70093_af", "func_220051_a", "func_180664_k", "func_181662_b", "func_187315_a",
             "func_222280_a", "func_78088_a", "func_199341_a", "func_78785_a", "func_76986_a", "func_196267_b", "func_74520_c", "func_180494_b", "func_181666_a",
             "func_147117_R", "func_181669_b", "func_178969_c", "func_180434_a", "func_187462_a", "func_70830_n");
+
+    /** The highest number of an SRG method id in MCPConfig 1.14.4 (ids are given out in order; 1.15 went on from here). */
+    static final int LAST_ID_114 = 225499;
+
+    /**
+     * An SRG method id the jar's classes name that was given out after 1.14.4, or null; also null when they call a method only 1.14 has (a jar
+     * that picks its calls by version). None of the 420 jars built for 1.14.4 names one without being a 1.15 build, 5 of 406 for 1.15 say [1.14.4] or [1.14].
+     */
+    static String idSince115(ZipFile zip) throws IOException {
+        String found = null;
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); found == null && en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+            try (java.io.InputStream in = zip.getInputStream(e)) {
+                java.util.regex.Matcher m = SRG_METHOD.matcher(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1));
+                while (found == null && m.find()) if (Integer.parseInt(m.group(1)) > LAST_ID_114) found = m.group();
+            }
+        }
+        return found == null || Mc1152Jars.srgMember(zip, SRG_ONLY_114) != null ? null : found;
+    }
+
+    private static final java.util.regex.Pattern SRG_METHOD = java.util.regex.Pattern.compile("func_(\\d{6})_[A-Za-z0-9]{1,3}_");
 
     /** Report text naming the first 1.14-only MCP class the jar's classes use, or null (also when a class references a Mojang-named package). */
     static String classEvidence(ZipFile zip) throws IOException {

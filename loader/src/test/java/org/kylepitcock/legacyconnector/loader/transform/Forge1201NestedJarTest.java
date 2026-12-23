@@ -82,6 +82,26 @@ class Forge1201NestedJarTest {
                 "a mod of its own is inspected as one");
     }
 
+    /** Dynamic Crosshair's API: {@code loaderVersion = "*"}, no dependencies, a newer pack format. It stayed untranslated, in the layer below the game's. */
+    @Test
+    void aNestedModThatNamesNoVersionIsOfTheJarAroundIt(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        String toml = "modLoader = \"javafml\"\nloaderVersion = \"*\"\n\n[[mods]]\nmodId = \"apimod\"\nversion = \"1.2\"\n";
+        var file = java.nio.file.Files.write(dir.resolve("api.jar"), jar("META-INF/mods.toml", toml, "api/ApiMod.class", "Lnet/minecraftforge/fml/common/Mod;"));
+        assertEquals(null, org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspect(file), "alone it says nothing about its version");
+        var nested = org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspectNested(file);
+        assertEquals(org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_20_1, nested.version);
+        assertEquals("apimod", nested.mods.get(0).legacyId);
+
+        file = java.nio.file.Files.write(dir.resolve("typed.jar"), jar("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nFMLModType: GAMELIBRARY\n\n",
+                "META-INF/mods.toml", toml, "api/ApiMod.class", "Lnet/minecraftforge/fml/common/Mod;"));
+        assertEquals(null, org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspectNested(file), "a jar that names its type keeps it");
+        file = java.nio.file.Files.write(dir.resolve("newer.jar"), jar("META-INF/mods.toml",
+                toml + "[[dependencies.apimod]]\nmodId = \"minecraft\"\nversionRange = \"[1.21.1]\"\n", "api/ApiMod.class", "Lnet/minecraftforge/fml/common/Mod;"));
+        assertEquals(null, org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspectNested(file), "another Minecraft version");
+        file = java.nio.file.Files.write(dir.resolve("plain.jar"), jar("META-INF/mods.toml", toml, "api/Api.class", "java/util/List"));
+        assertEquals(null, org.kylepitcock.legacyconnector.loader.LegacyJarInspector.inspectNested(file), "nothing of Forge in it");
+    }
+
     @Test
     void theClassesOfNestedJarsAreSeenAsPeers() throws Exception {
         // a mod class extends a class of its own nested library, which extends a Minecraft class: the hierarchy has to see the library class

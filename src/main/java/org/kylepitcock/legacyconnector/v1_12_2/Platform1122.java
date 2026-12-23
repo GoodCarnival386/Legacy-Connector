@@ -56,6 +56,7 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylepitcock.legacyconnector.v1_12_2.bridge.Spawns1122.register();
         org.kylepitcock.legacyconnector.v1_12_2.entity.ModAttributeSync1122.install();
         org.kylepitcock.legacyconnector.v1_12_2.advancement.AdvancementDisplays1122.install();
+        org.kylepitcock.legacyconnector.core.FarChunks.install();
         org.kylepitcock.legacyconnector.v1_12_2.bridge.RecipeTransfer1122.install();
     }
 
@@ -98,6 +99,27 @@ public final class Platform1122 implements LegacyPlatform {
             }
         }
         if (any && state == LoaderState.SERVER_STOPPED) Loader.mcc$setState(LoaderState.AVAILABLE);
+    }
+
+    @Override
+    public org.kylepitcock.legacyconnector.core.MissingContent.Lane missingContent() {
+        return new org.kylepitcock.legacyconnector.v1_12_2.bridge.MissingContent1122(event -> {
+            for (LegacyModRecord mod : LegacyMods.ordered()) {
+                if (!"1.12.2".equals(mod.version) || mod.instance == null || !(mod.platformData instanceof LegacyModContainer1122 container)) continue;
+                event.applyModContainer(container);
+                try {
+                    dispatch(mod, event);
+                } catch (Exception | LinkageError e) {
+                    LOG.error("{} failed handling the missing names of a world", mod.legacyId, e);
+                }
+            }
+        }, event -> {
+            try {
+                post(event);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.error("A 1.12.2 mod failed handling the missing names of a world", e);
+            }
+        });
     }
 
     @Override
@@ -412,9 +434,27 @@ public final class Platform1122 implements LegacyPlatform {
         if (org.kylepitcock.legacyconnector.core.NativeMods.isLoaded("curios")) legacyconnector.v1_12_2.baubles.api.cap.BaublesCapabilities.mcc$init();
         // Patchouli's guide book is a modern item 1.12 recipes and loot name
         if (org.kylepitcock.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylepitcock.legacyconnector.compat.patchouli.PatchouliBooks1122.registerBridge();
+        syncConfigs();
         // mods create their own registries here, before any preInit (EnderIO needs its mod object registry then)
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.NewRegistry());
         Loader.mcc$distributeState(LoaderState.PREINITIALIZATION, legacyconnector.v1_12_2.net.minecraftforge.fml.common.discovery.ASMDataTable.mcc$get(), Loader.instance().getConfigDir());
+    }
+
+    /**
+     * The {@code @Config} classes of all mods. Forge syncs them while it constructs a mod, so they are loaded and filled when it posts NewRegistry: a mod may set
+     * up content in such a class and read it in a NewRegistry handler. Here it waits for the vanilla registries, which such a class may read.
+     */
+    private static void syncConfigs() {
+        for (LegacyModRecord mod : LegacyMods.ordered()) {
+            if (!"1.12.2".equals(mod.version) || org.kylepitcock.legacyconnector.core.LegacyLifecycle.hasFailed(mod)
+                    || !(mod.platformData instanceof LegacyModContainer1122 container)) continue;
+            LegacyModContainer1122.setActive(container);
+            try {
+                legacyconnector.v1_12_2.net.minecraftforge.common.config.ConfigManager.sync(mod.legacyId, legacyconnector.v1_12_2.net.minecraftforge.common.config.Config.Type.INSTANCE);
+            } finally {
+                LegacyModContainer1122.setActive(null);
+            }
+        }
     }
 
     private static boolean fillsInstalled;
@@ -428,7 +468,6 @@ public final class Platform1122 implements LegacyPlatform {
 
     @Override
     public void preInit(LegacyModRecord mod) throws Exception {
-        legacyconnector.v1_12_2.net.minecraftforge.common.config.ConfigManager.sync(mod.legacyId, legacyconnector.v1_12_2.net.minecraftforge.common.config.Config.Type.INSTANCE);
         installFills();
         var event = new FMLPreInitializationEvent(mod);
         java.io.File own = new java.io.File(new java.io.File(Loader.instance().getConfigDir(), "1.12.2"), mod.legacyId);

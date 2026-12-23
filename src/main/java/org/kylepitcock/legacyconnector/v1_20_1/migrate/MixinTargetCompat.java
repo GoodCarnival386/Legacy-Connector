@@ -268,6 +268,38 @@ public final class MixinTargetCompat {
         return seconds + (level - fishingSpeedLevel(seconds)) * 5.0F;
     }
 
+    /** The attacker of 1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(entity)}: the player whose attribute 1.21.1's {@code Player.attack} reads. */
+    public static net.minecraft.world.entity.LivingEntity sweeper(net.minecraft.world.entity.player.Player player) {
+        return player;
+    }
+
+    /** {@code Operation} of 1.20.1's {@code getSweepingDamageRatio(entity)} (a {@code float}) over the wrapped attribute read (a {@code double}). */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Float> sweepRatio(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Double> original,
+            net.minecraft.world.entity.player.Player player, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+        return args -> sweepShare(original.call(player, attribute));
+    }
+
+    /** {@code Operation} of 1.19.2's static {@code DamageSource.playerAttack(player)} (one operand) over the wrapped call on the level's sources. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.world.damagesource.DamageSource> onSources(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.world.damagesource.DamageSource> original, net.minecraft.world.damagesource.DamageSources sources) {
+        return args -> original.call(sources, args[0]);
+    }
+
+    /** A redirected sweep share as the attribute's value. */
+    public static double sweepValue(float share) {
+        return share;
+    }
+
+    /** The attribute's value as the sweep share 1.20.1 answered. */
+    public static float sweepShare(double value) {
+        return (float) value;
+    }
+
+    /** The attribute's value after a handler answered {@code share} for it: untouched when the handler changed nothing. */
+    public static double sweepAnswer(float share, double value) {
+        return share == (float) value ? value : share;
+    }
+
     /**
      * A {@code boolean} parameter 1.21.1 dropped because its method now always does that part: true ({@code Block.dropResources(..., boolean dropXp)}; the
      * six-argument 1.21.1 method always spawns the experience).
@@ -1448,5 +1480,20 @@ public final class MixinTargetCompat {
     /** 1.16 {@code ChunkMap.playerLoadedChunk} filled the two packets of a chunk into an array shared by its players; 1.21.1 makes one packet per player. */
     public static net.minecraft.network.protocol.Packet<?>[] noChunkPackets() {
         return new net.minecraft.network.protocol.Packet<?>[2];
+    }
+
+    /** The sound of 1.21.1's holder (1.19.2's {@code ServerLevel.playSeededSound} took the sound itself). */
+    public static net.minecraft.sounds.SoundEvent soundOf(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound) {
+        return sound.value();
+    }
+
+    /**
+     * Whether 1.20.1's {@code Entity.handleNetherPortal} would be at work for this entity: 1.21.1's {@code handlePortal} also carries it through end portals and
+     * gateways, which 1.20.1 did in their blocks. True without a portal, since the old method ran every tick.
+     */
+    public static boolean notInEndPortal(Object entity) {
+        net.minecraft.world.entity.PortalProcessor p = ((net.minecraft.world.entity.Entity) entity).portalProcess;
+        return p == null || !p.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_PORTAL)
+                && !p.isSamePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.END_GATEWAY);
     }
 }

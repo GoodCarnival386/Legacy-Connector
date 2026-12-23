@@ -334,6 +334,24 @@ public final class Redirects194 {
         return new ResourceLocation(IForgeRegistryEntry.Impl.mcc$activeModId(), sanitize(name == null ? "entity" : name));
     }
 
+    /** {@code DungeonHooks.getRandomDungeonMob(random)}: the old name of the mob ("Skeleton"), as {@code setEntityName} takes it. */
+    public static String getRandomDungeonMob(java.util.Random random) {
+        return oldNameOf(legacyconnector.v1_12_2.net.minecraftforge.common.DungeonHooks.getRandomDungeonMob(random));
+    }
+
+    public static float addDungeonMob(String name, int rarity) {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.DungeonHooks.addDungeonMob(dungeonKey(name), rarity);
+    }
+
+    public static int removeDungeonMob(String name) {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.DungeonHooks.removeDungeonMob(dungeonKey(name));
+    }
+
+    private static ResourceLocation dungeonKey(String name) {
+        ResourceLocation key = keyOfName(name);
+        return key != null ? key : entityKey(name);
+    }
+
     /** {@code MobSpawnerBaseLogic.setEntityName(name)} (1.11: {@code setEntityId(ResourceLocation)}). */
     public static void setEntityName(Object logic, String name) {
         if (logic instanceof MobSpawnerBaseLogic l && name != null) {

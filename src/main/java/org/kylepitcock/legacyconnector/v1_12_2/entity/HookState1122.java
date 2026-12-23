@@ -149,6 +149,23 @@ final class HookState1122 {
                 legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class);
     }
 
+    /**
+     * The fire an entity stands in burns it through its own {@code dealFireDamage} (fire-proof items and vehicles leave it empty); true when the mod
+     * has one and it was asked. Fire damage of an entity that burns, and of campfires, is a hit like any other.
+     */
+    static boolean ownFireDamage(Entity legacy, DamageSource source, float amount) {
+        if (!source.is(net.minecraft.world.damagesource.DamageTypes.IN_FIRE) || !Hosts1122.overrides(legacy.getClass(), "dealFireDamage", int.class)) return false;
+        legacy.mcc$dealFireDamage(Math.max(1, Math.round(amount)));
+        return true;
+    }
+
+    /** The lava an entity touches burns it through its own {@code setOnFireFromLava}; true when the mod has one and it was asked. */
+    static boolean ownLavaDamage(Entity legacy) {
+        if (legacy == null || !Hosts1122.overrides(legacy.getClass(), "setOnFireFromLava")) return false;
+        legacy.mcc$setOnFireFromLava();
+        return true;
+    }
+
     static boolean customStepSound(Entity legacy) {
         return Hosts1122.overrides(legacy.getClass(), "playStepSound", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class,
                 legacyconnector.v1_12_2.net.minecraft.block.Block.class);

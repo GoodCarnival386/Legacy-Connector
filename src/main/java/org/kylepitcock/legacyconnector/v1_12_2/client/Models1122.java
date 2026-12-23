@@ -496,7 +496,8 @@ public final class Models1122 {
         @Override
         public List<net.minecraft.client.renderer.block.model.BakedQuad> getQuads(BlockState state, net.minecraft.core.Direction side, RandomSource rand,
                 net.neoforged.neoforge.client.model.data.ModelData data, net.minecraft.client.renderer.RenderType renderType) {
-            return quads(state, side, rand, renderType, data == null ? null : data.get(LEGACY_STATE));
+            IBlockState given = data == null ? null : data.get(LEGACY_STATE);
+            return org.kylepitcock.legacyconnector.client.FaintCutout.ofLegacyModel(renderType, type -> quads(state, side, rand, type, given), () -> layers(state, rand, data));
         }
 
         /**
@@ -551,6 +552,10 @@ public final class Models1122 {
         @Override
         public net.neoforged.neoforge.client.ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand,
                 net.neoforged.neoforge.client.model.data.ModelData data) {
+            return org.kylepitcock.legacyconnector.client.FaintCutout.layersOfLegacyModel(layers(state, rand, data));
+        }
+
+        private net.neoforged.neoforge.client.ChunkRenderTypeSet layers(BlockState state, RandomSource rand, net.neoforged.neoforge.client.model.data.ModelData data) {
             if (state != null && state.getBlock() instanceof Legacy1122Block) {
                 try {
                     IBlockState given = data == null ? null : data.get(LEGACY_STATE);

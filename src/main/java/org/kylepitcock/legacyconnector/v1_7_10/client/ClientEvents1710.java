@@ -39,7 +39,36 @@ public final class ClientEvents1710 {
     }
 
     public static void register(IEventBus bus) {
+        org.kylepitcock.legacyconnector.core.client.BossStatusBar.register(bus, new org.kylepitcock.legacyconnector.core.client.BossStatusBar.Fields() {
+            @Override
+            public String name() {
+                return legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.bossName;
+            }
+
+            @Override
+            public float health() {
+                return legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.healthScale;
+            }
+
+            @Override
+            public int time() {
+                return legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.statusBarTime;
+            }
+
+            @Override
+            public boolean darkens() {
+                return legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.hasColorModifier;
+            }
+
+            @Override
+            public void set(String name, float health, int time) {
+                legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.bossName = name;
+                legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.healthScale = health;
+                legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.statusBarTime = time;
+            }
+        });
         bus.addListener(ClientEvents1710::onFog);
+        bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylepitcock.legacyconnector.compat.nei.NeiBridge.nameTooltip(e.getItemStack(), e.getToolTip()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylepitcock.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));
         bus.addListener(ClientEvents1710::onFov);
         bus.addListener(ClientEvents1710::onCameraAngles);

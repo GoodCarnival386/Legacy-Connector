@@ -66,7 +66,7 @@ def scratch_dir(prefix):
 
 
 def class_names(jar):
-    """The class files of an archive and, as "modid:<id>", the mods its mcmod.info declares (empty for an unreadable one)."""
+    """The class files of an archive and, from its mcmod.info, "modid:<id>" and "modname:<name>" of its first mod (empty for an unreadable one)."""
     try:
         with zipfile.ZipFile(jar) as z:
             names = z.namelist()
@@ -74,7 +74,16 @@ def class_names(jar):
     except (OSError, zipfile.BadZipFile, KeyError, RuntimeError):
         return frozenset()
     ids = re.findall(r'"modid"\s*:\s*"([^"]+)"', info)
-    return frozenset([n for n in names if n.endswith(".class")] + ["modid:" + i.lower() for i in ids[:1]])
+    titles = re.findall(r'"name"\s*:\s*"([^"]+)"', info)
+    return frozenset([n for n in names if n.endswith(".class")] + ["modid:" + i.lower() for i in ids[:1]] + ["modname:" + norm(t) for t in titles[:1] if norm(t)])
+
+
+def project(name, tags):
+    """What an archive is called: its mod's name and the letters its file name starts with. Two builds of one project share one of them; a fork that
+    kept the mod id (Had Enough Items and JEI) shares neither."""
+    stem = re.match(r"[^0-9]*", re.sub(r"^\[[^\]]*\]", "", pathlib.PurePath(name).stem.lower())).group()
+    letters = re.sub(r"(mc|forge|v|universal)$", "", norm(stem))
+    return {t for t in tags if t.startswith("modname:")} | ({"file:" + letters} if letters else set())
 
 
 def build_key(name, mc=""):
@@ -86,7 +95,9 @@ def build_key(name, mc=""):
 
 
 def split_builds(classes, mc=""):
-    """{archive: its class names} -> (the archives to probe together, {left out archive: the newer build that stands for it}).
+    """{archive: its class names} -> (the archives to probe together, {left out archive: the newer build that stands for it}, further passes).
+    A further pass is (its archives, those of them to rate): the newest build of a project that is left out because of another project's archive (a fork
+    under the same mod id) is a mod of its own, so it is rated in the same set with the archives it clashes with taken out.
     Two archives are builds of one mod when they declare the same mod id and share classes, or when most classes of the larger one are in the
     other under the same names. Classes that three or more different mods carry are a bundled library and do not count. In one mod set only one
     of them can answer for a class, so the others would be rated by foreign code (fields and lambdas "missing" in a mod's own classes)."""
@@ -96,23 +107,37 @@ def split_builds(classes, mc=""):
     for a, names in classes.items():
         for c in names:
             carriers.setdefault(c, set()).add(family(a))
-    classes = {a: {c for c in names if len(carriers[c]) < 3} for a, names in classes.items()}
-    kept, older, holders = [], {}, {}
+    projects = {a: project(a, names) for a, names in classes.items()}
+    classes = {a: {c for c in names if len(carriers[c]) < 3 and not c.startswith("modname:")} for a, names in classes.items()}
+
+    def twins(a, b, n):   # n: how many names the two share
+        ids = {c for c in classes[a] if c.startswith("modid:")}
+        return n >= 5 and bool(ids & classes[b] or n * 2 > max(len(classes[a]), len(classes[b])))
+    kept, older, holders, clashes, forks = [], {}, {}, {}, []
     for a in sorted(classes, key=lambda a: (build_key(a, mc), str(a)), reverse=True):
         own, shared = classes[a], {}
         for c in own:
             for other in holders.get(c, ()):
                 shared[other] = shared.get(other, 0) + 1
-        ids = {c for c in own if c.startswith("modid:")}
-        twin = next((o for o, n in sorted(shared.items(), key=lambda x: (-x[1], str(x[0])))
-                     if n >= 5 and (ids & classes[o] or n * 2 > max(len(own), len(classes[o])))), None)
-        if twin is not None:
-            older[a] = twin
+        found = [o for o, n in sorted(shared.items(), key=lambda x: (-x[1], str(x[0]))) if twins(a, o, n)]
+        if found:
+            older[a] = found[0]
+            if not any(projects[a] & projects[o] for o in found + forks):   # newest first: a later one of a fork's project is an older build of it
+                forks.append(a)
+                clashes[a] = set(found)
             continue
         kept.append(a)
         for c in own:
             holders.setdefault(c, []).append(a)
-    return sorted(kept), older
+    groups = []
+    for f in forks:   # forks of different mods share a pass
+        group = next((g for g in groups if not any(twins(f, o, len(classes[f] & classes[o])) for o in g)), None)
+        if group is None:
+            groups.append([f])
+        else:
+            group.append(f)
+    passes = [(sorted((set(kept) - set().union(*(clashes[f] for f in g))) | set(g)), sorted(g)) for g in groups]
+    return sorted(kept), older, passes
 
 
 def run_probe(jar_dir, out, zips=False, mc="", only="", all_builds=False):
@@ -123,10 +148,28 @@ def run_probe(jar_dir, out, zips=False, mc="", only="", all_builds=False):
         jars = [j for j in jars if re.search(only, j.name, re.I)]
     if not jars:
         sys.exit(f"no jars in {jar_dir}")
+    passes = []
     if not all_builds:
-        jars, older = split_builds({j: class_names(j) for j in jars}, mc)
+        jars, older, passes = split_builds({j: class_names(j) for j in jars}, mc)
+        later = {f for _, rated in passes for f in rated}
         for a, b in sorted(older.items()):
-            print(f"left out: {a.name} (another build of the mod in {b.name}; --all-builds probes both)", flush=True)
+            if a in later:
+                print(f"in a further pass: {a.name} (another project with the classes of {b.name})", flush=True)
+            else:
+                print(f"left out: {a.name} (another build of the mod in {b.name}; --all-builds probes both)", flush=True)
+    link_check(jars, out, mc)
+    for i, (jar_set, rated) in enumerate(passes, 2):   # only the forks are translated and rated again, the rest of the set answers for its classes
+        extra = scratch_dir("probe-pass-") / "records.json"
+        print(f"pass {i}: " + ", ".join(j.name for j in rated), flush=True)
+        link_check(jar_set, extra, mc, rated)
+        records = json.loads(pathlib.Path(out).read_text(encoding="utf-8")) + json.loads(extra.read_text(encoding="utf-8"))
+        pathlib.Path(out).write_text(json.dumps(records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"{1 + len(passes)} pass(es) ran, {len(jars) + sum(len(r) for _, r in passes)} jar(s) rated", flush=True)
+
+
+def link_check(jars, out, mc="", rate=()):
+    """Runs checkLegacyMod on the jars as one mod set and writes its records to out; with rate, only those of the jars are translated and rated."""
+    jars, rate = list(jars), set(rate)
     # -PlegacyJar is a comma-separated list: a jar whose name contains a comma is probed through a symlink with a safe name
     safe = scratch_dir("probe-links-")
     for i, j in enumerate(jars):
@@ -134,15 +177,21 @@ def run_probe(jar_dir, out, zips=False, mc="", only="", all_builds=False):
             link = safe / f"{i}-{j.name.replace(',', '_')}"
             link.symlink_to(j.resolve())
             jars[i] = link
+            if j in rate:
+                rate = rate - {j} | {link}
     jar_arg = ','.join(map(str, jars))
     if len(jar_arg) > 6000:   # the Windows command line is limited: hand over a list file ("@file", one path per line)
         listing = safe / "jars.txt"
         listing.write_text(chr(10).join(map(str, jars)), encoding="utf-8")
         jar_arg = "@" + str(listing)
     cmd = [str(ROOT / ("gradlew.bat" if sys.platform == "win32" else "gradlew")), "-q", "checkLegacyMod", f"-PlegacyJar={jar_arg}", f"-PcheckJson={out}"]
+    if rate:
+        listing = safe / "rate.txt"
+        listing.write_text(chr(10).join(sorted(map(str, rate))), encoding="utf-8")
+        cmd.append(f"-PcheckRate={listing}")
     if mc in ("1.2.5", "1.3.2", "1.1", "1.0"):   # 1.2.5, 1.3.2, 1.1 and 1.0 jars are hosted through the 1.4.7 chain after the Calamus/Feather join (docs/wiki/Legacy-1.2.5.md)
         cmd.append("-Pmappings125")
-    print(f"probing {len(jars)} jar(s) as one mod set ...", flush=True)
+    print(f"probing {len(jars)} jar(s) as one mod set" + (f", rating {len(rate)}" if rate else "") + " ...", flush=True)
     r = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode != 0 or not pathlib.Path(out).exists():
         sys.exit(r.stdout[-3000:] + "\nprobe failed")
@@ -492,10 +541,11 @@ def kind(rec):
     """The category a record counts as: links, stubs (links but largely placeholders), soft (1.20.1: unresolved only in code that never runs),
     gap_shim / gap_mod / gap_lib, obsolete, and engine (never hosted by design, in no percentage). A mod that also has a native NeoForge 1.21.1 build is
     rated by its own link result like every other mod (maintainer, 2026-12-21; it used to be left out as "native") and only carries the nativeUrl hint; the
-    1.20.1 libraries the layer itself skips for their native build (nativeLibrary) are the only records still counted as "native"."""
+    1.20.1 libraries the layer itself skips for their native build (nativeLibrary) and the old libraries it replaces by a modern mod (bridge: JEI 4, Waila,
+    Baubles) are the only records still counted as "native"."""
     if rec.get("engine"):
         return "engine"
-    if rec.get("nativeLibrary"):
+    if rec.get("nativeLibrary") or rec.get("bridge"):
         return "native"   # the layer itself skips this library jar for its native 1.21.1 build: there is no link result to rate
     if rec["result"] == "unresolved" and rec.get("soft"):
         return "soft"
@@ -561,6 +611,8 @@ def note_links(rec, layer):
         if rec.get("engineReplacement"):
             text += " Modern replacement: " + rec["engineReplacement"] + "."
         return text
+    if k == "native" and rec.get("bridge"):
+        return (f"Not loaded: install the 1.21.1 version of {rec['bridge']} instead. The layer runs what old mods register with this mod on it.")
     if k == "native":
         link = f" ({rec['nativeUrl']})" if rec.get("nativeUrl") else ""
         mc = rec.get("mc") or "1.20.1"
@@ -618,7 +670,7 @@ def merge(records, mc, date, layer):
     hidden = {norm(h) for h in data.get("hidden", [])} | {norm(h) for h in data.get("hidden_by_mc", {}).get(mc, [])}
     added = refreshed = skipped = 0
     for rec in records:
-        if rec.get("mc") != mc or not (rec["result"] in ("links", "unresolved", "missing-dependency") or rec.get("engine") or rec.get("nativeLibrary")):
+        if rec.get("mc") != mc or not (rec["result"] in ("links", "unresolved", "missing-dependency") or rec.get("engine") or rec.get("nativeLibrary") or rec.get("bridge")):
             continue
         k = kind(rec)
         status = {"engine": "engine", "native": "native", "soft": "loads"}.get(k) or ("loads" if rec["result"] == "links" or rec.get("linksWithoutDependency") else "fails")
@@ -764,12 +816,24 @@ def self_test():
     assert pick("1.12.2", "modrinth") == []
     clash = {"mods": [{"id": "a"}], "result": "links", "sharedConflicts": [{"with": "b.jar", "count": 2, "members": ["lib.X.y()V"]}]}
     assert kind(clash) == "links" and "together with b.jar" in note(clash, "1")
+    bridged = {"mods": [{"id": "jei"}], "result": "obsolete", "bridge": "jei"}
+    assert kind(bridged) == "native" and "1.21.1 version of jei" in note(bridged, "1")
     cls = lambda pkg, n: frozenset(f"{pkg}/C{i}.class" for i in range(n))
-    kept, older = split_builds({"map-1.9.jar": cls("map", 20), "map-1.10.jar": cls("map", 22), "addon-2.0.jar": cls("addon", 30) | cls("map/api", 6),
+    kept, older, passes = split_builds({"map-1.9.jar": cls("map", 20), "map-1.10.jar": cls("map", 22), "addon-2.0.jar": cls("addon", 30) | cls("map/api", 6),
                                 "tiny-1.jar": cls("tiny", 3), "tiny-2.jar": cls("tiny", 3),
                                 "big-3.0.jar": cls("big", 90) | {"modid:big"}, "big-1.0.jar": cls("big", 9) | cls("old", 40) | {"modid:big"}, "lib-9.jar": cls("map/api", 6),
                                 **{f"{m}-1.jar": cls("shaded", 40) | cls(m, 7) for m in ("one", "two", "three")}})
     assert older == {"map-1.9.jar": "map-1.10.jar", "big-1.0.jar": "big-3.0.jar"} and kept == ["addon-2.0.jar", "big-3.0.jar", "lib-9.jar", "map-1.10.jar", "one-1.jar", "three-1.jar", "tiny-1.jar", "tiny-2.jar", "two-1.jar"]
+    assert passes == []
+    # a fork under the same mod id is another project: its newest build gets a pass without the original, older builds of either stay left out
+    items = cls("items", 40) | {"modid:items"}
+    kept, older, passes = split_builds({"items_1.12.2-4.16.jar": items | {"modname:justitems"}, "items_1.12.2-4.15.jar": items | {"modname:justitems"},
+                                        "HadItems_1.12.2-4.29.jar": items | {"modname:haditems"}, "HadItems_1.12.2-4.28.jar": items | {"modname:haditems"},
+                                        "tools-7.0.jar": cls("tools", 30) | {"modid:tools"}, "newtools-8.0.jar": cls("tools", 30) | {"modid:tools"},
+                                        "user-1.jar": cls("user", 9)}, "1.12.2")
+    assert kept == ["HadItems_1.12.2-4.29.jar", "newtools-8.0.jar", "user-1.jar"]
+    assert passes == [(["items_1.12.2-4.16.jar", "tools-7.0.jar", "user-1.jar"], ["items_1.12.2-4.16.jar", "tools-7.0.jar"])]
+    assert set(older) == {"items_1.12.2-4.16.jar", "items_1.12.2-4.15.jar", "HadItems_1.12.2-4.28.jar", "tools-7.0.jar"}
     assert build_key("map-forge-1.12.2-26.6.0.jar", "1.12.2") == [26, 6, 0] > build_key("Map_21.8.0_Forge_1.12.jar", "1.12.2") == [21, 8, 0]
     assert compare(runs[0], [["A", "1", "stubs", ""]])["regressedCount"] == 1
     print("self-test ok")
@@ -793,7 +857,7 @@ def history(records, mc, date, layer, source=""):
         stubs = r.get("synthesizedMembers", 0)
         detail = r.get("reason") or (r.get("missing") or [""])[0] if r["result"] != "links" else (f"{stubs} synthesized stub(s)" if stubs else "")
         if k == "native":
-            detail = "native 1.21.1 version" + (": " + r["nativeUrl"] if r.get("nativeUrl") else "")
+            detail = f"replaced by {r['bridge']}" if r.get("bridge") else "native 1.21.1 version" + (": " + r["nativeUrl"] if r.get("nativeUrl") else "")
         elif k == "engine":
             detail = r.get("engineReplacement") or r.get("engineReason", "")
         elif k == "soft":

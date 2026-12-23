@@ -199,6 +199,11 @@ public final class Misc1165 {
         entity.knockback(strength, x, z);
     }
 
+    /** The strength a 1.16 {@code knockback} override gets. */
+    public static float strength(double strength) {
+        return (float) strength;
+    }
+
     /** {@code ForgeHooks.getBurnTime(stack)}: Forge 37 added the recipe type; null is "any furnace". */
     public static int burnTime(ItemStack stack) {
         return stack.getBurnTime(null);

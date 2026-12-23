@@ -343,6 +343,22 @@ public final class Misc1152 {
                 net.minecraft.util.valueproviders.UniformInt.of(2, Math.max(2, Math.min(8, radius - 1))), halfHeight, targets);
     }
 
+    /** 1.14's and 1.15's {@code DamageSource.fireball(projectile, owner)}: any hurting projectile (1.16: fireballs only, wither skulls got their own). */
+    public static net.minecraft.world.damagesource.DamageSource fireball(net.minecraft.world.entity.projectile.AbstractHurtingProjectile projectile,
+            net.minecraft.world.entity.Entity owner) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.Damage1192.fireball(projectile, owner);
+    }
+
+    /** 1.14's and 1.15's {@code DiskConfiguration.radius}: the disk was 2 to {@code radius - 1} blocks wide ({@link #disk}). */
+    public static int diskRadius(net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration config) {
+        return config.radius().getMaxValue() + 1;
+    }
+
+    /** 1.14's and 1.15's {@code DiskConfiguration.ySize} (1.16: {@code halfHeight}). */
+    public static int diskHeight(net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration config) {
+        return config.halfHeight();
+    }
+
     /** Forge 31's {@code BannerPattern.create(enumName, fileName, hashName, item)}: the pattern in 1.16.5's form (without 1.15's crafting item). */
     public static net.minecraft.world.level.block.entity.BannerPattern bannerPattern(String enumName, String fileName, String hashName, net.minecraft.world.item.ItemStack item) {
         return org.kylepitcock.legacyconnector.v1_16_5.migrate.BannerData1165.create(enumName, fileName, hashName);
@@ -394,8 +410,18 @@ public final class Misc1152 {
         else if (level.isClientSide) ClientOnly.setDayTime(level, time);
     }
 
+    /** 1.15's {@code level.setGameTime(time)} on either side. */
+    public static void setGameTime(net.minecraft.world.level.Level level, long time) {
+        if (level.isClientSide) ClientOnly.setGameTime(level, time);
+        else if (level.getLevelData() instanceof net.minecraft.world.level.storage.ServerLevelData data) data.setGameTime(time);
+    }
+
     /** Client classes, loaded on a client only. */
     private static final class ClientOnly {
+        static void setGameTime(net.minecraft.world.level.Level level, long time) {
+            if (level instanceof net.minecraft.client.multiplayer.ClientLevel client) client.setGameTime(time);
+        }
+
         static void setDayTime(net.minecraft.world.level.Level level, long time) {
             if (level instanceof net.minecraft.client.multiplayer.ClientLevel client) client.setDayTime(time);
         }

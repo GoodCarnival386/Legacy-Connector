@@ -44,6 +44,7 @@ public final class Mc1152Jars {
      *   <li>a {@code minecraft} range that contains a 1.15 version and no 1.16 or later one ({@code [1.15.2,1.16)}, {@code 1.15.2});</li>
      *   <li>a range that holds 1.15 and later versions ({@code [1.15,)}, {@code [1.15.2,1.16]}), or no range (or a wide one) and Forge 31 or older, with classes
      *   that use an MCP class or SRG method 1.16 removed ({@link #classEvidence}) and none only 1.16 has: a lax Forge range alone is no evidence;</li>
+     *   <li>a range that names 1.14 only, with classes that use methods 1.15 added ({@link Mc1144Jars#idSince115});</li>
      *   <li>no other evidence and the file sitting in {@code mods/1.15.2/}.</li>
      * </ol>
      * A range that holds 1.16 as well ({@code [1.15.2,)}) without 1.15 classes is left to {@link Mc1165Jars}.
@@ -55,8 +56,13 @@ public final class Mc1152Jars {
         if (!wide) {
             boolean has115 = names115(mc);
             boolean later = Mc1165Jars.names116(mc) || laterThan116(mc);
-            if (!has115) return null;
+            boolean stale = !has115 && !later && Mc1144Jars.names114(mc);   // the range of the 1.14 build, never raised
+            if (!has115 && !stale) return null;
             if (Mc1165Jars.only116(zip) != null || Mc1165Jars.mojangApi(zip) != null) return null;
+            if (stale) {
+                String id = Mc1144Jars.idSince115(zip);
+                return id != null ? "classes use " + id + " (a method Minecraft 1.15 added), mods.toml still says minecraft " + mc.strip() : null;
+            }
             if (!later) return "mods.toml depends on minecraft " + mc.strip();
             // a range that holds 1.15 and later versions ([1.15,), [1.15.2,1.16]): the classes decide, as for no range
             String marker = classEvidence(zip);

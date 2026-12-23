@@ -30,3 +30,7 @@ virtual	*	getRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;L{S}n
 virtual	*	getRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;)[L{S}net/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	recipeRemainingItems
 # --- path finding: the node type lookup is an instance method of 1.12, 1.9.4 jars call it statically
 static	net/minecraft/pathfinding/WalkNodeProcessor	getPathNodeType	(L{S}net/minecraft/world/IBlockAccess;III)L{S}net/minecraft/pathfinding/PathNodeType;	{S}net/minecraft/pathfinding/WalkNodeProcessor	mcc$nodeType
+# --- the dungeon mobs were named like the entity registry (1.11: ResourceLocation)
+static	net/minecraftforge/common/DungeonHooks	getRandomDungeonMob	(Ljava/util/Random;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	getRandomDungeonMob
+static	net/minecraftforge/common/DungeonHooks	addDungeonMob	(Ljava/lang/String;I)F	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	addDungeonMob
+static	net/minecraftforge/common/DungeonHooks	removeDungeonMob	(Ljava/lang/String;)I	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	removeDungeonMob

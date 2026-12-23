@@ -106,7 +106,8 @@ public final class StatesBridge1122 {
         int changes = LEGACY_CHANGES.get();
         IBlockState out = null;
         try {
-            int key = VanillaFlattening.nearestLegacyKey(state);
+            // mods compare with Blocks.LAVA and Blocks.WATER (So Many Enchantments' cooled lava counts the lava around it, #717)
+            int key = VanillaFlattening.settledKey(VanillaFlattening.nearestLegacyKey(state));
             String name = key < 0 ? null : VanillaFlattening.legacyName(key >> 4);
             if (name != null) {
                 Block block = Registries1122.BLOCKS.find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name));

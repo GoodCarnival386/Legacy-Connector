@@ -139,7 +139,7 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - **Culling:** `FrustumData1144` / `Frustum1144` answer 1.14's questions with positions relative to the camera, from the frustum of the level render running now.
 - Also `setupGuiState`, `renderNameTagInWorld`, `renderCloak`, `renderBreakingTexture`, maps and items in hand. Members that lasted longer stand in the table of their last version
   (`TextureAtlas.getTexture(String)`, `_getMatrix`: 1.16.5; `getParticleIcon(stack)`: 1.17.1; `AbstractArmorLayer`: 1.15.2).
-- **Left out:** `BannerTextures` (composed banner textures; 1.15 draws each pattern), `BookModel.render`, `ModelDynBucket`, `ForgeBlockStateV1.Transforms`, the sky and star display lists.
+- What this slice left out (`BannerTextures`, `BookModel.render`, `ModelDynBucket`, `ForgeBlockStateV1.Transforms`, the sky lists) is in slice 11.
 
 ## Slice 10 (2026-12-22, n1144): parts of a renderer. Unit tests only, not seen in a client
 
@@ -147,13 +147,29 @@ The first structure run on a server built all 12 asked structures of need_more_s
   model-view into a pose again, so a `super` call draws where the mod moved it, into the buffers of the running render call; outside of one `immediate` draws at once. `super.render(entity, x, y, z, ...)`
   now follows (x, y, z) and the mod's own GL changes too. A flush puts the overlay and light textures (units 1 and 2) back, because render types unbind them and the mod's next draw would be black.
 - **Name tags** (`NameTags1144`): `renderName(entity, x, y, z)`, `renderNameTag(entity, text, x, y, z, distance)` (calls, overrides, `super`), `renderNameTags`, and the block entity renderer's
-  `renderNameTag(te, text, x, y, z, distance)`. An override of `renderName` runs when the mod calls it; the game's own render does not call it (no known mod needs that).
+  `renderNameTag(te, text, x, y, z, distance)`. The game's own render calls a `renderName` override too (slice 11).
 - **Model and layers** (`LivingParts1144`, `LivingRenderParts1144Mixin`): overrides of `renderModel(entity, 6 floats)` and `renderLayers(entity, 7 floats)` are called where 1.21.1's render draws the
-  model and the layers; `super` draws the game's. Not covered: a mixin that adds such an override to a game renderer.
+  model and the layers; `super` draws the game's. A mixin that adds
+  such an override to a game renderer gets the same interface and super call, seen in the translated bytecode of Custom Player Models, not run.
 - **Skulls** (`Skulls1144`): `new SkullBlockRenderer()`, `instance`, `renderSkull(x, y, z, ...)` (calls, overrides, `super`). `init(dispatcher)` of a renderer runs when it is registered.
 - **Fields:** `blitOffset` of screens, widgets and `GuiComponent` subclasses (rows at 1.19.2, the last version with the field, so for every lane from 1.13.2 on); `Particle.xOff/yOff/zOff`; writes of
   `BlockEntityRenderDispatcher.xOff/yOff/zOff` hold until the next frame.
 - **Later stages:** `LivingEntityRenderer.getRenderType(entity, visible, ghost)` (1.15.2; calls and overrides), `PlayerRenderer.renderNameTag` with a text (1.15.2), `AdvancementWidgetType.getIndex` (1.20.1).
+
+## Slice 11 (2026-12-22, n1144): what slices 9 and 10 left, and gaps shared by several mods. Compiled and unit tested, not gated, not run in a game
+
+- **Mixins of slice 10** (`LivingRenderParts1144Mixin`, `EntityNameParts1144Mixin`): applied only when a 1.14.4 or 1.13.2 mod is installed (`LegacyMixinPlugin`). Tests apply them to the
+  game's classes with the real Mixin and MixinExtras.
+- **Rendering:** the game's render calls a `renderName` override; `LevelRenderer.skyList`, `starList`, `darkList` read as -1; `BookModel.render(6 floats)`; `ForgeBlockStateV1.Transforms` and
+  `TRSRDeserializer`; `ModelDynBucket` (without its `LOCATION`); `BannerTextures` (a mod's own pattern image, red as strength in 1.14, is read like the game's); `MemoryTracker.genLists`.
+- **Blocks and biomes:** `getLightValue(state, level, pos)` called and overridden (marked blocks say that their light is dynamic); `getGrassColor(pos)`, `getFoliageColor(pos)`,
+  `getSkyColor(temperature)` overridden by a mod's biome, read once at the origin; `supportedStructures` and `surfaceBlocks` of a biome source (also 1.15.2).
+- **Features:** the dungeon and lake decorator configurations are the chance configuration; `SimpleRandomFeatureConfig` from two arrays; `OreFeature.place` (also 1.15.2).
+- **Other:** respawn packet without a seed, `Input.tick(slow, spectator)`, the full `SimpleSoundInstance` constructor (also 1.15.2), `FluidAttributes.getStill/getFlowing`,
+  `MobEffectInstance.tick(entity)` called and overridden, the sky questions of a common `Level` (colours are black on a server), `Level.setGameTime` (also 1.15.2).
+- **Still missing in two or more jars:** `Player`/`ServerPlayer` members only wrappers forward (`isRespawnForced`, `resetPos`, `checkMovementStatistics`, ...), the `Level` constructor,
+  `Level.isHumidAt`, `ChestBlock.ChestSearchCallback`, `ChunkAccess.getBiomes`, `LevelChunk.getBiome`, the count, mineshaft, seagrass and village configurations,
+  `LevelData.getDimensionData`, `setPrivateValue` by field index, `End.END_SPAWN_POINT`, `BufferBuilder.putColorRGBA`.
 
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
@@ -164,7 +180,7 @@ The first structure run on a server built all 12 asked structures of need_more_s
 
 ## Not done
 
-Known: the other tree classes 1.15 removed (`MegaPineTreeFeature`, ...), `ModelDynBucket`, `ItemTextureQuadConverter`, `TRSRDeserializer`, a mod's own `ModelState.getRotation`,
+Known: the other tree classes 1.15 removed (`MegaPineTreeFeature`, ...), `ItemTextureQuadConverter`, a mod's own `ModelState.getRotation`,
 `BakedQuad` subclasses that name a format in the super constructor, code that reads quads with a hard-coded 7 ints a vertex, fast renderers drawn in one batch,
 `BufferBuilder` post-editing, overrides of the overworld biome source.
 

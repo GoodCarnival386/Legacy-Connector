@@ -258,6 +258,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.scripts.ScriptCraftingRecipe.register(modBus);
         modBus.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptItemProperties::onModifyDefaultComponents);
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptEntityDrops::onLivingDrops);
+        modBus.addListener(org.kylepitcock.legacyconnector.v1_12_2.adapter.CauldronWash1122::onCommonSetup);
         NeoForge.EVENT_BUS.addListener(org.kylepitcock.legacyconnector.core.scripts.ScriptTooltips::onDatapackSync);
         // every legacy version: one recipe the network codec cannot write disconnected every joining player (was registered by the 1.7.10 platform only)
         org.kylepitcock.legacyconnector.core.RecipeSyncGuard.register();
@@ -447,6 +448,7 @@ public final class LegacyConnector {
                     net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("legacyconnector").resolve("names.txt"));
         });
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylepitcock.legacyconnector.core.StackHolders.clearEncoderCache());
+        game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylepitcock.legacyconnector.core.MissingContent.onServerStopped());
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
             if (!e.getServer().isDedicatedServer()) return;
             // Legacy mods start non-daemon thread pools (IC2 and others) they never stop, which keep a stopped dedicated server's JVM alive.

@@ -189,6 +189,15 @@ public class CompatBufferBuilder implements VertexConsumer {
         java.nio.ByteBuffer vertices;
         Vector3f[] points;
         VertexSorting sorting;
+
+        /** The state of quads another renderer sorted: their vertices, their centres and how they are drawn. */
+        static SortState of(java.nio.ByteBuffer vertices, Vector3f[] points, MeshData.DrawState drawState) {
+            SortState s = new SortState();
+            s.vertices = vertices;
+            s.points = points;
+            s.drawState = drawState;
+            return s;
+        }
     }
 
     /** {@code getSortState()}: the state of this batch (filled with its vertices when the batch ends sorted). */

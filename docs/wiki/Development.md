@@ -540,6 +540,7 @@ reload                                    saves, closes and opens the singleplay
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
 logabsent StackOverflowError          fails when logs/latest.log contains the pattern
+serverexpect ^1$ :: server.getPlayerCount()   an expect evaluated on the dedicated server's thread (binding `server`; needs server:)
 serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/latest.log (needs server:)
 ```
 
@@ -843,8 +844,12 @@ python3 tools/compat/probe.py test-mods2 --mc 1.7.10 --version 0.3.18      # --d
 python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # convert an earlier run
 ```
 
-When the folder holds several builds of one mod (or a fork with the same classes), only the newest is probed and the others are listed as "left out":
-in one mod set their classes would answer for each other, and a mod would be rated by a field its other build lacks. `--all-builds` probes them all anyway;
+When the folder holds several builds of one mod, only the newest is probed and the others are listed as "left out": in one mod set their classes would
+answer for each other, and a mod would be rated by a field its other build lacks. A fork with the same classes under another name (JEI and Had Enough
+Items) is a mod of its own: its newest build is rated in a further pass, in the same set without the archive it clashes with, and gets its own entry.
+Such a pass translates only the forks (`checkLegacyMod -PcheckRate=<file with one jar path per line>`), and the output says how many passes ran.
+An old library the layer replaces by a modern mod (JEI 4, Waila, Baubles) has no link result; its record names that mod (`bridge`) and the site says to
+install it (status `native`). `--all-builds` probes everything in one set anyway;
 `--only <regex>` probes a left out build alone. The 1.13.2 to 1.20.1 probes use the gap report, which this does not change.
 
 - `--mc 1.20.1` (Forge 1.20.1 jars) runs `./gradlew gap1201` instead (no shim to link against: the jar is renamed like the layer does and every reference is resolved against Minecraft 1.21.1 + NeoForge + the other jars) and records the same kinds; corpus: `tools/compat/corpus1201.py test-mods-1201`, ranking: `tools/compat/gap1201_rank.py`, results in [Legacy-1.20.1-Corpus](Legacy-1.20.1-Corpus.md).
@@ -881,7 +886,8 @@ in one mod set their classes would answer for each other, and a mod would be rat
     surveys a folder.
   - **Since 2026-12-21 `native` is no longer a kind of new runs**: a mod with a native NeoForge 1.21.1 build is rated by its own link result like every
     other mod (the maintainer wants the 1.16.5-1.20.1 numbers to cover every jar) and only carries the `nativeUrl` hint; only the libraries the layer itself skips for
-    their native build are still counted as `native`. Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
+    their native build are still counted as `native`, and so is an old library the layer replaces by a modern mod (NEI, JEI 4, Waila, Baubles, The One Probe,
+    Patchouli; `bridge` in its record names the mod to install). Runs recorded before that date keep their `native` counts, and the site still draws them. What follows
     describes the lookup, which is unchanged, and the old status.
   - Packages several jars of the set ship (a fork beside the original mod, two mods shading two versions of a library): every jar is linked against its
     OWN copy, because the set is a download and no pack. What a game with both jars would break is listed beside the rating, never in it

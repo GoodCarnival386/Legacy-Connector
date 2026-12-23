@@ -9,6 +9,13 @@ public final class ItemEventsB173 {
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent e)->nativeTaken(e.getEntity(),e.getCrafting(),e.getInventory(),false));
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemSmeltedEvent e)->nativeTaken(e.getEntity(),e.getSmelting(),null,true));
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent e)->destroyed(e.getEntity(),e.getOriginal()));
+        bus.addListener((net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent e)->{int time=burnTime(e.getItemStack(),e.getBurnTime());if(time!=e.getBurnTime())e.setBurnTime(time);});
+    }
+    /** The game's furnaces burn what Beta's burned: a mod's wooden blocks and the fuels its {@code AddFuel} names. What is fuel already keeps its time. */
+    static int burnTime(net.minecraft.world.item.ItemStack stack,int time){
+        if(time>0||stack.isEmpty())return time;
+        var original=StacksB173.toLegacy(stack);if(original==null||original.itemId==NativeStackItemB173.ID)return time;
+        return Math.max(time,legacyconnector.vb1_7_3.net.minecraft.block.entity.FurnaceBlockEntity.mcc$fuelTime(original));
     }
     private static void nativeTaken(net.minecraft.world.entity.player.Player player,net.minecraft.world.item.ItemStack stack,
             net.minecraft.world.Container matrix,boolean furnace){

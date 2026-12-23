@@ -1949,6 +1949,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (!mcc$get$isImmuneToFire(this)) attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.IN_FIRE, amount);
     }
 
+    public final void mcc$dealFireDamage(int amount) {
+        dealFireDamage(amount);
+    }
+
+    public final void mcc$setOnFireFromLava() {
+        setOnFireFromLava();
+    }
+
     /** Lava burns: 4 damage and 15 seconds of fire unless the entity is immune to fire (1.12.2 protected hook, called by entities that walk through lava themselves). */
     protected void setOnFireFromLava() {
         if (!mcc$get$isImmuneToFire(this)) {

@@ -89,7 +89,9 @@ public final class VanillaBlocks1122 {
             synchronized (Vanilla1122.class) {
                 var map = (Map<net.minecraft.world.level.block.Block, Block>) f.get(null);
                 Block old = map.get(modern);
-                if (old == null || old instanceof Vanilla1122.VanillaBlock) map.put(modern, b);
+                // (water and lava read back as their still block, whichever of the two was made first)
+                if (old == null || old instanceof Vanilla1122.VanillaBlock
+                        || b instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockStaticLiquid && old instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDynamicLiquid) map.put(modern, b);
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
             // the plain wrapper stays the reverse mapping
