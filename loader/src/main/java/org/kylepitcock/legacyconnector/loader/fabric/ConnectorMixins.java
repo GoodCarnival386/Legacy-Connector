@@ -57,6 +57,9 @@ final class ConnectorMixins {
     private static final String VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
     private static final String SURROGATE = "Lorg/spongepowered/asm/mixin/injection/Surrogate;";
     private static final String WRAP = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
+    private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
+    /** Packages a dedicated server does not have. */
+    private static final List<String> CLIENT = List.of("net/minecraft/client/", "com/mojang/blaze3d/", "net/neoforged/neoforge/client/");
     private static final Pattern METHOD = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\(.*)?$");
     private static final Pattern MEMBER = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\([^*]*|:[^*]+)?$");
     private static final Pattern CONSTRUCTION = Pattern.compile("^(\\([^)]*\\))L([A-Za-z0-9_$/]+);$");
@@ -176,6 +179,65 @@ final class ConnectorMixins {
             }
         }
         return true;
+    }
+
+    /**
+     * On a dedicated server, the code of a mixin that names classes only the client has. Mixin looks up the class of every call and field in a mixin when it applies
+     * it, wherever in the method the call stands, and one that is not there ends the start. Such an injector is taken off, another method only fails when it is called.
+     * A mixin whose targets are the client's is never applied and stays as it is.
+     */
+    static byte[] withoutClientCode(byte[] data, List<String> notes) {
+        String raw = new String(data, StandardCharsets.ISO_8859_1);
+        if (!raw.contains(MIXIN) || CLIENT.stream().noneMatch(raw::contains)) return data;
+        ClassNode node = new ClassNode();
+        new ClassReader(data).accept(node, 0);
+        List<String> targets = targets(node);
+        if (targets.isEmpty() || targets.stream().allMatch(ConnectorMixins::client)) return data;
+        boolean changed = false;
+        for (MethodNode m : new ArrayList<>(node.methods)) {
+            String missing = m.name.equals("<init>") || m.name.equals("<clinit>") ? null : clientClass(m);
+            if (missing == null) continue;
+            changed = true;
+            boolean mixes = m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> FabricNames.mixinAnnotation(a.desc));
+            if (mixes) notes.add("Mixin " + node.name + "." + m.name + ": taken out on a dedicated server, which does not have " + missing.replace('/', '.'));
+            if (has(m, OVERWRITE)) {
+                node.methods.remove(m);
+                continue;
+            }
+            m.instructions.clear();
+            m.instructions.add(new TypeInsnNode(Opcodes.NEW, "java/lang/NoClassDefFoundError"));
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.DUP));
+            m.instructions.add(new LdcInsnNode(missing));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "java/lang/NoClassDefFoundError", "<init>", "(Ljava/lang/String;)V", false));
+            m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.ATHROW));
+            m.maxStack = 3;
+            m.tryCatchBlocks.clear();
+            m.localVariables = null;
+            m.visibleLocalVariableAnnotations = null;
+            m.invisibleLocalVariableAnnotations = null;
+            if (!mixes) continue;
+            m.visibleAnnotations.removeIf(a -> FabricNames.mixinAnnotation(a.desc));
+            m.access = m.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED) | Opcodes.ACC_PRIVATE;
+            m.visibleParameterAnnotations = null;
+            m.invisibleParameterAnnotations = null;
+        }
+        if (!changed) return data;
+        ClassWriter w = new ClassWriter(0);
+        node.accept(w);
+        return w.toByteArray();
+    }
+
+    private static boolean client(String owner) {
+        return CLIENT.stream().anyMatch(owner::startsWith);
+    }
+
+    private static String clientClass(MethodNode m) {
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof MethodInsnNode c && client(c.owner)) return c.owner;
+            if (in instanceof FieldInsnNode f && client(f.owner)) return f.owner;
+            if (in instanceof InvokeDynamicInsnNode d) for (Object o : d.bsmArgs) if (o instanceof Handle h && client(h.getOwner())) return h.getOwner();
+        }
+        return null;
     }
 
     private static boolean has(MethodNode m, String desc) {
