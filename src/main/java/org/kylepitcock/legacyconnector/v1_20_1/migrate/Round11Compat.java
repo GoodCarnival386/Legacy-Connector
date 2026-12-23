@@ -488,15 +488,6 @@ public final class Round11Compat {
         return b;
     }
 
-    /**
-     * {@code MobEffectInstance.setCurativeItems(items)}. APPROXIMATION: effect cures are {@code EffectCure} objects now; a milk bucket among the items keeps the
-     * milk cure and every other item list removes the cures (an item that cures an effect cannot be expressed as a cure).
-     */
-    public static void setCurativeItems(net.minecraft.world.effect.MobEffectInstance effect, List<net.minecraft.world.item.ItemStack> items) {
-        boolean milk = items != null && items.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.MILK_BUCKET));
-        effect.getCures().clear();
-        if (milk) effect.getCures().add(net.neoforged.neoforge.common.EffectCures.MILK);
-    }
 
     /** {@code RandomizableContainerBlockEntity.lootTable} was a resource location. */
     public static ResourceLocation containerLootTable(net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity be) {

@@ -4,12 +4,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -18,7 +16,6 @@ import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.neoforged.neoforge.common.EffectCures;
 
 /**
  * Signature changes of Minecraft 1.20.1 to 1.21.1 found by the ATM 9 ranking of 2026-11-15 (see {@code mc-calls.tsv}, {@code mc-fields.tsv}): small queries
@@ -71,10 +68,6 @@ public final class Round4Compat {
         return Math.max(0, 25 - 5 * level);
     }
 
-    /** {@code MobEffectInstance.isCurativeItem(stack)}: 1.21.1 keeps cures, not items; the milk bucket is the item of the milk cure. */
-    public static boolean isCurativeItem(MobEffectInstance effect, ItemStack stack) {
-        return stack.is(Items.MILK_BUCKET) && effect.getCures().contains(EffectCures.MILK);
-    }
 
     /** {@code LecternBlock.tryPlaceBook(Entity, ...)}: 1.21.1 takes the living entity that places the book (null for another kind of entity). */
     public static boolean tryPlaceBook(Entity entity, Level level, BlockPos pos, BlockState state, ItemStack book) {

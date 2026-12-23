@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "ServerPlayerGameModeStartBreak1201Mixin",
     "GameEventIdentityMixin",
     "FolderPacksLegacy1182Mixin",
     "InteractWithDoorLegacy1182Mixin",
