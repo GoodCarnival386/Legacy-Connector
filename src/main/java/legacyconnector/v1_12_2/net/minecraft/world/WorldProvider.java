@@ -123,8 +123,9 @@ public abstract class WorldProvider {
         return true;
     }
 
+    /** Forge: the world type's. */
     public float getCloudHeight() {
-        return 128.0F;
+        return terrainType == null ? 128.0F : terrainType.getCloudHeight();
     }
 
     public boolean isSkyColored() {

@@ -59,7 +59,7 @@ public class WorldProvider {
     }
 
     public boolean isDaytime() {
-        return worldObj == null || worldObj.isDaytime();
+        return worldObj == null || worldObj.mcc$isDaytime();
     }
 
     public final void registerWorld(World world) {
@@ -258,8 +258,9 @@ public class WorldProvider {
         return true;
     }
 
+    /** Forge: the world type's. */
     public float getCloudHeight() {
-        return 128.0F;
+        return terrainType == null ? 128.0F : terrainType.getCloudHeight();
     }
 
     public boolean doesXZShowFog(int x, int z) {
