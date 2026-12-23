@@ -807,7 +807,7 @@ public final class InjectionRepair {
                 List<String> hs = hints.getOrDefault(a, List.of());
                 String hint = hs.size() == 1 ? hs.get(0) : null;
                 // into a method the layer puts back (scopedCall), else a @Redirect into another method 1.21.1 itself makes the call in (scopedRedirect)
-                changed |= scopedCall(a, hosts, hint, id, counts) || (REDIRECT.equals(a.desc) || !MODIFY_EXPRESSION.equals(a.desc) && !readsOldParameters(handler)) && scopedRedirect(a, hosts, hint, id, counts)
+                changed |= scopedCall(a, hosts, hint, id, counts) || (REDIRECT.equals(a.desc) || !MODIFY_EXPRESSION.equals(a.desc) && !readsOldParameters(handler)) && scopedRedirect(handler, a, hosts, hint, id, counts)
                         || MODIFY_EXPRESSION.equals(a.desc) && scopedValue(handler, a, hosts, hint, id, counts);
                 continue;
             }
@@ -827,7 +827,7 @@ public final class InjectionRepair {
             List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
             for (String owner : owners) {
                 TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, intValue(at, "ordinal"));
-                if (s == null) continue;
+                if (s == null || !TargetRemap.holds(s, counts.source, false)) continue;
                 // (a row of the same method: the name-only selector still names it)
                 if (m.group(3) == null && !s.newName().equals(m.group(2)) && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())
                         && !hostDeclares(owner, s.newName())) continue;
@@ -849,7 +849,7 @@ public final class InjectionRepair {
                     if (newIndex < 0 || newIndex >= args.length || !args[newIndex].equals(modified)) continue;
                 }
                 String prefix = m.group(1) == null ? "" : m.group(1);
-                setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+                setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + declaredDesc(owner, s))));
                 setString(at, "target", s.atNew());
                 if (newIndex != null && !newIndex.equals(index)) setValue(a, "index", newIndex);
                 if (s.ordinal() != null) {
@@ -870,6 +870,15 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /**
+     * The 1.21.1 descriptor of the method an {@code S} row moves a point into: an {@code M} row of that method rebuilds the row's parameters for an
+     * {@code @Inject}, whose handler takes them; a handler of the call alone only needs the method named as it is.
+     */
+    private static String declaredDesc(String owner, TargetRemap.Scoped s) {
+        TargetRemap.Entry e = TargetRemap.method(owner, s.newName(), s.newDesc());
+        return e == null || e.newName() != null || e.uncalled() ? s.newDesc() : e.newDesc();
     }
 
     /** An injector at the head of an old method with several {@code at=HEAD} rows: the rows after the first, until its main wrapper is made. */
@@ -939,7 +948,7 @@ public final class InjectionRepair {
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         for (String owner : owners) {
             TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target);
-            if (s == null || s.head()) continue;
+            if (s == null || s.head() || !TargetRemap.holds(s, counts.source, false)) continue;
             int open = s.atNew().indexOf('('), oldOpen = target.indexOf('('), colon = target.indexOf(':');
             // a field read that is a getter's call now (Options.renderDebug): the handler takes the same value
             boolean read = "FIELD".equals(string(at, "value")) && oldOpen < 0 && colon > 0;
@@ -947,7 +956,8 @@ public final class InjectionRepair {
             Type was = read ? Type.getType(target.substring(colon + 1)) : Type.getReturnType(target.substring(oldOpen));
             if (!Type.getReturnType(s.atNew().substring(open)).equals(was)) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
-            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + s.newDesc())));
+            String newDesc = declaredDesc(owner, s);
+            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + newDesc)));
             setString(at, "target", s.atNew());
             if (read) {
                 setString(at, "value", "INVOKE");
@@ -958,7 +968,7 @@ public final class InjectionRepair {
                     break;
                 }
             }
-            counts.notes.add("Mixin " + id + ": @ModifyExpressionValue in " + sel + " moved with its call to " + s.newName() + s.newDesc() + " at " + s.atNew());
+            counts.notes.add("Mixin " + id + ": @ModifyExpressionValue in " + sel + " moved with its call to " + s.newName() + newDesc + " at " + s.atNew());
             return true;
         }
         return false;
@@ -1011,7 +1021,7 @@ public final class InjectionRepair {
      * {@code LoomScreen.containerChanged} cast the result's item to {@code BannerItem} for the preview's base colour; 1.21.1 casts it in {@code renderBg}.
      * A {@code @WrapOperation} or {@code @WrapWithCondition}, which takes nothing of the method but sugar, moves the same way.
      */
-    static boolean scopedRedirect(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
+    static boolean scopedRedirect(MethodNode handler, AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
         List<Object> methods = stringList(a, "method");
         if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
         AnnotationNode at = singleAt(a);
@@ -1027,10 +1037,14 @@ public final class InjectionRepair {
             String desc = known != null ? known : rows.size() == 1 ? rows.get(0).oldDesc() : null;
             if (desc == null) continue;
             TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
-            if (s == null || !s.atNew().equals(target)) continue;
+            if (s == null || !s.atNew().equals(target) || !TargetRemap.holds(s, counts.source, false)) continue;
             if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;
+            // a handler that takes nothing but the call's operands does not see what became of the method's parameters
+            int operands = target.indexOf('(') < 0 ? 0 : Type.getArgumentTypes(target.substring(target.indexOf('('))).length;
+            int own = Type.getArgumentTypes(handler.desc).length - operands - (WRAP_OPERATION.equals(a.desc) ? 1 : 0);
+            String newDesc = own <= 1 ? declaredDesc(owner, s) : s.newDesc();
             String prefix = m.group(1) == null ? "" : m.group(1);
-            setList(a, "method", new ArrayList<>(List.of(s.anyLambda() ? s.lambdaSelector() : prefix + s.newName() + s.newDesc())));
+            setList(a, "method", new ArrayList<>(List.of(s.anyLambda() ? s.lambdaSelector() : prefix + s.newName() + newDesc)));
             if (s.ordinal() != null) {
                 for (int i = 0; at.values != null && i + 1 < at.values.size(); i += 2) {
                     if (!"ordinal".equals(at.values.get(i))) continue;
@@ -1043,7 +1057,7 @@ public final class InjectionRepair {
                     at.values.addAll(List.of("ordinal", Integer.valueOf(s.ordinal())));
                 }
             }
-            counts.notes.add("Mixin " + id + ": @" + a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1) + " in " + sel + " moved with its call to " + s.newName() + s.newDesc());
+            counts.notes.add("Mixin " + id + ": @" + a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1) + " in " + sel + " moved with its call to " + s.newName() + newDesc);
             return true;
         }
         return false;
