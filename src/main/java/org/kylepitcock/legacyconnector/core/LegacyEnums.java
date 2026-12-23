@@ -30,6 +30,11 @@ public final class LegacyEnums {
         return null;
     }
 
+    /** Whether {@link #add(Class, String, Object...)} finds a constructor of the enum for these values. */
+    public static boolean accepts(Class<?> enumType, Object... values) {
+        return closest(enumType.getDeclaredConstructors(), 2, values) != null;
+    }
+
     /** Counterpart of add for shim tiers implemented as extensible classes. Their constructors register the constant. */
     public static synchronized Object addClassConstant(Class<?> type, String name, Class<?>[] types, Object[] values) {
         try {

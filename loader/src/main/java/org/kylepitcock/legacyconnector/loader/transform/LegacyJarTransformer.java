@@ -235,7 +235,26 @@ public final class LegacyJarTransformer {
             }
             c.notes.addAll(Notch125To147.apply(jar, c.classes));
         }
+        c.notes.addAll(editedEnums(c.classes, jar.version));
         return c;
+    }
+
+    /** Constants a 1.4.7 to 1.6.4 jar mod wrote into its obfuscated copy of a game enum ({@link EditedEnums}; the older versions and Beta do it in their own name step). */
+    static List<String> editedEnums(Map<String, byte[]> classes, LegacyVersion version) {
+        if (!version.numericIds()) return List.of();
+        org.kylepitcock.legacyconnector.loader.mapping.NotchNames notch = org.kylepitcock.legacyconnector.loader.mapping.NotchNames.get(version.id());
+        if (notch.isEmpty()) return List.of();
+        return EditedEnums.apply(classes, new EditedEnums.Game() {
+            @Override
+            public boolean hasClass(String name) {
+                return name.indexOf('/') < 0 && notch.mcpClass(name) != null;
+            }
+
+            @Override
+            public boolean hasField(String owner, String name, String desc) {
+                return notch.field(owner, name, null) != null;
+            }
+        });
     }
 
     public LegacyJarTransformer presentMods(java.util.Collection<String> legacyIds) {
