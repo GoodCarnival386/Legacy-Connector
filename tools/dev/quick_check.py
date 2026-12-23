@@ -27,7 +27,7 @@ compile those together with the changed files.
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
 import collections, functools, glob, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
-from check_forward_tables import STAGE_PACKAGES
+from check_forward_tables import OWN_PACKAGES, STAGE_PACKAGES
 from check_shim_members import read_snapshot
 from javasource import IDENT, KEYWORDS, PRIMITIVES, ROOT, ROOTS, Repo, Source, Type, Walker
 
@@ -234,7 +234,8 @@ def table_helpers():
         version, client = path.split("/")[-2], False
         # a class without a package: the calls of the stages from 1.15.2 on have a helper package of their own, the rest means the 1.20.1 one
         own = STAGE_PACKAGES.get(version) if table == "mc-calls.tsv" else None
-        full = lambda h: h if "/" in h else f"{LAYER}{own}/migrate/{h}" if own else MIGRATE + h
+        package = OWN_PACKAGES.get(version) if table == "mc-calls.tsv" else None
+        full = lambda h: h if "/" in h else package + h if package else f"{LAYER}{own}/migrate/{h}" if own else MIGRATE + h
         for i, line in enumerate(read(path).splitlines(), 1):
             if "/1.19.2/" in path and re.match(r"# stage [34]:", line): client = line.startswith("# stage 3:")
             if not line.strip() or line.startswith("#"): continue

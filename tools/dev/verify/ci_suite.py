@@ -89,7 +89,7 @@ def trim(text):
 
 def complaints(log, checks):
     """The lines the checks' reject-log patterns find, whoever printed them, each with what follows of its trace (AFTER lines): trim() may drop them."""
-    lines, out = owed_checks.REMARK.sub("", log).splitlines(), []
+    lines, out = owed_checks.without_remarks(log).splitlines(), []
     for rx in dict.fromkeys(rx for c in checks for rx in c.get("reject-log", [])):
         hits = [i for i, line in enumerate(lines) if re.search(rx, line)]
         if hits:

@@ -23,6 +23,7 @@ OVERRIDES_END = {
     ("net/minecraft/world/level/block/Block", "getLootTable"): "1.16.5",
     ("net/minecraft/world/level/block/FallingBlock", "getTickDelay"): "1.16.5",
     ("net/minecraft/world/level/block/BasePressurePlateBlock", "getTickDelay"): "1.16.5",
+    ("net/minecraft/world/level/LevelAccessor", "gameEvent"): "1.19.2",   # a default there that calls the form with a Vec3 and a context, which 1.20.1's bridge has
 }
 PRIMITIVES = {"void": "V", "boolean": "Z", "byte": "B", "char": "C", "short": "S", "int": "I", "long": "J", "float": "F", "double": "D"}
 
