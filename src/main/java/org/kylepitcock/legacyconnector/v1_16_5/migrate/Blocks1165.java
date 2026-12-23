@@ -176,4 +176,10 @@ public final class Blocks1165 {
     public static boolean isPossibleToRespawnInThis(Block block) {
         return block.isPossibleToRespawnInThis(block.defaultBlockState());
     }
+
+    /** {@code super.isPossibleToRespawnInThis()}: the game's own rule, not the override that calls it. */
+    public static boolean superPossibleToRespawnInThis(Block block) {
+        var state = block.defaultBlockState();
+        return !state.isSolid() && !state.liquid();
+    }
 }
