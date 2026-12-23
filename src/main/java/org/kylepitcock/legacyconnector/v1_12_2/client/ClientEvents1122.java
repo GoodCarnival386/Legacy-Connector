@@ -74,6 +74,7 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onDebugText);
         bus.addListener(ClientEvents1122::onChatPosition);
         bus.addListener(ClientEvents1122::onBossBar);
+        org.kylepitcock.legacyconnector.core.client.LegacyVillagerHat.register(bus);
         org.kylepitcock.legacyconnector.core.client.BossStatusBar.register(bus, new org.kylepitcock.legacyconnector.core.client.BossStatusBar.Fields() {
             @Override
             public String name() {

@@ -64,7 +64,7 @@ public final class Registries1122 {
             Map.entry("eye_of_ender_signal", "eye_of_ender"));
 
     /** The modern id of a 1.12 entity id (mods' ids and unchanged ones are returned as they are). */
-    static String modernEntityId(String id) {
+    public static String modernEntityId(String id) {
         String path = id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id.indexOf(':') < 0 ? id : null;
         String renamed = path == null ? null : ENTITY_RENAMES.get(path);
         return renamed == null ? id : "minecraft:" + renamed;
@@ -134,7 +134,11 @@ public final class Registries1122 {
         }
     }
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static final Reg VILLAGER_PROFESSIONS = new Reg(null, o -> {});
+    public static final Reg VILLAGER_PROFESSIONS = new Reg(null, o -> {
+        if (o instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession p) {
+            org.kylepitcock.legacyconnector.v1_12_2.entity.Professions1122.registered(p);
+        }
+    });
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static final Reg POTION_TYPES = new Reg(null, o -> {});
 
