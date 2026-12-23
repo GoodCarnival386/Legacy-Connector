@@ -1032,7 +1032,13 @@ public class World implements IBlockAccess {
         }
     }
 
+    /** The flags of a block change; while {@link #editingBlocks} is set no neighbour hears of it (nor checks its own shape). */
+    private int mcc$flags(int flags) {
+        return editingBlocks ? flags & ~net.minecraft.world.level.block.Block.UPDATE_NEIGHBORS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE : flags;
+    }
+
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
+        flags = mcc$flags(flags);
         // this thread's level (or generation region) and deep pass, looked up once: every write asked for them again, a thread-local
         // lookup each, in legacy generators' tight loops
         LevelAccessor genLevel = lvl();
@@ -1320,6 +1326,7 @@ public class World implements IBlockAccess {
     }
 
     public boolean setBlockMetadataWithNotify(int x, int y, int z, int meta, int flags) {
+        flags = mcc$flags(flags);
         BlockPos p = pos(x, y, z);
         if (outsideRegion(p)) {
             org.kylepitcock.legacyconnector.core.worldgen.GenAudit.write(org.kylepitcock.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
@@ -1349,7 +1356,7 @@ public class World implements IBlockAccess {
         if (!org.kylepitcock.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), pos(x, y, z), Blocks.AIR.defaultBlockState())) return false;
         mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
-        return lvl().setBlock(pos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
+        return lvl().setBlock(pos(x, y, z), Blocks.AIR.defaultBlockState(), mcc$flags(3));
     }
 
     /** {@code func_147480_a}: break a block, optionally dropping its items. */
@@ -1719,7 +1726,7 @@ public class World implements IBlockAccess {
         markTileEntityChunkModified(x, y, z, te);
     }
 
-    /** 1.4.7: true while blocks are being edited in bulk (structure generation); nothing in this world sets it, mods read and write it. */
+    /** Up to 1.4.7: while a mod has this set (a portal built block by block), block changes and notifications do not reach the neighbours. */
     public boolean editingBlocks;
 
     public void markTileEntityChunkModified(int x, int y, int z, TileEntity te) {
@@ -1728,10 +1735,12 @@ public class World implements IBlockAccess {
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block) {
+        if (editingBlocks) return;
         lvl().blockUpdated(pos(x, y, z), BlockBridge.modernBlock(block));
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block, int skipSide) {
+        if (editingBlocks) return;
         Level level = mcc$liveLevel();
         if (level == null) return;
         Direction skip = skipSide >= 0 && skipSide < 6 ? Direction.from3DDataValue(skipSide) : null;
@@ -1739,6 +1748,7 @@ public class World implements IBlockAccess {
     }
 
     public void notifyBlockOfNeighborChange(int x, int y, int z, Block block) {
+        if (editingBlocks) return;
         Level level = mcc$liveLevel();
         if (level != null) level.neighborChanged(pos(x, y, z), BlockBridge.modernBlock(block), pos(x, y, z));
     }
