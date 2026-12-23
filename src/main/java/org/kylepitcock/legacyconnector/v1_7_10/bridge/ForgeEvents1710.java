@@ -156,7 +156,9 @@ public final class ForgeEvents1710 {
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerSleepInBedEvent(p, pos.getX(), pos.getY(), pos.getZ());
             forge().post(legacy);
             if (legacy.result == null) return;
-            e.setProblem(switch (legacy.result) {
+            // a status a mod added (EnumHelper.addStatus): some other problem
+            e.setProblem(legacy.result.ordinal() > legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.EnumStatus.NOT_SAFE.ordinal()
+                    ? Player.BedSleepingProblem.OTHER_PROBLEM : switch (legacy.result) {
                 case OK -> null;
                 case NOT_POSSIBLE_HERE -> Player.BedSleepingProblem.NOT_POSSIBLE_HERE;
                 case NOT_POSSIBLE_NOW -> Player.BedSleepingProblem.NOT_POSSIBLE_NOW;

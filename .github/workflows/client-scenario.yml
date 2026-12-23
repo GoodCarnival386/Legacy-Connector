@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: "Scenario names (spaces or commas), or the groups 'default', 'new' (tools/dev/verify/jars/client/<group>.txt), or a Minecraft version (all its scenarios)"
+        description: "Scenario names (spaces or commas), or the groups 'default', 'more', 'new' (tools/dev/verify/jars/client/<group>.txt), or a Minecraft version (all its scenarios)"
         default: "default"
         type: string
       screenshots:

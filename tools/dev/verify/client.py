@@ -581,7 +581,7 @@ def prepare(jars, game_dir, scripts=(), data=()):
     # VERIFY_KEEP_SAVES=1: keep the saves of an earlier run (a scenario that reopens a world an earlier build or setting saved)
     keep = ("saves",) if os.environ.get("VERIFY_KEEP_SAVES") else ()
     for sub in tuple(x for x in ("mods", "saves", "logs", "control", "crash-reports", "legacy-scripts", os.path.join(".legacyconnector", "cache"),
-                os.path.join(".legacyconnector", "kubejs")) if x not in keep):
+                os.path.join(".legacyconnector", "kubejs"), os.path.join("kubejs", "server_scripts")) if x not in keep):
         shutil.rmtree(os.path.join(game_dir, sub), ignore_errors=True)
     os.makedirs(os.path.join(game_dir, "mods"), exist_ok=True)
     perf = PERFMODS
@@ -1156,17 +1156,20 @@ def stale_launch_error(launch, what):
             "since it was written. Rerun without REUSE (a fresh launch)" % (what, launch, len(missing), "y" if len(missing) == 1 else "ies", missing[0]))
 
 
-def prepare_launch(out_root, servers=False):
+def prepare_launch(out_root, servers=False, fabric=False):
     """One Gradle run for the whole run: builds the game and writes the client's java command (writeScreenshotTestLaunch), copied to
     <out_root>/launch so a Gradle run of another job in this checkout cannot change it underneath. Returns the environment that makes
     quick-shots.sh start java directly, or {} (then every scenario runs its own Gradle start, as before). servers: a scenario has a
-    dedicated server; the same Gradle run writes its command too (one snapshot loader jar for both)."""
+    dedicated server; the same Gradle run writes its command too (one snapshot loader jar for both). fabric: a scenario has a Fabric mod, and
+    Sinytra Connector needs Minecraft without NeoForge's patches (-PvanillaClean)."""
     if os.environ.get("VERIFY_CLIENT_GRADLE") == "1":
         return {}
     d = os.path.join(out_root, "launch")
     os.makedirs(d, exist_ok=True)
     props = ["-PshotScenario=control", "-PshotWorldType=minecraft:flat", "-PshotTour=0", "-PshotRenderDistance=4", "-PshotBlocksPerMod=12",
              "-PshotItemsPerMod=12", "-PshotWidth=640", "-PshotHeight=360", "-PshotDir=" + shot_dir(os.path.join(CLIENT_DIR, "_launch"))]
+    if fabric:
+        props.append("-PvanillaClean")
     props += os.environ.get("VERIFY_EXTRA", "").split()
     tasks = "writeScreenshotTestLaunch writeServerSubTestLaunch" if servers else "writeScreenshotTestLaunch"
     cmd = "./gradlew " + tasks + " -q --max-workers=2 " + " ".join(shlex.quote(a) for a in props)
@@ -1271,6 +1274,15 @@ def has_server(n):
         return False
 
 
+def has_fabric(n):
+    p = os.path.join(HERE, "scenarios", n + ".txt")
+    try:
+        with open(p, encoding="utf-8") as f:
+            return any(re.match(r"\s*mods:\s*fabric-", l) for l in f)
+    except OSError:
+        return False
+
+
 def main(argv):
     # --no-group: every scenario in a client of its own (see plan_units)
     group = "--no-group" not in argv and not os.environ.get("VERIFY_NO_GROUP")
@@ -1282,7 +1294,7 @@ def main(argv):
         print("no performance mods folder %s: set PERFMODS=<folder with the perf mod jars> (or JAR_ROOT), or NOPERF=1 to test without them"
               % PERFMODS, file=sys.stderr)
         return 2
-    launch = prepare_launch(out_root, any(has_server(n) for n in names))
+    launch = prepare_launch(out_root, any(has_server(n) for n in names), any(has_fabric(n) for n in names))
     os.environ.update(launch)
     jobs = max(1, int(os.environ.get("VERIFY_CLIENT_JOBS", "1") or 1))
     if jobs > 1 and not launch:

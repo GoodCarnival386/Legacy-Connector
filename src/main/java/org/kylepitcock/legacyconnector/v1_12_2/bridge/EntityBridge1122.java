@@ -271,6 +271,7 @@ public final class EntityBridge1122 {
         var m = entity.mcc$entity;
         if (m == null || !(m.level() instanceof ServerLevel current)) return null;
         ServerLevel target = level(current.getServer(), dimension);
+        if (target == null) org.kylepitcock.legacyconnector.core.LegacyTravel.failed(m, dimension, "there is no such dimension");
         if (target == null || target == current) return target == current ? entity : null;
         var entrance = endEntrance(current, target);
         var at = entrance == null ? m.position() : entrance.getBottomCenter();
@@ -280,8 +281,8 @@ public final class EntityBridge1122 {
             }
             return entity;
         }
-        var moved = m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, at, m.getDeltaMovement(), m.getYRot(),
-                m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+        var moved = org.kylepitcock.legacyconnector.core.LegacyTravel.arrived(m, target, m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, at,
+                m.getDeltaMovement(), m.getYRot(), m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)));
         if (moved != null && entrance != null) org.kylepitcock.legacyconnector.core.LegacyTravel.onEndPlatform(target, moved, entrance);
         return moved == null ? null : wrap(moved);
     }
