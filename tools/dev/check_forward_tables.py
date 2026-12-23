@@ -26,6 +26,8 @@ FWD = ROOT / "loader/src/main/resources/legacyconnector/forward"
 SRC = ROOT / "src/main/java"
 BASELINE = ROOT / "tools/dev/forward-tables-baseline.txt"
 STAGE_PACKAGES = {"1.15.2": "v1_15_2", "1.16.5": "v1_16_5", "1.17.1": "v1_17_1", "1.18.2": "v1_18_2", "1.19.2": "v1_19_2", "1.20.1": "v1_20_1"}
+# stages whose helpers are not in <package>/migrate/ (ForwardStage.helperPackage)
+OWN_PACKAGES = {"fabric-1.20.1": "org/kylepitcock/legacyconnector/fabric/v1_20_1/"}
 D_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/"
 FORGE_API = "legacyconnector/v1_20_1/"
 FORGE_PREFIXES = {"Tail.": "ForgeApiTail1201", "TailClient.": "ForgeApiTailClient1201", "Early.": "Early1201"}
@@ -81,7 +83,7 @@ def scan():
 
     for version_dir in sorted(p for p in FWD.iterdir() if p.is_dir()):
         version = version_dir.name
-        modern = version in STAGE_PACKAGES
+        modern = version in STAGE_PACKAGES or version in OWN_PACKAGES
 
         def keyed(files, key, skip=lambda earlier, later: False):
             seen = {}
@@ -118,7 +120,7 @@ def scan():
         if not modern:
             continue
 
-        stage_package = f"org/kylepitcock/legacyconnector/{STAGE_PACKAGES[version]}/migrate/"
+        stage_package = OWN_PACKAGES.get(version) or f"org/kylepitcock/legacyconnector/{STAGE_PACKAGES[version]}/migrate/"
         for name in ("mc-calls.tsv", "lib-calls.tsv"):
             table = f"{version}/{name}"
             for line, f in rows(version_dir / name):
@@ -140,6 +142,9 @@ def scan():
                 if len(f) >= 6 and f[5] != "-":
                     for token in f[5].split(","):
                         check_helper(f"{version}/{name}", line, *split_token(token, D_PACKAGE))
+        for line, f in rows(version_dir / "lib-lambdas.tsv"):
+            for token in ",".join(f[4:6]).split(","):   # converters, then sources ("0:Class.method")
+                check_helper(f"{version}/lib-lambdas.tsv", line, *split_token(re.sub(r"^\d+:", "", token.strip()), D_PACKAGE))
         for line, f in rows(version_dir / "mc-defaults.tsv"):
             if len(f) >= 4 and f[3] != "-":
                 check_helper(f"{version}/mc-defaults.tsv", line, *split_token(f[3], D_PACKAGE))
