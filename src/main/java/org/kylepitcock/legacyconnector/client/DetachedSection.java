@@ -110,6 +110,11 @@ public final class DetachedSection {
         return new BlockPos(x, y, z);
     }
 
+    /** Sodium has the section at this place and draws it in every view. */
+    boolean drawnBySodium() {
+        return org.kylepitcock.legacyconnector.compat.SodiumSecondView.holds(x, y, z);
+    }
+
     /** Frees the vertex buffers; the section compiles again when it is used. */
     public void releaseBuffers() {
         RenderSystem.assertOnRenderThread();
