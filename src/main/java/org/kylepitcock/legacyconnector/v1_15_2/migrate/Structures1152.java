@@ -58,14 +58,22 @@ public final class Structures1152 {
      * Records a structure a mod starts in a biome as a structure of the layer's data pack. 1.15 needed no id for it (its registry name was the feature's);
      * the structure takes that one, a second configuration of the same feature a number behind it.
      */
+    private static final java.util.Set<ResourceLocation> OWN_CONFIG = new java.util.HashSet<>();
+
     static synchronized void record(ConfiguredStructureFeature1171<?> structure) {
         if (org.kylepitcock.legacyconnector.v1_16_5.world.StructureFeatures1165.structureOf(structure) != null) return;   // a vanilla structure
         if (WorldgenData1192.idOf(Registries.STRUCTURE, structure) != null) return;
         ResourceLocation id = idOf(structure.feature);
-        if (id == null || id.getNamespace().equals("minecraft")) {
-            if (id == null) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.15.2").warn("Legacy Connector: the structure {} was started in a biome before it had a name; it is left out",
-                        structure.feature.getClass().getName());
+        if (id == null) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.15.2").warn("Legacy Connector: the structure {} was started in a biome before it had a name; it is left out",
+                    structure.feature.getClass().getName());
+            return;
+        }
+        if (id.getNamespace().equals("minecraft")) {
+            // a vanilla structure with a configuration of the mod's own, e.g. a village with its own pool
+            if (OWN_CONFIG.add(id)) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.15.2").warn("Legacy Connector: a mod starts {} in a biome with a configuration of its own ({}); it is left out",
+                        id, structure.config == null ? "none" : structure.config.getClass().getSimpleName());
             }
             return;
         }

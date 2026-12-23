@@ -754,6 +754,37 @@ public final class Redirects189 {
         return kept instanceof java.util.LinkedList<?> list ? list : new java.util.LinkedList<>(kept);
     }
 
+    // ------------------------------------------------------------------ client
+
+    /** {@code EntityFX.noClip}, 1.12's {@code canCollide} the other way round. */
+    public static boolean particleNoClip(legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle) {
+        return !particle.mcc$canCollide();
+    }
+
+    public static void setParticleNoClip(legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle, boolean noClip) {
+        particle.mcc$canCollide(!noClip);
+    }
+
+    /** {@code RenderBiped.modelBipedMain}: the renderer's model. */
+    public static legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped modelBipedMain(legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderLivingBase<?> renderer) {
+        return renderer.getMainModel() instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped biped ? biped : null;
+    }
+
+    /** {@code Block.getMixedBrightnessForBlock}: sky and block light of the place, with the block's own light. */
+    public static int mixedBrightness(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return ((Block) block).getPackedLightmapCoords(world.getBlockState(pos), world, pos);
+    }
+
+    /** {@code Block.getStateForEntityRender}: the state a block is drawn with outside the world, unless the mod's own block says otherwise. */
+    public static IBlockState stateForEntityRender(Object block, IBlockState state) {
+        return state;
+    }
+
+    /** {@code Potion.getDurationString(effect)}. */
+    public static String durationString(legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect effect) {
+        return legacyconnector.v1_12_2.net.minecraft.potion.Potion.getPotionDurationString(effect, 1.0F);
+    }
+
     /** {@code GameRegistry.registerItem(item, name, modId)}: 1.8 used the active mod's id whatever was passed. */
     public static Item registerItem(Item item, String name, String modId) {
         return org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.registerItemReturning(item, name);

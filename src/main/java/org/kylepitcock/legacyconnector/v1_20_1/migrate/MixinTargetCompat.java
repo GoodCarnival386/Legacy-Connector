@@ -562,14 +562,16 @@ public final class MixinTargetCompat {
      * (unsorted quads). 1.21.1's {@code MeshData.indexBuffer()} answers null then; code that copies both buffers gets an empty one, as before.
      */
     public static java.nio.ByteBuffer meshIndexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
-        java.nio.ByteBuffer b = mesh.indexBuffer();
+        java.nio.ByteBuffer b = mesh == null ? null : mesh.indexBuffer();
         if (b == null) return NO_INDICES.duplicate();
         CollectedBuffer.lend(mesh);
         return b;
     }
 
-    /** {@code RenderedBuffer.vertexBuffer()} called by a mod: the slice may outlive the mesh and its builder, so their memory stays (see {@link CollectedBuffer}). */
-    public static java.nio.ByteBuffer meshVertexBuffer(com.mojang.blaze3d.vertex.MeshData mesh) {
+    /** {@code RenderedBuffer.vertexBuffer()} called by a mod: the slice may outlive the mesh and its builder, so their memory stays (see {@link CollectedBuffer}).
+     * No bytes for the empty mesh (see {@link #meshIsEmpty}). */
+    public static java.nio.ByteBuffer meshVertexBuffer(@javax.annotation.Nullable com.mojang.blaze3d.vertex.MeshData mesh) {
+        if (mesh == null) return NO_INDICES.duplicate();
         CollectedBuffer.lend(mesh);
         return mesh.vertexBuffer();
     }
@@ -580,6 +582,16 @@ public final class MixinTargetCompat {
      */
     public static boolean meshIsEmpty(@javax.annotation.Nullable com.mojang.blaze3d.vertex.MeshData mesh) {
         return mesh == null || mesh.drawState().vertexCount() == 0;
+    }
+
+    /** {@code RenderedBuffer.drawState()}: no vertices for the empty mesh, in the format its builder was started with. */
+    public static com.mojang.blaze3d.vertex.MeshData.DrawState meshDrawState(@javax.annotation.Nullable com.mojang.blaze3d.vertex.MeshData mesh) {
+        return mesh != null ? mesh.drawState() : CompatBufferBuilder.emptyDrawState();
+    }
+
+    /** {@code RenderedBuffer.release()}: the empty mesh holds nothing. */
+    public static void meshClose(@javax.annotation.Nullable com.mojang.blaze3d.vertex.MeshData mesh) {
+        if (mesh != null) mesh.close();
     }
 
     /** Draw states of meshes that got their own index buffer ({@code MeshData.sortQuads}, see {@link #sequentialIndex}); by identity, held weakly. */

@@ -193,4 +193,14 @@ public final class Entities1192 {
         }
         return a;
     }
+
+    /** The answer of a mod's {@code rideableUnderWater()} or {@code canBeRiddenInWater(rider)} to {@code dismountsUnderwater()}. */
+    public static boolean dismounts(boolean rideable) {
+        return !rideable;
+    }
+
+    /** The rider {@code canBeRiddenInWater(rider)} is asked about: {@code dismountsUnderwater()} names none. */
+    public static Entity rider(Object vehicle) {
+        return ((Entity) vehicle).getFirstPassenger();
+    }
 }
