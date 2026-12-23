@@ -127,6 +127,15 @@ class ClientStartsAgain(unittest.TestCase):
         self.assertIn("a.jar (why)", results[0][1])
         self.assertIn("PASS", results[0][1])
 
+    def test_a_mod_left_out_for_a_missing_requirement_is_counted_apart(self):
+        mods = [("fabric-1.20.1", "a-1.jar"), ("fabric-1.20.1", "b-1.jar"), ("fabric-1.20.1", "c-1.jar"), (".", "lib.jar")]
+        log = ("[x/WARN]: Legacy Connector: b-1.jar is not loaded: it needs Porting Lib, which it expects another mod to bring\n"
+               "[x/INFO]: Fabric 1.20.1 mods: 1 loaded, 0 failed; loaded [a]; not loaded []\n")
+        self.assertEqual("Fabric mods: 1 loaded, 1 failed, 1 left out; left out: b-1.jar: it needs Porting Lib, which it expects another mod to bring",
+                         client.fabric_note(mods, log))
+        self.assertEqual("Fabric mods: 0 loaded, 3 failed, 0 left out", client.fabric_note(mods, ""))
+        self.assertIsNone(client.fabric_note(mods[3:], log))
+
     def test_no_second_start_without_a_name_or_after_a_wrong_answer(self):
         self.assertEqual(1, len(self.run_with([("FAIL", "the game crashed: x")], [{}])[1]))
         self.assertEqual(1, len(self.run_with([("FAIL", "step line 3: wrong answer")], [])[1]))
