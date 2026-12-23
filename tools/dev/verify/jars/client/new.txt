@@ -36,3 +36,4 @@ fabric1201-blocks-f
 fisk1710-suits
 biomancy1201-bioforge
 geckolib1122-mob
+portalmod1165-place
