@@ -315,7 +315,7 @@ public final class Renderers1144 {
 
     // ------------------------------------------------------------------ model parts
 
-    private static void immediate(float scale, java.util.function.BiConsumer<PoseStack, VertexConsumer> draw) {
+    static void immediate(float scale, java.util.function.BiConsumer<PoseStack, VertexConsumer> draw) {
         Tesselator tesselator = Tesselator.getInstance();
         CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
         Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);

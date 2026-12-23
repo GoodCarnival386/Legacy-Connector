@@ -108,3 +108,9 @@ net/minecraft/client/particle/Particle	zOff	D	-	none	org/kylepitcock/legacyconne
 net/minecraft/client/renderer/blockentity/SkullBlockRenderer	instance	Lnet/minecraft/client/renderer/blockentity/SkullBlockRenderer;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Skulls1144.instance
 net/minecraft/world/level/block/ChestBlock	CHEST_COMBINER	Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/ChestSearch1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Chests1144.containers
 net/minecraft/world/level/block/ChestBlock	MENU_PROVIDER_COMBINER	Lorg/kylepitcock/legacyconnector/v1_14_4/migrate/ChestSearch1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/Chests1144.menus
+# renamed in 1.15
+net/minecraft/world/level/block/Blocks	JIGSAW_BLOCK	Lnet/minecraft/world/level/block/Block;	net/minecraft/world/level/block/Blocks.JIGSAW	Lnet/minecraft/world/level/block/Block;	-
+# 1.14 biome colours took a position (OldColorResolver1144)
+net/minecraft/client/renderer/BiomeColors	GRASS_COLOR_RESOLVER	Lorg/kylepitcock/legacyconnector/v1_14_4/client/OldColorResolver1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.grass
+net/minecraft/client/renderer/BiomeColors	FOLIAGE_COLOR_RESOLVER	Lorg/kylepitcock/legacyconnector/v1_14_4/client/OldColorResolver1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.foliage
+net/minecraft/client/renderer/BiomeColors	WATER_COLOR_RESOLVER	Lorg/kylepitcock/legacyconnector/v1_14_4/client/OldColorResolver1144;	-	none	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.water

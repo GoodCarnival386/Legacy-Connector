@@ -226,3 +226,5 @@ net/minecraftforge/client/model/obj/OBJModel$ModelSettings	org/kylepitcock/legac
 net/minecraftforge/client/model/obj/MaterialLibrary$Material	net/neoforged/neoforge/client/model/obj/ObjMaterialLibrary$Material	hand
 # declared by Forge 28 to 36, never posted
 net/minecraftforge/event/entity/player/PlayerEvent$Visibility	org/kylepitcock/legacyconnector/v1_16_5/migrate/PlayerVisibility1165	hand
+# a block entity with one tank
+net/minecraftforge/fluids/capability/TileFluidHandler	net/minecraftforge/fluids/capability/FluidHandlerBlockEntity	hand

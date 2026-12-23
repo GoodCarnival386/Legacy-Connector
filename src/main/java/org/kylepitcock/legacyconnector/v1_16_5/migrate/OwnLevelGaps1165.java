@@ -145,4 +145,9 @@ public final class OwnLevelGaps1165 {
     public static Entity source(GameEvent.Context context) {
         return context.sourceEntity();
     }
+
+    /** Before 1.18 a chunk source's tick always ticked the chunks. */
+    public static boolean tickChunks() {
+        return true;
+    }
 }

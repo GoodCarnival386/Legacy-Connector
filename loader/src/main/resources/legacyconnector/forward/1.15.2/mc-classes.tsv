@@ -137,3 +137,7 @@ net/minecraft/world/level/levelgen/feature/configurations/FeatureRadiusConfigura
 net/minecraft/world/level/block/state/pattern/BlockPattern$PortalInfo	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyPatternPortalInfo1152	hand
 # 1.15's bedrock is a plain block with the properties it was given
 net/minecraft/world/level/block/BedrockBlock	net/minecraft/world/level/block/Block	hand
+# read from a Dynamic (Deserialized1152)
+net/minecraft/util/Deserializer	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDeserializer1152	hand
+# the base class of states joined its interface
+net/minecraft/world/level/block/state/AbstractStateHolder	net/minecraft/world/level/block/state/StateHolder	hand

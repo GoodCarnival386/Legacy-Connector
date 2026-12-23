@@ -973,4 +973,18 @@ public final class MiddleCompat {
         return new net.minecraft.world.phys.AABB(Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY,
                 Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
     }
+
+    /** {@code scoreboard.forAllObjectives(criteria, name, Consumer<Score>)}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void forAllObjectives(net.minecraft.world.scores.Scoreboard scoreboard, net.minecraft.world.scores.criteria.ObjectiveCriteria criteria, String name,
+            java.util.function.Consumer action) {
+        scoreboard.forAllObjectives(criteria, net.minecraft.world.scores.ScoreHolder.forNameOnly(name), score -> action.accept(new LegacyScore(score, name)));
+    }
+
+    /** Forge's {@code BushBlock.getPlant(level, pos)}: the block's own state at the position, else its default one. */
+    public static net.minecraft.world.level.block.state.BlockState getPlant(net.minecraft.world.level.block.BushBlock plant, net.minecraft.world.level.BlockGetter level,
+            net.minecraft.core.BlockPos pos) {
+        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+        return state.is(plant) ? state : plant.defaultBlockState();
+    }
 }

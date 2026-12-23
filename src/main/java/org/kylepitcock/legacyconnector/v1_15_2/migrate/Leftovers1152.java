@@ -109,4 +109,29 @@ public final class Leftovers1152 {
         if (angry) wolf.startPersistentAngerTimer();
         else wolf.stopBeingAngry();
     }
+
+    /** {@code new Brain(memories, sensors, data)}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.entity.ai.Brain<?> brain(java.util.Collection memories, java.util.Collection sensors, com.mojang.serialization.Dynamic<?> data) {
+        return net.minecraft.world.entity.ai.Brain.provider(memories, sensors).makeBrain(data);
+    }
+
+    public static java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller> profiler(net.minecraft.util.profiling.ProfilerFiller profiler) {
+        return () -> profiler;
+    }
+
+    public static void setFramed(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.decoration.ItemFrame frame) {
+        stack.setEntityRepresentation(frame);
+    }
+
+    /** Forge's {@code blockEntity.canRenderBreaking()}: its default was the kinds whose renderer draws the cracks itself. */
+    public static boolean canRenderBreaking(net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        net.minecraft.world.level.block.Block block = blockEntity.getBlockState().getBlock();
+        return block instanceof net.minecraft.world.level.block.ChestBlock || block instanceof net.minecraft.world.level.block.EnderChestBlock
+                || block instanceof net.minecraft.world.level.block.SignBlock || block instanceof net.minecraft.world.level.block.AbstractSkullBlock;
+    }
+
+    public static void setDamageSource(net.minecraft.world.level.Explosion explosion, net.minecraft.world.damagesource.DamageSource source) {
+        ((org.kylepitcock.legacyconnector.mixin.ExplosionSourceAccess1152) explosion).legacyconnector$setDamageSource(source);
+    }
 }

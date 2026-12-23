@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "ExplosionSourceAccess1152",
     "GameEventIdentityMixin",
     "FolderPacksLegacy1182Mixin",
     "InteractWithDoorLegacy1182Mixin",
@@ -551,6 +552,8 @@
     "MushroomGrowthHookMixin"
   ],
   "client": [
+    "BiomeColorsAccess1144",
+    "EntityShadowAccess1144",
     "ClientPacketListenerBlockEntityDataLegacy1165Mixin",
     "ClientLevelChunkPosLegacy1165Mixin", "SendBlockActionLegacy1182Mixin", "GameRendererFovCall1165Mixin",
     "MeshDataSortedIndex1201Mixin", "MeshDataIndexAccess",

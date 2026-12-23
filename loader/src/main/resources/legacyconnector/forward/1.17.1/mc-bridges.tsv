@@ -43,3 +43,5 @@ net/minecraft/world/level/LevelAccessor	getLiquidTicks	()Lorg/kylepitcock/legacy
 net/minecraft/world/level/LevelReader	getUncachedNoiseBiome	(III)Lnet/minecraft/world/level/biome/Biome;	getUncachedNoiseBiome	(III)Lnet/minecraft/core/Holder;	-	org/kylepitcock/legacyconnector/v1_16_5/world/Biomes1165.holderOf	-
 # getFallDamageSound(height) became getFallSounds(), both sounds at once (1.18); the old method is private
 net/minecraft/world/entity/LivingEntity	getFallDamageSound	(I)Lnet/minecraft/sounds/SoundEvent;	getFallSounds	()Lnet/minecraft/world/entity/LivingEntity$Fallsounds;	-	self:org/kylepitcock/legacyconnector/v1_17_1/migrate/FallSounds1171.fallSounds:org/kylepitcock/legacyconnector/v1_17_1/migrate/FallSounds1171$FallSound	-
+# a mod's own chunk source
+net/minecraft/world/level/chunk/ChunkSource	tick	(Ljava/util/function/BooleanSupplier;)V	tick	(Ljava/util/function/BooleanSupplier;Z)V	0	-	-
