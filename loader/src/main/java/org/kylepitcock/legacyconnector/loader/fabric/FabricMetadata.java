@@ -49,7 +49,7 @@ public final class FabricMetadata {
             ZipEntry e = zip.getEntry(FILE);
             if (e == null) return null;
             try (InputStream in = zip.getInputStream(e)) {
-                return parse(in.readAllBytes());
+                return parse(new org.kylepitcock.legacyconnector.loader.ArchiveBudget(FabricLane.MAX_TEXT, FabricLane.MAX_TEXT).read(in));
             }
         } catch (IOException | RuntimeException e) {
             return null;
@@ -85,6 +85,12 @@ public final class FabricMetadata {
         if (mc == null) return placed;
         boolean old = TAKEN_1201.stream().anyMatch(v -> FabricVersions.admits(mc, v));
         return old && (placed || !FabricVersions.admits(mc, HOST));
+    }
+
+    /** Whether the mod names a range that holds both 1.20(.1) and 1.21.1 ({@code >=1.20}). */
+    boolean openRange() {
+        JsonElement mc = minecraft();
+        return mc != null && FabricVersions.admits(mc, HOST) && TAKEN_1201.stream().anyMatch(v -> FabricVersions.admits(mc, v));
     }
 
     /** Paths of the nested jars ({@code jars}). */
