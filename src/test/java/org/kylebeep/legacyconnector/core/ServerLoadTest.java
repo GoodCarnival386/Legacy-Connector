@@ -47,11 +47,11 @@ class ServerLoadTest {
 
     @Test
     void countsAreShownAgainstTheStart() {
-        var start = new ServerLoad.Counts(Map.of("minecraft:overworld", new ServerLoad.Level(40, 3, 600, Map.of("a:mob", 5))), 100, 0, 2000, 50);
-        var now = new ServerLoad.Counts(Map.of("minecraft:overworld", new ServerLoad.Level(400, 4, 610, Map.of("a:mob", 300, "b:new", 7)),
-                "a:empty", ServerLoad.Level.NONE), 120, 0, 5000, 900);
+        var start = new ServerLoad.Counts(Map.of("minecraft:overworld", new ServerLoad.Level(40, 3, 600, Map.of("a:mob", 5), Map.of())), 100, 2000, 50);
+        var now = new ServerLoad.Counts(Map.of("minecraft:overworld", new ServerLoad.Level(400, 4, 610, Map.of("a:mob", 300, "b:new", 7), Map.of("a:mob", 250, "b:new", 1)),
+                "a:empty", ServerLoad.Level.NONE), 120, 5000, 900);
         String text = now.text(start);
-        assertTrue(text.contains("minecraft:overworld: 400 (40) entities, 4 (3) block entities in ticking chunks, 610 (600) loaded chunks; most: a:mob 300 (5), b:new 7 (0)"), text);
+        assertTrue(text.contains("minecraft:overworld: 400 (40) entities (251 in chunks that do not tick them), 4 (3) block entities in ticking chunks, 610 (600) loaded chunks; most: a:mob 300 (5), b:new 7 (0)"), text);
         assertTrue(text.contains("legacy event handlers 120 (100), heap in use 5000 (2000) MB, garbage collection so far 900 ms"), text);
         assertFalse(text.contains("a:empty"), text);
         assertTrue(now.text(null).contains("400 entities"), now.text(null));

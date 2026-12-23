@@ -153,11 +153,14 @@ public final class RenderContext {
         /** GL_FOG: sky geometry fogs by it, world geometry through LegacyFixedFunction (on: the frame's or the legacy code's own fog; off: none). */
         boolean fog = true;
         /**
-         * GL_CULL_FACE as legacy code set it in this context, with glCullFace and glFrontFace: carried by the render types (see stated). Off when a
+         * GL_CULL_FACE as legacy code set it in this context, with glCullFace and glFrontFace: carried by the render types (see stated), of raw
+         * geometry and of model boxes. Off when a
          * world context starts, as the emulation always drew legacy geometry from both sides; a hosted screen starts with it on; an item drawn by an item renderer or a block handler starts with
          * 1.7.10's value (LegacyItemRenderer.culls).
          */
         boolean cull;
+        /** The old game had GL_CULL_FACE on where this context starts and legacy code has not set it since: see {@link #startCulled}. */
+        boolean startCulled;
         int cullFace = 1029; // GL_BACK
         int frontFace = 2305; // GL_CCW
         /** glShadeModel(GL_FLAT): every corner of a primitive takes its provoking vertex's colour (see quad). */
@@ -176,6 +179,10 @@ public final class RenderContext {
         boolean lighting = true;
         /** In a slot: the lights it is drawn with (see {@link #beginSlotItem}), else null. */
         SlotLight slotLight;
+        /** The old lights as RenderHelper set them under a matrix of the item or screen being drawn; null: those of the item's slot. */
+        SlotLight.Lights oldLights;
+        /** Legacy code switched GL lighting on or off in this screen; until then the flag says nothing (screens began with it off). */
+        boolean guiLighting;
         int forcedLight = -1;
         /** The overlay (hurt red, flash white) of the living model being drawn in place of the frame's, or -1 ({@link #beginTint}). */
         int tintOverlay = -1;
@@ -259,11 +266,27 @@ public final class RenderContext {
 
     private static volatile Cached cached;
 
+    /** Told once, before the render thread uses the emulated GL state the next time. */
+    private static Runnable firstUse;
+
+    /** Runs {@code told} before the render thread's next use of the emulated GL state (null: no longer). */
+    public static void onFirstUse(Runnable told) {
+        firstUse = told;
+    }
+
+    private static void firstUse() {
+        if (!RenderSystem.isOnRenderThread()) return;
+        Runnable told = firstUse;
+        firstUse = null;
+        if (told != null) told.run();
+    }
+
     /**
      * This thread's state. The render thread asks for it several times per emulated GL call (a wireframe is thousands of calls per frame) and a
      * ThreadLocal lookup in a crowded thread map was the biggest single cost of drawing one: the last thread's state is kept beside it.
      */
     private static State st() {
+        if (firstUse != null) firstUse();
         Thread t = Thread.currentThread();
         Cached c = cached;
         if (c != null && c.thread == t) return c.state;
@@ -456,7 +479,7 @@ public final class RenderContext {
         boolean isolated = !s.guiMatrices.isEmpty();
         if (isolated) beginMatrixScope(s, pose);
         if (s.frames.isEmpty()) s.activeUnit = 0; // 1.7.10's renderer selected the default texture unit again every frame: a mod that left the lightmap unit active must not drop later binds (DragonAPI binds its GUI art by raw id)
-        s.frames.push(new Frame(null, pose, buffers, light, overlay, pose.last(), locked, KIND_WORLD, false, new int[1], isolated));
+        s.frames.push(new Frame(null, pose, plain(buffers), light, overlay, pose.last(), locked, KIND_WORLD, false, new int[1], isolated));
         resetColor(s);
     }
 
@@ -495,7 +518,7 @@ public final class RenderContext {
         boolean isolated = !s.guiMatrices.isEmpty();
         if (isolated) beginMatrixScope(s, pose);
         if (s.frames.isEmpty()) s.activeUnit = 0; // 1.7.10's renderer selected the default texture unit again every frame: a mod that left the lightmap unit active must not drop later binds (DragonAPI binds its GUI art by raw id)
-        s.frames.push(new Frame(null, pose, buffers, light, overlay, pose.last(), locked, kind, exactDepthState, new int[1], isolated));
+        s.frames.push(new Frame(null, pose, plain(buffers), light, overlay, pose.last(), locked, kind, exactDepthState, new int[1], isolated));
         // 1.7.10 entered renderSky with the sky fog on; a sky renderer turns it off for its sun, moon and stars
         if (kind == KIND_SKY) {
             s.fog = true;
@@ -990,6 +1013,7 @@ public final class RenderContext {
     /** The context light, or the light a mod forced with OpenGlHelper.setLightmapTextureCoords / Tessellator.setBrightness (glow parts of a model). */
     public static int lightOrForced() {
         State s = st();
+        if (s.slotLight != null && !s.lightmap) return LightTexture.FULL_BRIGHT;
         return s.forcedLight >= 0 ? s.forcedLight : light();
     }
 
@@ -1552,23 +1576,106 @@ public final class RenderContext {
         if (RenderSystem.isOnRenderThread()) RenderSystem.lineWidth(width);
     }
 
+    private record Slot(SlotLight light, SlotLight.Lights old, boolean lighting, boolean lightmap) {}
+
     /**
-     * An item starts drawing in a slot: its surfaces get the brightness the old slot lights gave them ({@link SlotLight}). Returns what
-     * {@link #endSlotItem} puts back (an item renderer may draw another slot item).
+     * An item starts drawing in a slot: its surfaces get the brightness the old slot lights gave them ({@link SlotLight}). GL lighting is on for a
+     * block-like item and off for a flat one ({@code lit}), and the lightmap unit is off, as in every screen and the hotbar: the brightness a renderer
+     * gives its vertices for the world (setBrightness, setLightmapTextureCoords) has no effect. Returns what {@link #endSlotItem} puts back (an item
+     * renderer may draw another slot item).
      */
-    public static Object beginSlotItem() {
+    public static Object beginSlotItem(boolean lit) {
         State s = st();
-        Object before = s.slotLight;
-        s.slotLight = SlotLight.current();
+        Slot before = new Slot(s.slotLight, s.oldLights, s.lighting, s.lightmap);
+        s.slotLight = s.slotLight != null ? s.slotLight : SlotLight.current();
+        s.oldLights = null;
+        s.lighting = lit;
+        s.lightmap = false;
         return before;
     }
 
     public static void endSlotItem(Object before) {
-        st().slotLight = (SlotLight) before;
+        State s = st();
+        Slot b = (Slot) before;
+        s.slotLight = b.light;
+        s.oldLights = b.old;
+        s.lighting = b.lighting;
+        s.lightmap = b.lightmap;
+    }
+
+    /** The lights of the slot a legacy renderer is drawing now, or null. */
+    static SlotLight slotLight() {
+        return st().slotLight;
+    }
+
+    /** The old lights lit surfaces are drawn with now. */
+    static SlotLight.Lights oldLights() {
+        return oldLights(st());
+    }
+
+    private static SlotLight.Lights oldLights(State s) {
+        return s.oldLights != null ? s.oldLights : SlotLight.itemLights();
+    }
+
+    /** The lights the shader has where the old game had others: in slots, and in screens whose code set the lighting; else null. */
+    private static SlotLight shaderLight(State s) {
+        if (gui(s) == null) return s.slotLight;
+        return s.guiLighting && RenderSystem.isOnRenderThread() ? SlotLight.current() : null;
+    }
+
+    /**
+     * A buffer the game's own code draws block or item quads to, for legacy code in the middle of a drawing of its own: the quads take the old light, as
+     * the legacy vertices beside them do (in a slot or screen the old lights', with GL lighting off the full light).
+     */
+    public static VertexConsumer legacyLit(VertexConsumer buffer) {
+        State s = st();
+        if (s.frames.isEmpty() || s.capture != null || !RenderSystem.isOnRenderThread()) return buffer;
+        // a buffer of modelBuffer() has it already
+        if (buffer instanceof SlotNormalConsumer || buffer instanceof UnlitNormalConsumer || buffer instanceof TextureMatrixConsumer) return buffer;
+        SlotLight slot = shaderLight(s);
+        if (slot != null) return new SlotNormalConsumer(buffer, slot, s.lighting, oldLights(s));
+        return s.lighting || gui(s) != null ? buffer : new UnlitNormalConsumer(buffer, unlitNormal(s));
+    }
+
+    /** {@link #buffers} through {@link #legacyLit}. */
+    public static MultiBufferSource legacyLitBuffers() {
+        return legacyLit(buffers());
+    }
+
+    /** Buffers whose quads take the old light. A legacy renderer that is handed them draws to the plain ones, its vertices have it already. */
+    private record LitBuffers(MultiBufferSource plain) implements MultiBufferSource {
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            return legacyLit(plain.getBuffer(type));
+        }
+    }
+
+    static MultiBufferSource legacyLit(MultiBufferSource buffers) {
+        return buffers == null || buffers instanceof LitBuffers ? buffers : new LitBuffers(buffers);
+    }
+
+    private static MultiBufferSource plain(MultiBufferSource buffers) {
+        return buffers instanceof LitBuffers lit ? lit.plain : buffers;
+    }
+
+    /**
+     * RenderHelper's lights switched on: GL turned them by the model-view matrix of the call and kept them there. Followed in slots and screens; the
+     * world's lights are where the old game had them.
+     */
+    public static void standardLights(boolean slotLights) {
+        setLighting(true);
+        State s = st();
+        if (gui(s) == null && s.slotLight == null) return;
+        PoseStack p = pose(s);
+        if (p == null) return;
+        org.joml.Matrix4f m = p.last().pose();
+        s.oldLights = slotLights ? SlotLight.Lights.underGui(m) : SlotLight.Lights.under(m);
     }
 
     public static void setLighting(boolean on) {
-        st().lighting = on;
+        State s = st();
+        s.lighting = on;
+        if (gui(s) != null) s.guiLighting = true;
     }
 
     /**
@@ -1796,9 +1903,38 @@ public final class RenderContext {
     /** glEnable / glDisable(GL_CULL_FACE): carried by the render types (see stated); a screen draws what it batched first, in order. */
     public static void setCull(boolean on) {
         State s = st();
+        s.startCulled = false;
         if (on == s.cull) return;
         if (gui(s) != null) mcc$flushIfRenderThread(s, "culling");
         s.cull = on;
+    }
+
+    /**
+     * A tile entity's or entity's own renderer starts: the old game had GL_CULL_FACE on there. Its geometry is still drawn from both sides until it
+     * sets the state itself, but for model boxes without thickness: their two faces lie in one plane with different parts of the texture, and only
+     * culling decides which one is seen (drawn both, they flicker through each other).
+     */
+    public static void startCulled() {
+        State s = st();
+        if (s.frames.size() == 1 && !s.cull) s.startCulled = true;
+    }
+
+    /** Whether boxes without thickness are drawn apart from the others, through {@link #flatModelBuffer}. */
+    public static boolean flatBoxesApart() {
+        State s = st();
+        return s.startCulled && !s.cull && gui(s) == null;
+    }
+
+    /** {@link #modelBuffer} for boxes without thickness: only the face turned to the viewer is drawn. Ends the use of a buffer taken before. */
+    public static VertexConsumer flatModelBuffer() {
+        State s = st();
+        boolean cull = s.cull;
+        s.cull = true;
+        try {
+            return modelBuffer();
+        } finally {
+            s.cull = cull;
+        }
     }
 
     /** glCullFace: carried by the render types while culling is on (see stated); the real call follows as before. */
@@ -1937,7 +2073,7 @@ public final class RenderContext {
         out[3] = s.a;
     }
 
-    /** {@code cullable}: legacy culling applies (raw geometry; model boxes are drawn from both sides as before). */
+    /** {@code cullable}: legacy culling applies. */
     private static RenderType statedState(State s, RenderType base, boolean cullable) {
         Frame frame=s.frames.peek();boolean exactDepthState=frame!=null&&frame.exactDepthState;
         // Blended geometry drawn with glDepthMask(false) must not hide what is drawn behind it later: the game's own blended entity types write depth
@@ -2216,13 +2352,13 @@ public final class RenderContext {
             // In a slot the item lights (flat or 3D) are neither the world's nor 1.7.10's: SlotLight finds the normal that takes the old
             // brightness, full for an unlit draw (straight up it took only the ambient light: Reika's sprite-sheet items at 40 %).
             // Lit without a normal of its own: GL's current normal, facing the viewer (0.84; ChromatiCraft's info fragments).
-            SlotLight slot = gui(s) == null ? s.slotLight : null;
+            SlotLight slot = shaderLight(s);
             if (slot != null) {
                 if (!s.lighting) slot.unlit(vc);
-                else if (s.noOwnNormal) slot.lit(vc, 0.0F, 0.0F, 1.0F);
+                else if (s.noOwnNormal) slot.lit(vc, oldLights(s), 0.0F, 0.0F, 1.0F);
                 else {
                     org.joml.Vector3f n = last.transformNormal(nx, ny, nz, new org.joml.Vector3f());
-                    slot.lit(vc, n.x, n.y, n.z);
+                    slot.lit(vc, oldLights(s), n.x, n.y, n.z);
                 }
             } else if (!s.lighting && gui(s) == null) {
                 // in a flat slot the full light comes from the front
@@ -2246,6 +2382,7 @@ public final class RenderContext {
         s.texture2d = true;
         s.blend = false;
         s.cull = false;
+        s.startCulled = false;
         s.blendSrc = 770;
         s.blendDst = 771;
         s.depthTest = true;
@@ -2255,6 +2392,8 @@ public final class RenderContext {
         s.additive = false;
         s.additiveAlpha = false;
         s.lighting = true;
+        s.guiLighting = false;
+        s.oldLights = null;
         s.forcedLight = -1;
         s.activeUnit = 0;
         s.lightmap = true;
@@ -2278,7 +2417,7 @@ public final class RenderContext {
 
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
-            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, int cullFace, int frontFace, boolean flat,
+            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat,
             boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
@@ -2290,7 +2429,7 @@ public final class RenderContext {
         boolean gl = RenderSystem.isOnRenderThread();
         s.attribs.push(new Attribs(mask, s.texture2d, s.blend, s.blendSrc, s.blendDst, s.legacyDepthTest, s.depthTest, s.depthFunc, s.depthWrite,
                 s.colorWrite, s.lighting, s.alphaTest, s.alphaFunc, s.alphaRef, s.r, s.g, s.b, s.a, s.activeUnit, s.lightmap, s.texture, s.sheet,
-                s.fog, s.cull, s.cullFace, s.frontFace, s.flat,
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat,
                 // the scissor test, its box and the viewport go to GL at once (not batched): read back from GL, only when the mask saves them
                 // and only on the render thread (the one with a GL context)
                 gl && (mask & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST),
@@ -2348,6 +2487,7 @@ public final class RenderContext {
         }
         if ((m & (GL_ENABLE_BIT | GL_FOG_BIT)) != 0) enable(2912, s.fog()); // GL_FOG
         if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) enable(2884, s.cull()); // GL_CULL_FACE
+        if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) st.startCulled = s.startCulled();
         if ((m & GL_POLYGON_BIT) != 0) {
             if (s.cullFace() != st.cullFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glCullFace(s.cullFace());
             if (s.frontFace() != st.frontFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glFrontFace(s.frontFace());
@@ -2446,7 +2586,8 @@ public final class RenderContext {
         if (buffer == DISCARD) return buffer;
         // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
         // normals, which the entity shader shaded (a blade core drawn white with lighting off showed a grey side)
-        if (s.slotLight != null && gui(s) == null) buffer = new SlotNormalConsumer(buffer, s.slotLight, s.lighting);
+        SlotLight slot = shaderLight(s);
+        if (slot != null) buffer = new SlotNormalConsumer(buffer, slot, s.lighting, oldLights(s));
         else if (!s.lighting && gui(s) == null) buffer = new UnlitNormalConsumer(buffer, unlitNormal(s));
         // while the square skin itself is bound: 64x32 boxes find their parts in its upper half (a part that binds a texture of its own keeps its UVs)
         if (s.squareSkin != null && s.squareSkin.equals(s.texture)) buffer = new TextureMatrixConsumer(buffer, UPPER_HALF);
@@ -2489,8 +2630,10 @@ public final class RenderContext {
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
         MultiBufferSource ordered = orderedBuffers(s);
-        boolean cullable = gui(s) != null; // boxes in the world stay two-sided
-        MultiBufferSource buffers = !cullable ? ordered : type -> {
+        // Boxes follow GL_CULL_FACE like raw geometry. In the world they were always drawn from both sides, so a model of boxes without thickness whose
+        // renderer switched culling on around it showed both faces of each box in one plane (Fisk's pizza box, #151). Off is still two-sided.
+        boolean cullable = gui(s) != null || s.cull;
+        MultiBufferSource buffers = gui(s) == null ? ordered : type -> {
             VertexConsumer buffer = ordered.getBuffer(type);
             GuiHold.boxes(type); // after: getting the buffer can end a batch of the same type
             return buffer;
@@ -2516,7 +2659,8 @@ public final class RenderContext {
                 // a lamp layer of a few texels drawn as plain alpha shows nothing in vanilla rendering (Doctor Octopus's claw lights:
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
-                return buffers.getBuffer(programmed(s, RenderType.entityCutoutNoCull(texture)));
+                RenderType cutout = RenderType.entityCutoutNoCull(texture);
+                return buffers.getBuffer(programmed(s, cullable ? statedState(s, cutout, true) : cutout));
             }
             return buffers.getBuffer(fixed(s, statedState(s, RenderType.entityTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
@@ -2524,7 +2668,7 @@ public final class RenderContext {
         return buffers.getBuffer(fixed(s, cullable ? statedState(s, solid, true) : solid, LegacyFixedFunction.Kind.LIT));
     }
 
-    /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction), without the culling raw geometry carries. */
+    /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction). */
     private static RenderType fixed(State s, RenderType type, LegacyFixedFunction.Kind kind) {
         RenderType programmed = programmed(s, type);
         if (programmed != type) return programmed;
@@ -2558,7 +2702,7 @@ public final class RenderContext {
             boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, boolean lineMode,
             boolean armorLayering, boolean exactDepthState, boolean compatPack, int forcedLight, int blendSrc, int blendDst, int depthFunc,
             int colorWrite, int light, int overlay, int kind, float r, float g, float b, float a, boolean alphaTest, int alphaFunc, float alphaRef,
-            boolean fog, boolean cull, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog) {}
+            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog) {}
 
     /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass); racy counts for logs. */
     static final int[] NOT_ELIGIBLE = new int[15];
@@ -2604,7 +2748,7 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
     }
 
     /** The caller's current pose (positions of a baked list are placed with it). */
@@ -2650,7 +2794,7 @@ public final class RenderContext {
         return new BakeState(k.texture(), k.sheet(), k.texture2d(), k.blend(), k.depthTest(), k.additive(), k.additiveAlpha(), k.lighting(), k.lightmap(),
                 k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
                 k.blendDst(), k.depthFunc(), k.colorWrite(), k.light(), k.overlay(), k.kind(), 0, 0, 0, 0, k.alphaTest(), k.alphaFunc(), k.alphaRef(),
-                k.fog(), k.cull(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog());
+                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog());
     }
 
     /** Ends a baking run and puts the emulated state back as it was at the call (the list ran against it only to be recorded). */
@@ -2683,6 +2827,7 @@ public final class RenderContext {
         s.alphaRef = before.alphaRef();
         s.fog = before.fog();
         s.cull = before.cull();
+        s.startCulled = before.startCulled();
         s.cullFace = before.cullFace();
         s.frontFace = before.frontFace();
         s.flat = before.flat();
@@ -2697,7 +2842,11 @@ public final class RenderContext {
         State s = st();
         Frame f = s.frames.peek();
         if (f == null || s.matrixMode != GL_MODELVIEW || s.activeUnit != 0 || !s.itemBrightness.isEmpty()) return false;
+        // a list that only switches culling off leaves the state as it was: where the context started with it is no GL state
+        boolean started = s.startCulled;
+        s.startCulled = before.startCulled();
         BakeState now = bakeStateNow(s, f);
+        s.startCulled = started;
         return ignoreColor ? withoutColor(now).equals(withoutColor(before)) : now.equals(before);
     }
 
@@ -2729,7 +2878,7 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
     }
 
     // ------------------------------------------------------------------ matrix stack

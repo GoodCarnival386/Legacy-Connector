@@ -1,5 +1,5 @@
 # Fabric 1.19.2 mods, a first set: small ones that need no other mod (docs/wiki/Fabric-1.19.2-Estimate.md).
-# Wind Chimes, AutoTag and Campanion link completely offline; Ecologics and Fabric Seasons each miss one mixin accessor, so they may fail. verify.sh turns the lane on;
+# All five link completely offline. verify.sh turns the lane on;
 # mods_loaded_fabric / mods_failed_fabric say what Sinytra Connector loaded.
 fabric-1.19.2 windchimes-1.2.1.jar
 fabric-1.19.2 autotag-2.0.0+1.19.jar

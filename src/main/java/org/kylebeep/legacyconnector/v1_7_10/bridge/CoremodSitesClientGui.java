@@ -186,6 +186,12 @@ public final class CoremodSitesClientGui {
             xSize = screen.getXSize();
             ySize = screen.getYSize();
         }
+
+        @Override
+        public int func_147056_g() {
+            syncShownTab(selectedCreativeTab());
+            return super.func_147056_g();
+        }
     }
 
     private static legacyconnector.v1_7_10.net.minecraft.inventory.Container openContainer() {
@@ -240,6 +246,7 @@ public final class CoremodSitesClientGui {
     public static void relistIfLegacyTab(CreativeModeTab tab) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (tab == null || mc.player == null || mc.level == null) return;
+        syncShownTab(tab);
         var id = BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab);
         if (!CreativeTabBridge.isLegacyTab(id) && !org.kylebeep.legacyconnector.v1_12_2.bridge.CreativeTabBridge1122.isLegacyTab(id)) return;
         try {
@@ -295,10 +302,30 @@ public final class CoremodSitesClientGui {
         }
     }
 
-    /** The 1.7.10 tab index of a modern tab (see {@link #legacyTab}), or -1 for a tab 1.7.10 never had. */
-    public static int legacyTabIndex(CreativeModeTab modern) {
-        var tab = modern == null ? null : legacyTab(modern);
-        return tab == null ? -1 : tab.getTabIndex();
+    /**
+     * 1.7.10's {@code selectedTabIndex} follows the tab the game's screen shows. Only a mod's own {@code setCurrentCreativeTab} call wrote it, so on every tab
+     * 1.7.10 has none for the mod was told its own tab was still open (Fisk's suit filter button stood beside other mods' tabs, #151).
+     */
+    public static void syncShownTab(CreativeModeTab modern) {
+        if (modern == null) return;
+        try {
+            legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainerCreative.mcc$shown(shownTab(modern));
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").debug("The legacy index of the creative tab is not known: {}", e.toString());
+        }
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs unknownTab;
+
+    /**
+     * The 1.7.10 tab of a modern tab, or for one 1.7.10 has none for (another mod's, a newer tab of the game) a stand-in that no tab a mod compares with
+     * equals. It is a real entry of the tab array, as mods look the selected index up there; no modern tab is made for it.
+     */
+    static legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs shownTab(CreativeModeTab modern) {
+        var tab = legacyTab(modern);
+        if (tab != null) return tab;
+        if (unknownTab == null) unknownTab = legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.mcc$mirror("legacyconnector_unknown_modern_tab", () -> null);
+        return unknownTab;
     }
 
     /** The legacy tab of a modern tab: a mod's tab, a built-in tab (the first of the 1.7.10 tabs merged into it) or a mirrored tab; null for tabs 1.7.10 never had. */

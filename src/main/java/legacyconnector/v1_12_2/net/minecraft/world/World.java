@@ -2252,33 +2252,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 if (e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity && !withParts) continue;
                 out.add(e);
             }
-            int kept = 0;
-            for (int read = 0; read < out.size(); read++) {
-                Entity legacy = EntityBridge1122.wrap((net.minecraft.world.entity.Entity) out.get(read));
-                if (legacy != null && legacy != except && type.isInstance(legacy) && (filter == null || filter.apply(legacy))) out.set(kept++, legacy);
-            }
-            while (out.size() > kept) out.remove(out.size() - 1);
+            org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge1122.wanted(type), EntityBridge1122.SEARCH, except, filter);
             return out;
         }
         if (live == null || bb == null) return out;
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return out;
 
         // Keep a snapshot in the result list, but leave Level's own filtered result empty.
-        live.getEntities(modernExcept, bb.mcc$modern(), e -> {
+        java.util.function.Predicate<net.minecraft.world.entity.Entity> collect = e -> {
             // only the "every entity but this one" query knew the parts of multi-part entities, not those of the excluded one
             if (e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && (!withParts || part.getParent() == modernExcept || !part.stands())) return false;
             if (visibleToLegacy(e)) out.add(e);
             return false;
-        });
-
-        int write = 0;
-        for (int read = 0; read < out.size(); read++) {
-            Entity legacy = EntityBridge1122.wrap((net.minecraft.world.entity.Entity) out.get(read));
-            if (legacy != null && legacy != except && type.isInstance(legacy) && (filter == null || filter.apply(legacy))) {
-                out.set(write++, legacy);
-            }
-        }
-        while (out.size() > write) out.remove(out.size() - 1);
+        };
+        var base = EntityBridge1122.modernBase(type);
+        if (base == net.minecraft.world.entity.Entity.class) live.getEntities(modernExcept, bb.mcc$modern(), collect);
+        else live.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(base), bb.mcc$modern(), e -> e != modernExcept && collect.test(e));
+        org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge1122.wanted(type), EntityBridge1122.SEARCH, except, filter);
         return out;
     }
 

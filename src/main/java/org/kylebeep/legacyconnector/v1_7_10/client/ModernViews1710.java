@@ -178,12 +178,12 @@ public final class ModernViews1710 {
             this.guiTop = modern.getGuiTop();
         }
 
-        /** {@code getSelectedTabIndex}: the 1.7.10 tab of the modern tab selected now (asked each frame by the buttons that show only on one tab). */
+        /** {@code getSelectedTabIndex}: the 1.7.10 tab of the modern tab selected now, or an index of its own for a tab 1.7.10 has none for (asked each frame by the buttons that show only on one tab). */
         @Override
         public int func_147056_g() {
-            int index = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesClientGui.legacyTabIndex(
+            org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesClientGui.syncShownTab(
                     org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesClientGui.selectedCreativeTab());
-            return index >= 0 ? index : super.func_147056_g();
+            return super.func_147056_g();
         }
 
         /** Before a hook of the mouse wheel runs: the slot under the pointer and the scroll position, which such hooks read from the private fields. */
