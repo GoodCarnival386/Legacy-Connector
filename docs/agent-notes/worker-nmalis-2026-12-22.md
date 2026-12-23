@@ -41,8 +41,8 @@ The player's answer of 19:45 (#666):
 - Door Factory, Block Mixer and mixed block write with flags 2 or 3, so silent writes are not their cause; only the multi-block cells use flag 1.
 - ece38309f9 (picked): a click on a larger box names the cell the look meets it in, else the server refuses it. 1.12.2 had the same defect for a
   `getBoundingBox` larger than its cell and has the rule now (`core/WholeBox`, shared); its blocks with their own ray trace are cut to their cell already.
-  Beta had it for a block with its own selection box and has the rule too. 1.14.4 to 1.18.2: open (a mod shape larger than its cell; whether those servers
-  made the check was not looked up); 1.19.2 and 1.20.1: not checked.
+  Beta had it for a block with its own selection box and has the rule too. 1.13.2 to 1.17.1: real, their servers had no such check
+  (`core/FarClicks`, batch 21); 1.18.2, 1.19.2 and 1.20.1: not affected, their own servers refused such a click.
 - 1.12.2 boxes of several cells are sampled per cell (own ray trace), so the outline there is still per cell. Beta sends every write. 1.14.4 to 1.18.2: open, not checked further.
 
 ## In a client (lead or reporter)

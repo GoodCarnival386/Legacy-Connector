@@ -184,6 +184,18 @@ public class GameSettings {
         if (overlay != null && overlay.showDebugScreen() != v) overlay.toggleOverlay();
     }
 
+    /** Phantom field: the field of view in degrees (1.6.4 and older: see Forward164). */
+    @Deprecated
+    public float fovSetting;
+
+    public static float mcc$get$fovSetting(GameSettings e) {
+        return !net.neoforged.fml.loading.FMLEnvironment.dist.isClient() || modern() == null ? 70.0F : modern().fov().get();
+    }
+
+    public static void mcc$set$fovSetting(GameSettings e, float v) {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && modern() != null) modern().fov().set(net.minecraft.util.Mth.clamp(Math.round(v), 30, 110));
+    }
+
     /** Phantom: view bobbing. */
     @Deprecated
     public boolean viewBobbing;

@@ -427,6 +427,15 @@ public final class ItemCallbacks {
         }
     }
 
+    /** Whether two damaged ones make a better one in the crafting grid: the mod's {@code isRepairable} ({@code setNoRepair}, electric tools). */
+    static boolean combinable(Item legacy) {
+        try {
+            return legacy.isRepairable();
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     static boolean repairable(Item legacy, net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack material) {
         if (material.isEmpty()) return false;
         try {

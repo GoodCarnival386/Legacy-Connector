@@ -309,6 +309,45 @@ public abstract class EntityLivingBase extends Entity {
         if (e.mcc$entity != null) e.mcc$living().hurtTime = v;
     }
 
+    /** Phantom field: how long the red flash of the last hit lasts. */
+    @Deprecated
+    public int maxHurtTime;
+
+    public static int mcc$get$maxHurtTime(EntityLivingBase e) {
+        return e.mcc$entity == null ? 0 : e.mcc$living().hurtDuration;
+    }
+
+    public static void mcc$set$maxHurtTime(EntityLivingBase e, int v) {
+        if (e.mcc$entity != null) e.mcc$living().hurtDuration = v;
+    }
+
+    /** Phantom field: ticks after a full hit in which only stronger ones count (20); one hurt test of the game serves both shims. */
+    @Deprecated
+    public int maxHurtResistantTime;
+    private int mcc$hurtWindow = 20;
+
+    public static int mcc$get$maxHurtResistantTime(EntityLivingBase e) {
+        return e.mcc$entity == null ? e.mcc$hurtWindow : legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$hurtWindow(e.mcc$living(), e.mcc$hurtWindow);
+    }
+
+    public static void mcc$set$maxHurtResistantTime(EntityLivingBase e, int v) {
+        e.mcc$hurtWindow = v;
+        if (e.mcc$entity != null) legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$setHurtWindow(e.mcc$living(), v);
+    }
+
+    /** Phantom field: the player whose hit makes the entity drop experience. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer attackingPlayer;
+
+    public static legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer mcc$get$attackingPlayer(EntityLivingBase e) {
+        var by = e.mcc$entity == null ? null : e.mcc$living().lastHurtByPlayer;
+        return by != null && org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(by) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer p ? p : null;
+    }
+
+    public static void mcc$set$attackingPlayer(EntityLivingBase e, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer v) {
+        if (e.mcc$entity != null) e.mcc$living().lastHurtByPlayer = v != null && v.mcc$entity instanceof net.minecraft.world.entity.player.Player p ? p : null;
+    }
+
     public static int mcc$get$deathTime(EntityLivingBase e) {
         return e.mcc$entity == null ? 0 : e.mcc$living().deathTime;
     }

@@ -81,6 +81,9 @@ public class Explosion {
     }
 
     public legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase getExplosivePlacedBy() {
+        if (exploder != null && exploder.mcc$entity() instanceof net.minecraft.world.entity.item.PrimedTnt tnt && tnt.getOwner() != null) {
+            return org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(tnt.getOwner()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase by ? by : null;
+        }
         return exploder instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living ? living : null;
     }
 }

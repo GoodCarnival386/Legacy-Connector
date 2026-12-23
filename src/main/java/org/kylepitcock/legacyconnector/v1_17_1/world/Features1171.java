@@ -41,6 +41,7 @@ public final class Features1171 {
         DeferredRegister<Feature<?>> features = DeferredRegister.create(Registries.FEATURE, "legacyconnector");
         features.register("decorated_1171", () -> DecoratedFeature1171.INSTANCE);
         features.register("random_patch_1171", () -> RandomPatchFeature1171.INSTANCE);
+        features.register("ice_patch_1171", () -> IcePatchFeature1171.INSTANCE);
         features.register(modBus);
         Placements1171.register(modBus);
         modBus.addListener((net.neoforged.neoforge.registries.NewRegistryEvent e) -> {
@@ -92,10 +93,17 @@ public final class Features1171 {
         ConfiguredFeature<?, ?> configure(FeatureConfiguration config);
     }
 
+    /** A configuration of an older version that one of the game's features took and no longer takes: the game's feature as it is configured today. */
+    public interface OwnFeatureForm {
+        /** The feature configured with this, or null when it is not the game's feature (a mod's own feature takes the configuration as it is). */
+        ConfiguredFeature<?, ?> configured(Feature<?> feature);
+    }
+
     /** {@code feature.configured(config)}; a 1.17 random patch configuration given to the game's patch features runs 1.17's patch (RandomPatchFeature1171). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static ConfiguredFeature<?, ?> configured(Feature<?> feature, FeatureConfiguration config) {
         if (feature instanceof SelfConfigured own) return own.configure(config);
+        if (config instanceof OwnFeatureForm old && old.configured(feature) instanceof ConfiguredFeature<?, ?> now) return now;
         feature = AbstractFlowerFeature1171.gameFeature(feature);
         // 1.16's marker features and configurations of their own (NO_SURFACE_ORE, SimpleBlock with placement lists): Features1165
         ConfiguredFeature<?, ?> legacy116 = org.kylepitcock.legacyconnector.v1_16_5.world.Features1165.configured(feature, config);

@@ -88,8 +88,6 @@ public class FlatGeneratorInfo {
         }
         if (meta < 0 || meta > 15) meta = 0;
         Block block = Block.getBlockFromName(name);
-        // the registry answers air for a name it does not know
-        if (block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR && !name.equals("minecraft:air")) return null;
         return block == null ? null : new FlatLayerInfo(3, count, block, meta);
     }
 

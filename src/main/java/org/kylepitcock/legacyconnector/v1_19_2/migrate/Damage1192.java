@@ -30,6 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Fireball;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.WitherSkull;
@@ -436,6 +437,11 @@ public final class Damage1192 {
 
     /** 1.19.2: {@code onFire} without an owner, else {@code fireball}; both fire and projectile. */
     public static DamageSource fireball(Fireball fireball, @Nullable Entity owner) {
+        return fireball((AbstractHurtingProjectile) fireball, owner);
+    }
+
+    /** The same for any hurting projectile (1.14 and 1.15 took one). */
+    public static DamageSource fireball(AbstractHurtingProjectile fireball, @Nullable Entity owner) {
         if (owner == null) {
             LegacyDamageSource1192 s = new LegacyIndirectEntityDamageSource1192("onFire", DamageTypes.UNATTRIBUTED_FIREBALL, fireball, fireball, true);
             applyFlags(s, "fp");

@@ -8,7 +8,8 @@ import org.kylepitcock.legacyconnector.v1_6_4.bridge.PlayerHooks;
  * what an override's {@code super.X(...)} reaches: the override registered before it, or the game's own code.
  */
 public abstract class PlayerBase {
-    protected final legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP player;
+    /** Not final here: a base of a one-world mod goes on with the player of the next world (PlayerHooks). */
+    protected legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP player;
 
     public PlayerBase(PlayerAPI playerAPI) {
         this.player = playerAPI.player;
@@ -86,6 +87,15 @@ public abstract class PlayerBase {
         return (Integer) PlayerHooks.next(this, player, SwapSlot.BRIGHTNESS, partialTicks);
     }
 
+    public float getCurrentPlayerStrVsBlock(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        return PlayerHooks.nextSpeed(this, player, block);
+    }
+
+    /** For the layer. */
+    public final void mcc$setPlayer(legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP player) {
+        this.player = player;
+    }
+
     // no place in this Minecraft version for an override of these; the player's own answers for the add-on's super calls
 
     public float getBrightness(float partialTicks) {
@@ -104,5 +114,9 @@ public abstract class PlayerBase {
         return player.sleepInBedAt(x, y, z);
     }
 
+    // the game saves its own part by itself
+
     public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
+
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
 }

@@ -6,6 +6,7 @@ import legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment;
 import legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType;
 import legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.util.DamageSource;
 
 /**
  * A vanilla enchantment as a 1.12.2 object, with 1.12.2's own rarity, item type, levels, costs and exclusions. Mods ask it for them: an upgrade recipe
@@ -22,7 +23,8 @@ public final class VanillaEnchantment1122 extends Enchantment {
     private static final int OPEN = -1;
     private static final Set<String> PROTECTIONS = Set.of("protection", "fire_protection", "blast_protection", "projectile_protection");
     private static final Set<String> DAMAGES = Set.of("sharpness", "smite", "bane_of_arthropods");
-    private static final Set<Set<String>> PAIRS = Set.of(Set.of("silk_touch", "fortune"), Set.of("infinity", "mending"), Set.of("depth_strider", "frost_walker"));
+    private static final Set<Set<String>> PAIRS = Set.of(Set.of("silk_touch", "fortune"), Set.of("silk_touch", "looting"), Set.of("silk_touch", "luck_of_the_sea"),
+            Set.of("infinity", "mending"), Set.of("depth_strider", "frost_walker"));
 
     static final Map<String, Spec> SPECS = Map.ofEntries(
             Map.entry("protection", new Spec(Rarity.COMMON, EnumEnchantmentType.ARMOR, 4, 1, 11, 11)),
@@ -65,9 +67,19 @@ public final class VanillaEnchantment1122 extends Enchantment {
     }
 
     private VanillaEnchantment1122(String path, Spec spec) {
-        super(spec.rarity(), spec.type(), new EntityEquipmentSlot[0]);
+        super(spec.rarity(), spec.type(), slots(path, spec.type()));
         this.path = path;
         this.spec = spec;
+    }
+
+    /** Where 1.12.2 looks for the enchantment ({@code getEntityEquipment}): without slots every level asked of an entity is 0. */
+    static EntityEquipmentSlot[] slots(String path, EnumEnchantmentType type) {
+        if (path.equals("frost_walker")) return new EntityEquipmentSlot[] {EntityEquipmentSlot.FEET};
+        if (path.equals("mending") || type == EnumEnchantmentType.ALL) return EntityEquipmentSlot.values();
+        if (type == EnumEnchantmentType.WEARABLE || type.name().startsWith("ARMOR")) {
+            return new EntityEquipmentSlot[] {EntityEquipmentSlot.HEAD, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.FEET};
+        }
+        return new EntityEquipmentSlot[] {EntityEquipmentSlot.MAINHAND};
     }
 
     @Override
@@ -95,6 +107,20 @@ public final class VanillaEnchantment1122 extends Enchantment {
         return spec.curse();
     }
 
+    /** The protection points of a level ({@code EnchantmentProtection}); the game's own damage does not ask a vanilla enchantment here. */
+    @Override
+    public int calcModifierDamage(int level, DamageSource source) {
+        if (source == null || source.canHarmInCreative()) return 0;
+        return switch (path) {
+            case "protection" -> level;
+            case "fire_protection" -> source.isFireDamage() ? level * 2 : 0;
+            case "feather_falling" -> source == DamageSource.FALL ? level * 3 : 0;
+            case "blast_protection" -> source.isExplosion() ? level * 2 : 0;
+            case "projectile_protection" -> source.isProjectile() ? level * 2 : 0;
+            default -> 0;
+        };
+    }
+
     @Override
     protected boolean canApplyTogether(Enchantment other) {
         return this != other && !(other instanceof VanillaEnchantment1122 v && excludes(path, v.path));
@@ -111,7 +137,7 @@ public final class VanillaEnchantment1122 extends Enchantment {
         var item = stack.getItem();
         if (path.equals("thorns") && item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemArmor) return true;
         if (DAMAGES.contains(path) && item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemAxe) return true;
-        if ((path.equals("efficiency") || path.equals("silk_touch")) && item == legacyconnector.v1_12_2.net.minecraft.init.Items.SHEARS) return true;
+        if (path.equals("efficiency") && item == legacyconnector.v1_12_2.net.minecraft.init.Items.SHEARS) return true;
         return super.canApply(stack);
     }
 }

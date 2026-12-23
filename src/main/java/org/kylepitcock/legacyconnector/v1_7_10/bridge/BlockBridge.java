@@ -1307,7 +1307,7 @@ public final class BlockBridge {
         var modern = state.getBlock();
         if (modern instanceof LegacyBlockAdapter a) return (Block) a.legacy();
         if (modern == net.minecraft.world.level.block.Blocks.LAVA || modern == net.minecraft.world.level.block.Blocks.WATER) {
-            // A source block is the "still" block, as 1.7.10 worlds held it (Blocks.lava, Blocks.water; only flowing liquid was flowing_*): legacy structure
+            // A settled liquid of any level is the "still" block, as 1.7.10 worlds held it (Blocks.lava, Blocks.water; flowing_* only while it moved): legacy structure
             // checks compare against Blocks.lava (Thaumcraft's infernal furnace never formed, its middle lava was read as flowing_lava).
             Block still = stillLiquid(state);
             if (still != null) return still;
@@ -1354,7 +1354,7 @@ public final class BlockBridge {
     }
 
     private static Block stillLiquid(BlockState state) {
-        if (!(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) || state.getValue(net.minecraft.world.level.block.LiquidBlock.LEVEL) != 0) return null;
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return null;
         ensureVanilla();
         synchronized (BlockBridge.class) {
             return BY_NAME.get(state.getBlock() == net.minecraft.world.level.block.Blocks.LAVA ? "minecraft:lava" : "minecraft:water");
@@ -1412,7 +1412,7 @@ public final class BlockBridge {
         }
         // nearest: a state 1.7.10 never had as such (a lower door half hinged right, a waterlogged stair) reads as the legacy state
         // sharing most of its properties, not as the block's first metadata (a door's facing would read as east)
-        int key = VanillaFlattening.nearestLegacyKey(state);
+        int key = VanillaFlattening.settledKey(VanillaFlattening.nearestLegacyKey(state));
         return key >= 0 && key >> 4 == wrapper.mcc$vanilla.legacyId() ? key & 15 : 0;
     }
 

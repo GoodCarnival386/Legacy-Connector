@@ -317,7 +317,7 @@ public final class EntityBridge {
      * {@code pos} if a player fits there, else the nearest place in its column with two free blocks over solid ground
      * (above first, then below), else the top of the column.
      */
-    static net.minecraft.core.BlockPos safeSpot(ServerLevel level, net.minecraft.core.BlockPos pos) {
+    public static net.minecraft.core.BlockPos safeSpot(ServerLevel level, net.minecraft.core.BlockPos pos) {
         level.getChunk(pos);
         if (fits(level, pos)) return pos;
         for (int y = pos.getY() + 1; y < level.getMaxBuildHeight() - 1; y++) {

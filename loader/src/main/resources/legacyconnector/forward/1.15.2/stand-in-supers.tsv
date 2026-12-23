@@ -66,3 +66,8 @@ org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyCollisionBoxes1152	net/neo
 # translations by key, music kinds
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyLocale1152	java/lang/Object
 org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyMusic1152	java/lang/Enum
+org/kylepitcock/legacyconnector/v1_15_2/migrate/VillageConfiguration1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/BuriedTreasureConfiguration1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/SeagrassConfiguration1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/BlockBlobConfiguration1152	java/lang/Object
+org/kylepitcock/legacyconnector/v1_15_2/migrate/FeatureRadiusConfiguration1152	java/lang/Object

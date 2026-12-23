@@ -35,8 +35,16 @@ public final class ScreenEvents1710 {
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> ModernViews1710.closed(e.getScreen()));
         // last, when no handler puts another screen in its place
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (ScreenEvent.Opening e) ->
-                org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks147.opened(hosted(e.getNewScreen())));
-        NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks147.closed(hosted(e.getScreen())));
+                {
+                    GuiScreen legacy = hosted(e.getNewScreen());
+                    org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks147.opened(legacy);
+                    org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks125.opened(legacy);
+                });
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> {
+            GuiScreen legacy = hosted(e.getScreen());
+            org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks147.closed(legacy);
+            org.kylepitcock.legacyconnector.v1_6_4.bridge.SharedStacks125.closed(legacy);
+        });
         NeoForge.EVENT_BUS.addListener((ScreenEvent.MouseScrolled.Pre e) -> legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$scrolled(e.getScrollDeltaY()));
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post e) -> {
             GuiScreen legacy = hosted(e.getScreen());

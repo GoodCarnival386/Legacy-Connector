@@ -238,7 +238,7 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (legacy == null || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         var p = (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) EntityBridge.wrap(player);
-        return legacy.interactFirst(p) ? InteractionResult.sidedSuccess(level().isClientSide()) : InteractionResult.PASS;
+        return org.kylepitcock.legacyconnector.v1_6_4.bridge.SingleWorldUse.run(legacy, level(), () -> legacy.interactFirst(p)) ? InteractionResult.sidedSuccess(level().isClientSide()) : InteractionResult.PASS;
     }
 
     /** Entity events from World.setEntityState (a TNT cart priming on the client); modern non-living entities have none of their own. */
