@@ -71,6 +71,27 @@ class ModHooks1122Test {
     }
 
     @Test
+    void aMobDecidesItsOwnDespawning() throws ReflectiveOperationException {
+        var host = (MobHost1122) unsafe.allocateInstance(MobHost1122.class);
+        var mob = (OwnHooks.SoftMob) unsafe.allocateInstance(OwnHooks.SoftMob.class);
+        put(host, MobHost1122.class, "legacy", mob);
+        put(host, Entity.class, "level", unsafe.allocateInstance(ServerLevel.class));
+        put(host, Entity.class, "removalReason", Entity.RemovalReason.DISCARDED); // the rule for Peaceful after it needs a real level
+        host.checkDespawn();
+        assertEquals(1, mob.despawnChecks);
+    }
+
+    @Test
+    void theWorldAsksItsProviderWhichMobsSpawn() throws ReflectiveOperationException {
+        var worldClass = legacyconnector.v1_12_2.net.minecraft.world.World.class;
+        var world = (legacyconnector.v1_12_2.net.minecraft.world.World) unsafe.allocateInstance(legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class);
+        var provider = new OwnHooks.DryProvider();
+        put(world, worldClass, "mcc$provider", provider);
+        world.setAllowedSpawnTypes(false, true);
+        assertEquals("false,true;", provider.asked);
+    }
+
+    @Test
     void theDiggingStateIsTheModernGameModes() throws ReflectiveOperationException {
         var mode = (ServerPlayerGameMode) unsafe.allocateInstance(ServerPlayerGameMode.class);
         var modern = (ServerPlayer) unsafe.allocateInstance(ServerPlayer.class);

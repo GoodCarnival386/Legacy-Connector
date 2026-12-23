@@ -140,3 +140,7 @@ Left: `WorldProvider.isSkyColored` (8): 1.12.2 drew a plane below the horizon in
 such plane, so it needs drawing of its own. `TileEntity.canRenderBreaking` (11): cracks on tile entity renderers. `WorldProvider.canCoordinateBeSpawn` (9),
 `MapGenStructure.getNearestStructurePos` (9), `EntityMinecart.killMinecart` (9), `WorldType.getSpawnFuzz` and `getMinimumSpawnHeight` (8, 7),
 `NetHandlerPlayServer.setPlayerLocation` (12), `isEntityInsideMaterial` (7). From the audit; not checked in source.
+
+Tests: `ModHooks1122Test`, `ProviderHooks1122Test`, `ItemHooks1122Test` cover this round's fixes except the sleeping field and `dropApple` (both need a world), and
+of the third round `despawnEntity` and `setAllowedSpawnTypes`. `setupOverlayRendering`, `canBeReplacedByLeaves`, `onResize`, `Chunk.addEntity`, `updateBlockRemoving` and
+`updateAllPlayersSleepingFlag` have none: they need a client, a placed block or a running level.

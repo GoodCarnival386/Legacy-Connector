@@ -59,6 +59,13 @@ public final class OwnHooks {
             super(world);
         }
 
+        public int despawnChecks;
+
+        @Override
+        protected void despawnEntity() {
+            despawnChecks++;
+        }
+
         @Override
         protected legacyconnector.v1_12_2.net.minecraft.util.SoundEvent getFallSound(int height) {
             return height > 4 ? legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_GENERIC_EXPLODE : null;
@@ -72,8 +79,11 @@ public final class OwnHooks {
             return legacyconnector.v1_12_2.net.minecraft.world.DimensionType.OVERWORLD;
         }
 
+        public String asked = "";
+
         @Override
         public void setAllowedSpawnTypes(boolean hostile, boolean peaceful) {
+            asked += hostile + "," + peaceful + ";";
         }
 
         @Override
