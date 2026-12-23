@@ -99,7 +99,7 @@ final class ServerLoad {
         }
     }
 
-    private static List<Map.Entry<String, Integer>> most(Map<String, Integer> counts, int most) {
+    static List<Map.Entry<String, Integer>> most(Map<String, Integer> counts, int most) {
         List<Map.Entry<String, Integer>> all = new ArrayList<>(counts.entrySet());
         all.sort(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()));
         return all.subList(0, Math.min(most, all.size()));
@@ -111,7 +111,7 @@ final class ServerLoad {
     }
 
     /** What the server holds at one moment. */
-    record Counts(Map<String, Level> levels, int handlers, long heapMb, long gcMs) {
+    record Counts(Map<String, Level> levels, int handlers, int stackViews, long heapMb, long gcMs) {
         /** On the server thread only. */
         static Counts of(MinecraftServer server) {
             Map<String, Level> levels = new TreeMap<>();
@@ -131,7 +131,12 @@ final class ServerLoad {
             Runtime rt = Runtime.getRuntime();
             long gc = 0;
             for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) gc += Math.max(0, b.getCollectionTime());
-            return new Counts(levels, ReflectiveEventBus.handlers(t -> true).size(), (rt.totalMemory() - rt.freeMemory()) >> 20, gc);
+            return new Counts(levels, ReflectiveEventBus.handlers(t -> true).size(), countStackViews(), (rt.totalMemory() - rt.freeMemory()) >> 20, gc);
+        }
+
+        /** The 1.12.2 views of modern item stacks that are kept ({@code perf.weakStackViews1122}); 0 without 1.12.2 mods. */
+        private static int countStackViews() {
+            return LegacyMods.hasFamily("1.12.2") ? org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.viewCount() : 0;
         }
 
         /** One line per level that holds something, each number with the one of the session's start behind it. */
@@ -150,6 +155,7 @@ final class ServerLoad {
                 }
             }
             out.append("\n    legacy event handlers ").append(pair(handlers, start == null ? -1 : start.handlers));
+            if (stackViews > 0) out.append(", 1.12.2 item stack views ").append(pair(stackViews, start == null ? -1 : start.stackViews));
             out.append(", heap in use ").append(pair(heapMb, start == null ? -1 : start.heapMb)).append(" MB");
             out.append(", garbage collection so far ").append(gcMs).append(" ms");
             return out.toString();

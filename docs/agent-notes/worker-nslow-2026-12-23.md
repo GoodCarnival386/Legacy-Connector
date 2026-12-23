@@ -22,3 +22,15 @@ control-log: Loading \d+ legacy mod
 
 The report itself needs a player and a slow server: in a world started with `-Dlegacyconnector.serverLagMs=200`, wait 30 s, summon a few hundred mobs. Expected in
 `latest.log` and under "Slow server" in `logs/legacyconnector-report.txt`: "by mod", "in the layer", and per level "N (M) entities".
+
+## Second round: measurements (branch nslow2)
+
+Scenarios for GitHub's runners (Fisk and Ripples are pinned; TF2 Stuff 1.12.2 is not on Modrinth): `slow659-fisk-rotp slow659-fisk slow659-rotp slow659-nospawn`.
+On a machine with the TF2 jar also `slow659-all slow659-tf2`. Each takes ten minutes of game time; "grew" fails the run and is a measurement, not a defect of the
+scenario. Read `ms per tick` beside `entities` and `types`: growth with entities and not in `slow659-nospawn` is spawning; growth at equal entities is not.
+
+TF2's `natural` flag: a mercenary despawns only when it is natural, and the mod sets that only on a mob that was GIVEN pack data, so the first of each pack stays for good. The original
+order (SpecialSpawn, onInitialSpawn, data handed on in the pack) gives the same, so that is the mod's own rule and not the layer's. The layer's packs were 1 to 3 (the spawn
+entry) where 1.12.2 made 1 to 4 tries, so a larger share of the mercenaries was a first one: with every try a success 50% instead of 40%. Fixed for all hosted mobs (`core/SpawnPacks`).
+
+`perf.weakStackViews1122`: to try it, set the default to true on a test branch and run the 1.12.2 suites and `slow659-tf2`; "item stack views" should then stop growing.
