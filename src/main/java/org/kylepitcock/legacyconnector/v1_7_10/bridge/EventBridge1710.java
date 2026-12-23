@@ -273,7 +273,9 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((ItemEntityPickupEvent.Post e) -> {
             if (wants(fml(), PlayerEvent.ItemPickupEvent.class)) {
-                fml().post(new PlayerEvent.ItemPickupEvent(player(e.getPlayer()), (EntityItem) EntityBridge.wrap(e.getItemEntity())));
+                EntityItem item = (EntityItem) EntityBridge.wrap(e.getItemEntity());
+                item.mcc$pickedUp(e.getOriginalStack());
+                fml().post(new PlayerEvent.ItemPickupEvent(player(e.getPlayer()), item));
             }
         });
 

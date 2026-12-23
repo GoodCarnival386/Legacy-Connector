@@ -170,6 +170,13 @@ public final class ItemStack {
         return view;
     }
 
+    /** What a stack used up to 0 was: a view of a copy, counted down, that still knows its item, damage and tag. */
+    public static ItemStack mcc$emptied(net.minecraft.world.item.ItemStack original) {
+        ItemStack stack = mcc$wrap(original.copy());
+        if (stack != null) stack.mcc$setCount(0);
+        return stack;
+    }
+
     /** Modern stack backing this view (shared, not a copy). */
     public net.minecraft.world.item.ItemStack mcc$modern() {
         if (mcc$deferredBlock != null) mcc$resolveDeferred();

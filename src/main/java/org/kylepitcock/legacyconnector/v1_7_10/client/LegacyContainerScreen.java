@@ -174,6 +174,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
      */
     @Override
     protected void renderSlot(GuiGraphics graphics, net.minecraft.world.inventory.Slot slot) {
+        if (legacy != null) org.kylepitcock.legacyconnector.compat.nei.GhostRecipes.draw(graphics, legacy, slot);
         if (!customSlotDraw || slotDrawFailed || failed || !(slot instanceof org.kylepitcock.legacyconnector.v1_7_10.gui.LegacySlot ls)) {
             super.renderSlot(graphics, slot);
             return;

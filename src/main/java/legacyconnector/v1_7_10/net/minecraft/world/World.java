@@ -1058,7 +1058,11 @@ public class World implements IBlockAccess {
 
     /** The flags of a block change; while {@link #editingBlocks} is set no neighbour hears of it (nor checks its own shape). */
     private int mcc$flags(int flags) {
-        return editingBlocks ? flags & ~net.minecraft.world.level.block.Block.UPDATE_NEIGHBORS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE : flags;
+        return mcc$flags(flags, editingBlocks);
+    }
+
+    static int mcc$flags(int flags, boolean editing) {
+        return editing ? flags & ~net.minecraft.world.level.block.Block.UPDATE_NEIGHBORS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE : flags;
     }
 
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
