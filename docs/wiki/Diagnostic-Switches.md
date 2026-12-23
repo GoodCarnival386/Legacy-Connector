@@ -55,7 +55,7 @@ How they behave:
 | `legacyconnector.soundDebug` | flag | `false` | runtime | Logs every legacy sound handed to the sound engine. |
 | `legacyconnector.traceHandlers` | string | `unset` | runtime | Part of a legacy event handler name: logs the first 60 runs of matching handlers. |
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
-| `legacyconnector.worldLastDepth` | toggle | `true` | runtime | Client: false draws RenderWorldLastEvent handlers of 1.7.10 and 1.12.2 mods against the depth with the translucent blocks in it, not the depth before that layer. |
+| `legacyconnector.worldLastDepth` | toggle | `true` | runtime | Client: false draws RenderWorldLastEvent handlers of 1.7.10 to 1.14.4 mods against the depth with the translucent blocks in it, not the depth before that layer. |
 
 ### Test (77)
 

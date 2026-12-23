@@ -23,6 +23,16 @@ class FunctionConverter1201Test {
     }
 
     @Test
+    void stacksWithATagInEntityData() {
+        assertEquals("summon item ~ ~ ~ {Item:{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"levels\":{\"man:fogspeed\":1}}}}}",
+                FunctionConverter1201.convertCommand("summon item ~ ~ ~ {Item:{id:\"minecraft:enchanted_book\",Count:1b,tag:{StoredEnchantments:[{id:\"man:fogspeed\",lvl:1s}]}}}"));
+        assertEquals("summon item ~ ~ ~ {Item:{id:\"minecraft:stick\",count:3,components:{\"minecraft:custom_data\":{own:1b}}}}",
+                FunctionConverter1201.convertCommand("summon item ~ ~ ~ {Item:{id:stick,tag:{own:1b},Count:3}}")); // the count may come last
+        // the short form with a model number stays the one of the step that knew it
+        assertTrue(FunctionConverter1201.convertCommand("summon item ~ ~ ~ {Item:{id:\"minecraft:stick\",Count:1b,tag:{CustomModelData:7}}}").contains("\"minecraft:custom_model_data\":7"));
+    }
+
+    @Test
     void convertsLegacyParticleOptionsAndKeepsParticleArguments() {
         assertEquals("particle minecraft:dust{color:[0.7,1.0,18000000.0],scale:2.0} ~ ~ ~ 1 1 1 0 10",
                 FunctionConverter1201.convertCommand(

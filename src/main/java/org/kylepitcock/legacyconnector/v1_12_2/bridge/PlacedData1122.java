@@ -4,6 +4,7 @@ import com.mojang.datafixers.DSL;
 import com.mojang.serialization.Dynamic;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -39,6 +40,7 @@ import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.SeededContainerLoot;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import org.kylepitcock.legacyconnector.core.LegacyText;
 import org.kylepitcock.legacyconnector.core.itemdata.TagPart;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.HolderCompat;
@@ -86,7 +88,15 @@ final class PlacedData1122 {
             out = byHand(old.copy());
         }
         out.putString("id", EntityType.getKey(type).toString());
+        rename(out, type, "Fuse", "fuse");
         return out;
+    }
+
+    /** The fuse of lit TNT is the only one with a new name. */
+    private static void rename(CompoundTag entity, EntityType<?> type, String from, String to) {
+        if (type != EntityType.TNT || !entity.contains(from)) return;
+        entity.put(to, entity.get(from));
+        entity.remove(from);
     }
 
     private static CompoundTag byHand(CompoundTag entity) {
@@ -164,6 +174,7 @@ final class PlacedData1122 {
         if (type == null || !EntityType.getKey(type).getNamespace().equals("minecraft")) return now;
         CompoundTag out = now.copy();
         out.putString("id", Registries1122.legacyEntityKey(type).toString());
+        rename(out, type, "fuse", "Fuse");
         if (out.contains("CustomName", Tag.TAG_STRING)) out.putString("CustomName", plain(out.getString("CustomName")));
         if (out.contains("body_armor_item")) {
             out.put("ArmorItem", out.get("body_armor_item"));
@@ -391,19 +402,8 @@ final class PlacedData1122 {
         protected boolean write(ItemStack stack, Tag value) {
             String id = id(stack);
             if (id == null) return false;
-            CompoundTag old = ((CompoundTag) value).copy();
-            old.remove("id"); // the block's, whatever name a version or a mod has for it
-            for (String at : List.of("x", "y", "z")) old.remove(at);
-            if (old.isEmpty()) return false;
-            old.putString("id", id);
-            CompoundTag made = needsUpgrade(old) ? upgrade(References.BLOCK_ENTITY, old) : old;
-            made.putString("id", id);
-            if (made.contains("CustomName", Tag.TAG_STRING) && made == old) made.putString("CustomName", json(made.getString("CustomName")));
-            if (made.get("RecordItem") instanceof CompoundTag disc) made.put("RecordItem", item(disc));
-            newEffect(made, "Primary", "primary_effect");
-            newEffect(made, "Secondary", "secondary_effect");
-            sign(made);
-            if (made.contains("SpawnData") || made.contains("SpawnPotentials")) made = SpawnerNbt1122.toModern(made);
+            CompoundTag made = made(id, (CompoundTag) value);
+            if (made == null) return false;
             CustomData now = own(stack, DataComponents.BLOCK_ENTITY_DATA);
             if (now != null) {
                 CompoundTag had = now.copyTag();
@@ -414,12 +414,43 @@ final class PlacedData1122 {
             set(stack, DataComponents.BLOCK_ENTITY_DATA, CustomData.of(made));
             return true;
         }
+
+        /** The data of a block entity in its new form; null when there is none. */
+        static CompoundTag made(String id, CompoundTag value) {
+            CompoundTag old = value.copy();
+            old.remove("id"); // the block's, whatever name a version or a mod has for it
+            for (String at : List.of("x", "y", "z")) old.remove(at);
+            if (old.isEmpty()) return null;
+            old.putString("id", id);
+            CompoundTag made = needsUpgrade(old) ? upgrade(References.BLOCK_ENTITY, old) : old;
+            made.putString("id", id);
+            if (made.contains("CustomName", Tag.TAG_STRING) && made == old) made.putString("CustomName", json(made.getString("CustomName")));
+            if (made.get("RecordItem") instanceof CompoundTag disc) made.put("RecordItem", item(disc));
+            newEffect(made, "Primary", "primary_effect");
+            newEffect(made, "Secondary", "secondary_effect");
+            sign(made);
+            if (made.contains("SpawnData") || made.contains("SpawnPotentials")) made = SpawnerNbt1122.toModern(made);
+            return made;
+        }
+    }
+
+    /** The data a command gives a block of the game, in its new form; another block's as it is. */
+    static CompoundTag blockEntity(BlockState state, CompoundTag old) {
+        if (!(state.getBlock() instanceof EntityBlock block) || !BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("minecraft")) return old;
+        var entity = block.newBlockEntity(BlockPos.ZERO, state);
+        CompoundTag made = entity == null ? null : Block.made(String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType())), old);
+        if (made == null) return old;
+        made.remove("id");
+        if (made.contains("Items", Tag.TAG_LIST)) made.put("Items", each(made.getList("Items", Tag.TAG_COMPOUND), PlacedData1122::item));
+        return made;
     }
 
     // ------------------------------------------------------------------ entities
 
     /** The entity an old id names, or null. */
     static EntityType<?> entityType(String id) {
+        if (!id.equals(id.toLowerCase(Locale.ROOT))) // "PigZombie" up to 1.10.2; 1.12.2 read any name in lower case
+            id = legacyconnector.v1_12_2.net.minecraft.util.datafix.fixes.EntityId.OLD_TO_NEW_ID_MAP.getOrDefault(id, id).toLowerCase(Locale.ROOT);
         var key = id.isEmpty() ? null : ResourceLocation.tryParse(Registries1122.modernEntityId(id));
         return key == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElse(null);
     }
