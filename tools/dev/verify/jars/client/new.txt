@@ -47,3 +47,5 @@ windows1122
 tabs1710
 tabs1122-galacticraft
 carry1710-mekanism
+fisk1710-filter-tab
+fisk1710-pizza-box
