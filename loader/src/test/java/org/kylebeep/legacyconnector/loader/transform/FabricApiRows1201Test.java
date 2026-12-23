@@ -18,11 +18,13 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/** The rows of {@code forward/fabric-1.20.1}: Fabric API callbacks and calls of a 1.20.1 mod in the shape of the 1.21.1 API. */
+/** The rows of {@code forward/fabric-1.20.1} and {@code forward/fabric-1.19.2}: Fabric API callbacks and calls of an old mod in the shape of the 1.21.1 API. */
 class FabricApiRows1201Test {
     private static final String HELPERS = "org/kylebeep/legacyconnector/fabric/v1_20_1/";
     private static final Mc1201Tables OWN = Mc1201Tables.load(ForwardStage.F_1201);
     private static final Mc1201Tables CHAIN = Mc1201Tables.forSource("fabric-1.20.1");
+    private static final Mc1201Tables OWN_1192 = Mc1201Tables.load(ForwardStage.F_1192);
+    private static final Mc1201Tables CHAIN_1192 = Mc1201Tables.forSource("fabric-1.19.2");
     private static final Handle METAFACTORY = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
             "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
                     + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
@@ -40,10 +42,14 @@ class FabricApiRows1201Test {
     }
 
     private static void migrate(ClassNode n, ClassNode... library) {
+        migrate(CHAIN, n, library);
+    }
+
+    private static void migrate(Mc1201Tables chain, ClassNode n, ClassNode... library) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         for (ClassNode l : library) h.add(l);
         h.add(n);
-        Mc1201Migration.apply(n, h, CHAIN);
+        Mc1201Migration.apply(n, h, chain);
     }
 
     private static void body(MethodNode m) {
@@ -60,8 +66,14 @@ class FabricApiRows1201Test {
 
     @Test
     void everyLambdaRowGivesTheNewShape() {
-        assertFalse(OWN.lambdas.isEmpty());
-        for (String[] row : OWN.lambdas.values()) {
+        everyLambdaRowGivesTheNewShape(OWN, CHAIN);
+        everyLambdaRowGivesTheNewShape(OWN_1192, CHAIN_1192);
+        everyLambdaRowGivesTheNewShape(OWN, CHAIN_1192);
+    }
+
+    private static void everyLambdaRowGivesTheNewShape(Mc1201Tables own, Mc1201Tables chain) {
+        assertFalse(own.lambdas.isEmpty());
+        for (String[] row : own.lambdas.values()) {
             ClassNode n = cls();
             body(method(n, Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "listener", row[2]));
             MethodNode init = method(n, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "init", "()L" + row[0] + ";");
@@ -69,7 +81,7 @@ class FabricApiRows1201Test {
                     new Handle(Opcodes.H_INVOKESTATIC, n.name, "listener", row[2], false), Type.getMethodType(row[2]));
             init.instructions.add(lambda);
             init.instructions.add(new InsnNode(Opcodes.ARETURN));
-            migrate(n);
+            migrate(chain, n);
             assertEquals(Type.getMethodType(row[3]), lambda.bsmArgs[0], row[0]);
             Handle adapter = (Handle) lambda.bsmArgs[1];
             MethodNode made = n.methods.stream().filter(m -> m.name.equals(adapter.getName()) && m.desc.equals(adapter.getDesc())).findFirst().orElse(null);
@@ -80,13 +92,18 @@ class FabricApiRows1201Test {
 
     @Test
     void aClassImplementingACallbackGetsTheNewMethod() {
+        aClassImplementingACallbackGetsTheNewMethod(OWN, CHAIN);
+        aClassImplementingACallbackGetsTheNewMethod(OWN_1192, CHAIN_1192);
+    }
+
+    private static void aClassImplementingACallbackGetsTheNewMethod(Mc1201Tables own, Mc1201Tables chain) {
         java.util.Set<String> interfaces = new java.util.HashSet<>();
-        for (Mc1201Tables.Bridge b : OWN.bridges) {
+        for (Mc1201Tables.Bridge b : own.bridges) {
             if (b.owner().startsWith("net/minecraft/")) continue;
             interfaces.add(b.owner());
             ClassNode n = cls(b.owner());
             body(method(n, Opcodes.ACC_PUBLIC, b.oldName(), b.oldDesc()));
-            migrate(n);
+            migrate(chain, n);
             MethodNode made = n.methods.stream().filter(m -> m.name.equals(b.newName()) && m.desc.equals(b.newDesc())).findFirst().orElse(null);
             assertNotNull(made, b.owner());
             if (b.ret() != null && b.ret().startsWith("self:")) { // answered by a helper that calls the old method through the interface the class gets
@@ -98,7 +115,29 @@ class FabricApiRows1201Test {
                 assertTrue(calls(made, n.name, b.oldName()), b.owner());
             }
         }
-        for (String[] row : OWN.lambdas.values()) assertTrue(interfaces.contains(row[0]), "implemented by lambdas and by classes, a row in both tables: " + row[0]);
+        for (String[] row : own.lambdas.values()) assertTrue(interfaces.contains(row[0]), "implemented by lambdas and by classes, a row in both tables: " + row[0]);
+    }
+
+    @Test
+    void blocksAndItemsOf1192SayMaterialAndGroupInTheirSettings() {
+        String block = "net/fabricmc/fabric/api/object/builder/v1/block/FabricBlockSettings", item = "net/fabricmc/fabric/api/item/v1/FabricItemSettings";
+        String group = "net/minecraft/world/item/CreativeModeTab", material = "net/minecraft/world/level/material/Material";
+        assertEquals("org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyFabricItemSettings", CHAIN_1192.classes.get(item));
+        ClassNode n = cls();
+        MethodNode m = method(n, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "make", "(L" + material + ";L" + item + ";L" + group + ";)V");
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, block, "of", "(L" + material + ";)L" + block + ";", false));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        for (int i = 1; i < 3; i++) m.instructions.add(new VarInsnNode(Opcodes.ALOAD, i));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, item, "group", "(L" + group + ";)L" + item + ";", false));
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        ClassNode renamed = new ClassNode();
+        n.accept(new org.objectweb.asm.commons.ClassRemapper(renamed, new org.objectweb.asm.commons.SimpleRemapper(CHAIN_1192.classes)));
+        migrate(CHAIN_1192, renamed);
+        String helpers = "org/kylebeep/legacyconnector/fabric/v1_19_2/FabricObjects1192";
+        assertTrue(calls(renamed.methods.get(0), helpers, "of"));
+        assertTrue(calls(renamed.methods.get(0), helpers, "group"));
     }
 
     @Test

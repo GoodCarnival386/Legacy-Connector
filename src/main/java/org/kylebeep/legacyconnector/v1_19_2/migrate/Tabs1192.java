@@ -349,7 +349,7 @@ public final class Tabs1192 {
         }
         for (LegacyCreativeModeTab1192 tab : tabs) {
             if (tab.modern != null) continue;
-            ResourceLocation id = tabId(tab.owner, tab.getLabel(), taken);
+            ResourceLocation id = tab.ownId != null && taken.add(tab.ownId) ? tab.ownId : tabId(tab.owner, tab.getLabel(), taken);
             event.register(Registries.CREATIVE_MODE_TAB, id, () -> {
                 CreativeModeTab.Builder b = CreativeModeTab.builder().title(tab.getDisplayName()).icon(tab::getIconItem)
                         .displayItems((params, output) -> {
