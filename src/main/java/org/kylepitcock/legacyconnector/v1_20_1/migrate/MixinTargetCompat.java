@@ -706,6 +706,21 @@ public final class MixinTargetCompat {
         return LegacyEnchantments.legacy(enchantment);
     }
 
+    /** {@code Operation} of {@code enchantment.canEnchant(stack)} over the wrapped {@code stack.supportsEnchantment(holder)}. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> canEnchant(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> original, net.minecraft.world.item.ItemStack stack,
+            net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) {
+        // another enchantment than the one asked about answers for itself
+        return a -> a[0] == null || a[0].equals(enchantmentOf(enchantment)) ? original.call(a[1], enchantment)
+                : ((LegacyEnchantment) a[0]).canEnchant((net.minecraft.world.item.ItemStack) a[1]);
+    }
+
+    /** {@code Operation} of a call {@code (receiver, double, double, double)} over the wrapped one, which takes floats. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> moveByFloats(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        return a -> original.call(a[0], ((Number) a[1]).floatValue(), ((Number) a[2]).floatValue(), ((Number) a[3]).floatValue());
+    }
+
     /** 1.20.1 passed a {@code GameEvent}, 1.21.1 passes its holder ({@code ServerLevel.gameEvent}, the vibration users' {@code canReceiveVibration}). */
     public static net.minecraft.world.level.gameevent.GameEvent gameEventOf(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event) {
         return event.value();

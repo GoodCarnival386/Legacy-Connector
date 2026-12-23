@@ -799,11 +799,11 @@ public final class InjectionRepair {
                 changed |= scopedInject(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
                 continue;
             }
-            if (REDIRECT.equals(a.desc) || MODIFY_EXPRESSION.equals(a.desc) || WRAP_OPERATION.equals(a.desc)) {
+            if (REDIRECT.equals(a.desc) || MODIFY_EXPRESSION.equals(a.desc) || WRAP_OPERATION.equals(a.desc) || CallShape1201.WRAP_WITH_CONDITION.contains(a.desc)) {
                 List<String> hs = hints.getOrDefault(a, List.of());
                 String hint = hs.size() == 1 ? hs.get(0) : null;
                 // into a method the layer puts back (scopedCall), else a @Redirect into another method 1.21.1 itself makes the call in (scopedRedirect)
-                changed |= scopedCall(a, hosts, hint, id, counts) || REDIRECT.equals(a.desc) && scopedRedirect(a, hosts, hint, id, counts)
+                changed |= scopedCall(a, hosts, hint, id, counts) || (REDIRECT.equals(a.desc) || !MODIFY_EXPRESSION.equals(a.desc) && !readsOldParameters(handler)) && scopedRedirect(a, hosts, hint, id, counts)
                         || MODIFY_EXPRESSION.equals(a.desc) && scopedValue(handler, a, hosts, hint, id, counts);
                 continue;
             }
@@ -825,7 +825,8 @@ public final class InjectionRepair {
                 TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, intValue(at, "ordinal"));
                 if (s == null) continue;
                 // (a row of the same method: the name-only selector still names it)
-                if (m.group(3) == null && !s.newName().equals(m.group(2)) && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())) continue;
+                if (m.group(3) == null && !s.newName().equals(m.group(2)) && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())
+                        && !hostDeclares(owner, s.newName())) continue;
                 int open = s.atNew().indexOf('(');
                 if (open < 0) continue;
                 Type[] args = Type.getArgumentTypes(s.atNew().substring(open));
@@ -983,6 +984,15 @@ public final class InjectionRepair {
         }
     }
 
+    /** Whether a handler's {@code @Local} names a variable of the old method by more than its type, or one of its parameters. */
+    private static boolean readsOldParameters(MethodNode handler) {
+        for (int p = 0; p < Type.getArgumentTypes(handler.desc).length; p++) {
+            AnnotationNode local = paramAnnotation(handler, p, "Lcom/llamalad7/mixinextras/sugar/Local;");
+            if (local != null && local.values != null && !local.values.isEmpty()) return true;
+        }
+        return false;
+    }
+
     private static AnnotationNode paramAnnotation(MethodNode m, int p, String desc) {
         for (List<AnnotationNode>[] all : Arrays.asList(m.invisibleParameterAnnotations, m.visibleParameterAnnotations)) {
             if (all == null || p >= all.length || all[p] == null) continue;
@@ -995,6 +1005,7 @@ public final class InjectionRepair {
      * A {@code @Redirect} of a call 1.21.1 still makes, but in another method of the same class ({@code S} row whose new call is the old one): the
      * selector moves to that method and the point takes the row's ordinal there. The handler keeps its signature, since the call is the same. 1.18.2
      * {@code LoomScreen.containerChanged} cast the result's item to {@code BannerItem} for the preview's base colour; 1.21.1 casts it in {@code renderBg}.
+     * A {@code @WrapOperation} or {@code @WrapWithCondition}, which takes nothing of the method but sugar, moves the same way.
      */
     static boolean scopedRedirect(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
         List<Object> methods = stringList(a, "method");
@@ -1028,7 +1039,7 @@ public final class InjectionRepair {
                     at.values.addAll(List.of("ordinal", Integer.valueOf(s.ordinal())));
                 }
             }
-            counts.notes.add("Mixin " + id + ": @Redirect in " + sel + " moved with its call to " + s.newName() + s.newDesc());
+            counts.notes.add("Mixin " + id + ": @" + a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1) + " in " + sel + " moved with its call to " + s.newName() + s.newDesc());
             return true;
         }
         return false;
@@ -3424,7 +3435,12 @@ public final class InjectionRepair {
      */
     private static boolean sameShapeCall(String injector, MethodNode handler, String owner, String oldDesc, String moved, HostIndex idx) {
         String newDesc = moved.substring(moved.indexOf('('));
-        if (!newDesc.equals(oldDesc)) return false;
+        if (!newDesc.equals(oldDesc)) {
+            // a @ModifyArg of one argument: the only one of its type, at the same place in both calls
+            Type[] ha = Type.getArgumentTypes(handler.desc);
+            return injector.equals(MODIFY_ARG) && ha.length == 1 && ha[0].equals(Type.getReturnType(handler.desc))
+                    && soleArgument(oldDesc, ha[0]) >= 0 && soleArgument(oldDesc, ha[0]) == soleArgument(newDesc, ha[0]);
+        }
         if (injector.equals("Lorg/spongepowered/asm/mixin/injection/ModifyArg;")) return true;
         if (!injector.equals(WRAP_OPERATION)) return false;
         Boolean isStatic = idx.isStatic(owner, moved.substring(0, moved.indexOf('(')), newDesc);
@@ -3433,6 +3449,11 @@ public final class InjectionRepair {
         int op = -1;
         for (int i = 0; i < ha.length; i++) if (ha[i].getSort() == Type.OBJECT && ha[i].getInternalName().equals("com/llamalad7/mixinextras/injector/wrapoperation/Operation")) { op = i; break; }
         return op == Type.getArgumentTypes(oldDesc).length + (isStatic ? 0 : 1);
+    }
+
+    /** The place of the only argument of type {@code t}, or -1. */
+    private static int soleArgument(String desc, Type t) {
+        return nthOfType(Type.getArgumentTypes(desc), t, -1);
     }
 
     private static Outcome atOutcomeInner(String injector, MethodNode handler, AnnotationNode at, HostIndex idx) {
