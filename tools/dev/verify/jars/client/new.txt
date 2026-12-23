@@ -54,3 +54,5 @@ fisk1710-pizza-box
 entityview1122-behind
 tes1201-hud
 goetic1201-bloom
+slotlight1710
+slotlight1122
