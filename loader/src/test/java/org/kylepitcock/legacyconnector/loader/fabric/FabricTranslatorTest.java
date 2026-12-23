@@ -340,6 +340,39 @@ class FabricTranslatorTest {
         assertEquals(1, t.translate(temp.resolve("out2")).size(), "a refused jar leaves nothing in the set");
     }
 
+    @Test
+    void commonTagsGetTheir1211Names() {
+        assertEquals("c:ingots/iron", FabricTags.map("item", "c:iron_ingots"));
+        assertEquals("c:raw_materials/tin", FabricTags.map("block", "c:raw_tin_ores"));
+        assertEquals("c:storage_blocks/raw_tin", FabricTags.map("item", "c:raw_tin_blocks"));
+        assertEquals("c:glass_blocks", FabricTags.map("item", "c:glass_blocks"));
+        assertEquals("c:dyes/light_blue", FabricTags.map("item", "c:light_blue_dyes"));
+        assertEquals("c:wooden_pressure_plates", FabricTags.map("item", "c:wooden_pressure_plates"));
+        assertEquals("c:ingots/iron", FabricTags.map("item", "c:ingots/iron"));
+        assertEquals("c:strings", FabricTags.map("item", "c:string"), "by the Forge lane's names");
+        assertEquals("c:is_desert", FabricTags.map("worldgen/biome", "c:desert"));
+        assertEquals("c:boats", FabricTags.map("entity_type", "c:boats"));
+        assertEquals("my:iron_ingots", FabricTags.map("item", "my:iron_ingots"));
+
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("data/c/tags/items/iron_ingots.json", bytes("{\"values\":[\"my:iron\"]}"));
+        in.put("data/c/tags/items/ingots/iron.json", bytes("{\"values\":[\"my:iron2\"]}"));
+        in.put("data/c/tags/worldgen/biome/badlands.json", bytes("{\"values\":[{\"id\":\"#c:mesa\",\"required\":false},\"my:red\"]}"));
+        in.put("data/my/recipes/a.json", bytes("{\"ingredient\":[{\"tag\":\"c:axes\"},{\"tag\":\"c:copper_ingots\"}],\"note\":\"c:copper_ingots\"}"));
+        in.put("data/my/worldgen/x.json", bytes("{\"biomes\":\"#c:in_nether\"}"));
+        in.put("assets/my/a.json", bytes("{\"tag\":\"c:axes\"}"));
+        Map<String, String> out = new LinkedHashMap<>();
+        FabricTags.data(in).forEach((k, v) -> out.put(k, new String(v, StandardCharsets.UTF_8)));
+        String iron = out.get("data/c/tags/items/ingots/iron.json");
+        assertTrue(iron.contains("my:iron\"") && iron.contains("my:iron2"), iron);
+        assertFalse(out.containsKey("data/c/tags/items/iron_ingots.json"));
+        assertEquals("{\"values\":[\"my:red\"]}", out.get("data/c/tags/worldgen/biome/is_badlands.json"));
+        assertEquals("{\"ingredient\":[{\"tag\":\"c:axes\"},{\"tag\":\"c:ingots/copper\"}],\"note\":\"c:copper_ingots\"}", out.get("data/my/recipes/a.json"));
+        assertTrue(out.get("data/c/tags/items/axes.json").contains("minecraft:iron_axe"), "a tag without a counterpart comes with its items");
+        assertEquals("{\"biomes\":\"#c:is_nether\"}", out.get("data/my/worldgen/x.json"));
+        assertEquals("{\"tag\":\"c:axes\"}", out.get("assets/my/a.json"));
+    }
+
     private static void installConnector(Path mods) throws Exception {
         Files.write(mods.resolve("connector.jar"), FabricTranslator.zip(Map.of("META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator",
                 bytes("org.sinytra.connector.locator.ConnectorLocator"), "mappings/mappings.tiny", bytes("tiny\t2\t0\nc\ta\tnet/minecraft/class_2248\n"))));

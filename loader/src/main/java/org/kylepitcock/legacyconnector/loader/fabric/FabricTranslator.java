@@ -165,6 +165,7 @@ public final class FabricTranslator {
             String widener = u.meta.accessWidener();
             if (widener != null && entries.get(widener) != null) access = names.accessWidener(new String(entries.remove(widener), StandardCharsets.UTF_8));
         }
+        entries = FabricTags.data(entries);
         for (var e : entries.entrySet()) {
             String name = e.getKey();
             byte[] value = e.getValue();
@@ -173,7 +174,7 @@ public final class FabricTranslator {
                 u.classes.add(name.substring(0, name.length() - 6));
                 if (!u.usesMinecraft && new String(value, StandardCharsets.ISO_8859_1).contains("net/minecraft/")) u.usesMinecraft = true;
                 try {
-                    value = names.renameClass(value);
+                    value = FabricTags.keys(names.renameClass(value));
                 } catch (RuntimeException broken) {
                     // left as it is: the transformer reports a class it cannot read
                 }
