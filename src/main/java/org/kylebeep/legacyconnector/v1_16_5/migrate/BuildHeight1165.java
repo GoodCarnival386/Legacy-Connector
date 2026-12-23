@@ -26,6 +26,11 @@ public final class BuildHeight1165 {
         }
     }
 
+    /** A void threshold an entity compares its own height with ({@code posY < 0}), counted from the bottom of the level it is in. */
+    public static double shiftBottom(Object entity, double threshold) {
+        return threshold + bottom(entity);
+    }
+
     /** One above the highest y (256 up to 1.17.1). */
     public static int top(Object context) {
         LevelHeightAccessor h = running(context);

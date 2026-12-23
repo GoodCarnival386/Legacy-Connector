@@ -217,7 +217,21 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Spawns even outside the players' loaded area. */
     public boolean forceSpawn;
     public float entityCollisionReduction;
+    /** Phantom field: whether a web slows the next move, the modern entity's {@code stuckSpeedMultiplier} (mods clear it to walk through webs). */
+    @Deprecated
     protected boolean isInWeb;
+    private boolean mcc$local_isInWeb;
+    private static final net.minecraft.world.phys.Vec3 MCC_WEB = new net.minecraft.world.phys.Vec3(0.25D, 0.05D, 0.25D);
+
+    public static boolean mcc$get$isInWeb(Entity e) {
+        return e.mcc$entity != null ? org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.stuck(e.mcc$entity) : e.mcc$local_isInWeb;
+    }
+
+    public static void mcc$set$isInWeb(Entity e, boolean v) {
+        e.mcc$local_isInWeb = v;
+        if (e.mcc$entity != null) org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setStuck(e.mcc$entity, v ? MCC_WEB : net.minecraft.world.phys.Vec3.ZERO);
+    }
+
     public boolean addedToChunk;
     @Deprecated
     public int chunkCoordX;
@@ -409,7 +423,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$beginEventTick() {
         var m = mcc$entity;
         if (m == null) return;
-        if (!mcc$tickPrevKnown) mcc$rememberPrev(m.xo, m.yo, m.zo);
+        if (!mcc$tickPrevKnown) {
+            if (mcc$hosted()) return; // its first tick: the host decides
+            mcc$rememberPrev(m.xo, m.yo, m.zo);
+        }
         mcc$beforeBase = true;
     }
 
@@ -420,6 +437,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** The host calls this before the legacy onUpdate: prevPos reads the remembered 1.12 value until the base update runs. */
     public final void mcc$beginTick() {
+        var m = mcc$entity;
+        if (!mcc$tickPrevKnown && m != null && m.level().isClientSide()) mcc$rememberPrev(m.xo, m.yo, m.zo); // the spawn packet set prevPos too
         mcc$beforeBase = true;
     }
 
@@ -1124,6 +1143,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public final void mcc$readEntityFromNBT(NBTTagCompound tag) {
+        if (mcc$entity != null) mcc$rememberPrev(mcc$entity.getX(), mcc$entity.getY(), mcc$entity.getZ()); // readFromNBT set prevPos too
         // The native host calls back synchronously during load; give the legacy entity the original tag.
         var context = mcc$nbtContext(true, tag);
         readEntityFromNBT(context == null ? tag : context.readTag);
@@ -1301,8 +1321,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public String getName() {
         if (mcc$entity == null) {
-            String s = getEntityString();
-            return s == null ? "generic" : s;
+            String s = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getEntityString(this);
+            return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal("entity." + (s == null ? "generic" : s) + ".name");
         }
         return mcc$entity.getName().getString();
     }
@@ -2218,8 +2238,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public void setInWeb() {
         var m = mcc$entity;
-        if (m != null) m.makeStuckInBlock(net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), new net.minecraft.world.phys.Vec3(0.25D, 0.05D, 0.25D));
-        isInWeb = true;
+        if (m != null) m.makeStuckInBlock(net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), MCC_WEB);
+        else mcc$local_isInWeb = true;
     }
 
     public boolean canBeCollidedWith() {

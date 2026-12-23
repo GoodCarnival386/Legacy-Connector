@@ -86,6 +86,38 @@ public final class ModernAccess {
         }
     }
 
+    private static final class State {
+        static final java.lang.reflect.Field STUCK = findField(net.minecraft.world.entity.Entity.class, "stuckSpeedMultiplier");
+        static final java.lang.reflect.Field DEATH_SCORE = findField(LivingEntity.class, "deathScore");
+    }
+
+    /** Whether something the entity is caught in (a web) slows its next move. */
+    public static boolean stuck(net.minecraft.world.entity.Entity entity) {
+        try {
+            return State.STUCK != null && State.STUCK.get(entity) instanceof net.minecraft.world.phys.Vec3 v && v.lengthSqr() > 1.0E-7D;
+        } catch (IllegalAccessException e) {
+            return false;
+        }
+    }
+
+    /** What the next move is slowed by (zero: nothing). */
+    public static void setStuck(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.Vec3 factor) {
+        set(State.STUCK, entity, factor);
+    }
+
+    /** The score a player is awarded for killing the entity. */
+    public static int deathScore(LivingEntity entity) {
+        try {
+            return State.DEATH_SCORE == null ? 0 : State.DEATH_SCORE.getInt(entity);
+        } catch (IllegalAccessException e) {
+            return 0;
+        }
+    }
+
+    public static void setDeathScore(LivingEntity entity, int score) {
+        set(State.DEATH_SCORE, entity, score);
+    }
+
     private static final class Falling {
         static final java.lang.reflect.Field BLOCK_STATE = findField(net.minecraft.world.entity.item.FallingBlockEntity.class, "blockState");
         static final java.lang.reflect.Field HURT_ENTITIES = findField(net.minecraft.world.entity.item.FallingBlockEntity.class, "hurtEntities");

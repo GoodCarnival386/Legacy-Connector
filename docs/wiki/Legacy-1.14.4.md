@@ -108,7 +108,7 @@ The first structure run on a server built all 12 asked structures of need_more_s
 
 - A 1.14.4 block says itself whether it hides its neighbours (`isSolid`: a collision box and a solid render layer, unless it overrides the method); 1.15 made it the property
   `noOcclusion()`. `Occlusion1144` puts the answer into the block's states at common setup, for 1.13.2 too. Before, neighbours of a cutout block lost their faces.
-  Check: suite `solid1144` with `tools/dev/server-scripts/solidity-neighbours-1144.js` (command in its header) asks every state, puts each block in a sealed stone box and
+  Check: suite `owed-solidity1144`, which runs `tools/dev/server-scripts/solidity-neighbours-1144.js` (command in its header), asks every state, puts each block in a sealed stone box and
   compares the stone faces beside it and the light behind it; the log ends with `SOLIDITY TOTAL ... PASS` or `FAIL`. Not run on a server yet.
 - `tools/compat/dead_overrides.py <version> <jar dir>` lists methods that mods override and 1.21.1 no longer calls. Connected from its list, each up to the last version that had it:
   block offset, loot table, rain, own light, projectile hit, drops after breaking, falling dust and delay, plate time, block entity view distance, `getCollideAgainstBox`,
@@ -195,7 +195,7 @@ The first structure run on a server built all 12 asked structures of need_more_s
   dragon fight), ThreeCore (its resource packs, hands), Wyrmroost (model lists), Fusion (sprites, resource pack screen), IronJetpacks (`ModelPart.compiled`), Custom Player Models, Vampirism (solid colour of
   outlined entities), Inspirations and Magic Doorknob (one member each). Loot table data generation (`LootTableProblemCollector`) is left out on purpose: it never runs in a game.
 
-## Slice 14 (2026-12-23, n1144): what the first run of `solid1144` showed. Compiled and unit tested, not gated, the suite not run again
+## Slice 14 (2026-12-23, n1144): what the first run of `solid1144` (now `owed-solidity1144`) showed. Compiled and unit tested, not gated, the suite not run again
 
 - **Game fields by position** (1.14.4 to 1.20.1): `RecipeManager.class.getDeclaredFields()[2]` answers the field the mod's version declared there. The order comes from Mojang's mappings
   (`FieldOrderTable`, task `:loader:genFieldOrder`, built locally, never committed) and is applied by `OldFieldOrder1201` for the version of the calling mod; a field 1.21.1 lacks is the stand-in of its access
@@ -309,8 +309,25 @@ Methods a mod overrides that a later version dropped load and link, and were sil
 | `RenderLayer.colorsOnDamage()` | 1.13.2, 1.14.4 | models a layer draws at once are tinted while the entity is hurt; the red is a vertex colour, slightly darker than 1.14's on dark textures |
 | `ModelPart.render(scale)` | 1.13.2, 1.14.4 | a part that draws itself runs its own method, with the pose on the model-view and the entity's texture bound (`Model1144.inPass`) |
 | `SaplingBlock.advanceTree(level, ...)` | 1.13.2, 1.14.4 | bridge to the `ServerLevel` form |
+| `BlockEntity.setPosition(pos)` | 1.13.2, 1.14.4 | called after `setLevel` (`BlockEntitySetPosition1144Mixin`): Double Slabs, Tesseract, Vampirism's tent, a music box set themselves up there |
+| `BlockEntity.mirror`, `rotate` | 1.13.2 to 1.16.5 | a structure template asks them after loading the block entity (`TemplateTurn1165Mixin`) |
+| `EditBox.moveCursorTo(pos)` | 1.13.2 to 1.20.1 | bridge to `moveCursorTo(pos, select)`; `select` is the box's `shiftPressed` while the override runs (`EditBoxShift1201`) |
+| `Mob.canBeControlledByRider()` | 1.13.2 to 1.18.2 | a mob that names a player as its controller but refuses the reins walks by itself again (`RiderControl1182`); it stood still before |
+| `playOnSound`, `playOffSound` of a pressure plate | 1.13.2 to 1.19.2 | asked in place of the block set's click (`PlateSounds1192Mixin`): silent wool plates |
+| `getColor(stack)` of dyeable armour | 1.13.2 to 1.20.1 | the worn piece is drawn in it, with the `_overlay` texture over it (`HumanoidArmorLayerDyed1201Mixin`); it was drawn undyed |
+| `ModelPart.compiled` | 1.13.2, 1.14.4 | writes are accepted (Iron Jetpacks' energy bar); a part is drawn from its boxes every time |
 
-Not run in a game. `EditBox.moveCursorTo(int)` overrides are still ignored.
+Not run in a game.
+
+**Journeys between dimensions (2026-12-23).** `changeDimension(type)` and a teleporter that keeps the default placement end where 1.14 and 1.15 put them (`Travel1152`): coordinates
+times the two dimensions' movement factors (Nether 8:1, a mod's own), 16 blocks inside the world border; the End's entrance; the world's spawn for an entity leaving the End; a nether
+portal near the place when the teleporter asks for one. A traveller that came through no portal arrives at the scaled place without one (the original threw an exception). 1.16.5 to
+1.20.1 hand the same entry point to `getPortalInfo` as its default, and null means that the entity stays. Not run in a game.
+
+**Packs and resource managers (2026-12-23).** A mod's own pack with 1.13/1.14's `getResources(type, path, depth, filter)` (every namespace at once) is listed (`Packs1144`); a mod's own
+resource manager of 1.13 to 1.18.2 answers `getResourceStack`, `listResources` and `listResourceStacks`; one of 1.13 to 1.15 has no packs to list. Not run in a game.
+
+**Open:** `Block.hasCustomBreakingProgress` and `PortalForcer.createPortal` overrides are still not asked.
 
 **Depth test (2026-12-23).** 1.14 kept the depth test on while entities, block entities, items and the end of the world were drawn; since 1.15 each render type switches it off after its
 draw. What 1.13.2 and 1.14.4 mods draw through GL was therefore seen through walls (Botania's mana spreader). `WorldGl1144` switches it on around every old render method and the

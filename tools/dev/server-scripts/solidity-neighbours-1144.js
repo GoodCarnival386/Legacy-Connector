@@ -1,6 +1,6 @@
 // Holes in the world and light behind blocks of 1.13.2 / 1.14.4 mods (v1_14_4/migrate/Occlusion1144), for -PserverTickScript. No client needed: the
 // question "is the face of the stone beside it drawn" is Block.shouldRenderFace, which a server answers too, and light is the server's own engine.
-// Run: SEARCH_EXTRA=test-mods-1144 AUTOSTOP=1500 VERIFY_SPRINT=0 GRADLE_EXTRA="-PserverTickScript=<abs path of this file>" tools/dev/verify.sh solid1144
+// Run: MINECRAFT_EULA=true python3 tools/dev/verify/ci_suite.py owed-solidity1144 (verify.sh alone does not start a suite's script)
 //  1. every state of every such block: BlockState.canOcclude must be the block's own old answer (its isSolid method, else Minecraft 1.14.4's rule).
 //  2. the default state of each, placed in a sealed stone box: glowstone | block | air. A block that is not solid must leave all four stone faces beside
 //     it drawn (else a hole); a solid full cube must hide them. The light in the air cell must be what the block's own light value lets through.

@@ -19,6 +19,11 @@ public final class BuildHeight1122 {
         return world == null ? 0 : world.mcc$buildBottom();
     }
 
+    /** A void threshold an entity compares its own height with ({@code posY < 0}), counted from the bottom of the level it is in. */
+    public static double shiftBottom(Object entity, double threshold) {
+        return threshold + bottom(entity);
+    }
+
     /** One above the highest y (256 in 1.12.2). */
     public static int top(Object context) {
         World world = worldOf(context);

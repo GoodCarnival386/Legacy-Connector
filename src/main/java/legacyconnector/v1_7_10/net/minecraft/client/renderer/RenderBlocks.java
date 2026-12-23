@@ -468,14 +468,18 @@ public class RenderBlocks {
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyChestItemRenderer.renderInContext(block, meta, brightness);
             return;
         }
-        meta = mcc$itemMeta(renderType, meta);
         Tessellator t = Tessellator.mcc$get$instance();
+        if (renderType != 22 && !org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.cube(renderType)) { // 22: a chest while capturing
+            mcc$itemShape(block, renderType, meta, t);
+            return;
+        }
+        meta = mcc$itemMeta(renderType, meta);
         block.setBlockBoundsForItemRender();
         setRenderBoundsFromBlock(block);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(-0.5F, -0.5F, -0.5F);
         try {
-            mcc$itemFaces(block, meta, t);
+            mcc$itemFaces(block, meta, t, 0.0F);
         } finally {
             legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(0.5F, 0.5F, 0.5F);
         }
@@ -486,7 +490,83 @@ public class RenderBlocks {
         return renderType == 16 ? 1 : meta;
     }
 
-    private void mcc$itemFaces(Block block, int meta, Tessellator t) {
+    /**
+     * The shapes 1.7.10 gave the render types that are no cube: stairs, fences, gates and walls from boxes, plants and torches from planes.
+     * They are not turned by 90 degrees as the cube is. A render type without a shape here drew nothing.
+     */
+    private void mcc$itemShape(Block block, int renderType, int meta, Tessellator t) {
+        setRenderBoundsFromBlock(block);
+        double[][] boxes = org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.boxes(renderType);
+        if (boxes != null) {
+            for (int i = 0; i < boxes.length; i++) {
+                double[] b = boxes[i];
+                setRenderBounds(b[0], b[1], b[2], b[3], b[4], b[5]);
+                if (renderType == 34) setOverrideBlockTexture(getBlockIcon(i == 0 ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.obsidian
+                        : i == 1 ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.beacon : legacyconnector.v1_7_10.net.minecraft.init.Blocks.glass));
+                mcc$centredFaces(block, meta, t, 0.0F);
+            }
+            if (renderType == 34) clearOverrideBlockTexture();
+            setRenderBounds(0.0D, 0.0D, 0.0D, 1.0D, 1.0D, 1.0D);
+            return;
+        }
+        switch (renderType) {
+            case 1 -> {
+                t.startDrawingQuads();
+                t.setNormal(0.0F, -1.0F, 0.0F);
+                drawCrossedSquares(getBlockIconFromSideAndMetadata(block, 0, meta), -0.5D, -0.5D, -0.5D, 1.0F);
+                t.draw();
+            }
+            case 2 -> {
+                t.startDrawingQuads();
+                t.setNormal(0.0F, -1.0F, 0.0F);
+                renderTorchAtAngle(block, -0.5D, -0.5D, -0.5D, 0.0D, 0.0D, 0);
+                t.draw();
+            }
+            case 6 -> {
+                t.startDrawingQuads();
+                t.setNormal(0.0F, -1.0F, 0.0F);
+                renderBlockCropsImpl(block, meta, -0.5D, -0.5D, -0.5D);
+                t.draw();
+            }
+            case 13 -> {
+                block.setBlockBoundsForItemRender();
+                mcc$centredFaces(block, meta, t, 0.0625F);
+            }
+            case 19 -> {
+                t.startDrawingQuads();
+                t.setNormal(0.0F, -1.0F, 0.0F);
+                block.setBlockBoundsForItemRender();
+                renderBlockStemSmall(block, meta, renderMaxY, -0.5D, -0.5D, -0.5D);
+                t.draw();
+            }
+            case 35 -> {
+                if (!(block instanceof BlockAnvil anvil)) return;
+                legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(-0.5F, -0.5F, -0.5F);
+                renderBlockAnvilOrient(anvil, 0, 0, 0, meta << 2, true);
+                legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(0.5F, 0.5F, 0.5F);
+            }
+            case 38 -> {
+                if (!(block instanceof BlockHopper hopper)) return;
+                legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(-0.5F, -0.5F, -0.5F);
+                renderBlockHopperMetadata(hopper, 0, 0, 0, 0, true);
+                legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(0.5F, 0.5F, 0.5F);
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void mcc$centredFaces(Block block, int meta, Tessellator t, float inset) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(-0.5F, -0.5F, -0.5F);
+        try {
+            mcc$itemFaces(block, meta, t, inset);
+        } finally {
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(0.5F, 0.5F, 0.5F);
+        }
+    }
+
+    /** The six faces of the render bounds; {@code inset} moves the four sides inwards (the cactus). */
+    private void mcc$itemFaces(Block block, int meta, Tessellator t, float inset) {
         for (int side = 0; side < 6; side++) {
             t.startDrawingQuads();
             switch (side) {
@@ -500,19 +580,27 @@ public class RenderBlocks {
                 }
                 case 2 -> {
                     t.setNormal(0.0F, 0.0F, -1.0F);
+                    if (inset != 0.0F) t.addTranslation(0.0F, 0.0F, inset);
                     renderFaceZNeg(block, 0.0D, 0.0D, 0.0D, getBlockIconFromSideAndMetadata(block, 2, meta));
+                    if (inset != 0.0F) t.addTranslation(0.0F, 0.0F, -inset);
                 }
                 case 3 -> {
                     t.setNormal(0.0F, 0.0F, 1.0F);
+                    if (inset != 0.0F) t.addTranslation(0.0F, 0.0F, -inset);
                     renderFaceZPos(block, 0.0D, 0.0D, 0.0D, getBlockIconFromSideAndMetadata(block, 3, meta));
+                    if (inset != 0.0F) t.addTranslation(0.0F, 0.0F, inset);
                 }
                 case 4 -> {
                     t.setNormal(-1.0F, 0.0F, 0.0F);
+                    if (inset != 0.0F) t.addTranslation(inset, 0.0F, 0.0F);
                     renderFaceXNeg(block, 0.0D, 0.0D, 0.0D, getBlockIconFromSideAndMetadata(block, 4, meta));
+                    if (inset != 0.0F) t.addTranslation(-inset, 0.0F, 0.0F);
                 }
                 default -> {
                     t.setNormal(1.0F, 0.0F, 0.0F);
+                    if (inset != 0.0F) t.addTranslation(-inset, 0.0F, 0.0F);
                     renderFaceXPos(block, 0.0D, 0.0D, 0.0D, getBlockIconFromSideAndMetadata(block, 5, meta));
+                    if (inset != 0.0F) t.addTranslation(inset, 0.0F, 0.0F);
                 }
             }
             t.draw();

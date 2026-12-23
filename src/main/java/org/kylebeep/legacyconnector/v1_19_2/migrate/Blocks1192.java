@@ -67,7 +67,7 @@ public final class Blocks1192 {
 
     /**
      * {@code BasePressurePlateBlock(Properties)}: a mod's own plate. In 1.19.2 the subclass played its own click sounds ({@code playOnSound}/{@code playOffSound});
-     * 1.19.3 took them from the block set, so the stone set's clicks stand in for them.
+     * 1.19.3 takes them from the block set (the stone set's here); a plate that plays its own is asked by {@code PlateSounds1192Mixin}.
      */
     public static BlockSetType basePlateSet(BlockBehaviour.Properties properties) {
         return BlockSetType.STONE;

@@ -90,6 +90,18 @@ public final class SoftLink1201Runtime {
         if (SEEN.add("hook " + hook)) LOG.warn("The hook {} cannot run here and is left out: {}", hook.replace('/', '.'), failure.toString());
     }
 
+    /**
+     * A mod's own object in place of one the game makes could not be made (the loader's {@code RedirectedNew1201}): said once per handler and cause, and the
+     * game's object is made instead.
+     */
+    public static void redirectFailed(Throwable failure, String hook) {
+        if (failure instanceof VirtualMachineError fatal && !(failure instanceof StackOverflowError)) throw fatal;
+        Throwable root = failure;
+        for (int i = 0; i < 16 && root.getCause() != null && root.getCause() != root; i++) root = root.getCause();
+        if (SEEN.add("redirect " + hook + " " + root)) LOG.warn("The hook {} could not make the mod's own object, the game's is used instead: {} ({})",
+                hook.replace('/', '.'), failure.toString(), root.toString());
+    }
+
     @SuppressWarnings("unchecked")
     private static <T extends Throwable> void rethrow(Throwable failure) throws T {
         throw (T) failure;

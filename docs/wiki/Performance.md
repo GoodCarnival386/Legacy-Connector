@@ -197,6 +197,21 @@ unregister and handler disabling), and every per-tick bridge (`EntityTickEvent`,
 events) checks it before building a legacy event; legacy blocks are random-ticked only if `getTickRandomly()` is true (modern
 chunk sections skip random ticks for sections without such blocks).
 
+## When the server is slow: what the log says
+
+`core/ServerLagLog` (switch `legacyconnector.serverLagMs`, default 3000, 0 = off; see [Diagnostic switches](Diagnostic-Switches.md)) writes to
+`latest.log` (logger `LegacyConnector/Stall`) and to the section "Slow server" of `logs/legacyconnector-report.txt` once the server is more than
+three seconds behind, at most once a minute and eight times a game:
+
+- the busiest methods of the server thread as a tree (200 samples over five seconds);
+- the share of the samples per mod ("by mod": the mod whose code was nearest to where the thread was; "no mod": only the game and the layer), and
+  the leading methods of the mods, of the layer (shim and bridges) and of the game;
+- per level the entities, the block entities of ticking chunks, the loaded chunks and the most frequent entity types, then the number of legacy event
+  handlers and the heap in use, each with its value 30 s after the start of the session in brackets. A number that grows with the tick time names
+  what to look at. Handlers of mods for 1.14.4 and newer sit on NeoForge's own bus and are not counted.
+
+The levels are counted once per session and once per report; while the server keeps up nothing is sampled.
+
 ## World load
 
 Measured from the log of an All the Mods 10 world creation (about 450 mods, 7 legacy 1.7.10 mods: Thaumcraft, Witchery and the Reika

@@ -53,7 +53,10 @@ public class PlayerControllerMP {
         return null;
     }
 
+    /** Tells the server what a creative player put into a slot of the own inventory (-1: thrown out). Nothing outside creative mode. */
     public void sendSlotPacket(ItemStack stack, int slot) {
+        var m = mode();
+        if (m != null) m.handleCreativeModeItemAdd(ItemStack.mcc$toModern(stack), slot);
     }
 
     /** Tells the server which hotbar slot is selected (the modern game does it every tick; mods call it right after changing the slot). */

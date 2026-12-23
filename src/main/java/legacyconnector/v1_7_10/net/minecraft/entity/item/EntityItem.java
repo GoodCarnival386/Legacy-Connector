@@ -35,7 +35,7 @@ public class EntityItem extends Entity {
     private boolean mcc$filled;
 
     public EntityItem(World world, double x, double y, double z, ItemStack stack) {
-        super(world, EntityItem.class, () -> mcc$make(world, x, y, z, ItemStack.mcc$toModern(stack).copy()));
+        super(world, EntityItem.class, () -> mcc$make(world, x, y, z, ItemStack.mcc$dropped(stack).copy()));
         if (mcc$madeView()) return;
         mcc$place(x, y, z);
         setEntityItemStack(stack);
@@ -260,6 +260,7 @@ public class EntityItem extends Entity {
     }
 
     public void setEntityItemStack(ItemStack stack) {
+        if (stack != null && stack.mcc$shownAsOre) stack = ItemStack.mcc$wrap(ItemStack.mcc$dropped(stack).copy());
         mcc$watch(stack);
         mcc$resend();
     }

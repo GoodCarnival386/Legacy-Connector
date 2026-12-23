@@ -177,6 +177,7 @@ public class EntityItem extends Entity {
 
     // Vanilla keeps an empty stack until the entity ticks; constructors and mods can fill it before spawning.
     public void setItem(ItemStack stack) {
+        if (stack != null && stack.mcc$shownAsOre) stack = Stacks1122.fromModern(Stacks1122.dropped(stack));
         var i = mcc$item();
         if (i == null) {
             dataManager.set(ITEM, stack == null ? ItemStack.EMPTY : stack);

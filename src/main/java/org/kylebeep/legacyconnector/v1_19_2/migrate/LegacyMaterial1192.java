@@ -145,7 +145,7 @@ public final class LegacyMaterial1192 {
 
     /** {@code Material.Builder}; the methods 1.19.2 kept protected or package private are public, as Forge's access transformer had them. */
     public static class Builder {
-        private PushReaction pushReaction = PushReaction.NORMAL;
+        protected PushReaction pushReaction = PushReaction.NORMAL;
         private boolean blocksMotion = true;
         private boolean flammable;
         private boolean liquid;

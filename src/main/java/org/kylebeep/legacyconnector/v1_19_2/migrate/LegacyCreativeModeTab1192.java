@@ -63,6 +63,9 @@ public abstract class LegacyCreativeModeTab1192 {
     /** The namespace of the mod that made the tab (the mod being constructed), or null for the vanilla constants. */
     @Nullable
     final String owner;
+    /** The id the mod gave the tab, or null. */
+    @Nullable
+    ResourceLocation ownId;
     /** The registered 1.21.1 tab, once there is one. */
     volatile CreativeModeTab modern;
 
@@ -73,6 +76,12 @@ public abstract class LegacyCreativeModeTab1192 {
 
     public LegacyCreativeModeTab1192(int index, String label) {
         this(index, label, false);
+    }
+
+    /** A tab the mod gave an id (Fabric API's item group builder), which is its id in the registry; its label is {@code <namespace>.<path>}. */
+    protected LegacyCreativeModeTab1192(ResourceLocation id) {
+        this(-1, id.getNamespace() + "." + id.getPath());
+        this.ownId = id;
     }
 
     LegacyCreativeModeTab1192(int index, String label, boolean vanilla) {

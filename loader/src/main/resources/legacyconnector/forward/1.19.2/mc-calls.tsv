@@ -2143,3 +2143,6 @@ net/minecraft/client/ClientRecipeBook	setupCollections	(Ljava/lang/Iterable;)V	o
 # doors, trapdoors and gates sounded through level events up to 1.19.2; 1011 stops a record now
 net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	org/kylebeep/legacyconnector/v1_19_2/migrate/LevelEvents1192	levelEvent	-
 net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	org/kylebeep/legacyconnector/v1_19_2/migrate/LevelEvents1192	levelEvent	-
+# super.playOnSound / playOffSound of a pressure plate: the click of its block set
+net/minecraft/world/level/block/BasePressurePlateBlock	playOnSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/PlateSounds1192	superOn	(Lnet/minecraft/world/level/block/BasePressurePlateBlock;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V
+net/minecraft/world/level/block/BasePressurePlateBlock	playOffSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/PlateSounds1192	superOff	(Lnet/minecraft/world/level/block/BasePressurePlateBlock;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V

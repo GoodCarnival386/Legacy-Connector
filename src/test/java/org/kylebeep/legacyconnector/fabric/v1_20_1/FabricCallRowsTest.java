@@ -15,18 +15,22 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every helper a row of the Fabric 1.20.1 call table names exists with exactly the descriptor the loader writes into the mod: a helper that takes a parent
+ * Every helper a row of the Fabric call tables names exists with exactly the descriptor the loader writes into the mod: a helper that takes a parent
  * type needs its descriptor in the row, otherwise the call ends in a NoSuchMethodError in the game.
  */
 class FabricCallRowsTest {
-    private static final Path TABLE = Path.of("loader/src/main/resources/legacyconnector/forward/fabric-1.20.1/mc-calls.tsv");
-    private static final String HELPERS = "org/kylebeep/legacyconnector/fabric/v1_20_1/";
-
     @Test
     void helpersHaveTheDescriptorOfTheirRow() throws Exception {
+        int now = helpersHaveTheDescriptorOfTheirRow("1.20.1"), older = helpersHaveTheDescriptorOfTheirRow("1.19.2");
+        assertTrue(now > 50 && older > 15, "rows read: " + now + ", " + older);
+    }
+
+    private static int helpersHaveTheDescriptorOfTheirRow(String version) throws Exception {
+        Path table = Path.of("loader/src/main/resources/legacyconnector/forward/fabric-" + version + "/mc-calls.tsv");
+        String helpers = "org/kylebeep/legacyconnector/fabric/v" + version.replace('.', '_') + "/";
         List<String> wrong = new ArrayList<>();
         int checked = 0;
-        for (String line : Files.readAllLines(TABLE)) {
+        for (String line : Files.readAllLines(table)) {
             if (line.isBlank() || line.startsWith("#")) continue;
             String[] f = line.split("\t");
             if (f[3].startsWith("=")) continue;
@@ -37,7 +41,7 @@ class FabricCallRowsTest {
                 accepted.add(f[2]);
                 accepted.add("(L" + f[0] + ";" + f[2].substring(1));
             }
-            Class<?> helper = Class.forName((f[3].contains("/") ? f[3] : HELPERS + f[3]).replace('/', '.'), false, getClass().getClassLoader());
+            Class<?> helper = Class.forName((f[3].contains("/") ? f[3] : helpers + f[3]).replace('/', '.'), false, FabricCallRowsTest.class.getClassLoader());
             boolean found = false;
             for (Method m : helper.getDeclaredMethods()) {
                 found |= Modifier.isStatic(m.getModifiers()) && m.getName().equals(f[4])
@@ -47,6 +51,6 @@ class FabricCallRowsTest {
             checked++;
         }
         assertEquals(List.of(), wrong);
-        assertTrue(checked > 50, "rows read: " + checked);
+        return checked;
     }
 }

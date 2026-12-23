@@ -200,8 +200,17 @@ public class RenderManager {
             Render projectile = mcc$projectileRenderer(entity.getClass());
             if (projectile != null) return projectile;
             if (mcc$plainThrowable(entity.getClass())) return mcc$box();
+            // so does a mod's mob that extends a vanilla one: the class walk found the vanilla renderer, which draws the skin the mob names
+            Class<?> vanilla = mcc$vanillaClass(entity.getClass());
+            if (vanilla != null) return entityRenderMap.get(vanilla);
         }
         return r;
+    }
+
+    /** The closest superclass (or the class itself) 1.7.10 mapped a renderer of its own for; null for the player and classes it had none for. */
+    public static Class<?> mcc$vanillaClass(Class<?> cls) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) if (VANILLA.containsKey(c)) return c;
+        return null;
     }
 
     private RenderEntity mcc$box;

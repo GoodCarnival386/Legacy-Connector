@@ -31,7 +31,7 @@ import org.slf4j.LoggerFactory;
 final class DirectoryMods {
     private static final Logger LOG = LoggerFactory.getLogger("Legacy Connector");
     private static final Set<String> VERSION_FOLDERS = Set.of("1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "1.2.5", "1.3.2", "1.1", "1.0", BetaJars.FOLDER,
-            org.kylebeep.legacyconnector.loader.fabric.FabricLane.FOLDER);
+            org.kylebeep.legacyconnector.loader.fabric.FabricSource.MC_1_20_1.folder, org.kylebeep.legacyconnector.loader.fabric.FabricSource.MC_1_19_2.folder);
 
     private DirectoryMods() {}
 

@@ -234,6 +234,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         }
         var outer = ticking;
         ticking = this;
+        var ticked = legacy;
+        ticked.mcc$beginTick();
         try {
             legacy.onUpdate();
             // 1.7.10 called it from EntityLiving.onUpdate; the lead itself is the modern mob's work
@@ -243,6 +245,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         } catch (RuntimeException | LinkageError e) {
             if (LegacyHosts.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
         } finally {
+            ticked.mcc$endTick();
             ticking = outer;
         }
         parts.follow();

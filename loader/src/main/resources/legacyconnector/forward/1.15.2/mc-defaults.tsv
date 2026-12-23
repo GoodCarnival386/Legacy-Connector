@@ -12,3 +12,5 @@ net/minecraft/world/level/LevelWriter	destroyBlock	(Lnet/minecraft/core/BlockPos
 # --- 1.16: the recipe book of a mod's own crafting menu, the range of its bow
 net/minecraft/world/inventory/RecipeBookMenu	getRecipeBookType	()Lnet/minecraft/world/inventory/RecipeBookType;	org/kylebeep/legacyconnector/v1_15_2/migrate/AbstractGaps1152.recipeBookType	-
 net/minecraft/world/item/ProjectileWeaponItem	getDefaultProjectileRange	()I	org/kylebeep/legacyconnector/v1_15_2/migrate/AbstractGaps1152.projectileRange	-
+# --- a mod's own resource manager: 1.16 added the list of its packs
+net/minecraft/server/packs/resources/ResourceManager	listPacks	()Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/v1_15_2/migrate/Packs1152.listPacks	-

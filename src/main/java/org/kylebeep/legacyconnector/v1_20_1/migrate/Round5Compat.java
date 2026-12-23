@@ -81,12 +81,12 @@ public final class Round5Compat {
     }
 
     /**
-     * {@code Entity.changeDimension(level)}: 1.21.1 moves through a {@code DimensionTransition}. APPROXIMATION: the entity keeps its position, motion and
-     * rotation in the target level (no portal search or coordinate scaling, which the 1.20.1 call did for the vanilla portal destination).
+     * {@code Entity.changeDimension(level)} (1.16 to 1.20.1): the journey through the game's own teleporter. Into and out of the Nether the coordinates are
+     * scaled and a portal is searched there (a player gets a new one), the End has its platform, a player leaving it sees the credits; between two other
+     * dimensions the game knew no entry point, and the entity stayed (null).
      */
     public static net.minecraft.world.entity.Entity changeDimension(net.minecraft.world.entity.Entity entity, net.minecraft.server.level.ServerLevel level) {
-        return entity.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(level, entity.position(), entity.getDeltaMovement(),
-                entity.getYRot(), entity.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+        return DimensionTravel1201.changeDimension(entity, level);
     }
 
     /** {@code Blocks.leaves(sound)} (private static in both versions, the 1.20.1 return type was the leaves block). */
