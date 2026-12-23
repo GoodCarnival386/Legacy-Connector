@@ -74,7 +74,7 @@ class LegacyFont1122Test {
         java.nio.FloatBuffer seen = java.nio.FloatBuffer.allocate(4);
         new legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer() {
             @Override
-            protected float renderChar(char ch, boolean italic) {
+            public float renderChar(char ch, boolean italic) {
                 org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.currentColor(seen);
                 return 6;
             }
