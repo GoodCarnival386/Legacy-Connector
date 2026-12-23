@@ -84,6 +84,20 @@ Traps handled in `ConnectorMixins`:
 - On three kinds of places that only Mojang's code has, the adapter does not give up but ends in an error, and the whole mod with it. Those injectors are taken off with a
   report line: a changed argument of a yes-or-no call (NeoForge asks such questions through a type check or another call), an injection that captures local variables when
   another method of the class has the place now, and the breathing part of `LivingEntity.baseTick`.
+- Two of the adapter's own changes name classes of the old Forge (`net.minecraftforge...`), and Mixin stops the game when a mixin names a class that is not there: the shield
+  question in `Player.hurtCurrentlyUsedShield` and the table of keys in `KeyMapping.resetMapping`. Those injectors are taken off with a report line as well.
+- An injector into a method that 1.21.1's class only inherits or no longer has is made optional, with a report line. Its feature is missing.
+- On a dedicated server Mixin ends the start over a client class anywhere in a mixin's code. In mixins for classes a server has, injectors that use one are taken off there (report
+  line); other methods fail only when they are called.
+
+Traps in plain code, handled in `ConnectorCode`, `compat/FabricAsmEnums` and the runtime:
+
+- Connector puts "null" where a text constant looks like a Fabric field name it does not know, also for a part of a name (`"field_"`) or a channel called `comp_sync`. Such constants
+  are written so that it does not recognise them.
+- Forgified Fabric API's `RegistryIdRemapCallback.event` throws "Not implemented on NeoForge". The call goes to `FabricRegistryEvents`, which fires on NeoForge's `IdMappingEvent`.
+- Fabric-ASM, a library mods nest, adds enum constants with the constructor of 1.20.1. Where 1.21.1 changed it (`Pose` has a network id now), `EnumExtensions` adds the old
+  constructor, which calls the new one: a new number is the ordinal, a new text the lower-case name. Without a constructor that fits, the constants are left out.
+- The model providers of the old `ModelLoadingRegistry` (`legacyconnector/fabric/api-classes.tsv`) go through a `ModelLoadingPlugin`.
 
 ## Status
 
@@ -131,8 +145,11 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
   of the three failures, cured or stated since, but not run again yet: Spelunker registers a potion through the old registry field, whose stand-in could not be written to; the
   library in AutoSlabs fills the table of neighbour states with keys 1.21.1 does not find; Polymorphic Tom's Simple Storage is built on parts of Polymorph and Tom's Simple Storage that
   their 1.21.1 builds no longer have, so it is left out with a line that says what it needs.
-- Sets e and f have been translated and taken by Connector's own transformer offline, all 19 jars without an error. They have not run in a game. Likely to fail there: Bits And Chisels in a
-  client (it gives its model through an interface Fabric API for 1.21.1 does not have) and Minecraft Backrooms Found Footage (its nested copy of Veil draws with the old renderer).
+- Next runs (2026-12-23): set a passes on a server; d, e and f fail on both sides. Causes, cured since, but not run in a game again yet: AutoSlabs (the text constants and the id event
+  above), Bits And Chisels in a client (model providers), Bewitchment (methods that are only inherited), Amethyst Imbuement (a class of the old Forge), SP's Backrooms (client code in a
+  common mixin) and Umu Little Maid (`Pose`). Offline all 24 jars of the three sets pass Connector's own transformer.
+- The block model step of the client scenarios does not count a state that the mod's own blockstate file leaves out (Wetlands' mire block above level 4).
+- Likely to fail still: Minecraft Backrooms Found Footage in a client (its nested copy of Veil draws with the old renderer).
 - Not in the sets although popular: Origins (has an official Fabric build for 1.21.1), Cosmetic Armor and other mods with a successor for 1.21.1, EnchantedShulkers (its nested copy of
   Polymer replaces network classes 1.21.1 does not have), and mods built on the 1.20.1 API of Spell Engine or Cobblemon.
 - Members with `@Environment` of the other side are taken out in the translation (`FabricTranslator.withoutOtherSide`), as Fabric Loader does it before anything reads the class.
