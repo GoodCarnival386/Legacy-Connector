@@ -858,40 +858,53 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
     }
 
-    /** Vanilla block models the 1.13 flattening renamed (1.12.2 name to 1.21.1 name): mods' models and blockstates still name the old ones as parents. */
-    private static final String[][] VANILLA_MODEL_ALIASES = {
-            // These names occur directly in legacy model registrations, including generated model parents.
-            {"lit_furnace", "furnace_on"}, {"cauldron_empty", "cauldron"},
-            {"orchid", "blue_orchid"}, {"houstonia", "azure_bluet"}, {"daisy", "oxeye_daisy"},
-            {"half_slab", "slab"}, {"wall_side", "template_wall_side"}, {"wall_post", "template_wall_post"},
-            {"mob_spawner_cage", "spawner"},
-            {"lit_redstone_torch", "redstone_torch"}, {"lit_redstone_torch_wall", "redstone_wall_torch"},
-            {"unlit_redstone_torch", "redstone_torch_off"}, {"unlit_redstone_torch_wall", "redstone_wall_torch_off"},
-            {"comparator_unlit", "comparator"}, {"comparator_unlit_subtract", "comparator_subtract"},
-            {"comparator_lit", "comparator_on"}, {"comparator_lit_subtract", "comparator_on_subtract"},
-            // the vanilla models of single blocks 1.13 renamed (a mod table naming "enchanting_table_base" with its own top, side and bottom)
-            {"enchanting_table_base", "enchanting_table"}, {"anvil_undamaged", "anvil"}, {"anvil_slightly_damaged", "chipped_anvil"}, {"anvil_very_damaged", "damaged_anvil"}, {"farmland_dry", "farmland"}, {"hopper_down", "hopper"}, {"end_portal_frame_empty", "end_portal_frame"},
-    };
-
-    /** Writes a model file of the old name that only names the renamed vanilla model as its parent. */
+    /**
+     * Writes a model file for every old name of a vanilla model (a table shared with the loader, vanilla-model-names.tsv), so that a name made in code
+     * ({@code ModelLoader}, a state mapper, a mod's own model class) finds one too. The loader writes the ones a jar's files name.
+     */
     private static void vanillaModelAliases(Map<String, Supplier<byte[]>> out) {
-        java.util.List<String[]> renames = new java.util.ArrayList<>();
-        for (String[] r : VANILLA_MODEL_ALIASES) renames.add(r);
-        for (int ticks = 1; ticks <= 4; ticks++) {
-            renames.add(new String[] {"repeater_on_" + ticks + "tick", "repeater_" + ticks + "tick_on"});
-            renames.add(new String[] {"repeater_on_" + ticks + "tick_locked", "repeater_" + ticks + "tick_on_locked"});
-            // 1.12's own names of the locked repeater (blockstates of mods that copy vanilla's, Colored Redstone)
-            renames.add(new String[] {"repeater_locked_" + ticks + "tick", "repeater_" + ticks + "tick_locked"});
-            renames.add(new String[] {"repeater_on_locked_" + ticks + "tick", "repeater_" + ticks + "tick_on_locked"});
+        for (var e : VANILLA_MODEL_NAMES.entrySet()) out.putIfAbsent("assets/minecraft/models/" + e.getKey() + ".json", () -> vanillaModelJson(e.getValue()));
+    }
+
+    /** Old name to {@code PARENT[<TAB>SLOT=TEXTURE,...]}; a name of 1.13 and later that meant something else before is left to the table below. */
+    private static final Map<String, String> VANILLA_MODEL_NAMES = vanillaModelNames();
+
+    private static Map<String, String> vanillaModelNames() {
+        Map<String, String> out = new java.util.HashMap<>();
+        Map<String, String> before113 = new java.util.HashMap<>();
+        try (var in = Assets1122.class.getResourceAsStream("/legacyconnector/resource/vanilla-model-names.tsv")) {
+            if (in != null) {
+                for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    int tab = line.indexOf('\t');
+                    if (tab <= 0 || line.charAt(0) == '#') continue;
+                    String name = line.substring(0, tab), row = line.substring(tab + 1);
+                    if (row.startsWith("shape:")) continue; // 1.8's one model per set of connections, which only the loader builds, for files that name it
+                    if (name.startsWith("1.12:")) before113.put(name.substring(5), row);
+                    else out.put(name, row);
+                }
+            }
+        } catch (IOException e) {
+            LOG.warn("The names of old vanilla models could not be read: {}", e.toString());
         }
-        for (String[] r : renames) {
-            byte[] bytes = ("{\"parent\":\"minecraft:block/" + r[1] + "\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            out.putIfAbsent("assets/minecraft/models/block/" + r[0] + ".json", () -> bytes);
+        // a file for block/grass would be the older mods' grass block for the newer mods' plant: the older ones' references are renamed instead
+        out.keySet().removeAll(before113.keySet());
+        return out;
+    }
+
+    private static byte[] vanillaModelJson(String row) {
+        String[] parts = row.split("\t");
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "minecraft:" + parts[0]);
+        if (parts.length > 1) {
+            JsonObject textures = new JsonObject();
+            for (String slot : parts[1].split(",")) {
+                int eq = slot.indexOf('=');
+                String texture = slot.substring(eq + 1);
+                textures.addProperty(slot.substring(0, eq), texture.startsWith("#") ? texture : "minecraft:" + texture);
+            }
+            model.add("textures", textures);
         }
-        // The old all-sides mushroom model was a cube, not the modern single-face model.
-        byte[] mushroomInside = ("{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"minecraft:block/mushroom_block_inside\"}}")
-                .getBytes(StandardCharsets.UTF_8);
-        out.putIfAbsent("assets/minecraft/models/block/brown_mushroom_block_inside_all.json", () -> mushroomInside);
+        return GSON.toJson(model).getBytes(StandardCharsets.UTF_8);
     }
 
     /**
@@ -3269,6 +3282,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             Map.entry("block/heavy_pressure_plate_down", "block/heavy_weighted_pressure_plate_down"),
             Map.entry("block/half_slab", "block/slab"), Map.entry("block/upper_slab", "block/slab_top"),
             Map.entry("block/grass_path", "block/dirt_path"), Map.entry("block/slime", "block/slime_block"), Map.entry("block/grass", "block/grass_block"),
+            // names both versions have for different things
+            Map.entry("block/pumpkin", "block/carved_pumpkin"), Map.entry("block/stone_stairs", "block/cobblestone_stairs"),
+            Map.entry("item/grass", "item/grass_block"),
             Map.entry("block/door_bottom", "block/door_bottom_left"), Map.entry("block/door_top", "block/door_top_left"),
             Map.entry("block/door_bottom_rh", "block/door_bottom_right"), Map.entry("block/door_top_rh", "block/door_top_right"),
             Map.entry("block/wall_post", "block/template_wall_post"), Map.entry("block/wall_side", "block/template_wall_side"),

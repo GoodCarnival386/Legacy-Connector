@@ -38,6 +38,11 @@ public final class PrivateUseColors {
         return false;
     }
 
+    /** A colour as its three characters. */
+    public static String encode(int rgb) {
+        return "" + (char) (BASE + (rgb >> 16 & 0xFF)) + (char) (BASE + (rgb >> 8 & 0xFF)) + (char) (BASE + (rgb & 0xFF));
+    }
+
     /** The text without its channel characters, which have no width. */
     public static String strip(String text) {
         if (!any(text)) return text;

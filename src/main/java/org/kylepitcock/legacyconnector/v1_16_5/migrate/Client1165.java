@@ -46,9 +46,11 @@ public final class Client1165 {
         items.addAll(armorModels.keySet());
         java.util.Map<Item, java.lang.reflect.Method> overlays = helmetOverlays();
         items.addAll(overlays.keySet());
+        java.util.Map<Item, java.lang.reflect.Method> fonts = ownHooks("getFontRenderer", net.minecraft.world.item.ItemStack.class);
+        items.addAll(fonts.keySet());
         for (Item item : items) {
             try {
-                e.registerItem(extensions(item, armorModels.get(item), overlays.get(item)), item);
+                e.registerItem(extensions(item, armorModels.get(item), overlays.get(item), fonts.get(item)), item);
             } catch (RuntimeException ex) {
                 LOG.warn("Could not register the client extensions of {}: {}", item, ex.toString());
             }
@@ -69,15 +71,17 @@ public final class Client1165 {
         if (!extensionsRegistered) return;
         java.util.Map<Item, IClientItemExtensions> map = org.kylepitcock.legacyconnector.mixin.ClientExtensionsManagerAccess.legacyconnector$itemExtensions();
         synchronized (map) {
-            if (!map.containsKey(item)) map.put(item, extensions(item, null, null));
+            if (!map.containsKey(item)) map.put(item, extensions(item, null, null, null));
         }
     }
 
-    /** The client extensions of a 1.16 item: its own renderer (asked each time, so a later one counts), its own armor model and its helmet overlay. */
-    private static IClientItemExtensions extensions(Item item, java.lang.reflect.Method armorModel, java.lang.reflect.Method overlay) {
+    /** The client extensions of a 1.16 item: its own renderer (asked each time, so a later one counts), its own armor model, its helmet overlay and its own font. */
+    private static IClientItemExtensions extensions(Item item, java.lang.reflect.Method armorModel, java.lang.reflect.Method overlay,
+            java.lang.reflect.Method font) {
         return new IClientItemExtensions() {
             private boolean armorFailed;
             private boolean overlayFailed;
+            private boolean fontFailed;
 
             @Override
             public void renderHelmetOverlay(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player,
@@ -90,6 +94,20 @@ public final class Client1165 {
                     overlayFailed = true; // once per item, this is asked every frame
                     Throwable cause = ex instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : ex;
                     LOG.warn("The helmet overlay of {} failed and is not drawn any more: {}", item, cause.toString(), cause);
+                }
+            }
+
+            // Forge 36 asked Item.getFontRenderer(stack) for the tooltip and the stack count alike
+            @Override
+            public net.minecraft.client.gui.Font getFont(net.minecraft.world.item.ItemStack stack, FontContext context) {
+                if (font == null || fontFailed) return null;
+                try {
+                    return (net.minecraft.client.gui.Font) font.invoke(item, stack);
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+                    fontFailed = true;
+                    Throwable cause = ex instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : ex;
+                    LOG.warn("The font of {} failed, its text is drawn in the game's: {}", item, cause.toString(), cause);
+                    return null;
                 }
             }
 
@@ -258,6 +276,11 @@ public final class Client1165 {
             }
         }
         return out;
+    }
+
+    /** Forge 36's {@code Item.getFontRenderer(stack)} as a mod calls it on any item: the font of the item's own, null for the game's. */
+    public static Object itemFont(Item item, net.minecraft.world.item.ItemStack stack) {
+        return IClientItemExtensions.of(item).getFont(stack, IClientItemExtensions.FontContext.TOOLTIP);
     }
 
     private static BlockEntityWithoutLevelRenderer make(Supplier<Callable<?>> ister) {
