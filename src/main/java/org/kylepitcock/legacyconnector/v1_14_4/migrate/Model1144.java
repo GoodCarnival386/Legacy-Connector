@@ -105,7 +105,7 @@ public final class Model1144 {
      * elsewhere (a 1.14.4 renderer drawing its model itself, under the texture it bound) it is drawn now in the model-view space the mod set up.
      */
     public static void render(ModelPart part, float scale) {
-        if (part instanceof OldPart own) own.render(scale);
+        if ((Object) part instanceof OldPart own) own.render(scale); // the class is final to the compiler
         else if (part.visible) draw(scale, TRANSLATE.get(part), part::render);
     }
 
