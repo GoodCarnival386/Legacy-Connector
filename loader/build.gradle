@@ -681,6 +681,23 @@ tasks.named('jar') {
 }
 sourceSets.main.runtimeClasspath += files(srgMojangDir1132).builtBy(gen1132)
 
+// The order the game's classes declared their fields in, per in-place version (FieldOrderTable; mods take a private field by its position). Built from Mojang's
+// mappings, never committed. The runtime reads it (OldFieldOrder1201), so the root build packs it there.
+def fieldOrderDir = layout.buildDirectory.dir('generated/field-order')
+def genFieldOrder = tasks.register('genFieldOrder', JavaExec) {
+    def fetched = [['1.14.4', '1144'], ['1.15.2', '1152'], ['1.16.5', '1165'], ['1.17.1', '1171'], ['1.18.2', '1182'], ['1.19.2', '1192'], ['1.20.1', '1201']]
+    dependsOn fetched.collect { "fetchMojangMappings${it[1]}" }, tasks.named('classes')
+    def files = fetched.collectEntries { [(it[0]): layout.buildDirectory.file("mojang-mappings/${it[0]}-client.txt")] }
+    def forward = layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')
+    def out = fieldOrderDir.map { it.file('legacyconnector/field-order/in-place.tsv') }
+    inputs.files(files.values())
+    inputs.files(fileTree(forward) { include '*/mc-classes.tsv', '*/mc-fields.tsv' })
+    outputs.dir(fieldOrderDir)
+    classpath = sourceSets.main.output
+    mainClass = 'org.kylepitcock.legacyconnector.loader.mapping.FieldOrderTable'
+    argumentProviders.add({ [out.get().asFile.absolutePath, forward.asFile.absolutePath] + files.collect { v, f -> "${v}=${f.get().asFile.absolutePath}".toString() } } as CommandLineArgumentProvider)
+}
+
 // Fabric Intermediary bridge audit for Minecraft 1.20.1 -> 1.21.1.
 // The input jars and extracted Tiny mappings stay in build/tmp and are never added to the loader jar.
 def fabricIntermediary1201Tiny = layout.buildDirectory.file('tmp/fabric-intermediary/1.20.1/mappings.tiny')
