@@ -124,6 +124,7 @@
     "RecipeManagerEmulationMixin",
     "LootModifierListMissingEntryMixin",
     "LootParamsLegacyCreateHooks1192Mixin",
+    "LootModifierOldOreDropsMixin",
     "LegacyRecipeIdBindMixin",
     "ModLoadedConditionLegacyMixin",
     "MinecraftServerLevelAliasMixin",

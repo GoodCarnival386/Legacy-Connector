@@ -37,7 +37,7 @@ public final class ResourceCompat {
         }
         // Legacy mods shared one class loader: a library class could read a resource of any other mod's jar.
         if (url == null && cls.getClassLoader() != null) url = fromLoader(cls, name, false);
-        return url == null ? gameUrl(loaderPath(cls, name)) : legacy(url);
+        return url == null ? gameUrl(loaderPath(cls, name)) : oldFont(loaderPath(cls, name), legacy(url));
     }
 
     public static URL getResource(ClassLoader loader, String name) {
@@ -47,7 +47,7 @@ public final class ResourceCompat {
             String lower = lowerAssets(name);
             if (lower != null) url = loader.getResource(lower);
         }
-        return url == null ? gameUrl(name) : legacy(url);
+        return url == null ? gameUrl(name) : oldFont(name, legacy(url));
     }
 
     public static java.io.InputStream getResourceAsStream(Class<?> cls, String name) {
@@ -58,13 +58,35 @@ public final class ResourceCompat {
             if (lower != null) in = cls.getResourceAsStream(lower);
         }
         if (in == null && cls.getClassLoader() != null) in = fromLoader(cls, name);
-        if (in == null) in = gameFile(loaderPath(cls, name));
+        if (in != null) return oldFont(loaderPath(cls, name), in);
+        in = gameFile(loaderPath(cls, name));
         if (in == null) in = betaVanilla(cls, name);
         if (in == null && name.startsWith("/") && cls.getClassLoader() != null) in = vanillaFile(cls.getClassLoader(), name);
         return in;
     }
 
     private static final String GAME_ASSETS = "assets/minecraft/";
+    /** Root files of minecraft.jar up to 1.5.2 with another place now, or (same name) made by {@link ClientFiles#read}. */
+    private static final java.util.Map<String, String> OLD_ROOT_FILES = java.util.Map.of(
+            "title/splashes.txt", "texts/splashes.txt",
+            "title/win.txt", "texts/end.txt",
+            "gui/unknown_pack.png", "textures/misc/unknown_pack.png",
+            "terrain.png", "terrain.png",
+            "gui/items.png", "gui/items.png",
+            "font.txt", "font.txt",
+            "pack.png", "pack.png",
+            "lang/en_US.lang", "lang/en_US.lang");
+
+    /**
+     * {@code /font.txt} (up to 1.5.2): the characters chat and signs allowed, sixteen to a line in the order of the tiles of {@code /font/default.png}
+     * from the third row on; readers skip lines that start with {@code #}.
+     */
+    static final String FONT_TXT = String.join("\n",
+            " !\"#$%&'()*+,-./", "0123456789:;<=>?", "@ABCDEFGHIJKLMNO", "PQRSTUVWXYZ[\\]^_", "'abcdefghijklmno", "pqrstuvwxyz{|}~\u2302",
+            "\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5",
+            "\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00f8\u00a3\u00d8\u00d7\u0192",
+            "\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u00ae\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb", "");
+
     private static final Pattern OLD_GLYPH_PAGE = Pattern.compile("font/glyph_([0-9A-Fa-f]{2})\\.png");
 
     /**
@@ -77,7 +99,8 @@ public final class ResourceCompat {
         String bare = path.startsWith("/") ? path.substring(1) : path;
         if (bare.startsWith(GAME_ASSETS)) return bare.length() == GAME_ASSETS.length() || bare.endsWith("/") ? null : bare.substring(GAME_ASSETS.length());
         if (bare.equals("font/glyph_sizes.bin")) return bare;
-        if (bare.equals("title/splashes.txt")) return "texts/splashes.txt";
+        String moved = OLD_ROOT_FILES.get(bare);
+        if (moved != null) return moved;
         Matcher page = OLD_GLYPH_PAGE.matcher(bare);
         if (page.matches()) return "textures/font/unicode_page_" + page.group(1).toLowerCase(java.util.Locale.ROOT) + ".png";
         if (!bare.endsWith(".png")) return null;
@@ -107,7 +130,76 @@ public final class ResourceCompat {
     /** Apart, so that a server never links the client class. */
     private static final class ClientFiles {
         static byte[] read(String game) {
+            return switch (game) {
+                case "font.txt" -> FONT_TXT.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                case "terrain.png", "gui/items.png" -> SHEETS.computeIfAbsent(game, g -> java.util.Optional.ofNullable(
+                        org.kylepitcock.legacyconnector.v1_6_4.bridge.SpriteSheets147.vanillaSheet(g.equals("terrain.png"), ClientFiles::vanilla))).orElse(null);
+                case "pack.png" -> packIcon();
+                case "lang/en_US.lang" -> {
+                    var lang = net.minecraft.locale.Language.getInstance();
+                    yield org.kylepitcock.legacyconnector.core.VanillaLangKeys.file(lang::has, k -> lang.getOrDefault(k, k))
+                            .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                }
+                default -> vanilla(game);
+            };
+        }
+
+        private static final java.util.Map<String, java.util.Optional<byte[]>> SHEETS = new java.util.concurrent.ConcurrentHashMap<>();
+
+        private static byte[] vanilla(String game) {
             return org.kylepitcock.legacyconnector.v1_7_10.client.LegacySprites.ModResources.vanilla(game);
+        }
+
+        /** The icon of the game's own resource pack, at the root of the client jar in every version. */
+        private static byte[] packIcon() {
+            var icon = net.minecraft.client.Minecraft.getInstance().getVanillaPackResources().getRootResource("pack.png");
+            if (icon == null) return null;
+            try (java.io.InputStream in = icon.get()) {
+                return in.readAllBytes();
+            } catch (IOException e) {
+                return null;
+            }
+        }
+
+        static byte[] fontPixels(String game, byte[] png) {
+            return org.kylepitcock.legacyconnector.v1_7_10.client.LegacySprites.ModResources.legacyFontPixels("minecraft", game, png);
+        }
+    }
+
+    /** Whether the path is a font image of the game, which lies on the class path under its 1.6 to 1.12 name but has other clear pixels now. */
+    static boolean isGameFont(String path) {
+        if (path == null) return false;
+        String bare = path.startsWith("/") ? path.substring(1) : path;
+        return bare.startsWith(GAME_ASSETS + "textures/font/") && bare.endsWith(".png");
+    }
+
+    /**
+     * A font image found on the class path, with the clear pixels it had: they were black, today's are clear white, and a copy of the old font renderer that
+     * measures glyphs by colour finds every one full width. {@link #gameBytes} does the same for the files the class path lacks.
+     */
+    private static java.io.InputStream oldFont(String path, java.io.InputStream found) {
+        if (!isGameFont(path) || net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return found;
+        byte[] png;
+        try (found) {
+            png = found.readAllBytes();
+        } catch (IOException e) {
+            return null;
+        }
+        try {
+            png = ClientFiles.fontPixels(gamePath(path), png);
+        } catch (RuntimeException | LinkageError e) {
+            // as the file is
+        }
+        return new java.io.ByteArrayInputStream(png);
+    }
+
+    private static URL oldFont(String path, URL found) {
+        if (!isGameFont(path) || net.neoforged.fml.loading.FMLEnvironment.dist != net.neoforged.api.distmarker.Dist.CLIENT) return found;
+        try (java.io.InputStream in = found.openStream()) {
+            byte[] png = in.readAllBytes(), old = ClientFiles.fontPixels(gamePath(path), png);
+            return java.util.Arrays.equals(png, old) ? found : bytesUrl(path, old);
+        } catch (IOException | RuntimeException | LinkageError e) {
+            return found;
         }
     }
 
@@ -230,7 +322,7 @@ public final class ResourceCompat {
             String lower = lowerAssets(name);
             if (lower != null) in = loader.getResourceAsStream(lower);
         }
-        return in != null ? in : gameFile(name);
+        return in != null ? oldFont(name, in) : gameFile(name);
     }
 
     /**
