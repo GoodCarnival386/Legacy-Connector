@@ -167,9 +167,21 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - **Features:** the dungeon and lake decorator configurations are the chance configuration; `SimpleRandomFeatureConfig` from two arrays; `OreFeature.place` (also 1.15.2).
 - **Other:** respawn packet without a seed, `Input.tick(slow, spectator)`, the full `SimpleSoundInstance` constructor (also 1.15.2), `FluidAttributes.getStill/getFlowing`,
   `MobEffectInstance.tick(entity)` called and overridden, the sky questions of a common `Level` (colours are black on a server), `Level.setGameTime` (also 1.15.2).
-- **Still missing in two or more jars:** `Player`/`ServerPlayer` members only wrappers forward (`isRespawnForced`, `resetPos`, `checkMovementStatistics`, ...), the `Level` constructor,
-  `Level.isHumidAt`, `ChestBlock.ChestSearchCallback`, `ChunkAccess.getBiomes`, `LevelChunk.getBiome`, the count, mineshaft, seagrass and village configurations,
-  `LevelData.getDimensionData`, `setPrivateValue` by field index, `End.END_SPAWN_POINT`, `BufferBuilder.putColorRGBA`.
+
+## Slice 12 (2026-12-22, n1144): Biomes O' Plenty, the shared leftovers, first single-jar gaps. Compiled and unit tested, not gated, not run in a game
+
+- **Biomes O' Plenty 1.14.4 links fully** (offline translation): count, huge mushroom (`HugeMushroomConfiguration1144`) and one-argument spring configurations; on a dedicated server the setup
+  event's `getServerSupplier()` answers null until the server exists, `getProperties()` reads `server.properties`, `levelType` can be read and written (`DedicatedSetup1165`). The world is still
+  made with the preset the file names: a mod's own world type has none.
+- **World:** `Level.isHumidAt` (to 1.19.2); a chunk's biomes as 256 columns (`ChunkBiomes1144`; writes into the array reach the chunk at the end of the tick, 4x4 columns share a cell);
+  `LevelData.getDimensionData/setDimensionData` (`DimensionData1152`, saved data of the overworld; an old level.dat is not read); `End.END_SPAWN_POINT`; `ChestSearchCallback` (`Chests1144`).
+- **Rendering:** `BufferBuilder` post-editing (`putColorRGBA`, `putColorMultiplier`, `putBrightness4`, `putPosition`, `putColor4`), `noColor()`, the translation's fields; `GuiCheckBox` (also 1.15.2).
+- **Blocks:** `doesSideBlockRendering` called and overridden (NeoForge's `hidesNeighborFace`); 1.13.2 has its own rows for it and for `getLightValue` (`BlockPlace1132`, a `LevelReader` there).
+- **Other:** entity and player members wrappers forward (`OldMembers1152`), private fields by index (today's order: right for mod classes only), `ModContainer.getCurrentState`, `addCurativeItem`,
+  `isMeat` (reads false), `getOldDamageModifier`, `getAttacker` of the knock back event, zombie pigman sounds.
+- **Still missing, by jar:** Tropicraft (jigsaw blocks and pool elements, structure processors, state definition factories, portal search), Vampirism (points of interest, villager professions, structure
+  processors), Futurepack and DoubleSlabs (constructors and members of whole wrapper levels), Endergetic Expansion (its own dragon fight), SecurityCraft (secret signs), The Lost Cities (its chunk
+  generator over the game's), CraftTweaker (tags built in code), CodeChickenLib (sort state arrays), ThreeCore (its resource packs).
 
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 
@@ -182,7 +194,7 @@ The first structure run on a server built all 12 asked structures of need_more_s
 
 Known: the other tree classes 1.15 removed (`MegaPineTreeFeature`, ...), `ItemTextureQuadConverter`, a mod's own `ModelState.getRotation`,
 `BakedQuad` subclasses that name a format in the super constructor, code that reads quads with a hard-coded 7 ints a vertex, fast renderers drawn in one batch,
-`BufferBuilder` post-editing, overrides of the overworld biome source.
+overrides of the overworld biome source.
 
 ## SRG ids that name two methods (MCPConfig 1.14.4 and 1.15.2)
 
