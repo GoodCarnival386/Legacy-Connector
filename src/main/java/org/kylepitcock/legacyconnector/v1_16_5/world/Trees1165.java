@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_16_5.world;
 
+import java.lang.invoke.MethodHandle;
 import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.List;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.TreeConfigurati
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import org.kylepitcock.legacyconnector.util.OwnMethods;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.Random1182;
 import org.kylepitcock.legacyconnector.v1_18_2.migrate.Trees1182;
 
@@ -46,27 +48,23 @@ public final class Trees1165 {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Worldgen");
     private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    private static final String DO_PLACE = java.lang.invoke.MethodType.methodType(boolean.class, LevelSimulatedRW.class, Random.class, BlockPos.class, Set.class,
+            Set.class, BoundingBox.class, TreeConfiguration.class).toMethodDescriptorString();
+
     /** Per class: its 1.16-shaped {@code doPlace} override, or none (1.21.1's own tree features and every class without one). */
-    private static final ClassValue<Method> LEGACY_DO_PLACE = new ClassValue<>() {
+    private static final ClassValue<MethodHandle> LEGACY_DO_PLACE = new ClassValue<>() {
         @Override
-        protected Method computeValue(Class<?> type) {
+        protected MethodHandle computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c != TreeFeature.class; c = c.getSuperclass()) {
-                try {
-                    Method m = c.getDeclaredMethod("doPlace", LevelSimulatedRW.class, Random.class, BlockPos.class, Set.class, Set.class, BoundingBox.class,
-                            TreeConfiguration.class);
-                    if (m.getReturnType() != boolean.class || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
-                    m.setAccessible(true);
-                    return m;
-                } catch (NoSuchMethodException | RuntimeException ignored) {
-                    // not on this class
-                }
+                MethodHandle m = OwnMethods.own(c, s -> !s.isAbstract() && s.name().equals("doPlace") && s.desc().equals(DO_PLACE));
+                if (m != null) return m;
             }
             return null;
         }
     };
 
     /** The 1.16 {@code doPlace(level, random, pos, logs, leaves, box, config)} a 1.16 subclass of the game's tree feature declares, or null. */
-    public static Method legacyDoPlace(Class<?> type) {
+    public static MethodHandle legacyDoPlace(Class<?> type) {
         return type == TreeFeature.class ? null : LEGACY_DO_PLACE.get(type);
     }
 
@@ -77,7 +75,7 @@ public final class Trees1165 {
      * did, the configuration's decorators, the leaves' distances and the shape update at the tree's edges. A throwing tree is logged once per class
      * and places nothing more (world generation never throws).
      */
-    public static boolean placeLegacy(net.minecraft.world.level.levelgen.feature.Feature<?> feature, Method doPlace,
+    public static boolean placeLegacy(net.minecraft.world.level.levelgen.feature.Feature<?> feature, MethodHandle doPlace,
             net.minecraft.world.level.levelgen.feature.FeaturePlaceContext<? extends TreeConfiguration> context) {
         WorldGenLevel level = context.level();
         net.minecraft.util.RandomSource random = context.random();
@@ -86,7 +84,7 @@ public final class Trees1165 {
         Set<BlockPos> leaves = new HashSet<>();
         Set<BlockPos> decorations = new HashSet<>();
         try {
-            boolean placed = (boolean) doPlace.invoke(feature, level, Random1182.random(random), context.origin(), logs, leaves, BoundingBox.infinite(), config);
+            boolean placed = (boolean) OwnMethods.invoke(doPlace, feature, level, Random1182.random(random), context.origin(), logs, leaves, BoundingBox.infinite(), config);
             if (!placed || logs.isEmpty()) return false;
             if (!config.decorators.isEmpty()) {
                 TreeDecorator.Context decorating = new TreeDecorator.Context(level, (pos, state) -> {

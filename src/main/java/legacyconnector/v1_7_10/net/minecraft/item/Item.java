@@ -354,7 +354,7 @@ public class Item {
 
     private static boolean mcc$scanOverridesCreativeTabs(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) if (m.getName().equals("getCreativeTabs") && m.getParameterCount() == 0) return true;
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.name().equals("getCreativeTabs") && m.count() == 0)) return true;
         }
         return false;
     }

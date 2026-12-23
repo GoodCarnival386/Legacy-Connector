@@ -178,16 +178,10 @@ public final class ItemCallbacks {
         protected Integer computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
                 if (c.getName().startsWith("legacyconnector.")) return 0; // shim classes are not mod overrides
-                try {
-                    if (c.getDeclaredMethod("getDamageVsEntity", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class).getReturnType() == int.class) return 1;
-                } catch (NoSuchMethodException | LinkageError ignored) {
-                    // the other form, then the superclass
-                }
-                try {
-                    if (c.getDeclaredMethod("getDamageVsEntity", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, ItemStack.class).getReturnType() == float.class) return 2;
-                } catch (NoSuchMethodException | LinkageError ignored) {
-                    // look further up
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.name().equals("getDamageVsEntity") && m.count() == 1 && m.returns(int.class)
+                        && m.takes(0, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class))) return 1;
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.name().equals("getDamageVsEntity") && m.count() == 2 && m.returns(float.class)
+                        && m.takes(0, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class) && m.takes(1, ItemStack.class))) return 2;
             }
             return 0;
         }

@@ -1238,10 +1238,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         @Override
         protected Boolean computeValue(Class<?> c) {
             for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
-                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
-                    if ((m.getName().equals("getBoundingBox") || m.getName().equals("getCollisionBoundingBox")) && m.getParameterCount() == 3
-                            && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class) return true;
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(k, m -> (m.name().equals("getBoundingBox") || m.name().equals("getCollisionBoundingBox")) && m.count() == 3
+                        && m.takes(0, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class))) return true;
             }
             return false;
         }
@@ -1306,9 +1304,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         @Override
         protected Boolean computeValue(Class<?> c) {
             for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
-                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
-                    if (m.getName().equals("setBlockBoundsBasedOnState") && m.getParameterCount() == 2) return true;
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(k, m -> m.name().equals("setBlockBoundsBasedOnState") && m.count() == 2)) return true;
             }
             return false;
         }
@@ -1450,10 +1446,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         @Override
         protected Boolean computeValue(Class<?> c) {
             for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
-                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
-                    if (m.getName().equals("colorMultiplier") && m.getParameterCount() == 3
-                            && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class) return true;
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(k, m -> m.name().equals("colorMultiplier") && m.count() == 3
+                        && m.takes(0, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class))) return true;
             }
             return false;
         }
@@ -1468,9 +1462,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         protected Boolean computeValue(Class<?> c) {
             if (c.getName().startsWith("legacyconnector.") || !org.kylepitcock.legacyconnector.util.LegacyCallers.sourceVersion(c).startsWith("1.8")) return false;
             for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
-                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
-                    if (m.getName().equals("getRenderType") && m.getParameterCount() == 0 && m.getReturnType() == int.class) return true;
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(k, m -> m.name().equals("getRenderType") && m.count() == 0 && m.returns(int.class))) return true;
             }
             return false;
         }
@@ -1543,10 +1535,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         @Override
         protected Boolean computeValue(Class<?> c) {
             for (Class<?> k = c; k != null && k != Block.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
-                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
-                    if (m.getName().equals("getCollisionBoundingBox") && m.getParameterCount() == 3
-                            && m.getParameterTypes()[0] == legacyconnector.v1_12_2.net.minecraft.world.World.class) return true;
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(k, m -> m.name().equals("getCollisionBoundingBox") && m.count() == 3
+                        && m.takes(0, legacyconnector.v1_12_2.net.minecraft.world.World.class))) return true;
             }
             return false;
         }

@@ -518,12 +518,7 @@ public final class LegacyHosts {
         for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
             String cn = c.getName();
             if (cn.startsWith("legacyconnector.") || cn.startsWith("legacyconnector_synth.") || cn.startsWith("org.kylepitcock.")) return false;
-            try {
-                c.getDeclaredMethod(name, params);
-                return true;
-            } catch (NoSuchMethodException | LinkageError e) {
-                // look further up
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, name, params)) return true;
         }
         return false;
     }

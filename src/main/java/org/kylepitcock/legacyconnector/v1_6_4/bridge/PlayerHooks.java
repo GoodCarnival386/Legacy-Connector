@@ -1,11 +1,9 @@
 package org.kylepitcock.legacyconnector.v1_6_4.bridge;
 
 import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,6 +31,7 @@ import org.kylepitcock.legacyconnector.core.swap.PlayerSwapRuntime;
 import org.kylepitcock.legacyconnector.core.swap.SwapAdapter;
 import org.kylepitcock.legacyconnector.core.swap.SwapGuard;
 import org.kylepitcock.legacyconnector.core.swap.SwapSlot;
+import org.kylepitcock.legacyconnector.util.OwnMethods;
 import org.kylepitcock.legacyconnector.v1_7_10.bridge.PlayerSwaps1710;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -212,26 +211,26 @@ public final class PlayerHooks implements SwapAdapter {
         Callbacks out = new Callbacks();
         Set<String> placed = new HashSet<>();
         for (Class<?> c = type; c != null && c != PlayerBase.class && c != ServerPlayerBase.class && c != Object.class; c = c.getSuperclass()) {
-            for (Method m : c.getDeclaredMethods()) {
-                if (Modifier.isStatic(m.getModifiers()) || Modifier.isPrivate(m.getModifiers()) || m.isSynthetic()) continue;
+            for (OwnMethods.Sig m : OwnMethods.of(c)) {
+                if (m.isStatic() || Modifier.isPrivate(m.access()) || m.isSynthetic()) continue;
                 for (Spec spec : SPECS) {
-                    if (m.getParameterCount() != spec.arity) continue;
+                    if (m.count() != spec.arity) continue;
                     for (String name : spec.names) {
                         int kind = kind(m, name);
                         if (kind < 0) continue;
-                        placed.add(m.getName());
+                        placed.add(m.name());
                         MethodHandle[] at = out.bySlot.computeIfAbsent(spec.slot, k -> new MethodHandle[3]);
-                        if (at[kind] == null) at[kind] = handle(m); // the most derived class first
+                        if (at[kind] == null) at[kind] = handle(c, m); // the most derived class first
                     }
                 }
                 for (String name : new String[] {WRITE, READ, SPEED}) {
-                    int kind = m.getParameterCount() == 1 ? kind(m, name) : -1;
+                    int kind = m.count() == 1 ? kind(m, name) : -1;
                     if (kind < 0) continue;
-                    placed.add(m.getName());
+                    placed.add(m.name());
                     MethodHandle[] at = out.byName.computeIfAbsent(name, k -> new MethodHandle[3]);
-                    if (at[kind] == null) at[kind] = handle(m);
+                    if (at[kind] == null) at[kind] = handle(c, m);
                 }
-                String n = m.getName();
+                String n = m.name();
                 boolean hook = n.length() > 6 && (n.startsWith("before") && Character.isUpperCase(n.charAt(6)) || n.startsWith("after") && Character.isUpperCase(n.charAt(5)));
                 if (hook || NO_PLACE.contains(n)) out.noPlace.add(n);
             }
@@ -240,19 +239,16 @@ public final class PlayerHooks implements SwapAdapter {
         return out;
     }
 
-    private static int kind(Method m, String name) {
+    private static int kind(OwnMethods.Sig m, String name) {
         String cap = Character.toUpperCase(name.charAt(0)) + name.substring(1);
-        return m.getName().equals("before" + cap) ? BEFORE : m.getName().equals(name) ? OVERRIDE : m.getName().equals("after" + cap) ? AFTER : -1;
+        return m.name().equals("before" + cap) ? BEFORE : m.name().equals(name) ? OVERRIDE : m.name().equals("after" + cap) ? AFTER : -1;
     }
 
     /** The method as {@code (receiver, arguments) -> boxed result}. */
-    static MethodHandle handle(Method m) {
-        try {
-            m.setAccessible(true);
-            return MethodHandles.lookup().unreflect(m).asSpreader(Object[].class, m.getParameterCount()).asType(ANY);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("Cannot reach " + m, e);
-        }
+    private static MethodHandle handle(Class<?> owner, OwnMethods.Sig m) {
+        MethodHandle handle = OwnMethods.handle(owner, m);
+        if (handle == null) throw new IllegalStateException("Cannot reach " + owner.getName() + "." + m.name() + m.desc());
+        return handle.asSpreader(Object[].class, m.count()).asType(ANY);
     }
 
     // the bases of a player

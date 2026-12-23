@@ -34,14 +34,8 @@ public final class Records1710 {
     }
 
     private static boolean usesOwnPlayback(ItemRecord disc) {
-        try {
-            for (Class<?> c = disc.getClass(); c != null && c != ItemRecord.class; c = c.getSuperclass()) {
-                for (var m : c.getDeclaredMethods()) {
-                    if (m.getName().equals("onItemUse") && m.getParameterCount() == 10) return true;
-                }
-            }
-        } catch (RuntimeException | LinkageError e) {
-            // treated as a plain disc
+        for (Class<?> c = disc.getClass(); c != null && c != ItemRecord.class; c = c.getSuperclass()) {
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.name().equals("onItemUse") && m.count() == 10)) return true;
         }
         return false;
     }

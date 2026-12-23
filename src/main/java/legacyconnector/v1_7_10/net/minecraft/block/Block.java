@@ -583,17 +583,12 @@ public class Block {
         }
     }
 
-    private static final ClassValue<java.lang.reflect.Method> CREATE_NEW_TILE_ENTITY_1 = new ClassValue<>() {
+    private static final ClassValue<java.lang.invoke.MethodHandle> CREATE_NEW_TILE_ENTITY_1 = new ClassValue<>() {
         @Override
-        protected java.lang.reflect.Method computeValue(Class<?> type) {
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-                try {
-                    java.lang.reflect.Method m = c.getDeclaredMethod("createNewTileEntity", World.class);
-                    m.setAccessible(true);
-                    return m;
-                } catch (ReflectiveOperationException | RuntimeException e) {
-                    // next superclass
-                }
+                java.lang.invoke.MethodHandle m = org.kylepitcock.legacyconnector.util.OwnMethods.own(c, "createNewTileEntity", World.class);
+                if (m != null) return m;
             }
             return null;
         }
@@ -601,17 +596,9 @@ public class Block {
 
     /** The 1.6.4 {@code createNewTileEntity(World)} of a block that declares it, or null when it has none (or returns none). */
     public static TileEntity mcc$createNewTileEntity1(Block block, World world) {
-        java.lang.reflect.Method m = CREATE_NEW_TILE_ENTITY_1.get(block.getClass());
+        java.lang.invoke.MethodHandle m = CREATE_NEW_TILE_ENTITY_1.get(block.getClass());
         if (m == null) return null;
-        try {
-            return (TileEntity) m.invoke(block, world);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            if (e.getCause() instanceof RuntimeException r) throw r;
-            if (e.getCause() instanceof Error r) throw r;
-            throw new IllegalStateException(e.getCause());
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
+        return (TileEntity) org.kylepitcock.legacyconnector.util.OwnMethods.invoke(m, block, world);
     }
 
     public int getRenderType() {

@@ -99,14 +99,7 @@ public class TextureAtlasSprite implements IIcon {
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> k = type; k != null && k != TextureAtlasSprite.class; k = k.getSuperclass()) {
                 if (k.getName().startsWith("legacyconnector.")) return false;
-                try {
-                    k.getDeclaredMethod("load", IResourceManager.class, ResourceLocation.class);
-                    return true;
-                } catch (NoSuchMethodException ignored) {
-                    // look further up
-                } catch (LinkageError e) {
-                    return false;
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(k, "load", IResourceManager.class, ResourceLocation.class)) return true;
             }
             return false;
         }
