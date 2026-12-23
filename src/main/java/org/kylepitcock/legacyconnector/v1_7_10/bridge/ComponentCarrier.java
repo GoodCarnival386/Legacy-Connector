@@ -108,7 +108,7 @@ public final class ComponentCarrier {
     public static Tag encode(DataComponentPatch patch) {
         try {
             patch = EnchantmentTags.onlyUnnamed(patch);
-            return DataComponentPatch.CODEC.encodeStart(registries().createSerializationContext(NbtOps.INSTANCE), patch).getOrThrow();
+            return org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext.encode(DataComponentPatch.CODEC, patch).getOrThrow();
         } catch (RuntimeException e) {
             failed("write", e);
             return null;
