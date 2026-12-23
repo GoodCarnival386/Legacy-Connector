@@ -466,6 +466,29 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(!w.desc.contains("PoseStack"), "the pose stack the old body held at that point is gone: " + w.desc);
     }
 
+    /** The same in 1.16.5, whose slot and item calls had no seed. */
+    @Test
+    void theHotbarItemsDrawingCallOf1165IsFound() {
+        String living = "Lnet/minecraft/world/entity/LivingEntity;", tail = "Lnet/minecraft/world/entity/player/Player;" + STACK;
+        ClassNode n = mixin("net/minecraft/client/gui/Gui");
+        handler(n, "(IIF" + tail + CI + ")V", INJECT, "renderSlot(IIF" + tail + ")V", at("INVOKE",
+                "Lnet/minecraft/client/renderer/entity/ItemRenderer;renderAndDecorateItem(" + living + STACK + "II)V"));
+        MethodNode w = moved(n);
+        assertEquals("renderSlot(" + GRAPHICS + "IILnet/minecraft/client/DeltaTracker;" + tail + "I)V", selector(w));
+        AnnotationNode at = (AnnotationNode) ((List<?>) value(injector(w), "at")).get(0);
+        assertEquals(GRAPHICS + "renderItem(" + living + STACK + "III)V", value(at, "target"));
+    }
+
+    /** 1.16.5's clouds had no projection matrix. */
+    @Test
+    void theCloudHookOf1165GetsTheCamerasRotation() {
+        ClassNode n = mixin("net/minecraft/client/renderer/LevelRenderer");
+        handler(n, "(" + POSE + "FDDD" + CI + ")V", INJECT, "renderClouds(" + POSE + "FDDD)V", at("HEAD", null));
+        MethodNode w = moved(n);
+        assertEquals("renderClouds(" + POSE + "Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V", selector(w));
+        assertTrue(java.util.Arrays.stream(w.instructions.toArray()).anyMatch(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode m && m.name.equals("cameraPose")), "the pose stack holds the rotation");
+    }
+
     /** Polytone's colour of an experience orb. */
     @Test
     void theOrbsVertexHookGetsTheTwoMatrices() {
