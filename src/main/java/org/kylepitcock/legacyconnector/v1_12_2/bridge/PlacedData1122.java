@@ -74,7 +74,7 @@ final class PlacedData1122 {
     }
 
     /** An entity of the game in its new form, its id included; another one as it is. */
-    private static CompoundTag entity(CompoundTag old) {
+    static CompoundTag entity(CompoundTag old) {
         EntityType<?> type = entityType(old.getString("id"));
         if (type == null || !EntityType.getKey(type).getNamespace().equals("minecraft")) return old;
         CompoundTag out;
@@ -159,7 +159,7 @@ final class PlacedData1122 {
 
     // the way back, of the same keys
 
-    private static CompoundTag oldEntity(CompoundTag now) {
+    static CompoundTag oldEntity(CompoundTag now) {
         EntityType<?> type = entityType(now.getString("id"));
         if (type == null || !EntityType.getKey(type).getNamespace().equals("minecraft")) return now;
         CompoundTag out = now.copy();
@@ -339,7 +339,7 @@ final class PlacedData1122 {
             if (data == null) return null;
             CompoundTag out = data.copyTag();
             for (String key : LATER) out.remove(key);
-            if (out.contains("SpawnData") || out.contains("SpawnPotentials")) out = spawner(SpawnerNbt1122.toLegacy(out));
+            if (out.contains("SpawnData") || out.contains("SpawnPotentials")) out = SpawnerNbt1122.toLegacy(out);
             if (out.get("front_text") instanceof CompoundTag front) {
                 out.remove("front_text");
                 ListTag lines = front.getList("messages", Tag.TAG_STRING);
@@ -379,28 +379,12 @@ final class PlacedData1122 {
             made.put("front_text", front);
         }
 
-        /** The mobs of a spawner in the new shape, in their new form. */
-        private static CompoundTag mobs(CompoundTag made) {
-            if (made.get("SpawnData") instanceof CompoundTag data) data.put("entity", entity(data.getCompound("entity")));
-            ListTag more = made.getList("SpawnPotentials", Tag.TAG_COMPOUND);
-            for (int i = 0; i < more.size(); i++) if (more.getCompound(i).get("data") instanceof CompoundTag data) data.put("entity", entity(data.getCompound("entity")));
-            return made;
-        }
-
         private static void effect(CompoundTag out, String now, String old) {
             if (!out.contains(now, Tag.TAG_STRING)) return;
             Potion effect = Potion.getPotionFromResourceLocation(out.getString(now));
             int number = effect == null ? 0 : Potion.getIdFromPotion(effect);
             out.remove(now);
             if (number > 0) out.putInt(old, number);
-        }
-
-        /** The mobs of a spawner in their old form. */
-        private static CompoundTag spawner(CompoundTag old) {
-            if (old.get("SpawnData") instanceof CompoundTag mob) old.put("SpawnData", oldEntity(mob));
-            ListTag more = old.getList("SpawnPotentials", Tag.TAG_COMPOUND);
-            for (int i = 0; i < more.size(); i++) if (more.getCompound(i).get("Entity") instanceof CompoundTag mob) more.getCompound(i).put("Entity", oldEntity(mob));
-            return old;
         }
 
         @Override
@@ -419,7 +403,7 @@ final class PlacedData1122 {
             newEffect(made, "Primary", "primary_effect");
             newEffect(made, "Secondary", "secondary_effect");
             sign(made);
-            if (made.contains("SpawnData") || made.contains("SpawnPotentials")) made = mobs(SpawnerNbt1122.toModern(made));
+            if (made.contains("SpawnData") || made.contains("SpawnPotentials")) made = SpawnerNbt1122.toModern(made);
             CustomData now = own(stack, DataComponents.BLOCK_ENTITY_DATA);
             if (now != null) {
                 CompoundTag had = now.copyTag();
