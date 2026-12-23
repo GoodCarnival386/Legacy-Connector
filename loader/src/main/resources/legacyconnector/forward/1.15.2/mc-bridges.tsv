@@ -73,3 +73,5 @@ net/minecraft/client/renderer/entity/LivingEntityRenderer	getRenderType	(Lnet/mi
 net/minecraft/world/entity/LivingEntity	knockback	(Lnet/minecraft/world/entity/Entity;FDD)V	knockback	(DDD)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/EntityMembers1152.attacker@this,org/kylepitcock/legacyconnector/v1_16_5/migrate/Misc1165.strength@0,1,2	-	-
 # a falling block that broke: 1.16 added the falling entity
 net/minecraft/world/level/block/FallingBlock	onBroken	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V	onBroken	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/item/FallingBlockEntity;)V	0,1	-	-
+# a mod's own view of a level: its dimension answers for 1.16's dimension type
+net/minecraft/world/level/LevelReader	getDimension	()Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDimension1152;	dimensionType	()Lnet/minecraft/world/level/dimension/DimensionType;	-	org/kylepitcock/legacyconnector/v1_15_2/migrate/OwnLevels1152.typeOf	-

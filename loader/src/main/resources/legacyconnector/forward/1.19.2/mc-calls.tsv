@@ -2119,3 +2119,5 @@ net/minecraft/world/level/levelgen/WorldGenSettings	levels	()Lcom/google/common/
 # LocalPlayer.sprintTime, dropped unused in 1.19.3
 net/minecraft/client/player/LocalPlayer	$get$sprintTime	()I	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	sprintTime	(Lnet/minecraft/client/player/LocalPlayer;)I
 net/minecraft/client/player/LocalPlayer	$set$sprintTime	(I)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/ClientGaps1192	setSprintTime	(Lnet/minecraft/client/player/LocalPlayer;I)V
+# signs have a back since 1.20
+net/minecraft/world/entity/player/Player	openTextEdit	(Lnet/minecraft/world/level/block/entity/SignBlockEntity;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	openTextEdit	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/entity/SignBlockEntity;)V

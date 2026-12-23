@@ -71,7 +71,7 @@
     "ItemStackSetTagLegacy1201Mixin",
     "ServerChunkCacheTickingLegacy1165Mixin",
     "LevelTickingBlocks1165Mixin",
-    "ServerLevelScheduledTicks1165Mixin",
+    "ServerLevelScheduledTicks1165Mixin", "ServerLevelCopy1152Mixin", "LevelEntitiesAccess",
     "MapPacketDecorations1165Mixin",
     "DiggerItemTierLegacy1201Mixin",
     "BookUseOnLegacy1201Mixin",

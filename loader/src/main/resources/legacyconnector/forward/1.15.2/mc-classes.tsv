@@ -135,3 +135,5 @@ net/minecraft/world/level/levelgen/feature/configurations/SeagrassFeatureConfigu
 net/minecraft/world/level/levelgen/feature/configurations/BlockBlobConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/BlockBlobConfiguration1152	hand
 net/minecraft/world/level/levelgen/feature/configurations/FeatureRadiusConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/FeatureRadiusConfiguration1152	hand
 net/minecraft/world/level/block/state/pattern/BlockPattern$PortalInfo	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyPatternPortalInfo1152	hand
+# 1.15's bedrock is a plain block with the properties it was given
+net/minecraft/world/level/block/BedrockBlock	net/minecraft/world/level/block/Block	hand

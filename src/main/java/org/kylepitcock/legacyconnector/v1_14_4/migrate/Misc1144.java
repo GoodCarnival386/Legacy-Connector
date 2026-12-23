@@ -159,4 +159,9 @@ public final class Misc1144 {
         long seed = server == null ? 0L : net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed());
         return org.kylepitcock.legacyconnector.v1_15_2.migrate.Removed1152.respawnPacket(type, seed, levelType, gameType);
     }
+
+    /** {@code item.setShortLifeTime()}: a minute more, then the item is gone. */
+    public static void setShortLifeTime(net.minecraft.world.entity.item.ItemEntity item) {
+        item.lifespan = item.getAge() + 1200;
+    }
 }

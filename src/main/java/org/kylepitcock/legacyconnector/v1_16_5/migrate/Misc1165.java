@@ -1146,4 +1146,8 @@ public final class Misc1165 {
         }
         return new net.minecraft.commands.functions.PlainTextFunction<>(id, actions);
     }
+
+    /** Forge's {@code block.beginLeaveDecay(state, level, pos)}: nothing but for leaves, which 1.13 and later tell by their neighbours. */
+    public static void beginLeaveDecay(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos) {}
 }

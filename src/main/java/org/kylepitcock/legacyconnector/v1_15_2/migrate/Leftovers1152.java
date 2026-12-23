@@ -1,0 +1,112 @@
+package org.kylepitcock.legacyconnector.v1_15_2.migrate;
+
+import java.io.File;
+import java.nio.file.Path;
+import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.critereon.ImpossibleTrigger;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.ServerAdvancementManager;
+import net.minecraft.server.players.PlayerList;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.PrimaryLevelData;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.level.storage.WorldData;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+/** Constructors and members of 1.14 and 1.15 that single mods use and later versions reshaped. */
+public final class Leftovers1152 {
+    private Leftovers1152() {}
+
+    // ---- constructors
+
+    public static StringTag emptyString() {
+        return StringTag.valueOf("");
+    }
+
+    /** {@code new Criterion()}: one without a trigger, which only code can grant. */
+    public static Criterion<?> criterion() {
+        return CriteriaTriggers.IMPOSSIBLE.createCriterion(new ImpossibleTrigger.TriggerInstance());
+    }
+
+    public static com.mojang.datafixers.DataFixer fixer(MinecraftServer server) {
+        return server.getFixerUpper();
+    }
+
+    public static PlayerList players(MinecraftServer server) {
+        return server.getPlayerList();
+    }
+
+    public static ServerAdvancementManager advancements(MinecraftServer server) {
+        return server.getAdvancements();
+    }
+
+    public static Path path(File file) {
+        return file.toPath();
+    }
+
+    public static boolean no() {
+        return false;
+    }
+
+    /** The level data of a second dimension: over the first one's, which it was given. */
+    public static WorldData worldData() {
+        return ServerLifecycleHooks.getCurrentServer().getWorldData();
+    }
+
+    public static ServerLevelData serverData(LevelData data) {
+        return data instanceof ServerLevelData server ? server : worldData().overworldData();
+    }
+
+    // ---- the setters of the level data; a second dimension's data ignored them all, as here
+
+    public static void setDifficulty(LevelData data, Difficulty difficulty) {
+        if (data instanceof PrimaryLevelData world) world.setDifficulty(difficulty);
+    }
+
+    public static void setDifficultyLocked(LevelData data, boolean locked) {
+        if (data instanceof PrimaryLevelData world) world.setDifficultyLocked(locked);
+    }
+
+    public static void setInitialized(LevelData data, boolean initialized) {
+        if (data instanceof PrimaryLevelData world) world.setInitialized(initialized);
+    }
+
+    public static void setLevelName(LevelData data, String name) {
+        if (data instanceof PrimaryLevelData world) settings(world, name, world.isAllowCommands());
+    }
+
+    public static void setAllowCommands(LevelData data, boolean allowed) {
+        if (data instanceof PrimaryLevelData world) settings(world, world.getLevelName(), allowed);
+    }
+
+    /** The version number of the save format: the game writes its own. */
+    public static void setVersion(LevelData data, int version) {}
+
+    /** The generator of a world that runs already stays. */
+    public static void setGenerator(LevelData data, LegacyLevelType1152 type) {}
+
+    private static void settings(PrimaryLevelData world, String name, boolean commands) {
+        LevelSettings old = world.getLevelSettings();
+        LevelSettings changed = new LevelSettings(name, old.gameType(), old.hardcore(), old.difficulty(), commands, old.gameRules(), old.getDataConfiguration());
+        try {
+            var field = PrimaryLevelData.class.getDeclaredField("settings");
+            field.setAccessible(true);
+            field.set(world, changed);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The settings of the world cannot be written", e);
+        }
+    }
+
+    // ---- entities
+
+    /** {@code wolf.setAngry(angry)}: a flag until 1.16, then a time. */
+    public static void setAngry(Wolf wolf, boolean angry) {
+        if (angry) wolf.startPersistentAngerTimer();
+        else wolf.stopBeingAngry();
+    }
+}

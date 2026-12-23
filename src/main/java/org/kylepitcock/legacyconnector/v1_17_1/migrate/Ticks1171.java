@@ -97,4 +97,33 @@ public final class Ticks1171 {
             return ticks().count();
         }
     }
+
+    /** The tick list a mod's own level answers, as the ticks 1.18 asks a level for. */
+    public static <T> net.minecraft.world.ticks.LevelTickAccess<T> access(TickList1171<T> list) {
+        return list == null ? null : new OwnTicks<>(list);
+    }
+
+    private record OwnTicks<T>(TickList1171<T> list) implements net.minecraft.world.ticks.LevelTickAccess<T> {
+        @Override
+        public void schedule(ScheduledTick<T> tick) {
+            long now = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() instanceof net.minecraft.server.MinecraftServer server
+                    && server.overworld() != null ? server.overworld().getGameTime() : tick.triggerTick();
+            list.scheduleTick(tick.pos(), tick.type(), (int) Math.max(0L, tick.triggerTick() - now), tick.priority());
+        }
+
+        @Override
+        public boolean hasScheduledTick(BlockPos pos, T type) {
+            return list.hasScheduledTick(pos, type);
+        }
+
+        @Override
+        public boolean willTickThisTick(BlockPos pos, T type) {
+            return list.willTickThisTick(pos, type);
+        }
+
+        @Override
+        public int count() {
+            return list.size();
+        }
+    }
 }
