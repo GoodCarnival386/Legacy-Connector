@@ -292,3 +292,6 @@ F	net/minecraft/client/gui/achievement/GuiAchievements	guiMapBottom	field_146559
 F	net/minecraft/client/gui/achievement/GuiAchievements	guiMapRight	field_146560_B
 F	net/minecraft/client/gui/achievement/GuiAchievements	isMouseButtonDown	field_146554_D
 F	net/minecraft/client/gui/achievement/GuiAchievements	achievementTextures	field_146561_C
+# 0 to 1 before 1.7: 70 degrees and up to 40 more
+G	net/minecraft/client/settings/GameSettings	fovSetting	F	static	legacyconnector/v1_6_4/forward/Forward164	fovSetting	(Lnet/minecraft/client/settings/GameSettings;)F
+S	net/minecraft/client/settings/GameSettings	fovSetting	F	legacyconnector/v1_6_4/forward/Forward164	setFovSetting	(Lnet/minecraft/client/settings/GameSettings;F)V

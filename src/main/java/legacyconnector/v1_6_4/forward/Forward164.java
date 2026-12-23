@@ -150,6 +150,15 @@ public final class Forward164 {
         return settings.getSoundLevel(legacyconnector.v1_7_10.net.minecraft.client.audio.SoundCategory.MASTER);
     }
 
+    /** 1.6.4 {@code GameSettings.fovSetting}: 0 for 70 degrees to 1 for 110. */
+    public static float fovSetting(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings settings) {
+        return (legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$fovSetting(settings) - 70.0F) / 40.0F;
+    }
+
+    public static void setFovSetting(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings settings, float value) {
+        legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$set$fovSetting(settings, 70.0F + value * 40.0F);
+    }
+
     /** 1.6.4 {@code GameSettings.renderDistance}: 0 far (16 chunks), 1 normal (8), 2 short (4), 3 tiny (2). */
     public static int renderDistance(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings settings) {
         int chunks = legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$renderDistanceChunks(settings);

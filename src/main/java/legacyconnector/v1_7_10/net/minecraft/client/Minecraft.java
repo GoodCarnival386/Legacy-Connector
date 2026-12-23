@@ -455,6 +455,32 @@ public class Minecraft {
         ClientGui.display(screen);
     }
 
+    /** Phantom field: 1.6.4 and older; later {@link #isGamePaused()}. */
+    @Deprecated
+    public boolean isGamePaused;
+
+    public static boolean mcc$get$isGamePaused(Minecraft e) {
+        return mc().isPaused();
+    }
+
+    public static void mcc$set$isGamePaused(Minecraft e, boolean v) {
+        // the game pauses by its screen
+    }
+
+    /** Phantom field: false once the game is closing. */
+    @Deprecated
+    public boolean running;
+
+    public static boolean mcc$get$running(Minecraft e) {
+        return mc().isRunning();
+    }
+
+    public static void mcc$set$running(Minecraft e, boolean v) {
+        if (!v) mc().stop();
+    }
+
+    public static final boolean isRunningOnMac = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac");
+
     public boolean isSingleplayer() {
         return mc().isSingleplayer();
     }

@@ -81,6 +81,14 @@ public class MinecraftServer implements ICommandSender, Runnable {
         return legacyconnector.v1_7_10.net.minecraft.network.NetworkSystem.INSTANCE;
     }
 
+    /** Phantom field: 1.2.5's public name of {@link #getConfigurationManager}. */
+    @Deprecated
+    public ServerConfigurationManager serverConfigManager;
+
+    public static ServerConfigurationManager mcc$get$serverConfigManager(MinecraftServer s) {
+        return s.getConfigurationManager();
+    }
+
     public ServerConfigurationManager getConfigurationManager() {
         return configurationManager;
     }
