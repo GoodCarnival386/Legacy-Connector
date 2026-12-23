@@ -2849,3 +2849,7 @@ net/minecraft/world/item/ItemStack	onHorseArmorTick	(Lnet/minecraft/world/level/
 net/minecraft/network/syncher/SynchedEntityData	<init>	(Lnet/minecraft/world/entity/Entity;)V@special	=args	0,EntityDataShape1201.itemsOf@0	(Lnet/minecraft/network/syncher/SyncedDataHolder;[Lnet/minecraft/network/syncher/SynchedEntityData$DataItem;)V
 net/minecraft/network/syncher/SynchedEntityData	<init>	(Lnet/minecraft/world/entity/Entity;)V	EntityDataShape1201	empty	-
 net/minecraft/network/syncher/SynchedEntityData	isEmpty	()Z	EntityDataShape1201	isEmpty	-
+
+# a mod's recipe placer (a ServerPlaceRecipe subclass) moves one item at a time; 1.21.1 moves a count. A furnace's used recipes were recipes, not holders
+net/minecraft/recipebook/ServerPlaceRecipe	moveItemToGrid	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V	RecipePlacement1201	moveItemToGrid	-
+net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getRecipesToAwardAndPopExperience	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;)Ljava/util/List;	RecipePlacement1201	usedRecipes	-
