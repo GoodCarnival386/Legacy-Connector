@@ -40,7 +40,7 @@ public final class ItemCapabilities1122 {
             if (!declaresCapabilities(item.getClass())) continue;
             var variants = ItemBridge1122.variants(item).values().toArray(new net.minecraft.world.item.Item[0]);
             if (variants.length == 0) continue;
-            event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> has(stack, CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) ? FluidBridge1122.forStack(stack) : null, variants);
+            event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> holdsFluid(stack) ? FluidBridge1122.forStack(stack) : null, variants);
             event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) -> has(stack, CapabilityEnergy.ENERGY) ? new Energy(stack) : null, variants);
             event.registerItem(Capabilities.ItemHandler.ITEM, (stack, ctx) -> has(stack, CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) ? new Items(stack) : null, variants);
             count++;
@@ -74,6 +74,12 @@ public final class ItemCapabilities1122 {
     private static boolean unreadable(Class<?> type, String reason) {
         if (UNREADABLE_CLASSES.incrementAndGet() <= 8) LOG.warn("Cannot resolve capabilities of {}; registering conservatively: {}", type.getName(), reason);
         return true;
+    }
+
+    /** A bucket that answers only the item capability keeps the bucket handler {@link FluidBridge1122#registerCapabilities} gives it. */
+    private static boolean holdsFluid(ItemStack stack) {
+        return has(stack, CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY)
+                || has(stack, CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY) && !FluidBridge1122.isBucket(stack.getItem());
     }
 
     private static boolean has(ItemStack stack, legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability) {

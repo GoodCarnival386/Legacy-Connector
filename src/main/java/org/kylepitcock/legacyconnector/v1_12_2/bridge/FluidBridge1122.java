@@ -647,6 +647,27 @@ public final class FluidBridge1122 {
         return new StackHandler(stack);
     }
 
+    /** Whether the item is a bucket of a legacy fluid, generated or a mod's own. */
+    static synchronized boolean isBucket(net.minecraft.world.item.Item item) {
+        return GENERATED.containsKey(item) || BUCKET_FLUIDS.containsKey(item);
+    }
+
+    /** The fluid handler of a legacy stack, null when it has none: the item capability Forge's {@code FluidUtil} asks for, then the blocks' one, which some mods' items answer. */
+    static legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler handlerOf(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        var item = stack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+        return item != null ? item : stack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
+    }
+
+    /** What is left of the container after its handler changed it: another stack when the handler swapped it (Forge's {@code SwapEmpty}), else the same one. */
+    static net.minecraft.world.item.ItemStack containerAfter(legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler handler,
+            net.minecraft.world.item.ItemStack stack) {
+        if (!(handler instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandlerItem item)) return stack;
+        var container = item.getContainer();
+        if (container == null) return stack;
+        var modern = Stacks1122.toModern(container);
+        return net.minecraft.world.item.ItemStack.matches(modern, stack) ? stack : modern;
+    }
+
     private static class Handler implements IFluidHandler {
         final legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler handler;
 
@@ -703,7 +724,8 @@ public final class FluidBridge1122 {
 
     /** An item's handler: the legacy provider is asked again on each call (it keeps its state in the stack's NBT). */
     private static final class StackHandler extends Handler implements net.neoforged.neoforge.fluids.capability.IFluidHandlerItem {
-        private final net.minecraft.world.item.ItemStack stack;
+        private net.minecraft.world.item.ItemStack stack;
+        private legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler asked;
         /** During a call that changes the container: it goes to the live view, since tanks keep their fluid in the tag of the stack they were made for. */
         private boolean changing;
 
@@ -715,8 +737,8 @@ public final class FluidBridge1122 {
         @Override
         legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.IFluidHandler target() {
             var view = changing ? Stacks1122.view(stack) : Stacks1122.fromModern(stack);
-            var h = view.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
-            return h == null ? EMPTY : h;
+            var h = handlerOf(view);
+            return asked = h == null ? EMPTY : h;
         }
 
         @Override
@@ -725,8 +747,7 @@ public final class FluidBridge1122 {
             try {
                 return super.fill(resource, action);
             } finally {
-                if (changing) Stacks1122.flushViews();
-                changing = false;
+                changed();
             }
         }
 
@@ -736,8 +757,7 @@ public final class FluidBridge1122 {
             try {
                 return super.drain(resource, action);
             } finally {
-                if (changing) Stacks1122.flushViews();
-                changing = false;
+                changed();
             }
         }
 
@@ -747,9 +767,15 @@ public final class FluidBridge1122 {
             try {
                 return super.drain(maxDrain, action);
             } finally {
-                if (changing) Stacks1122.flushViews();
-                changing = false;
+                changed();
             }
+        }
+
+        private void changed() {
+            if (!changing) return;
+            changing = false;
+            Stacks1122.flushViews();
+            stack = containerAfter(asked, stack);
         }
 
         @Override
