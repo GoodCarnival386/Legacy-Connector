@@ -10,6 +10,8 @@
   `EntityTrackerEntry.trackingPlayers` (`field_73134_o`, no row), and injectors at the calls inside 1.16's `broadcast` / `updatePlayer`
   (`ServerGamePacketListenerImpl.send`, `Set.add` whose argument is a connection now).
 
+- 1.13.2 has no `TrackedEntity.seenBy`: its set is that other field, so the row above never matches a 1.13.2 jar's own name.
+
 ## Server checks owed
 
 ```checks

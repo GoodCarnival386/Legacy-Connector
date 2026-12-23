@@ -253,8 +253,8 @@ class FieldAccessRows1201Test {
         var seenBy = Class.forName("net.minecraft.server.level.ChunkMap$TrackedEntity", false, getClass().getClassLoader()).getDeclaredField("seenBy");
         for (String version : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5")) {
             var accessor = FieldAccessRows1201.retyped(seenBy, FieldAccessRows1201.stageOf(version));
-            assertEquals("seenBy", accessor.getter().getName(), version);
-            assertEquals("setSeenBy", accessor.setter().getName(), version);
+            assertEquals("(Lnet/minecraft/server/level/ChunkMap$TrackedEntity;)Ljava/util/Set;", accessor.getter().type().toMethodDescriptorString(), version);
+            assertEquals("(Lnet/minecraft/server/level/ChunkMap$TrackedEntity;Ljava/util/Set;)V", accessor.setter().type().toMethodDescriptorString(), version);
         }
         for (String version : List.of("1.17.1", "1.18.2", "1.19.2", "1.20.1")) assertNull(FieldAccessRows1201.retyped(seenBy, FieldAccessRows1201.stageOf(version)), version);
     }
