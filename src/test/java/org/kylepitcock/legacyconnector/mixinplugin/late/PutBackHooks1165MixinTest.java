@@ -53,6 +53,17 @@ class PutBackHooks1165MixinTest {
         }
     }
 
+    @Test
+    void theAngleCallIsRememberedAndComesBeforeEveryMatrix(@TempDir Path dir) throws Exception {
+        ClassNode n = applied(dir, "GameRendererFovCall1165Mixin", "net.minecraft.client.renderer.GameRenderer");
+        assertTrue(method(n, "getFov").stream().anyMatch(c -> c.contains("legacyconnector$fovArguments")));
+        for (MethodNode m : n.methods) {
+            List<String> calls = calls(m);
+            int matrix = calls.indexOf("getProjectionMatrix");
+            if (matrix >= 0) assertTrue(calls.subList(0, matrix).contains("getFov"), m.name + " asks for a matrix without the angle: " + calls);
+        }
+    }
+
     private static MethodNode find(ClassNode n, String name) {
         return n.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow(() -> new AssertionError("no " + name));
     }
