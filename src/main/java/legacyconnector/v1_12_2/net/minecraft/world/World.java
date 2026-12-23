@@ -1155,6 +1155,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return mcc$outsideBuildHeight(pos);
     }
 
+    /**
+     * The lowest y a mod's hard-coded {@code pos.getY() < 0} means (loader PosHeightChecks): the running level's bottom, 1.12's 0 in generation
+     * views, in a shifted generation pass and with legacy.deepWorld1122 off.
+     */
+    public int mcc$buildBottom() {
+        LevelAccessor a = acc();
+        return a instanceof Level && SHIFT.get()[0] == 0 && org.kylepitcock.legacyconnector.core.LegacyConfig.deepWorld1122() ? a.getMinBuildHeight() : 0;
+    }
+
+    /** One above the highest y (see {@link #mcc$buildBottom}); 256 in generation views. */
+    public int mcc$buildTop() {
+        LevelAccessor a = acc();
+        return a instanceof Level && SHIFT.get()[0] == 0 ? a.getMaxBuildHeight() : 256;
+    }
+
     /** Bound a legacy feature's directional air scan without changing normal out-of-world reads. */
     public static boolean mcc$boundedAirScan(boolean air, World world, BlockPos pos, int direction) {
         if (!air || world == null || pos == null) return air;
