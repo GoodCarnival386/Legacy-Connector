@@ -186,6 +186,11 @@ public final class Client1182 {
                 LOG.warn("Extra pre-stitch callback threw for {}: {}", definition, e.toString());
             }
         }
+        try {
+            sprites.addAll(org.kylepitcock.legacyconnector.v1_20_1.migrate.AtlasStitch1201.added(texture, sprites, Minecraft.getInstance().getResourceManager()));
+        } catch (RuntimeException e) {
+            LOG.warn("A mod's hook on the stitching of {} threw", definition, e);
+        }
         return sprites;
     }
 

@@ -79,6 +79,7 @@ class MovedHooks1182Test implements Opcodes {
         Mixin1201.Stats st = new Mixin1201.Stats();
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
         assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        assertEquals(List.of(), List.copyOf(st.dropped));
         for (MethodNode m : n.methods) if (injector(m) != null) return m;
         throw new AssertionError("no injector left: " + st.repair.notes);
     }
@@ -413,6 +414,24 @@ class MovedHooks1182Test implements Opcodes {
                 "Lnet/minecraft/client/renderer/Sheets;getSignMaterial(Lnet/minecraft/world/level/block/state/properties/WoodType;)" + material));
         assertTrue(selector(moved(n)).startsWith("renderSignBackground"), selector(moved(n)));
         assertEquals(List.of("net/minecraft/client/gui/screens/inventory/SignEditScreen"), Mixin1201.targetsOf(n));
+    }
+
+    /** Sprites a mod adds to an atlas while its names are collected (Watut's icons, 1.18.2 and 1.19.2). */
+    @Test
+    void theSpritesAddedWhileAnAtlasIsStitchedMoveToTheLayersMethod() {
+        String atlas = "net/minecraft/client/renderer/texture/TextureAtlas", profiler = "Lnet/minecraft/util/profiling/ProfilerFiller;";
+        String standIn = "org/kylepitcock/legacyconnector/v1_20_1/migrate/AtlasStitch1201";
+        ClassNode n = mixin(atlas);
+        MethodNode hook = handler(n, "(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/stream/Stream;" + profiler
+                + "ILorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;Ljava/util/Set;)V", INJECT, "prepareToStitch",
+                at("INVOKE", profiler + "popPush(Ljava/lang/String;)V"));
+        hook.instructions.insert(new InsnNode(POP));
+        hook.instructions.insert(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, atlas));
+        hook.instructions.insert(new VarInsnNode(ALOAD, 0));
+        MethodNode m = moved(n);
+        assertEquals(List.of(standIn), Mixin1201.targetsOf(n));
+        assertEquals("prepareToStitch", selector(m));
+        assertTrue(calls(m).contains("atlas"), "the atlas is the stand-in's");
     }
 
     private static void returnsTrue(MethodNode m) {

@@ -1226,3 +1226,5 @@ W	net/minecraft/client/gui/screens/LoadingOverlay	blit	(Lcom/mojang/blaze3d/vert
 W	net/minecraft/client/gui/screens/Screen	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	net/minecraft/client/gui/screens/Screen	render	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose@1,2,3,4	CallShapes1201.renderScreen@1	in=render
 # 1.19.2's SignEditScreen.render took the sign's texture (Sheets.getSignMaterial) itself, 1.21.1's renderSignBackground does: a hook that gives a mod's sign its own
 C	net/minecraft/client/gui/screens/inventory/SignEditScreen	render	net/minecraft/client/gui/screens/inventory/SignEditScreen	Lnet/minecraft/client/resources/model/Material;	renderSignBackground	at=net/minecraft/client/renderer/Sheets;
+# up to 1.19.2 TextureAtlas.prepareToStitch collected the sprite names into a set mods add to; the layer's method with that set, asked where the stitch event is posted
+C	net/minecraft/client/renderer/texture/TextureAtlas	prepareToStitch	org/kylepitcock/legacyconnector/v1_20_1/migrate/AtlasStitch1201	locals	prepareToStitch	this=AtlasStitch1201.atlas
