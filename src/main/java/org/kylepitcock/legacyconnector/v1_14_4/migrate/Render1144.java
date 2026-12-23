@@ -73,7 +73,7 @@ public final class Render1144 {
     }
 
     /** The 1.15 arguments of the entity render running now on this thread, for the old method's super call ({@link #superEntityRender}). */
-    private record EntityPass(PoseStack pose, MultiBufferSource buffers, int light, org.joml.Matrix4f base) {}
+    private record EntityPass(MultiBufferSource buffers, int light, org.joml.Matrix4f base) {}
 
     private static final ThreadLocal<EntityPass> ENTITY_PASS = new ThreadLocal<>();
 
@@ -98,7 +98,7 @@ public final class Render1144 {
         EntityPass outer = ENTITY_PASS.get();
         int before = Render1144.light;
         Render1144.light = light;
-        ENTITY_PASS.set(new EntityPass(pose, buffers, light, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
+        ENTITY_PASS.set(new EntityPass(buffers, light, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
@@ -114,7 +114,7 @@ public final class Render1144 {
 
     /**
      * {@code super.render(entity, x, y, z, yaw, partialTicks)} in a 1.14.4 renderer whose parent is Minecraft's: the parent's 1.21.1 {@code render} (which draws
-     * the model, its layers, the name) with the arguments the 1.15 call brought, called as a super call of the mod's class that extends Minecraft's renderer.
+     * the model, its layers, the name) at (x, y, z) in the matrix the mod set up, called as a super call of the mod's class that extends Minecraft's renderer.
      * Outside such a call (no pass on this thread) it does nothing.
      */
     public static void superEntityRender(Object renderer, net.minecraft.world.entity.Entity entity, double x, double y, double z, float yaw, float partialTicks) {
@@ -126,9 +126,92 @@ public final class Render1144 {
             java.lang.invoke.MethodHandle h = org.kylepitcock.legacyconnector.v1_20_1.migrate.SuperCalls.superMethod(renderer, caller.getName().replace('.', '/'), "render",
                     java.lang.invoke.MethodType.methodType(void.class, net.minecraft.world.entity.Entity.class, float.class, float.class, PoseStack.class,
                             MultiBufferSource.class, int.class));
-            if (h != null) h.invoke(entity, yaw, partialTicks, pass.pose(), pass.buffers(), pass.light());
+            if (h != null) {
+                PoseStack pose = passPose(pass);
+                pose.translate(x, y, z);
+                h.invoke(entity, yaw, partialTicks, pose, pass.buffers(), pass.light());
+            }
         } catch (Throwable t) {
             if (FAILED.add(caller.getName() + ".super")) LOG.error("1.14.4 entity renderer {}: super.render failed (logged once)", caller.getName(), t);
+        }
+    }
+
+    /** The model-view as the mod has it now, as the pose the pass's buffers are drawn with (they are flushed in the model-view the pass began with). */
+    private static PoseStack passPose(EntityPass pass) {
+        PoseStack pose = new PoseStack();
+        pose.mulPose(new org.joml.Matrix4f(pass.base()).invert().mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()));
+        return pose;
+    }
+
+    /**
+     * Runs {@code old}, a part of a 1.14.4 renderer (its name tag, its model) that 1.21.1 calls with a pose, with that pose on the model-view. Inside the
+     * render method of a 1.14.4 renderer the model-view holds a pose already, which {@code pose} includes.
+     */
+    static void posed(Object renderer, PoseStack pose, MultiBufferSource buffers, int light, Runnable old) {
+        EntityPass outer = ENTITY_PASS.get();
+        org.joml.Matrix4f now = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+        org.joml.Matrix4f base = outer != null ? outer.base() : now;
+        int before = Render1144.light;
+        Render1144.light = light;
+        ENTITY_PASS.set(new EntityPass(buffers, light, base));
+        Render1165.pushMatrix();
+        try {
+            if (outer != null) Render1165.multMatrix(new org.joml.Matrix4f(now).invert().mul(base));
+            Render1165.multMatrix(pose.last().pose());
+            old.run();
+        } catch (RuntimeException | LinkageError e) {
+            if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 entity renderer {} failed (logged once)", renderer.getClass().getName(), e);
+        } finally {
+            Render1165.popMatrix();
+            ENTITY_PASS.set(outer);
+            Render1144.light = before;
+        }
+    }
+
+    /** What a 1.14.4 renderer has the game draw: a pose at the place in the mod's matrix, the buffers and the light. */
+    interface Drawing {
+        void draw(PoseStack pose, MultiBufferSource buffers, int light);
+    }
+
+    /**
+     * Draws at (x, y, z) in the matrix the mod set up: inside a 1.14.4 renderer into the buffers its render call brought, as the game's own renderers do,
+     * elsewhere at once.
+     */
+    static void emit(double x, double y, double z, Drawing drawing) {
+        EntityPass pass = ENTITY_PASS.get();
+        PoseStack pose = pass != null ? passPose(pass) : new PoseStack();
+        pose.translate(x, y, z);
+        if (pass != null) drawing.draw(pose, pass.buffers(), pass.light());
+        else immediate(buffers -> drawing.draw(pose, buffers, light));
+    }
+
+    /**
+     * Draws through the game's buffers in the model-view the mod set up and flushes them. Poses given to {@code draw} start at that model-view, also when
+     * the caller is a 1.14.4 renderer with a pass of its own.
+     */
+    static void immediate(java.util.function.Consumer<MultiBufferSource> draw) {
+        MultiBufferSource.BufferSource buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
+        EntityPass outer = ENTITY_PASS.get();
+        ENTITY_PASS.set(new EntityPass(buffers, light, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
+        try {
+            draw.accept(buffers);
+            flush(buffers);
+        } finally {
+            ENTITY_PASS.set(outer);
+        }
+    }
+
+    /**
+     * Draws what the buffers hold. A render type unbinds the overlay and light textures (units 1 and 2) when it is done; the mod's own GL drawing goes on
+     * after this call with the light texture it had, so both are put back (without them the mod's next draw would be black).
+     */
+    static void flush(MultiBufferSource.BufferSource buffers) {
+        int overlay = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(1), lightmap = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(2);
+        try {
+            buffers.endBatch();
+        } finally {
+            com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(1, overlay);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(2, lightmap);
         }
     }
 
@@ -209,9 +292,8 @@ public final class Render1144 {
             game.renderByItem(stack, pass.context(), pass.pose(), pass.buffers(), pass.light(), pass.overlay());
             return;
         }
-        MultiBufferSource.BufferSource buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
-        game.renderByItem(stack, net.minecraft.world.item.ItemDisplayContext.NONE, new PoseStack(), buffers, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-        buffers.endBatch();
+        immediate(buffers ->
+                game.renderByItem(stack, net.minecraft.world.item.ItemDisplayContext.NONE, new PoseStack(), buffers, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY));
     }
 
     // ------------------------------------------------------------------ EntityRenderDispatcher.playerRotY / playerRotX (1.15: the camera's orientation)
@@ -254,11 +336,9 @@ public final class Render1144 {
     /** A mod draws an item entity itself: {@code itemRenderer.render(entity, x, y, z, yaw, partialTicks)} in the model-view it set up. */
     public static void renderItemEntity(net.minecraft.client.renderer.entity.ItemEntityRenderer renderer, net.minecraft.world.entity.item.ItemEntity entity,
             double x, double y, double z, float yaw, float partialTicks) {
-        MultiBufferSource.BufferSource buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
         PoseStack pose = new PoseStack();
         pose.translate(x, y, z);
-        renderer.render(entity, yaw, partialTicks, pose, buffers, entityLightColor(entity));
-        buffers.endBatch();
+        immediate(buffers -> renderer.render(entity, yaw, partialTicks, pose, buffers, entityLightColor(entity)));
     }
 
     /** {@code BlockEntityRenderer.BREAKING_LOCATIONS}: the ten breaking stages. The destroy stage is always -1 here ({@link #blockEntityRender}). */
