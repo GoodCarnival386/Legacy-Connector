@@ -226,6 +226,7 @@ public final class JavaCompatRedirects {
         virtualToStatic("com/mojang/authlib/minecraft/MinecraftSessionService", "getTextures",
                 "(Lcom/mojang/authlib/GameProfile;Z)Ljava/util/Map;", COMPAT + "LibraryCompat");
         // jopt-simple 5: acceptsAll takes a List.
+        virtualToStatic("org/joml/Vector3d", "set", "(Lorg/joml/Vector4dc;)Lorg/joml/Vector3d;", COMPAT + "LibraryCompat");
         virtualToStatic("joptsimple/OptionParser", "acceptsAll", "(Ljava/util/Collection;Ljava/lang/String;)Ljoptsimple/OptionSpecBuilder;", COMPAT + "LibraryCompat");
         // jopt-simple 5: internal.Strings.join takes an Iterable (4: a List).
         staticToStatic("joptsimple/internal/Strings", "join", "(Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;", COMPAT + "LibraryCompat", "joinStrings");
@@ -360,6 +361,11 @@ public final class JavaCompatRedirects {
         staticToStatic(gl20, "glGetVertexAttrib", "(IILjava/nio/FloatBuffer;)V", gl, "glGetVertexAttribf");
         staticToStatic(gl20, "glGetVertexAttrib", "(IILjava/nio/IntBuffer;)V", gl, "glGetVertexAttribi");
         staticToStatic(gl20, "glVertexAttribPointer", "(IIZILjava/nio/FloatBuffer;)V", gl, "glVertexAttribPointerBuffer");
+        // LWJGL 2's other client-memory forms: the type comes from the buffer (and an "unsigned" argument), or is named beside a ByteBuffer
+        staticToStatic(gl20, "glVertexAttribPointer", "(IIZILjava/nio/DoubleBuffer;)V", gl, "glVertexAttribPointerBuffer");
+        for (String b : new String[] {"ByteBuffer", "ShortBuffer", "IntBuffer"})
+            staticToStatic(gl20, "glVertexAttribPointer", "(IIZZILjava/nio/" + b + ";)V", gl, "glVertexAttribPointerBuffer");
+        staticToStatic(gl20, "glVertexAttribPointer", "(IIIZILjava/nio/ByteBuffer;)V", gl, "glVertexAttribPointerBuffer");
         INVOKES.put("org/lwjgl/opengl/GL30.glClearBuffer(IILjava/nio/FloatBuffer;)V",
                 new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/opengl/GL30", "glClearBufferfv", "(IILjava/nio/FloatBuffer;)V", false));
         // OpenAL: LWJGL 2's typed-buffer overloads got explicit suffixes in LWJGL 3 (alListener(int, FloatBuffer) -> alListenerfv)

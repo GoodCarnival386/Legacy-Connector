@@ -18,6 +18,11 @@ public final class LibraryCompat {
         GL20.glShaderSource(shader, new String(bytes, StandardCharsets.UTF_8));
     }
 
+    /** A JOML older than the game's could take the first three components of a {@code Vector4d}. */
+    public static org.joml.Vector3d set(org.joml.Vector3d vector, org.joml.Vector4dc from) {
+        return vector.set(from.x(), from.y(), from.z());
+    }
+
     public static boolean isComplete(GameProfile profile) {
         return profile.getId() != null && profile.getName() != null && !profile.getName().isBlank();
     }
