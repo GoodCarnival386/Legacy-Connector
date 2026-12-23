@@ -88,4 +88,12 @@ public final class Textures1144 {
     public static boolean isGui3d(BlockModel model) {
         return model.getGuiLight().lightLikeBlock();
     }
+
+    /** {@code sprite.init(atlasWidth, atlasHeight, x, y)}: where on the texture the sprite lies. */
+    public static void init(net.minecraft.client.renderer.texture.TextureAtlasSprite sprite, int atlasWidth, int atlasHeight, int x, int y) {
+        sprite.u0 = x / (float) atlasWidth;
+        sprite.u1 = (x + sprite.contents().width()) / (float) atlasWidth;
+        sprite.v0 = y / (float) atlasHeight;
+        sprite.v1 = (y + sprite.contents().height()) / (float) atlasHeight;
+    }
 }

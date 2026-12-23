@@ -317,4 +317,16 @@ public final class Redirects1112 {
     public static int getLureModifier(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase angler) {
         return Math.max(EnchantmentHelper.getFishingSpeedBonus(angler.getHeldItemMainhand()), EnchantmentHelper.getFishingSpeedBonus(angler.getHeldItemOffhand()));
     }
+
+    /** {@code IBlockState.getMapColor()}: 1.12 added the place, which only a mod's own block reads. */
+    public static legacyconnector.v1_12_2.net.minecraft.block.material.MapColor getMapColor(Object state) {
+        var s = (legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState) state;
+        return s.getBlock().getMapColor(s, null, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.ORIGIN);
+    }
+
+    /** {@code EntityPlayerMP.hasAchievement}. */
+    public static boolean hasAchievement(Object player, legacyconnector.v1_12_2.net.minecraft.stats.Achievement achievement) {
+        var stats = ((legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP) player).getStatFile();
+        return stats != null && stats.hasAchievementUnlocked(achievement);
+    }
 }

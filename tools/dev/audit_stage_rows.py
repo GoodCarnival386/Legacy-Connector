@@ -23,6 +23,7 @@ OVERRIDES_END = {
     ("net/minecraft/world/level/block/Block", "getLootTable"): "1.16.5",
     ("net/minecraft/world/level/block/FallingBlock", "getTickDelay"): "1.16.5",
     ("net/minecraft/world/level/block/BasePressurePlateBlock", "getTickDelay"): "1.16.5",
+    ("net/minecraft/world/level/LevelAccessor", "gameEvent"): "1.19.2",   # a default there that calls the form with a Vec3 and a context, which 1.20.1's bridge has
 }
 PRIMITIVES = {"void": "V", "boolean": "Z", "byte": "B", "char": "C", "short": "S", "int": "I", "long": "J", "float": "F", "double": "D"}
 
@@ -144,6 +145,7 @@ KEPT_CLASSES = {
                      "DesertPyramidFeature", "JunglePyramidFeature", "EndCityFeature"], "1.18.2 structures are piece generators (StructureFeature1182), not 1.17's starts"),
     **dict.fromkeys(["ChunkStatus$GenerationTask", "ChunkStatus$LoadingTask", "ChunkStatus$SimpleGenerationTask"], "doWork takes other arguments in every version"),
     "WorldGenSettingsComponent": "1.18.2 and 1.19.2 build it from other world data",
+    "EndIslandPlacementDecorator": "1.16.5's is made with a codec, 1.15's stand-in with a deserializer; 1.16.5 mods name FeatureDecorator.END_ISLAND, not the class",
     "AbstractTreeFeature": "1.15's tree feature is another class",
 }
 

@@ -54,8 +54,10 @@ public class Loader {
 
     /** Lifecycle buses of coremod containers that registered handlers (Binnie Patcher registers ore dictionary entries this way). */
     private static final List<com.google.common.eventbus.EventBus> MCC$CORE_BUSES = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final java.util.Set<com.google.common.eventbus.EventBus> MCC$LATE_BUSES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     static {
         MCC$CORE_BUSES.add(LoadController.mcc$master());
+        MCC$LATE_BUSES.add(LoadController.mcc$master());
     }
     /** FML's load controller (mods reach the lifecycle bus through it by reflection). */
     private final LoadController modController = new LoadController();
@@ -63,14 +65,25 @@ public class Loader {
     public static void mcc$registerCoreModBus(ModContainer container) {
         try {
             com.google.common.eventbus.EventBus bus = new com.google.common.eventbus.EventBus(container.getModId());
-            if (container.registerBus(bus, new LoadController())) MCC$CORE_BUSES.add(bus);
+            if (container.registerBus(bus, new LoadController())) {
+                MCC$CORE_BUSES.add(bus);
+                var after = container.getDependencies();
+                if (after != null && !after.isEmpty()) MCC$LATE_BUSES.add(bus);
+            }
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods").warn("Coremod container {} could not register its event bus: {}", container.getModId(), e.toString());
         }
     }
 
     public static void mcc$postToCoreModBuses(Object event) {
+        mcc$postToCoreModBuses(event, false);
+        mcc$postToCoreModBuses(event, true);
+    }
+
+    /** {@code afterMods}: what hears an event after the mods did (listeners on FML's own bus, containers that ask to be sorted after a mod), else the other containers. */
+    public static void mcc$postToCoreModBuses(Object event, boolean afterMods) {
         for (com.google.common.eventbus.EventBus bus : MCC$CORE_BUSES) {
+            if (MCC$LATE_BUSES.contains(bus) != afterMods) continue;
             try {
                 bus.post(event);
             } catch (RuntimeException | LinkageError e) {

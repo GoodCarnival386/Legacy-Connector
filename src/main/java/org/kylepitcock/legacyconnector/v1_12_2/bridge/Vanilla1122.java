@@ -132,7 +132,7 @@ public final class Vanilla1122 {
         registered = ITEM_REVERSE.get(modern);
         if (registered != null) return registered;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(modern);
-        Item i = wrap(modern);
+        Item i = wrapForeign(modern);
         i.setRegistryName(id.getNamespace(), id.getPath());
         i.mcc$modern = modern;
         i.mcc$vanillaModern = modern;
@@ -156,9 +156,9 @@ public final class Vanilla1122 {
         if (existing != null) return existing;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(modern);
         Item stand = STAND_INS.get(modern);
-        Item i = stand != null ? stand : wrap(modern);
+        Item i = stand != null ? stand : wrapForeign(modern);
         // Wrapping a seed can initialize Items, which may have installed its canonical object reentrantly.
-        if (isVanillaSeed(modern) && (existing = ITEM_REVERSE.get(modern)) != null) return existing;
+        if ((isVanillaSeed(modern) || isBlockPlacer(modern)) && (existing = ITEM_REVERSE.get(modern)) != null) return existing;
         if (i.getRegistryName() == null) i.setRegistryName(id.getNamespace(), id.getPath()); // a stand-in is named already
         i.mcc$modern = modern;
         i.mcc$vanillaModern = modern;
@@ -183,7 +183,7 @@ public final class Vanilla1122 {
         // a stand-in made earlier for this modern item (a stack converted before the name was looked up) is the wrapper: one object per item
         Item stand = modern == null ? null : STAND_INS.get(modern);
         Item i = stand != null ? stand : wrap(modern);
-        Item existing = isVanillaSeed(modern) || modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK
+        Item existing = isVanillaSeed(modern) || isBlockPlacer(modern) || modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK
                 ? ITEM_REVERSE.get(modern) : null;
         if (existing != null) return existing;
         if (i.getRegistryName() == null) i.setRegistryName("minecraft", legacy);
@@ -223,6 +223,39 @@ public final class Vanilla1122 {
         return new legacyconnector.v1_12_2.net.minecraft.item.ItemSeeds(crop, soil);
     }
 
+    /** The items 1.12 had as {@code ItemBlockSpecial}: no block item, but one that places a block of another name or state. */
+    private static boolean isBlockPlacer(net.minecraft.world.item.Item modern) {
+        return modern != null && (modern == net.minecraft.world.item.Items.SUGAR_CANE || modern == net.minecraft.world.item.Items.CAKE
+                || modern == net.minecraft.world.item.Items.REPEATER || modern == net.minecraft.world.item.Items.COMPARATOR
+                || modern == net.minecraft.world.item.Items.BREWING_STAND || modern == net.minecraft.world.item.Items.CAULDRON
+                || modern == net.minecraft.world.item.Items.FLOWER_POT || modern == net.minecraft.world.item.Items.STRING);
+    }
+
+    /** Mods find the block of such an item through its class (a nutrition mod asks {@code ItemBlockSpecial.getBlock()} for a cake to know it is eaten). */
+    private static Item blockPlacer(net.minecraft.world.item.Item modern) {
+        if (!isBlockPlacer(modern)) return null;
+        ensureLoaded();
+        Block block = modern == net.minecraft.world.item.Items.SUGAR_CANE ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.REEDS
+                : modern == net.minecraft.world.item.Items.CAKE ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.CAKE
+                : modern == net.minecraft.world.item.Items.REPEATER ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.UNPOWERED_REPEATER
+                : modern == net.minecraft.world.item.Items.COMPARATOR ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.UNPOWERED_COMPARATOR
+                : modern == net.minecraft.world.item.Items.BREWING_STAND ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.BREWING_STAND
+                : modern == net.minecraft.world.item.Items.CAULDRON ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.CAULDRON
+                : modern == net.minecraft.world.item.Items.FLOWER_POT ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.FLOWER_POT
+                : legacyconnector.v1_12_2.net.minecraft.init.Blocks.TRIPWIRE;
+        return block == null ? null : new VanillaBlockPlacer(block); // null while Blocks is being made
+    }
+
+    /**
+     * {@link #wrap}, for an item found through its modern one: another version's mod item with subtypes says so here too. Without it 1.12.2 code that
+     * compares the metadata only of items with subtypes took every subtype for the first one (a machine's recipe for one ingot refused all other metals').
+     */
+    private static Item wrapForeign(net.minecraft.world.item.Item modern) {
+        Item i = wrap(modern);
+        if (org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignSubtypes("1.12.2", modern)) i.setHasSubtypes(true);
+        return i;
+    }
+
     /** Block items become {@code ItemBlock}s over the legacy block (mods cast them: Thermal Expansion's tapper). */
     private static Item wrap(net.minecraft.world.item.Item modern) {
         // Legacy mods cast the vanilla book before calling its enchantment helpers.
@@ -230,6 +263,8 @@ public final class Vanilla1122 {
             return new legacyconnector.v1_12_2.net.minecraft.item.ItemEnchantedBook();
         Item seed = vanillaSeed(modern);
         if (seed != null) return seed;
+        Item placer = blockPlacer(modern);
+        if (placer != null) return placer;
         if (modern instanceof net.minecraft.world.item.BlockItem blockItem) {
             ensureLoaded(); // the Blocks constants first, so the item shares their legacy block
             Block block = blockForModern(blockItem.getBlock());
@@ -424,6 +459,43 @@ public final class Vanilla1122 {
         return sound;
     }
 
+    /** 1.12's vanilla sound names to today's, only those that differ, and back. Built on first use: the game's sounds are registered long before. */
+    private static final class SoundNames {
+        static final java.util.Map<String, ResourceLocation> MODERN = new java.util.HashMap<>();
+        static final java.util.Map<ResourceLocation, ResourceLocation> LEGACY = new java.util.HashMap<>();
+
+        static {
+            for (var e : VanillaSoundIds1122.IDS.entrySet()) {
+                if (BuiltInRegistries.SOUND_EVENT.containsKey(ResourceLocation.withDefaultNamespace(e.getValue()))) continue;
+                var modern = sound(e.getKey()).mcc$modern;
+                if (modern == null) continue;
+                MODERN.put(e.getValue(), modern.getLocation());
+                if (!VanillaSoundIds1122.IDS.containsValue(modern.getLocation().getPath())) {
+                    LEGACY.putIfAbsent(modern.getLocation(), ResourceLocation.withDefaultNamespace(e.getValue()));
+                }
+            }
+        }
+    }
+
+    /** The id the game plays a sound by: today's name of a vanilla sound 1.13 or later renamed, every other id as it is. */
+    public static ResourceLocation soundId(ResourceLocation id) {
+        if (!"minecraft".equals(id.getNamespace())) return id;
+        return SoundNames.MODERN.getOrDefault(id.getPath(), id);
+    }
+
+    /** The other way: the 1.12 name of a vanilla sound, for mods that compare names; every other id as it is. */
+    public static ResourceLocation legacySoundId(ResourceLocation id) {
+        if (!"minecraft".equals(id.getNamespace())) return id;
+        return SoundNames.LEGACY.getOrDefault(id, id);
+    }
+
+    /** The game's sound event with this 1.12 (or today's) name; null for a name the game does not have. */
+    public static net.minecraft.sounds.SoundEvent vanillaSound(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
+        if (name == null || !"minecraft".equals(name.getNamespace())) return null;
+        ResourceLocation id = ResourceLocation.tryBuild("minecraft", name.getPath().toLowerCase(java.util.Locale.ROOT));
+        return id == null ? null : org.kylepitcock.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.SOUND_EVENT, soundId(id));
+    }
+
     /** 1.12 sound names (prefix) that 1.13 and later renamed, with their modern prefix; the first rule that gives an existing sound wins. */
     private static final String[][] SOUND_RENAMES = {
         {"block.cloth.", "block.wool."}, {"block.slime.", "block.slime_block."}, {"block.enderchest.", "block.ender_chest."},
@@ -435,7 +507,11 @@ public final class Vanilla1122 {
         {"entity.endermen.", "entity.enderman."}, {"entity.endereye.", "entity.ender_eye."}, {"entity.enderpearl.", "entity.ender_pearl."},
         {"entity.firework.", "entity.firework_rocket."}, {"entity.irongolem.", "entity.iron_golem."}, {"entity.itemframe.", "entity.item_frame."},
         {"entity.leashknot.", "entity.leash_knot."}, {"entity.lingeringpotion.", "entity.lingering_potion."},
-        {"entity.magmacube.", "entity.magma_cube."}, {"entity.small_magmacube.", "entity.magma_cube."}, {"entity.small_slime.", "entity.slime."},
+        {"entity.magmacube.", "entity.magma_cube."},
+        {"entity.small_magmacube.death", "entity.magma_cube.death_small"}, {"entity.small_magmacube.hurt", "entity.magma_cube.hurt_small"},
+        {"entity.small_magmacube.squish", "entity.magma_cube.squish_small"},
+        {"entity.small_slime.death", "entity.slime.death_small"}, {"entity.small_slime.hurt", "entity.slime.hurt_small"},
+        {"entity.small_slime.jump", "entity.slime.jump_small"}, {"entity.small_slime.squish", "entity.slime.squish_small"},
         {"entity.snowman.", "entity.snow_golem."}, {"entity.zombie.attack.door_wood", "entity.zombie.attack_wooden_door"},
         {"entity.zombie.break.door_wood", "entity.zombie.break_wooden_door"}, {"entity.zombie_pig.", "entity.zombified_piglin."},
         {"entity.lightning.", "entity.lightning_bolt."}, {"entity.polar_bear.baby.ambient", "entity.polar_bear.ambient_baby"},
@@ -445,7 +521,8 @@ public final class Vanilla1122 {
         {"evocation.fangs.attack", "entity.evoker_fangs.attack"}, {"evocation.illager.cast.spell", "entity.evoker.cast_spell"},
         {"evocation.illager.death", "entity.evoker.death"}, {"evocation.illager.prepare.attack", "entity.evoker.prepare_attack"},
         {"evocation.illager.prepare.summon", "entity.evoker.prepare_summon"}, {"evocation.illager.prepare.wololo", "entity.evoker.prepare_wololo"},
-        {"vindication.illager.", "entity.vindicator."}, {"entity.illager.cast", "entity.evoker.cast"}, {"entity.illager.mirror", "entity.illusioner.mirror"},
+        {"vindication.illager.", "entity.vindicator."}, {"entity.illager.cast", "entity.illusioner.cast"}, {"entity.illager.death", "entity.illusioner.death"},
+        {"entity.illager.mirror", "entity.illusioner.mirror"},
         {"entity.illager.prepare", "entity.illusioner.prepare"}, {"item.armor.eqiip.elytra", "item.armor.equip_elytra"},
         {"music.nether", "music.nether.nether_wastes"}, {"record.", "music_disc."},
         {"e.parrot.im.enderdragon", "entity.parrot.imitate.ender_dragon"}, {"e.parrot.im.evocation.illager", "entity.parrot.imitate.evoker"},
@@ -721,8 +798,18 @@ public final class Vanilla1122 {
         return flat == net.minecraft.world.item.Items.AIR ? base : flat;
     }
 
-    /** {legacy item, meta} of a modern item that is a metadata variant of a 1.12 vanilla item, or null. */
+    /** {legacy item, meta} of the modern items that {@link ItemBridge1122#bindVariants} bound. */
+    private static final Map<net.minecraft.world.item.Item, Object[]> BOUND_VARIANTS = new IdentityHashMap<>();
+
+    /** The modern item reads as this legacy item with the metadata (the first one bound counts). */
+    static synchronized void aliasVariant(Item legacy, int meta, net.minecraft.world.item.Item modern) {
+        BOUND_VARIANTS.putIfAbsent(modern, new Object[] {legacy, meta});
+    }
+
+    /** {legacy item, meta} of a modern item that is a metadata variant of a 1.12 vanilla item or of a bound one, or null. */
     public static synchronized Object[] legacyVariant(net.minecraft.world.item.Item modern) {
+        Object[] bound = BOUND_VARIANTS.get(modern);
+        if (bound != null) return bound;
         if (variantReverse == null) {
             variantReverse = org.kylepitcock.legacyconnector.core.flatten.VanillaFlattening.reverseItems(java.util.List.of(VARIANT_ITEMS));
         }
@@ -1373,6 +1460,22 @@ public final class Vanilla1122 {
         public legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType getPlantType(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
                 legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
             return legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Plains;
+        }
+    }
+
+    /** A vanilla item of 1.12's {@code ItemBlockSpecial} (cake, sugar cane, repeater); it places the way the modern item does. */
+    public static final class VanillaBlockPlacer extends legacyconnector.v1_12_2.net.minecraft.item.ItemBlockSpecial {
+        VanillaBlockPlacer(Block block) {
+            super(block);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+                legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+                legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
+                float hitZ) {
+            var r = VanillaItemBlock.placeModern(player, world, pos, hand, facing, hitX, hitY, hitZ);
+            return r != null ? r : super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
         }
     }
 

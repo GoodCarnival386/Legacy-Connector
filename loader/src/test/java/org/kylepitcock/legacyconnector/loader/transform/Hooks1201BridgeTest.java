@@ -76,6 +76,30 @@ class Hooks1201BridgeTest implements Opcodes {
         return bridge;
     }
 
+    /** #659: PostChain asks addPass with the filter flag while it loads; a chain with passes of its own was never asked and its shader kept its defaults. */
+    @Test
+    void aPostChainsOwnPassesAreMadeWhileItLoads() {
+        String chain = "net/minecraft/client/renderer/PostChain";
+        String target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;";
+        String pass = "Lnet/minecraft/client/renderer/PostPass;";
+        String old = "(Ljava/lang/String;" + target + target + ")" + pass;
+        String now = "(Ljava/lang/String;" + target + target + "Z)" + pass;
+        ClassNode node = cls("test/OwnChain", chain);
+        MethodNode add = method(node, ACC_PUBLIC, "addPass", old);
+        for (int i = 0; i < 4; i++) add.instructions.add(new VarInsnNode(ALOAD, i));
+        add.instructions.add(new MethodInsnNode(INVOKESPECIAL, chain, "addPass", old, false));
+        add.instructions.add(new InsnNode(ARETURN));
+        add.maxStack = 4;
+        add.maxLocals = 4;
+        apply(node);
+        bridge(node, "addPass", now, "addPass");
+        // its super call reaches the game's method, not the bridge
+        MethodInsnNode up = call(declared(node, "addPass", old), chain, "addPass");
+        assertNotNull(up);
+        assertEquals(INVOKESPECIAL, up.getOpcode());
+        assertEquals(now, up.desc);
+    }
+
     @Test
     void anEatOverrideAnswersTheThreeArgumentMethodAndItsSuperCallKeepsGoingUp() {
         String level = "Lnet/minecraft/world/level/Level;";

@@ -301,7 +301,7 @@ public final class Draw1144 {
     /** {@code entityRenderDispatcher.render(entity, partialTicks, debugBoxes)}: the entity where it stands, seen from the camera. */
     public static void renderEntity(net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher, net.minecraft.world.entity.Entity entity, float partialTicks,
             boolean noBoxes) {
-        net.minecraft.world.phys.Vec3 at = entity.getPosition(partialTicks), eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        net.minecraft.world.phys.Vec3 at = entity.getPosition(partialTicks), eye = camera();
         renderEntity(dispatcher, entity, at.x - eye.x, at.y - eye.y, at.z - eye.z, entity.getViewYRot(partialTicks), partialTicks, noBoxes);
     }
 
@@ -376,8 +376,22 @@ public final class Draw1144 {
         setOff(2, value);
     }
 
+    /** Where 1.13.2's {@code RenderWorldLastEvent} is drawn from while its handlers run (the view entity's feet), else null. */
+    private static net.minecraft.world.phys.Vec3 origin;
+
+    /** Runs {@code draw} with these fields answering {@code from} (render thread only). */
+    public static void seenFrom(net.minecraft.world.phys.Vec3 from, Runnable draw) {
+        net.minecraft.world.phys.Vec3 outer = origin;
+        origin = from;
+        try {
+            draw.run();
+        } finally {
+            origin = outer;
+        }
+    }
+
     private static net.minecraft.world.phys.Vec3 camera() {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        return origin != null ? origin : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
     }
 
     /** The static {@code Particle.xOff} and the entity dispatcher's: the camera's position. */

@@ -198,9 +198,25 @@ class FarChunkSetsTest {
         level.sets.watch("c", OTHER);
         level.enters("b", FAR);
         assertEquals(List.of("send c@2000"), level.log);
-        level.unready.clear();
-        level.sets.ready(FAR);
-        assertEquals(List.of("send c@2000", "send a@1000"), level.log, "the game sends it to b");
+        // the game reports a chunk before its own lookup answers it: it is still "unready" to Game.send here
+        level.sets.ready(FAR, p -> level.log.add("ready " + p));
+        assertEquals(List.of("send c@2000", "ready a"), level.log, "the game sends it to b");
+    }
+
+    /** 1.16's tracked chunks too; a player with both gets it once. */
+    @Test
+    void aTrackedChunkThatIsNotReadyIsSentWhenItIs() {
+        level.unready.add(FAR);
+        level.sets.track("a", FAR);
+        level.sets.track("b", FAR);
+        level.sets.watch("b", FAR);
+        level.sets.track("c", OTHER);
+        level.log.clear();
+        List<String> sent = new ArrayList<>();
+        level.sets.ready(FAR, sent::add);
+        sent.sort(null);
+        assertEquals(List.of("a", "b"), sent);
+        assertEquals(List.of(), level.log);
     }
 
     @Test

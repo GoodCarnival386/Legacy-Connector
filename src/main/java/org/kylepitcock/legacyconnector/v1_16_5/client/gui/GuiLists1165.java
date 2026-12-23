@@ -220,4 +220,9 @@ public final class GuiLists1165 {
         AbstractSelectionList<?> l = (AbstractSelectionList<?>) list;
         return l.getY() + 4 - (int) l.getScrollAmount();
     }
+
+    /** The same call in 1.15, which drew without a matrix stack: in the frame's own drawing. */
+    public static void renderList(AbstractSelectionList<?> list, int x, int y, int mouseX, int mouseY, float partialTick) {
+        renderRows(list, org.kylepitcock.legacyconnector.v1_15_2.migrate.Gui1152.graphics(), mouseX, mouseY, partialTick);
+    }
 }

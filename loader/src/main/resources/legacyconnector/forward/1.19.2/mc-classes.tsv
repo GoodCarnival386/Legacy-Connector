@@ -9,7 +9,8 @@ net/minecraft/client/resources/TextureAtlasHolder	org/kylepitcock/legacyconnecto
 # 1.19.3 replaced EntityLoot with EntityLootSubProvider (flags and registries in its constructor): run-time subclasses (for isNonLiving) extend the 1.19.2 class
 net/minecraft/data/loot/EntityLoot	org/kylepitcock/legacyconnector/v1_19_2/migrate/EntityLoot1192	hand
 net/minecraft/server/packs/resources/Resource$IoSupplier	net/minecraft/server/packs/resources/IoSupplier	hand
-net/minecraft/world/level/storage/loot/LootContext$DynamicDrop	net/minecraft/world/level/storage/loot/LootParams$DynamicDrop	hand
+# took the loot context before the consumer until 1.20 (a lambda of a mod's block)
+net/minecraft/world/level/storage/loot/LootContext$DynamicDrop	org/kylepitcock/legacyconnector/v1_19_2/migrate/LegacyDynamicDrop1192	hand
 net/minecraft/data/BuiltinRegistries$RegistryBootstrap	net/minecraft/core/RegistrySetBuilder$RegistryBootstrap	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$FrameInfo	net/minecraft/client/renderer/texture/SpriteContents$FrameInfo	hand
 net/minecraft/client/renderer/texture/TextureAtlasSprite$AnimatedTexture	net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	hand
@@ -169,3 +170,5 @@ net/minecraft/world/entity/ai/behavior/RunIf	org/kylepitcock/legacyconnector/v1_
 net/minecraft/network/protocol/game/ClientboundPlayerInfoPacket	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192	hand
 net/minecraft/network/protocol/game/ClientboundPlayerInfoPacket$Action	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192$Action	hand
 net/minecraft/network/protocol/game/ClientboundPlayerInfoPacket$PlayerUpdate	org/kylepitcock/legacyconnector/v1_19_2/migrate/PlayerUpdate1192	hand
+# a type for fields and lambdas that hold the packet; the constructors make the sound packet of today
+net/minecraft/network/protocol/game/ClientboundCustomSoundPacket	org/kylepitcock/legacyconnector/v1_19_2/migrate/CustomSoundPacket1192	hand

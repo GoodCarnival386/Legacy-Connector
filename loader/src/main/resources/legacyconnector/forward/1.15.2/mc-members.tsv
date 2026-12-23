@@ -176,6 +176,7 @@ net/minecraft/world/item/SaddleItem	interactEnemy	(Lnet/minecraft/world/item/Ite
 net/minecraft/world/item/ShearsItem	canDestroySpecial	(Lnet/minecraft/world/level/block/state/BlockState;)Z	isCorrectToolForDrops	gen
 net/minecraft/world/item/SwordItem	canDestroySpecial	(Lnet/minecraft/world/level/block/state/BlockState;)Z	isCorrectToolForDrops	gen
 net/minecraft/world/level/block/Block	isTicking	:Z	isRandomlyTicking	gen
+net/minecraft/world/level/block/BedrockBlock	isTicking	:Z	isRandomlyTicking	hand
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	awardAndReset	(Lnet/minecraft/world/entity/player/Player;)V	awardUsedRecipes	gen
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	isTicking	:Z	isRandomlyTicking	gen
 net/minecraft/world/level/block/state/BlockState	getInteractionShape	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;	getVisualShape	gen
@@ -214,3 +215,5 @@ net/minecraft/world/level/Level	canMineBlockBody	(Lnet/minecraft/world/entity/pl
 net/minecraft/world/entity/player/Player	canDestroy	(Lnet/minecraft/world/level/block/state/BlockState;)Z	hasCorrectToolForDrops	hand
 net/minecraft/locale/Language	getElement	(Ljava/lang/String;)Ljava/lang/String;	getOrDefault	hand
 net/minecraft/world/entity/Entity	doSprintParticleEffect	()V	spawnSprintParticle	hand
+net/minecraft/server/level/ServerLevel	closeToVillage	(Lnet/minecraft/core/BlockPos;I)Z	isCloseToVillage	hand
+net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	getPalette	(Ljava/util/List;Lnet/minecraft/core/BlockPos;)Ljava/util/List;	getRandomPalette	hand

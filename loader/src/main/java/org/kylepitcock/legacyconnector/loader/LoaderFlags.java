@@ -33,6 +33,7 @@ public enum LoaderFlags {
     /** Set by the loader: ids of the 1.20.1 mods translated in place. */
     FORGE1201_MODS("legacyconnector.forge1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the 1.20.1 mods translated in place."),
     /** Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2). */
+    FABRIC1201_MODS("legacyconnector.fabric1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the Fabric 1.20.1 mods translated for Sinytra Connector (they start the 1.20.1 runtime, but are no Forge mods)."),
     FORGE1201_SOURCES("legacyconnector.forge1201.sources", Type.STRING, "", Category.INTERNAL, "Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2)."),
     FORGE1201_SERVICES("legacyconnector.forge1201.services", Type.STRING, "", Category.INTERNAL, "Set by the loader: ModLauncher transformation service classes of 1.20.1 service jars, run by the runtime before the game reads its options."),
     NATIVE_CALLED("legacyconnector.nativeCalled", Type.STRING, "", Category.INTERNAL, "Set by the loader: the legacy ids of hosted mods whose classes native 1.21.1 mods call; their postInit and loadComplete run after the native mods' common setup."),
@@ -198,8 +199,8 @@ public enum LoaderFlags {
     public Category category() { return category; }
     public String description() { return description; }
 
-    /** {@code Boolean.getBoolean}: true only when the property is the text "true". */
-    public boolean on() { return Boolean.getBoolean(property); }
+    /** Whether the feature is on, as {@link Type} says: a FLAG only for the text "true", a TOGGLE unless the text is "false". */
+    public boolean on() { return type == Type.TOGGLE ? !"false".equals(get()) : Boolean.getBoolean(property); }
 
     /** {@code System.getProperty}: the value, or null when unset. */
     public String get() { return System.getProperty(property); }

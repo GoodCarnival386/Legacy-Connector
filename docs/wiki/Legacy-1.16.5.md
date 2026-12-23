@@ -47,6 +47,10 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   - `BlockEntity1165Pass`: a block entity constructor call that 1.21.1 no longer has (`super(TYPE)`) gets the position and state the factory recorded
     (`BlockEntity1165`); a block that made its block entity through Forge's `hasTileEntity`/`createTileEntity` or `ITileEntityProvider` becomes an
     `EntityBlock` with the 1.17 factory method. `ITickableTileEntity` stands in (`TickableBlockEntity1165`); a mixin on `LevelChunk` ticks such block entities.
+    A block entity of these mods gets `onLoad` when it joins the level, as Forge did until 1.16.5, not in the next tick as with NeoForge
+    (`core/BlockEntityJoins`, `JoinOrder`): a placed one at once, those of a chunk when the chunk has registered them or its packet has been read, one that
+    joins while block entities tick after that pass. The same holds for hosted 1.8.9 to 1.12.2 tile entities. Mods for 1.17.1 to 1.20.1 get it at once
+    for a placed block and in the next tick for a loaded chunk, as their Forge did.
     When a chunk unloads, a block entity of these mods hears only `onChunkUnloaded`, as Forge did until 1.16 (`LevelChunkUnload1165Mixin`): their
     `setRemoved` means that the block is gone. Up to 1.20.1, a removed block entity or entity also runs the mod's own `invalidateCaps()` and the
     listeners of `AttachCapabilitiesEvent.addListener` (`CapsInvalidation1201`); a player's capabilities stay, for the clone event.
@@ -63,7 +67,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 - **Methods Forge itself had added** and NeoForge dropped or moved (up to 1.20.1; rows in `forward/1.20.1/`): an item's `onBlockStartBreak` is asked before a
   player's block breaks, on both sides (`StartBreak1201`: area tools, veins, trees); an effect's `getCurativeItems` fills NeoForge's cures, a cure per item
   (`Cures1201`); a block entity's `getRenderBoundingBox` is the box its renderer reports (`RenderBox1201`); a block that overrides `getLightValue` or the
-  placed `getLightEmission` says that its light changes (`PlacedLight1201`); `canEquip` is asked with the living entity. Not called: `observedNeighborChange`,
+  placed `getLightEmission` says that its light changes (`DynamicLight1201Pass`); `canEquip` is asked with the living entity. Not called: `observedNeighborChange`,
   `isAir(state, level, pos)` and `getDefaultTooltipHideFlags` overrides.
 - **Mixin hooks into methods 1.17 to 1.21.1 renamed or reshaped** (offline survey of 131 jars, 2026-12-23; rows of `forward/1.20.1/mixin-targets.tsv`, helpers in
   `MixinTargets1165`): `isEntityGlowing`, `findLightingTargetAround`, `handleLevelChunk`, `setKnownState`, `Entity.killed`, `canStandOnFluid(Fluid)`, `Feature.isDirt`,

@@ -789,4 +789,14 @@ public final class Redirects189 {
     public static Item registerItem(Item item, String name, String modId) {
         return org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.registerItemReturning(item, name);
     }
+
+    /** {@code Block.colorMultiplier(world, pos)}: the tint of the first render pass. */
+    public static int colorMultiplier(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        return ((Block) block).colorMultiplier(world, pos, 0);
+    }
+
+    /** {@code CrashReportCategory.addCrashSectionCallable}: a detail whose value is worked out when the report is written. */
+    public static void addCrashSectionCallable(Object category, String name, java.util.concurrent.Callable<?> value) {
+        ((legacyconnector.v1_12_2.net.minecraft.crash.CrashReportCategory) category).addDetail(name, () -> String.valueOf(value.call()));
+    }
 }

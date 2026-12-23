@@ -198,10 +198,10 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin.recordDroppedInjections();
         modBus.addListener(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent.class,
                 e -> org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin.recordDroppedInjections());
-        if (!Flags.FORGE1201_MODS.get("").isEmpty()) {
+        if (org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.needed()) {
             org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.init(modBus);
-            // translated 1.20.1 jars are plain NeoForge mods: the problems collector knows them by id
-            for (String id : org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds()) org.kylepitcock.legacyconnector.core.problems.LegacyProblems.markLegacyNamespace(id);
+            // translated 1.20.1 jars are plain NeoForge mods or Connector's: the problems collector knows them by id
+            for (String id : org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.contentModIds()) org.kylepitcock.legacyconnector.core.problems.LegacyProblems.markLegacyNamespace(id);
         }
         org.slf4j.LoggerFactory.getLogger("LegacyConnector").info("Legacy Connector {} (runtime) loaded",
                 container.getModInfo().getVersion());
@@ -231,6 +231,7 @@ public final class LegacyConnector {
         }
         org.kylepitcock.legacyconnector.core.SilentFailureChecks.register();
         org.kylepitcock.legacyconnector.core.SelfTestWatchdogGuard.register();
+        org.kylepitcock.legacyconnector.core.SelfTestStalls.register();
         LegacyMods.registerPlatform(new Platform1710());
         LegacyMods.registerPlatform(new org.kylepitcock.legacyconnector.v1_12_2.Platform1122());
         LegacyMods.registerPlatform(new org.kylepitcock.legacyconnector.vb1_7_3.PlatformB173());
@@ -326,6 +327,7 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) {
             org.kylepitcock.legacyconnector.core.client.LegacyGuiIcons.register();
             org.kylepitcock.legacyconnector.core.client.LegacySplitSheets.register();
+            org.kylepitcock.legacyconnector.core.client.LegacySoundFileNames.register();
         }
         // LOWEST: legacy loading runs after every modern mod registered its own entries for that registry.
         modBus.addListener(EventPriority.LOWEST, LegacyLifecycle::onRegister);

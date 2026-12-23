@@ -49,6 +49,15 @@ public final class Layers1144 {
         return blockLayer(block) == layer;
     }
 
+    /** Forge 28's {@code state.canRenderInLayer(layer)}: a 1.14 block's own answer; on a client another block's render types, solid elsewhere. */
+    public static boolean canRenderInLayer(BlockState state, BlockLayer1144 layer) {
+        Block block = state.getBlock();
+        if (!(block instanceof BlockLayerTest) && !(block instanceof BlockSource) && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            return LayersClient1144.isDrawnIn(state, layer);
+        }
+        return canRenderInLayer(block, state, layer);
+    }
+
     /** {@code super.canRenderInLayer(state, layer)}: Forge 28's default, {@code getRenderLayer() == layer} (dispatched: the mod's layer method counts). */
     public static boolean superCanRenderInLayer(Object block, BlockState state, BlockLayer1144 layer) {
         return block instanceof Block b ? blockLayer(b) == layer : layer == BlockLayer1144.SOLID;

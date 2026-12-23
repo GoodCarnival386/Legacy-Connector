@@ -2,8 +2,6 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import legacyconnector.v1_20_1.Caps1201;
 import org.kylepitcock.legacyconnector.util.LegacyCallers;
 
@@ -28,28 +26,27 @@ public final class CapsInvalidation1201 {
     };
 
     static MethodHandle find(Class<?> type, java.util.function.Predicate<Class<?>> forge) {
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            Method m;
-            try {
-                m = c.getDeclaredMethod("invalidateCaps");
-            } catch (NoSuchMethodException | LinkageError e) {
-                continue;
-            }
-            if (m.getReturnType() != void.class || Modifier.isStatic(m.getModifiers()) || !forge.test(c)) return null;
-            try {
-                m.setAccessible(true);
-                return MethodHandles.lookup().unreflect(m);
-            } catch (RuntimeException | IllegalAccessException e) {
-                return null;
-            }
-        }
-        return null;
+        OwnMethods1201.Own own = OwnMethods1201.nearest(type, c -> true, "invalidateCaps", void.class);
+        return own == null || !forge.test(own.owner()) ? null : own.handle();
     }
 
-    /** The object left the world. */
+    private static final MethodHandle LISTENERS;
+
+    static {
+        try {
+            LISTENERS = MethodHandles.lookup().findStatic(Caps1201.class, "invalidate", java.lang.invoke.MethodType.methodType(void.class, Object.class));
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /**
+     * The object left the world: the mod's {@code invalidateCaps()} runs, whose {@code super} call tells the listeners ({@link ApiCompat}, once as in Forge);
+     * without one they are told here.
+     */
     public static void removed(Object object) {
-        Caps1201.invalidate(object);
-        run(OVERRIDE.get(object.getClass()), object);
+        MethodHandle override = OVERRIDE.get(object.getClass());
+        run(override != null ? override : LISTENERS, object);
     }
 
     /** A mod's failure is written down and does not stop the removal ({@link CapsLifecycle1201#run}). */

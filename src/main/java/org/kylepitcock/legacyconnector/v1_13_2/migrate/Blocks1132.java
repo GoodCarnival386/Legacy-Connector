@@ -328,4 +328,9 @@ public final class Blocks1132 {
         Holder<Enchantment> holder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(key).orElse(null);
         return holder == null ? 0 : EnchantmentHelper.getItemEnchantmentLevel(holder, tool);
     }
+
+    /** Flowers had no effect in a suspicious stew before 1.14. */
+    public static net.minecraft.world.item.component.SuspiciousStewEffects noStew() {
+        return net.minecraft.world.item.component.SuspiciousStewEffects.EMPTY;
+    }
 }

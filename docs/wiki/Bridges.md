@@ -11,6 +11,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 |---|---|---|
 | Baubles 1.0 (`baubles.api`) | [Curios](https://www.curseforge.com/minecraft/mc-mods/curios) | Baubles is skipped; `IBauble` items become curios in the ring/necklace/belt slots; `BaublesApi.getBaubles` reads the Curios slots. |
 | NotEnoughItems (`codechicken.nei`) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | NEI is skipped; mods' `NEI*Config` plugins run; each legacy recipe handler becomes a JEI category drawn by the handler itself ([details](#nei--jei-recipe-categories)); NEI-hidden items are hidden in JEI. NEI always came with CodeChickenLib, so without a 1.7.10 CodeChickenLib jar its API (`codechicken.lib`: `GuiDraw`, `Rectangle4i`, ...) is bridged too (a modern CodeChickenLib in the pack does not count); NEI's GUI hooks (`INEIGuiHandler`, `INEIGuiAdapter`, `API.registerNEIGuiHandler`) are accepted and ignored, as JEI lays out its own panel; so are NEI's options screen entries (`codechicken.nei.config.Option`, `DataDumper`, `API.addOption`: real shim classes, so a plugin's own dumper subclasses verify). Subtypes an item listed when it registered but no longer lists once the world loaded (its variants were rebuilt from config or another mod's state) are hidden from the recipe viewers too, unless the item still names that subtype. |
+| CodeChickenLib (`codechicken.lib`, 1.7.10) | none (built in) | Without a legacy CodeChickenLib jar the 1.7.10 shim's own implementation answers: `lib.asm`, the render pipeline with its models and light matrix, `lib.vec`, world and chunk extensions, packets and handshakes (ForgeMultipart and the mods on it use all of them). A real jar in the pack is loaded instead. 1.6.4 mods get that version's render types (`IUVTransformation`, `IVertexModifier`), handler signatures and `LangUtil` on top of it. Pictures computed each tick (`TextureFX`) show their first state only. CodeChickenCore is not covered: mods that need it declare it and are reported. For 1.12.2 there is no such implementation: a mod built on the library is told to add its jar. |
 | JEI 4 (`mezz.jei.api`, 1.12.2 only) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | A JEI 1.12.2 jar is skipped; `@JEIPlugin` plugins run on the modern JEI and each legacy category becomes a modern one drawn by the category itself ([details](#jei-112--jei-recipe-categories)). |
 | Waila / HWYLA (`mcp.mobius.waila`) | [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) | Waila is skipped; legacy head/body/tail/stack providers show their lines in Jade and NBT providers sync server data to the client ([per version](#waila-and-nei-per-legacy-version)). |
 | Forestry 4.x (`forestry.api`, 1.7.10) | [Forestry Community Edition](https://modrinth.com/mod/forestry-community-edition) 3.0.0-alpha9 | Forestry 4 is skipped; addons such as Gendustry and Magic Bees run as Forestry CE addons ([details](#forestry-4--forestry-ce)). |
@@ -401,7 +402,7 @@ translated in place) meet through that modern object. One copy of a mod serves t
   signature takes the only shim method of that name whose parameters accept the requested types; anything still missing is logged once per
   member ("A legacy mod looks up ... by reflection", logger `LegacyConnector/Reflection`), so every FML or Forge internal that mods reach
   by reflection shows up in the log, and the shim can then get it under its original name.
-- **Fields by position.** Some mods take a game class's field by its index, through FML's `ReflectionHelper` index methods or straight from
+- **Fields by position** (1.20.1 and the other in-place versions: see [Legacy 1.14.4](Legacy-1.14.4.md), slice 14). Some mods take a game class's field by its index, through FML's `ReflectionHelper` index methods or straight from
   `getDeclaredFields()[n]` (Speedster Heroes reads `EntityLivingBase` field 49, `isJumping`). The shim declares its fields in another order, so
   both answer from `legacyconnector/v<version>/field-order.txt` (`LegacyFieldOrder`, written by `tools/gen_field_order.py`). For 1.12.2 and
   1.7.10 the table holds the order of Forge's patched classes, rebuilt from the vanilla jar and Forge's binary class patches; only names and type
@@ -1283,7 +1284,18 @@ the sender's world, position, permission and messages; until 2026-12-23 such a l
 seconds of `weather`, the old `execute ... detect` and selector arguments. A line in the present form passes unchanged. Lines of 1.12.2 function files take the
 same way.
 
-Not translated: what a player types, a line a client mod sends as chat (JEI's `/give`), text in a command block, the data tag `setblock` gives a mod's own block.
+A command line a client mod sends for the player (an item list's `/give` in cheat mode) goes to the server as a command. 1.7.10 and 1.12.2 lines for the game's
+commands are translated the same way first (`ClientNetwork1710.chat`, `ChatLines1122.send`; what the player typed into a legacy chat screen is not, nor is any line the server's
+command tree takes as it stands, `OldCommandLine.sent`). For 1.13.2 to
+1.20.1 the item tag of `give` becomes components (`GiveLines1201`), also where the mod calls `ClientPacketListener.sendCommand` itself.
+
+The game's own commands are found in the old managers' maps (`getCommands().get("give")`), as objects of their old classes (`CommandGive`, `CommandTime`, ...).
+These are views (`mcc$addView`): the modern dispatcher keeps its commands, nothing is registered a second time. Calling a view's `execute`/`processCommand` runs
+the translated line as the sender, without asking for a permission (the old command manager asked, not the command). 1.21.1 no longer has `testfor`,
+`testforblock(s)`, `blockdata`, `entitydata`, `stats`, `achievement` and `netstat`; the sender gets the modern parser's message.
+
+Not translated: what a player types, text in a command block, the data tag `setblock` gives a mod's own block. Look-ups by name of 1.13.2 to 1.20.1 mods
+(`getDispatcher().getRoot().getChild("give")`) reach the game's own dispatcher and need nothing, but `replaceitem`, `locatebiome` and `placefeature` are gone there.
 
 For 1.14.4 to 1.20.1 the lines are in the class files: `CommandLines1201Pass` runs the constants of a method that runs a command through the converter of function files
 (`FunctionConverter1201`): item tags, particle options, stacks and effects in entity data. Lines put together at run time keep what the converter does not see whole.
@@ -1402,6 +1414,17 @@ the slice). Every other vanilla model of 1.8.9 to 1.20.1 that 1.21.1 lacks under
 for (1.8's one model per set of connections: fences, panes, bars, fire, redstone, tripwire); `Assets1122` writes the table's rows into the generated pack for names
 made in code (1.8.9 to 1.12.2), except the connection shapes. Ore dictionary names map to common tags in `OreDictBridge` (`SPECIAL`
 for exact names, prefixes such as `ingot` for the rest).
+
+`tools/compat/vanilla_texture_names.py` compares the texture list of every client from 1.6.4 to 1.20.1 with 1.21.1's and fails on a name that no table maps,
+no class composes and `vanilla-textures-left.txt` does not list. Besides the renames, pictures that changed their layout are put together again:
+`LegacySplitSheets` (GUI sheets, the villagers with one picture per profession) and `LegacyChestSheets`, because 1.15 turned the chest model over: on today's
+picture front and back have changed places and every side is upside down. The double chests are served under their old names; the single ones exist under the same name
+in the new layout, so 1.12.2 and older are sent to `textures/entity/legacy_chest/` by `TextureLocations` (a 1.14.4 mod gets today's picture under that name).
+
+Sounds: 1.7.10 and older names go through `SoundBridge`, 1.8 names through `SoundNames189`. A 1.9 to 1.12.2 mod that names a vanilla sound event 1.13 renamed
+(`entity.endermen.teleport`) gets today's event (`Vanilla1122.soundId`), and a game sound shown to a mod has its 1.12 name (`legacySoundId`). Vanilla sound files that
+moved (`music/game/hal1`) are served under the old name for every version (`LegacySoundFileNames`, `vanilla-sound-files.tsv`, checked by
+`tools/compat/vanilla_sound_files.py` against the content hashes of Mojang's asset indexes).
 
 ## Energy per version
 

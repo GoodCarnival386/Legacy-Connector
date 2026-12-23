@@ -548,6 +548,8 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
 - **No aborts**: Mixin aborts the launch on a required config and, whatever the config says, on an injector whose `require` is not met (`InjectionError`). Every injector gets `require = 0`, the config becomes `required: false`, `injectors.defaultRequire: 0`, no refmap;
   an invalid mixin (missing shadow member or accessor target) is then logged and skipped by Mixin itself.
 - **Dropped**: a mixin whose targets are all Minecraft/NeoForge classes that do not exist in 1.21.1 (`PotionUtils`, `LootDataManager`, `ForgeGui`...) is removed from its config with a report note (12 in the corpus).
+- **Reduced to its interfaces**: a mixin whose target exists but that is given up for one member or super class 1.21.1 lacks (`@Shadow`, constructor
+  invoker, moved method, lost parent) keeps the interfaces it adds, with their methods (`MixinInterfaceParts`, as in the 1.7.10 and 1.12.2 lanes); all in-place lanes.
 - After translation: 1 unresolved target class and 1 unresolved member (down from 17 and 24; the name-only check does not see changed signatures, so a mixin can still fail to apply at runtime and is then skipped, not fatal).
 - **Selectors the refmap used to pin** (`InjectionRepair`, `Mixin1201.mapMember`): the translated jar carries no refmap, and a name-only selector takes
   the first method of that name. Where 1.21.1 declares several (`LootTable.getRandomItemsRaw(LootParams, Consumer)` before the `(LootContext, Consumer)`

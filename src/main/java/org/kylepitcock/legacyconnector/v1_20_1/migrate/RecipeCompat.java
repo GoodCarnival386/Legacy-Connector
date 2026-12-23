@@ -105,11 +105,13 @@ public final class RecipeCompat {
 
     /** The id a 1.20.1 recipe class reports itself (its own {@code getId()} method, which 1.21.1's {@code Recipe} no longer declares). */
     private static net.minecraft.resources.ResourceLocation ownId(Recipe<?> recipe) {
-        java.lang.reflect.Method m = OWN_ID.get(recipe.getClass()).orElse(null);
+        java.lang.invoke.MethodHandle m = OWN_ID.get(recipe.getClass()).orElse(null);
         if (m == null) return null;
         try {
             return (net.minecraft.resources.ResourceLocation) m.invoke(recipe);
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (VirtualMachineError e) {
+            throw e;
+        } catch (Throwable e) {
             return null;
         }
     }
@@ -118,22 +120,11 @@ public final class RecipeCompat {
      * The {@code getId()} a recipe class declares or inherits, looked up once per class: logging in asks for the ids of every recipe the player knows, and a
      * reflective search per call made that take seconds with a large pack.
      */
-    private static final ClassValue<java.util.Optional<java.lang.reflect.Method>> OWN_ID = new ClassValue<>() {
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_ID = new ClassValue<>() {
         @Override
-        protected java.util.Optional<java.lang.reflect.Method> computeValue(Class<?> type) {
-            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-                try {
-                    java.lang.reflect.Method m = c.getDeclaredMethod("getId");
-                    if (!net.minecraft.resources.ResourceLocation.class.isAssignableFrom(m.getReturnType())) return java.util.Optional.empty();
-                    m.setAccessible(true);
-                    return java.util.Optional.of(m);
-                } catch (NoSuchMethodException e) {
-                    // look in the superclass
-                } catch (RuntimeException e) {
-                    return java.util.Optional.empty();
-                }
-            }
-            return java.util.Optional.empty();
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            return java.util.Optional.ofNullable(OwnMethods1201.nearest(type, c -> true, "getId", net.minecraft.resources.ResourceLocation.class))
+                    .map(OwnMethods1201.Own::handle);
         }
     };
 
@@ -624,7 +615,7 @@ public final class RecipeCompat {
 
     /** Hosted 1.20.1 mods are present (only they read recipe files in 1.20.1's shape). */
     public static boolean legacyReadersPresent() {
-        return !org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.modIds().isEmpty();
+        return org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.needed();
     }
 
     /**

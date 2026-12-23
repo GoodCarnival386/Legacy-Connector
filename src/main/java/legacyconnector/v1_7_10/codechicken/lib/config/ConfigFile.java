@@ -9,7 +9,7 @@ import java.util.Deque;
 
 /**
  * CodeChickenLib's config file: tags with values (name=value), nested with braces ("name { ... }") or dots, comments with '#'.
- * Loaded when constructed, written by {@link #save()}.
+ * Loaded when constructed, written by {@link #save()} and whenever a tag gets a value.
  */
 public class ConfigFile extends ConfigTagParent {
     public final File file;
@@ -31,11 +31,6 @@ public class ConfigFile extends ConfigTagParent {
     }
 
     @Override
-    public ConfigFile setNewLineMode(boolean mode) {
-        super.setNewLineMode(mode);
-        return this;
-    }
-
     public void saveConfig() {
         save();
     }
@@ -63,7 +58,7 @@ public class ConfigFile extends ConfigTagParent {
                 int eq = line.indexOf('=');
                 String name = eq < 0 ? line : line.substring(0, eq).trim();
                 ConfigTag tag = stack.peek().getTag(name);
-                if (eq >= 0) tag.setValue(line.substring(eq + 1).trim());
+                if (eq >= 0) tag.value = (line.substring(eq + 1).trim());
                 if (comment.length() > 0) {
                     tag.comment = comment.toString();
                     comment.setLength(0);

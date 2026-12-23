@@ -140,17 +140,20 @@ public final class SoftLink1201 implements Opcodes {
      */
     private final Map<String, Set<String>> mixinSupers = new HashMap<>();
     private final Map<String, Set<String>> mixinMethods = new HashMap<>();
-    private PeerMixins peerMixins;
+    private final PeerMixins peerMixins;
+    /** The jar's own classes as they came in: a peer's copy of one is not the peer's. */
+    private final Set<String> ownNames;
 
-    /** Peer classes that answer per target class what their mixins add to it, so that a translation need not walk all of them (and then depend on all). */
-    public interface PeerMixins {
-        /** Name and descriptor of the methods the other jars' mixins add to the class. */
-        Set<String> addedTo(String target);
+    /** Whether a mixin of another jar adds the method to the class (null: any method). A question of the per-jar cache: asked when nothing else has it. */
+    private boolean peerAdds(String owner, String key) {
+        for (String mixin : peerMixins.adding(owner, key)) if (!ownNames.contains(mixin)) return true;
+        return false;
     }
 
     private boolean mixinAdds(String owner, String key) {
-        return mixinMethods.getOrDefault(owner, Set.of()).contains(key) || peerMixins != null && peerMixins.addedTo(owner).contains(key);
+        return mixinMethods.getOrDefault(owner, Set.of()).contains(key);
     }
+
     private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
 
     /**
@@ -206,7 +209,7 @@ public final class SoftLink1201 implements Opcodes {
             List<String> targets = mixinTargets(n);
             if (targets.isEmpty()) continue;
             for (String t : targets) {
-                if (n.interfaces != null) mixinSupers.computeIfAbsent(t, k -> new LinkedHashSet<>()).addAll(n.interfaces);
+                mixinSupers.computeIfAbsent(t, k -> new LinkedHashSet<>()).addAll(mixinInterfaces(n));
                 Set<String> ms = mixinMethods.computeIfAbsent(t, k -> new HashSet<>());
                 for (MethodNode m : n.methods) {
                     if (m.name.startsWith("<") || shadow(m)) continue;
@@ -217,11 +220,8 @@ public final class SoftLink1201 implements Opcodes {
         // the methods the other jars' mixins add (an add-on calls KubeJS's Player.kjs$getData(), which KubeJS's own mixin puts on Player). Only those
         // exact methods: a peer's interfaces would make every member asked through them "unknown" (the peer records hold few members), which leaves
         // a missing member unpatched
-        if (hierarchy.peerClasses() instanceof PeerMixins asked) peerMixins = asked;
-        else for (var info : hierarchy.peerClasses().values()) {
-            if (info.mixinTargets.isEmpty() || info.mixinMethods.isEmpty() || mod.containsKey(info.name)) continue;
-            for (String t : info.mixinTargets) mixinMethods.computeIfAbsent(t, k -> new HashSet<>()).addAll(info.mixinMethods);
-        }
+        peerMixins = PeerMixins.of(hierarchy.peerClasses());
+        ownNames = Set.copyOf(mod.keySet());
     }
 
     /**
@@ -257,9 +257,35 @@ public final class SoftLink1201 implements Opcodes {
         var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(n.name, n.superName, List.copyOf(n.interfaces), n.access);
         Set<String> added = new HashSet<>();
         for (MethodNode m : n.methods) if (addedByMixin(m)) added.add(m.name + m.desc);
+        // and what the interfaces it implements declare: Fabric API puts most of its members on the game's classes that way
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(mixinInterfaces(n));
+        Set<String> seen = new HashSet<>();
+        while (!todo.isEmpty()) {
+            String name = todo.poll();
+            NativeClasses1201.Info i = seen.add(name) ? NativeClasses1201.declared(name) : null;
+            if (i == null) continue;
+            for (String m : i.methods()) if (!i.statics().contains(m) && !i.hidden().contains(m) && m.charAt(0) != '<') added.add(m);
+            todo.addAll(i.supers());
+        }
         info.mixinTargets = targets;
         info.mixinMethods = added;
         return info;
+    }
+
+    /** The interfaces a mixin class puts on its targets: those it implements, and those of {@code @Implements(@Interface(iface = ...))}. */
+    static List<String> mixinInterfaces(ClassNode n) {
+        List<String> out = new ArrayList<>(n.interfaces == null ? List.of() : n.interfaces);
+        for (List<AnnotationNode> as : java.util.Arrays.asList(n.invisibleAnnotations, n.visibleAnnotations)) {
+            if (as == null) continue;
+            for (AnnotationNode a : as) {
+                if (!a.desc.equals("Lorg/spongepowered/asm/mixin/Implements;") || a.values == null || !(a.values.get(1) instanceof List<?> l)) continue;
+                for (Object o : l) {
+                    if (!(o instanceof AnnotationNode i) || i.values == null) continue;
+                    for (int k = 0; k + 1 < i.values.size(); k += 2) if (i.values.get(k + 1) instanceof Type t) out.add(t.getInternalName());
+                }
+            }
+        }
+        return out;
     }
 
     /** The classes a {@code @Mixin} class targets ({@code value} and {@code targets}), slashed; empty for any other class. */
@@ -378,7 +404,7 @@ public final class SoftLink1201 implements Opcodes {
                     if (r == Res.FOUND) return Res.FOUND;
                     if (r == Res.UNKNOWN) result = Res.UNKNOWN;
                 }
-                return result;
+                return method && peerAdds(owner, key) ? Res.FOUND : result;
             }
         }
         ClassNode n = mod.get(owner);
@@ -390,12 +416,9 @@ public final class SoftLink1201 implements Opcodes {
             }
         } else {
             McMembers1201.Members mm = McMembers1201.get(owner);
-            if (mm == null && !mixinSupers.containsKey(owner) && !mixinMethods.containsKey(owner)
-                    && (peerMixins == null || peerMixins.addedTo(owner).isEmpty()))
-                return method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);
             if (mm == null) {
                 Res nat = method ? resolveNative(owner, key, seen) : resolveNativeField(owner, key, seen);
-                if (nat == Res.FOUND) return nat;
+                if (nat == Res.FOUND || !mixinSupers.containsKey(owner) && !mixinMethods.containsKey(owner) && !peerAdds(owner, null)) return nat;
             } else if ((method ? mm.methods() : mm.fields()).contains(key)) return Res.FOUND;
             // a method the layer's own mixins put back on a game class (E rows of mixin-targets.tsv): present at run time
             if (method && mm != null && key.indexOf('(') > 0 && org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap
@@ -418,7 +441,8 @@ public final class SoftLink1201 implements Opcodes {
             if (r == Res.FOUND) return Res.FOUND;
             if (r == Res.UNKNOWN && !(belowTheGame(s) && namesGameType(key))) result = Res.UNKNOWN;
         }
-        return result;
+        // last: a member some super class has needs no question about the other jars
+        return method && peerAdds(owner, key) ? Res.FOUND : result;
     }
 
     /** Libraries Minecraft is built on (netty, DataFixerUpper, Brigadier, JOML, Guava, fastutil...): none of their classes is indexed here. */

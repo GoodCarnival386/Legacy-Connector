@@ -53,15 +53,8 @@ public abstract class LegacyTreeGrower {
     private static final ClassValue<Boolean> GROWS_ITSELF = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
-            for (Class<?> c = type; c != null && c != LegacyTreeGrower.class; c = c.getSuperclass()) {
-                try {
-                    c.getDeclaredMethod("growTree", ServerLevel.class, ChunkGenerator.class, BlockPos.class, BlockState.class, RandomSource.class);
-                    return true;
-                } catch (NoSuchMethodException | LinkageError ignored) {
-                    // not on this class
-                }
-            }
-            return false;
+            return OwnMethods1201.nearest(type, c -> c != LegacyTreeGrower.class, "growTree", boolean.class, ServerLevel.class, ChunkGenerator.class,
+                    BlockPos.class, BlockState.class, RandomSource.class) != null;
         }
     };
 

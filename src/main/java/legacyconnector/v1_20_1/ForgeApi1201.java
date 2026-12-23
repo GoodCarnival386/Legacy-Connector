@@ -253,7 +253,7 @@ public final class ForgeApi1201 {
         }
         java.util.function.Consumer<T> guarded = org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener);
         if (type == net.neoforged.bus.api.Event.class || !java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
-            bus.addListener(priority, receiveCanceled, (Class<T>) type, guarded);
+            org.kylepitcock.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, (Class<T>) type, guarded, listener);
             return;
         }
         java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = concreteEvents((Class<? extends net.neoforged.bus.api.Event>) type);
@@ -261,7 +261,7 @@ public final class ForgeApi1201 {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").debug("Listener for {} not added: no concrete subclass of it on this side", type.getName());
             return;
         }
-        for (Class<? extends net.neoforged.bus.api.Event> t : types) bus.addListener(priority, receiveCanceled, (Class) t, (java.util.function.Consumer) guarded);
+        for (Class<? extends net.neoforged.bus.api.Event> t : types) org.kylepitcock.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, t, guarded, listener);
     }
 
     /** The event class a listener lambda or method reference takes (the way NeoForge's own {@code addListener(Consumer)} finds it), or null when it cannot be read. */
@@ -306,13 +306,13 @@ public final class ForgeApi1201 {
         try {
             if (java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
                 for (Class<? extends net.neoforged.bus.api.Event> concrete : concreteEvents(type.asSubclass(net.neoforged.bus.api.Event.class))) {
-                    bus.addListener(priority, receiveCanceled, (Class) concrete,
+                    org.kylepitcock.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, concrete,
                             (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
-                                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener));
+                                    org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener), listener);
                 }
             } else {
-                bus.addListener(priority, receiveCanceled, (Class) type, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
-                        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener));
+                org.kylepitcock.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, (Class) type, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                        org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener), listener);
             }
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
@@ -517,6 +517,7 @@ public final class ForgeApi1201 {
     /** {@code IEventBus.unregister(target)} of a translated mod: the target may be registered again afterwards, as in Forge. */
     public static void busUnregister(net.neoforged.bus.api.IEventBus bus, Object target) {
         org.kylepitcock.legacyconnector.v1_20_1.Subscriptions1201.release(bus, target);
+        org.kylepitcock.legacyconnector.v1_20_1.ScreenBackgrounds1201.unregistered(target);
         bus.unregister(target);
     }
 
@@ -556,7 +557,7 @@ public final class ForgeApi1201 {
                             ? concreteEvents((Class<? extends net.neoforged.bus.api.Event>) eventType) : java.util.List.of((Class<? extends net.neoforged.bus.api.Event>) eventType);
                     for (Class<? extends net.neoforged.bus.api.Event> t : types) {
                         try {
-                            bus.addListener(priority, receiveCanceled, (Class) t, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                            org.kylepitcock.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, t, (java.util.function.Consumer) org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(
                                     org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) event -> {
                                 try {
                                     mh.invoke(event);
@@ -565,7 +566,7 @@ public final class ForgeApi1201 {
                                 } catch (Throwable ex) {
                                     throw new RuntimeException(ex);
                                 }
-                            }));
+                            }), target);
                             bound++;
                         } catch (IllegalArgumentException ignored) {
                             // an event of the other bus: Forge never delivered it here either
@@ -616,6 +617,7 @@ public final class ForgeApi1201 {
         }
         try {
             bus.register(target);
+            org.kylepitcock.legacyconnector.v1_20_1.ScreenBackgrounds1201.registered(target);
             onModBus(bus, target);
         } catch (IllegalArgumentException e) {
             String message = e.getCause() != null && e.getCause().getMessage() != null ? e.getCause().getMessage() : e.getMessage();
@@ -761,7 +763,7 @@ public final class ForgeApi1201 {
                     java.util.function.Consumer guarded = (java.util.function.Consumer) (bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS
                             ? org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guardGame(mod, callback)
                             : org.kylepitcock.legacyconnector.v1_20_1.LoadGuard1201.guard(mod, callback));
-                    bus.addListener(sub.priority(), sub.receiveCanceled(), (Class) t, guarded);
+                    org.kylepitcock.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, sub.priority(), sub.receiveCanceled(), t, guarded, target);
                 } catch (IllegalArgumentException ignored) {
                     // an event of the other bus: Forge never delivered it here either
                 }
@@ -931,7 +933,7 @@ public final class ForgeApi1201 {
             // Forge delivered every subclass's event to a listener of an abstract one (BlockUI's RenderGuiOverlayEvent handler); NeoForge refuses the type
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = java.lang.reflect.Modifier.isAbstract(eventType.getModifiers())
                     ? concreteEvents(eventType) : java.util.List.of(eventType);
-            for (Class<? extends net.neoforged.bus.api.Event> t : types) where.addListener(sub.priority(), sub.receiveCanceled(), (Class) t, (java.util.function.Consumer) listener);
+            for (Class<? extends net.neoforged.bus.api.Event> t : types) org.kylepitcock.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(where, sub.priority(), sub.receiveCanceled(), t, listener, target);
             if (modEvent) ROUTED.computeIfAbsent(target, k -> new java.util.ArrayList<>()).add(listener);
         }
     }
@@ -2107,7 +2109,7 @@ public final class ForgeApi1201 {
 
     /** Forge's {@code RecipeBookType.create(name)} (a mod adds its own recipe book tab). */
     public static net.minecraft.world.inventory.RecipeBookType recipeBookTypeCreate(String name) {
-        net.minecraft.world.inventory.RecipeBookType type = org.kylepitcock.legacyconnector.core.LegacyEnums.add(net.minecraft.world.inventory.RecipeBookType.class, name,
+        net.minecraft.world.inventory.RecipeBookType type = org.kylepitcock.legacyconnector.core.LegacyEnums.create(net.minecraft.world.inventory.RecipeBookType.class, name,
                 new Class<?>[0], new Object[0]);
         org.kylepitcock.legacyconnector.v1_20_1.migrate.RecipeBookTypes1201.addTagFields(type);
         refreshClientRecipeBookTypes();

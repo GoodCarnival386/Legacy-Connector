@@ -739,8 +739,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a populator reads back what it wrote past its generation region (placed later, see {@link #deferOutsideRegion}): a flood fill that stops at
         // the blocks it placed (The Betweenlands' Fungus.generate) otherwise never ends
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !shifted()) {
-            BlockState written = outsideRegion(p) ? org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.pendingState(r.getLevel(), p)
-                    : org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.waitingInReach(r.getLevel(), p);
+            // past the region the chunk may have its terrain already or not, depending on the other worker threads: 1.12 made it for the read
+            if (outsideRegion(p)) return org.kylepitcock.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(r, p);
+            BlockState written = org.kylepitcock.legacyconnector.v1_7_10.bridge.DeferredGenWrites.waitingInReach(r.getLevel(), p);
             if (written != null) return written;
         }
         if (acc() == null || unloaded(p)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
@@ -1198,7 +1199,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (under != 0) return under == 1;
         var p = modern(pos);
         if (acc() == null || !isBlockLoaded(pos)) return _default;
-        return mcc$state(p).isFaceSturdy(acc(), p, side.mcc$modern());
+        return org.kylepitcock.legacyconnector.core.SolidFaces.isSideSolid(mcc$state(p), acc(), p, side.mcc$modern());
     }
 
     public boolean isBlockModifiable(EntityPlayer player, BlockPos pos) {
@@ -1225,12 +1226,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private int surfaceModern(int x, int z, Heightmap.Types type) {
         if (acc() == null) return 0;
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
-            if (!org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) return region.getSeaLevel();
-            net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+            net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos(x, 0, z);
+            boolean far = outsideRegion(p) && !shifted();
+            if (!far && !org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) return region.getSeaLevel();
             boolean noLeaves = type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
             boolean noFluid = type == Heightmap.Types.OCEAN_FLOOR || type == Heightmap.Types.OCEAN_FLOOR_WG;
             for (int y = region.getMaxBuildHeight() - 1; y >= region.getMinBuildHeight(); y--) {
-                var state = region.getBlockState(p.set(x, y, z));
+                var state = far ? org.kylepitcock.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(region, p.set(x, y, z)) : region.getBlockState(p.set(x, y, z));
                 if (state.isAir()) continue;
                 if (noLeaves && state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) continue;
                 if (type == Heightmap.Types.WORLD_SURFACE || state.blocksMotion() || !noFluid && !state.getFluidState().isEmpty()) return y + 1;
@@ -1263,13 +1265,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
         int y = surfaceModern(x, z, Heightmap.Types.OCEAN_FLOOR);
-        boolean readable = acc() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
-                : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z));
+        var farRegion = acc() instanceof net.minecraft.server.level.WorldGenRegion g && !shifted() && outsideRegion(new net.minecraft.core.BlockPos(x, 0, z)) ? g : null;
+        boolean readable = farRegion != null || (acc() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylepitcock.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
+                : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z)));
         if (readable) {
             int min = acc().getMinBuildHeight();
             net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
             while (y > min) {
-                var below = acc().getBlockState(p.set(x, y - 1, z));
+                p.set(x, y - 1, z);
+                var below = farRegion != null ? org.kylepitcock.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(farRegion, p) : acc().getBlockState(p);
                 if (below.blocksMotion() && !(below.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock)) break;
                 y--;
             }
@@ -2318,7 +2322,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int countEntities(legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
         if (!(mcc$liveLevel() instanceof ServerLevel sl) || !sl.getServer().isSameThread()) return 0;
-        var category = switch (type.name()) {
+        // (by name only for the game's own four: a mod's type may be called like one of them)
+        var category = type.ordinal() > legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType.WATER_CREATURE.ordinal() ? null : switch (type.name()) {
             case "MONSTER" -> net.minecraft.world.entity.MobCategory.MONSTER;
             case "CREATURE" -> net.minecraft.world.entity.MobCategory.CREATURE;
             case "AMBIENT" -> net.minecraft.world.entity.MobCategory.AMBIENT;
@@ -2445,6 +2450,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static net.minecraft.sounds.SoundEvent modernSound(SoundEvent sound) {
         if (sound == null) return null;
         if (sound.mcc$modern != null) return sound.mcc$modern;
+        var vanilla = org.kylepitcock.legacyconnector.v1_12_2.bridge.Vanilla1122.vanillaSound(sound.getSoundName());
+        if (vanilla != null) return sound.mcc$modern = vanilla;
         var name = sound.getSoundName() != null ? sound.getSoundName() : sound.getRegistryName();
         if (name == null) return null;
         sound.mcc$modern = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(

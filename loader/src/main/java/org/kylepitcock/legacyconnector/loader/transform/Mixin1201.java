@@ -79,6 +79,8 @@ final class Mixin1201 {
             "net/minecraft/client/resources/model/ModelBaker", "org/kylepitcock/legacyconnector/v1_19_2/client/model/Bakery1192.baker");
 
     static final class Stats {
+        /** the version the jar was written for: its stages say which classes became interfaces ({@link StageInterfaces}); null when not known */
+        String source;
         int mixinClasses;
         int stringsMoved;
         int adapters;
@@ -229,6 +231,72 @@ final class Mixin1201 {
     private static void stripMixinMarker(ClassNode node) {
         if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
         if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+    }
+
+    /**
+     * Gives a mixin up for one thing 1.21.1 lacks. The interfaces it adds to its target stay when the rest of the class can stand without that thing
+     * ({@link MixinInterfaceParts}): the mod casts every object of the target to them, so losing them with the mixin made each cast throw a
+     * ClassCastException. True when the whole class goes.
+     */
+    private static boolean giveUp(ClassNode node, List<String> targets, Mc1201Hierarchy h, Stats st, String why) {
+        if (keepInterfaces(node, targets, h)) {
+            st.dropped.add(node.name + " (" + why + "; the interfaces it adds stay: " + String.join(", ", node.interfaces) + ")");
+            return false;
+        }
+        st.dropped.add(node.name + " (" + why + ")");
+        st.droppedClasses.add(node.name);
+        stripMixinMarker(node);
+        return true;
+    }
+
+    /** Reduces the mixin class to the interfaces it adds; false, with the class unchanged, when none can stay. */
+    static boolean keepInterfaces(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.interfaces == null || node.interfaces.isEmpty() || targets.size() != 1) return false;
+        ClassNode reduced = new ClassNode();
+        node.accept(reduced);
+        // a super class the target no longer has goes too, when what is kept uses nothing of it
+        String parent = lostSuperClass(node, targets, h) == null ? null : node.superName;
+        if (parent != null) reduced.superName = "java/lang/Object";
+        if (!MixinInterfaceParts.reduce(reduced, new HostClasses(h))) return false;
+        if (parent != null) {
+            reduced.superName = parent;
+            if (!reparentSplitCopy(reduced)) return false;
+        }
+        node.superName = reduced.superName;
+        node.interfaces = reduced.interfaces;
+        node.methods = reduced.methods;
+        node.fields = reduced.fields;
+        resolveDefaultConflicts(node, targets.get(0), h);
+        return true;
+    }
+
+    /** The 1.21.1 game classes and the classes of the jar, as {@link MixinInterfaceParts} asks for them. */
+    private record HostClasses(Mc1201Hierarchy h) implements MixinInterfaceParts.Classes {
+        @Override
+        public org.kylepitcock.legacyconnector.loader.shim.ClassInfo target(String name) {
+            McMembers1201.Members all = McMembers1201.get(name);
+            if (all == null || !Boolean.FALSE.equals(Mc1201Hierarchy.minecraftIsInterface(name))) return null;
+            List<String> supers = h.supers(name);
+            var info = new org.kylepitcock.legacyconnector.loader.shim.ClassInfo(name, supers.isEmpty() ? null : supers.get(0), List.of(), org.objectweb.asm.Opcodes.ACC_PUBLIC);
+            McMembers1201.Members hidden = McMembers1201.hidden(name);
+            for (String m : all.methods()) {
+                info.methods.put(m, (hidden != null && hidden.methods().contains(m) ? 0 : org.objectweb.asm.Opcodes.ACC_PUBLIC)
+                        | (Boolean.TRUE.equals(McMembers1201.isStatic(name, m)) ? org.objectweb.asm.Opcodes.ACC_STATIC : 0));
+            }
+            return info;
+        }
+
+        @Override
+        public org.kylepitcock.legacyconnector.loader.shim.ClassInfo find(String name) {
+            ClassNode own = h.modClass(name);
+            // another jar's class is only known in part here, so nothing is concluded from it
+            return own != null ? org.kylepitcock.legacyconnector.loader.shim.ClassInfo.of(own) : target(name);
+        }
+
+        @Override
+        public boolean hasField(org.kylepitcock.legacyconnector.loader.shim.ClassInfo target, String name, String desc) {
+            return Boolean.TRUE.equals(hasMember(target.name, name + ":" + desc, false, h, new HashSet<>()));
+        }
     }
 
     /** Mixins into a native library's classes against the installed build ({@link LibraryMixinFit1201}); true when the whole mixin class was given up. */
@@ -709,10 +777,7 @@ final class Mixin1201 {
                 targets = targets(mixin);
             } else if (moved != null) {
                 // the method moved, but an injector could hook something else in the new method: nothing rather than the wrong local
-                st.dropped.add(node.name + " (" + moved + ")");
-                st.droppedClasses.add(node.name);
-                stripMixinMarker(node);
-                return 1;
+                if (giveUp(node, targets, h, st, moved)) return 1;
             }
         }
         st.unusedShadowsRemoved += detachCapabilityProviderSuper(node);
@@ -748,6 +813,8 @@ final class Mixin1201 {
         }
         // chat injections whose 1.21.1 target dropped or added parameters keep their original handler behind an adapter (ChatMixin1201)
         if (targets.size() == 1) st.stringsMoved += ChatMixin1201.apply(node, targets.get(0));
+        // hooks on the entity tracker's calls with its players, of versions before those were connections (TrackedPlayerHooks1165)
+        if (targets.size() == 1) TrackedPlayerHooks1165.apply(node, targets.get(0), t, st.repair.notes);
         // hooks on RecipeManager.apply that read or edit the recipe JSON see it in their own version's shape (RecipeJsonHooks1201)
         if (targets.size() == 1) {
             int views = RecipeJsonHooks1201.apply(node, targets.get(0));
@@ -806,10 +873,7 @@ final class Mixin1201 {
                 + ChatIconEnumMixin1201.SPRITE + " in place of the texture position)");
         String ctor = missingConstructorInvoker(node, targets);
         if (ctor != null) {
-            st.dropped.add(node.name + " (constructor invoker " + ctor + ": " + targets.get(0) + " has no such constructor in 1.21.1)");
-            st.droppedClasses.add(node.name);
-            stripMixinMarker(node);
-            return 0;
+            if (giveUp(node, targets, h, st, "constructor invoker " + ctor + ": " + targets.get(0) + " has no such constructor in 1.21.1")) return 0;
         }
         // an abstract @Accessor in a mixin CLASS (it implements the mod's own duck interface, which callers use) of a field the call tables emulate: a body
         // calling the helper, as a plain read or write of the field is rewritten (an interface accessor's callers are redirected instead, above)
@@ -849,10 +913,7 @@ final class Mixin1201 {
         }
         String shadow = missingShadow(node, targets, h);
         if (shadow != null) {
-            st.dropped.add(node.name + " (@Shadow " + shadow + " does not exist in " + targets.get(0) + ")");
-            st.droppedClasses.add(node.name);
-            stripMixinMarker(node);
-            return 0;
+            if (giveUp(node, targets, h, st, "@Shadow " + shadow + " does not exist in " + targets.get(0))) return 0;
         }
         int mutable = markFinalWritesMutable(node, targets);
         if (mutable > 0) st.repair.notes.add("Mixin " + node.name + ": " + mutable + " write(s) of a field that is final in 1.21.1 marked @Mutable (the legacy game's"
@@ -898,16 +959,33 @@ final class Mixin1201 {
             lostParent = null;
         }
         if (lostParent != null) {
-            st.dropped.add(node.name + " (its super class " + node.superName + " is not a super class of " + lostParent + " in 1.21.1)");
-            st.droppedClasses.add(node.name);
-            stripMixinMarker(node);
-            return 0;
+            if (giveUp(node, targets, h, st, "its super class " + node.superName + " is not a super class of " + lostParent + " in 1.21.1")) return 0;
         }
         // a mixin of a 1.20.1 class the layer hosts with a stand-in interface that a 1.21.1 class is made to implement (I row): onto that class
         if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) {
             String host = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.implementedBy(targets.get(0));
             if (host != null && retargetMixin(mixin, host)) {
                 st.repair.notes.add("Mixin " + node.name + ": moved from the layer's stand-in " + targets.get(0) + " onto " + host + " (the 1.21.1 class that is it)");
+                targets = targets(mixin);
+            }
+        }
+        // a mixin class into a class of its version that is an interface by now (1.15's TagCollection)
+        List<String> interfaces = (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 ? List.of() : targets.stream().filter(x -> interfaceNow(x, h, st)).toList();
+        if (!interfaces.isEmpty()) {
+            String successor = targets.size() == 1 && st.source != null ? StageInterfaces.successors(st.source).get(targets.get(0)) : null;
+            if (successor != null && StandInTargets1201.listed(successor) && StandInTargets1201.unmet(node, successor, h) == null && retargetMixin(mixin, successor)) {
+                st.repair.notes.add("Mixin " + node.name + ": moved from " + targets.get(0) + ", an interface in 1.21.1, onto " + successor + ", the class in its place");
+                targets = targets(mixin);
+            } else if (interfaces.size() == targets.size()) {
+                st.dropped.add(node.name + " (target " + targets.get(0) + " is an interface in 1.21.1" + (successor != null ? "; the class in its place, "
+                        + successor + ", is only what a mod's own subclass extends" : "") + ")");
+                st.droppedClasses.add(node.name);
+                stripMixinMarker(node);
+                return 0;
+            } else {
+                // Mixin refuses the whole mixin for one target of the wrong kind
+                removeTargets(mixin, interfaces);
+                st.repair.notes.add("Mixin " + node.name + ": no longer targets " + String.join(", ", interfaces) + " (an interface in 1.21.1); its other targets stay");
                 targets = targets(mixin);
             }
         }
@@ -2243,11 +2321,12 @@ final class Mixin1201 {
      */
     /**
      * Fields whose erased type 1.21.1 kept while the type arguments changed: Forge 1.20.1 patched the colour handler maps to be keyed by registry delegates
-     * ({@code Map<Holder.Reference<Block>, BlockColor>}), NeoForge 1.21.1 keys them by the block or item. Their accessors go to the {@code $get$} row like a
-     * retyped field's (a holder-keyed view).
+     * ({@code Map<Holder.Reference<Block>, BlockColor>}), NeoForge 1.21.1 keys them by the block or item; {@code TrackedEntity.seenBy} held players until
+     * 1.16 and holds their connections since. Their accessors and shadows go to the {@code $get$} / {@code $set$} rows like a retyped field's (a
+     * converting view); a jar of a version without such a row keeps the field.
      */
     static final java.util.Set<String> REKEYED_FIELDS = java.util.Set.of("net/minecraft/client/color/block/BlockColors.blockColors",
-            "net/minecraft/client/color/item/ItemColors.itemColors");
+            "net/minecraft/client/color/item/ItemColors.itemColors", "net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy");
 
     /**
      * A mixin that adds a mod interface to a Minecraft class, where 1.21.1 gives that class an interface (NeoForge's extension interfaces) with a default
@@ -2904,6 +2983,11 @@ final class Mixin1201 {
         Set<MethodNode> stubbed = new java.util.LinkedHashSet<>();
         List<String> missing = new java.util.ArrayList<>();   // the shadows named in the notes, so a dropped injector says which member it lacked
         for (FieldNode f : node.fields) {
+            if (REKEYED_FIELDS.contains(target + "." + f.name) && plainShadow(f.invisibleAnnotations, f.visibleAnnotations) && rerouteShadowedField(node, f, target, t)) {
+                goneFields.add(f);
+                notes.add("Mixin " + node.name + ": shadow field " + f.name + " (other elements in 1.21.1) goes through the migration helpers");
+                continue;
+            }
             if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
             String was = Type.getType(f.desc).getClassName();
             if (rerouteOuterShadow(node, f, target, h)) {
@@ -2962,10 +3046,12 @@ final class Mixin1201 {
             }
         }
         stubbed.removeAll(handlers);
+        List<MethodNode> inOrder = new ArrayList<>(node.methods); // the sets have the order of identity hashes, another one at every launch
         node.fields.removeAll(goneFields);
         node.methods.removeAll(goneMethods);
         node.methods.removeAll(handlers);
-        for (MethodNode m : stubbed) {
+        for (MethodNode m : inOrder) {
+            if (!stubbed.contains(m)) continue;
             // a compiler-made method (a javac bridge of a mixin that extends the target's superclass) the target declares itself: the target's own does the
             // same dispatch, and a merged copy answering a default would replace it (PlayerRenderer's setupRotations bridge: no player body rotation)
             if ((m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 && Boolean.TRUE.equals(hasMember(target, m.name + m.desc, true, h, new java.util.HashSet<>()))) {
@@ -2977,7 +3063,7 @@ final class Mixin1201 {
             stubToDefault(m);
             notes.add("Mixin " + node.name + ": method " + m.name + " answers a default: it used a @Shadow member that " + target + " no longer has");
         }
-        for (MethodNode m : handlers) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has"
+        for (MethodNode m : inOrder) if (handlers.contains(m)) notes.add("Mixin " + node.name + ": injector " + m.name + " dropped: it uses a @Shadow member that " + target + " no longer has"
                 + (missing.isEmpty() ? "" : " (missing: " + String.join(", ", missing) + ")"));
         return goneFields.size() + goneMethods.size();
     }
@@ -4743,6 +4829,21 @@ final class Mixin1201 {
             }
         }
         return false;
+    }
+
+    /** Whether a mixin target is an interface on the host: by the stages of the jar's version, or by the game's class itself. */
+    private static boolean interfaceNow(String target, Mc1201Hierarchy h, Stats st) {
+        return st.source != null && StageInterfaces.of(st.source).contains(target) || h.isMinecraft(target) && Boolean.TRUE.equals(h.exactInterface(target));
+    }
+
+    /** Takes targets (internal names) out of {@code @Mixin}, whichever way it names them. */
+    private static void removeTargets(AnnotationNode mixin, List<String> gone) {
+        for (int i = 0; mixin.values != null && i + 1 < mixin.values.size(); i += 2) {
+            if (!(mixin.values.get(i + 1) instanceof List<?> list) || !List.of("value", "targets").contains(mixin.values.get(i))) continue;
+            List<Object> kept = new ArrayList<>(list);
+            kept.removeIf(o -> gone.contains(o instanceof Type t ? t.getInternalName() : String.valueOf(o).replace('.', '/')));
+            mixin.values.set(i + 1, kept);
+        }
     }
 
     static List<String> targets(AnnotationNode mixin) {

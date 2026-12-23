@@ -210,7 +210,7 @@ built on Porting Lib or Create Fabric (6 jars) stay out of reach longest.
 
 ## 5. Done so far (2026-12-23)
 
-Groups 1 to 4 of the list have rows in `forward/fabric-1.20.1/` and helpers in `org/kylepitcock/legacyconnector/fabric/v1_20_1/`. **Nothing of it ran in a game**; measured
+Groups 1 to 7 of the list have rows in `forward/fabric-1.20.1/` and helpers in `org/kylepitcock/legacyconnector/fabric/v1_20_1/`. **Nothing of it ran in a game**; measured
 offline with the tools above and `TranslateFabric`:
 
 | | before | after |
@@ -219,9 +219,14 @@ offline with the tools above and `TranslateFabric`:
 | Networking alone (group 1) | | 154 |
 | with item and block settings (group 2) | | 147 |
 | with loot events and callbacks (groups 3 and 4) | | 145 |
+| with groups 5 to 7 (images and sounds removed from the jars; without these groups also 145 on the same jars) | | 123 |
+| with Cardinal Components 6 for 1.21.1 installed and members that mixins add through interfaces counted | | 97 (2 only missing in the measuring setup) |
 | The 16 local jars alone | 30 | 18 |
-| Jars of the 90 with an open Fabric API name (a changed callback counts here, but is not a missing symbol above) | 53 | 25 |
-| Jars of the 90 without any open name in Fabric API, Minecraft and mixins (data generation counts for Fabric API) | 35 | 54 |
+| Jars of the 90 with an open Fabric API name (a changed callback counts here, but is not a missing symbol above) | 53 | 12 |
+| Jars of the 90 without any open name in Fabric API, Minecraft and mixins (data generation counts for Fabric API) | 35 | 57 |
+
+9 of the 123 were wrong descriptors in the new fluid and item variant rows, corrected afterwards (`FabricCallRowsTest` checks every call row against its helper);
+another 8 were Cardinal Components 6, which was not in that set. Both are out of the last number.
 
 What each does, and its limits:
 
@@ -233,5 +238,33 @@ What each does, and its limits:
 - **Loot table events**: the dropped parameters come back as the resources of the running load and an empty loot data manager.
 - **Callbacks**: tooltip, HUD, `WorldRenderContext.tickDelta`, login query start, `ModifyItemAttributeModifiersCallback` (through NeoForge's event).
   `WorldRenderContext.limitTime` and `RegistryEntryRemovedCallback` have no counterpart and stay reported gaps.
+
+- **Cardinal Components 5** (`lib-classes.tsv`, `lib-bridges.tsv`): the classes moved from `dev.onyxstudios` to `org.ladysnake` in version 6, and the NBT methods take the
+  registry lookup. Needs Cardinal Components 6 for 1.21.1 installed. Item components, `PlayerCopyCallback` and `PlayerComponent` stay reported gaps (few jars).
+- **Screen handlers** (`FabricScreens`): the opening data written to a buffer travels through the codec form of 1.21.1.
+- **Resource conditions, custom ingredients, fluid and item variants, model loading** (`FabricConditions`, `FabricIngredients`, `FabricTransfer`, `FabricModels`): old JSON, NBT and
+  buffer forms on the codecs. Data files go through the Forge lane's converter (`DataConverter1201`), which also
+  turns `fabric:any_mod_loaded`, the per-kind tag conditions and `fabric:nbt` ingredients into their 1.21.1 forms; jars that hold only data are converted too.
+- **Libraries** (`FabricLibraries`, `fabric/replaced-libraries.tsv`): a nested library that is installed for 1.21.1 is left out. Cardinal Components 5 and Fabric Language Kotlin
+  must be there when a mod needs them; otherwise that mod stays out with a line naming what to install. Classes whose superclass an installed library dropped are named in the report.
+- **Data generation** never runs in a player's game: such classes are emptied, not translated. 9 of the 90 jars have open names there; it is the only gap of 7.
+  Without it, 5 of the 90 have an open Fabric API name.
+
+**No open name does not mean that a jar works.** 36 of the 90 jars need another mod or library, whose own changes are not measured here. Reading the most downloaded jars
+without open names (translated code only, not run):
+
+| Jar | Found |
+|---|---|
+| dawn 5.0.0 | Nothing found in its entry points and mixins; one injection of the nested terraform sign library is dropped, so modded sign textures need a look |
+| windchimes | Nothing found |
+| autoslabs | Most likely broken: the nested Statement API rebuilds block states and loses 16 injections and one mixin class |
+| mobs_attempt_parkour | Needs the native Fabric Language Kotlin; without it, its only mixin loses its handler and the mod does nothing |
+| tree-hollows | Nothing found |
+| death_knights (sixth) | Most likely fails while starting: it extends an enchantment class that Spell Power dropped for 1.21.1; its Trinkets attributes have another shape |
+
+**Packs with Forge and Fabric mods of 1.20.1.** Fabric's callbacks hang on Forgified Fabric API's own NeoForge listeners and mixins, the Forge lane posts its own legacy event
+classes, which Fabric's listeners do not hear, so each side fires once. One exception was found: the layer repeats `TagsUpdatedEvent` after login for Forge mods, which made
+`CommonLifecycleEvents.TAGS_LOADED` fire twice; `FabricTagsLoadedOnceMixin` stops the repeat (not run in a game). Raw messages go to the Fabric receiver first and to the Forge lane
+only when none takes them. Loot tables that a legacy hook adds after loading are not seen by Fabric's loot events.
 
 `tools/compat/fabric_api_delta.py` lists the whole difference between the two APIs, used by a mod or not (`--open`: without a row, `--shapes`: callbacks only).

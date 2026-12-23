@@ -1078,8 +1078,10 @@ public final class DeferredGenWrites {
     }
 
     private static void placeInRegion(net.minecraft.world.level.WorldGenLevel region, BlockPos pos, BlockState state, boolean fromWalls, boolean setAgain) {
+        BlockState before = region.getBlockState(pos);
         BlockState placed = settle(region, pos, state, fromWalls);
-        boolean changed = !region.getBlockState(pos).is(placed.getBlock());
+        // 1.7.10 ran it for another metadata of the same block too, 1.12 only for another block
+        boolean changed = before != placed && (!(placed.getBlock() instanceof org.kylepitcock.legacyconnector.v1_12_2.adapter.Legacy1122Block) || !before.is(placed.getBlock()));
         if (!region.setBlock(pos, placed, 2)) return;
         refreshShapes(region, pos);
         if (region instanceof net.minecraft.server.level.WorldGenRegion r) org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, pos, placed);

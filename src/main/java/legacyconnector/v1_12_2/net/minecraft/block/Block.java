@@ -1819,6 +1819,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         if (mcc$named(plantBlock, "reeds") && mcc$named(this, "reeds")) return true;
         if (plantable instanceof BlockBush bush && bush.canSustainBush(state)) return true;
         if (plantType == null) return false;
+        // an added constant: a switch map made before it was added is too short for it
+        if (plantType.ordinal() > legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Crop.ordinal()) return false;
         switch (plantType) {
             case Desert:
                 return mcc$named(this, "sand", "hardened_clay", "stained_hardened_clay");

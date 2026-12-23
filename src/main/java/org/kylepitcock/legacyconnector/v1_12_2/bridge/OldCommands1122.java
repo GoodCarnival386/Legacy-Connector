@@ -36,8 +36,14 @@ public final class OldCommands1122 {
 
     /** Runs a line (its slash taken off) as the sender; how often it succeeded, 0 without a server. */
     public static int run(ICommandSender sender, String line) {
+        return run(sender, line, 0);
+    }
+
+    /** The same with at least the permission {@code level}: a mod that called a command's {@code execute} itself was not asked for any. Without a sender it is the server's. */
+    public static int run(ICommandSender sender, String line, int atLeast) {
         var server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null || sender == null) return 0;
+        if (server == null) return 0;
+        if (sender == null) return atLeast == 0 ? 0 : NativeCommands.run(server.createCommandSourceStack(), translate("/" + line));
         var world = sender.getEntityWorld();
         var level = world != null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel l ? l : server.overworld();
         var entity = sender.getCommandSenderEntity();
@@ -47,7 +53,7 @@ public final class OldCommands1122 {
                 : new Vec3(block.getX() == 0 ? 0 : block.getX() + 0.5D, block.getY(), block.getZ() == 0 ? 0 : block.getZ() + 0.5D);
         String translated = translate("/" + line), name = translated.split(" ", 2)[0];
         return NativeCommands.run(NativeCommands.source(server, level, at, entity == null ? null : entity.mcc$modern(),
-                NativeCommands.permission(p -> sender.canUseCommand(p, name)), sender.getName(), sender.sendCommandFeedback(),
+                NativeCommands.permission(p -> p <= atLeast || sender.canUseCommand(p, name)), sender.getName(), sender.sendCommandFeedback(),
                 message -> sender.sendMessage(text(message))), translated);
     }
 
@@ -140,6 +146,12 @@ public final class OldCommands1122 {
             BlockState state = StatesBridge1122.toModern(legacy);
             CompoundTag now = nbt.tag().isEmpty() ? nbt.tag() : PlacedData1122.blockEntity(state, nbt.tag());
             return BlockStateParser.serialize(state) + (now.isEmpty() ? "" : now);
+        }
+
+        @Override
+        public String enchantment(int id) {
+            var enchantment = legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByID(id);
+            return enchantment == null || enchantment.getRegistryName() == null ? null : enchantment.getRegistryName().toString();
         }
 
         @Override

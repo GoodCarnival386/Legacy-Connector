@@ -20,10 +20,16 @@ public final class Walls1152 {
         return side != null && !state.hasProperty(property) && state.hasProperty(side) ? side : null;
     }
 
+    /** A jigsaw block had a front (1.16: a front and a top). */
+    private static boolean jigsaw(StateHolder<?, ?> state, Property<?> property) {
+        return property == BlockStateProperties.FACING && !state.hasProperty(property) && state.hasProperty(BlockStateProperties.ORIENTATION);
+    }
+
     /** 1.15's {@code state.get(property)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Comparable getValue(StateHolder state, Property property) {
         EnumProperty<WallSide> side = side(state, property);
+        if (side == null && jigsaw(state, property)) return ((net.minecraft.core.FrontAndTop) state.getValue(BlockStateProperties.ORIENTATION)).front();
         return side == null ? state.getValue(property) : (Comparable) (state.getValue(side) != WallSide.NONE);
     }
 
@@ -31,6 +37,11 @@ public final class Walls1152 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object setValue(StateHolder state, Property property, Comparable value) {
         EnumProperty<WallSide> side = side(state, property);
+        if (side == null && jigsaw(state, property)) {
+            net.minecraft.core.Direction front = (net.minecraft.core.Direction) value;
+            return state.setValue(BlockStateProperties.ORIENTATION, net.minecraft.core.FrontAndTop.fromFrontAndTop(front,
+                    front.getAxis().isVertical() ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.UP));
+        }
         if (side == null) return state.setValue(property, value);
         boolean connected = Boolean.TRUE.equals(value);
         // a tall side stays tall

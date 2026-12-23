@@ -63,4 +63,30 @@ public final class Packs1152 {
             PackMetadataSection metadata, Pack.Position position) {
         return Packs1165.create(constructor, id, required, resources, pack, metadata, position, PackSource.DEFAULT);
     }
+
+    public static Pack newPack(String id, boolean required, Supplier<PackResources> resources, net.minecraft.network.chat.Component title,
+            net.minecraft.network.chat.Component description, net.minecraft.server.packs.repository.PackCompatibility compatibility, Pack.Position position,
+            boolean fixedPosition) {
+        return Packs1192.newPack(id, required, resources, title, description, compatibility, position, fixedPosition, PackSource.DEFAULT);
+    }
+
+    /** Forge's form with the hidden flag. */
+    public static Pack newPack(String id, boolean required, Supplier<PackResources> resources, net.minecraft.network.chat.Component title,
+            net.minecraft.network.chat.Component description, net.minecraft.server.packs.repository.PackCompatibility compatibility, Pack.Position position,
+            boolean fixedPosition, boolean hidden) {
+        return Packs1192.newPack(id, required, resources, title, description, compatibility, position, fixedPosition, PackSource.DEFAULT, hidden);
+    }
+
+    /** The client's {@code new UnopenedResourcePack(..., icon)}; the icon (a client class) is not used: the pack list reads the pack's own pack.png. */
+    public static Pack newClientPack(String id, boolean required, Supplier<PackResources> resources, net.minecraft.network.chat.Component title,
+            net.minecraft.network.chat.Component description, net.minecraft.server.packs.repository.PackCompatibility compatibility, Pack.Position position,
+            boolean fixedPosition, Object icon) {
+        return newPack(id, required, resources, title, description, compatibility, position, fixedPosition);
+    }
+
+    public static Pack newClientPack(String id, boolean required, Supplier<PackResources> resources, net.minecraft.network.chat.Component title,
+            net.minecraft.network.chat.Component description, net.minecraft.server.packs.repository.PackCompatibility compatibility, Pack.Position position,
+            boolean fixedPosition, Object icon, boolean hidden) {
+        return newPack(id, required, resources, title, description, compatibility, position, fixedPosition, hidden);
+    }
 }

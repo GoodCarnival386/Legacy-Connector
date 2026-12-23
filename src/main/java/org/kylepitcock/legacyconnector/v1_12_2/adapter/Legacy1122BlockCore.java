@@ -136,6 +136,8 @@ public final class Legacy1122BlockCore {
     private final boolean explosionDrops;
     private final boolean rainFill;
     private final boolean enchantBonus;
+    /** The mod overrides Forge's isSideSolid / canPlaceTorchOnTop (see {@link org.kylepitcock.legacyconnector.core.SolidFaces}). */
+    private final boolean sideSolid, torchTop;
     private final boolean entityDestroy;
     private final boolean pathNode;
     private final boolean powerSource;
@@ -248,6 +250,8 @@ public final class Legacy1122BlockCore {
         this.beaconBase = overrides(legacy, "isBeaconBase", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, P, P);
         this.rainFill = overrides(legacy, "fillWithRain", W, P);
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", W, P);
+        this.sideSolid = overrides(legacy, "isSideSolid", S, A, P, EnumFacing.class);
+        this.torchTop = overrides(legacy, "canPlaceTorchOnTop", S, A, P);
         this.entityDestroy = overrides(legacy, "canEntityDestroy", S, A, P, E);
         this.pathNode = overrides(legacy, "getAiPathNodeType", S, A, P) || overrides(legacy, "getAiPathNodeType", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class)
                 || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate;
@@ -1267,6 +1271,11 @@ public final class Legacy1122BlockCore {
         }
     }
 
+    /** See {@link Legacy1122Block#mayCollideBeyondCell}: collision boxes, or a bounding box standing for them, that the block's class works out itself. */
+    boolean mayCollideBeyondCell() {
+        return collisionList || collisionBox || bounds;
+    }
+
     /** Several collision boxes (machines, pipes, frames): what the mod's addCollisionBoxToList adds for a mask around the block. */
     @HostOverride
     protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos,
@@ -1723,6 +1732,28 @@ public final class Legacy1122BlockCore {
             }
         }
         return host.mcc$super$getBlockSupportShape(state, getter, pos);
+    }
+
+    /** The mod's own {@code isSideSolid} at the place, or null when its class has none or it failed. */
+    Boolean mcc$sideSolid(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, net.minecraft.core.Direction face) {
+        if (!sideSolid || face == null) return null;
+        try {
+            return legacy.isSideSolid(state(state), WorldBridge1122.access(getter), pos(pos), facing(face));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isSideSolid", legacy, e, null);
+            return null;
+        }
+    }
+
+    /** Whether the mod's own {@code canPlaceTorchOnTop} lets a torch stand here. */
+    boolean mcc$torchOnTop(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        if (!torchTop) return false;
+        try {
+            return legacy.canPlaceTorchOnTop(state(state), WorldBridge1122.access(getter), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canPlaceTorchOnTop", legacy, e, null);
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------ redstone

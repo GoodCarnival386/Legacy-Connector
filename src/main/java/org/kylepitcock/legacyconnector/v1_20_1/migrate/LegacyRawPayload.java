@@ -121,6 +121,7 @@ public record LegacyRawPayload(ResourceLocation id, byte[] data) implements Cust
 
     /** The channel id of a raw payload ({@code ClientboundCustomPayloadPacket.getIdentifier()} of 1.20.1). */
     public static ResourceLocation idOf(CustomPacketPayload payload) {
+        if (payload instanceof legacyconnector.v1_20_1.net.minecraftforge.network.RawChannels.WireBytes wire) return wire.channel();
         return payload instanceof LegacyRawPayload raw ? raw.id() : payload.type().id();
     }
 }

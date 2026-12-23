@@ -867,7 +867,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /** Old name to {@code PARENT[<TAB>SLOT=TEXTURE,...]}; a name of 1.13 and later that meant something else before is left to the table below. */
-    private static final Map<String, String> VANILLA_MODEL_NAMES = vanillaModelNames();
+    static final Map<String, String> VANILLA_MODEL_NAMES = vanillaModelNames();
 
     private static Map<String, String> vanillaModelNames() {
         Map<String, String> out = new java.util.HashMap<>();
@@ -1734,6 +1734,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         } catch (RuntimeException | LinkageError e) {
             LOG.debug("No models for the states the metadata of {} does not hold: {}", id, e.toString());
         }
+        // a block nobody sees the model of has none in its jar (a portal its tile entity draws): nothing is missing
+        if (original == null && mapper == null && drawnWithoutModel(block, def)) reasons.clear();
         boolean anyParts = false;
         for (Res r : results.values()) anyParts |= !r.parts.isEmpty();
         JsonObject result = new JsonObject();
@@ -2137,7 +2139,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     }
                 }
                 Acc viaMapper = merge(mappedFile, viaProps, List.of(mapped.getVariant(), exact));
-                if (usable(viaMapper) || acc == null) {
+                // one of the game's own blocks: the file found is the running game's, which may not know the 1.12.2 variant (the lever's "facing=up_z")
+                Acc own = usable(viaMapper) ? null : vanillaVariant(file, mapped.getVariant());
+                if (own != null) {
+                    acc = own;
+                } else if (usable(viaMapper) || acc == null) {
                     acc = viaMapper;
                     // the textures of the variant come from the mapper's file: whether they apply depends on that file's marker, not the block's own
                     markerOverride = mappedFile.has("forge_marker");
@@ -2163,8 +2169,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static Acc vanillaVariant(ResourceLocation file, String variant) {
         if (!file.getNamespace().equals("minecraft")) return null;
         try {
-            net.minecraft.world.level.block.state.BlockState modern = null;
-            var legacy = org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS
+            net.minecraft.world.level.block.state.BlockState modern = flattened(file, variant);
+            var legacy = modern != null ? null : org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS
                     .find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", file.getPath()));
             if (legacy != null) {
                 IBlockState state = legacy.getDefaultState();
@@ -2207,6 +2213,37 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             return usable(acc) ? acc : null;
         } catch (java.io.IOException | RuntimeException | LinkageError e) {
             return null;
+        }
+    }
+
+    /**
+     * The running game's state of a 1.12.2 state of a vanilla block ("facing=up_z,powered=true" of the lever), from the game's own table for old
+     * saves; null when the table has no state with exactly these properties.
+     */
+    static net.minecraft.world.level.block.state.BlockState flattened(ResourceLocation block, String variant) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("Name", block.toString());
+        var properties = new net.minecraft.nbt.CompoundTag();
+        for (String part : variant.split(",")) {
+            int eq = part.indexOf('=');
+            if (eq > 0) properties.putString(part.substring(0, eq), part.substring(eq + 1));
+        }
+        if (properties.isEmpty()) return null;
+        tag.put("Properties", properties);
+        var old = new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(net.minecraft.nbt.NbtOps.INSTANCE, tag);
+        var now = net.minecraft.util.datafix.fixes.BlockStateData.upgradeBlockStateTag(old);
+        // the table hands back what it does not know
+        if (now == old || !(now.getValue() instanceof net.minecraft.nbt.CompoundTag found) || found.equals(tag)) return null;
+        var state = net.minecraft.nbt.NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), found);
+        return state.isAir() ? null : state;
+    }
+
+    /** Whether the game never draws the block's model (render type INVISIBLE: a tile entity renderer shows the block, or nothing does). */
+    static boolean drawnWithoutModel(Block block, IBlockState state) {
+        try {
+            return state != null && block.getRenderType(state) == legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.INVISIBLE;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
         }
     }
 

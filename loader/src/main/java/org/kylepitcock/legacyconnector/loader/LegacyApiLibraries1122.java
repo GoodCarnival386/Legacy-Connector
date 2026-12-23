@@ -110,9 +110,10 @@ public final class LegacyApiLibraries1122 {
         try {
             try (ZipFile zip = new ZipFile(path.toFile()); ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(tmp))) {
                 Set<String> written = new java.util.HashSet<>();
+                ArchiveBudget budget = new ArchiveBudget();
                 for (var entry : zip.stream().filter(e -> e.getName().endsWith(".class")).toList()) {
                     try (var in = zip.getInputStream(entry)) {
-                        copyClass(entry.getName(), in.readAllBytes(), roots, nativeId, written, out);
+                        copyClass(entry.getName(), budget.read(in), roots, nativeId, written, out);
                     }
                 }
                 // FML 1.12's ContainedDeps: jars nested in the mod jar (EnderCore keeps its coremod and mixin plugin in a "-core" jar) are
@@ -123,7 +124,7 @@ public final class LegacyApiLibraries1122 {
                     if (dep == null) continue;
                     try (var in = new java.util.zip.ZipInputStream(zip.getInputStream(dep))) {
                         for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
-                            if (e.getName().endsWith(".class")) copyClass(e.getName(), in.readAllBytes(), roots, nativeId, written, out);
+                            if (e.getName().endsWith(".class")) copyClass(e.getName(), budget.read(in), roots, nativeId, written, out);
                         }
                     }
                 }
@@ -137,6 +138,9 @@ public final class LegacyApiLibraries1122 {
         }
         LegacyJar api = new LegacyJar(jarPath);
         api.version = source.version;
+        // a 1.8.9 to 1.11.2 library has that version's names and signatures: it needs the same tables as the add-ons built against it
+        api.sourceVersion = source.sourceVersion;
+        api.sourceVersionDetail = source.sourceVersionDetail;
         api.versionEvidence = "original API classes for native " + nativeId;
         jars.add(api);
         units.add(new SideBySide.Unit(source.version, id, id, roots, api.versionEvidence));

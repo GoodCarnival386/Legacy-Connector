@@ -135,3 +135,41 @@ net/minecraft/world/level/levelgen/feature/configurations/SeagrassFeatureConfigu
 net/minecraft/world/level/levelgen/feature/configurations/BlockBlobConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/BlockBlobConfiguration1152	hand
 net/minecraft/world/level/levelgen/feature/configurations/FeatureRadiusConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/FeatureRadiusConfiguration1152	hand
 net/minecraft/world/level/block/state/pattern/BlockPattern$PortalInfo	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyPatternPortalInfo1152	hand
+# 1.15's bedrock is a plain block with the properties it was given
+net/minecraft/world/level/block/BedrockBlock	net/minecraft/world/level/block/Block	hand
+# read from a Dynamic (Deserialized1152)
+net/minecraft/util/Deserializer	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDeserializer1152	hand
+# the base class of states joined its interface
+net/minecraft/world/level/block/state/AbstractStateHolder	net/minecraft/world/level/block/state/StateHolder	hand
+# the decorator classes themselves (a mod makes, holds or extends one), and the depth average configuration with its count
+net/minecraft/world/level/levelgen/placement/CountHeight64Decorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountHeight64	hand
+net/minecraft/world/level/levelgen/placement/CountHeightmapDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountHeightmap	hand
+net/minecraft/world/level/levelgen/placement/ForestRockPlacementDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ForestRock	hand
+net/minecraft/world/level/levelgen/placement/ChanceHeightmapDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChanceHeightmap	hand
+net/minecraft/world/level/levelgen/placement/CountChanceHeightmapDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountChanceHeightmap	hand
+net/minecraft/world/level/levelgen/placement/CountWithExtraChanceHeightmapDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountExtraHeightmap	hand
+net/minecraft/world/level/levelgen/placement/nether/ChanceRangeDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChanceRange	hand
+net/minecraft/world/level/levelgen/placement/ChorusPlantPlacementDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChorusPlant	hand
+net/minecraft/world/level/levelgen/placement/nether/CountRangeDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountRange	hand
+net/minecraft/world/level/levelgen/placement/CountDepthAverageDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountDepthAverage	hand
+net/minecraft/world/level/levelgen/placement/MonsterRoomPlacementDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$Dungeons	hand
+net/minecraft/world/level/levelgen/placement/EndIslandPlacementDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$EndIsland	hand
+net/minecraft/world/level/levelgen/placement/CountBiasedRangeDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountBiasedRange	hand
+net/minecraft/world/level/levelgen/placement/CountVeryBiasedRangeDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountVeryBiasedRange	hand
+net/minecraft/world/level/levelgen/placement/nether/HellFireDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$HellFire	hand
+net/minecraft/world/level/levelgen/placement/nether/LightGemChanceDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$LightGemChance	hand
+net/minecraft/world/level/levelgen/placement/nether/RandomCountRangeDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$RandomCountRange	hand
+net/minecraft/world/level/levelgen/placement/CountHeightmap32Decorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountHeightmap32	hand
+net/minecraft/world/level/levelgen/placement/NoiseHeightmap32Decorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$NoiseHeightmap32	hand
+net/minecraft/world/level/levelgen/placement/TopSolidHeightMapRangeDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$TopSolidHeightmapRange	hand
+net/minecraft/world/level/levelgen/placement/ChanceTopSolidHeightmapDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChanceTopSolidHeightmap	hand
+net/minecraft/world/level/levelgen/placement/TopSolidHeightMapNoiseBasedDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$TopSolidHeightmapNoiseBiased	hand
+net/minecraft/world/level/levelgen/placement/CountHeighmapDoubleDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountHeightmapDouble	hand
+net/minecraft/world/level/levelgen/placement/ChanceHeightmapDoubleDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChanceHeightmapDouble	hand
+net/minecraft/world/level/levelgen/placement/CountChanceHeightmapDoubleDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$CountChanceHeightmapDouble	hand
+net/minecraft/world/level/levelgen/placement/NoiseHeightmapDoubleDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$NoiseHeightmapDouble	hand
+net/minecraft/world/level/levelgen/placement/ChancePassthroughDecorator	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChancePassthrough	hand
+net/minecraft/world/level/levelgen/placement/DepthAverageConfigation	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyDepthAverage1152	hand
+# an interface of arrows and throwables, since 1.16 their base class; what a dispenser shot was one of them
+net/minecraft/world/entity/projectile/Projectile	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectile1152	hand
+net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior	org/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyProjectileDispense1152	hand

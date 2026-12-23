@@ -43,6 +43,11 @@ public final class RegionChunks {
      * <p>Only in a dimension a mod's own chunk provider makes ({@link LegacyPopulation}). In the others every chunk in reach counts as loaded: there
      * a generator can run a second time for its deep ores only, and work it had postponed until its neighbours are loaded could fall into that run
      * and be lost (slime islands).
+     *
+     * <p>The features step guarantees the terrain of the chunks beside the center only. Whether a chunk further out has its terrain depends on how far the
+     * other worker threads are, so it is not asked: a generator that tries a place only when all of it is loaded took another way through its random
+     * numbers from one run to the next. Further out 1.12's order answers ({@link #madeBefore}), or that the chunk was finished long ago. A read there gets
+     * the terrain the chunk will have ({@code GenerationFarReads}).
      */
     public static boolean hasTerrain(net.minecraft.world.level.LevelReader level, int cx, int cz) {
         if (level instanceof WorldGenRegion region && !legacyPopulation(region)) return region.hasChunk(cx, cz);
@@ -50,6 +55,7 @@ public final class RegionChunks {
         if (!(level instanceof WorldGenRegion region)) return true;
         var center = region.getCenter();
         if (center.x == cx && center.z == cz) return true;
+        if (center.getChessboardDistance(cx, cz) > 1) return finished(region, cx, cz) || orderedBefore(region, cx, cz);
         try {
             GenerationChunkHolder holder = region.cache.get(cx, cz);
             var chunk = holder == null ? null : holder.getChunkIfPresentUnchecked(ChunkStatus.EMPTY);
@@ -70,7 +76,7 @@ public final class RegionChunks {
         if (!hasTerrain(level, cx, cz)) return false;
         if (!(level instanceof WorldGenRegion region) || !legacyPopulation(region)) return true;
         var center = region.getCenter();
-        if (populatedTogether(cx - center.x, cz - center.z)) return true;
+        if (populatedTogether(cx - center.x, cz - center.z) || center.getChessboardDistance(cx, cz) > 1) return true;
         try {
             GenerationChunkHolder holder = region.cache.get(cx, cz);
             var chunk = holder == null ? null : holder.getChunkIfPresentUnchecked(ChunkStatus.EMPTY);
@@ -79,6 +85,22 @@ public final class RegionChunks {
         } catch (RuntimeException e) {
             return false;
         }
+        return orderedBefore(region, cx, cz);
+    }
+
+    /** A chunk that is all done, not one another thread is at work on: the player came from there. */
+    private static boolean finished(WorldGenRegion region, int cx, int cz) {
+        try {
+            GenerationChunkHolder holder = region.cache.get(cx, cz);
+            return holder != null && holder.getChunkIfPresentUnchecked(ChunkStatus.FULL) != null;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** {@link #madeBefore} for the player nearest to the region's center; false without a player. */
+    private static boolean orderedBefore(WorldGenRegion region, int cx, int cz) {
+        var center = region.getCenter();
         var server = region.getLevel();
         double[] player = nearestPlayer(server, center.getMiddleBlockX(), center.getMiddleBlockZ());
         return player != null && madeBefore(player[0], player[1], server.getServer().getPlayerList().getViewDistance(), center.x, center.z, cx, cz);

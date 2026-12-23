@@ -12,13 +12,15 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import org.kylepitcock.legacyconnector.v1_16_5.client.KeptRenderers1165;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Forge 36's {@code net.minecraftforge.fml.client.registry.ClientRegistry} (the loader renames it to this class, {@code forward/1.16.5/forge-classes.tsv}).
  * Key bindings and entity shaders go to the later Forge's {@code ClientRegistry} of the layer; a block entity renderer bound with its dispatcher factory
- * becomes a 1.17+ provider in vanilla's {@code BlockEntityRenderers}, the dispatcher taken from the provider context; bound after the dispatcher built its
+ * becomes a 1.17+ provider in vanilla's {@code BlockEntityRenderers}, the dispatcher taken from the provider context (the factory is called once, as in
+ * Forge 36, and its renderer kept across resource reloads); bound after the dispatcher built its
  * renderers, it also goes into the live dispatcher ({@link LateRenderers1165}).
  */
 public final class ClientRegistry1165 {
@@ -39,9 +41,10 @@ public final class ClientRegistry1165 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T extends BlockEntity> void bindTileEntityRenderer(BlockEntityType<T> type,
             Function<? super BlockEntityRenderDispatcher, ? extends BlockEntityRenderer<? super T>> factory) {
+        KeptRenderers1165.Slot<BlockEntityRenderer> kept = new KeptRenderers1165.Slot<>();
         BlockEntityRendererProvider<BlockEntity> provider = context -> {
             try {
-                BlockEntityRenderer renderer = (BlockEntityRenderer) factory.apply(context.getBlockEntityRenderDispatcher());
+                BlockEntityRenderer renderer = kept.get(() -> (BlockEntityRenderer) factory.apply(context.getBlockEntityRenderDispatcher()));
                 if (renderer != null) return renderer;
             } catch (Throwable t) {
                 String key = type + ":" + t.getClass().getName();
@@ -97,5 +100,20 @@ public final class ClientRegistry1165 {
         } catch (Throwable t) {
             return Void.class;
         }
+    }
+
+    /** 1.14's {@code dispatcher.getRenderer(blockEntityClass)}: by class, the superclasses' for a class without one. */
+    public static BlockEntityRenderer<?> rendererOf(BlockEntityRenderDispatcher dispatcher, Class<?> blockEntityClass) {
+        for (Class<?> c = blockEntityClass; c != null && c != BlockEntity.class && c != Object.class; c = c.getSuperclass()) {
+            BlockEntityRenderer<?> bound;
+            synchronized (BOUND_BY_CLASS) {
+                bound = BOUND_BY_CLASS.get(c);
+            }
+            if (bound != null) return bound;
+            for (var e : dispatcher.renderers.entrySet()) {
+                if (TYPE_CLASSES.computeIfAbsent(e.getKey(), ClientRegistry1165::classOf) == c) return e.getValue();
+            }
+        }
+        return null;
     }
 }

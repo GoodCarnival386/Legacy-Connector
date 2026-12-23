@@ -180,9 +180,64 @@ The first structure run on a server built all 12 asked structures of need_more_s
 - **Blocks:** `doesSideBlockRendering` called and overridden (NeoForge's `hidesNeighborFace`); 1.13.2 has its own rows for it and for `getLightValue` (`BlockPlace1132`, a `LevelReader` there).
 - **Other:** entity and player members wrappers forward (`OldMembers1152`), private fields by index (today's order: right for mod classes only), `ModContainer.getCurrentState`, `addCurativeItem`,
   `isMeat` (`FoodMeat1201`, shared with the other stages), `getOldDamageModifier`, `getAttacker` of the knock back event, zombie pigman sounds.
-- **Still missing, by jar:** Tropicraft (jigsaw blocks and pool elements, structure processors, state definition factories, portal search), Vampirism (points of interest, villager professions, structure
-  processors), Futurepack and DoubleSlabs (constructors and members of whole wrapper levels), Endergetic Expansion (its own dragon fight), SecurityCraft (secret signs), The Lost Cities (its chunk
-  generator over the game's), CraftTweaker (tags built in code), CodeChickenLib (sort state arrays), ThreeCore (its resource packs).
+
+## Slice 13 (2026-12-23, n1144): wrapper levels, structure data, single-jar gaps. Compiled and unit tested, not gated, not run in a game
+
+- **Levels and players a mod makes itself** (also 1.15.2): the old constructors of `Level`, `ServerLevel` and players answer with parts of the running world, so wrapper levels of slab and elevator mods link.
+- **Structures** (also 1.15.2): a mod's processors, pool elements and rule tests keep their own `Dynamic` form and are saved through a codec made from it (`Deserialized1152`, `LegacyDeserializer1152`);
+  a jigsaw block's `FACING` reads its orientation (`Walls1152`); professions, workplaces and the undivided sum of `PerlinNoise` (`Leftovers1144`).
+- **World generation:** `createBiomes`, `buildSurfaceAndBedrock`, `fillFromNoise` called by a mod on the game's generator (`Generation1152`); `ProtoTickList` (also 1.15.2 to 1.17.1); `advanceTree` over a `LevelAccessor`.
+- **Client:** renderers by class, skulls, beacon beam, campfires and held items drawn by a mod; `Model.cubes`, a part's `id`; the texture layers of a horse; colour resolvers; Forge's push-out-of-blocks event (also 1.15.2 and 1.16.5).
+- **Packets and blocks:** a lambda or field typed with the title packet (to 1.16.5) or the custom sound packet (to 1.19.2); the campfire's one-argument constructor (also 1.15.2).
+- **1.13.2:** count, frequency and chance configurations, `GuiCheckBox`, `levelType`, `canRenderInLayer` and `putColorRGBA` need no row of their own: none is unresolved in the eight jars that use them. Added:
+  colours of a place (`BiomeColors`), the outline of the block looked at, flowers without a stew effect.
+- **Still missing, by jar** (offline translation; the rest of the reference is answered with nothing): Curios (a slot that draws its own sprite), Caelus (elytra model), Entangled (lit items), Endergetic Expansion (its own
+  dragon fight), ThreeCore (its resource packs, hands), Wyrmroost (model lists), Fusion (sprites, resource pack screen), IronJetpacks (`ModelPart.compiled`), Custom Player Models, Vampirism (solid colour of
+  outlined entities), Inspirations and Magic Doorknob (one member each). Loot table data generation (`LootTableProblemCollector`) is left out on purpose: it never runs in a game.
+
+## Slice 14 (2026-12-23, n1144): what the first run of `solid1144` showed. Compiled and unit tested, not gated, the suite not run again
+
+- **Game fields by position** (1.14.4 to 1.20.1): `RecipeManager.class.getDeclaredFields()[2]` answers the field the mod's version declared there. The order comes from Mojang's mappings
+  (`FieldOrderTable`, task `:loader:genFieldOrder`, built locally, never committed) and is applied by `OldFieldOrder1201` for the version of the calling mod; a field 1.21.1 lacks is the stand-in of its access
+  row, which also tells its old name, type and modifiers, or one that reads as null. Not covered: 1.13.2 (no published order, today's is kept), fields Forge added, classes with static fields only.
+- **The recipe map** (`RecipeManager.recipes`, all in-place versions) keeps a recipe type without recipes that a mod puts in, until the recipes are loaded again: mods mark a manager with it.
+- **UUID strings with parts that are too long** (all in-place versions) are cut as Java 8 did; the older lanes had this already.
+- **`biome.getFeaturesForStep(step).set(i, feature)`** (1.13.2 to 1.15.2) takes the game's feature out of the biome and adds the mod's.
+
+## Slice 15 (2026-12-23, n1144): what the first client start with Botania showed. Not run again; shared with 1.13.2 and 1.15.2 unless said
+
+- `Projectile` was an interface up to 1.15.2 and is a base class since. Stand-in `LegacyProjectile1152`; the game's arrows, throwables, llama spit and firework rockets
+  have it too (`OldProjectile1152Mixin`), so `instanceof` and casts hold. Dispenser behaviours: `LegacyProjectileDispense1152`, whose `getProjectile` gives that interface.
+- `ForgeEventFactory.onProjectileImpact(entity, hit)` (up to Forge 36, so 1.16.5 too) takes any entity; the translated call cast it to the game's `Projectile`.
+- Wall sides were booleans up to 1.15.2. `WallStates1152` reads `true` as low or tall and `false` as none, in multipart conditions, in blockstate variants and in structure
+  files (for a mod's code: `Walls1152`). Only values a wall does not know are translated. Not covered: chunks saved by such a version.
+- `ModelLoader.instance()` answers the bakery that is loading, from its first model on (every version that has it), and null instead of an exception before the first load.
+- 1.13.2 and 1.14.4: a Forge blockstate's `custom` data reaches the model of a mod's own model loader (its `process` and `retexture`).
+
+## Slice 16 (2026-12-23, n1144): gaps of the second survey. Written and read through; see the notes for what was compiled
+
+Rows stand in the table of the last version that had the member, so 1.13.2 gets all of them, 1.15.2 those marked (1.15), and later versions those marked with their number.
+
+- List widgets: a mod's own `render(x, y, partial)` that draws header, rows and decorations one by one, and overrides of the three (1.15).
+- Path finding: `NodeEvaluator.prepare(LevelReader, Mob)` (override and super call) and the `level` field; `PathLevel1144` is the game's region and a `LevelReader`. `PathNavigation.timeoutCachedNode` as an exact position (1.15).
+- Constructors: `SimpleSoundInstance` in a super call (1.15), `Pack` with title and description, Forge's hidden flag and the client's icon (1.15; the icon is ignored), `InventoryChangeTrigger` and `EnterBlockTrigger`
+  instances (1.15; the latter also 1.16.5 to 1.20.1), `StatType(registry)` (to 1.20.1; its display name is looked up from the registered id), `FlyingMoveControl(mob)`, `QuadrupedModel(height, grow)`, `Variant` with a `BlockModelRotation`.
+- Members: `ServerLevel.closeToVillage`, `Feature.getSpecialEnemies/getSpecialAnimals` (only a mod's own feature class answers), `StructurePlaceSettings.getPalette`, `StructureTemplate.processBlockInfos` with four arguments,
+  `ChunkAccess.getCarvingMask` (1.15), `ProtoChunk.getCarvingMask` (to 1.17.1), `stonecutting` with a count (to 1.19.2), `Feature.DECORATED` (to 1.17.1) and `DECORATED_FLOWER` (1.15; a marker that no decorated feature equals),
+  `Tag.getTagTypeName`, `PoiType.getUseSound` (the sound of the profession that has the workplace), `JumpGoal.rotlerp`, `ShieldModel.render`, `BlockModel.makeBakedQuad`, `EntityRenderDispatcher.setSolidRendering`, `Item.getTileEntityItemStackRenderer`, the default of `Block.getRayTraceResult`.
+- Loader, all versions of the in-place pipeline: a method reference to a renamed method of the game (`FluidTags::getCollection`) follows the member rows after the class names changed, as a direct call did.
+
+Left: `HashCache.oldCache`, `LootTableProblemCollector` and `HAS_SHEARS_OR_SILK_TOUCH`: read by the jars' data generators only, a normal start never loads those classes. `Language.storage`.
+
+## Slice 17 (2026-12-23, n1144): the rest of that list. Written and read through, not compiled, not run
+
+- `Attributes.DEFAULT_BAKED_FORMAT` (block format; also 1.13.2) and the structures by their saved names (MCP `Structures`, also 1.15.2).
+- Slots: Forge 28's `backgroundLocation` and `backgroundName`. A texture under `textures/item` or `textures/block` is shown as the atlas sprite it is; one elsewhere is kept but not drawn. `TextureAtlasSprite.init`.
+- `IAnimationStateMachine` (to 1.16.5): `loadASM` (to 1.14.4) knows the states and transitions of the mod's file, the model stands still.
+- Armor layers: `super.render` of a mod's own armor or elytra layer, `renderFoil` (1.13.2 `renderEnchantedGlint`; no glint on a model with a drawing method of its own), and a layer's own `getArmorResource` (all in-place versions).
+- A mod's own dragon fight constructs (also 1.15.2). A replaced factory of the End is still not used, so such a fight does not run.
+- The LAN screen's `modeButton` and `commandsButton` (to 1.16.5): a button takes the place of the cycle button on the screen when a mod asks for it.
+- `Block.getRayTraceResult`: Forge 28 and 31 kept the method but never called it, so a 1.14.4 or 1.15.2 block's own version was not asked there either. Forge 25 did call it: 1.13.2 blocks are asked now.
 
 ## Shared with 1.15.2 (2026-12-22, n1152). Unit tests only
 

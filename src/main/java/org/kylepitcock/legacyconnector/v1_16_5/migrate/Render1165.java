@@ -73,9 +73,13 @@ public final class Render1165 {
 
     // ------------------------------------------------------------------ texture
 
-    /** {@code TextureManager.bind(location)}: the texture the next draw samples. */
+    /**
+     * {@code TextureManager.bind(location)}: 1.16 bound the texture in GL, on the active unit. Bound there too, not only in slot 0, which the next draw
+     * with a shader of the game's samples: a mod's own program samples the unit, and {@code glTexParameteri} after the bind means this texture.
+     */
     public static void bind(TextureManager manager, ResourceLocation location) {
         RenderSystem.setShaderTexture(0, location);
+        if (RenderSystem.isOnRenderThread()) bindTexture(manager.getTexture(location).getId());
     }
 
     /** The shader texture slots ({@code RenderSystem.setShaderTexture}): 1.21.1 binds slot {@code i} to the program's {@code Sampler<i>}. */
@@ -290,6 +294,10 @@ public final class Render1165 {
 
     public static void none(int a) {}
 
+    public static void none(int a, int b) {}
+
+    public static void none(int a, int b, int c) {}
+
     public static void none(int a, float b) {}
 
     public static void none(float a, float b, float c) {}
@@ -481,7 +489,7 @@ public final class Render1165 {
 
     /** {@code LocalPlayer.chat(message)}: a command when it starts with '/', else a chat message. */
     public static void chat(net.minecraft.client.player.LocalPlayer player, String message) {
-        if (message.startsWith("/")) player.connection.sendCommand(message.substring(1));
+        if (message.startsWith("/")) player.connection.sendCommand(org.kylepitcock.legacyconnector.v1_20_1.migrate.GiveLines1201.now(message.substring(1)));
         else player.connection.sendChat(message);
     }
 

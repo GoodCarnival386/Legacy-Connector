@@ -312,8 +312,11 @@ public final class EntityBridge {
     public static void travelToDimension(Entity entity, int dimension) {
         if (entity.mcc$entity == null || !(entity.mcc$entity.level() instanceof ServerLevel current)) return;
         ServerLevel target = DimensionBridge.level(current.getServer(), dimension);
-        if (target == null) return;
         var m = entity.mcc$entity;
+        if (target == null) {
+            org.kylepitcock.legacyconnector.core.LegacyTravel.failed(m, dimension, "there is no such dimension");
+            return;
+        }
         var entrance = endEntrance(current, target);
         if (entrance != null) {
             var at = entrance.getBottomCenter();

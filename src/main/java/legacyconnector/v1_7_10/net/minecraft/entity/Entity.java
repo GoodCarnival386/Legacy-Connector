@@ -1822,6 +1822,7 @@ public abstract class Entity implements ICommandSender {
         public int multiplyBy32AndRound(double value) {
             double frac = value - (Math.floor(value) + 0.5D);
             int floor = (int) Math.floor(value * 32.0D), ceil = (int) Math.ceil(value * 32.0D);
+            if (ordinal() > SIZE_6.ordinal()) return floor; // an added constant: a switch map made before it was added is too short for it
             return switch (this) {
                 case SIZE_1 -> (frac < 0.0D ? frac < -0.3125D : frac < 0.3125D) ? ceil : floor;
                 case SIZE_2 -> (frac < 0.0D ? frac < -0.3125D : frac < 0.3125D) ? floor : ceil;
@@ -1829,7 +1830,6 @@ public abstract class Entity implements ICommandSender {
                 case SIZE_4 -> (frac < 0.0D ? frac < -0.1875D : frac < 0.1875D) ? ceil : floor;
                 case SIZE_5 -> (frac < 0.0D ? frac < -0.1875D : frac < 0.1875D) ? floor : ceil;
                 case SIZE_6 -> frac > 0.0D ? ceil : floor;
-                default -> floor; // a size added at run time (EnumHelper.addEntitySize): vanilla's default branch
             };
         }
     }

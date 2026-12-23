@@ -170,14 +170,17 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    ([Architecture](Architecture.md), `CoreModContainers`): a game library has no `neoforge.mods.toml` to register them in. Not applied: static members, added constructors, and methods another jar's transformer adds without an interface
    (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
    **Constructor insertions** (`CoremodConstructorTails`): code a transformer inserted right after the super constructor call and right before the
-   one return of a constructor of a class the shim has runs at the end of every constructor of the shim class (a TAIL injection in the same mixin;
-   the head part first). Shim objects are built through the shim's own constructors (a player view: `EntityPlayerSP(Player)`), so the legacy
-   constructor itself never runs; Player API creates its per-player object (`clientPlayerAPI = ClientPlayerAPI.create(this)`) and calls
-   `before/afterLocalConstructing` there, and every Player API mod hangs on that object. The legacy constructor's arguments come from the shim object
-   (`Entity.mcc$takeLegacyConstructorArgs()`, once per object, so a constructor that delegates to another runs the code once; `EntityPlayerSP`:
-   game, world, session, dimension; `EntityPlayerMP`: server, world, profile, interaction manager; a class that gives none skips it). Fail closed:
-   straight-line code only, reading nothing but `this` and the parameters, one changed constructor per class, and the handler checks the arguments'
-   count and types; anything else is named in the log ("added code at the end of N constructor(s) of ...; left alone: ..."). Unit test:
+   one return of a constructor of a class the shim has runs in the same mixin, the head part first. When the shim class has a constructor with the same
+   parameters (`DamageSource(String)`, `PotionEffect(int, int, int, boolean)`, most classes, 1.7.10 and 1.12.2 alike), the code runs at the end of that
+   one, with the arguments it was called with. The players are different: their shim objects are views built through the shim's own constructors
+   (`EntityPlayerSP(Player)`), so the legacy constructor may never run; the code then runs at the end of every constructor, and the shim object gives the
+   legacy arguments (an override of `mcc$legacyConstructorArgs`, asked once per object through `Entity.mcc$takeLegacyConstructorArgs`;
+   `EntityPlayerSP`: game, world, session, dimension; `EntityPlayerMP`: server, world, profile, interaction manager). Player API creates its per-player
+   object (`clientPlayerAPI = ClientPlayerAPI.create(this)`) there, and every Player API mod hangs on that object. A hook that a place of the runtime
+   calls already (`CoremodSites.site` keys of a `<init>`, e.g. `EntityDamageSource`) is left to that place, so it never runs twice:
+   `CoremodConstructorTails.REPLAYED` lists these keys, and the test fails when a new place is missing there. Fail closed: straight-line code only,
+   reading nothing but `this` and the parameters; for the players one changed constructor per class, with the arguments' count and types checked.
+   Anything else is named in the log with its reason ("added code at the end of N constructor(s) of ...; left alone: ..."). Unit test:
    `CoremodConstructorTailsTest`.
    **ASM4 visitors** (`LegacyAsmVisitorApi`): coremod visitors are raised to the host's ASM9 so they pass newer class features on. A method visitor
    written for ASM4 that overrides the old 4-argument `visitMethodInsn` would then never see a method call (ASM5+ calls the 5-argument form); it gets

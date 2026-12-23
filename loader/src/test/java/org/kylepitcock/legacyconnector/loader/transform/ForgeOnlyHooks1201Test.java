@@ -108,7 +108,7 @@ class ForgeOnlyHooks1201Test implements Opcodes {
     void aBlockWithLightOfItsPlaceSaysThatItChanges() {
         String light = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I";
         ClassNode n = overriding("net/minecraft/world/level/block/Block", "getLightEmission", light, 3, IRETURN);
-        assertTrue(n.interfaces.contains(MIGRATE + "PlacedLight1201"));
+        assertEquals(1, DynamicLight1201Pass.apply(n));
     }
 
     @Test
@@ -131,7 +131,7 @@ class ForgeOnlyHooks1201Test implements Opcodes {
         MethodNode asked = method(n, "getLightEmission");
         assertNotNull(asked);
         assertTrue(calls(asked, n.name, "getLightValue"));
-        assertTrue(n.interfaces.contains(MIGRATE + "PlacedLight1201"), "and it says that its light changes");
+        assertEquals(1, DynamicLight1201Pass.apply(n), "and it says that its light changes");
     }
 
     @Test

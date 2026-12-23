@@ -315,6 +315,18 @@ public final class Notch125To147 {
         if (!stale.isEmpty()) {
             notes.add("Left out " + stale.size() + " class(es) of an older build of the mod that nothing in the jar uses (compiled for another Minecraft release): " + String.join(", ", stale));
         }
+        // materials and other constants the jar wrote into a game enum, before its copy of the enum is dropped below
+        notes.addAll(EditedEnums.apply(classes, new EditedEnums.Game() {
+            @Override
+            public boolean hasClass(String name) {
+                return table.classes.containsKey(name);
+            }
+
+            @Override
+            public boolean hasField(String owner, String name, String desc) {
+                return table.knows(owner, name, desc);
+            }
+        }));
         byte[] dimensions = classes.containsKey(DimensionTables.CLASS) ? DimensionTables.patch(classes.get(DimensionTables.CLASS)) : null;
         if (dimensions != null) {
             classes.put(DimensionTables.CLASS, dimensions);
@@ -643,6 +655,8 @@ public final class Notch125To147 {
                 boolean only147 = only147Names.contains(cls); // a 1.4.7 name in the queue: 1.2.5 rows are keyed by 1.2.5 names, which repeat the same short letters
                 String[] hit = only147 ? null : table.members.get(kind + " " + cls + "." + name + " " + desc);
                 if (hit != null) return hit;
+                // a field of this class hides the same letter further up: EntityMob's attack strength (c) without a 1.4.7 counterpart was taken for EntityLiving's c, another number
+                if (!only147 && kind.equals("F") && table.members.containsKey("U " + cls + "." + name + " " + desc)) return null;
                 Local l = local.get(cls);
                 if (only147) {
                     // a class of 1.4.7 that 1.2.5 has no counterpart of (the abstract fireball base of 1.4.2 sits between the ghast fireball and Entity): its supertypes are walked

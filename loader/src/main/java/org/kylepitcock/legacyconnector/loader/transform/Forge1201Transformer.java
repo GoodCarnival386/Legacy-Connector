@@ -1,5 +1,6 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
+import org.kylepitcock.legacyconnector.loader.ArchiveBudget;
 import org.kylepitcock.legacyconnector.loader.LoaderFlags;
 import org.kylepitcock.legacyconnector.loader.transform.compat.AlienEvoBeamAbilityParticles1201;
 import org.kylepitcock.legacyconnector.loader.transform.compat.AlienEvoBoneAnchors1201;
@@ -863,18 +864,19 @@ public final class Forge1201Transformer {
             Mapper mapper = new Mapper(names);
             Mcp1165Names mcp = mcpNames();
             Map<String, byte[]> raw = new LinkedHashMap<>();
+            ArchiveBudget budget = new ArchiveBudget();
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 String name = e.getName();
                 if (!e.isDirectory() && nestedJarPath(name)) {
                     try (InputStream in = zip.getInputStream(e)) {
-                        nestedJars.put(name, in.readAllBytes());
+                        nestedJars.put(name, budget.read(in));
                     }
                     continue;
                 }
                 if (e.isDirectory() || !name.endsWith(".class") || name.startsWith("META-INF/")) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    raw.put(name.substring(0, name.length() - 6), in.readAllBytes());
+                    raw.put(name.substring(0, name.length() - 6), budget.read(in));
                 }
             }
             // the methods its translation renames apart from a game method (SelfCallCollisions), published for the jars that call or override them
@@ -893,8 +895,17 @@ public final class Forge1201Transformer {
         if (!nestedJars.isEmpty()) {
             Set<String> own = new HashSet<>();
             for (var info : out) own.add(info.name);
-            for (var info : nestedPeers(nestedJars).values()) if (own.add(info.name)) out.add(info);
+            // which nested jars count depends on the installed native mods: whoever uses one of their classes depends on that
+            Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested = new LinkedHashMap<>();
+            Map<String, String> asked = TranslationDeps.asked(() -> nested.putAll(nestedPeers(nestedJars)));
+            for (var info : nested.values()) {
+                if (!own.add(info.name)) continue;
+                info.asked = asked;
+                out.add(info);
+            }
         }
+        mixinInterfaces(out);
+        for (var info : out) info.interfaceMethods = Set.of(); // only this needed them
         return out;
     }
 
@@ -917,14 +928,41 @@ public final class Forge1201Transformer {
         System.arraycopy(ifaces, 0, info.originalSupers, 1, ifaces.length);
         for (MethodNode m : node.methods) if (watched.contains(m.name) || m.name.equals("getCapability")) info.methods.put(m.name + m.desc, m.access);
         for (var f : node.fields) if (f.name.equals("entityData")) info.fields.put(f.name + ":" + f.desc, f.access);
-        if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node)) mixins.accept(node, info);
+        if (mixins != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && Mixin1201.isMixin(node))
+            info.asked = TranslationDeps.asked(() -> mixins.accept(node, info));
         if (Mixin1201.isMixin(node)) {
             info.mixinTargets = SoftLink1201.mixinTargets(node);
             java.util.Set<String> added = new java.util.HashSet<>();
             for (MethodNode m : node.methods) if (SoftLink1201.addedByMixin(m)) added.add(m.name + m.desc);
             info.mixinMethods = added;
+            info.mixinInterfaces = SoftLink1201.mixinInterfaces(node);
+        } else if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) {
+            info.interfaceMethods = new HashSet<>();
+            for (MethodNode m : node.methods) {
+                if ((m.access & (org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_PRIVATE)) == 0) info.interfaceMethods.add(m.name + m.desc);
+            }
         }
         return info;
+    }
+
+    /**
+     * A mixin also adds what the interfaces it implements declare (KubeJS's {@code ItemStackKJS}, whose default methods an add-on calls on an
+     * {@code ItemStack}): the methods of those the jar holds itself, with their super interfaces.
+     */
+    static void mixinInterfaces(java.util.Collection<org.kylepitcock.legacyconnector.loader.shim.ClassInfo> infos) {
+        Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> byName = new HashMap<>();
+        for (var c : infos) byName.putIfAbsent(c.name, c);
+        for (var c : infos) {
+            java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(c.mixinInterfaces);
+            Set<String> seen = new HashSet<>();
+            while (!todo.isEmpty()) {
+                String n = todo.poll();
+                var i = seen.add(n) ? byName.get(n) : null;
+                if (i == null) continue;
+                c.mixinMethods.addAll(i.interfaceMethods);
+                todo.addAll(i.interfaces);
+            }
+        }
     }
 
     /** The stand-ins of a peer jar's mixin accessor interface ({@link Mixin1201#peerStandIns}), kept on its {@link org.kylepitcock.legacyconnector.loader.shim.ClassInfo}. */
@@ -952,7 +990,7 @@ public final class Forge1201Transformer {
      * NeoForge are asked of the set (each a recorded question of the per-jar cache).
      */
     static void peerStandIns(List<ClassNode> nodes, Set<String> own, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> peers, Mixin1201.Stats st) {
-        if (peers == null || peers.isEmpty()) return;
+        if (peers == null) return; // not isEmpty(): that would be a question about the whole set
         Set<String> asked = new HashSet<>();
         for (ClassNode c : nodes) for (MethodNode m : c.methods) {
             if (m.instructions == null) continue;
@@ -993,6 +1031,7 @@ public final class Forge1201Transformer {
                 }
             }
         }
+        mixinInterfaces(out.values());
         return out;
     }
 
@@ -1014,10 +1053,11 @@ public final class Forge1201Transformer {
             String path = e.getKey();
             if (!path.endsWith(".jar") || !(path.startsWith("META-INF/jars/") || path.startsWith("META-INF/jarjar/"))) continue;
             Map<String, byte[]> classes = new LinkedHashMap<>();
+            ArchiveBudget budget = ArchiveBudget.inMemory();
             try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new ByteArrayInputStream(e.getValue()))) {
                 for (ZipEntry z; (z = zin.getNextEntry()) != null; ) {
                     String n = z.getName();
-                    if (!z.isDirectory() && n.endsWith(".class") && !n.startsWith("META-INF/")) classes.put(n.substring(0, n.length() - 6), zin.readAllBytes());
+                    if (!z.isDirectory() && n.endsWith(".class") && !n.startsWith("META-INF/")) classes.put(n.substring(0, n.length() - 6), budget.read(zin));
                 }
             } catch (IOException | RuntimeException ex) {
                 continue; // an unreadable nested jar is reported when it is translated
@@ -1057,13 +1097,24 @@ public final class Forge1201Transformer {
     }
 
     /** The peers of the set with the classes of the jar's nested jars in front (those are not asked of the set: the jar's own cache key covers them). */
-    private static final class LayeredPeers extends java.util.AbstractMap<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> {
+    private static final class LayeredPeers extends java.util.AbstractMap<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> implements PeerMixins {
         private final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested;
         private final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> set;
 
         LayeredPeers(Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> nested, Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> set) {
             this.nested = nested;
             this.set = set == null ? Map.of() : set;
+            this.nestedMixins = new PeerMixins.Index(nested);
+        }
+
+        private final PeerMixins nestedMixins;
+
+        @Override
+        public Set<String> adding(String target, String member) {
+            Set<String> out = new HashSet<>(PeerMixins.of(set).adding(target, member));
+            out.removeAll(nested.keySet());
+            out.addAll(nestedMixins.adding(target, member));
+            return out;
         }
 
         @Override
@@ -1116,13 +1167,14 @@ public final class Forge1201Transformer {
         useSourceOf(jar);
         Set<String> names = new HashSet<>();
         Map<String, byte[]> nestedJars = new LinkedHashMap<>();
+        ArchiveBudget budget = new ArchiveBudget();
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 String n = e.getName();
                 if (!e.isDirectory() && nestedJarPath(n)) {
                     try (InputStream in = zip.getInputStream(e)) {
-                        nestedJars.put(n, in.readAllBytes());
+                        nestedJars.put(n, budget.read(in));
                     }
                 } else if (!e.isDirectory() && n.endsWith(".class") && !n.startsWith("META-INF/")) names.add(n.substring(0, n.length() - 6));
             }
@@ -1149,6 +1201,7 @@ public final class Forge1201Transformer {
         useSourceOf(jar);
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
+        ArchiveBudget budget = new ArchiveBudget();
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
@@ -1158,13 +1211,28 @@ public final class Forge1201Transformer {
                 boolean nestedJar = n.endsWith(".jar") && (n.startsWith("META-INF/jars/") || n.startsWith("META-INF/jarjar/"));
                 if (!cls && !nestedJar) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    if (cls) classes.put(n.substring(0, n.length() - 6), in.readAllBytes());
-                    else other.put(n, in.readAllBytes());
+                    if (cls) classes.put(n.substring(0, n.length() - 6), budget.read(in));
+                    else other.put(n, budget.read(in));
                 }
             }
         }
         List<String> out = new ArrayList<>(runtimeProviderFacts(classes));
         for (Map<String, byte[]> nested : nestedClassBytes(other)) out.addAll(runtimeProviderFacts(nested));
+        return out;
+    }
+
+    /**
+     * The mixin classes of the jar (nested jars included, as {@link #scan} adds them) and what they add: {@code class TAB target TAB method,method...}.
+     * Kept beside the translation cache, so that a launch answers {@link PeerMixins} questions without reading every class.
+     */
+    public List<String> mixinFacts(LegacyJar jar) throws IOException {
+        List<String> out = new ArrayList<>();
+        for (var c : scan(jar)) {
+            if (c.mixinMethods.isEmpty()) continue;
+            String methods = String.join(",", new java.util.TreeSet<>(c.mixinMethods));
+            for (String t : new java.util.TreeSet<>(c.mixinTargets)) out.add(c.name + "\t" + t + "\t" + methods);
+        }
+        java.util.Collections.sort(out);
         return out;
     }
 
@@ -1219,13 +1287,14 @@ public final class Forge1201Transformer {
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
         Manifest manifest = null;
+        ArchiveBudget budget = new ArchiveBudget();
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 if (e.isDirectory()) continue;
                 byte[] data;
                 try (InputStream in = zip.getInputStream(e)) {
-                    data = in.readAllBytes();
+                    data = budget.read(in);
                 }
                 String name = e.getName();
                 if (name.equals("META-INF/MANIFEST.MF")) manifest = new Manifest(new ByteArrayInputStream(data));
@@ -1234,6 +1303,7 @@ public final class Forge1201Transformer {
             }
         }
         Mcp1165Names mcp = mcpNames();
+        MixinAddedMembers1201.RawNames rawMixins = MixinAddedMembers1201.RawNames.of(classes);
         // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
         // (also a method another jar of the set renamed so: this jar's calls and overrides follow it; each peer lookup is a recorded question)
         final Map<String, org.kylepitcock.legacyconnector.loader.shim.ClassInfo> setPeers0 = peers;
@@ -1349,6 +1419,7 @@ public final class Forge1201Transformer {
             if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node, entryType);
             hierarchy.add(node);
             nodes.add(node);
+            rawMixins.translated(e.getKey(), node);
         }
         // a class whose super class is in another jar of the set: the hierarchy (peers) says whether that one is a world generation class
         Datagen1201.Stats datagen = Datagen1201.apply(nodes, hierarchy::isExtensiblePeer, RuntimeProviders1201::keep,
@@ -1403,6 +1474,9 @@ public final class Forge1201Transformer {
         Map<String, ClassNode> jarMixins = new java.util.HashMap<>();
         for (ClassNode node : nodes) if (Mixin1201.isMixin(node)) jarMixins.put(node.name, node);
         mixinStats.jarMixins = jarMixins;
+        // before any pass that reads a mixin's members: a field or method the mod's mixin adds under a name the game's class has by now
+        if (!jarMixins.isEmpty()) MixinAddedMembers1201.apply(nodes, hierarchy, rawMixins, () -> MixinAddedMembers1201.names(srg, mcp == null ? null : mcp.members),
+                mixinStats.refmapNames, result.notes);
         // super.getCapability(...) naming a class of the jar that does not declare it (nor an ancestor of the jar): Minecraft's parent has none either
         java.util.Set<String> peerNames = peers == null ? java.util.Set.of() : peers.keySet();
         java.util.function.BiPredicate<String, String> baseIsMinecraft = (owner, desc) -> {
@@ -1732,6 +1806,7 @@ public final class Forge1201Transformer {
                 mixinStats.droppedClasses.add(node.name);
                 alienEvoMolangMixinDropped++;
             } else {
+                mixinStats.source = source;
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, tables(), mixinStats, this::mapClass);
                 // hooks into the classes of other translated mods, at calls the passes above turned into the layer's static helpers
                 mixinResigned += ModTargetCalls1201.apply(node, hierarchy, peerNames::contains, tables(), ForgeApiRewrites1201.table(source), shim, result.notes);
@@ -2684,7 +2759,13 @@ public final class Forge1201Transformer {
      */
     private int muteMixinsBesideNative(Map<String, byte[]> resources, Map<String, byte[]> classes) {
         Set<String> installed = org.kylepitcock.legacyconnector.loader.LibraryBridges.installedModernIds();
-        if (ownIds.stream().noneMatch(installed::contains)) return 0;
+        boolean besideNative = false;
+        for (String id : ownIds) {
+            boolean nativeBuild = installed.contains(id);
+            if (TranslationDeps.active()) TranslationDeps.record("native-modid", id, () -> String.valueOf(nativeBuild));
+            besideNative |= nativeBuild;
+        }
+        if (!besideNative) return 0;
         int muted = 0;
         for (var e : resources.entrySet()) {
             String n = e.getKey();
@@ -3098,6 +3179,7 @@ public final class Forge1201Transformer {
     static byte[] gameLibrary(byte[] data, String path, LegacyJarTransformer.Result result) throws IOException {
         java.util.jar.Manifest manifest = null;
         java.util.LinkedHashMap<String, byte[]> entries = new java.util.LinkedHashMap<>();
+        ArchiveBudget budget = new ArchiveBudget();
         try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
             for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
                 String n = e.getName();
@@ -3107,7 +3189,7 @@ public final class Forge1201Transformer {
                     entries.put(n, null);
                     continue;
                 }
-                byte[] bytes = zin.readAllBytes();
+                byte[] bytes = budget.read(zin);
                 if (n.equalsIgnoreCase("META-INF/MANIFEST.MF")) manifest = new java.util.jar.Manifest(new ByteArrayInputStream(bytes));
                 else entries.put(n, bytes);
             }
@@ -3158,12 +3240,13 @@ public final class Forge1201Transformer {
     static boolean forgeLibrary(byte[] data) {
         try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
             boolean game = false;
+            ArchiveBudget budget = ArchiveBudget.inMemory();
             for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
                 String n = e.getName();
                 if (n.equals("META-INF/mods.toml") || n.equals("META-INF/neoforge.mods.toml") || n.equals("fabric.mod.json") || n.equals("quilt.mod.json")
                         || n.equals("mcmod.info")) return false;
                 if (game || !n.endsWith(".class")) continue;
-                String text = new String(zin.readAllBytes(), StandardCharsets.ISO_8859_1);
+                String text = new String(budget.read(zin), StandardCharsets.ISO_8859_1);
                 game = text.contains("net/minecraftforge/") || text.contains("net/minecraft/");
             }
             return game;
@@ -3229,12 +3312,16 @@ public final class Forge1201Transformer {
      * launch. It is dropped like a host-provided library; the provider's NeoForge 1.21.1 build serves the mod instead.
      */
     static boolean forgeLanguageProvider(byte[] data, int depth) {
+        return forgeLanguageProvider(data, depth, ArchiveBudget.inMemory());
+    }
+
+    static boolean forgeLanguageProvider(byte[] data, int depth, ArchiveBudget budget) {
         if (depth > 3) return false;
         try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
             for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
                 String n = e.getName();
                 if (n.equals(FORGE_LANGUAGE_SERVICE)) return true;
-                if ((n.startsWith("META-INF/jarjar/") || n.startsWith("META-INF/jars/")) && n.endsWith(".jar") && forgeLanguageProvider(zin.readAllBytes(), depth + 1)) {
+                if ((n.startsWith("META-INF/jarjar/") || n.startsWith("META-INF/jars/")) && n.endsWith(".jar") && forgeLanguageProvider(budget.read(zin), depth + 1, budget)) {
                     return true;
                 }
             }
@@ -3319,6 +3406,22 @@ public final class Forge1201Transformer {
         List<String> out = new ArrayList<>();
         if (value != null) for (String c : value.split("[,\\s]+")) if (!c.isBlank()) out.add(c.strip());
         return out;
+    }
+
+    private static final Pattern SURROGATE_ESCAPES = Pattern.compile("(?<!\\\\)((?:\\\\\\\\)*)((?:\\\\u[dD][89a-fA-F][0-9a-fA-F]{2})+)");
+
+    /**
+     * A character beyond U+FFFF written as Java writes it, in two escapes (MCreator does so for a description with styled letters): Forge's TOML
+     * reader took each half, NeoForge's refuses the file (#726). A pair becomes the character itself, half a pair the replacement character.
+     */
+    static String surrogateEscapes(String text) {
+        return SURROGATE_ESCAPES.matcher(text).replaceAll(m -> {
+            StringBuilder units = new StringBuilder();
+            for (int i = 2; i < m.group(2).length(); i += 6) units.append((char) Integer.parseInt(m.group(2).substring(i, i + 4), 16));
+            StringBuilder out = new StringBuilder(m.group(1));
+            units.codePoints().forEach(c -> out.appendCodePoint(c >= 0xD800 && c <= 0xDFFF ? 0xFFFD : c));
+            return Matcher.quoteReplacement(out.toString());
+        });
     }
 
     static String modsToml(String text) {
@@ -3481,7 +3584,7 @@ public final class Forge1201Transformer {
     }
 
     static String modsToml(String text, List<String> mixinConfigs, String jarVersion) {
-        text = joinBrokenStrings(text);
+        text = joinBrokenStrings(surrogateEscapes(text));
         if (ScorgeEntries1201.isScorge(text)) text = ScorgeEntries1201.javaFml(text); // a Scorge mod is hosted by the Java loader (ScorgeEntries1201)
         text = ModIdChars1201.rewriteToml(text); // Forge 1.16 ids with - or . (ModIdChars1201)
         if (text.contains("[dependencies]")) text = expandInlineDependencies(text);

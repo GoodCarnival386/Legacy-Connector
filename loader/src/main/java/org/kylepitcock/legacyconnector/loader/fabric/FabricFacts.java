@@ -8,7 +8,6 @@ import java.util.AbstractMap;
 import java.util.AbstractSet;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +15,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
-import org.kylepitcock.legacyconnector.loader.transform.SoftLink1201;
+import org.kylepitcock.legacyconnector.loader.transform.PeerMixins;
 import org.kylepitcock.legacyconnector.loader.transform.TranslationDeps;
 
 /**
@@ -25,18 +24,26 @@ import org.kylepitcock.legacyconnector.loader.transform.TranslationDeps;
  * same answers, which this gives without opening the jars.
  */
 final class FabricFacts {
-    private static final String HEADER = "legacyconnector fabric facts 1";
+    private static final String HEADER = "legacyconnector fabric facts 3";
     final Map<String, String> classes = new TreeMap<>();
+    /** Per target class: {@code mixin=method,method...}, what each mixin class adds. */
     final Map<String, TreeSet<String>> added = new TreeMap<>();
 
     /** @param stamp what stands for the content of every class (the jar's digest), or null: each class stands for itself */
     static FabricFacts of(Collection<ClassInfo> infos, String stamp) {
         FabricFacts f = new FabricFacts();
         for (ClassInfo c : infos) {
-            f.classes.put(c.name, stamp != null ? stamp : Integer.toHexString((c.superName + c.interfaces + c.mixinTargets + new TreeSet<>(c.mixinMethods)).hashCode()));
-            if (!c.mixinMethods.isEmpty()) for (String t : c.mixinTargets) f.added.computeIfAbsent(t, k -> new TreeSet<>()).addAll(c.mixinMethods);
+            f.classes.put(c.name, stamp != null ? stamp : TranslationDeps.digest(content(c)));
+            if (!c.mixinMethods.isEmpty()) for (String t : c.mixinTargets) f.added.computeIfAbsent(t, k -> new TreeSet<>()).add(c.name + "=" + String.join(",", new TreeSet<>(c.mixinMethods)));
         }
         return f;
+    }
+
+    /** All a translation can see of a class. */
+    private static String content(ClassInfo c) {
+        return c.access + " " + c.superName + c.interfaces + new TreeMap<>(c.methods) + new TreeMap<>(c.fields) + java.util.Arrays.toString(c.originalSupers) + c.originalName
+                + new TreeMap<>(c.staticStandIns) + new TreeMap<>(c.instanceStandIns) + new TreeMap<>(c.reshapedInvokers) + new TreeMap<>(c.retypedAccessors) + c.accessorsGone
+                + new TreeSet<>(c.selfCallRenamed) + c.mixinTargets + new TreeSet<>(c.mixinMethods);
     }
 
     /** Null when there is no such file or it is not whole. */
@@ -67,24 +74,35 @@ final class FabricFacts {
 
     /** {@code peer} and {@code mixin-adds} answers of a whole set; null for another kind of question. */
     static String answer(Collection<FabricFacts> set, String kind, String question) {
-        TreeSet<String> out = new TreeSet<>();
+        // in the order of the set: it decides which copy of a class counts
+        Set<String> out = new java.util.LinkedHashSet<>();
         switch (kind) {
             case "peer" -> set.forEach(f -> {
                 if (f.classes.containsKey(question)) out.add(f.classes.get(question));
             });
-            case "mixin-adds" -> set.forEach(f -> out.addAll(f.added.getOrDefault(question, new TreeSet<>())));
+            case "mixin-adds" -> {
+                int at = question.indexOf(' ');
+                String target = at < 0 ? question : question.substring(0, at), member = at < 0 ? null : question.substring(at + 1);
+                for (FabricFacts f : set) {
+                    for (String m : f.added.getOrDefault(target, new TreeSet<>())) {
+                        int eq = m.indexOf('=');
+                        if (member != null && !("," + m.substring(eq + 1) + ",").contains("," + member + ",")) continue;
+                        String mixin = m.substring(0, eq);
+                        out.add(mixin + org.kylepitcock.legacyconnector.loader.SetAnswers1201.choice(answer(set, "peer", mixin)));
+                    }
+                }
+            }
             default -> {
                 return null;
             }
         }
-        return out.isEmpty() ? "-" : kind.equals("peer") ? String.join(",", out) : Integer.toHexString(out.hashCode()) + "/" + out.size();
+        return out.isEmpty() ? "-" : kind.equals("peer") ? String.join(",", out) : TranslationDeps.digest(out.toString());
     }
 
     /** The classes of the other jars as one jar's translation sees them: every lookup is a recorded question when the translation records. */
-    static final class Peers extends AbstractMap<String, ClassInfo> implements SoftLink1201.PeerMixins {
+    static final class Peers extends AbstractMap<String, ClassInfo> implements PeerMixins {
         private final Map<String, ClassInfo> all;
         private final TranslationDeps.Answers answers;
-        private Map<String, Set<String>> added;
 
         Peers(Map<String, ClassInfo> all, TranslationDeps.Answers answers) {
             this.all = all;
@@ -96,20 +114,17 @@ final class FabricFacts {
         }
 
         @Override
-        public Set<String> addedTo(String target) {
-            asked("mixin-adds", target);
-            if (added == null) {
-                Map<String, Set<String>> by = new HashMap<>();
-                for (ClassInfo c : all.values()) if (!c.mixinMethods.isEmpty()) for (String t : c.mixinTargets) by.computeIfAbsent(t, k -> new TreeSet<>()).addAll(c.mixinMethods);
-                added = by;
-            }
-            return added.getOrDefault(target, Set.of());
+        public Set<String> adding(String target, String member) {
+            asked("mixin-adds", PeerMixins.question(target, member));
+            return PeerMixins.of(all).adding(target, member);
         }
 
         @Override
         public ClassInfo get(Object key) {
             asked("peer", key);
-            return all.get(key);
+            ClassInfo c = all.get(key);
+            if (answers != null) TranslationDeps.inherit(c);
+            return c;
         }
 
         @Override

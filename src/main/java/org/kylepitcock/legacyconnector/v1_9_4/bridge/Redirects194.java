@@ -423,4 +423,25 @@ public final class Redirects194 {
         if (recipe instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.IRecipe r) return asArray(r.getRemainingItems(inv));
         return new legacyconnector.v1_12_2.net.minecraft.item.ItemStack[0];
     }
+
+    /** {@code TextureMap.setTextureEntry(name, sprite)}: the sprite knows its name; a name that is taken keeps its sprite, as before 1.11. */
+    public static boolean setTextureEntry(Object map, String name, legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+        var atlas = (legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap) map;
+        return atlas.getTextureExtry(name) == null && atlas.setTextureEntry(sprite);
+    }
+
+    /** {@code TileEntity.addMapping(class, name)}: 1.11's {@code register(name, class)}. */
+    public static void addMapping(Class<? extends legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity> type, String name) {
+        legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity.register(name, type);
+    }
+
+    /** {@code GuiNewChat.clearChatMessages()}: the sent messages went too. */
+    public static void clearChatMessages(Object chat) {
+        ((legacyconnector.v1_12_2.net.minecraft.client.gui.GuiNewChat) chat).clearChatMessages(true);
+    }
+
+    /** A write of {@code ItemStack.animationsToGo} (the pop of a picked up stack). */
+    public static void setAnimationsToGo(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack, int ticks) {
+        stack.setAnimationsToGo(ticks);
+    }
 }

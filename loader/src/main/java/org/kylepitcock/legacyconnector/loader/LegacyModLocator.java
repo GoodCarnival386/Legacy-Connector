@@ -730,6 +730,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             fabric.run(cacheDir, index, nativeModArchives, loaderBuildId());
             fabricNotes = List.copyOf(fabric.loaded);
             notSupportedNotes.addAll(fabric.notLoaded);
+            for (String line : fabric.notices) pipeline.addIssue(ModLoadingIssue.warning("{0}", line));
             // a native mod that backs a legacy mod's API with another mod stays out when the pack holds the real legacy mod
             LegacyApiProviders.standDown(legacy, nativeModArchives, context::addLocated);
             // a provider that takes classes from the user's own copy of the legacy mod (mods/<version>/api/): merged below, once translated
@@ -931,6 +932,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 allJars.addAll(nativeJars(modsDir));
                 problems.addAll(MissingLegacyApi.check(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet()), LibraryBridges.seenModernIds(), allJars,
                         c -> index.contains("legacyconnector/v1_12_2/" + c) || index.contains("legacyconnector/v1_7_10/" + c), donors));
+                problems.addAll(MissingLegacyApi.undeclared(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet())));
                 for (LegacyDependencies.Problem p : problems) {
                     LegacyJar owner = checked.stream().filter(j -> j.mods.contains(p.mod())).findFirst().orElse(null);
                     if (p.fatal()) {
@@ -1186,19 +1188,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<LegacyVersion, byte[]> modSet = new EnumMap<>(fullSet);
             boolean recordDeps = !"false".equalsIgnoreCase(LoaderFlags.TRANSLATION_DEPS.get()) && fullSet.containsKey(LegacyVersion.V1_20_1)
                     && crossVersion.relocated(LegacyVersion.V1_20_1).isEmpty() && crossVersion.modernClashes().isEmpty();
-            if (recordDeps) modSet.put(LegacyVersion.V1_20_1, baseDigest1201(legacy, bridges, crossVersion, bundledElsewhere, fit.fingerprint()));
-            final PeerAnswers peerAnswers = new PeerAnswers(transformer, legacy, bridges, LegacyVersion.V1_20_1);
-            final RuntimeProviderIndex runtimeProviders = new RuntimeProviderIndex(transformer, legacy, bridges, cacheDir.resolve("runtime-providers"));
-            org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.setIndex(runtimeProviders::kept);
-            final org.kylepitcock.legacyconnector.loader.transform.TranslationDeps.Answers depAnswers = (kind, q) -> switch (kind) {
-                case "peer" -> peerAnswers.answer(q);
-                case "native-info", "native-declared", "native-calls", "native-presence", "native-libpkg", "native-moved", "native-nowhere", "native-overwrites" -> org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.answer(kind, q);
-                case "loaded-mod" -> String.valueOf(org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.loadedAnswer(q));
-                case "hosted-version" -> org.kylepitcock.legacyconnector.loader.meta.ModMetadataGenerator.hostedVersionAnswer(q);
-                case "native-assets" -> LibraryBridges.nativeAssetsAnswer(q);
-                case "runtime-provider" -> org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.answer(q);
-                default -> null;
-            };
+            if (recordDeps) modSet.put(LegacyVersion.V1_20_1, baseDigest1201(bridges));
+            final SetAnswers1201 depAnswers = new SetAnswers1201(transformer, () -> legacy.stream().filter(j -> j.version == LegacyVersion.V1_20_1 && skipReason(j) == null
+                    && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList(), LegacyModLocator::fileDigest, cacheDir,
+                    loaderBuildId(), TranslationPool::heartbeat);
+            org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.setIndex(depAnswers::runtimeProviders);
             final boolean depsOn = recordDeps;
             Set<Path> depsLogged = java.util.concurrent.ConcurrentHashMap.newKeySet();
             Map<Path, Boolean> overlayChecked = new java.util.concurrent.ConcurrentHashMap<>();
@@ -1254,6 +1248,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 for (var e : donatedLibs.entrySet()) modernLibs = modernLibs.withJar(e.getKey(), e.getValue());
                 transformer.modernLibraries(modernLibs);
                 modSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
+                if (recordDeps) modSet.put(LegacyVersion.V1_20_1, baseDigest1201(bridges)); // the donated libraries are for the other versions
             }
             List<RiskyMods.Entry> risky = new ArrayList<>();
             int uncached = 0;
@@ -2610,149 +2605,19 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return out.resolveSibling(out.getFileName() + ".deps.txt");
     }
 
-    /**
-     * The launch-wide part of a 1.20.1 translation's key (the per-jar part is its dependency file): everything {@link #modSetDigests} hashes
-     * except the bytes of every jar and the native jar list. Jars that change other jars' classes as they are read (coremods, access
-     * transformers) still count with their bytes.
-     */
-    private static byte[] baseDigest1201(List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges,
-            org.kylepitcock.legacyconnector.loader.transform.CrossVersionPackages crossVersion, Map<LegacyVersion, Set<String>> bundledElsewhere,
-            String crossFit) throws IOException {
-        MessageDigest md = SplitPackageResolver.sha256();
-        md.update("deps1|".getBytes(StandardCharsets.UTF_8));
-        md.update(bridges.toString().getBytes(StandardCharsets.UTF_8));
-        md.update(side().getBytes(StandardCharsets.UTF_8));
-        for (LegacyJar jar : legacy) {
-            boolean changesOthers = jar.coreModClass != null && !jar.coreModClass.isBlank() || jar.accessTransformer != null && !jar.accessTransformer.isBlank();
-            if (!changesOthers) continue;
-            md.update(fileDigest(jar.existing()));
-            md.update(jar.droppedClasses.toString().getBytes(StandardCharsets.UTF_8));
-        }
-        md.update((crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + "|" + SideBySide.current().fingerprint()
-                + "|fallbackLibs=" + org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey()).getBytes(StandardCharsets.UTF_8));
-        md.update(Integer.toString(bundledElsewhere.getOrDefault(LegacyVersion.V1_20_1, Set.of()).hashCode()).getBytes(StandardCharsets.UTF_8));
-        md.update(("|crossVersion=" + !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get()) + "|" + crossFit).getBytes(StandardCharsets.UTF_8));
-        md.update(LibraryBridges.aliasKey().getBytes(StandardCharsets.UTF_8));
+    /** The launch-wide part of a 1.20.1 translation's key ({@link SetAnswers1201#launchKey}); the per-jar part is its dependency file. */
+    private static byte[] baseDigest1201(List<LibraryBridges.Bridge> bridges) {
+        Map<String, String> parts = SetAnswers1201.launchKey(bridges, side());
         // which part of the key moved, when translations are not reused between launches
-        LOG.info("Legacy Connector: 1.20.1 translation key parts: crossVersion {} fmlIds {} sideBySide {} fallbackLibs {} bundledElsewhere {} crossFit {} loader {} runtime {} index {}",
-                shortHash(crossVersion.fingerprint()), shortHash(String.valueOf(new java.util.TreeMap<>(LegacyModDecl.fmlIds()))), shortHash(SideBySide.current().fingerprint()),
-                shortHash(org.kylepitcock.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey()),
-                shortHash(String.valueOf(bundledElsewhere.getOrDefault(LegacyVersion.V1_20_1, Set.of()).hashCode())), shortHash(crossFit),
-                LOADER_DIGEST == null ? "-" : hex(LOADER_DIGEST).substring(0, 8), runtimeDigest == null ? "-" : hex(runtimeDigest).substring(0, 8),
-                indexDigest == null ? "-" : hex(indexDigest).substring(0, 8));
-        return md.digest();
+        StringBuilder log = new StringBuilder();
+        parts.forEach((name, value) -> log.append(name).append(' ').append(shortHash(value)).append(' '));
+        LOG.info("Legacy Connector: 1.20.1 translation key parts: {}loader {} index {}", log,
+                LOADER_DIGEST == null ? "-" : hex(LOADER_DIGEST).substring(0, 8), indexDigest == null ? "-" : hex(indexDigest).substring(0, 8));
+        return SplitPackageResolver.sha256().digest(("deps2|" + parts).getBytes(StandardCharsets.UTF_8));
     }
 
     private static String shortHash(String s) {
         return hex(SplitPackageResolver.sha256().digest(String.valueOf(s).getBytes(StandardCharsets.UTF_8))).substring(0, 8);
-    }
-
-    /**
-     * The {@code peer} answers of 1.20.1 dependency files: for a class name, the stamps (file digest and dropped classes) of the jars of the set
-     * whose classes carry that name in the peer map, read from the jars' file lists (no class is parsed), built once per launch.
-     */
-    private static final class PeerAnswers {
-        private final LegacyJarTransformer transformer;
-        private final List<LegacyJar> legacy;
-        private final List<LibraryBridges.Bridge> bridges;
-        private final LegacyVersion version;
-        private volatile Map<String, String> index;
-
-        PeerAnswers(LegacyJarTransformer transformer, List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges, LegacyVersion version) {
-            this.transformer = transformer;
-            this.legacy = legacy;
-            this.bridges = bridges;
-            this.version = version;
-        }
-
-        String answer(String name) {
-            String a = index().get(name);
-            return a == null ? "-" : a;
-        }
-
-        private Map<String, String> index() {
-            Map<String, String> i = index;
-            if (i != null) return i;
-            synchronized (this) {
-                if (index != null) return index;
-                Map<String, java.util.TreeSet<String>> by = new HashMap<>();
-                // the jars scanPeers reads, in the same way
-                for (LegacyJar jar : legacy) {
-                    if (jar.version != version || skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-                    try {
-                        String stamp = hex(fileDigest(jar.existing())).substring(0, 16) + (jar.droppedClasses.isEmpty() ? "" : "/" + Integer.toHexString(jar.droppedClasses.toString().hashCode()));
-                        for (String n : transformer.peerNames1201(jar)) by.computeIfAbsent(n, k -> new java.util.TreeSet<>()).add(stamp);
-                    } catch (IOException | RuntimeException e) {
-                        // an unreadable jar answers nothing: a translation that used it is not reused
-                        by.computeIfAbsent("(unreadable " + jar.fileName() + ")", k -> new java.util.TreeSet<>()).add("?");
-                    }
-                }
-                Map<String, String> out = new HashMap<>();
-                by.forEach((k, v) -> out.put(k, String.join(",", v)));
-                return index = out;
-            }
-        }
-    }
-
-    /**
-     * The data generation classes that run-time code of the 1.20.1 mod set builds, with their supertypes ({@code RuntimeProviders1201}), from every
-     * legacy 1.20.1 jar's facts. A jar's facts are read from its code once and kept under {@code cache/runtime-providers/}, keyed by the jar's digest and
-     * the loader build; built on the first question of a launch.
-     */
-    private static final class RuntimeProviderIndex {
-        private final LegacyJarTransformer transformer;
-        private final List<LegacyJar> legacy;
-        private final List<LibraryBridges.Bridge> bridges;
-        private final Path dir;
-        private volatile org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.Index kept;
-
-        RuntimeProviderIndex(LegacyJarTransformer transformer, List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges, Path dir) {
-            this.transformer = transformer;
-            this.legacy = legacy;
-            this.bridges = bridges;
-            this.dir = dir;
-        }
-
-        org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.Index kept() {
-            var k = kept;
-            if (k != null) return k;
-            synchronized (this) {
-                if (kept != null) return kept;
-                String build = Integer.toHexString(loaderBuildId().hashCode());
-                List<List<String>> all = new ArrayList<>();
-                Set<Path> used = new HashSet<>();
-                for (LegacyJar jar : legacy) {
-                    if (jar.version != LegacyVersion.V1_20_1 || skipReason(jar) != null || LibraryBridges.replacing(jar, bridges) != null || LibraryBridges.obsoleteReason(jar) != null) continue;
-                    try {
-                        Path f = dir.resolve(hex(fileDigest(jar.existing())).substring(0, 24) + "-" + build + ".txt");
-                        used.add(f);
-                        List<String> facts;
-                        if (Files.isRegularFile(f)) {
-                            facts = Files.readAllLines(f, java.nio.charset.StandardCharsets.UTF_8);
-                        } else {
-                            TranslationPool.heartbeat();
-                            facts = transformer.runtimeProviderFacts1201(jar);
-                            Files.createDirectories(dir);
-                            Path tmp = Files.createTempFile(dir, "facts", ".tmp");
-                            Files.write(tmp, facts, java.nio.charset.StandardCharsets.UTF_8);
-                            Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-                        }
-                        all.add(facts);
-                    } catch (IOException | RuntimeException e) {
-                        LOG.debug("Legacy Connector: could not read the run-time data generation facts of {}", jar.fileName(), e);
-                    }
-                }
-                try (Stream<Path> files = Files.isDirectory(dir) ? Files.list(dir) : Stream.empty()) {
-                    for (Path p : files.toList()) if (!used.contains(p)) Files.deleteIfExists(p);
-                } catch (IOException e) {
-                    LOG.debug("Legacy Connector: could not prune {}", dir, e);
-                }
-                Set<String> out = org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.closure(all);
-                if (!out.isEmpty()) LOG.info("Legacy Connector: {} data generation class(es) are built at run time (with their super classes) and keep their code", out.size());
-                return kept = new org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.Index(out,
-                        org.kylepitcock.legacyconnector.loader.transform.RuntimeProviders1201.candidates(all));
-            }
-        }
     }
 
     private static byte[] indexDigest;

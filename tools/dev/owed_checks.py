@@ -32,7 +32,7 @@ OPS = {"==": lambda a, b: a == b, "!=": lambda a, b: a != b, "<=": lambda a, b: 
        "<": lambda a, b: a < b, ">": lambda a, b: a > b}
 # metrics that stay meaningful with other checks' jars in the same game, as long as the expectation is "none"
 SHAREABLE = {"mods_failed", "mods_failed_1201", "crash_reports", "verify_errors", "blocks_problems", "entities_failed", "entities_not_spawned",
-             "silent_failed", "real_level_sites", "mixins_not_applied", "blocks_lost", "stand_ins"}
+             "inplace_blocks_problems", "inplace_entities_problems", "silent_failed", "real_level_sites", "mixins_not_applied", "blocks_lost", "stand_ins"}
 GROUP_JARS = 40
 
 
@@ -200,10 +200,27 @@ def suite_text(run):
     return "\n".join(lines) + "\n"
 
 
+# the compatibility report's remarks that name an error nobody threw (the loader's texts, whole lines only: another note still counts)
+REMARK = re.compile(r"(?m)^\s*note: (?:"
+                    r"\d+ method\(s\) use mods that are not installed; they throw NoClassDefFoundError if called"
+                    r"|\d+ client class probe\(s\) \(catch NoClassDefFoundError\) now see the class as absent on this dedicated server"
+                    r"|Mixin \S+ calls a mixin class of another mod that is not installed \([^\n]*\): \d+ call\(s\) throw NoClassDefFoundError when run"
+                    r"|Mixin \S+: accessor/invoker [^\n]* has no target in 1\.21\.1 and was removed \(a caller gets NoSuchMethodError, the rest of the mixin applies\)"
+                    r")[ \t\r]*$")
+
+
+def without_remarks(log):
+    """The log with the error names taken out of those remarks; the rest of each line stays."""
+    return REMARK.sub(lambda m: re.sub(r"\bNo\w+Error\b", "an error", m.group(0)), log)
+
+
 def evaluate(check, metrics, log, problems):
     """(status, detail) of one check against a run: metrics, its log text and the run's own failures (verify's regressions)."""
     def holds(value):
         metric, op, number = COMPARISON.match(value).groups()
+        # only in-place mods (1.13.2 to 1.20.1) ran: their failures are counted under a name of their own
+        if metric == "mods_failed" and metric not in metrics and metrics.get("mods_loaded_1201"):
+            value, metric = value.replace(metric, "mods_failed_1201", 1), "mods_failed_1201"
         return metric in metrics and OPS[op](metrics[metric], int(number)), "%s (measured %s)" % (value, metrics.get(metric, "nothing"))
 
     controls = [d for ok, d in map(holds, check.get("control", [])) if not ok]
@@ -215,7 +232,7 @@ def evaluate(check, metrics, log, problems):
     failed += ["expected " + d for ok, d in map(holds, check.get("expect", [])) if not ok]
     failed += ["no log line matches " + rx for rx in check.get("expect-log", []) if not re.search(rx, log, re.M)]
     for rx in check.get("reject-log", []):
-        hit = re.search(rx, log, re.M)
+        hit = re.search(rx, without_remarks(log), re.M)
         if hit:
             failed.append("log has %s: %s" % (rx, hit.group(0)[:120]))
     return ("FAIL", "; ".join(failed)) if failed else ("PASS", "")

@@ -229,7 +229,7 @@ public class TextureAtlasSprite implements IIcon {
     }
 
     /** Placed by a legacy {@link Stitcher} into a mod's own atlas texture: only then does {@link #updateAnimation} upload frames. */
-    boolean mcc$ownAtlas;
+    public boolean mcc$ownAtlas;
 
     public void loadSprite(BufferedImage[] images, AnimationMetadataSection animation) {
         loadSprite(images, animation, false);

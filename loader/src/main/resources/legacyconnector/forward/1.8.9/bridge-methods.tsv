@@ -86,6 +86,7 @@ net/minecraft/block/Block	isLeaves	(Lnet/minecraft/world/IBlockAccess;Lnet/minec
 net/minecraft/block/Block	canSustainLeaves	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	canSustainLeaves	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	1,2
 net/minecraft/block/Block	canBeReplacedByLeaves	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	canBeReplacedByLeaves	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	1,2
 net/minecraft/block/Block	isNormalCube	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	isNormalCube	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	1,2
+net/minecraft/block/Block	isSideSolid	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z	isSideSolid	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z	1,2,3
 net/minecraft/block/Block	canPlaceTorchOnTop	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	canPlaceTorchOnTop	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	1,2
 net/minecraft/block/Block	getLightOpacity	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I	getLightOpacity	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I	1,2
 net/minecraft/block/Block	isTranslucent	()Z	isTranslucent	(Lnet/minecraft/block/state/IBlockState;)Z
@@ -99,7 +100,6 @@ net/minecraft/block/Block	addLandingEffects	(Lnet/minecraft/world/WorldServer;Ln
 net/minecraft/block/Block	onPlantGrow	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;)V	onPlantGrow	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;)V	1,2,3
 net/minecraft/block/Block	isBed	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/entity/Entity;)Z	isBed	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/entity/Entity;)Z	1,2,3
 net/minecraft/block/Block	getBedDirection	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/EnumFacing;	getBedDirection	(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/EnumFacing;	1,2
-net/minecraft/block/BlockFence	canConnectTo	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z	canConnectTo	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z	0,1	declarations
 net/minecraft/block/BlockBush	canPlaceBlockOn	(Lnet/minecraft/block/Block;)Z	canSustainBush	(Lnet/minecraft/block/state/IBlockState;)Z
 net/minecraft/block/SoundType	getBreakSound	()Ljava/lang/String;	getBreakSound	()Lnet/minecraft/util/SoundEvent;
 net/minecraft/block/SoundType	getStepSound	()Ljava/lang/String;	getStepSound	()Lnet/minecraft/util/SoundEvent;
@@ -119,3 +119,8 @@ net/minecraft/entity/passive/EntityTameable	setOwnerId	(Ljava/lang/String;)V	set
 net/minecraft/entity/passive/AbstractHorse	getOwnerId	()Ljava/lang/String;	getOwnerUniqueId	()Ljava/util/UUID;
 net/minecraft/entity/passive/AbstractHorse	setOwnerId	(Ljava/lang/String;)V	setOwnerUniqueId	(Ljava/util/UUID;)V
 net/minecraft/world/biome/BiomeDecorator	genDecorations	(Lnet/minecraft/world/biome/Biome;)V	genDecorations	(Lnet/minecraft/world/biome/Biome;Lnet/minecraft/world/World;Ljava/util/Random;)V	0	declarations
+# world listeners: 1.9 passed the changed states and sound events instead of names; playSound was told every sound, playSoundToNearExcept the same with the player left out
+net/minecraft/world/IWorldEventListener	markBlockForUpdate	(Lnet/minecraft/util/math/BlockPos;)V	notifyBlockUpdate	(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/block/state/IBlockState;I)V	1	declarations
+net/minecraft/world/IWorldEventListener	playSound	(Ljava/lang/String;DDDFF)V	playSoundToAllNearExcept	(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/SoundEvent;Lnet/minecraft/util/SoundCategory;DDDFF)V	1,3,4,5,6,7	declarations
+net/minecraft/world/IWorldEventListener	playRecord	(Ljava/lang/String;Lnet/minecraft/util/math/BlockPos;)V	playRecord	(Lnet/minecraft/util/SoundEvent;Lnet/minecraft/util/math/BlockPos;)V	0,1	declarations
+net/minecraft/client/renderer/tileentity/TileEntitySpecialRenderer	forceTileEntityRender	()Z	isGlobalRenderer	(Lnet/minecraft/tileentity/TileEntity;)Z		declarations

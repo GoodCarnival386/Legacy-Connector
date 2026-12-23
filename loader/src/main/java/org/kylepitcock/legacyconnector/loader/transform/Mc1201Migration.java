@@ -149,6 +149,8 @@ public final class Mc1201Migration {
         c.calls += IngredientMixins1201.dispatch(node, h);
         // getClass() == Ingredient.class (a vanilla ingredient): a plain Ingredient carrying a custom part answers the part's class there only
         c.calls += IngredientClassCompare1201.apply(node);
+        // a pose's own matrix handed to VertexBuffer.drawWithShader: the camera's rotation is in RenderSystem's model view there (LevelPose1201)
+        c.calls += PoseDraw1201Pass.apply(node);
         // values whose 1.20.1 type implemented an interface they reach (Holder as Supplier, Reader/Writer as Function/BiConsumer): adapted
         c.calls += ValueAdapters1201.apply(node);
         // a mixin class names its target's supertypes only to compile against them: what it declares is merged into a 1.21.1 class that already has
@@ -1463,6 +1465,10 @@ public final class Mc1201Migration {
                 || !(d.bsmArgs[0] instanceof Type sam) || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl)) return false;
         String[] row = t.lambdas.get(Type.getReturnType(d.desc).getInternalName() + "." + d.name + sam.getDescriptor());
         if (row == null) return false;
+        if (row[3].startsWith("interface:")) {   // the interface got another method: a sub-interface of the layer keeps the old one and answers the new one
+            d.desc = Type.getMethodDescriptor(Type.getObjectType(row[3].substring("interface:".length())), Type.getArgumentTypes(d.desc));
+            return true;
+        }
         Type newSam = Type.getMethodType(row[3]);
         Type[] oldParams = sam.getArgumentTypes();
         Type[] newParams = newSam.getArgumentTypes();
@@ -1648,8 +1654,10 @@ public final class Mc1201Migration {
             boolean ctor = tag == Opcodes.H_NEWINVOKESPECIAL;
             boolean special = tag == Opcodes.H_INVOKESPECIAL;
             String override = ctor || tag == Opcodes.H_INVOKESTATIC ? null : renamedOverride(hd.getOwner(), hd.getName(), hd.getDesc(), h, t);
-            if (override == null && !ctor && h.isMod(hd.getOwner()) && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD) {
-                // pack::getName through a class of the mod: the member row of the game type above it, as for a direct call (rewriteBody)
+            if (override == null && !ctor && (h.isMinecraft(hd.getOwner())
+                    || (h.isMod(hd.getOwner()) && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) != Origin.MOD))) {
+                // pack::getName through a class of the mod, FluidTags::getCollection of the game itself (a row whose descriptor holds a class a later stage
+                // renames matches only now, after the class names changed): the member row of the game type, as for a direct call (rewriteBody)
                 for (String ancestor : h.minecraftAncestors(hd.getOwner())) {
                     String renamed = t.renamedMember(ancestor, hd.getName(), hd.getDesc());
                     if (renamed.equals(hd.getName())) continue;
@@ -2636,7 +2644,6 @@ public final class Mc1201Migration {
     private static MethodNode viaInterface(ClassNode node, MethodNode old, Bridge b) {
         String[] parts = b.ret().split(":");
         String itf = helperClass(parts[parts.length - 1]);
-        Mc1201Hierarchy.layerMarker(itf);
         if (!node.interfaces.contains(itf)) node.interfaces.add(itf);
         old.access = old.access & ~(Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
         if (parts[0].equals("mark") || declared(node, b.newName(), b.newDesc()) != null) return null;   // the helper asks for every interface of the class
@@ -2662,7 +2669,7 @@ public final class Mc1201Migration {
     }
 
     /** A helper or interface name of a table: a bare name is in the 1.20.1 helper package, a name with '/' is a full internal name (a later stage's own package). */
-    private static String helperClass(String name) {
+    static String helperClass(String name) {
         return name.contains("/") ? name : Mc1201Tables.HELPER_PACKAGE + name;
     }
 

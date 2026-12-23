@@ -672,7 +672,7 @@ public final class RenderContext {
             default -> 0;
         };
         if (part == 0) return;
-        if (LegacyGlState.keptByRenderTypes(part)) drawPendingWorldBatch(s);
+        if (LegacyGlState.keptByRenderTypes(part)) drawPendingWorldBatch(s, part);
         s.gl.save(part);
     }
 
@@ -680,6 +680,8 @@ public final class RenderContext {
     private static final java.util.function.Supplier<java.util.List<RenderType>> FIXED_SHEETS = com.google.common.base.Suppliers.memoize(() -> java.util.List.of(
             net.minecraft.client.renderer.Sheets.solidBlockSheet(), net.minecraft.client.renderer.Sheets.cutoutBlockSheet(),
             net.minecraft.client.renderer.Sheets.bannerSheet(), net.minecraft.client.renderer.Sheets.shieldSheet(),
+            net.minecraft.client.renderer.Sheets.bedSheet(), net.minecraft.client.renderer.Sheets.shulkerBoxSheet(),
+            net.minecraft.client.renderer.Sheets.signSheet(), net.minecraft.client.renderer.Sheets.hangingSignSheet(),
             net.minecraft.client.renderer.Sheets.chestSheet(), net.minecraft.client.renderer.Sheets.translucentItemSheet(),
             net.minecraft.client.renderer.Sheets.translucentCullBlockSheet(), RenderType.armorEntityGlint(), RenderType.glint(),
             RenderType.glintTranslucent(), RenderType.entityGlint(), RenderType.entityGlintDirect()))::get;
@@ -690,21 +692,29 @@ public final class RenderContext {
      * after glDepthMask(false)) it was drawn with that code's state: chests with their own render type lost their depth writes and looked
      * inside out for as long as a duct attachment was held. Legacy GL drew immediately, so what came before keeps the old state.
      */
-    private static void drawPendingWorldBatch(State s) {
+    private static void drawPendingWorldBatch(State s, int part) {
         if (!RenderSystem.isOnRenderThread() || gui(s) != null) return;
         MultiBufferSource.BufferSource source = batched(s.frames.peek().buffers);
         if (source != null) {
             s.drawBuffer = null;
             s.lineBuffer = null;
-            // The block, item, shield, chest and glint sheets have buffers of their own, which endLastBatch never ends: an item or block drawn
-            // inside a legacy stencil pass came out later, outside it (the sword, stone and glass held before a mod's mirror). endBatch() ends the
-            // shared one and then all of those, in the game's order. A subclass (a shader pack's source) has its own idea of endBatch().
-            if (source.getClass() == MultiBufferSource.BufferSource.class) {
-                source.endBatch();
-            } else {
-                source.endLastBatch();
-                for (var sheet : FIXED_SHEETS.get()) source.endBatch(sheet);
-            }
+            drawBefore(source, part);
+        }
+    }
+
+    /**
+     * The block, item, shield, chest and glint sheets have buffers of their own, which endLastBatch never ends: an item or block drawn inside a
+     * legacy stencil pass came out later, outside it (the sword, stone and glass held before a mod's mirror). endBatch() ends the shared one and
+     * then all of those, in the game's order. A subclass has its own idea of endBatch(): Iris's source, in place of the game's while the level is
+     * drawn (with or without a shader pack), keeps everything for one ordered draw and answers the two smaller calls with nothing. It is asked for
+     * that draw only before a change no render type carries; the others travel in the layer's types and leave its batching alone.
+     */
+    static void drawBefore(MultiBufferSource.BufferSource source, int part) {
+        if (source.getClass() == MultiBufferSource.BufferSource.class || LegacyGlState.carriedByNoType(part)) {
+            source.endBatch();
+        } else {
+            source.endLastBatch();
+            for (var sheet : FIXED_SHEETS.get()) source.endBatch(sheet);
         }
     }
 
@@ -950,6 +960,19 @@ public final class RenderContext {
     public static void bindTexture(ResourceLocation rl) {
         // the resources being reloaded are not visible yet while the pack is built (mods bind textures in TextureStitchEvent.Pre)
         if (org.kylepitcock.legacyconnector.core.pack.GeneratedPack.building()) return;
+        bindNow(rl);
+    }
+
+    /**
+     * Binds a GL texture the mod made itself. It needs no resources, so it is never put off: a mod that binds its new texture, sets its
+     * parameters and uploads the image would otherwise write into the texture bound before (the block atlas, whose animated sprites then
+     * failed to upload every tick).
+     */
+    public static void bindRawTexture(int glId) {
+        bindNow(RawGlTextures.location(glId));
+    }
+
+    private static void bindNow(ResourceLocation rl) {
         // the vanilla sheets 1.20.2 split into sprites, composed the first time they are bound by any path (1.12's GuiUtils binds the button
         // sheet here directly: Techguns' redstone and security buttons drew the missing texture as their frame)
         if (rl != null && "minecraft".equals(rl.getNamespace())) {

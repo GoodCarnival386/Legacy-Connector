@@ -240,7 +240,15 @@ public class StructureVillagePieces {
             return func_151557_c(legacyconnector.v1_6_4.net.minecraft.util.Ids.blockOrAir(id), meta);
         }
 
+        private legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase mcc$biome() {
+            return this.mcc$startPiece == null ? null : this.mcc$startPiece.biome;
+        }
+
+        /** The block a village uses here instead of a plains one (Forge's GetVillageBlockID event first). */
         protected Block func_151558_b(Block block, int meta) {
+            var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetVillageBlockID(mcc$biome(), block, meta);
+            legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS.post(event);
+            if (event.getResult() == legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event.Result.DENY) return event.replacement;
             if (this.field_143014_b) {
                 if (block == Blocks.log || block == Blocks.log2) return Blocks.sandstone;
                 if (block == Blocks.cobblestone) return Blocks.sandstone;
@@ -252,7 +260,11 @@ public class StructureVillagePieces {
             return block;
         }
 
+        /** The metadata of that block (Forge's GetVillageBlockMeta event first). */
         protected int func_151557_c(Block block, int meta) {
+            var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetVillageBlockMeta(mcc$biome(), block, meta);
+            legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS.post(event);
+            if (event.getResult() == legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event.Result.DENY) return event.replacement;
             if (this.field_143014_b) {
                 if (block == Blocks.log || block == Blocks.log2) return 0;
                 if (block == Blocks.cobblestone) return 0;
@@ -272,7 +284,7 @@ public class StructureVillagePieces {
         protected void fillWithBlocks(World world, StructureBoundingBox box, int x1, int y1, int z1, int x2, int y2, int z2, Block outer, Block inner, boolean onlyReplaceSolid) {
             Block o = this.func_151558_b(outer, 0);
             Block i = this.func_151558_b(inner, 0);
-            super.fillWithBlocks(world, box, x1, y1, z1, x2, y2, z2, o, i, onlyReplaceSolid);
+            super.fillWithMetadataBlocks(world, box, x1, y1, z1, x2, y2, z2, o, this.func_151557_c(outer, 0), i, this.func_151557_c(inner, 0), onlyReplaceSolid);
         }
 
         @Override

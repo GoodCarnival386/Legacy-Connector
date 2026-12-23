@@ -29,7 +29,6 @@ net/minecraft/world/entity/Entity	makeStepSound	()Z	isMovementNoisy	hand
 net/minecraft/world/inventory/MenuType	CARTOGRAPHY	:Lnet/minecraft/world/inventory/MenuType;	CARTOGRAPHY_TABLE	hand
 net/minecraft/world/level/block/Block	isViewBlocking	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	isSuffocating	hand
 net/minecraft/world/level/dimension/end/EndDragonFight	hasExitPortal	()Z	hasActiveExitPortal	hand
-net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	getPalette	(Ljava/util/List;Lnet/minecraft/core/BlockPos;)Ljava/util/List;	getRandomPalette	hand
 net/minecraft/world/level/timers/TimerQueue	addEvent	(Ljava/lang/String;JLnet/minecraft/world/level/timers/TimerCallback;)V	schedule	hand
 net/minecraft/world/phys/shapes/EntityCollisionContext	isSneaking	()Z	isDescending	hand
 net/minecraft/world/phys/shapes/EntityCollisionContext	sneaking	:Z	descending	hand
@@ -142,3 +141,4 @@ com/mojang/blaze3d/platform/GlStateManager	translatef	(FFF)V	_translatef	gen
 com/mojang/blaze3d/platform/GlStateManager	viewport	(IIII)V	_viewport	gen
 net/minecraft/world/item/context/UseOnContext	isSneaking	()Z	isSecondaryUseActive	hand
 net/minecraft/tags/FluidTags	getCollection	()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171;	getAllTags	hand
+net/minecraft/client/renderer/block/model/BlockModel	makeBakedQuad	(Lnet/minecraft/client/renderer/block/model/BlockElement;Lnet/minecraft/client/renderer/block/model/BlockElementFace;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;)Lnet/minecraft/client/renderer/block/model/BakedQuad;	bakeFace	hand

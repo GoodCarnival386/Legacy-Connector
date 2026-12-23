@@ -5,8 +5,9 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /** FML's network entry points that mods call directly (GUI opening). */
 public class FMLNetworkHandler {
+    /** Opens the GUI itself, as in FML: {@code EntityPlayer.openGui} calls this, never the other way round (a coremod's replacement of that method ends here). */
     public static void openGui(EntityPlayer entityPlayer, Object mod, int modGuiId, World world, int x, int y, int z) {
-        if (entityPlayer != null) entityPlayer.openGui(mod, modGuiId, world, x, y, z);
+        if (entityPlayer != null) org.kylepitcock.legacyconnector.v1_7_10.bridge.GuiBridge.openGui(entityPlayer, mod, modGuiId, world, x, y, z);
     }
 
     /** The packet that spawns a mod entity on a client (Factorization sends it again when its spawn data changed); null for an entity no mod registered, as in FML. */

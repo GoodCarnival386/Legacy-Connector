@@ -34,3 +34,6 @@ static	net/minecraft/pathfinding/WalkNodeProcessor	getPathNodeType	(L{S}net/mine
 static	net/minecraftforge/common/DungeonHooks	getRandomDungeonMob	(Ljava/util/Random;)Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	getRandomDungeonMob
 static	net/minecraftforge/common/DungeonHooks	addDungeonMob	(Ljava/lang/String;I)F	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	addDungeonMob
 static	net/minecraftforge/common/DungeonHooks	removeDungeonMob	(Ljava/lang/String;)I	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	removeDungeonMob
+virtual	*	setTextureEntry	(Ljava/lang/String;L{S}net/minecraft/client/renderer/texture/TextureAtlasSprite;)Z	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	setTextureEntry
+static	net/minecraft/tileentity/TileEntity	addMapping	(Ljava/lang/Class;Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	addMapping
+virtual	*	clearChatMessages	()V	org/kylepitcock/legacyconnector/v1_9_4/bridge/Redirects194	clearChatMessages

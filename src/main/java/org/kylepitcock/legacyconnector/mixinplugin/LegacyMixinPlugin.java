@@ -142,6 +142,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     static final String[][] ONLY_WITH_SOURCE = {
         {"LivingRenderParts1144Mixin", "1.14.4", "1.13.2"},
         {"EntityNameParts1144Mixin", "1.14.4", "1.13.2"},
+        {"BlockGetterTrace1132Mixin", "1.13.2"},
         {"LootModifierOldOreDropsMixin", "1.16.5", "1.15.2", "1.14.4", "1.13.2"},
     };
 
@@ -537,13 +538,13 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     }
                     return false;
                 });
-                boolean translatedMixin = false;
+                Set<String> capturing = new HashSet<>();
                 for (Object entry : mixins) {
                     IMixinInfo mixin = (IMixinInfo) entry;
                     String config = mixin.getConfig().getName();
                     if (config.startsWith(LEGACY_PREFIX)) AsmMixinMetadata.prepare(mixin);
                     boolean translated = config.startsWith(LEGACY_PREFIX) || fromTranslatedJar(config);
-                    if (translated) translatedMixin = true;
+                    if (translated) capturing.addAll(LocalCaptureFrames.capturing(mixin.getClassNode(0)));
                     // a method the class only inherits in 1.21.1, hooked inside its body: the class gets a copy of the inherited body before any mixin applies
                     if (translated) InheritedBodies.apply(context.getClassNode(), mixin.getClassNode(0), InheritedBodies::readClass);
                     // a put-back that takes 1.20.1's path only when a legacy mixin hooks it (Sheep.onSheared, ...) asks LegacyHookTargets
@@ -562,11 +563,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                     });
                     before -= all - mixins.size();
                 }
-                if (translatedMixin) {
-                    // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
-                    LocalCaptureFrames.fullChops(context.getClassNode());
-                    LocalCaptureFrames.refreshChops(context.getClassInfo(), context.getClassNode());
-                }
+                // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
+                LocalCaptureFrames.prepare(context.getClassInfo(), context.getClassNode(), capturing);
                 if (mixins.size() != before) {
                     System.out.println("[LegacyConnector] skipped " + (before - mixins.size()) + " unrelated mixin(s) on "
                             + (legacy ? "legacy" : "non-legacy") + " class " + name.replace('/', '.'));

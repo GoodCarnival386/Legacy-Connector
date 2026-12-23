@@ -38,6 +38,8 @@ changed is marked **measured** below, and the corrected statements replace the g
   subtype. Textures are indices into `terrain.png` (16x16 tiles of 16 px) and `items.png`, plus mod sheets; no `Icon`. This is the model the 1.4.7 layer already has (`SpriteSheets147`, `SheetCutter`).
 - **Base class edits (jar mods).** Many 1.2.5 mods ship modified vanilla classes (`Block.class`, `RenderBlocks.class`, ...) that had to be merged into `minecraft.jar`; they cannot be
   translated as a standalone jar. Same policy as Beta: copies of game classes are dropped and reported ("Dropped N modified Minecraft class(es)"); a jar whose payload is mostly such classes is reported as not supported.
+  One kind of edit is taken over: a constant the mod added to a game enum (`EnumArmorMaterial.RED`). `transform/EditedEnums` reads its constructor arguments from the mod's copy
+  and makes it with the layer's enum extension (`v1_6_4/bridge/EditedEnums`); Beta to 1.6.4. Changed values of present constants and changed methods stay lost.
 
 ## Which deobfuscation path
 

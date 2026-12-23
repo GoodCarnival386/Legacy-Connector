@@ -2,8 +2,6 @@ package org.kylepitcock.legacyconnector.v1_15_2.migrate;
 
 import com.mojang.logging.LogUtils;
 import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.reflect.Method;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EntityType;
@@ -16,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyMaterial1192;
 import org.kylepitcock.legacyconnector.v1_19_2.migrate.Materials1192;
+import org.kylepitcock.legacyconnector.v1_20_1.migrate.OwnMethods1201;
 import org.slf4j.Logger;
 
 /** Forward stage A0 (1.15.2), blocks: members 1.16 moved from the block to its state or properties. */
@@ -143,16 +142,8 @@ public final class Blocks1152 {
 
     /** The override a mod class of the block declares, bound to the block; null when no class below the game's declares it. */
     private static MethodHandle find(Block block, String name, Class<?> result, Class<?>... types) {
-        for (Class<?> c = block.getClass(); c != null && !c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
-            try {
-                Method m = c.getDeclaredMethod(name, types);
-                if (m.getReturnType() != result || !m.trySetAccessible()) continue;
-                return MethodHandles.lookup().unreflect(m).bindTo(block);
-            } catch (NoSuchMethodException | IllegalAccessException e) {
-                // the next class up
-            }
-        }
-        return null;
+        OwnMethods1201.Own own = OwnMethods1201.nearest(block.getClass(), OwnMethods1201::belowTheGame, name, result, types);
+        return own == null ? null : own.handle().bindTo(block);
     }
 
     /** The collision context 1.16 added to {@code state.getVisualShape(level, pos)}: nobody's. */
