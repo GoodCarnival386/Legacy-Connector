@@ -145,6 +145,8 @@ net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	getPassengerAtta
 net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	getPassengersRidingOffset	()D	-	mark:LegacyPassengerOffsetSource	-
 net/minecraft/world/entity/Entity	getMyRidingOffset	()D	getVehicleAttachmentPoint	(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/Vec3;	-	OverrideHooks1201.vehiclePointBelow	-
 net/minecraft/world/entity/Entity	getMyRidingOffset	()D	getMyRidingOffset	()D	-	mark:LegacyMyRidingOffsetSource	-
+# PostChain.addPass takes the linear filter flag since 1.20.5: a chain that makes passes of its own (for its own uniforms) is asked while the chain loads
+net/minecraft/client/renderer/PostChain	addPass	(Ljava/lang/String;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/pipeline/RenderTarget;)Lnet/minecraft/client/renderer/PostPass;	addPass	(Ljava/lang/String;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/pipeline/RenderTarget;Z)Lnet/minecraft/client/renderer/PostPass;	-	-	-
 net/minecraft/world/entity/Entity	lerpTo	(DDDFFIZ)V	lerpTo	(DDDFFI)V	0,1,2,3,4,5,OverrideHooks1201.teleportFlag@5	-	-
 net/minecraft/world/entity/Entity	ignoreExplosion	()Z	ignoreExplosion	(Lnet/minecraft/world/level/Explosion;)Z	-	-	-
 net/minecraft/world/entity/LivingEntity	getExperienceReward	()I	getBaseExperienceReward	()I	-	-	-
