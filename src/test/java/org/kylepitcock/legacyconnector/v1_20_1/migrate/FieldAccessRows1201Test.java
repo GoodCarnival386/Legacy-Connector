@@ -131,15 +131,15 @@ class FieldAccessRows1201Test {
     @Test
     void itemPredicateFieldsByCallerVersion() {
         Class<?> predicate = net.minecraft.advancements.critereon.ItemPredicate.class;
-        assertEquals("itemPredicateTag", FieldAccessRows1201.find(predicate, "tag", 0).getter().getName());
-        assertEquals(org.kylepitcock.legacyconnector.v1_16_5.migrate.BlockItem1165.class, FieldAccessRows1201.find(predicate, "tag", 0).getter().getDeclaringClass());
-        assertEquals(PredicateCompat.class, FieldAccessRows1201.find(predicate, "tag", FieldAccessRows1201.stageOf("1.20.1")).getter().getDeclaringClass());
+        assertEquals("itemPredicateTag", info(FieldAccessRows1201.find(predicate, "tag", 0).getter()).getName());
+        assertEquals(org.kylepitcock.legacyconnector.v1_16_5.migrate.BlockItem1165.class, info(FieldAccessRows1201.find(predicate, "tag", 0).getter()).getDeclaringClass());
+        assertEquals(PredicateCompat.class, info(FieldAccessRows1201.find(predicate, "tag", FieldAccessRows1201.stageOf("1.20.1")).getter()).getDeclaringClass());
         assertNotNull(FieldAccessRows1201.find(predicate, "item", 0));
         for (String name : List.of("durability", "enchantments", "storedEnchantments", "potion", "nbt")) {
             var accessor = FieldAccessRows1201.find(predicate, name, 0);
             assertNotNull(accessor, name);
             assertTrue(accessor.instance(), name);
-            assertEquals(PredicateCompat.class, accessor.getter().getDeclaringClass(), name);
+            assertEquals(PredicateCompat.class, info(accessor.getter()).getDeclaringClass(), name);
         }
         assertEquals("1.16.5", FieldAccessRows1201.STAGES.get(FieldAccessRows1201.stageOf("1.16.5"))[0]);
         assertEquals("1.20.1", FieldAccessRows1201.STAGES.get(FieldAccessRows1201.stageOf("1.20.1"))[0]); // not the Fabric stage in front of it
@@ -235,9 +235,9 @@ class FieldAccessRows1201Test {
         var overrides = net.minecraft.client.renderer.block.model.ItemOverrides.class.getDeclaredField("overrides");
         var cubes = net.minecraft.client.model.geom.ModelPart.class.getDeclaredField("cubes");
         var children = net.minecraft.client.model.geom.ModelPart.class.getDeclaredField("children");
-        assertEquals("overrides", FieldAccessRows1201.retyped(overrides, stage1165).getter().getName());
-        assertEquals("cubes", FieldAccessRows1201.retyped(cubes, stage1165).getter().getName());
-        assertEquals("children", FieldAccessRows1201.retyped(children, stage1165).getter().getName());
+        assertEquals("overrides", info(FieldAccessRows1201.retyped(overrides, stage1165).getter()).getName());
+        assertEquals("cubes", info(FieldAccessRows1201.retyped(cubes, stage1165).getter()).getName());
+        assertEquals("children", info(FieldAccessRows1201.retyped(children, stage1165).getter()).getName());
         for (var f : List.of(overrides, cubes, children)) assertNull(FieldAccessRows1201.retyped(f, stage1201), f.getName());
         // 1.16's List is still what a NonNullList is
         assertNull(FieldAccessRows1201.retyped(net.minecraft.world.inventory.AbstractContainerMenu.class.getDeclaredField("slots"), stage1165));
@@ -247,6 +247,18 @@ class FieldAccessRows1201Test {
         assertSame(net.minecraft.client.model.geom.ModelPart.class, Round7Compat.findField(net.minecraft.client.model.geom.ModelPart.class, "cubes").getDeclaringClass());
     }
 
+    /** 1.16's {@code TrackedEntity.seenBy} held players, today's holds connections: the erased type is the same, so only the caller's version tells. */
+    @Test
+    void aFieldWithOtherElementsAnswersOldCallersByItsRow() throws ReflectiveOperationException {
+        var seenBy = Class.forName("net.minecraft.server.level.ChunkMap$TrackedEntity", false, getClass().getClassLoader()).getDeclaredField("seenBy");
+        for (String version : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5")) {
+            var accessor = FieldAccessRows1201.retyped(seenBy, FieldAccessRows1201.stageOf(version));
+            assertEquals("(Lnet/minecraft/server/level/ChunkMap$TrackedEntity;)Ljava/util/Set;", accessor.getter().type().toMethodDescriptorString(), version);
+            assertEquals("(Lnet/minecraft/server/level/ChunkMap$TrackedEntity;Ljava/util/Set;)V", accessor.setter().type().toMethodDescriptorString(), version);
+        }
+        for (String version : List.of("1.17.1", "1.18.2", "1.19.2", "1.20.1")) assertNull(FieldAccessRows1201.retyped(seenBy, FieldAccessRows1201.stageOf(version)), version);
+    }
+
     @Test
     void fitsByName() {
         assertTrue(FieldAccessRows1201.fits(java.util.ArrayList.class, "Ljava/util/List;"));
@@ -254,5 +266,9 @@ class FieldAccessRows1201Test {
         assertTrue(FieldAccessRows1201.fits(String[].class, "[Ljava/lang/CharSequence;"));
         assertFalse(FieldAccessRows1201.fits(java.util.List.class, "[Ljava/lang/String;"));
         assertFalse(FieldAccessRows1201.fits(String[].class, "Ljava/util/List;"));
+    }
+
+    private static java.lang.invoke.MethodHandleInfo info(java.lang.invoke.MethodHandle handle) {
+        return java.lang.invoke.MethodHandles.lookup().revealDirect(handle);
     }
 }

@@ -432,7 +432,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** Opens a mod's GUI (FML's IGuiHandler); the GUI bridge does the opening. */
     public void openGui(Object mod, int modGuiId, World world, int x, int y, int z) {
-        org.kylepitcock.legacyconnector.v1_12_2.entity.PlayerHooks1122.openGui(this, mod, modGuiId, world, x, y, z);
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.internal.FMLNetworkHandler.openGui(this, mod, modGuiId, world, x, y, z);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.FoodStats getFoodStats() {
@@ -828,6 +828,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public void addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatBase stat, int amount) {
         // a 1.11.2 mod's achievement: recorded and its generated advancement awarded
         if (stat instanceof legacyconnector.v1_12_2.net.minecraft.stats.Achievement achievement) {
+            // Forge: a server player's achievement is announced each time, earned before or not; a handler that cancels it withholds it
+            if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer && legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                    new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.AchievementEvent(this, achievement))) return;
             org.kylepitcock.legacyconnector.v1_11_2.bridge.Achievements1112.earn(mcc$player(), achievement);
             return;
         }

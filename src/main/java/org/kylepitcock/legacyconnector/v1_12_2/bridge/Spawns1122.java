@@ -282,13 +282,16 @@ public final class Spawns1122 {
     }
 
     public static net.minecraft.world.entity.MobCategory mobCategory(EnumCreatureType type) {
+        // a type a mod added with EnumHelper.addCreatureType (a switch map made before it was added is too short for it): a peaceful one spawns like an
+        // animal, any other like a monster
+        if (type.ordinal() > EnumCreatureType.WATER_CREATURE.ordinal()) {
+            return type.getPeacefulCreature() ? net.minecraft.world.entity.MobCategory.CREATURE : net.minecraft.world.entity.MobCategory.MONSTER;
+        }
         return switch (type) {
             case MONSTER -> net.minecraft.world.entity.MobCategory.MONSTER;
             case CREATURE -> net.minecraft.world.entity.MobCategory.CREATURE;
             case AMBIENT -> net.minecraft.world.entity.MobCategory.AMBIENT;
             case WATER_CREATURE -> net.minecraft.world.entity.MobCategory.WATER_CREATURE;
-            // a type a mod added with EnumHelper.addCreatureType: a peaceful one spawns like an animal, any other like a monster
-            default -> type.getPeacefulCreature() ? net.minecraft.world.entity.MobCategory.CREATURE : net.minecraft.world.entity.MobCategory.MONSTER;
         };
     }
 

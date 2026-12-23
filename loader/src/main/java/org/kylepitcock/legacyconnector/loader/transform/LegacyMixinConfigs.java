@@ -22,7 +22,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
  * generated {@code neoforge.mods.toml}, so Mixin applies them like any modern mod's.
  *
  * <p>Only mixins that target a class of a translated legacy jar survive: mixins aimed at vanilla Minecraft or Forge classes cannot
- * apply (the 1.12 classes are shim classes here, with other members). The config is rewritten to be harmless: renamed to
+ * apply (the 1.12 classes are shim classes here, with other members), except for the interfaces they add ({@link MixinInterfaceParts}). The config is rewritten to be harmless: renamed to
  * {@code legacyconnector.legacy.*} (the name the runtime mixin guard recognizes as ours), not required, no refmap (the names in
  * the annotations are the mod's own deobfuscated ones) and no config plugin (it runs legacy launcher code).
  */
@@ -68,6 +68,12 @@ final class LegacyMixinConfigs {
      */
     static List<String> apply(LegacyJar jar, Map<String, byte[]> other, Map<String, ClassNode> nodes, Hierarchy hierarchy, java.util.Set<String> droppedOut,
             java.util.function.UnaryOperator<String> classMap, java.util.function.Predicate<String> modPresent) {
+        return apply(jar, other, nodes, hierarchy, droppedOut, classMap, modPresent, new java.util.HashSet<>());
+    }
+
+    /** As above; the names of the mixin classes changed here ({@link MixinInterfaceParts}) are added to {@code reducedOut}: the caller writes those again. */
+    static List<String> apply(LegacyJar jar, Map<String, byte[]> other, Map<String, ClassNode> nodes, Hierarchy hierarchy, java.util.Set<String> droppedOut,
+            java.util.function.UnaryOperator<String> classMap, java.util.function.Predicate<String> modPresent, java.util.Set<String> reducedOut) {
         List<String> notes = new ArrayList<>();
         List<MixinToggleConfigs.Group> toggleGroups = MixinToggleConfigs.scan(nodes.values());
         Map<String, Boolean> toggled = toggleGroups.isEmpty() ? Map.of() : MixinToggleConfigs.decide(toggleGroups, modPresent);
@@ -111,7 +117,7 @@ final class LegacyMixinConfigs {
                     String moved = classMap.apply(plugin);
                     if (moved != null && !moved.equals(plugin)) cfg.addProperty("plugin", moved.replace('/', '.'));
                 }
-                // 1.7.10: only mixins on mod classes. The 1.7.10 engine classes are the layer's own translation of the API (their
+                // 1.7.10: only mixins on mod classes, and the interfaces mixins add to engine classes. The 1.7.10 engine classes are the layer's own translation of the API (their
                 // bodies are not the game's), and the engine patches of 1.7.10 mixin mods (spawning, respawn, chunk loading) are
                 // what 1.21 does natively.
                 boolean shimTargets = jar.version != org.kylepitcock.legacyconnector.loader.LegacyVersion.V1_7_10;
@@ -119,7 +125,7 @@ final class LegacyMixinConfigs {
                 List<String> dropped = new ArrayList<>();
                 // which mixin classes of the jar apply: a mixin whose superclass is a mixin that does not apply cannot apply either (Mixin
                 // fails the whole target class, and a failed super call is a fatal transformer error)
-                java.util.Set<String> mixinClasses = new java.util.HashSet<>(), ok = new java.util.HashSet<>();
+                java.util.Set<String> mixinClasses = new java.util.HashSet<>(), ok = new java.util.HashSet<>(), reduced = new java.util.TreeSet<>();
                 if (cfg.has("plugin")) addPluginMixins(cfg, pkg, nodes);
                 else if (!listsMixins(cfg)) addCodeListedAccessors(cfg, pkg, nodes);
                 for (String section : new String[] {"mixins", "client", "server"}) {
@@ -128,7 +134,15 @@ final class LegacyMixinConfigs {
                         String cls = pkg + m.getAsString().replace('.', '/');
                         mixinClasses.add(cls);
                         ClassNode node = nodes.get(cls);
-                        if (node != null && !missingSpongeListenerType(node, hierarchy) && targetsLegacy(node, nodes, hierarchy, shimTargets)) ok.add(cls);
+                        if (node == null || missingSpongeListenerType(node, hierarchy)) continue;
+                        if (targetsLegacy(node, nodes, hierarchy, shimTargets)) {
+                            ok.add(cls);
+                        } else if (MixinInterfaceParts.reduce(node, hierarchy)) {
+                            // the mod casts the API class to the interfaces the mixin adds, whatever becomes of its changes to the game's code
+                            ok.add(cls);
+                            reduced.add(m.getAsString());
+                            reducedOut.add(cls);
+                        }
                     }
                 }
                 for (boolean changed = true; changed; ) {
@@ -192,6 +206,11 @@ final class LegacyMixinConfigs {
                 jar.mixinConfigResources.add(out);
                 notes.add("Mixin config " + name + ": " + kept + " of " + total + " mixin(s) target translated mod classes or legacy API classes that have their members and are applied"
                         + (dropped.isEmpty() ? "" : "; not applied: " + String.join(", ", dropped.subList(0, Math.min(8, dropped.size()))) + (dropped.size() > 8 ? ", ..." : "")));
+                reduced.removeAll(dropped);
+                if (!reduced.isEmpty()) {
+                    notes.add("Mixin config " + name + ": only the interfaces they add to legacy API classes are applied of " + String.join(", ", reduced)
+                            + " (their changes to the game's code are not)");
+                }
             } catch (RuntimeException ex) {
                 notes.add("Mixin config " + name + " could not be read: " + ex);
             }

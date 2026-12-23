@@ -113,7 +113,9 @@ sprint=(-PautostopSprint); [ "${VERIFY_SPRINT:-1}" = 0 ] && sprint=()
 LAUNCH=build/moddev/serverSubTestLaunch.txt; direct=""
 if [ -z "${VERIFY_FAKE:-}" ] && [ "${VERIFY_GRADLE:-}" != 1 ]; then
   mkdir -p build/devtools
-  if ./gradlew writeServerSubTestLaunch "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${GRADLE_EXTRA:-} > build/devtools/verify-launch-gradle.log 2>&1 && [ -s "$LAUNCH" ]; then
+  # a suite with Fabric mods: Sinytra Connector needs Minecraft without NeoForge's patches (build.gradle, vanillaClean)
+  clean=(); for s in "${names[@]}"; do grep -qs '^fabric-' "$SUITES_DIR/$s.txt" && clean=(-PvanillaClean); done
+  if ./gradlew writeServerSubTestLaunch ${clean[@]+"${clean[@]}"} "-PautostopTicks=$AUTOSTOP" ${sprint[@]+"${sprint[@]}"} ${GRADLE_EXTRA:-} > build/devtools/verify-launch-gradle.log 2>&1 && [ -s "$LAUNCH" ]; then
     direct=1
   else
     echo "writeServerSubTestLaunch failed (build/devtools/verify-launch-gradle.log): one Gradle run per suite" >&2
@@ -167,6 +169,8 @@ run_suite() {
     # the game directory is the working directory (the program arguments say --gameDir .); MSYS must not rewrite the Windows arguments
     mapfile -t cmd < <(tr -d '\r' < "$LAUNCH")
     cmd[0]="$(cygpath -u "${cmd[0]}")"
+    # the lane of Fabric mods is off by default
+    case " ${jars[*]}" in *" fabric-"*) cmd=("${cmd[0]}" -Dlegacyconnector.fabric1201=true "${cmd[@]:1}");; esac
     ( cd "$D" && while IFS= read -r kv; do [ -n "$kv" ] && export "$kv"; done < <(tr -d '\r' < "$ROOT/build/moddev/serverSubTestLaunchEnv.txt" 2>/dev/null)
       MSYS2_ARG_CONV_EXCL='*' exec "${cmd[@]}" ) > "$glog" 2>&1 < /dev/null &
   else
@@ -237,6 +241,8 @@ for s in "${names[@]}"; do
   if [ -n "$missing" ]; then echo "  skipped, missing:$missing" >&2; emit "$s" "{\"suite\":\"$s\",\"skipped\":\"${missing# }\"}"; continue; fi
 
   # Minecraft 1.0, 1.1, 1.2.5 and 1.3.2 are on by default; a dev build has no join table unless -Pmappings125 puts it on the classpath
+  if [ -z "$direct" ]; then case " ${jars[*]}" in *" fabric-"*)
+    echo "  SETUP: a suite with Fabric mods needs the direct start (no VERIFY_GRADLE=1)" >&2; emit "$s" "{\"suite\":\"$s\",\"setup\":\"direct start\"}"; continue;; esac; fi
   extra=(); for e in "${jars[@]}"; do case "${e%%|*}" in 1.0|1.1|1.2.5|1.3.2) extra=("-Pmappings125");; esac; done
   # VERIFY_JOBS=N: up to N suites at once, each with its own server slot and port (only where there is memory for N servers).
   # A suite that needs a Gradle run of its own (1.2.5) runs alone: stopping a Gradle-started server stops every server of this checkout.

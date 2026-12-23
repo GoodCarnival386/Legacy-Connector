@@ -132,7 +132,7 @@ public final class Vanilla1122 {
         registered = ITEM_REVERSE.get(modern);
         if (registered != null) return registered;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(modern);
-        Item i = wrap(modern);
+        Item i = wrapForeign(modern);
         i.setRegistryName(id.getNamespace(), id.getPath());
         i.mcc$modern = modern;
         i.mcc$vanillaModern = modern;
@@ -156,7 +156,7 @@ public final class Vanilla1122 {
         if (existing != null) return existing;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(modern);
         Item stand = STAND_INS.get(modern);
-        Item i = stand != null ? stand : wrap(modern);
+        Item i = stand != null ? stand : wrapForeign(modern);
         // Wrapping a seed can initialize Items, which may have installed its canonical object reentrantly.
         if (isVanillaSeed(modern) && (existing = ITEM_REVERSE.get(modern)) != null) return existing;
         if (i.getRegistryName() == null) i.setRegistryName(id.getNamespace(), id.getPath()); // a stand-in is named already
@@ -221,6 +221,16 @@ public final class Vanilla1122 {
                 : legacyconnector.v1_12_2.net.minecraft.init.Blocks.NETHER_WART;
         Block soil = modern == net.minecraft.world.item.Items.NETHER_WART ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.SOUL_SAND : farmland;
         return new legacyconnector.v1_12_2.net.minecraft.item.ItemSeeds(crop, soil);
+    }
+
+    /**
+     * {@link #wrap}, for an item found through its modern one: another version's mod item with subtypes says so here too. Without it 1.12.2 code that
+     * compares the metadata only of items with subtypes took every subtype for the first one (a machine's recipe for one ingot refused all other metals').
+     */
+    private static Item wrapForeign(net.minecraft.world.item.Item modern) {
+        Item i = wrap(modern);
+        if (org.kylepitcock.legacyconnector.core.crossversion.CrossVersion.foreignSubtypes("1.12.2", modern)) i.setHasSubtypes(true);
+        return i;
     }
 
     /** Block items become {@code ItemBlock}s over the legacy block (mods cast them: Thermal Expansion's tapper). */

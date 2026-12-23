@@ -19,6 +19,7 @@ import java.util.function.UnaryOperator;
 import java.util.function.BiConsumer;
 import org.kylepitcock.legacyconnector.loader.LegacyJar;
 import org.kylepitcock.legacyconnector.loader.LegacyVersion;
+import org.kylepitcock.legacyconnector.loader.transform.compat.HookReplacerChecks;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.commons.ClassRemapper;
@@ -255,7 +256,8 @@ public final class LegacyCoreModTransformers {
             Class<?> lclClass = apiLoader.loadClass("net.minecraft.launchwrapper.LaunchClassLoader");
             LegacyVersion renameVersion = api == LegacyVersion.V1_6_4 ? coremods.get(0).version : null;
             lclClass.getField("mcc$definer").set(null, (UnaryOperator<byte[]>) b -> {
-                byte[] transformed = CoremodPresenceProbe.rewrite(forwardRenames(modernizeApi(DependencyLoaderStubs.applyToBytes(b)), renameVersion));
+                byte[] transformed = HookReplacerChecks.lenient(
+                        CoremodPresenceProbe.rewrite(forwardRenames(modernizeApi(DependencyLoaderStubs.applyToBytes(b)), renameVersion)));
                 return captureMixinRequests && captureClass.test(new ClassReader(transformed).getClassName())
                         ? StagedMixinRegistrations.redirect(transformed) : transformed;
             });
@@ -450,7 +452,7 @@ public final class LegacyCoreModTransformers {
                                 try {
                                     Object instance = Class.forName(name, true, lcl).getDeclaredConstructor().newInstance();
                                     if (transformerType.isInstance(instance) && out.stream().noneMatch(o -> o.name().equals(name))) {
-                                        out.add(new Transformer(name, instance, false, jar.version.id(), jar.path, srgSources.get(jar), mcpSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
+                                        out.add(new Transformer(name, instance, reg.afterDeobf(), jar.version.id(), jar.path, srgSources.get(jar), mcpSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
                                         owners.put(name, jar.fileName());
                                     }
                                 } catch (Throwable e) {
@@ -464,6 +466,7 @@ public final class LegacyCoreModTransformers {
             } catch (Throwable e) {
                 LOG.warn("Legacy Connector: transformers registered by mod classes could not be collected: {}", rootChain(e));
             }
+            replayConstructionCalls(legacy, lcl);
             LegacyLogParts.sweep(); // plugins attach 1.7.10-era log filters; they would stop the launch
             if (!out.isEmpty()) LOG.info("Legacy Connector: applying {} legacy coremod class transformer(s): {}", out.size(), owners);
             LegacyCoreModTransformers result = new LegacyCoreModTransformers(out, exclusions, transform);
@@ -540,10 +543,65 @@ public final class LegacyCoreModTransformers {
         }
     }
 
-    /** What a static initialiser registers: transformer classes and constant (map field, key class, value class) puts. */
-    private record StaticRegistration(String holder, List<String> transformers, List<String[]> puts) {}
+    /** What the mods register with these transformers while they are constructed ({@link CoremodConstructionCalls}): FML loaded the classes to patch after that. */
+    private static void replayConstructionCalls(List<LegacyJar> jars, URLClassLoader lcl) throws InterruptedException {
+        Set<String> modIds = new java.util.HashSet<>();
+        for (LegacyJar jar : jars) {
+            jar.listedMods().forEach(m -> modIds.add(m.legacyId));
+            modIds.addAll(jar.containerModIds);
+        }
+        for (LegacyJar jar : jars) {
+            if (jar.mods.isEmpty()) continue;
+            try {
+                List<CoremodConstructionCalls.Call> calls = CoremodConstructionCalls.of(jar.existing(), jar.mods.stream().map(m -> m.mainClass).toList(), modIds, name -> {
+                    // the mod set's own files only: the shim's and the JDK's classes hold no transformer state
+                    URL file = lcl.findResource(name + ".class");
+                    if (file == null) return null;
+                    try (InputStream in = file.openStream()) {
+                        return in.readAllBytes();
+                    } catch (java.io.IOException e) {
+                        return null;
+                    }
+                });
+                if (calls.isEmpty()) continue;
+                timed("construction handler", jar, lcl, () -> {
+                    int made = 0;
+                    for (CoremodConstructionCalls.Call call : calls) {
+                        try {
+                            call.replay(lcl);
+                            made++;
+                        } catch (Throwable e) {
+                            LOG.warn("Legacy Connector: {} of {}: a registration made at construction could not be replayed: {}", call.owner() + "." + call.name(), jar.fileName(), rootChain(e));
+                        }
+                    }
+                    if (made > 0) LOG.info("Legacy Connector: {} registration(s) {} makes with class transformers at construction are known before the first class", made, jar.fileName());
+                    return null;
+                });
+            } catch (java.io.IOException | RuntimeException e) {
+                LOG.debug("Legacy Connector: {} could not be scanned for registrations at construction: {}", jar.fileName(), e.toString());
+            }
+        }
+    }
 
-    /** The classes of a jar whose static initialiser calls {@code registerTransformer} on a class loader (mods that install their own transformers). */
+    /**
+     * What a static initialiser registers: transformer classes and constant (map field, key class, value class) puts.
+     * {@code afterDeobf}: registered from a hook in FML's {@code Loader.injectData}, when FML's own deobfuscation was in place.
+     */
+    private record StaticRegistration(String holder, List<String> transformers, List<String[]> puts, boolean afterDeobf) {}
+
+    /**
+     * Whether a method is a coremod library's hook into FML's {@code Loader.injectData(Object...)}: a static method of that name that takes the loader first. FML called it
+     * once, before it looked for mods; hook libraries register their second transformer there, the one that runs on SRG names and for the mods' classes.
+     */
+    static boolean loaderHook(int access, String name, String desc) {
+        return (access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 && name.equals("injectData")
+                && (desc.startsWith("(Lcpw/mods/fml/common/Loader;") || desc.startsWith("(Lnet/minecraftforge/fml/common/Loader;"));
+    }
+
+    /**
+     * The classes of a jar that call {@code registerTransformer} on a class loader in their static initialiser (mods that install their own transformers) or in
+     * a hook into FML's loader ({@link #loaderHook}).
+     */
     private static List<StaticRegistration> staticTransformerRegistrations(Path jar) {
         List<StaticRegistration> found = new ArrayList<>();
         try (var zip = new java.util.zip.ZipFile(jar.toFile())) {
@@ -559,7 +617,8 @@ public final class LegacyCoreModTransformers {
                 var node = new org.objectweb.asm.tree.ClassNode();
                 new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                 for (var m : node.methods) {
-                    if (!m.name.equals("<clinit>")) continue;
+                    boolean hook = loaderHook(m.access, m.name, m.desc);
+                    if (!hook && !m.name.equals("<clinit>")) continue;
                     List<String> transformers = new ArrayList<>();
                     List<String[]> puts = new ArrayList<>();
                     var insns = m.instructions.toArray();
@@ -581,7 +640,7 @@ public final class LegacyCoreModTransformers {
                             puts.add(new String[] {f.owner.replace('/', '.'), f.name, kt.getClassName(), vt.getClassName()});
                         }
                     }
-                    if (!transformers.isEmpty()) found.add(new StaticRegistration(node.name.replace('/', '.'), transformers, puts));
+                    if (!transformers.isEmpty()) found.add(new StaticRegistration(node.name.replace('/', '.'), transformers, puts, hook));
                 }
             }
         } catch (java.io.IOException | RuntimeException ex) {

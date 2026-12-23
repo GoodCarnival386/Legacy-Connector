@@ -471,9 +471,44 @@ public final class VanillaFlattening {
     /** One above the largest damage of the game's flattening table; checked against the table by the unit test. */
     static final int FLATTENING_DAMAGES = 64;
 
+    /**
+     * The item of a legacy double slab, null for anything else. The flattening gives these names no item (the double slab is a state of the slab's block
+     * now), so a recipe that makes or uses one had an empty stack. The smooth double slabs (metadata 8, 9, and 15 for quartz, 8 of the second kind) became
+     * blocks of their own; the others stand as the full block of their material, which is what a placed double slab looks like most.
+     */
+    private static Item doubleSlab(String name, int meta) {
+        if (meta < 0 || meta > 15) meta = 0; // as the flattening reads a damage it does not list
+        return switch (name) {
+            case "minecraft:double_stone_slab" -> switch (meta) {
+                case 1 -> Items.SANDSTONE;
+                case 2 -> Items.OAK_PLANKS; // the old "wood" stone slab
+                case 3 -> Items.COBBLESTONE;
+                case 4 -> Items.BRICKS;
+                case 5 -> Items.STONE_BRICKS;
+                case 6 -> Items.NETHER_BRICKS;
+                case 7 -> Items.QUARTZ_BLOCK;
+                case 9 -> Items.SMOOTH_SANDSTONE;
+                case 15 -> Items.SMOOTH_QUARTZ;
+                default -> Items.SMOOTH_STONE;
+            };
+            case "minecraft:double_stone_slab2" -> (meta & 8) != 0 ? Items.SMOOTH_RED_SANDSTONE : Items.RED_SANDSTONE;
+            case "minecraft:double_wooden_slab" -> switch (meta & 7) {
+                case 1 -> Items.SPRUCE_PLANKS;
+                case 2 -> Items.BIRCH_PLANKS;
+                case 3 -> Items.JUNGLE_PLANKS;
+                case 4 -> Items.ACACIA_PLANKS;
+                case 5 -> Items.DARK_OAK_PLANKS;
+                default -> Items.OAK_PLANKS;
+            };
+            default -> null;
+        };
+    }
+
     /** Modern item for a legacy vanilla item (or block-item) name and metadata/damage. */
     public static synchronized Item item(String legacyName, int meta) {
         String name = modernised(legacyName);
+        Item slab = doubleSlab(name, meta);
+        if (slab != null) return slab;
         meta = canonicalDamage(name, meta);
         String fixedKey = name + "|" + meta;
         Item cached = ITEMS.get(fixedKey);
@@ -535,13 +570,22 @@ public final class VanillaFlattening {
         return DeepslateOres.BY_DEEPSLATE.get(deepslate);
     }
 
+    /**
+     * Whether legacy code may see the modern item of this name and metadata under them. A double slab only lends the full block of its material, which has
+     * an old name of its own (bricks are no stone slab); the smooth ones had no other.
+     */
+    public static boolean isOldNameOf(String legacyName, int meta) {
+        Item slab = doubleSlab(modernised(legacyName), meta);
+        return slab == null || meta >= 8 && (slab == Items.SMOOTH_STONE || slab == Items.SMOOTH_SANDSTONE || slab == Items.SMOOTH_QUARTZ || slab == Items.SMOOTH_RED_SANDSTONE);
+    }
+
     /** Builds a reverse index modern item -> (legacy name, meta) for the given legacy names and metas 0..15. */
     public static Map<Item, Object[]> reverseItems(Iterable<String> legacyNames) {
         Map<Item, Object[]> out = new HashMap<>();
         for (String name : legacyNames) {
             for (int meta = 0; meta < 16; meta++) {
                 Item item = item(name, meta);
-                if (item != Items.AIR) out.putIfAbsent(item, new Object[] {name, meta});
+                if (item != Items.AIR && isOldNameOf(name, meta)) out.putIfAbsent(item, new Object[] {name, meta});
             }
         }
         return out;
