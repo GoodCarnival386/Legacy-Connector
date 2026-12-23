@@ -51,7 +51,7 @@ public final class ItemCallbacks {
             return InteractionResultHolder.pass(modern);
         }
         int before = modern.getCount();
-        ItemStack result = legacy.onItemRightClick(view, World.mcc$wrap(level), player(player));
+        ItemStack result = World.mcc$click(player, () -> legacy.onItemRightClick(view, World.mcc$wrap(level), player(player)));
         net.minecraft.world.item.ItemStack out = result == null ? net.minecraft.world.item.ItemStack.EMPTY : result.mcc$modern();
         if (player.isUsingItem()) return InteractionResultHolder.consume(out);
         if (out != modern || out.getCount() != before) return InteractionResultHolder.sidedSuccess(out, level.isClientSide);
@@ -72,9 +72,9 @@ public final class ItemCallbacks {
         int recorded = org.kylepitcock.legacyconnector.core.CapturedUse.mark(ctx.getLevel());
         AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(ctx.getPlayer(), h);
         try {
-            done = first
+            done = World.mcc$click(ctx.getPlayer(), () -> first
                     ? legacy.onItemUseFirst(view, player(ctx.getPlayer()), world, pos.getX(), pos.getY(), pos.getZ(), side, hx, hy, hz)
-                    : legacy.onItemUse(view, player(ctx.getPlayer()), world, pos.getX(), pos.getY(), pos.getZ(), side, hx, hy, hz);
+                    : legacy.onItemUse(view, player(ctx.getPlayer()), world, pos.getX(), pos.getY(), pos.getZ(), side, hx, hy, hz));
         } finally {
             org.kylepitcock.legacyconnector.core.ClickAim.end(aim);
         }
@@ -103,7 +103,7 @@ public final class ItemCallbacks {
 
     static net.minecraft.world.item.ItemStack finishUsing(Item legacy, net.minecraft.world.item.ItemStack stack, Level level, LivingEntity entity) {
         if (!(entity instanceof Player p)) return stack;
-        ItemStack result = legacy.onEaten(ItemStack.mcc$wrap(stack), World.mcc$wrap(level), player(p));
+        ItemStack result = World.mcc$click(p, () -> legacy.onEaten(ItemStack.mcc$wrap(stack), World.mcc$wrap(level), player(p)));
         return result == null ? net.minecraft.world.item.ItemStack.EMPTY : result.mcc$modern();
     }
 
