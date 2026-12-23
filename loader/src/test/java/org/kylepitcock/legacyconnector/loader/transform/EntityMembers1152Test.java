@@ -240,6 +240,25 @@ class EntityMembers1152Test {
         return calls(m);
     }
 
+    /** The portal members 1.16 dropped (rectangles instead of a pattern match). */
+    @Test
+    void portalsAsPatterns() {
+        String forcer = MC + "world/level/portal/PortalForcer", entity = "L" + MC + "world/entity/Entity;", vec = "L" + MC + "world/phys/Vec3;";
+        String dir = "L" + MC + "core/Direction;", pos = "L" + MC + "core/BlockPos;";
+        String match = MC + "world/level/block/state/pattern/BlockPattern$BlockPatternMatch";
+        String info = "Lorg/kylepitcock/legacyconnector/v1_15_2/migrate/LegacyPatternPortalInfo1152;";
+        for (String s : OLD) {
+            assertEquals(List.of("Portals1152.findAndMoveToPortal"), call(s, forcer, "findAndMoveToPortal", "(" + entity + "F)Z"), s);
+            assertEquals(List.of("Portals1152.createPortal"), call(s, forcer, "createPortal", "(" + entity + ")Z"), s);
+            assertEquals(List.of("Portals1152.findPortal"), call(s, forcer, "findPortal", "(" + pos + vec + dir + "DDZ)" + info), s);
+            assertEquals(List.of("Portals1152.output"), call(s, match, "getPortalOutput", "(" + dir + pos + "D" + vec + "D)" + info), s);
+            for (String owner : List.of("world/entity/Entity", "world/entity/player/Player", "server/level/ServerPlayer")) {
+                assertEquals(List.of("Portals1152.entranceOffset"), call(s, MC + owner, "getPortalEntranceOffset", "()" + vec), s + owner);
+                assertEquals(List.of("Portals1152.entranceForwards"), call(s, MC + owner, "getPortalEntranceForwards", "()" + dir), s + owner);
+            }
+        }
+    }
+
     @Test
     void functionsNestsAndSprinting() {
         String manager = MC + "server/ServerFunctionManager", player = MC + "client/player/LocalPlayer", map = "Ljava/util/Map;";
